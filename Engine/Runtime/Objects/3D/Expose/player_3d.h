@@ -31,6 +31,12 @@ struct PlayerComponent final {
     float minPitchDegrees = -80.0F;
     float maxPitchDegrees = 80.0F;
     float pitchDegrees = 0.0F;
+    /// Third person: how far, in degrees, the camera root may turn away from where the body faces before the body
+    /// turns to follow it (so the view never spins the body a full circle at once). 0: the body always turns with
+    /// the camera, as in first person. Only a camera that hangs on a spring arm counts as third person.
+    float cameraYawLimitDegrees = 60.0F;
+    /// Runtime: the camera root's yaw relative to the body, in [-cameraYawLimitDegrees, cameraYawLimitDegrees].
+    float cameraYawDegrees = 0.0F;
 };
 
 [[nodiscard]] bool IsPlayer3DObjectComponentValid(const PlayerComponent& value) noexcept;
@@ -70,7 +76,13 @@ void MaintainPlayerPossession(IEntityManager& entityManager);
 
 [[nodiscard]] Entity ResolvePlayCharacter(IEntityManager& entityManager);
 
+/// The object that look drives: the player's child that carries the camera - a camera root (a pivot) with the spring
+/// arm and the camera under it, a spring arm, or the camera itself. A child holding a spring arm is preferred over one
+/// holding only a camera. Yaw (third person) and pitch are written to its rotation.
 [[nodiscard]] Entity FindPlayerLookTarget(IEntityManager& entityManager, Entity player);
+
+/// True when the look target is, or holds, a spring arm: a third-person camera, whose yaw may run ahead of the body.
+[[nodiscard]] bool IsThirdPersonLookTarget(IEntityManager& entityManager, Entity lookTarget);
 
 [[nodiscard]] Entity FindPlayerCamera(IEntityManager& entityManager, Entity player);
 
@@ -79,9 +91,13 @@ void MakePlayerCameraCurrent(IEntityManager& entityManager, Entity player);
 [[nodiscard]] Math::Vector3 FaceMoveFromLook(const Math::Quaternion& yawRotation,
                                                    const Math::Vector3& move) noexcept;
 
+/// Applies one frame of look. First person (`thirdPerson` false, or `cameraYawLimitDegrees` 0): yaw turns the body and
+/// pitch goes to the look target. Third person: yaw turns the look target (the camera root) relative to the body up to
+/// `cameraYawLimitDegrees`; past that the body turns by the excess, so it follows the camera instead of the camera
+/// circling it. The look target's rotation is written as yaw then pitch.
 void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
                         TransformComponent* lookTarget, Math::Vector2 pointerDelta,
-                        Math::Vector2 stick, float deltaTimeSeconds) noexcept;
+                        Math::Vector2 stick, float deltaTimeSeconds, bool thirdPerson = false) noexcept;
 
 [[nodiscard]] Entity FindFocusedInteractionArea(IEntityManager& entityManager);
 

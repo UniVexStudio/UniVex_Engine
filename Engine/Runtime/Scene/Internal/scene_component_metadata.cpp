@@ -2932,8 +2932,16 @@ void DeclareGameplay(std::vector<TypeMetadataEntry>& entries) {
                                                 "maxPitchDegrees", "Max Pitch", kPropertyTypeFloat),
                                             "Highest look pitch, in degrees."),
                              -89.0, 89.0, 1.0),
+                WithRange(WithTooltip(Declare<&PlayerComponent::cameraYawLimitDegrees>(
+                                                "cameraYawLimitDegrees", "Camera Yaw Limit", kPropertyTypeFloat),
+                                            "Third person: how far the camera root may turn from where the body faces "
+                                            "before the body turns to follow. 0 = the body always turns with the camera."),
+                             0.0, 180.0, 1.0),
                 InGroup(DeclareRuntimeState<&PlayerComponent::pitchDegrees>(
                                "pitchDegrees", "Pitch", kPropertyTypeFloat),
+                           "State"),
+                InGroup(DeclareRuntimeState<&PlayerComponent::cameraYawDegrees>(
+                               "cameraYawDegrees", "Camera Yaw", kPropertyTypeFloat),
                            "State"),
             }));
 

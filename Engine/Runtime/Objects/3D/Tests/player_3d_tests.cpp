@@ -1,6 +1,7 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
 #include "player_3d.h"
+#include "scalar.h"
 
 #include "pawn.h"
 
@@ -162,6 +163,81 @@ TEST_F(Player3DTest, ResolvePlayCharacterPrefersABodyMeantForAPlayerOverAnAICrow
     ApplyCharacter3DObjectDefinition(entityManager, hero, heroDefinition);
 
     EXPECT_EQ(ResolvePlayCharacter(entityManager), hero);
+}
+
+TEST_F(Player3DTest, TheCameraRootThatHoldsTheSpringArmAndCameraIsTheLookTarget) {
+    const Entity player = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, player, TransformComponent{});
+    ApplyPlayer3DObjectDefinition(entityManager, player, Player3DObjectDefinition{});
+
+    // Player -> camera root -> spring arm -> camera: the root is what look turns (a camera directly under the player
+    // is the same rule with nothing in between).
+    const Entity root = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+    sceneGraph.SetParent(entityManager, root, player);
+    const Entity arm = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, arm, TransformComponent{});
+    entityManager.AddComponent<SpringArm3DComponent>(arm, SpringArm3DComponent{});
+    sceneGraph.SetParent(entityManager, arm, root);
+    const Entity camera = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, camera, TransformComponent{});
+    entityManager.AddComponent<CameraComponent>(camera, CameraComponent{});
+    sceneGraph.SetParent(entityManager, camera, arm);
+
+    EXPECT_EQ(FindPlayerLookTarget(entityManager, player), root);
+    EXPECT_TRUE(IsThirdPersonLookTarget(entityManager, root));
+    EXPECT_EQ(FindPlayerCamera(entityManager, player), camera);
+
+    // A first-person camera hanging straight under a root has no spring arm: not third person.
+    const Entity head = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, head, TransformComponent{});
+    EXPECT_FALSE(IsThirdPersonLookTarget(entityManager, head));
+}
+
+TEST_F(Player3DTest, ThirdPersonYawTurnsTheCameraRootFirstAndTheBodyOnlyPastTheLimit) {
+    PlayerComponent player;
+    player.lookSensitivity = 1.0F;
+    player.cameraYawLimitDegrees = 60.0F;
+    TransformComponent body;
+    TransformComponent root;
+    const auto yawOf = [](const Math::Quaternion& q) {
+        const Math::Vector3 forward = Math::RotateVector(q, Math::Vector3{0.0F, 0.0F, 1.0F});
+        return Math::RadToDeg(std::atan2(forward.x, forward.z));
+    };
+
+    // 40 degrees to the left (pointer x is negative yaw): the camera root turns, the body does not.
+    ApplyPlayerLook(player, body, &root, Math::Vector2{-40.0F, 0.0F}, Math::Vector2{}, 0.0F, /*thirdPerson=*/true);
+    EXPECT_NEAR(player.cameraYawDegrees, 40.0F, 1.0e-3F);
+    EXPECT_NEAR(yawOf(body.localRotation), 0.0F, 1.0e-3F);
+    EXPECT_NEAR(yawOf(root.localRotation), 40.0F, 1.0e-2F);
+
+    // 50 more: the root stops at 60 and the body turns by the 30 it could not take.
+    ApplyPlayerLook(player, body, &root, Math::Vector2{-50.0F, 0.0F}, Math::Vector2{}, 0.0F, true);
+    EXPECT_NEAR(player.cameraYawDegrees, 60.0F, 1.0e-3F);
+    EXPECT_NEAR(yawOf(body.localRotation), 30.0F, 1.0e-2F);
+    EXPECT_NEAR(yawOf(root.localRotation), 60.0F, 1.0e-2F) << "the camera's world yaw is body + root = 90";
+
+    // Back the other way: the root unwinds first, the body stays.
+    ApplyPlayerLook(player, body, &root, Math::Vector2{20.0F, 0.0F}, Math::Vector2{}, 0.0F, true);
+    EXPECT_NEAR(player.cameraYawDegrees, 40.0F, 1.0e-3F);
+    EXPECT_NEAR(yawOf(body.localRotation), 30.0F, 1.0e-2F);
+
+    // First person, or a limit of 0: the body turns with the camera, as before.
+    PlayerComponent first;
+    first.lookSensitivity = 1.0F;
+    TransformComponent firstBody;
+    TransformComponent head;
+    ApplyPlayerLook(first, firstBody, &head, Math::Vector2{-40.0F, 0.0F}, Math::Vector2{}, 0.0F, /*thirdPerson=*/false);
+    EXPECT_NEAR(yawOf(firstBody.localRotation), 40.0F, 1.0e-2F);
+    EXPECT_FLOAT_EQ(first.cameraYawDegrees, 0.0F);
+
+    PlayerComponent noLimit;
+    noLimit.lookSensitivity = 1.0F;
+    noLimit.cameraYawLimitDegrees = 0.0F;
+    TransformComponent noLimitBody;
+    TransformComponent noLimitRoot;
+    ApplyPlayerLook(noLimit, noLimitBody, &noLimitRoot, Math::Vector2{-40.0F, 0.0F}, Math::Vector2{}, 0.0F, true);
+    EXPECT_NEAR(yawOf(noLimitBody.localRotation), 40.0F, 1.0e-2F);
 }
 
 TEST_F(Player3DTest, FindPlayerCameraWalksPastTheSpringArm) {

@@ -18,13 +18,22 @@ using Tree = std::array<Object, N>;
 
 constexpr Tree<1> kOne(Kind kind) { return {Object{kind, -1, {}}}; }
 
-// Every Entity item is ONE object. A new entity opens in the Entity Editor with nothing inside it
+// Every Entity item is ONE object, except the Player (below). A new entity opens in the Entity Editor with nothing inside it
 // that the author did not put there: a Character that arrives with a Mesh, or a Trigger that
 // arrives with a Shape, is a child the author has to look at, decide about, and delete before the
 // body is theirs. What an entity carries is the entity's own decision, made where it is edited -
 // the same reason a Character3D is no longer born with a collider.
 constexpr Tree<1> kCharacter = kOne(Kind::Character3D);
-constexpr Tree<1> kPlayer = kOne(Kind::Player3D);
+// A Player3D arrives with the view it is played through: a camera root (the pivot look turns) at head height, the
+// spring arm that keeps the camera out of walls, and the camera at the arm's full length behind the pivot (the arm
+// extends along +Z, the camera looks down -Z). The Player3D's look drives the camera root, so yaw and pitch work from
+// the first play and the camera can be swapped for a first-person one by moving it under the root.
+constexpr Tree<4> kPlayer = {
+    Object{Kind::Player3D, -1, {}, {}},
+    Object{Kind::Object3D, 0, "Camera Root", {0.0F, 1.6F, 0.0F}},
+    Object{Kind::SpringArm3D, 1, "Spring Arm", {}},
+    Object{Kind::Camera3D, 2, "Camera", {0.0F, 0.0F, 4.0F}},
+};
 constexpr Tree<1> kProp = kOne(Kind::Static3D);
 constexpr Tree<1> kPhysicsProp = kOne(Kind::Rigid3D);
 constexpr Tree<1> kTrigger = kOne(Kind::Area3D);
@@ -100,7 +109,7 @@ constexpr std::array<ContentCatalogueItem, 40> kItems{{
      Action::EntityAsset,
      kCharacter, "Character"},
     {"player", "Player 3D", "Entity",
-     "The possessed body: a Player3D to build the view and the body on", Action::EntityAsset, kPlayer, "Player"},
+     "The possessed body, with its camera root, spring arm and camera already set up to look and follow", Action::EntityAsset, kPlayer, "Player"},
     {"prop", "Static Prop 3D", "Entity", "Something solid to place: a Static3D, empty until you add its shape",
      Action::EntityAsset, kProp, "Prop"},
     {"physics-prop", "Physics Prop 3D", "Entity",

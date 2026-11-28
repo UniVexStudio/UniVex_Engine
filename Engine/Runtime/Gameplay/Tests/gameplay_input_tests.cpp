@@ -57,5 +57,29 @@ TEST(GameplayInputTest, CollectReadsWasdJumpAndInteract) {
     EXPECT_FLOAT_EQ(frame.rise, 1.0F);
 }
 
+TEST(GameplayInputTest, TheMoveForwardAxisReadsPlusOneForWAndMinusOneForSAndTheMoveStaysForwardIsMinusZ) {
+    Events::EventSystem events;
+    Input::InputSystem input(events);
+    RegisterDefaultGameplayActions(input);
+
+    input.SetKeyState(Input::KeyCode::W, true);
+    input.Update();
+    EXPECT_FLOAT_EQ(input.GetAxisValue(kMoveForwardAction), 1.0F) << "forward is positive on the axis (a Blueprint reads +1)";
+    EXPECT_FLOAT_EQ(CollectGameplayInput(input).move.z, -1.0F) << "and -Z in the engine's own move";
+
+    input.SetKeyState(Input::KeyCode::W, false);
+    input.SetKeyState(Input::KeyCode::S, true);
+    input.Update();
+    EXPECT_FLOAT_EQ(input.GetAxisValue(kMoveForwardAction), -1.0F);
+    EXPECT_FLOAT_EQ(CollectGameplayInput(input).move.z, 1.0F);
+
+    // Strafing is unchanged: D is right (+X).
+    input.SetKeyState(Input::KeyCode::S, false);
+    input.SetKeyState(Input::KeyCode::D, true);
+    input.Update();
+    EXPECT_FLOAT_EQ(input.GetAxisValue(kMoveHorizontalAction), 1.0F);
+    EXPECT_FLOAT_EQ(CollectGameplayInput(input).move.x, 1.0F);
+}
+
 } // namespace
 } // namespace UVE::Gameplay::Tests

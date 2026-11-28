@@ -4889,7 +4889,8 @@ void EngineCore::Update() {
             }
             Scene::ApplyPlayerLook(playerState, body, lookPointer, gameplayInput.lookPointer,
                                       gameplayInput.lookStick,
-                                      static_cast<float>(m_timer->GetDeltaTime()));
+                                      static_cast<float>(m_timer->GetDeltaTime()),
+                                      Scene::IsThirdPersonLookTarget(*m_entityManager, lookTarget));
             m_sceneGraph->SetLocalTransform(*m_entityManager, player, body);
             if (lookPointer != nullptr) {
                 m_sceneGraph->SetLocalTransform(*m_entityManager, lookTarget, lookTransform);
