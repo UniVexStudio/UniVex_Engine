@@ -2260,6 +2260,12 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
         Skeleton3DComponent& skeleton = entityManager.GetComponent<Skeleton3DComponent>(ragdoll.skeleton);
         ObjectWorldFrame skeletonFrame;
         if (!ResolveSkeletonWorldFrame(entityManager, ragdoll.skeleton, skeletonFrame)) continue;
+        // How much of the pose this ragdoll writes, for the Animation Graph's IK to fade by (blend-out sets its own).
+        skeleton.ragdollWeight =
+            ragdoll.mode == RagdollMode::Kinematic
+                ? 0.0F
+                : std::clamp(ragdoll.staggering ? ragdoll.effectiveBlend : ragdoll.physicsBlendWeight, 0.0F, 1.0F);
+        if (ragdoll.mode == RagdollMode::Simulating) skeleton.ragdollWeight = 1.0F;
 
         // ---- Mode 1: Kinematic (animation controls bodies; record velocities for activation) ----
         if (ragdoll.mode == RagdollMode::Kinematic) {
@@ -2279,6 +2285,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             const float t = std::clamp(ragdoll.blendOutElapsedSeconds / duration, 0.0F, 1.0F);
             // Smoothstep easing for a natural, organic get-up.
             const float smoothT = t * t * (3.0F - 2.0F * t);
+            skeleton.ragdollWeight = 1.0F - smoothT; // the IK comes back as the body stands up
             // The target is the pose the simulation started from (an editor preview has no animation under
             // it), or - for gameplay - whatever the animation system just wrote into the pose this frame.
             if (!ragdoll.recoverToCapturedPose && ragdoll.blendOutSnapshot.valid &&

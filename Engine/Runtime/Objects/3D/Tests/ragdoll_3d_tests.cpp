@@ -1784,5 +1784,22 @@ TEST(RagdollMeshFitTest, TheCapsuleFollowsTheMeshAroundItsBoneAndIgnoresStrayVer
     EXPECT_NEAR(bones[0].radius, 0.2F, 0.01F);
 }
 
+TEST_F(Ragdoll3DTest, TheSkeletonKnowsHowMuchOfItsPoseTheRagdollWrites) {
+    const Skeleton3DComponent mixamo = MakeFullMixamoSkeleton();
+    const Entity skeletonEntity = MakeSkeletonEntity(mixamo);
+    const Entity ragdollEntity = MakeRagdoll(skeletonEntity);
+    const auto weight = [&] { return entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity).ragdollWeight; };
+    ASSERT_TRUE(StartRagdollEditorPreview(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 150; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_FLOAT_EQ(weight(), 1.0F) << "falling: the ragdoll writes the whole pose";
+
+    ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 30; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_GT(weight(), 0.0F);
+    EXPECT_LT(weight(), 1.0F) << "standing up: the animation, and the IK, are coming back";
+    for (int frame = 0; frame < 240; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_FLOAT_EQ(weight(), 0.0F) << "standing: the pose is the animation's again";
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests
