@@ -1836,5 +1836,98 @@ TEST_F(Ragdoll3DTest, IkHelperBonesFollowTheirLimbWhileTheBodyFalls) {
     EXPECT_NEAR(gun.position.z, hand.position.z, 0.02F) << "the gun hand went down with the hand";
 }
 
+TEST_F(Ragdoll3DTest, GetUp_TurnsThePlayerBodyToFaceTheFallenBodyWithoutAJump) {
+    for (const bool drive : {true, false}) {
+        SceneGraph graph;
+        const auto addEntity = [&](const Entity parent, const Math::Vector3 position, const Math::Quaternion rotation,
+                                   const Math::Vector3 scale) {
+            const Entity entity = entityManager.CreateEntity();
+            TransformComponent transform;
+            transform.localPosition = position;
+            transform.localRotation = rotation;
+            transform.rotationEditMode = RotationEditMode::Quaternion;
+            transform.localScale = scale;
+            graph.AttachTransform(entityManager, entity, transform);
+            if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+            return entity;
+        };
+        Math::Quaternion yaw90;
+        Math::Quaternion yaw30;
+        ASSERT_TRUE(Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, 1.5707964F, yaw90));
+        ASSERT_TRUE(Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, 0.5235988F, yaw30));
+        // A player body, turned a little, holding an imported model (centimetres, turned a quarter).
+        const Entity player = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F}, yaw30, {1.0F, 1.0F, 1.0F});
+        entityManager.AddComponent<CharacterControllerComponent>(player, CharacterControllerComponent{});
+        const Entity importRoot = addEntity(player, {}, yaw90, {0.01F, 0.01F, 0.01F});
+        const Entity mesh = addEntity(importRoot, {}, Math::Quaternion{}, {1.0F, 1.0F, 1.0F});
+        entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+        const Entity skeletonEntity = addEntity(importRoot, {}, Math::Quaternion{}, {1.0F, 1.0F, 1.0F});
+        Skeleton3DComponent rig = MakeFullMixamoSkeleton();
+        for (SkeletonBone& bone : rig.bones) bone.localPosition = bone.localPosition * 100.0F;
+        entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, rig);
+        std::uint32_t hips = 0U;
+        for (std::uint32_t bone = 0U; bone < rig.bones.size(); ++bone) {
+            if (rig.bones[bone].name == "mixamorig:Hips") hips = bone;
+        }
+        Ragdoll3DComponent setup = SimulatingSetup();
+        setup.skeleton = skeletonEntity;
+        setup.driveEntityTransform = drive;
+        const Entity ragdollEntity = entityManager.CreateEntity();
+        entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+        HierarchyComponent link;
+        link.parent = skeletonEntity;
+        entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+        graph.Update(entityManager);
+        ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity)) << "drive " << drive;
+        Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+        ragdoll.recoverTargetPose = GetSkeletonCurrentPose(entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity));
+        ragdoll.recoverToCapturedPose = true;
+
+        ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                       {260.0F, 0.0F, 120.0F}, 0.5F));
+        const auto step = [&] {
+            graph.Update(entityManager);
+            UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+            graph.Update(entityManager);
+        };
+        for (int frame = 0; frame < 240; ++frame) step();
+
+        const auto hipsWorld = [&] {
+            const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+            const WorldTransformComponent& world = entityManager.GetComponent<WorldTransformComponent>(skeletonEntity);
+            ObjectWorldFrame frame{world.worldPosition, world.worldRotation, world.worldScale};
+            ObjectWorldFrame out;
+            EXPECT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, hips, frame, out));
+            return out.position;
+        };
+        const Math::Vector3 before = hipsWorld();
+        const Math::Quaternion playerBefore = entityManager.GetComponent<WorldTransformComponent>(player).worldRotation;
+        RagdollGetUpState facing;
+        ASSERT_TRUE(EvaluateRagdollGetUpState(entityManager, ragdollEntity, facing));
+        ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+        graph.Update(entityManager);
+        const Math::Vector3 after = hipsWorld();
+        EXPECT_LT(Math::Length(after - before), 0.02F) << "drive " << drive << ": nothing jumps when the get-up starts";
+
+        for (int frame = 0; frame < 240; ++frame) step();
+        const Math::Quaternion playerAfter = entityManager.GetComponent<WorldTransformComponent>(player).worldRotation;
+        const auto yawOf = [](const Math::Quaternion& q) {
+            const Math::Vector3 forward = Math::RotateVector(q, Math::Vector3{0.0F, 0.0F, 1.0F});
+            return std::atan2(forward.x, forward.z);
+        };
+        if (drive) {
+            float difference = yawOf(playerAfter) - yawOf(facing.alignedRootRotation);
+            while (difference > 3.14159265F) difference -= 6.2831853F;
+            while (difference < -3.14159265F) difference += 6.2831853F;
+            EXPECT_NEAR(difference, 0.0F, 0.05F) << "the body that holds the model faces the way it lay";
+        } else {
+            EXPECT_NEAR(yawOf(playerAfter), yawOf(playerBefore), 1.0e-4F) << "no drive: nothing is turned";
+        }
+        const Skeleton3DComponent& standing = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+        EXPECT_NEAR(standing.pose[hips].position.y, rig.bones[hips].localPosition.y, 2.0F)
+            << "drive " << drive << ": stood back up into the rest pose (centimetres)";
+    }
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests

@@ -1976,6 +1976,142 @@ bool EvaluateRagdollGetUpState(IEntityManager& entityManager, const Entity entit
     return true;
 }
 
+namespace {
+
+/// The heading (radians about +Y) of a rotation's forward (+Z) axis.
+[[nodiscard]] float YawOfRotation(const Math::Quaternion& rotation) {
+    const Math::Vector3 forward = Math::RotateVector(rotation, Math::Vector3{0.0F, 0.0F, 1.0F});
+    return std::atan2(forward.x, forward.z);
+}
+
+/// Turns the character body that carries the model to face the way the fallen body lies, before the get-up plays.
+/// The body turns about the pelvis's spot on the floor, and the root body's pose is re-expressed under the turned
+/// frame, so what is on screen does not change at the start: it turns while it stands up. A body that is not a
+/// character controller has no defined forward, so it is left as it is.
+void AlignDriveTargetToFacing(IEntityManager& entityManager, Ragdoll3DComponent& ragdoll,
+                              const RagdollGetUpState& state) {
+    if (!ragdoll.driveEntityTransform || !state.valid) return;
+    const Entity target = FindRagdollDriveTarget(entityManager, ragdoll.skeleton);
+    if (target == kInvalidEntity || !entityManager.HasComponent<CharacterControllerComponent>(target) ||
+        !entityManager.HasComponent<TransformComponent>(target) ||
+        !entityManager.HasComponent<WorldTransformComponent>(target) ||
+        !entityManager.IsAlive(ragdoll.skeleton) ||
+        !entityManager.HasComponent<Skeleton3DComponent>(ragdoll.skeleton)) {
+        return;
+    }
+    const WorldTransformComponent oldWorld = entityManager.GetComponent<WorldTransformComponent>(target);
+    float delta = YawOfRotation(state.alignedRootRotation) - YawOfRotation(oldWorld.worldRotation);
+    constexpr float kPi = 3.14159265F;
+    while (delta > kPi) delta -= 2.0F * kPi;
+    while (delta < -kPi) delta += 2.0F * kPi;
+    if (!std::isfinite(delta) || std::fabs(delta) < 0.01F) return;
+    Math::Quaternion turn;
+    if (!Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, delta, turn)) return;
+    Math::Quaternion turnInverse;
+    if (!Math::TryInverse(turn, turnInverse)) return;
+
+    // The root body's bone sits under the skeleton's frame (and any bones above it); that frame, before the turn.
+    Skeleton3DComponent& skeleton = entityManager.GetComponent<Skeleton3DComponent>(ragdoll.skeleton);
+    ObjectWorldFrame skeletonFrame;
+    const RagdollBoneBinding* rootBinding = nullptr;
+    for (const RagdollBoneBinding& binding : ragdoll.bindings) {
+        if (binding.isRootBody) {
+            rootBinding = &binding;
+            break;
+        }
+    }
+    const bool canKeepPose = rootBinding != nullptr && rootBinding->boneIndex < skeleton.bones.size() &&
+                             skeleton.pose.size() == skeleton.bones.size() &&
+                             ResolveSkeletonWorldFrame(entityManager, ragdoll.skeleton, skeletonFrame);
+    ObjectWorldFrame oldParent = skeletonFrame;
+    if (canKeepPose) {
+        const std::int32_t parentBone = skeleton.bones[rootBinding->boneIndex].parentIndex;
+        ObjectWorldFrame resolved;
+        if (parentBone >= 0 && TryResolveSkeletonBoneWorldFrame(skeleton, static_cast<std::uint32_t>(parentBone),
+                                                                 skeletonFrame, resolved)) {
+            oldParent = resolved;
+        }
+    }
+
+    // The body's new world pose: turned about the pelvis's spot, keeping its height.
+    const Math::Vector3 pivot{state.groundedRootPosition.x, oldWorld.worldPosition.y, state.groundedRootPosition.z};
+    const auto turnedPosition = [&](const Math::Vector3& position) {
+        return pivot + Math::RotateVector(turn, position - pivot);
+    };
+    const Math::Vector3 newPosition = turnedPosition(oldWorld.worldPosition);
+    Math::Quaternion newRotation;
+    if (!Math::TryNormalize(Math::Multiply(turn, oldWorld.worldRotation), newRotation)) return;
+
+    // Into the target's local transform, through its own parent's frame.
+    Math::Vector3 parentPosition{};
+    Math::Quaternion parentRotation{};
+    Math::Vector3 parentScale{1.0F, 1.0F, 1.0F};
+    const Entity parent = entityManager.HasComponent<HierarchyComponent>(target)
+                              ? entityManager.GetComponent<HierarchyComponent>(target).parent
+                              : kInvalidEntity;
+    if (parent != kInvalidEntity && entityManager.IsAlive(parent) &&
+        entityManager.HasComponent<WorldTransformComponent>(parent)) {
+        const WorldTransformComponent& frame = entityManager.GetComponent<WorldTransformComponent>(parent);
+        parentPosition = frame.worldPosition;
+        parentRotation = frame.worldRotation;
+        parentScale = frame.worldScale;
+    }
+    Math::Quaternion inverseParent;
+    Math::Quaternion localRotation;
+    if (!Math::TryInverse(parentRotation, inverseParent) ||
+        !Math::TryNormalize(Math::Multiply(inverseParent, newRotation), localRotation)) {
+        return;
+    }
+    Math::Vector3 localPosition = Math::RotateVector(inverseParent, newPosition - parentPosition);
+    if (std::fabs(parentScale.x) > kDirectionEpsilon) localPosition.x /= parentScale.x;
+    if (std::fabs(parentScale.y) > kDirectionEpsilon) localPosition.y /= parentScale.y;
+    if (std::fabs(parentScale.z) > kDirectionEpsilon) localPosition.z /= parentScale.z;
+    if (!Math::IsFinite(localPosition)) return;
+
+    // Keep what is on screen: the root body's bone, re-expressed under the turned frame, in the pose that is shown
+    // now and in the fallen pose the get-up blends from.
+    if (canKeepPose) {
+        ObjectWorldFrame newParent;
+        newParent.position = turnedPosition(oldParent.position);
+        newParent.scale = oldParent.scale;
+        if (Math::TryNormalize(Math::Multiply(turn, oldParent.rotation), newParent.rotation)) {
+            Math::Quaternion inverseNewParent;
+            if (Math::TryInverse(newParent.rotation, inverseNewParent)) {
+                const auto reexpress = [&](SkeletonBonePose& pose) {
+                    Math::Vector3 world = oldParent.position;
+                    world = world + Math::RotateVector(oldParent.rotation,
+                                                       Math::Vector3{oldParent.scale.x * pose.position.x,
+                                                                     oldParent.scale.y * pose.position.y,
+                                                                     oldParent.scale.z * pose.position.z});
+                    const Math::Quaternion worldRotation = Math::Multiply(oldParent.rotation, pose.rotation);
+                    Math::Vector3 local = Math::RotateVector(inverseNewParent, world - newParent.position);
+                    if (std::fabs(newParent.scale.x) > kDirectionEpsilon) local.x /= newParent.scale.x;
+                    if (std::fabs(newParent.scale.y) > kDirectionEpsilon) local.y /= newParent.scale.y;
+                    if (std::fabs(newParent.scale.z) > kDirectionEpsilon) local.z /= newParent.scale.z;
+                    Math::Quaternion localRot;
+                    if (Math::IsFinite(local) &&
+                        Math::TryNormalize(Math::Multiply(inverseNewParent, worldRotation), localRot)) {
+                        pose.position = local;
+                        pose.rotation = localRot;
+                    }
+                };
+                reexpress(skeleton.pose[rootBinding->boneIndex]);
+                if (ragdoll.blendOutSnapshot.valid && rootBinding->boneIndex < ragdoll.blendOutSnapshot.bonePoses.size()) {
+                    reexpress(ragdoll.blendOutSnapshot.bonePoses[rootBinding->boneIndex]);
+                }
+            }
+        }
+    }
+
+    TransformComponent& transform = entityManager.GetComponent<TransformComponent>(target);
+    transform.localPosition = localPosition;
+    transform.localRotation = localRotation;
+    transform.rotationEditMode = RotationEditMode::Quaternion;
+    entityManager.GetComponent<WorldTransformComponent>(target).dirty = true;
+}
+
+} // namespace
+
 bool BeginBlendOutFromRagdoll(IEntityManager& entityManager, const Entity entity,
                                  const float blendDurationSeconds) {
     if (!std::isfinite(blendDurationSeconds) || !(blendDurationSeconds > 0.0F)) return false;
@@ -1984,6 +2120,10 @@ bool BeginBlendOutFromRagdoll(IEntityManager& entityManager, const Entity entity
     }
     Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(entity);
     if (!CaptureRagdollPoseSnapshot(entityManager, entity, ragdoll.blendOutSnapshot)) return false;
+    RagdollGetUpState facing;
+    if (EvaluateRagdollGetUpState(entityManager, entity, facing)) {
+        AlignDriveTargetToFacing(entityManager, ragdoll, facing);
+    }
     ragdoll.blendOutElapsedSeconds = 0.0F;
     ragdoll.blendOutDurationSeconds = blendDurationSeconds;
     ragdoll.mode = RagdollMode::BlendingOut;
