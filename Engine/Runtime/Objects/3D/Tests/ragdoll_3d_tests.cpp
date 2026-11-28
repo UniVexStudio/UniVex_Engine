@@ -1635,5 +1635,71 @@ TEST_F(Ragdoll3DTest, ImportedHierarchy_MeshBonesAndCapsulesStayTogetherWithOrWi
     }
 }
 
+TEST_F(Ragdoll3DTest, GetUp_WithEntityDriveTheRootStandsWhereTheBodyLayAndTheModelKeepsItsFrame) {
+    SceneGraph graph;
+    const auto addEntity = [&](const Entity parent, const Math::Vector3 position) {
+        const Entity entity = entityManager.CreateEntity();
+        TransformComponent transform;
+        transform.localPosition = position;
+        graph.AttachTransform(entityManager, entity, transform);
+        if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+        return entity;
+    };
+    const Entity modelRoot = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F});
+    const Entity mesh = addEntity(modelRoot, {});
+    entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+    const Entity skeletonEntity = addEntity(modelRoot, {});
+    entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, MakeFullMixamoSkeleton());
+    Ragdoll3DComponent setup = SimulatingSetup();
+    setup.skeleton = skeletonEntity;
+    setup.driveEntityTransform = true;
+    const Entity ragdollEntity = entityManager.CreateEntity();
+    entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+    HierarchyComponent link;
+    link.parent = skeletonEntity;
+    entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+    graph.Update(entityManager);
+    ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity));
+    Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+    // What the Entity Editor's Simulate does: stand back up into the pose it started from.
+    ragdoll.recoverTargetPose = GetSkeletonCurrentPose(entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity));
+    ragdoll.recoverToCapturedPose = true;
+
+    ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                   {260.0F, 0.0F, 0.0F}, 0.5F));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+    std::uint32_t hips = 0U;
+    for (std::uint32_t bone = 0U; bone < posed.bones.size(); ++bone) {
+        if (posed.bones[bone].name == "mixamorig:Hips") hips = bone;
+    }
+    const Math::Vector3 root = entityManager.GetComponent<TransformComponent>(modelRoot).localPosition;
+    ASSERT_LT(hips, posed.pose.size());
+    const Math::Vector3 hipsLocal = posed.pose[hips].position;
+    const Math::Vector3 hipsRest = posed.bones[hips].localPosition;
+
+    EXPECT_NE(ragdoll.mode, RagdollMode::BlendingOut) << "the get-up has finished";
+    // The model keeps its own frame: the hips are back at their rest position under the root...
+    EXPECT_NEAR(hipsLocal.x, hipsRest.x, 0.02F);
+    EXPECT_NEAR(hipsLocal.y, hipsRest.y, 0.02F);
+    EXPECT_NEAR(hipsLocal.z, hipsRest.z, 0.02F);
+    // ...and the mesh and the skeleton still sit at the root's own origin.
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(mesh).localPosition, Math::Vector3{});
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(skeletonEntity).localPosition, Math::Vector3{});
+    // Only the root followed the body, along the floor: it stands up where the body lay.
+    EXPECT_GT(root.x - 2.0F, 0.05F);
+    EXPECT_NEAR(root.y, 0.0F, 1.0e-5F);
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests
