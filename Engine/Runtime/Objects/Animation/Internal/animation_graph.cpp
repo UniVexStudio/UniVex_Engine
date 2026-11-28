@@ -1066,7 +1066,12 @@ private:
 
     [[nodiscard]] float Alpha(const AnimationGraphNode& node) {
         const float alpha = Read(node.alphaParameter, node.value);
-        return std::isfinite(alpha) ? std::clamp(alpha, 0.0F, 1.0F) : 0.0F;
+        // A ragdoll that is writing this skeleton's pose takes the IK's place by its own weight.
+        const float ragdollFade =
+            m_skeleton != nullptr && std::isfinite(m_skeleton->ragdollWeight)
+                ? 1.0F - std::clamp(m_skeleton->ragdollWeight, 0.0F, 1.0F)
+                : 1.0F;
+        return std::isfinite(alpha) ? std::clamp(alpha, 0.0F, 1.0F) * ragdollFade : 0.0F;
     }
 
     /// The point an IK or a Look At aims at, in the skeleton's space; none when its source has none.

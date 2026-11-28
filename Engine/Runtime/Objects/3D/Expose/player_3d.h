@@ -80,6 +80,10 @@ void MaintainPlayerPossession(IEntityManager& entityManager);
 
 [[nodiscard]] Entity ResolvePlayCharacter(IEntityManager& entityManager);
 
+/// Whether Play should spawn the project's default player: only when the level holds no character at
+/// all. A character the author placed is the player, so Play never adds a second one beside it.
+[[nodiscard]] bool ShouldSpawnDefaultPlayer(IEntityManager& entityManager);
+
 /// The object that look drives: the player's `cameraRoot` when one is set (a live object with a transform); otherwise
 /// the player's own spring arm or camera child (the spring arm preferred). Yaw (third person) and pitch are written to
 /// its rotation.

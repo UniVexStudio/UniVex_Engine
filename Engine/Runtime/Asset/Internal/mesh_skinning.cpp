@@ -189,4 +189,44 @@ bool TrySkinMesh(const MeshAsset& mesh,
     return true;
 }
 
+bool TryCollectJointRegions(const MeshAsset& mesh, const float minimumWeight, const std::size_t maximumPointsPerJoint,
+                            MeshJointRegions& outRegions) {
+    if (!mesh.IsSkinned() || !IsMeshSkinningDataValid(mesh) || maximumPointsPerJoint == 0U ||
+        mesh.skinningInfluences.size() != mesh.vertices.size()) {
+        return false;
+    }
+    const std::size_t jointCount = mesh.joints.size();
+    MeshJointRegions regions;
+    regions.points.resize(jointCount);
+    regions.bindPositions.resize(jointCount);
+    for (std::size_t joint = 0U; joint < jointCount; ++joint) {
+        Math::Matrix4x4 bind;
+        if (!Math::TryInverse(mesh.joints[joint].inverseBindMatrix, bind)) return false;
+        regions.bindPositions[joint] = Math::TransformPoint(bind, Math::Vector3{0.0F, 0.0F, 0.0F});
+    }
+
+    // Which vertices each joint owns, in vertex order; then an even spread of at most the cap.
+    std::vector<std::vector<std::uint32_t>> owned(jointCount);
+    for (std::size_t vertex = 0U; vertex < mesh.vertices.size(); ++vertex) {
+        const MeshSkinningInfluence& influence = mesh.skinningInfluences[vertex];
+        std::size_t best = 0U;
+        for (std::size_t slot = 1U; slot < kMaxJointInfluences; ++slot) {
+            if (influence.weights[slot] > influence.weights[best]) best = slot;
+        }
+        if (influence.weights[best] >= minimumWeight && influence.joints[best] < jointCount) {
+            owned[influence.joints[best]].push_back(static_cast<std::uint32_t>(vertex));
+        }
+    }
+    for (std::size_t joint = 0U; joint < jointCount; ++joint) {
+        const std::vector<std::uint32_t>& vertices = owned[joint];
+        const std::size_t keep = std::min(vertices.size(), maximumPointsPerJoint);
+        regions.points[joint].reserve(keep);
+        for (std::size_t i = 0U; i < keep; ++i) {
+            regions.points[joint].push_back(mesh.vertices[vertices[(i * vertices.size()) / keep]].position);
+        }
+    }
+    outRegions = std::move(regions);
+    return true;
+}
+
 } // namespace UVE::Asset

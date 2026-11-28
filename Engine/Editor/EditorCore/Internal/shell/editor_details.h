@@ -135,6 +135,8 @@ private:
     bool m_cameraScreenOpen = true;
     // A row changed what the panel shows (a texture slot gained or lost its map): rebuild on the next refresh.
     bool m_rebuildRequested = false;
+    /// What fitting the ragdoll capsules to the model said, for the status bar after generation.
+    std::string m_fitNote;
     std::size_t m_selectedRagdollBoneIndex = 0U;
 };
 
