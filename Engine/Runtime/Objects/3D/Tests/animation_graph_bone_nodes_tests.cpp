@@ -128,6 +128,30 @@ TEST_F(AnimationGraphBoneNodesTest, TwoBoneIKPutsTheHandOnAReachableTarget) {
     EXPECT_NEAR(GlobalPositions(skeleton)[2].y, 2.0F, 1e-3F) << "no alpha: the pose as it was";
 }
 
+TEST_F(AnimationGraphBoneNodesTest, IKFadesOutWhileARagdollWritesThePoseAndComesBack) {
+    AnimationGraphNode ik = Node(2U, Kind::TwoBoneIK, {3U});
+    ik.bones = {"Shoulder", "Elbow", "Hand"};
+    ik.target = Math::Vector3{1.0F, 1.0F, 0.0F};
+    ik.pole = Math::Vector3{0.0F, 0.0F, 1.0F};
+    ik.value = 1.0F;
+    AnimationGraphComponent graph = Chain(ik);
+
+    skeleton.ragdollWeight = 0.0F;
+    ASSERT_TRUE(Step(graph));
+    EXPECT_NEAR(GlobalPositions(skeleton)[2].x, 1.0F, 1e-3F) << "no ragdoll: the IK reaches";
+
+    skeleton.ragdollWeight = 1.0F;
+    graph.nodeStates.clear();
+    ASSERT_TRUE(Step(graph));
+    EXPECT_NEAR(GlobalPositions(skeleton)[2].x, 0.0F, 1e-3F) << "a ragdoll in charge: the pose as animated";
+    EXPECT_NEAR(GlobalPositions(skeleton)[2].y, 2.0F, 1e-3F);
+
+    skeleton.ragdollWeight = 0.0F;
+    graph.nodeStates.clear();
+    ASSERT_TRUE(Step(graph));
+    EXPECT_NEAR(GlobalPositions(skeleton)[2].x, 1.0F, 1e-3F) << "the body stood up: the IK is back";
+}
+
 TEST_F(AnimationGraphBoneNodesTest, ModifyBoneAddsOrReplaces) {
     AnimationGraphNode modify = Node(2U, Kind::ModifyBone, {3U});
     modify.bones = {"Hand"};

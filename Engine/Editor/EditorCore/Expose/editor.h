@@ -2722,6 +2722,11 @@ private:
     /// model source. Empty when nothing is assigned, the file will not read, or the entity draws a
     /// procedural primitive (which owns no asset).
     [[nodiscard]] std::optional<Asset::MeshAsset> LoadEntityMeshAsset(Scene::Entity entity);
+    /// Sizes the capsules of `ragdollEntity` to the skinned model around its bones, so the colliders follow the
+    /// model whatever its size or build. Leaves the preset sizes when there is no skinned mesh under the model, or
+    /// its joints do not match the skeleton. Returns a short note for the status bar ("Fitted 18 capsules to the
+    /// mesh." or why it kept the preset sizes); never fails the generation it follows.
+    [[nodiscard]] std::string FitRagdollToModel(Scene::Entity ragdollEntity);
     /// Points the selected Skeleton3D at the model source `relativeSource` (content-relative) and
     /// loads its bones; an empty path clears both. One undo step. False, with the reason in
     /// m_skeletonSourceStatus, when the file has no readable skeleton.

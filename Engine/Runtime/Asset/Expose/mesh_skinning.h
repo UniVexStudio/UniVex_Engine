@@ -57,4 +57,21 @@ namespace UVE::Asset {
                                   std::span<const Math::Matrix4x4> skinningMatrices,
                                   std::vector<MeshVertex>& outVertices);
 
+/// The mesh points each joint owns and where each joint sits in the bind pose, both in the mesh's own space.
+/// A vertex belongs to the joint that influences it most when that influence is at least `minimumWeight`; a
+/// vertex shared evenly between joints belongs to none, so a joint's points are the part of the surface that
+/// really moves with it (what a ragdoll's collider for that joint should wrap). At most `maximumPointsPerJoint`
+/// points are kept per joint, spread evenly over the vertices it owns, so a dense mesh stays cheap to fit.
+struct MeshJointRegions final {
+    /// Per joint (MeshAsset::joints order): the model-space positions of the vertices it owns.
+    std::vector<std::vector<Math::Vector3>> points;
+    /// Per joint: its bind-pose position in model space (the translation of the inverse of its inverse bind matrix).
+    std::vector<Math::Vector3> bindPositions;
+};
+
+/// Returns false, leaving `outRegions` untouched, when the mesh is not skinned or its skinning data is invalid, or a
+/// joint's inverse bind matrix cannot be inverted.
+[[nodiscard]] bool TryCollectJointRegions(const MeshAsset& mesh, float minimumWeight, std::size_t maximumPointsPerJoint,
+                                          MeshJointRegions& outRegions);
+
 } // namespace UVE::Asset

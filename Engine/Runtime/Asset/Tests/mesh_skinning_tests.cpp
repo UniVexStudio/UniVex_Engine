@@ -89,6 +89,38 @@ void ExpectVectorNear(const Math::Vector3& actual, const Math::Vector3& expected
     return mesh;
 }
 
+TEST(MeshSkinningTest, JointRegions_GiveEachJointItsOwnVerticesAndItsBindPosition) {
+    // MakeSkinnedMesh: vertex 0 is all root, vertex 1 is all child, vertex 2 is split evenly (owned by neither at 0.6).
+    const MeshAsset mesh = MakeSkinnedMesh();
+    MeshJointRegions regions;
+    ASSERT_TRUE(TryCollectJointRegions(mesh, 0.6F, 100U, regions));
+    ASSERT_EQ(regions.points.size(), 2U);
+    ASSERT_EQ(regions.points[0].size(), 1U);
+    ASSERT_EQ(regions.points[1].size(), 1U);
+    ExpectVectorNear(regions.points[0][0], Math::Vector3{0.0F, 0.0F, 0.0F}, "root's vertex");
+    ExpectVectorNear(regions.points[1][0], Math::Vector3{2.0F, 0.0F, 0.0F}, "child's vertex");
+    ExpectVectorNear(regions.bindPositions[0], Math::Vector3{0.0F, 0.0F, 0.0F}, "root bind");
+    ExpectVectorNear(regions.bindPositions[1], Math::Vector3{1.0F, 0.0F, 0.0F}, "child bind");
+
+    // Below the evenly shared weight the shared vertex belongs to one of them (the first on a tie).
+    MeshJointRegions loose;
+    ASSERT_TRUE(TryCollectJointRegions(mesh, 0.5F, 100U, loose));
+    EXPECT_EQ(loose.points[0].size() + loose.points[1].size(), 3U);
+
+    // The cap keeps an even spread, and a static mesh is refused.
+    MeshAsset dense = MakeSkinnedMesh();
+    for (int i = 0; i < 99; ++i) {
+        dense.vertices.push_back(dense.vertices[0]);
+        dense.skinningInfluences.push_back(dense.skinningInfluences[0]);
+    }
+    MeshJointRegions capped;
+    ASSERT_TRUE(TryCollectJointRegions(dense, 0.6F, 10U, capped));
+    EXPECT_EQ(capped.points[0].size(), 10U);
+    MeshAsset staticMesh;
+    staticMesh.vertices.resize(3U);
+    EXPECT_FALSE(TryCollectJointRegions(staticMesh, 0.6F, 10U, capped));
+}
+
 // --- the data model --------------------------------------------------------------------------
 
 TEST(MeshSkinningTest, StaticMesh_HasNoSkinningDataAndIsStillValid) {

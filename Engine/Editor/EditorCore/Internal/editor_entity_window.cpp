@@ -858,7 +858,11 @@ bool Editor::PlayEntitySimulation() {
             // Same preparation the Details "Simulate Preview" runs: link the nearest skeleton and
             // generate bones when needed. A ragdoll left Kinematic would not fall, so simulation
             // drops it for the session; the snapshot restores the authored mode on Stop.
+            const bool hadBones = !entityManager.GetComponent<Scene::Ragdoll3DComponent>(entity).bones.empty();
             bool built = Scene::PrepareRagdoll3D(entityManager, entity);
+            if (built && !hadBones) {
+                static_cast<void>(FitRagdollToModel(entity)); // new bones are sized to the model, not the preset
+            }
             Scene::Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Scene::Ragdoll3DComponent>(entity);
             if (built) {
                 ragdoll.initialized = false;
