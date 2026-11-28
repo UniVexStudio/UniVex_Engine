@@ -1635,5 +1635,332 @@ TEST_F(Ragdoll3DTest, ImportedHierarchy_MeshBonesAndCapsulesStayTogetherWithOrWi
     }
 }
 
+TEST_F(Ragdoll3DTest, GetUp_WithEntityDriveTheRootStandsWhereTheBodyLayAndTheModelKeepsItsFrame) {
+    SceneGraph graph;
+    const auto addEntity = [&](const Entity parent, const Math::Vector3 position) {
+        const Entity entity = entityManager.CreateEntity();
+        TransformComponent transform;
+        transform.localPosition = position;
+        graph.AttachTransform(entityManager, entity, transform);
+        if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+        return entity;
+    };
+    const Entity modelRoot = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F});
+    const Entity mesh = addEntity(modelRoot, {});
+    entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+    const Entity skeletonEntity = addEntity(modelRoot, {});
+    entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, MakeFullMixamoSkeleton());
+    Ragdoll3DComponent setup = SimulatingSetup();
+    setup.skeleton = skeletonEntity;
+    setup.driveEntityTransform = true;
+    const Entity ragdollEntity = entityManager.CreateEntity();
+    entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+    HierarchyComponent link;
+    link.parent = skeletonEntity;
+    entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+    graph.Update(entityManager);
+    ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity));
+    Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+    // What the Entity Editor's Simulate does: stand back up into the pose it started from.
+    ragdoll.recoverTargetPose = GetSkeletonCurrentPose(entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity));
+    ragdoll.recoverToCapturedPose = true;
+
+    ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                   {260.0F, 0.0F, 0.0F}, 0.5F));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+    std::uint32_t hips = 0U;
+    for (std::uint32_t bone = 0U; bone < posed.bones.size(); ++bone) {
+        if (posed.bones[bone].name == "mixamorig:Hips") hips = bone;
+    }
+    const Math::Vector3 root = entityManager.GetComponent<TransformComponent>(modelRoot).localPosition;
+    ASSERT_LT(hips, posed.pose.size());
+    const Math::Vector3 hipsLocal = posed.pose[hips].position;
+    const Math::Vector3 hipsRest = posed.bones[hips].localPosition;
+
+    EXPECT_NE(ragdoll.mode, RagdollMode::BlendingOut) << "the get-up has finished";
+    // The model keeps its own frame: the hips are back at their rest position under the root...
+    EXPECT_NEAR(hipsLocal.x, hipsRest.x, 0.02F);
+    EXPECT_NEAR(hipsLocal.y, hipsRest.y, 0.02F);
+    EXPECT_NEAR(hipsLocal.z, hipsRest.z, 0.02F);
+    // ...and the mesh and the skeleton still sit at the root's own origin.
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(mesh).localPosition, Math::Vector3{});
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(skeletonEntity).localPosition, Math::Vector3{});
+    // Only the root followed the body, along the floor: it stands up where the body lay.
+    EXPECT_GT(root.x - 2.0F, 0.05F);
+    EXPECT_NEAR(root.y, 0.0F, 1.0e-5F);
+}
+
+TEST_F(Ragdoll3DTest, EntityDrive_MovesThePlayerBodyAndNotTheModelUnderIt) {
+    SceneGraph graph;
+    const auto addEntity = [&](const Entity parent, const Math::Vector3 position) {
+        const Entity entity = entityManager.CreateEntity();
+        TransformComponent transform;
+        transform.localPosition = position;
+        graph.AttachTransform(entityManager, entity, transform);
+        if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+        return entity;
+    };
+    // A player (the body that walks) holding an imported model: the model is a child, centred on the player.
+    const Entity player = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F});
+    entityManager.AddComponent<CharacterControllerComponent>(player, CharacterControllerComponent{});
+    const Entity model = addEntity(player, {});
+    const Entity mesh = addEntity(model, {});
+    entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+    const Entity skeletonEntity = addEntity(model, {});
+    entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, MakeFullMixamoSkeleton());
+    Ragdoll3DComponent setup = SimulatingSetup();
+    setup.skeleton = skeletonEntity;
+    setup.driveEntityTransform = true;
+    const Entity ragdollEntity = entityManager.CreateEntity();
+    entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+    HierarchyComponent link;
+    link.parent = skeletonEntity;
+    entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+    graph.Update(entityManager);
+    ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity));
+    const Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+    EXPECT_EQ(ResolveRagdollDriveTarget(entityManager, skeletonEntity), player) << "the body is what moves";
+
+    ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                   {260.0F, 0.0F, 0.0F}, 0.5F));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    EXPECT_GT(entityManager.GetComponent<TransformComponent>(player).localPosition.x - 2.0F, 0.05F)
+        << "the player followed the fallen body";
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(model).localPosition, Math::Vector3{})
+        << "the model stays at the player's origin";
+}
+
+TEST(RagdollMeshFitTest, TheCapsuleFollowsTheMeshAroundItsBoneAndIgnoresStrayVertices) {
+    // Two bones: "upper" at the origin with "lower" a metre up its axis; the mesh around "upper" is a tube of
+    // radius 0.1 with a handful of stray vertices far out (a loose strand of cloth).
+    std::vector<SkeletonBone> skeleton(2U);
+    skeleton[0].name = "upper";
+    skeleton[1].name = "lower";
+    skeleton[1].parentIndex = 0;
+    const std::vector<Math::Vector3> bind{{0.0F, 0.0F, 0.0F}, {0.0F, 1.0F, 0.0F}};
+    std::vector<std::vector<Math::Vector3>> points(2U);
+    for (int ring = 0; ring < 10; ++ring) {
+        for (int step = 0; step < 12; ++step) {
+            const float angle = static_cast<float>(step) * 6.2831853F / 12.0F;
+            points[0].push_back({0.1F * std::cos(angle), static_cast<float>(ring) * 0.1F, 0.1F * std::sin(angle)});
+        }
+    }
+    for (int stray = 0; stray < 4; ++stray) points[0].push_back({0.9F, 0.5F, 0.0F});
+
+    std::vector<RagdollBoneSetup> bones(1U);
+    bones[0].boneName = "upper";
+    bones[0].radius = 0.05F;
+    EXPECT_EQ(FitRagdollBonesToMesh(bones, skeleton, points, bind), 1U);
+    EXPECT_NEAR(bones[0].radius, 0.1F, 0.005F) << "the tube's own radius, not stretched by the strays";
+
+    // A bone the mesh does not touch keeps what it had.
+    std::vector<RagdollBoneSetup> untouched(1U);
+    untouched[0].boneName = "lower";
+    untouched[0].radius = 0.07F;
+    EXPECT_EQ(FitRagdollBonesToMesh(untouched, skeleton, points, bind), 0U);
+    EXPECT_FLOAT_EQ(untouched[0].radius, 0.07F);
+
+    // The same tube at twice the size gives twice the radius: it follows the model, not a fixed number.
+    for (std::vector<Math::Vector3>& group : points) {
+        for (Math::Vector3& point : group) point = Math::Vector3{point.x * 2.0F, point.y, point.z * 2.0F};
+    }
+    bones[0].radius = 0.05F;
+    EXPECT_EQ(FitRagdollBonesToMesh(bones, skeleton, points, bind), 1U);
+    EXPECT_NEAR(bones[0].radius, 0.2F, 0.01F);
+}
+
+TEST_F(Ragdoll3DTest, TheSkeletonKnowsHowMuchOfItsPoseTheRagdollWrites) {
+    const Skeleton3DComponent mixamo = MakeFullMixamoSkeleton();
+    const Entity skeletonEntity = MakeSkeletonEntity(mixamo);
+    const Entity ragdollEntity = MakeRagdoll(skeletonEntity);
+    const auto weight = [&] { return entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity).ragdollWeight; };
+    ASSERT_TRUE(StartRagdollEditorPreview(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 150; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_FLOAT_EQ(weight(), 1.0F) << "falling: the ragdoll writes the whole pose";
+
+    ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 30; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_GT(weight(), 0.0F);
+    EXPECT_LT(weight(), 1.0F) << "standing up: the animation, and the IK, are coming back";
+    for (int frame = 0; frame < 240; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+    EXPECT_FLOAT_EQ(weight(), 0.0F) << "standing: the pose is the animation's again";
+}
+
+TEST_F(Ragdoll3DTest, IkHelperBonesFollowTheirLimbWhileTheBodyFalls) {
+    Skeleton3DComponent rig = MakeFullMixamoSkeleton();
+    std::int32_t rightHand = -1;
+    for (std::size_t i = 0U; i < rig.bones.size(); ++i) {
+        if (rig.bones[i].name == "mixamorig:RightHand") rightHand = static_cast<std::int32_t>(i);
+    }
+    ASSERT_GE(rightHand, 0);
+    // A "hand_r" marker riding the right hand, and the gun-hand IK helper standing beside the root, away from it.
+    SkeletonBone marker;
+    marker.name = "hand_r";
+    marker.parentIndex = rightHand;
+    rig.bones.push_back(marker);
+    SkeletonBone helper;
+    helper.name = "ik_hand_gun";
+    helper.parentIndex = 0;
+    helper.localPosition = Math::Vector3{0.0F, 0.0F, 0.5F};
+    rig.bones.push_back(helper);
+    const std::uint32_t markerIndex = static_cast<std::uint32_t>(rig.bones.size() - 2U);
+    const std::uint32_t helperIndex = static_cast<std::uint32_t>(rig.bones.size() - 1U);
+
+    const Entity skeletonEntity = MakeSkeletonEntity(rig);
+    const Entity ragdollEntity = MakeRagdoll(skeletonEntity);
+    ASSERT_TRUE(StartRagdollEditorPreview(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 150; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+
+    const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+    ObjectWorldFrame hand;
+    ObjectWorldFrame gun;
+    ASSERT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, markerIndex, ObjectWorldFrame{}, hand));
+    ASSERT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, helperIndex, ObjectWorldFrame{}, gun));
+    EXPECT_NEAR(gun.position.x, hand.position.x, 0.02F);
+    EXPECT_NEAR(gun.position.y, hand.position.y, 0.02F);
+    EXPECT_NEAR(gun.position.z, hand.position.z, 0.02F) << "the gun hand went down with the hand";
+}
+
+TEST_F(Ragdoll3DTest, GetUp_TurnsThePlayerBodyToFaceTheFallenBodyWithoutAJump) {
+    for (const bool drive : {true, false}) {
+        SceneGraph graph;
+        const auto addEntity = [&](const Entity parent, const Math::Vector3 position, const Math::Quaternion rotation,
+                                   const Math::Vector3 scale) {
+            const Entity entity = entityManager.CreateEntity();
+            TransformComponent transform;
+            transform.localPosition = position;
+            transform.localRotation = rotation;
+            transform.rotationEditMode = RotationEditMode::Quaternion;
+            transform.localScale = scale;
+            graph.AttachTransform(entityManager, entity, transform);
+            if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+            return entity;
+        };
+        Math::Quaternion yaw90;
+        Math::Quaternion yaw30;
+        ASSERT_TRUE(Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, 1.5707964F, yaw90));
+        ASSERT_TRUE(Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, 0.5235988F, yaw30));
+        // A player body, turned a little, holding an imported model (centimetres, turned a quarter).
+        const Entity player = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F}, yaw30, {1.0F, 1.0F, 1.0F});
+        entityManager.AddComponent<CharacterControllerComponent>(player, CharacterControllerComponent{});
+        const Entity importRoot = addEntity(player, {}, yaw90, {0.01F, 0.01F, 0.01F});
+        const Entity mesh = addEntity(importRoot, {}, Math::Quaternion{}, {1.0F, 1.0F, 1.0F});
+        entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+        const Entity skeletonEntity = addEntity(importRoot, {}, Math::Quaternion{}, {1.0F, 1.0F, 1.0F});
+        Skeleton3DComponent rig = MakeFullMixamoSkeleton();
+        for (SkeletonBone& bone : rig.bones) bone.localPosition = bone.localPosition * 100.0F;
+        entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, rig);
+        std::uint32_t hips = 0U;
+        for (std::uint32_t bone = 0U; bone < rig.bones.size(); ++bone) {
+            if (rig.bones[bone].name == "mixamorig:Hips") hips = bone;
+        }
+        Ragdoll3DComponent setup = SimulatingSetup();
+        setup.skeleton = skeletonEntity;
+        setup.driveEntityTransform = drive;
+        const Entity ragdollEntity = entityManager.CreateEntity();
+        entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+        HierarchyComponent link;
+        link.parent = skeletonEntity;
+        entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+        graph.Update(entityManager);
+        ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity)) << "drive " << drive;
+        Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+        ragdoll.recoverTargetPose = GetSkeletonCurrentPose(entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity));
+        ragdoll.recoverToCapturedPose = true;
+
+        ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                       {260.0F, 0.0F, 120.0F}, 0.5F));
+        const auto step = [&] {
+            graph.Update(entityManager);
+            UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+            graph.Update(entityManager);
+        };
+        for (int frame = 0; frame < 240; ++frame) step();
+
+        const auto hipsWorld = [&] {
+            const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+            const WorldTransformComponent& world = entityManager.GetComponent<WorldTransformComponent>(skeletonEntity);
+            ObjectWorldFrame frame{world.worldPosition, world.worldRotation, world.worldScale};
+            ObjectWorldFrame out;
+            EXPECT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, hips, frame, out));
+            return out.position;
+        };
+        const Math::Vector3 before = hipsWorld();
+        const Math::Quaternion playerBefore = entityManager.GetComponent<WorldTransformComponent>(player).worldRotation;
+        RagdollGetUpState facing;
+        ASSERT_TRUE(EvaluateRagdollGetUpState(entityManager, ragdollEntity, facing));
+        ASSERT_TRUE(BeginRagdollRecovery(entityManager, ragdollEntity));
+        graph.Update(entityManager);
+        const Math::Vector3 after = hipsWorld();
+        EXPECT_LT(Math::Length(after - before), 0.02F) << "drive " << drive << ": nothing jumps when the get-up starts";
+
+        for (int frame = 0; frame < 240; ++frame) step();
+        const Math::Quaternion playerAfter = entityManager.GetComponent<WorldTransformComponent>(player).worldRotation;
+        const auto yawOf = [](const Math::Quaternion& q) {
+            const Math::Vector3 forward = Math::RotateVector(q, Math::Vector3{0.0F, 0.0F, 1.0F});
+            return std::atan2(forward.x, forward.z);
+        };
+        if (drive) {
+            float difference = yawOf(playerAfter) - yawOf(facing.alignedRootRotation);
+            while (difference > 3.14159265F) difference -= 6.2831853F;
+            while (difference < -3.14159265F) difference += 6.2831853F;
+            EXPECT_NEAR(difference, 0.0F, 0.05F) << "the body that holds the model faces the way it lay";
+        } else {
+            EXPECT_NEAR(yawOf(playerAfter), yawOf(playerBefore), 1.0e-4F) << "no drive: nothing is turned";
+        }
+        const Skeleton3DComponent& standing = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+        EXPECT_NEAR(standing.pose[hips].position.y, rig.bones[hips].localPosition.y, 2.0F)
+            << "drive " << drive << ": stood back up into the rest pose (centimetres)";
+    }
+}
+
+TEST(RagdollMeshFitTest, JointsFromAModelAreMatchedByNameScaledToMetresAndRefusedForAnotherRig) {
+    std::vector<SkeletonBone> skeleton(2U);
+    skeleton[0].name = "upper";
+    skeleton[1].name = "lower";
+    skeleton[1].parentIndex = 0;
+    // A model in centimetres: a tube of radius 10 around the first joint's axis, 100 long.
+    const std::vector<std::string> names{"lower", "upper"}; // a different order than the skeleton's
+    std::vector<std::vector<Math::Vector3>> points(2U);
+    for (int ring = 0; ring < 10; ++ring) {
+        for (int step = 0; step < 12; ++step) {
+            const float angle = static_cast<float>(step) * 6.2831853F / 12.0F;
+            points[1].push_back({10.0F * std::cos(angle), static_cast<float>(ring) * 10.0F, 10.0F * std::sin(angle)});
+        }
+    }
+    const std::vector<Math::Vector3> bind{{0.0F, 100.0F, 0.0F}, {0.0F, 0.0F, 0.0F}};
+
+    std::vector<RagdollBoneSetup> bones(1U);
+    bones[0].boneName = "upper";
+    bones[0].radius = 0.05F;
+    std::size_t fitted = 0U;
+    ASSERT_TRUE(FitRagdollBonesToJointRegions(bones, skeleton, names, points, bind, 0.01F, 0.9F, fitted));
+    EXPECT_EQ(fitted, 1U);
+    EXPECT_NEAR(bones[0].radius, 0.1F, 0.005F) << "ten centimetres, in metres";
+
+    // A mesh from another rig (no joint carries the skeleton's names) changes nothing.
+    bones[0].radius = 0.05F;
+    EXPECT_FALSE(FitRagdollBonesToJointRegions(bones, skeleton, {"hips", "spine"}, points, bind, 0.01F, 0.9F, fitted));
+    EXPECT_FLOAT_EQ(bones[0].radius, 0.05F);
+    EXPECT_EQ(fitted, 0U);
+    // A scale that cannot be used is refused too.
+    EXPECT_FALSE(FitRagdollBonesToJointRegions(bones, skeleton, names, points, bind, 0.0F, 0.9F, fitted));
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests

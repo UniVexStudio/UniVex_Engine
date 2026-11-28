@@ -664,8 +664,26 @@ void UpdatePartialAndMotorTargets(Ragdoll3DComponent& ragdoll, const Skeleton3DC
     }
 }
 
-/// The entity `driveEntityTransform` moves: the skeleton or its nearest ancestor that has a transform and holds a
-/// mesh in its subtree - the entity the skinned mesh follows. None when no mesh shares a parent with the skeleton.
+/// A model that hangs under a character body (a player holding its imported model) is moved by moving the body: the
+/// model keeps its own place under it. The nearest ancestor that is a character controller wins over the model.
+[[nodiscard]] Entity PreferCharacterBody(IEntityManager& entityManager, const Entity model) {
+    Entity cursor = model;
+    for (std::uint32_t hops = 0U; hops < 16U && cursor != kInvalidEntity && entityManager.IsAlive(cursor); ++hops) {
+        if (entityManager.HasComponent<CharacterControllerComponent>(cursor) &&
+            entityManager.HasComponent<TransformComponent>(cursor)) {
+            return cursor;
+        }
+        if (!entityManager.HasComponent<HierarchyComponent>(cursor)) break;
+        const Entity parent = entityManager.GetComponent<HierarchyComponent>(cursor).parent;
+        if (parent == cursor) break;
+        cursor = parent;
+    }
+    return model;
+}
+
+/// The entity `driveEntityTransform` moves: the character body the skeleton's model hangs under, or else the
+/// skeleton or its nearest ancestor that has a transform and holds a mesh in its subtree - the entity the skinned
+/// mesh follows. None when no mesh shares a parent with the skeleton.
 [[nodiscard]] Entity FindRagdollDriveTarget(IEntityManager& entityManager, const Entity skeleton) {
     std::vector<Entity> meshes;
     entityManager.ForEach<MeshComponent>([&meshes](const Entity mesh, const MeshComponent&) { meshes.push_back(mesh); });
@@ -676,7 +694,7 @@ void UpdatePartialAndMotorTargets(Ragdoll3DComponent& ragdoll, const Skeleton3DC
             for (const Entity mesh : meshes) {
                 Entity cursor = mesh;
                 for (std::uint32_t up = 0U; up < 64U && cursor != kInvalidEntity; ++up) {
-                    if (cursor == candidate) return candidate;
+                    if (cursor == candidate) return PreferCharacterBody(entityManager, candidate);
                     cursor = entityManager.HasComponent<HierarchyComponent>(cursor)
                                  ? entityManager.GetComponent<HierarchyComponent>(cursor).parent
                                  : kInvalidEntity;
@@ -711,6 +729,75 @@ void ShiftEntityByWorldOffset(IEntityManager& entityManager, const Entity target
         entityManager.GetComponent<TransformComponent>(target).localPosition + local;
     if (entityManager.HasComponent<WorldTransformComponent>(target)) {
         entityManager.GetComponent<WorldTransformComponent>(target).dirty = true;
+    }
+}
+
+/// Rig helper bones that animation drives for IK (`ik_foot_l`, `ik_hand_gun`, ...) are not simulated, so a falling body
+/// would leave them standing where they were - a weapon held on `ik_hand_gun` would hang in the air. While a ragdoll
+/// writes the pose they follow the limb bone they stand for (the name after `ik_`; the gun hand is the right hand;
+/// the `*_root` helpers follow the root), by `weight`, and are back to the animation's own when the weight is 0.
+void FollowIkHelperBones(Skeleton3DComponent& skeleton, const float weight) {
+    if (!(weight > 0.0F) || skeleton.pose.size() != skeleton.bones.size() || skeleton.bones.empty()) return;
+    const std::size_t count = skeleton.bones.size();
+    std::vector<std::string> lowered(count);
+    for (std::size_t i = 0U; i < count; ++i) lowered[i] = ToLowerAscii(skeleton.bones[i].name);
+    const auto stripNamespace = [](const std::string& name) {
+        const std::size_t colon = name.rfind(':');
+        return colon == std::string::npos ? name : name.substr(colon + 1U);
+    };
+
+    std::vector<std::size_t> follows(count, count);
+    bool any = false;
+    for (std::size_t i = 0U; i < count; ++i) {
+        const std::string name = stripNamespace(lowered[i]);
+        if (name.size() <= 3U || name.compare(0U, 3U, "ik_") != 0) continue;
+        std::string target = name.substr(3U);
+        if (target == "hand_gun") target = "hand_r";
+        const bool rootHelper = target == "foot_root" || target == "hand_root" || target == "root";
+        for (std::size_t other = 0U; other < count; ++other) {
+            if (other == i) continue;
+            const std::string otherName = stripNamespace(lowered[other]);
+            if (otherName.compare(0U, 3U, "ik_") == 0) continue;
+            const bool match = rootHelper ? skeleton.bones[other].parentIndex < 0 : otherName == target;
+            if (match) {
+                follows[i] = other;
+                any = true;
+                break;
+            }
+        }
+    }
+    if (!any) return;
+
+    // World poses, parents first; a helper is re-posed from its parent's (possibly already re-posed) world pose.
+    struct World {
+        Math::Vector3 position{};
+        Math::Quaternion rotation{};
+    };
+    std::vector<World> world(count);
+    const auto resolve = [&](const std::size_t i) {
+        const std::int32_t parent = skeleton.bones[i].parentIndex;
+        if (parent >= 0 && static_cast<std::size_t>(parent) < i) {
+            const World& up = world[static_cast<std::size_t>(parent)];
+            world[i].position = up.position + Math::RotateVector(up.rotation, skeleton.pose[i].position);
+            world[i].rotation = Math::Multiply(up.rotation, skeleton.pose[i].rotation);
+        } else {
+            world[i] = World{skeleton.pose[i].position, skeleton.pose[i].rotation};
+        }
+    };
+    for (std::size_t i = 0U; i < count; ++i) {
+        resolve(i);
+        if (follows[i] == count || follows[i] > i) continue; // a helper that comes before its limb waits for it below
+        const World& limb = world[follows[i]];
+        const std::int32_t parent = skeleton.bones[i].parentIndex;
+        const World up = parent >= 0 ? world[static_cast<std::size_t>(parent)] : World{};
+        Math::Quaternion inverse;
+        if (!Math::TryInverse(up.rotation, inverse)) continue;
+        const Math::Vector3 localPosition = Math::RotateVector(inverse, limb.position - up.position);
+        const Math::Quaternion localRotation = Math::Multiply(inverse, limb.rotation);
+        if (!Math::IsFinite(localPosition) || !Math::IsFinite(localRotation)) continue;
+        skeleton.pose[i].position = LerpVector(skeleton.pose[i].position, localPosition, weight);
+        skeleton.pose[i].rotation = SlerpQuaternion(skeleton.pose[i].rotation, localRotation, weight);
+        resolve(i);
     }
 }
 
@@ -1384,6 +1471,96 @@ Entity FindNearestSkeleton3D(IEntityManager& entityManager, const Entity from) {
     return skeletonCount == 1U ? onlySkeleton : kInvalidEntity;
 }
 
+std::size_t FitRagdollBonesToMesh(std::vector<RagdollBoneSetup>& bones, const std::vector<SkeletonBone>& skeletonBones,
+                                  const std::vector<std::vector<Math::Vector3>>& bonePoints,
+                                  const std::vector<Math::Vector3>& boneBindPositions) {
+    constexpr std::size_t kMinimumPoints = 8U;
+    constexpr float kMinimumRadius = 0.015F;
+    constexpr float kMaximumRadius = 0.25F;
+    if (bonePoints.size() != skeletonBones.size() || boneBindPositions.size() != skeletonBones.size()) return 0U;
+    std::size_t fitted = 0U;
+    for (RagdollBoneSetup& setup : bones) {
+        std::size_t index = skeletonBones.size();
+        for (std::size_t i = 0U; i < skeletonBones.size(); ++i) {
+            if (skeletonBones[i].name == setup.boneName) {
+                index = i;
+                break;
+            }
+        }
+        if (index == skeletonBones.size() || bonePoints[index].size() < kMinimumPoints) continue;
+
+        // The bone's axis: toward its first child, or - for a leaf - from its parent.
+        std::optional<Math::Vector3> axisTo;
+        bool leaf = true;
+        for (std::size_t child = 0U; child < skeletonBones.size(); ++child) {
+            if (skeletonBones[child].parentIndex == static_cast<std::int32_t>(index)) {
+                axisTo = boneBindPositions[child] - boneBindPositions[index];
+                leaf = false;
+                break;
+            }
+        }
+        if (!axisTo.has_value() && skeletonBones[index].parentIndex >= 0) {
+            axisTo = boneBindPositions[index] - boneBindPositions[static_cast<std::size_t>(skeletonBones[index].parentIndex)];
+        }
+        if (!axisTo.has_value() || !Math::IsFinite(*axisTo) || !(Math::LengthSquared(*axisTo) > 1.0e-10F)) continue;
+        const Math::Vector3 axis = SafeNormalize(*axisTo, Math::Vector3{0.0F, 1.0F, 0.0F});
+
+        std::vector<float> distances;
+        distances.reserve(bonePoints[index].size());
+        float lowest = std::numeric_limits<float>::max();
+        float highest = std::numeric_limits<float>::lowest();
+        for (const Math::Vector3& point : bonePoints[index]) {
+            if (!Math::IsFinite(point)) continue;
+            const Math::Vector3 rel = point - boneBindPositions[index];
+            const float along = Math::Dot(rel, axis);
+            const Math::Vector3 perpendicular = rel - axis * along;
+            distances.push_back(std::sqrt(Math::LengthSquared(perpendicular)));
+            lowest = std::min(lowest, along);
+            highest = std::max(highest, along);
+        }
+        if (distances.size() < kMinimumPoints) continue;
+        std::sort(distances.begin(), distances.end());
+        const float radius = std::clamp(distances[(distances.size() * 85U) / 100U], kMinimumRadius, kMaximumRadius);
+        setup.radius = radius;
+        if (leaf) {
+            setup.halfHeight = std::clamp(0.5F * (highest - lowest) - radius, 0.02F, 0.3F);
+        }
+        ++fitted;
+    }
+    return fitted;
+}
+
+bool FitRagdollBonesToJointRegions(std::vector<RagdollBoneSetup>& bones, const std::vector<SkeletonBone>& skeletonBones,
+                                   const std::vector<std::string>& jointNames,
+                                   const std::vector<std::vector<Math::Vector3>>& jointPoints,
+                                   const std::vector<Math::Vector3>& jointBindPositions, const float unitsToMetres,
+                                   const float minimumMatchedFraction, std::size_t& fitted) {
+    fitted = 0U;
+    if (skeletonBones.empty() || jointNames.size() != jointPoints.size() ||
+        jointNames.size() != jointBindPositions.size() || !std::isfinite(unitsToMetres) ||
+        !(unitsToMetres > 1.0e-6F)) {
+        return false;
+    }
+    std::vector<std::vector<Math::Vector3>> bonePoints(skeletonBones.size());
+    std::vector<Math::Vector3> bindPositions(skeletonBones.size());
+    std::size_t matched = 0U;
+    for (std::size_t bone = 0U; bone < skeletonBones.size(); ++bone) {
+        for (std::size_t joint = 0U; joint < jointNames.size(); ++joint) {
+            if (jointNames[joint] != skeletonBones[bone].name) continue;
+            bonePoints[bone] = jointPoints[joint];
+            for (Math::Vector3& point : bonePoints[bone]) point = point * unitsToMetres;
+            bindPositions[bone] = jointBindPositions[joint] * unitsToMetres;
+            ++matched;
+            break;
+        }
+    }
+    if (static_cast<float>(matched) < minimumMatchedFraction * static_cast<float>(skeletonBones.size())) {
+        return false;
+    }
+    fitted = FitRagdollBonesToMesh(bones, skeletonBones, bonePoints, bindPositions);
+    return true;
+}
+
 bool PrepareRagdoll3D(IEntityManager& entityManager, const Entity entity, const bool regenerateBones) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<Ragdoll3DComponent>(entity)) {
         return false;
@@ -1830,6 +2007,142 @@ bool EvaluateRagdollGetUpState(IEntityManager& entityManager, const Entity entit
     return true;
 }
 
+namespace {
+
+/// The heading (radians about +Y) of a rotation's forward (+Z) axis.
+[[nodiscard]] float YawOfRotation(const Math::Quaternion& rotation) {
+    const Math::Vector3 forward = Math::RotateVector(rotation, Math::Vector3{0.0F, 0.0F, 1.0F});
+    return std::atan2(forward.x, forward.z);
+}
+
+/// Turns the character body that carries the model to face the way the fallen body lies, before the get-up plays.
+/// The body turns about the pelvis's spot on the floor, and the root body's pose is re-expressed under the turned
+/// frame, so what is on screen does not change at the start: it turns while it stands up. A body that is not a
+/// character controller has no defined forward, so it is left as it is.
+void AlignDriveTargetToFacing(IEntityManager& entityManager, Ragdoll3DComponent& ragdoll,
+                              const RagdollGetUpState& state) {
+    if (!ragdoll.driveEntityTransform || !state.valid) return;
+    const Entity target = FindRagdollDriveTarget(entityManager, ragdoll.skeleton);
+    if (target == kInvalidEntity || !entityManager.HasComponent<CharacterControllerComponent>(target) ||
+        !entityManager.HasComponent<TransformComponent>(target) ||
+        !entityManager.HasComponent<WorldTransformComponent>(target) ||
+        !entityManager.IsAlive(ragdoll.skeleton) ||
+        !entityManager.HasComponent<Skeleton3DComponent>(ragdoll.skeleton)) {
+        return;
+    }
+    const WorldTransformComponent oldWorld = entityManager.GetComponent<WorldTransformComponent>(target);
+    float delta = YawOfRotation(state.alignedRootRotation) - YawOfRotation(oldWorld.worldRotation);
+    constexpr float kPi = 3.14159265F;
+    while (delta > kPi) delta -= 2.0F * kPi;
+    while (delta < -kPi) delta += 2.0F * kPi;
+    if (!std::isfinite(delta) || std::fabs(delta) < 0.01F) return;
+    Math::Quaternion turn;
+    if (!Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, delta, turn)) return;
+    Math::Quaternion turnInverse;
+    if (!Math::TryInverse(turn, turnInverse)) return;
+
+    // The root body's bone sits under the skeleton's frame (and any bones above it); that frame, before the turn.
+    Skeleton3DComponent& skeleton = entityManager.GetComponent<Skeleton3DComponent>(ragdoll.skeleton);
+    ObjectWorldFrame skeletonFrame;
+    const RagdollBoneBinding* rootBinding = nullptr;
+    for (const RagdollBoneBinding& binding : ragdoll.bindings) {
+        if (binding.isRootBody) {
+            rootBinding = &binding;
+            break;
+        }
+    }
+    const bool canKeepPose = rootBinding != nullptr && rootBinding->boneIndex < skeleton.bones.size() &&
+                             skeleton.pose.size() == skeleton.bones.size() &&
+                             ResolveSkeletonWorldFrame(entityManager, ragdoll.skeleton, skeletonFrame);
+    ObjectWorldFrame oldParent = skeletonFrame;
+    if (canKeepPose) {
+        const std::int32_t parentBone = skeleton.bones[rootBinding->boneIndex].parentIndex;
+        ObjectWorldFrame resolved;
+        if (parentBone >= 0 && TryResolveSkeletonBoneWorldFrame(skeleton, static_cast<std::uint32_t>(parentBone),
+                                                                 skeletonFrame, resolved)) {
+            oldParent = resolved;
+        }
+    }
+
+    // The body's new world pose: turned about the pelvis's spot, keeping its height.
+    const Math::Vector3 pivot{state.groundedRootPosition.x, oldWorld.worldPosition.y, state.groundedRootPosition.z};
+    const auto turnedPosition = [&](const Math::Vector3& position) {
+        return pivot + Math::RotateVector(turn, position - pivot);
+    };
+    const Math::Vector3 newPosition = turnedPosition(oldWorld.worldPosition);
+    Math::Quaternion newRotation;
+    if (!Math::TryNormalize(Math::Multiply(turn, oldWorld.worldRotation), newRotation)) return;
+
+    // Into the target's local transform, through its own parent's frame.
+    Math::Vector3 parentPosition{};
+    Math::Quaternion parentRotation{};
+    Math::Vector3 parentScale{1.0F, 1.0F, 1.0F};
+    const Entity parent = entityManager.HasComponent<HierarchyComponent>(target)
+                              ? entityManager.GetComponent<HierarchyComponent>(target).parent
+                              : kInvalidEntity;
+    if (parent != kInvalidEntity && entityManager.IsAlive(parent) &&
+        entityManager.HasComponent<WorldTransformComponent>(parent)) {
+        const WorldTransformComponent& frame = entityManager.GetComponent<WorldTransformComponent>(parent);
+        parentPosition = frame.worldPosition;
+        parentRotation = frame.worldRotation;
+        parentScale = frame.worldScale;
+    }
+    Math::Quaternion inverseParent;
+    Math::Quaternion localRotation;
+    if (!Math::TryInverse(parentRotation, inverseParent) ||
+        !Math::TryNormalize(Math::Multiply(inverseParent, newRotation), localRotation)) {
+        return;
+    }
+    Math::Vector3 localPosition = Math::RotateVector(inverseParent, newPosition - parentPosition);
+    if (std::fabs(parentScale.x) > kDirectionEpsilon) localPosition.x /= parentScale.x;
+    if (std::fabs(parentScale.y) > kDirectionEpsilon) localPosition.y /= parentScale.y;
+    if (std::fabs(parentScale.z) > kDirectionEpsilon) localPosition.z /= parentScale.z;
+    if (!Math::IsFinite(localPosition)) return;
+
+    // Keep what is on screen: the root body's bone, re-expressed under the turned frame, in the pose that is shown
+    // now and in the fallen pose the get-up blends from.
+    if (canKeepPose) {
+        ObjectWorldFrame newParent;
+        newParent.position = turnedPosition(oldParent.position);
+        newParent.scale = oldParent.scale;
+        if (Math::TryNormalize(Math::Multiply(turn, oldParent.rotation), newParent.rotation)) {
+            Math::Quaternion inverseNewParent;
+            if (Math::TryInverse(newParent.rotation, inverseNewParent)) {
+                const auto reexpress = [&](SkeletonBonePose& pose) {
+                    Math::Vector3 world = oldParent.position;
+                    world = world + Math::RotateVector(oldParent.rotation,
+                                                       Math::Vector3{oldParent.scale.x * pose.position.x,
+                                                                     oldParent.scale.y * pose.position.y,
+                                                                     oldParent.scale.z * pose.position.z});
+                    const Math::Quaternion worldRotation = Math::Multiply(oldParent.rotation, pose.rotation);
+                    Math::Vector3 local = Math::RotateVector(inverseNewParent, world - newParent.position);
+                    if (std::fabs(newParent.scale.x) > kDirectionEpsilon) local.x /= newParent.scale.x;
+                    if (std::fabs(newParent.scale.y) > kDirectionEpsilon) local.y /= newParent.scale.y;
+                    if (std::fabs(newParent.scale.z) > kDirectionEpsilon) local.z /= newParent.scale.z;
+                    Math::Quaternion localRot;
+                    if (Math::IsFinite(local) &&
+                        Math::TryNormalize(Math::Multiply(inverseNewParent, worldRotation), localRot)) {
+                        pose.position = local;
+                        pose.rotation = localRot;
+                    }
+                };
+                reexpress(skeleton.pose[rootBinding->boneIndex]);
+                if (ragdoll.blendOutSnapshot.valid && rootBinding->boneIndex < ragdoll.blendOutSnapshot.bonePoses.size()) {
+                    reexpress(ragdoll.blendOutSnapshot.bonePoses[rootBinding->boneIndex]);
+                }
+            }
+        }
+    }
+
+    TransformComponent& transform = entityManager.GetComponent<TransformComponent>(target);
+    transform.localPosition = localPosition;
+    transform.localRotation = localRotation;
+    transform.rotationEditMode = RotationEditMode::Quaternion;
+    entityManager.GetComponent<WorldTransformComponent>(target).dirty = true;
+}
+
+} // namespace
+
 bool BeginBlendOutFromRagdoll(IEntityManager& entityManager, const Entity entity,
                                  const float blendDurationSeconds) {
     if (!std::isfinite(blendDurationSeconds) || !(blendDurationSeconds > 0.0F)) return false;
@@ -1838,6 +2151,10 @@ bool BeginBlendOutFromRagdoll(IEntityManager& entityManager, const Entity entity
     }
     Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(entity);
     if (!CaptureRagdollPoseSnapshot(entityManager, entity, ragdoll.blendOutSnapshot)) return false;
+    RagdollGetUpState facing;
+    if (EvaluateRagdollGetUpState(entityManager, entity, facing)) {
+        AlignDriveTargetToFacing(entityManager, ragdoll, facing);
+    }
     ragdoll.blendOutElapsedSeconds = 0.0F;
     ragdoll.blendOutDurationSeconds = blendDurationSeconds;
     ragdoll.mode = RagdollMode::BlendingOut;
@@ -2183,6 +2500,12 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
         Skeleton3DComponent& skeleton = entityManager.GetComponent<Skeleton3DComponent>(ragdoll.skeleton);
         ObjectWorldFrame skeletonFrame;
         if (!ResolveSkeletonWorldFrame(entityManager, ragdoll.skeleton, skeletonFrame)) continue;
+        // How much of the pose this ragdoll writes, for the Animation Graph's IK to fade by (blend-out sets its own).
+        skeleton.ragdollWeight =
+            ragdoll.mode == RagdollMode::Kinematic
+                ? 0.0F
+                : std::clamp(ragdoll.staggering ? ragdoll.effectiveBlend : ragdoll.physicsBlendWeight, 0.0F, 1.0F);
+        if (ragdoll.mode == RagdollMode::Simulating) skeleton.ragdollWeight = 1.0F;
 
         // ---- Mode 1: Kinematic (animation controls bodies; record velocities for activation) ----
         if (ragdoll.mode == RagdollMode::Kinematic) {
@@ -2202,6 +2525,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             const float t = std::clamp(ragdoll.blendOutElapsedSeconds / duration, 0.0F, 1.0F);
             // Smoothstep easing for a natural, organic get-up.
             const float smoothT = t * t * (3.0F - 2.0F * t);
+            skeleton.ragdollWeight = 1.0F - smoothT; // the IK comes back as the body stands up
             // The target is the pose the simulation started from (an editor preview has no animation under
             // it), or - for gameplay - whatever the animation system just wrote into the pose this frame.
             if (!ragdoll.recoverToCapturedPose && ragdoll.blendOutSnapshot.valid &&
@@ -2230,6 +2554,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
                     skeleton.pose[i].scale = target.scale;
                 }
             }
+            FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
             // The bodies stand up with the mesh, so colliders and debug capsules follow the pose.
             SyncBodiesFromAnimatedPose(ragdoll, skeleton, skeletonFrame, deltaTimeSeconds,
                                           /*kinematicOnlyBodies=*/false);
@@ -2320,6 +2645,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             } else {
                 ragdoll.hadFloorSupport = probeStats.hasFloorSupport;
                 WriteRagdollPoseToSkeleton(entityManager, ragdoll, skeleton, skeletonFrame);
+                FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
                 continue;
             }
         }
@@ -2359,6 +2685,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             std::min(ragdoll.pendingSeconds, stepSeconds * static_cast<float>(maxSubsteps));
 
         WriteRagdollPoseToSkeleton(entityManager, ragdoll, skeleton, skeletonFrame);
+                FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
     }
     return advancedCount;
 }

@@ -64,6 +64,10 @@ struct Skeleton3DComponent final {
     // ---- Runtime state, written by animation; never saved --------------------------------------
     /// One entry per bone while something animates the skeleton; empty means the rest pose.
     std::vector<SkeletonBonePose> pose;
+    /// How much of the pose a ragdoll is writing right now, 0 (animation only) to 1 (fully simulated). The ragdoll
+    /// sets it every frame; the Animation Graph's IK nodes fade out by it, so a falling body is not fought by an
+    /// effector that has nothing to reach and comes back as the body stands up.
+    float ragdollWeight = 0.0F;
 
     /// Authored data only: a playing skeleton equals its saved self.
     [[nodiscard]] bool operator==(const Skeleton3DComponent& other) const {
