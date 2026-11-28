@@ -2478,6 +2478,12 @@ void MetadataPropertyRead(const Core::TypeMetadataEntry& entry,
 /// describe-only entry, an entry with nothing to persist (its EditorDescription-style data stays
 /// out of the file entirely) - keeps its hand-written registration, or stays unregistered
 /// exactly as today.
+/// An entity reference is not a value the generic codec can write: only the save pass knows the file-local ids. The
+/// codec leaves it out, and the serializer's reference pass writes and resolves it beside the component's own JSON.
+[[nodiscard]] bool MetadataPropertyIsEntityReference(const Core::TypeMetadataProperty& property) {
+    return property.flags.Has(Core::TypeMetadataPropertyFlags::EntityReference);
+}
+
 [[nodiscard]] bool MetadataComponentQualifies(const Core::TypeMetadataEntry& entry) {
     if (entry.kind != Core::TypeMetadataKind::Component || entry.cppName.empty() ||
         !entry.HasFactory() || entry.typeIndex == std::type_index(typeid(void)) ||
@@ -2487,7 +2493,7 @@ void MetadataPropertyRead(const Core::TypeMetadataEntry& entry,
     }
     bool hasSerializedProperty = false;
     for (const Core::TypeMetadataProperty& property : entry.properties) {
-        if (!property.IsSerialized()) {
+        if (!property.IsSerialized() || MetadataPropertyIsEntityReference(property)) {
             continue;
         }
         hasSerializedProperty = true;
@@ -2519,7 +2525,7 @@ MakeMetadataRegistration(const std::string& componentName,
             const void* const instance = entityManager.GetComponentPointer(entity, entry->typeIndex);
             nlohmann::json json = nlohmann::json::object();
             for (const Core::TypeMetadataProperty& property : entry->properties) {
-                if (!property.IsSerialized()) {
+                if (!property.IsSerialized() || MetadataPropertyIsEntityReference(property)) {
                     continue;
                 }
                 MetadataPropertyWrite(*entry, property, instance, json);
@@ -2535,7 +2541,8 @@ MakeMetadataRegistration(const std::string& componentName,
         [entry, componentName](IEntityManager& entityManager, Entity entity, const nlohmann::json& json) {
             Core::TypeInstance instance = Core::TypeInstance::MakeDefault(*entry);
             for (const Core::TypeMetadataProperty& property : entry->properties) {
-                if (!property.IsSerialized() || !MetadataPropertyPresent(property, json)) {
+                if (!property.IsSerialized() || MetadataPropertyIsEntityReference(property) ||
+                    !MetadataPropertyPresent(property, json)) {
                     continue;
                 }
                 MetadataPropertyRead(*entry, property, json, instance.GetMutable());
@@ -3539,6 +3546,18 @@ void EntityRefsToLocalIds(nlohmann::json& value, const std::unordered_map<Entity
             if (type == std::type_index(typeid(AnimationDriverComponent))) {
                 writeTarget(entityManager.GetComponent<AnimationDriverComponent>(entity).target);
             }
+            if (type == std::type_index(typeid(PlayerComponent))) {
+                // The camera root is an entity reference: written as a file-local id, resolved back on load.
+                const Entity cameraRoot = entityManager.GetComponent<PlayerComponent>(entity).cameraRoot;
+                std::int64_t cameraRootLocalId = -1;
+                if (cameraRoot != kInvalidEntity) {
+                    const auto rootIt = entityToLocalId.find(cameraRoot);
+                    if (rootIt != entityToLocalId.end()) {
+                        cameraRootLocalId = static_cast<std::int64_t>(rootIt->second);
+                    }
+                }
+                componentsJson[*name]["cameraRootLocalId"] = cameraRootLocalId;
+            }
             if (type == std::type_index(typeid(BoneAttachment3DComponent))) {
                 // A bone attachment's skeleton is an entity reference too, written under the id key
                 // this component has always used so documents saved before it resolved still load.
@@ -4186,6 +4205,17 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                 }
                 registrationIt->second.fromJson(entityManager, entity, componentJson);
                 hasTransform = hasTransform || canonicalName == "TransformComponent";
+                if (canonicalName == "PlayerComponent" && entityManager.HasComponent<PlayerComponent>(entity)) {
+                    // A camera root the file does not contain stays unset (look then drives the player's own camera).
+                    const std::int64_t rootLocalId = componentJson.value("cameraRootLocalId", static_cast<std::int64_t>(-1));
+                    if (rootLocalId >= 0 &&
+                        static_cast<std::uint64_t>(rootLocalId) <= std::numeric_limits<std::uint32_t>::max()) {
+                        const auto rootIt = localIdToEntity.find(static_cast<std::uint32_t>(rootLocalId));
+                        if (rootIt != localIdToEntity.end()) {
+                            entityManager.GetComponent<PlayerComponent>(entity).cameraRoot = rootIt->second;
+                        }
+                    }
+                }
                 const bool isMixer = canonicalName == "AnimationDriverComponent";
                 const bool isMixerChild =
                     canonicalName == "AnimationSequencerComponent" || canonicalName == "AnimationGraphComponent";

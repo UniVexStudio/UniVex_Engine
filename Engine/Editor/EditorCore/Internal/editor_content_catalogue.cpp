@@ -30,7 +30,7 @@ constexpr Tree<1> kCharacter = kOne(Kind::Character3D);
 // the first play and the camera can be swapped for a first-person one by moving it under the root.
 constexpr Tree<4> kPlayer = {
     Object{Kind::Player3D, -1, {}, {}},
-    Object{Kind::Object3D, 0, "Camera Root", {0.0F, 1.6F, 0.0F}},
+    Object{Kind::Object3D, 0, "Camera Root", {0.0F, 1.6F, 0.0F}, true},
     Object{Kind::SpringArm3D, 1, "Spring Arm", {}},
     Object{Kind::Camera3D, 2, "Camera", {0.0F, 0.0F, 4.0F}},
 };

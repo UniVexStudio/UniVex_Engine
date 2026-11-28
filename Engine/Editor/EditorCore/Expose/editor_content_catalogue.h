@@ -21,6 +21,8 @@ struct ContentCatalogueObject final {
     std::string_view name;
     /// Where the object sits under its parent (local position). The root stays at the origin.
     Math::Vector3 position{};
+    /// This object is the player's camera root: the root's PlayerComponent points at it, so look turns it.
+    bool isPlayerCameraRoot = false;
 };
 
 /// What an item makes when picked.

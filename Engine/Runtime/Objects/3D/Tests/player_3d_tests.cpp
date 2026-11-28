@@ -165,7 +165,7 @@ TEST_F(Player3DTest, ResolvePlayCharacterPrefersABodyMeantForAPlayerOverAnAICrow
     EXPECT_EQ(ResolvePlayCharacter(entityManager), hero);
 }
 
-TEST_F(Player3DTest, TheCameraRootThatHoldsTheSpringArmAndCameraIsTheLookTarget) {
+TEST_F(Player3DTest, TheChosenCameraRootIsTheLookTargetAndNothingIsGuessed) {
     const Entity player = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, player, TransformComponent{});
     ApplyPlayer3DObjectDefinition(entityManager, player, Player3DObjectDefinition{});
@@ -184,8 +184,17 @@ TEST_F(Player3DTest, TheCameraRootThatHoldsTheSpringArmAndCameraIsTheLookTarget)
     entityManager.AddComponent<CameraComponent>(camera, CameraComponent{});
     sceneGraph.SetParent(entityManager, camera, arm);
 
+    // Nothing chosen: the engine does not guess a pivot in the middle of the chain; the player has no direct child
+    // spring arm or camera, so there is nothing to turn.
+    EXPECT_EQ(FindPlayerLookTarget(entityManager, player), kInvalidEntity);
+    // The author chose the camera root: that is what look turns, and the spring arm under it makes it third person.
+    entityManager.GetComponent<PlayerComponent>(player).cameraRoot = root;
     EXPECT_EQ(FindPlayerLookTarget(entityManager, player), root);
     EXPECT_TRUE(IsThirdPersonLookTarget(entityManager, root));
+    // A root that was deleted falls back to the direct-child rule rather than dangling.
+    entityManager.GetComponent<PlayerComponent>(player).cameraRoot = Entity{12345U};
+    EXPECT_EQ(FindPlayerLookTarget(entityManager, player), kInvalidEntity);
+    entityManager.GetComponent<PlayerComponent>(player).cameraRoot = root;
     EXPECT_EQ(FindPlayerCamera(entityManager, player), camera);
 
     // A first-person camera hanging straight under a root has no spring arm: not third person.

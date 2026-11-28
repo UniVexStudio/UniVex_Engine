@@ -215,46 +215,41 @@ void MakePlayerCameraCurrent(IEntityManager& entityManager, const Entity player)
     }
 }
 
-namespace {
-
-/// The child of `player` that `entity` hangs under (or is), within a bounded walk; none when it is not under the player.
-[[nodiscard]] Entity ChildOfPlayerHolding(IEntityManager& entityManager, const Entity player, Entity entity) {
-    for (std::uint32_t hops = 0U; hops < 32U && entity != kInvalidEntity && entityManager.IsAlive(entity); ++hops) {
-        if (!entityManager.HasComponent<HierarchyComponent>(entity)) return kInvalidEntity;
-        const Entity parent = entityManager.GetComponent<HierarchyComponent>(entity).parent;
-        if (parent == player) return entity;
-        if (parent == entity || parent == kInvalidEntity) return kInvalidEntity;
-        entity = parent;
-    }
-    return kInvalidEntity;
-}
-
-} // namespace
-
 Entity FindPlayerLookTarget(IEntityManager& entityManager, const Entity player) {
     if (!entityManager.IsAlive(player)) {
         return kInvalidEntity;
     }
-    // The player's child that carries the spring arm (or, failing that, the camera): the arm or camera itself when it
-    // is a direct child, or the camera root that holds them.
-    Entity withSpringArm = kInvalidEntity;
-    Entity withCamera = kInvalidEntity;
+    // The author's choice first: the camera root set on the player, when it is a live object with a transform.
+    if (entityManager.HasComponent<PlayerComponent>(player)) {
+        const Entity root = entityManager.GetComponent<PlayerComponent>(player).cameraRoot;
+        if (root != kInvalidEntity && root != player && entityManager.IsAlive(root) &&
+            entityManager.HasComponent<TransformComponent>(root)) {
+            return root;
+        }
+    }
+    // Nothing chosen: the player's own spring arm, or camera, as a direct child - what look always drove.
+    Entity springArm = kInvalidEntity;
+    Entity camera = kInvalidEntity;
     std::int64_t springOrder = std::numeric_limits<std::int64_t>::max();
     std::int64_t cameraOrder = std::numeric_limits<std::int64_t>::max();
-    const auto consider = [&](const Entity holder, Entity& best, std::int64_t& bestOrder) {
-        const Entity child = ChildOfPlayerHolding(entityManager, player, holder);
-        if (child == kInvalidEntity) return;
-        const std::int64_t order = entityManager.GetComponent<HierarchyComponent>(child).siblingOrder;
-        if (best == kInvalidEntity || order < bestOrder) {
-            best = child;
-            bestOrder = order;
-        }
-    };
-    entityManager.ForEach<SpringArm3DComponent>(
-        [&](const Entity entity, SpringArm3DComponent&) { consider(entity, withSpringArm, springOrder); });
-    entityManager.ForEach<CameraComponent>(
-        [&](const Entity entity, CameraComponent&) { consider(entity, withCamera, cameraOrder); });
-    return withSpringArm != kInvalidEntity ? withSpringArm : withCamera;
+    entityManager.ForEach<HierarchyComponent>(
+        [&entityManager, player, &springArm, &camera, &springOrder, &cameraOrder](
+            const Entity entity, HierarchyComponent& hierarchy) {
+            if (hierarchy.parent != player) {
+                return;
+            }
+            if (entityManager.HasComponent<SpringArm3DComponent>(entity) &&
+                hierarchy.siblingOrder < springOrder) {
+                springArm = entity;
+                springOrder = hierarchy.siblingOrder;
+            }
+            if (entityManager.HasComponent<CameraComponent>(entity) &&
+                hierarchy.siblingOrder < cameraOrder) {
+                camera = entity;
+                cameraOrder = hierarchy.siblingOrder;
+            }
+        });
+    return springArm != kInvalidEntity ? springArm : camera;
 }
 
 bool IsThirdPersonLookTarget(IEntityManager& entityManager, const Entity lookTarget) {

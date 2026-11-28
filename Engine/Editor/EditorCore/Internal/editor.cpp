@@ -1089,6 +1089,11 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
             placed.localPosition = object.position;
             sceneGraph.SetLocalTransform(entityManager, entity, placed);
         }
+        // The player's camera root is chosen, not guessed: the root's Player3D points at it.
+        if (object.isPlayerCameraRoot && !built.empty() &&
+            entityManager.HasComponent<Scene::PlayerComponent>(built.front())) {
+            entityManager.GetComponent<Scene::PlayerComponent>(built.front()).cameraRoot = entity;
+        }
         built.push_back(entity);
     }
 

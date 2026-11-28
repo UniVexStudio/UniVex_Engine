@@ -35,6 +35,10 @@ struct PlayerComponent final {
     /// turns to follow it (so the view never spins the body a full circle at once). 0: the body always turns with
     /// the camera, as in first person. Only a camera that hangs on a spring arm counts as third person.
     float cameraYawLimitDegrees = 60.0F;
+    /// The object look turns: yaw (third person, within the limit above) and pitch go to its rotation. Put the camera
+    /// pivot here - an Object3D with the spring arm and the camera under it - so the engine does not have to guess
+    /// which child is the view. Unset, look drives the player's own spring arm or camera child, as it always did.
+    Entity cameraRoot = kInvalidEntity;
     /// Runtime: the camera root's yaw relative to the body, in [-cameraYawLimitDegrees, cameraYawLimitDegrees].
     float cameraYawDegrees = 0.0F;
 };
@@ -76,9 +80,9 @@ void MaintainPlayerPossession(IEntityManager& entityManager);
 
 [[nodiscard]] Entity ResolvePlayCharacter(IEntityManager& entityManager);
 
-/// The object that look drives: the player's child that carries the camera - a camera root (a pivot) with the spring
-/// arm and the camera under it, a spring arm, or the camera itself. A child holding a spring arm is preferred over one
-/// holding only a camera. Yaw (third person) and pitch are written to its rotation.
+/// The object that look drives: the player's `cameraRoot` when one is set (a live object with a transform); otherwise
+/// the player's own spring arm or camera child (the spring arm preferred). Yaw (third person) and pitch are written to
+/// its rotation.
 [[nodiscard]] Entity FindPlayerLookTarget(IEntityManager& entityManager, Entity player);
 
 /// True when the look target is, or holds, a spring arm: a third-person camera, whose yaw may run ahead of the body.
