@@ -1929,5 +1929,38 @@ TEST_F(Ragdoll3DTest, GetUp_TurnsThePlayerBodyToFaceTheFallenBodyWithoutAJump) {
     }
 }
 
+TEST(RagdollMeshFitTest, JointsFromAModelAreMatchedByNameScaledToMetresAndRefusedForAnotherRig) {
+    std::vector<SkeletonBone> skeleton(2U);
+    skeleton[0].name = "upper";
+    skeleton[1].name = "lower";
+    skeleton[1].parentIndex = 0;
+    // A model in centimetres: a tube of radius 10 around the first joint's axis, 100 long.
+    const std::vector<std::string> names{"lower", "upper"}; // a different order than the skeleton's
+    std::vector<std::vector<Math::Vector3>> points(2U);
+    for (int ring = 0; ring < 10; ++ring) {
+        for (int step = 0; step < 12; ++step) {
+            const float angle = static_cast<float>(step) * 6.2831853F / 12.0F;
+            points[1].push_back({10.0F * std::cos(angle), static_cast<float>(ring) * 10.0F, 10.0F * std::sin(angle)});
+        }
+    }
+    const std::vector<Math::Vector3> bind{{0.0F, 100.0F, 0.0F}, {0.0F, 0.0F, 0.0F}};
+
+    std::vector<RagdollBoneSetup> bones(1U);
+    bones[0].boneName = "upper";
+    bones[0].radius = 0.05F;
+    std::size_t fitted = 0U;
+    ASSERT_TRUE(FitRagdollBonesToJointRegions(bones, skeleton, names, points, bind, 0.01F, 0.9F, fitted));
+    EXPECT_EQ(fitted, 1U);
+    EXPECT_NEAR(bones[0].radius, 0.1F, 0.005F) << "ten centimetres, in metres";
+
+    // A mesh from another rig (no joint carries the skeleton's names) changes nothing.
+    bones[0].radius = 0.05F;
+    EXPECT_FALSE(FitRagdollBonesToJointRegions(bones, skeleton, {"hips", "spine"}, points, bind, 0.01F, 0.9F, fitted));
+    EXPECT_FLOAT_EQ(bones[0].radius, 0.05F);
+    EXPECT_EQ(fitted, 0U);
+    // A scale that cannot be used is refused too.
+    EXPECT_FALSE(FitRagdollBonesToJointRegions(bones, skeleton, names, points, bind, 0.0F, 0.9F, fitted));
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests

@@ -374,6 +374,19 @@ struct HumanoidRagdollProfileEntry final {
                                                 const std::vector<std::vector<Math::Vector3>>& bonePoints,
                                                 const std::vector<Math::Vector3>& boneBindPositions);
 
+/// `FitRagdollBonesToMesh` fed from a model's joints rather than from the skeleton's own bone order: the mesh's joints
+/// are matched to the skeleton's bones by exact name, their points and bind positions are scaled by `unitsToMetres`
+/// (the mesh is in its own units), and the fit runs. Returns false, changing nothing, when fewer than
+/// `minimumMatchedFraction` of the skeleton's bones have a joint of the same name (a mesh from another rig).
+/// `fitted` receives how many setups were sized.
+[[nodiscard]] bool FitRagdollBonesToJointRegions(std::vector<RagdollBoneSetup>& bones,
+                                                 const std::vector<SkeletonBone>& skeletonBones,
+                                                 const std::vector<std::string>& jointNames,
+                                                 const std::vector<std::vector<Math::Vector3>>& jointPoints,
+                                                 const std::vector<Math::Vector3>& jointBindPositions,
+                                                 float unitsToMetres, float minimumMatchedFraction,
+                                                 std::size_t& fitted);
+
 /// Shrinks `bones` to at most `kMaximumRagdollBones`, keeping the heaviest (most structural) bodies
 /// and dropping digit and helper bones first. Order of the survivors is preserved. Returns true when
 /// anything was removed.

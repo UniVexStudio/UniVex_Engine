@@ -149,7 +149,12 @@ void EditorDetails::AddRagdollBuilder(const Scene::Entity entity) {
     // carries the ragdoll's own reason, so the author knows what to change.
     const auto prepare = [this](Scene::IEntityManager& entities, const Scene::Entity ragEntity,
                                 const bool regenerate) -> bool {
+        const bool hadBones = !entities.GetComponent<Scene::Ragdoll3DComponent>(ragEntity).bones.empty();
         if (Scene::PrepareRagdoll3D(entities, ragEntity, regenerate)) {
+            // Freshly generated bones are sized to the model; bones the author kept are left alone.
+            if (regenerate || !hadBones) {
+                m_fitNote = m_editor.FitRagdollToModel(ragEntity);
+            }
             return true;
         }
         m_editor.m_contentStatusMessage =
@@ -184,7 +189,9 @@ void EditorDetails::AddRagdollBuilder(const Scene::Entity entity) {
             m_editor.m_selectedRagdollBoneName = ragdoll.bones.empty() ? std::string() : ragdoll.bones[0].boneName;
             m_editor.m_sceneDirty = true;
             m_editor.m_contentStatusMessage =
-                "Generated " + std::to_string(ragdoll.solver.GetBodyCount()) + " ragdoll bodies.";
+                "Generated " + std::to_string(ragdoll.solver.GetBodyCount()) + " ragdoll bodies." +
+                (m_fitNote.empty() ? std::string() : " " + m_fitNote);
+            m_fitNote.clear();
         } else {
             reportSetupError(ragdoll);
         }

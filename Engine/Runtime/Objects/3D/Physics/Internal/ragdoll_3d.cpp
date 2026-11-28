@@ -1530,6 +1530,37 @@ std::size_t FitRagdollBonesToMesh(std::vector<RagdollBoneSetup>& bones, const st
     return fitted;
 }
 
+bool FitRagdollBonesToJointRegions(std::vector<RagdollBoneSetup>& bones, const std::vector<SkeletonBone>& skeletonBones,
+                                   const std::vector<std::string>& jointNames,
+                                   const std::vector<std::vector<Math::Vector3>>& jointPoints,
+                                   const std::vector<Math::Vector3>& jointBindPositions, const float unitsToMetres,
+                                   const float minimumMatchedFraction, std::size_t& fitted) {
+    fitted = 0U;
+    if (skeletonBones.empty() || jointNames.size() != jointPoints.size() ||
+        jointNames.size() != jointBindPositions.size() || !std::isfinite(unitsToMetres) ||
+        !(unitsToMetres > 1.0e-6F)) {
+        return false;
+    }
+    std::vector<std::vector<Math::Vector3>> bonePoints(skeletonBones.size());
+    std::vector<Math::Vector3> bindPositions(skeletonBones.size());
+    std::size_t matched = 0U;
+    for (std::size_t bone = 0U; bone < skeletonBones.size(); ++bone) {
+        for (std::size_t joint = 0U; joint < jointNames.size(); ++joint) {
+            if (jointNames[joint] != skeletonBones[bone].name) continue;
+            bonePoints[bone] = jointPoints[joint];
+            for (Math::Vector3& point : bonePoints[bone]) point = point * unitsToMetres;
+            bindPositions[bone] = jointBindPositions[joint] * unitsToMetres;
+            ++matched;
+            break;
+        }
+    }
+    if (static_cast<float>(matched) < minimumMatchedFraction * static_cast<float>(skeletonBones.size())) {
+        return false;
+    }
+    fitted = FitRagdollBonesToMesh(bones, skeletonBones, bonePoints, bindPositions);
+    return true;
+}
+
 bool PrepareRagdoll3D(IEntityManager& entityManager, const Entity entity, const bool regenerateBones) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<Ragdoll3DComponent>(entity)) {
         return false;
