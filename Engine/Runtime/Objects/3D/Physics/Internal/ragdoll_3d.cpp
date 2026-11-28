@@ -732,6 +732,75 @@ void ShiftEntityByWorldOffset(IEntityManager& entityManager, const Entity target
     }
 }
 
+/// Rig helper bones that animation drives for IK (`ik_foot_l`, `ik_hand_gun`, ...) are not simulated, so a falling body
+/// would leave them standing where they were - a weapon held on `ik_hand_gun` would hang in the air. While a ragdoll
+/// writes the pose they follow the limb bone they stand for (the name after `ik_`; the gun hand is the right hand;
+/// the `*_root` helpers follow the root), by `weight`, and are back to the animation's own when the weight is 0.
+void FollowIkHelperBones(Skeleton3DComponent& skeleton, const float weight) {
+    if (!(weight > 0.0F) || skeleton.pose.size() != skeleton.bones.size() || skeleton.bones.empty()) return;
+    const std::size_t count = skeleton.bones.size();
+    std::vector<std::string> lowered(count);
+    for (std::size_t i = 0U; i < count; ++i) lowered[i] = ToLowerAscii(skeleton.bones[i].name);
+    const auto stripNamespace = [](const std::string& name) {
+        const std::size_t colon = name.rfind(':');
+        return colon == std::string::npos ? name : name.substr(colon + 1U);
+    };
+
+    std::vector<std::size_t> follows(count, count);
+    bool any = false;
+    for (std::size_t i = 0U; i < count; ++i) {
+        const std::string name = stripNamespace(lowered[i]);
+        if (name.size() <= 3U || name.compare(0U, 3U, "ik_") != 0) continue;
+        std::string target = name.substr(3U);
+        if (target == "hand_gun") target = "hand_r";
+        const bool rootHelper = target == "foot_root" || target == "hand_root" || target == "root";
+        for (std::size_t other = 0U; other < count; ++other) {
+            if (other == i) continue;
+            const std::string otherName = stripNamespace(lowered[other]);
+            if (otherName.compare(0U, 3U, "ik_") == 0) continue;
+            const bool match = rootHelper ? skeleton.bones[other].parentIndex < 0 : otherName == target;
+            if (match) {
+                follows[i] = other;
+                any = true;
+                break;
+            }
+        }
+    }
+    if (!any) return;
+
+    // World poses, parents first; a helper is re-posed from its parent's (possibly already re-posed) world pose.
+    struct World {
+        Math::Vector3 position{};
+        Math::Quaternion rotation{};
+    };
+    std::vector<World> world(count);
+    const auto resolve = [&](const std::size_t i) {
+        const std::int32_t parent = skeleton.bones[i].parentIndex;
+        if (parent >= 0 && static_cast<std::size_t>(parent) < i) {
+            const World& up = world[static_cast<std::size_t>(parent)];
+            world[i].position = up.position + Math::RotateVector(up.rotation, skeleton.pose[i].position);
+            world[i].rotation = Math::Multiply(up.rotation, skeleton.pose[i].rotation);
+        } else {
+            world[i] = World{skeleton.pose[i].position, skeleton.pose[i].rotation};
+        }
+    };
+    for (std::size_t i = 0U; i < count; ++i) {
+        resolve(i);
+        if (follows[i] == count || follows[i] > i) continue; // a helper that comes before its limb waits for it below
+        const World& limb = world[follows[i]];
+        const std::int32_t parent = skeleton.bones[i].parentIndex;
+        const World up = parent >= 0 ? world[static_cast<std::size_t>(parent)] : World{};
+        Math::Quaternion inverse;
+        if (!Math::TryInverse(up.rotation, inverse)) continue;
+        const Math::Vector3 localPosition = Math::RotateVector(inverse, limb.position - up.position);
+        const Math::Quaternion localRotation = Math::Multiply(inverse, limb.rotation);
+        if (!Math::IsFinite(localPosition) || !Math::IsFinite(localRotation)) continue;
+        skeleton.pose[i].position = LerpVector(skeleton.pose[i].position, localPosition, weight);
+        skeleton.pose[i].rotation = SlerpQuaternion(skeleton.pose[i].rotation, localRotation, weight);
+        resolve(i);
+    }
+}
+
 void WriteRagdollPoseToSkeleton(IEntityManager& entityManager, Ragdoll3DComponent& ragdoll,
                                    Skeleton3DComponent& skeleton, const ObjectWorldFrame& skeletonFrame) {
     EnsureSkeletonPose(skeleton);
@@ -2314,6 +2383,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
                     skeleton.pose[i].scale = target.scale;
                 }
             }
+            FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
             // The bodies stand up with the mesh, so colliders and debug capsules follow the pose.
             SyncBodiesFromAnimatedPose(ragdoll, skeleton, skeletonFrame, deltaTimeSeconds,
                                           /*kinematicOnlyBodies=*/false);
@@ -2404,6 +2474,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             } else {
                 ragdoll.hadFloorSupport = probeStats.hasFloorSupport;
                 WriteRagdollPoseToSkeleton(entityManager, ragdoll, skeleton, skeletonFrame);
+                FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
                 continue;
             }
         }
@@ -2443,6 +2514,7 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
             std::min(ragdoll.pendingSeconds, stepSeconds * static_cast<float>(maxSubsteps));
 
         WriteRagdollPoseToSkeleton(entityManager, ragdoll, skeleton, skeletonFrame);
+                FollowIkHelperBones(skeleton, skeleton.ragdollWeight);
     }
     return advancedCount;
 }

@@ -1801,5 +1801,40 @@ TEST_F(Ragdoll3DTest, TheSkeletonKnowsHowMuchOfItsPoseTheRagdollWrites) {
     EXPECT_FLOAT_EQ(weight(), 0.0F) << "standing: the pose is the animation's again";
 }
 
+TEST_F(Ragdoll3DTest, IkHelperBonesFollowTheirLimbWhileTheBodyFalls) {
+    Skeleton3DComponent rig = MakeFullMixamoSkeleton();
+    std::int32_t rightHand = -1;
+    for (std::size_t i = 0U; i < rig.bones.size(); ++i) {
+        if (rig.bones[i].name == "mixamorig:RightHand") rightHand = static_cast<std::int32_t>(i);
+    }
+    ASSERT_GE(rightHand, 0);
+    // A "hand_r" marker riding the right hand, and the gun-hand IK helper standing beside the root, away from it.
+    SkeletonBone marker;
+    marker.name = "hand_r";
+    marker.parentIndex = rightHand;
+    rig.bones.push_back(marker);
+    SkeletonBone helper;
+    helper.name = "ik_hand_gun";
+    helper.parentIndex = 0;
+    helper.localPosition = Math::Vector3{0.0F, 0.0F, 0.5F};
+    rig.bones.push_back(helper);
+    const std::uint32_t markerIndex = static_cast<std::uint32_t>(rig.bones.size() - 2U);
+    const std::uint32_t helperIndex = static_cast<std::uint32_t>(rig.bones.size() - 1U);
+
+    const Entity skeletonEntity = MakeSkeletonEntity(rig);
+    const Entity ragdollEntity = MakeRagdoll(skeletonEntity);
+    ASSERT_TRUE(StartRagdollEditorPreview(entityManager, ragdollEntity));
+    for (int frame = 0; frame < 150; ++frame) UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, true, 0.0F);
+
+    const Skeleton3DComponent& posed = entityManager.GetComponent<Skeleton3DComponent>(skeletonEntity);
+    ObjectWorldFrame hand;
+    ObjectWorldFrame gun;
+    ASSERT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, markerIndex, ObjectWorldFrame{}, hand));
+    ASSERT_TRUE(TryResolveSkeletonBoneWorldFrame(posed, helperIndex, ObjectWorldFrame{}, gun));
+    EXPECT_NEAR(gun.position.x, hand.position.x, 0.02F);
+    EXPECT_NEAR(gun.position.y, hand.position.y, 0.02F);
+    EXPECT_NEAR(gun.position.z, hand.position.z, 0.02F) << "the gun hand went down with the hand";
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests
