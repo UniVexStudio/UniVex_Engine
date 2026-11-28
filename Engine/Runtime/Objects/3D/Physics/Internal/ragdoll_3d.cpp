@@ -664,8 +664,26 @@ void UpdatePartialAndMotorTargets(Ragdoll3DComponent& ragdoll, const Skeleton3DC
     }
 }
 
-/// The entity `driveEntityTransform` moves: the skeleton or its nearest ancestor that has a transform and holds a
-/// mesh in its subtree - the entity the skinned mesh follows. None when no mesh shares a parent with the skeleton.
+/// A model that hangs under a character body (a player holding its imported model) is moved by moving the body: the
+/// model keeps its own place under it. The nearest ancestor that is a character controller wins over the model.
+[[nodiscard]] Entity PreferCharacterBody(IEntityManager& entityManager, const Entity model) {
+    Entity cursor = model;
+    for (std::uint32_t hops = 0U; hops < 16U && cursor != kInvalidEntity && entityManager.IsAlive(cursor); ++hops) {
+        if (entityManager.HasComponent<CharacterControllerComponent>(cursor) &&
+            entityManager.HasComponent<TransformComponent>(cursor)) {
+            return cursor;
+        }
+        if (!entityManager.HasComponent<HierarchyComponent>(cursor)) break;
+        const Entity parent = entityManager.GetComponent<HierarchyComponent>(cursor).parent;
+        if (parent == cursor) break;
+        cursor = parent;
+    }
+    return model;
+}
+
+/// The entity `driveEntityTransform` moves: the character body the skeleton's model hangs under, or else the
+/// skeleton or its nearest ancestor that has a transform and holds a mesh in its subtree - the entity the skinned
+/// mesh follows. None when no mesh shares a parent with the skeleton.
 [[nodiscard]] Entity FindRagdollDriveTarget(IEntityManager& entityManager, const Entity skeleton) {
     std::vector<Entity> meshes;
     entityManager.ForEach<MeshComponent>([&meshes](const Entity mesh, const MeshComponent&) { meshes.push_back(mesh); });
@@ -676,7 +694,7 @@ void UpdatePartialAndMotorTargets(Ragdoll3DComponent& ragdoll, const Skeleton3DC
             for (const Entity mesh : meshes) {
                 Entity cursor = mesh;
                 for (std::uint32_t up = 0U; up < 64U && cursor != kInvalidEntity; ++up) {
-                    if (cursor == candidate) return candidate;
+                    if (cursor == candidate) return PreferCharacterBody(entityManager, candidate);
                     cursor = entityManager.HasComponent<HierarchyComponent>(cursor)
                                  ? entityManager.GetComponent<HierarchyComponent>(cursor).parent
                                  : kInvalidEntity;

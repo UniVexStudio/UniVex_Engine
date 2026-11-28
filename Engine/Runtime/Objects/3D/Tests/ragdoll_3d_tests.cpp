@@ -1701,5 +1701,49 @@ TEST_F(Ragdoll3DTest, GetUp_WithEntityDriveTheRootStandsWhereTheBodyLayAndTheMod
     EXPECT_NEAR(root.y, 0.0F, 1.0e-5F);
 }
 
+TEST_F(Ragdoll3DTest, EntityDrive_MovesThePlayerBodyAndNotTheModelUnderIt) {
+    SceneGraph graph;
+    const auto addEntity = [&](const Entity parent, const Math::Vector3 position) {
+        const Entity entity = entityManager.CreateEntity();
+        TransformComponent transform;
+        transform.localPosition = position;
+        graph.AttachTransform(entityManager, entity, transform);
+        if (parent != kInvalidEntity) graph.SetParent(entityManager, entity, parent);
+        return entity;
+    };
+    // A player (the body that walks) holding an imported model: the model is a child, centred on the player.
+    const Entity player = addEntity(kInvalidEntity, {2.0F, 0.0F, -1.0F});
+    entityManager.AddComponent<CharacterControllerComponent>(player, CharacterControllerComponent{});
+    const Entity model = addEntity(player, {});
+    const Entity mesh = addEntity(model, {});
+    entityManager.AddComponent<MeshComponent>(mesh, MeshComponent{});
+    const Entity skeletonEntity = addEntity(model, {});
+    entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, MakeFullMixamoSkeleton());
+    Ragdoll3DComponent setup = SimulatingSetup();
+    setup.skeleton = skeletonEntity;
+    setup.driveEntityTransform = true;
+    const Entity ragdollEntity = entityManager.CreateEntity();
+    entityManager.AddComponent<Ragdoll3DComponent>(ragdollEntity, setup);
+    HierarchyComponent link;
+    link.parent = skeletonEntity;
+    entityManager.AddComponent<HierarchyComponent>(ragdollEntity, link);
+    graph.Update(entityManager);
+    ASSERT_TRUE(InitializeRagdoll3D(entityManager, ragdollEntity));
+    const Ragdoll3DComponent& ragdoll = entityManager.GetComponent<Ragdoll3DComponent>(ragdollEntity);
+    EXPECT_EQ(ResolveRagdollDriveTarget(entityManager, skeletonEntity), player) << "the body is what moves";
+
+    ASSERT_TRUE(ApplyRagdollImpact(entityManager, ragdollEntity, ragdoll.solver.GetBody(0U).position,
+                                   {260.0F, 0.0F, 0.0F}, 0.5F));
+    for (int frame = 0; frame < 240; ++frame) {
+        graph.Update(entityManager);
+        UpdateRagdoll3DObjects(entityManager, 1.0F / 60.0F, false, 0.0F);
+        graph.Update(entityManager);
+    }
+    EXPECT_GT(entityManager.GetComponent<TransformComponent>(player).localPosition.x - 2.0F, 0.05F)
+        << "the player followed the fallen body";
+    EXPECT_EQ(entityManager.GetComponent<TransformComponent>(model).localPosition, Math::Vector3{})
+        << "the model stays at the player's origin";
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests
