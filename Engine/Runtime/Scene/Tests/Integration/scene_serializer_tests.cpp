@@ -558,6 +558,35 @@ TEST_F(SceneSerializerTest, BoneAttachmentSkeletonReferenceRoundTripsThroughTheF
     EXPECT_FLOAT_EQ(restored.localPosition.y, 0.25F);
 }
 
+TEST_F(SceneSerializerTest, ThePlayersCameraRootRoundTripsThroughTheFileLocalId) {
+    const Entity player = entityManager.CreateEntity();
+    const Entity pivot = entityManager.CreateEntity();
+    entityManager.AddComponent<TransformComponent>(player, TransformComponent{});
+    entityManager.AddComponent<TransformComponent>(pivot, TransformComponent{});
+    PlayerComponent state;
+    state.cameraRoot = pivot;
+    state.cameraYawLimitDegrees = 75.0F;
+    entityManager.AddComponent<PlayerComponent>(player, state);
+
+    const std::optional<SceneSnapshot> snapshot =
+        serializer.Capture(entityManager, {player, pivot}, SceneAssetType::Scene);
+    ASSERT_TRUE(snapshot.has_value());
+    EntityManager fresh{memoryManager.GetDefaultAllocator(), eventSystem};
+    const std::vector<Entity> restoredRoots = serializer.Restore(fresh, *snapshot);
+    ASSERT_EQ(restoredRoots.size(), 2U);
+
+    Entity restoredPlayer = kInvalidEntity;
+    Entity restoredPivot = kInvalidEntity;
+    for (const Entity entity : restoredRoots) {
+        (fresh.HasComponent<PlayerComponent>(entity) ? restoredPlayer : restoredPivot) = entity;
+    }
+    ASSERT_NE(restoredPlayer, kInvalidEntity);
+    ASSERT_NE(restoredPivot, kInvalidEntity);
+    const PlayerComponent restored = fresh.GetComponent<PlayerComponent>(restoredPlayer);
+    EXPECT_EQ(restored.cameraRoot, restoredPivot) << "the camera root is the restored pivot, not the old handle";
+    EXPECT_FLOAT_EQ(restored.cameraYawLimitDegrees, 75.0F);
+}
+
 TEST_F(SceneSerializerTest, BoneAttachmentPointingOutsideTheSavedSetLoadsInert) {
     // The skeleton was not part of what was saved, so there is no id for it in the file. The
     // attachment must load pointing at nothing rather than at whichever entity happens to share the

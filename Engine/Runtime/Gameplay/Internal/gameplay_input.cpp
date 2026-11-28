@@ -52,9 +52,12 @@ std::vector<InputAction> MakeDefaultGameplayActions() {
     actions.push_back(InputAction{std::string{kMoveHorizontalAction}, InputActionType::Axis1D,
                                      {KeyBinding(KeyCode::D), GamepadAxisBinding(0U, GamepadAxis::LeftX)},
                                      {KeyBinding(KeyCode::A)}});
+    // Forward is positive: W (and the stick pushed up, which the gamepad reports as negative) read +1, S reads -1 -
+    // the same sign every Blueprint author expects from a "MoveForward" axis. The built-in player turns it into the
+    // engine's -Z "forward" when it builds its move (CollectGameplayInput).
     actions.push_back(InputAction{std::string{kMoveForwardAction}, InputActionType::Axis1D,
-                                     {KeyBinding(KeyCode::S), GamepadAxisBinding(0U, GamepadAxis::LeftY)},
-                                     {KeyBinding(KeyCode::W)}});
+                                     {KeyBinding(KeyCode::W)},
+                                     {KeyBinding(KeyCode::S), GamepadAxisBinding(0U, GamepadAxis::LeftY)}});
     actions.push_back(InputAction{std::string{kJumpAction}, InputActionType::Button,
                                      {KeyBinding(KeyCode::Space), GamepadButtonBinding(0U, GamepadButton::South)},
                                      {}});
@@ -81,7 +84,7 @@ void RegisterDefaultGameplayActions(Input::IInputSystem& inputSystem) {
 GameplayInput CollectGameplayInput(const Input::IInputSystem& inputSystem) {
     GameplayInput input;
     input.move.x = inputSystem.GetAxisValue(kMoveHorizontalAction);
-    input.move.z = inputSystem.GetAxisValue(kMoveForwardAction);
+    input.move.z = -inputSystem.GetAxisValue(kMoveForwardAction); // +1 forward on the axis, -Z in the engine
     if (input.move.x == 0.0F && input.move.z == 0.0F) {
         AddMoveFromKeys(input.move, inputSystem);
     }

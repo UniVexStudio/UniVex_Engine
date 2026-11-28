@@ -40,6 +40,10 @@ bool IsPlayer3DObjectComponentValid(const PlayerComponent& value) noexcept {
         !std::isfinite(value.maxPitchDegrees) || !std::isfinite(value.pitchDegrees)) {
         return false;
     }
+    if (!std::isfinite(value.cameraYawLimitDegrees) || value.cameraYawLimitDegrees < 0.0F ||
+        value.cameraYawLimitDegrees > 180.0F || !std::isfinite(value.cameraYawDegrees)) {
+        return false;
+    }
     if (value.minPitchDegrees > value.maxPitchDegrees) {
         return false;
     }
@@ -219,6 +223,15 @@ Entity FindPlayerLookTarget(IEntityManager& entityManager, const Entity player) 
     if (!entityManager.IsAlive(player)) {
         return kInvalidEntity;
     }
+    // The author's choice first: the camera root set on the player, when it is a live object with a transform.
+    if (entityManager.HasComponent<PlayerComponent>(player)) {
+        const Entity root = entityManager.GetComponent<PlayerComponent>(player).cameraRoot;
+        if (root != kInvalidEntity && root != player && entityManager.IsAlive(root) &&
+            entityManager.HasComponent<TransformComponent>(root)) {
+            return root;
+        }
+    }
+    // Nothing chosen: the player's own spring arm, or camera, as a direct child - what look always drove.
     Entity springArm = kInvalidEntity;
     Entity camera = kInvalidEntity;
     std::int64_t springOrder = std::numeric_limits<std::int64_t>::max();
@@ -240,10 +253,29 @@ Entity FindPlayerLookTarget(IEntityManager& entityManager, const Entity player) 
                 cameraOrder = hierarchy.siblingOrder;
             }
         });
-    if (springArm != kInvalidEntity) {
-        return springArm;
+    return springArm != kInvalidEntity ? springArm : camera;
+}
+
+bool IsThirdPersonLookTarget(IEntityManager& entityManager, const Entity lookTarget) {
+    if (lookTarget == kInvalidEntity || !entityManager.IsAlive(lookTarget)) {
+        return false;
     }
-    return camera;
+    bool found = false;
+    entityManager.ForEach<SpringArm3DComponent>([&](const Entity entity, SpringArm3DComponent&) {
+        Entity cursor = entity;
+        for (std::uint32_t hops = 0U; hops < 32U && !found && cursor != kInvalidEntity && entityManager.IsAlive(cursor);
+             ++hops) {
+            if (cursor == lookTarget) {
+                found = true;
+                return;
+            }
+            if (!entityManager.HasComponent<HierarchyComponent>(cursor)) return;
+            const Entity parent = entityManager.GetComponent<HierarchyComponent>(cursor).parent;
+            if (parent == cursor) return;
+            cursor = parent;
+        }
+    });
+    return found;
 }
 
 Math::Vector3 FaceMoveFromLook(const Math::Quaternion& yawRotation,
@@ -257,7 +289,7 @@ Math::Vector3 FaceMoveFromLook(const Math::Quaternion& yawRotation,
 
 void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
                         TransformComponent* lookTarget, const Math::Vector2 pointerDelta,
-                        const Math::Vector2 stick, const float deltaTimeSeconds) noexcept {
+                        const Math::Vector2 stick, const float deltaTimeSeconds, const bool thirdPerson) noexcept {
     if (!player.lookEnabled || !IsPlayer3DObjectComponentValid(player)) {
         return;
     }
@@ -273,10 +305,23 @@ void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
         player.pitchDegrees - pointerY * player.lookSensitivity + stickY * player.lookStickSpeedDegrees * dt,
         player.minPitchDegrees, player.maxPitchDegrees);
 
-    if (std::fabs(yawDeltaDegrees) > 0.0F) {
+    // How much of the yaw turns the body: all of it in first person; in third person only what the camera root could
+    // not take, because it was already as far from the body as it may be.
+    const bool cameraRootTurns = thirdPerson && lookTarget != nullptr && player.cameraYawLimitDegrees > 0.0F;
+    float bodyYawDegrees = yawDeltaDegrees;
+    if (cameraRootTurns) {
+        const float wanted = player.cameraYawDegrees + yawDeltaDegrees;
+        const float kept = std::clamp(wanted, -player.cameraYawLimitDegrees, player.cameraYawLimitDegrees);
+        bodyYawDegrees = wanted - kept;
+        player.cameraYawDegrees = kept;
+    } else {
+        player.cameraYawDegrees = 0.0F;
+    }
+
+    if (std::fabs(bodyYawDegrees) > 0.0F) {
         Math::Quaternion yaw{};
         if (Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F},
-                                      Math::DegToRad(yawDeltaDegrees), yaw)) {
+                                      Math::DegToRad(bodyYawDegrees), yaw)) {
             body.localRotation = Math::Multiply(yaw, body.localRotation);
             Math::Quaternion normalized{};
             if (Math::TryNormalize(body.localRotation, normalized)) {
@@ -290,11 +335,19 @@ void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
         return;
     }
     Math::Quaternion pitch{};
-    if (Math::TryMakeAxisAngle(Math::Vector3{1.0F, 0.0F, 0.0F},
-                                  Math::DegToRad(player.pitchDegrees), pitch)) {
-        lookTarget->localRotation = pitch;
-        lookTarget->rotationEditMode = RotationEditMode::Quaternion;
+    if (!Math::TryMakeAxisAngle(Math::Vector3{1.0F, 0.0F, 0.0F}, Math::DegToRad(player.pitchDegrees), pitch)) {
+        return;
     }
+    Math::Quaternion look = pitch;
+    if (cameraRootTurns) {
+        Math::Quaternion cameraYaw{};
+        if (Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, Math::DegToRad(player.cameraYawDegrees),
+                                      cameraYaw)) {
+            look = Math::Multiply(cameraYaw, pitch);
+        }
+    }
+    lookTarget->localRotation = look;
+    lookTarget->rotationEditMode = RotationEditMode::Quaternion;
 }
 
 Entity FindFocusedInteractionArea(IEntityManager& entityManager) {

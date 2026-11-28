@@ -7,6 +7,7 @@
 #include <string_view>
 
 #include "scene_object_registry.h"
+#include "vector3.h"
 
 namespace UVE::Editor {
 
@@ -18,6 +19,10 @@ struct ContentCatalogueObject final {
     /// Name of the object inside the asset. Empty keeps the object's default name; the root is always
     /// named after the asset file instead.
     std::string_view name;
+    /// Where the object sits under its parent (local position). The root stays at the origin.
+    Math::Vector3 position{};
+    /// This object is the player's camera root: the root's PlayerComponent points at it, so look turns it.
+    bool isPlayerCameraRoot = false;
 };
 
 /// What an item makes when picked.

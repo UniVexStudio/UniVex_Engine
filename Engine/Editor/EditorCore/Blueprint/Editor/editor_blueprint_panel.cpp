@@ -2,6 +2,7 @@
 #include "editor_blueprint_panel.h"
 
 #include "character_controller_component.h"
+#include "player_3d.h"
 
 #include "editor_fit_width.h"
 
@@ -1024,7 +1025,9 @@ std::string EditorBlueprintPanel::CreateFor(const Scene::Entity target, const st
     tick.x = 0.0F;
     tick.y = 200.0F;
     blueprint.nodes = {ready, tick};
-    if (em.HasComponent<Scene::CharacterControllerComponent>(target)) {
+    // A player is already moved by the engine's own input (and looks, jumps, interacts); only a character that is not
+    // the player is given controls, or a Player3D with the starter graph would walk twice as fast.
+    if (em.HasComponent<Scene::CharacterControllerComponent>(target) && !em.HasComponent<Scene::PlayerComponent>(target)) {
         AddCharacterControls(blueprint);
     }
     std::error_code error;
