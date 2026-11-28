@@ -1402,6 +1402,65 @@ Entity FindNearestSkeleton3D(IEntityManager& entityManager, const Entity from) {
     return skeletonCount == 1U ? onlySkeleton : kInvalidEntity;
 }
 
+std::size_t FitRagdollBonesToMesh(std::vector<RagdollBoneSetup>& bones, const std::vector<SkeletonBone>& skeletonBones,
+                                  const std::vector<std::vector<Math::Vector3>>& bonePoints,
+                                  const std::vector<Math::Vector3>& boneBindPositions) {
+    constexpr std::size_t kMinimumPoints = 8U;
+    constexpr float kMinimumRadius = 0.015F;
+    constexpr float kMaximumRadius = 0.25F;
+    if (bonePoints.size() != skeletonBones.size() || boneBindPositions.size() != skeletonBones.size()) return 0U;
+    std::size_t fitted = 0U;
+    for (RagdollBoneSetup& setup : bones) {
+        std::size_t index = skeletonBones.size();
+        for (std::size_t i = 0U; i < skeletonBones.size(); ++i) {
+            if (skeletonBones[i].name == setup.boneName) {
+                index = i;
+                break;
+            }
+        }
+        if (index == skeletonBones.size() || bonePoints[index].size() < kMinimumPoints) continue;
+
+        // The bone's axis: toward its first child, or - for a leaf - from its parent.
+        std::optional<Math::Vector3> axisTo;
+        bool leaf = true;
+        for (std::size_t child = 0U; child < skeletonBones.size(); ++child) {
+            if (skeletonBones[child].parentIndex == static_cast<std::int32_t>(index)) {
+                axisTo = boneBindPositions[child] - boneBindPositions[index];
+                leaf = false;
+                break;
+            }
+        }
+        if (!axisTo.has_value() && skeletonBones[index].parentIndex >= 0) {
+            axisTo = boneBindPositions[index] - boneBindPositions[static_cast<std::size_t>(skeletonBones[index].parentIndex)];
+        }
+        if (!axisTo.has_value() || !Math::IsFinite(*axisTo) || !(Math::LengthSquared(*axisTo) > 1.0e-10F)) continue;
+        const Math::Vector3 axis = SafeNormalize(*axisTo, Math::Vector3{0.0F, 1.0F, 0.0F});
+
+        std::vector<float> distances;
+        distances.reserve(bonePoints[index].size());
+        float lowest = std::numeric_limits<float>::max();
+        float highest = std::numeric_limits<float>::lowest();
+        for (const Math::Vector3& point : bonePoints[index]) {
+            if (!Math::IsFinite(point)) continue;
+            const Math::Vector3 rel = point - boneBindPositions[index];
+            const float along = Math::Dot(rel, axis);
+            const Math::Vector3 perpendicular = rel - axis * along;
+            distances.push_back(std::sqrt(Math::LengthSquared(perpendicular)));
+            lowest = std::min(lowest, along);
+            highest = std::max(highest, along);
+        }
+        if (distances.size() < kMinimumPoints) continue;
+        std::sort(distances.begin(), distances.end());
+        const float radius = std::clamp(distances[(distances.size() * 85U) / 100U], kMinimumRadius, kMaximumRadius);
+        setup.radius = radius;
+        if (leaf) {
+            setup.halfHeight = std::clamp(0.5F * (highest - lowest) - radius, 0.02F, 0.3F);
+        }
+        ++fitted;
+    }
+    return fitted;
+}
+
 bool PrepareRagdoll3D(IEntityManager& entityManager, const Entity entity, const bool regenerateBones) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<Ragdoll3DComponent>(entity)) {
         return false;

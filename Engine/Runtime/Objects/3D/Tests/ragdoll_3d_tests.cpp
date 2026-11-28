@@ -1745,5 +1745,44 @@ TEST_F(Ragdoll3DTest, EntityDrive_MovesThePlayerBodyAndNotTheModelUnderIt) {
         << "the model stays at the player's origin";
 }
 
+TEST(RagdollMeshFitTest, TheCapsuleFollowsTheMeshAroundItsBoneAndIgnoresStrayVertices) {
+    // Two bones: "upper" at the origin with "lower" a metre up its axis; the mesh around "upper" is a tube of
+    // radius 0.1 with a handful of stray vertices far out (a loose strand of cloth).
+    std::vector<SkeletonBone> skeleton(2U);
+    skeleton[0].name = "upper";
+    skeleton[1].name = "lower";
+    skeleton[1].parentIndex = 0;
+    const std::vector<Math::Vector3> bind{{0.0F, 0.0F, 0.0F}, {0.0F, 1.0F, 0.0F}};
+    std::vector<std::vector<Math::Vector3>> points(2U);
+    for (int ring = 0; ring < 10; ++ring) {
+        for (int step = 0; step < 12; ++step) {
+            const float angle = static_cast<float>(step) * 6.2831853F / 12.0F;
+            points[0].push_back({0.1F * std::cos(angle), static_cast<float>(ring) * 0.1F, 0.1F * std::sin(angle)});
+        }
+    }
+    for (int stray = 0; stray < 4; ++stray) points[0].push_back({0.9F, 0.5F, 0.0F});
+
+    std::vector<RagdollBoneSetup> bones(1U);
+    bones[0].boneName = "upper";
+    bones[0].radius = 0.05F;
+    EXPECT_EQ(FitRagdollBonesToMesh(bones, skeleton, points, bind), 1U);
+    EXPECT_NEAR(bones[0].radius, 0.1F, 0.005F) << "the tube's own radius, not stretched by the strays";
+
+    // A bone the mesh does not touch keeps what it had.
+    std::vector<RagdollBoneSetup> untouched(1U);
+    untouched[0].boneName = "lower";
+    untouched[0].radius = 0.07F;
+    EXPECT_EQ(FitRagdollBonesToMesh(untouched, skeleton, points, bind), 0U);
+    EXPECT_FLOAT_EQ(untouched[0].radius, 0.07F);
+
+    // The same tube at twice the size gives twice the radius: it follows the model, not a fixed number.
+    for (std::vector<Math::Vector3>& group : points) {
+        for (Math::Vector3& point : group) point = Math::Vector3{point.x * 2.0F, point.y, point.z * 2.0F};
+    }
+    bones[0].radius = 0.05F;
+    EXPECT_EQ(FitRagdollBonesToMesh(bones, skeleton, points, bind), 1U);
+    EXPECT_NEAR(bones[0].radius, 0.2F, 0.01F);
+}
+
 } // namespace
 } // namespace UVE::Scene::Tests

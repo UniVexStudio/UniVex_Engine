@@ -362,6 +362,18 @@ struct HumanoidRagdollProfileEntry final {
 /// more than `kMaximumRagdollBones` setups.
 [[nodiscard]] std::vector<RagdollBoneSetup> BuildAutoRagdollBones(const std::vector<SkeletonBone>& skeletonBones);
 
+/// Sizes every setup's capsule to the mesh around its bone, so the colliders follow the model whatever its size
+/// or build. `bonePoints[i]` holds the mesh points the skeleton's bone `i` owns (the vertices it influences most),
+/// and `boneBindPositions[i]` that bone's bind-pose position, both in the same space and unit (metres). The
+/// radius is where most of the bone's points lie around its axis (the line toward its first child, or from its
+/// parent for a leaf), so a few stray vertices - loose cloth, a hair strand - do not fatten it. A leaf's half
+/// height follows the points' reach along the axis. A bone with too few points keeps what it had.
+/// Returns how many setups were fitted.
+[[nodiscard]] std::size_t FitRagdollBonesToMesh(std::vector<RagdollBoneSetup>& bones,
+                                                const std::vector<SkeletonBone>& skeletonBones,
+                                                const std::vector<std::vector<Math::Vector3>>& bonePoints,
+                                                const std::vector<Math::Vector3>& boneBindPositions);
+
 /// Shrinks `bones` to at most `kMaximumRagdollBones`, keeping the heaviest (most structural) bodies
 /// and dropping digit and helper bones first. Order of the survivors is preserved. Returns true when
 /// anything was removed.
