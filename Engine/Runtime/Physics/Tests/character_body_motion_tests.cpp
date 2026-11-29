@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_body_motion.h"
 
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::CharacterControllerComponent;
@@ -177,4 +177,4 @@ TEST(CharacterBodyMotionTest, ACeilingStopsTheRiseAndOptionallyTheWholeMove) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

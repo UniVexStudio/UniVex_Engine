@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "camera_component.h"
 
 #include <cmath>
 #include <numbers>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsProjectionMode(const CameraProjectionMode projection) noexcept {
@@ -60,4 +60,4 @@ float HumanEyeCenterScale(const float aspectRatio) noexcept {
     return scale < 1.0F ? scale : 1.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

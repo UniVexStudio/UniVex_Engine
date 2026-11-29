@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "save_payload_compression.h"
 #include <gtest/gtest.h>
-namespace UVE::Save::Tests {
+namespace AE::Save::Tests {
 namespace {
 TEST(SavePayloadCompressionTest, RepetitivePayloadCompressesAndRoundTrips) {
     const std::vector<std::byte> payload(1024U, std::byte{0x2A});
@@ -59,4 +59,4 @@ TEST(SavePayloadCompressionTest, OversizedPayloadIsRejected) {
     EXPECT_FALSE(DecompressSavePayload(payload, restored));
 }
 } // namespace
-} // namespace UVE::Save::Tests
+} // namespace AE::Save::Tests

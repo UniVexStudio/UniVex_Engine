@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "wav_metadata.h"
 
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 void AppendTag(std::vector<std::byte>& bytes, const char* tag) {
@@ -98,4 +98,4 @@ TEST(WavMetadataTest, ParseWavMetadata_RejectsMalformedOrIncoherentInputs) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

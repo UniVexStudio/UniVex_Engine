@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "application_runtime.h"
 
@@ -10,14 +10,14 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::Platform::Tests {
+namespace AE::Platform::Tests {
 namespace {
 
 class ApplicationRuntimeTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        projectRoot = ::UVE::Tests::MakeTestCaseDirectory("project");
-        dataRoot = ::UVE::Tests::MakeTestCaseDirectory("user-data");
+        projectRoot = ::AE::Tests::MakeTestCaseDirectory("project");
+        dataRoot = ::AE::Tests::MakeTestCaseDirectory("user-data");
     }
 
     std::filesystem::path projectRoot;
@@ -88,4 +88,4 @@ TEST_F(ApplicationRuntimeTest, SingleInstanceLock_RejectsDuplicateAndReleasesOnD
 #endif
 
 } // namespace
-} // namespace UVE::Platform::Tests
+} // namespace AE::Platform::Tests

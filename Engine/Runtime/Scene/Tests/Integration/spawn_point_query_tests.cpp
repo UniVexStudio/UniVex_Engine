@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "spawn_point_query.h"
 
@@ -20,7 +20,7 @@
 #include "spawn_point_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1.0e-4F;
@@ -332,4 +332,4 @@ TEST_F(SpawnPointQueryTest, AnEmptyWorldAnswersWithAnEmptyListAndNoNullEntries) 
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "vector2.h"
@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One frame of pointer/keyboard input for a viewport image, captured by whichever UI layer hosts
 /// the image (the editor shell) and handed to the viewport renderer through
@@ -105,4 +105,4 @@ struct EditorViewportInput final {
     }
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

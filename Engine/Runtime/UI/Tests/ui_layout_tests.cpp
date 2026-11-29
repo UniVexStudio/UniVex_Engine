@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_layout.h"
 
@@ -24,7 +24,7 @@
 #include "ui_anchors.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 const Math::Vector2 kAuthoredElsewhere{400.0F, 300.0F};
@@ -467,4 +467,4 @@ TEST_F(UILayoutTest, AutoSize_AnchoredStretchChildSettlesOneShotFromPreLayoutSiz
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

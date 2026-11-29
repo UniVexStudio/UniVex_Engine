@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Color picker: square or wheel chromatic plane, RGB / HSV / Intensity (HDR) / Alpha channels,
 // sRGB <-> Linear display, hex entry, old/new comparison, swatches + recent colours, and a floating,
 // draggable, non-modal window (showColorPickerWindow).

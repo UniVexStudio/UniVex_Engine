@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <mutex>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// `Semaphore` is an unbounded counting semaphore: `Acquire` blocks until the count is
 /// positive, then takes one; `Release` adds back. A zero-initialized semaphore is a gate
@@ -14,7 +14,7 @@ namespace UVE::Threading {
 ///
 /// Implemented on mutex + condition variable rather than `std::counting_semaphore` so the
 /// ceiling is `size_t`, not a compile-time template constant nobody can agree on. Members carry
-/// the `UVE` suffix (unlike the locks) because no STL guard interoperates with a semaphore —
+/// the `AE` suffix (unlike the locks) because no STL guard interoperates with a semaphore —
 /// there is no lowercase shape to match.
 class Semaphore final {
 public:
@@ -58,4 +58,4 @@ private:
     std::size_t m_count;
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

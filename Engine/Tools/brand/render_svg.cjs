@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Renders an SVG to square PNGs with Chromium, so filters and gradients come out as designed.
 // Usage: node render_svg.cjs <input.svg> <output-prefix> <size> [<size> ...]
 const { chromium } = require('playwright');

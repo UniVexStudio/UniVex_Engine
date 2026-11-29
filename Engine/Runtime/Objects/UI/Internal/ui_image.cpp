@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_image.h"
 
@@ -7,7 +7,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIImageObjectDefinitionValid(const UIImageObjectDefinition& value) noexcept {
     return IsUIImageComponentValid(value.image);
@@ -71,4 +71,4 @@ UIImageNineSliceSplits UIImage::ResolveNineSliceSplits(
     return splits;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

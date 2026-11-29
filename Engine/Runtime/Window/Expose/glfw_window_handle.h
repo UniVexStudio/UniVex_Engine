@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "android_glfw.h"
 #endif
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// The GLFW window behind a window manager's native handle, for code written against GLFW (the
 /// editor host). On the desktop the handle is the GLFW window; on Android it is the activity's
@@ -21,4 +21,4 @@ namespace UVE::Window {
 #endif
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

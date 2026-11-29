@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_retarget_diagram.h"
 
 #include "prism/Canvas.h"
@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kLegendHeight = 26.0F;
@@ -341,4 +341,4 @@ prism::Cursor RetargetSkeletonDiagram::cursor() const {
     return m_panning ? prism::Cursor::SizeAll : (m_hover >= 0 ? prism::Cursor::Hand : prism::Cursor::Arrow);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

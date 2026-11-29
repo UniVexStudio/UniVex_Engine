@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_icon_set.h"
 
@@ -12,11 +12,11 @@
 
 #include "png_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
-#include "uve_editor_icon_set.inc"
+#include "ae_editor_icon_set.inc"
 
 [[nodiscard]] constexpr char ToLowerAscii(const char character) noexcept {
     return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;
@@ -108,4 +108,4 @@ std::vector<EditorIconLevel> DecodeEditorIcon(const std::span<const std::uint8_t
     return levels;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

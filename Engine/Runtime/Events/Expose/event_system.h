@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 
 #include "i_event_system.h"
 
-namespace UVE::Events {
+namespace AE::Events {
 
 /// EventSystem is the concrete, engine-standard implementation of
 /// IEventSystem.
@@ -54,4 +54,4 @@ private:
     std::uint64_t m_nextId = 1;
 };
 
-} // namespace UVE::Events
+} // namespace AE::Events

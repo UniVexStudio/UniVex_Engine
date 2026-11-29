@@ -1,11 +1,11 @@
-// univex/integration/EntityPicker.h (private to this module - not under Expose/)
+// ae/integration/EntityPicker.h (private to this module - not under Expose/)
 // -----------------------------------------------------------------------
 // What the cursor is pointing at in the viewport.
 //
 // Until now nothing in the editor could select by clicking: selection arrived only from the
 // hierarchy panel, so the 3D view was something to look at rather than something to work in.
 // This is the missing query. It lives in the engine bridge because it is the one target in this
-// module allowed to see UVE::* types - it has to read the live ECS - and beside EditorMeshLayer
+// module allowed to see AE::* types - it has to read the live ECS - and beside EditorMeshLayer
 // for the same reason.
 //
 // Deliberately NOT built on Editor::TryGetEntityBounds, which requires a
@@ -25,20 +25,20 @@
 #include "world_transform_component.h"
 #include "i_entity_manager.h"
 
-namespace univex::camera {
+namespace ae::camera {
 class OrbitCamera;
 }
 
-namespace univex::integration {
+namespace ae::integration {
 
 /// The world matrix for a clean world transform, composed the same way Renderer3D composes it
 /// for the very same entity - so what is picked or outlined is placed exactly where it is drawn.
 /// False for a non-finite transform or a degenerate rotation.
-[[nodiscard]] bool TryComputeWorldMatrix(const UVE::Scene::WorldTransformComponent& worldTransform,
-                                            UVE::Math::Matrix4x4& outWorldMatrix) noexcept;
+[[nodiscard]] bool TryComputeWorldMatrix(const AE::Scene::WorldTransformComponent& worldTransform,
+                                            AE::Math::Matrix4x4& outWorldMatrix) noexcept;
 
 struct EntityPickResult final {
-    UVE::Scene::Entity entity = UVE::Scene::kInvalidEntity;
+    AE::Scene::Entity entity = AE::Scene::kInvalidEntity;
     /// World-space distance along the ray to the hit. Only meaningful when `hit` is true.
     float distance = 0.0F;
     bool hit = false;
@@ -50,7 +50,7 @@ struct EntityPickResult final {
 /// Built by unprojecting the near and far plane through OrbitCamera::InverseViewProjection, which
 /// is the identical reconstruction infinite_grid.vert performs per pixel - reusing that one
 /// formulation rather than deriving a second one that could drift from it.
-[[nodiscard]] UVE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
+[[nodiscard]] AE::Math::Ray BuildCursorRay(const ae::camera::OrbitCamera& camera,
                                                   int viewportWidth, int viewportHeight,
                                                   float pixelX, float pixelY);
 
@@ -60,9 +60,9 @@ struct EntityPickResult final {
 /// or the projection is otherwise degenerate (w too close to zero), rather than silently returning
 /// a misleading {0, 0}. Used to anchor viewport-space UI (e.g. an entity context toolbar) to a
 /// world-space position.
-[[nodiscard]] bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
+[[nodiscard]] bool ProjectWorldPointToPixel(const ae::camera::OrbitCamera& camera,
                                                int viewportWidth, int viewportHeight,
-                                               const UVE::Math::Vector3& worldPoint,
+                                               const AE::Math::Vector3& worldPoint,
                                                float& outPixelX, float& outPixelY);
 
 /// The nearest entity `worldRay` hits, or a result with `hit == false`.
@@ -77,14 +77,14 @@ struct EntityPickResult final {
 /// renders nothing at all - so the branch could never fire, and a picker that selects invisible
 /// things would be worse than one that admits the gap. It is a candidate source to add the day
 /// those meshes render.
-[[nodiscard]] EntityPickResult PickEntityAlongRay(UVE::Scene::IEntityManager& entityManager,
-                                                        const UVE::Math::Ray& worldRay,
+[[nodiscard]] EntityPickResult PickEntityAlongRay(AE::Scene::IEntityManager& entityManager,
+                                                        const AE::Math::Ray& worldRay,
                                                         float maxDistance);
 
 /// BuildCursorRay followed by PickEntityAlongRay - what the panel actually calls.
-[[nodiscard]] EntityPickResult PickEntityAtPixel(UVE::Scene::IEntityManager& entityManager,
-                                                       const univex::camera::OrbitCamera& camera,
+[[nodiscard]] EntityPickResult PickEntityAtPixel(AE::Scene::IEntityManager& entityManager,
+                                                       const ae::camera::OrbitCamera& camera,
                                                        int viewportWidth, int viewportHeight,
                                                        float pixelX, float pixelY);
 
-} // namespace univex::integration
+} // namespace ae::integration

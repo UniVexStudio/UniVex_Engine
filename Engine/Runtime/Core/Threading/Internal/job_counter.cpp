@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "job_counter.h"
 
 #include "engine_assert.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 void JobCounter::Increment() {
     const std::lock_guard<std::mutex> lock(m_mutex);
@@ -14,9 +14,9 @@ void JobCounter::Increment() {
 
 void JobCounter::DecrementAndNotify() {
     const std::lock_guard<std::mutex> lock(m_mutex);
-    UVE_ASSERT(m_pendingCount > 0);
+    AE_ASSERT(m_pendingCount > 0);
     if (m_pendingCount <= 0) {
-        UVE_ERROR("JobCounter: DecrementAndNotify called more times than Increment "
+        AE_ERROR("JobCounter: DecrementAndNotify called more times than Increment "
                    "(double-decrement bug) — ignoring to avoid a permanent Wait() hang");
     } else {
         --m_pendingCount;
@@ -40,4 +40,4 @@ void JobCounter::Wait() {
     m_condVar.wait(lock, [this] { return m_pendingCount == 0; });
 }
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

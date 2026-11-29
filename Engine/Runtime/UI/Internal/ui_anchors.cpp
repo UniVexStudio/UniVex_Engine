@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_anchors.h"
 
@@ -24,7 +24,7 @@
 #include "vector2.h"
 #include "canvas_ancestry.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -166,4 +166,4 @@ void ResolveUIAnchors(Scene::IEntityManager& entityManager,
     }
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

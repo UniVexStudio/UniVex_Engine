@@ -1,16 +1,16 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "i_scene_serializer.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// SceneSerializer is the concrete, engine-standard implementation of ISceneSerializer.
 /// Holds no persistent members of its own (same "stateless, dependencies passed per-call" shape
 /// as SceneGraph) — the per-component-type JSON (de)serialization table and the binary
-/// envelope helpers are private implementation details entirely inside scene_serializer_uve.cpp,
+/// envelope helpers are private implementation details entirely inside scene_serializer_ae.cpp,
 /// including the only `#include <nlohmann/json.hpp>` in this module.
 class SceneSerializer final : public ISceneSerializer {
 public:
@@ -30,4 +30,4 @@ public:
                                                   const std::filesystem::path& path) override;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

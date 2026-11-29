@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 struct MountedPatchEntry final {
     std::string patchId;
@@ -56,4 +56,4 @@ private:
     std::vector<MountedPatchEntry> m_patches;
 };
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

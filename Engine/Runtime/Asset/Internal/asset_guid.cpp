@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_guid.h"
@@ -6,7 +6,7 @@
 #include <limits>
 #include <random>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 [[nodiscard]] std::mt19937_64& GetRandomEngine() {
@@ -20,4 +20,4 @@ AssetGuid GenerateAssetGuid() {
     return AssetGuid{distribution(GetRandomEngine())};
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

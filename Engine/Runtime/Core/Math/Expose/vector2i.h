@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 
 #include "vector2.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A 2-component 32-bit integer vector: pixel coordinates, grid indices, viewport extents.
 /// Component-wise arithmetic is plain int32 (callers own the range, as with every ivec2); only
@@ -90,4 +90,4 @@ struct Vector2i {
 /// Formats `vector` as `"(x, y)"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Vector2i& vector);
 
-} // namespace UVE::Math
+} // namespace AE::Math

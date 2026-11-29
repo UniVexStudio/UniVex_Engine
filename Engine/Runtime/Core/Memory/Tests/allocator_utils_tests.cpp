@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "allocator_utils.h"
@@ -7,7 +7,7 @@
 
 #include "heap_allocator.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 struct TestObject {
@@ -52,14 +52,14 @@ TEST(AllocatorUtilsTest, Destroy_NullObject_IsNoOp) {
     Destroy<TestObject>(allocator, nullptr); // must not crash
 }
 
-TEST(AllocatorUtilsTest, UveConstructMacro_CapturesSourceLocationAutomatically) {
+TEST(AllocatorUtilsTest, AeConstructMacro_CapturesSourceLocationAutomatically) {
     HeapAllocator allocator;
     bool destructorCalled = false;
-    TestObject* const object = UVE_CONSTRUCT(allocator, TestObject, 5, &destructorCalled);
+    TestObject* const object = AE_CONSTRUCT(allocator, TestObject, 5, &destructorCalled);
     ASSERT_NE(object, nullptr);
     EXPECT_EQ(object->value, 5);
     Destroy(allocator, object);
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

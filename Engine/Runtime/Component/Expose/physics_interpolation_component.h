@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity's rendered pose is smoothed between fixed physics steps.
 enum class PoseSmoothing : std::uint8_t {
@@ -93,4 +93,4 @@ struct PhysicsInterpolationComponent final {
                                              Math::Vector3& outPosition, Math::Quaternion& outRotation,
                                              Math::Vector3& outScale) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

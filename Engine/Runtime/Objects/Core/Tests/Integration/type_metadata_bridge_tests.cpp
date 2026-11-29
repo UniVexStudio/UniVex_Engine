@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "type_metadata.h"
 
@@ -12,7 +12,7 @@
 #include "transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 // The registry previously keyed types by string only, while the ECS keys an entity's live
@@ -183,4 +183,4 @@ TEST(TypeMetadataPropertyTraitsTest, RegisterType_RejectsAnEnumThatCannotRoundTr
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <numbers>
@@ -17,7 +17,7 @@
 #include "collision_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Collider3D;
@@ -236,4 +236,4 @@ TEST_F(Collider3DRuntimeTest, CollisionSystem_EnabledOverlappingBoxesStillCollid
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

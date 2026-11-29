@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "vector2i.h"
@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(Vector2iTest, DefaultConstruction_IsZero) {
@@ -73,4 +73,4 @@ TEST(Vector2iTest, ToString_FormatsBothComponents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

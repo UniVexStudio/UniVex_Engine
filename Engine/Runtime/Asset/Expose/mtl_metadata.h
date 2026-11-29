@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
-namespace UVE::Asset {
+namespace AE::Asset {
 inline constexpr std::uint64_t kMaximumMtlTextureReferenceBytes = 256ULL;
 
 enum class MtlMaterialPropertyKind : std::uint8_t { Invalid, Scalar, Vector3, TextureReference };
@@ -51,4 +51,4 @@ struct MtlMetadata final {
 /// and returns counts only; it does not load texture paths, compile shaders, resolve assets, or own
 /// material/renderer state.
 [[nodiscard]] std::optional<MtlMetadata> ParseMtlMetadata(std::string_view source);
-} // namespace UVE::Asset
+} // namespace AE::Asset

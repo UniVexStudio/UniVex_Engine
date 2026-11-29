@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "light_emitter_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -85,4 +85,4 @@ float EvaluateLightEmitterDistanceFade(const LightEmitterComponent& component,
     return std::clamp(1.0F - t, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

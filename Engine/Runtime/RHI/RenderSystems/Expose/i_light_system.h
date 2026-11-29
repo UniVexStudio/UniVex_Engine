@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "fixed_array.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The fixed maximum number of simultaneously active lights ILightSystem extracts per frame
 /// (Increment 25). No light culling/prioritization system exists — if more than this many light
@@ -21,7 +21,7 @@ namespace UVE::Render {
 /// ILightSystem::ExtractActiveLights's own doc comment), not a distance- or
 /// importance-based selection. A compile-time constant, not an EngineConfig field — mirrors
 /// the existing fixed-texture-slot-constant precedent (kAlbedoTextureSlot etc. in
-/// renderer_3d_uve.cpp) rather than adding runtime configurability nobody asked for.
+/// renderer_3d_ae.cpp) rather than adding runtime configurability nobody asked for.
 constexpr std::size_t kMaxLights = 16;
 
 /// One light slot's data for this frame, extracted by ILightSystem::ExtractActiveLights().
@@ -157,4 +157,4 @@ public:
     }
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

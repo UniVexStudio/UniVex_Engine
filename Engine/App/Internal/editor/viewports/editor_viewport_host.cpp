@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_viewport_host.h"
 
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include "vfx_viewport.h"
 #include "widget_preview_viewport.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 struct EditorViewportHost::Impl final {
     Impl(Editor::Editor& editorRef, Core::EngineCore& engineRef)
@@ -136,4 +136,4 @@ void EditorViewportHost::ForgetServices(const Core::EngineServices& services) {
     forget(m_impl->vfx);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

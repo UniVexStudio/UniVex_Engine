@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "input_system.h"
@@ -10,7 +10,7 @@
 
 #include "input_action_triggered_event.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 InputSystem::InputSystem(Events::IEventSystem& eventSystem,
                                IGamepadInputSystem* gamepadInputSystem)
@@ -353,4 +353,4 @@ float InputSystem::GetAxisValue(std::string_view actionName) const {
                       -1.0F, 1.0F);
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

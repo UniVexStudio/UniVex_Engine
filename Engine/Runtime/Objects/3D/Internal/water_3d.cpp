@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "water_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidColor(const Math::Vector3& c) noexcept {
@@ -145,4 +145,4 @@ Math::Aabb Water3D::LocalBounds(const Water3DComponent& water) noexcept {
     );
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

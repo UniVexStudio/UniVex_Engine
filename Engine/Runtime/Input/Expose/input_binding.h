@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "key_code.h"
 #include "mouse_button.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// Which physical input device family an InputBinding reads from.
 enum class InputBindingSource {
@@ -59,4 +59,4 @@ struct InputBinding {
                            gamepadIndex, GamepadButton::South, axis, scale};
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

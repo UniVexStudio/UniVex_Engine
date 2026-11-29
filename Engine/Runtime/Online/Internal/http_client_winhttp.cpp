@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "http_client.h"
 
@@ -15,12 +15,12 @@
 #include <string>
 #include <system_error>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 inline constexpr DWORD kMaximumRedirects = 5U;
 inline constexpr std::size_t kReadChunkBytes = 1U << 16U;
-inline constexpr wchar_t kUserAgent[] = L"UniVex";
+inline constexpr wchar_t kUserAgent[] = L"AfterlightEngine";
 inline constexpr std::wstring_view kAuthorizationHeader = L"Authorization";
 
 [[nodiscard]] std::wstring Widen(const std::string& text) {
@@ -227,6 +227,6 @@ std::unique_ptr<IHttpClient> CreatePlatformHttpClient() {
     return std::make_unique<WinHttpClient>();
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online
 
 #endif

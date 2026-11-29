@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "hash.h"
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 // The canonical FNV-1a 64-bit test vectors. `static_assert` doubles as the constexpr-use proof:
@@ -98,4 +98,4 @@ TEST(HashTest, HashCombine_OrderSensitive) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

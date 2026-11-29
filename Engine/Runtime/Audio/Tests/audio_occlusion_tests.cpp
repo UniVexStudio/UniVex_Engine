@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_occlusion.h"
 
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioOcclusionTest, ClearPathIsExactlyFullGainAndNoFilter) {
@@ -187,4 +187,4 @@ TEST(AudioLowPassTest, ResetClearsTheStateSoAReconfiguredVoiceDoesNotRing) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

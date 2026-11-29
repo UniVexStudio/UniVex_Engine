@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -19,7 +19,7 @@
 #include "transform_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 TEST(HiZOcclusionTest, OccludesBoxBehindNearWallAndKeepsFrontBoxVisible) {
@@ -75,7 +75,7 @@ TEST(OriginRebaseTest, ShiftsRootsAndPreservesDoublePrecisionWorldPosition) {
 
 TEST(OriginRebaseTest, AsyncWorldStreamQueueLoadsCellInBackground) {
     const std::filesystem::path tmpFile =
-        std::filesystem::temp_directory_path() / "uve_test_stream_cell.bin";
+        std::filesystem::temp_directory_path() / "ae_test_stream_cell.bin";
     {
         std::ofstream out(tmpFile, std::ios::binary | std::ios::trunc);
         out << "CELL_DATA_OK";
@@ -117,4 +117,4 @@ TEST(FoliageWindTest, DeterministicScatterAndWindDisplacement) {
 }
 
 } // namespace
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -26,7 +26,7 @@ using PFNGLGETBUFFERSUBDATAPROC = void (GL_APIENTRYP)(GLenum, GLintptr, GLsizeip
 #endif
 #endif
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 /// The GL function pointers GlRenderDevice needs beyond what the system's legacy OpenGL 1.1
 /// <GL/gl.h> already declares directly and requires no loading for (glViewport, glClear,
@@ -143,7 +143,7 @@ struct GlFunctions {
     PFNGLVERTEXATTRIBIPOINTERPROC glVertexAttribIPointer = nullptr;
 
     // Uniform-related (Increment 21: ShaderManager's reflection + ICommandBuffer's
-    // SetUniform*UVE calls) and program-binary-cache (Increment 21's on-disk shader cache).
+    // SetUniform*AE calls) and program-binary-cache (Increment 21's on-disk shader cache).
     PFNGLGETUNIFORMLOCATIONPROC glGetUniformLocation = nullptr;
     PFNGLUNIFORM1FPROC glUniform1f = nullptr;
     PFNGLUNIFORM1IPROC glUniform1i = nullptr;
@@ -173,7 +173,7 @@ struct GlFunctions {
     // to stay null there). Deliberately excluded from IsComplete() below, matching
     // glGetProgramBinary/glProgramBinary's precedent immediately above: an optional capability a
     // caller checks for null before using, not a hard requirement for a usable render device. See
-    // gl_error_check_uve.h for the manual glGetError()-polling fallback this engine relies on when
+    // gl_error_check_ae.h for the manual glGetError()-polling fallback this engine relies on when
     // this pointer isn't available (Phase 2e GL error checking).
     PFNGLDEBUGMESSAGECALLBACKPROC glDebugMessageCallback = nullptr;
 
@@ -190,4 +190,4 @@ struct GlFunctions {
 /// GL context has been made current) pass a small wrapper around glfwGetProcAddress.
 [[nodiscard]] GlFunctions LoadGlFunctions(void* (*getProcAddress)(const char*));
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

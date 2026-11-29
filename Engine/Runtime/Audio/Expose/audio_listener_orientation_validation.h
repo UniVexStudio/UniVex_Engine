@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Validates the copied listener basis inputs used by AudioSystem. Both vectors must be finite
 /// and have a finite, strictly positive squared length. This does not normalize the basis, enforce
@@ -11,4 +11,4 @@ namespace UVE::Audio {
 [[nodiscard]] bool IsAudioListenerOrientationValid(Math::Vector3 forward,
                                                        Math::Vector3 up) noexcept;
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

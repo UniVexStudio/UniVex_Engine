@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "navmesh.h"
 
@@ -7,7 +7,7 @@
 #include <limits>
 
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -238,4 +238,4 @@ Math::Vector3 Navmesh::PolygonCenter(const std::size_t polygon) const noexcept {
     return polygons[polygon].center;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

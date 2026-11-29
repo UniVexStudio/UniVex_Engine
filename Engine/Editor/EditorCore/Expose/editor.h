@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -106,16 +106,16 @@
 #include "blueprint_ast.h"
 #include "blueprint_value.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct AnimationClipAsset;
 class AssetImportQueue;
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 struct EditorAccess;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 struct AnimationIconWorker;
 
 struct EditorSettingBinding;
@@ -297,7 +297,7 @@ struct EditorModelSourceInfo final {
     bool animationOnly = false;
     /// A one-line description for the Asset Table tooltip ("162 bones, 1 animation, 0.27 s").
     std::string summary;
-    /// Takes in the file: each is imported as a `.uvanim` clip beside it.
+    /// Takes in the file: each is imported as a `.aeanim` clip beside it.
     std::size_t animationCount = 0U;
 };
 
@@ -354,7 +354,7 @@ enum class ModelSourcePlacement : std::uint8_t {
 struct RetargetWindowState final {
     /// The animations to conform, absolute paths.
     std::vector<std::filesystem::path> animations;
-    /// The character: a content-relative model source (its imported model is conformed) or a `.uvmodel`.
+    /// The character: a content-relative model source (its imported model is conformed) or a `.aemodel`.
     std::filesystem::path target;
     RetargetPlan plan;
     bool planStale = true;
@@ -399,7 +399,7 @@ struct RetargetWindowState final {
     bool focusPending = true;
 };
 
-/// The Animation Library window's state: one open `.uvanimlib`, saved on every edit.
+/// The Animation Library window's state: one open `.aeanimlib`, saved on every edit.
 struct AnimationLibraryWindowState final {
     /// The library file (absolute path).
     std::filesystem::path assetPath;
@@ -422,7 +422,7 @@ enum class FilePickerMode {
 };
 
 /// One floating file pick: what it picks and where the choice goes. `extensions` holds the
-/// dotted kinds to offer (".uvanimlib"); empty offers every file. `startDirectory` is
+/// dotted kinds to offer (".aeanimlib"); empty offers every file. `startDirectory` is
 /// content-relative (empty is Content itself); `onPick` fires once with the absolute choice, or
 /// never when the pick is cancelled.
 /// The system's own file picker for Import (Android's file manager), set by the platform host; when
@@ -470,7 +470,7 @@ struct FilePickerState final {
 /// The Entity Class picker's state: where the body goes, what is picked, and the last line it said.
 /// The list itself is the catalogue's.
 struct EntityClassPickerState final {
-    /// Absolute: where the body's `.uventity` will be written.
+    /// Absolute: where the body's `.aeentity` will be written.
     std::filesystem::path directory;
     std::string search;
     /// The catalogue id of the picked body; empty picks nothing.
@@ -529,7 +529,7 @@ class Editor final {
 
 public:
     explicit Editor(Core::EngineServices& services,
-                       std::filesystem::path activeScenePath = "editor_scene.uvscene",
+                       std::filesystem::path activeScenePath = "editor_scene.aescene",
                        std::size_t historyCapacity = 100U,
                        Core::ISimulationControl* simulationControl = nullptr);
     ~Editor();
@@ -982,7 +982,7 @@ public:
         bool m_entered = false;
     };
 
-    /// Saves every document root except the editor camera to the active .uvscene path. Dirty state
+    /// Saves every document root except the editor camera to the active .aescene path. Dirty state
     /// is cleared only after the scene serializer reports success.
     [[nodiscard]] bool SaveScene();
 
@@ -990,25 +990,25 @@ public:
     /// were written; a failure is reported in the Content status line.
     std::size_t SaveAll();
 
-    /// Saves the sole selected document subtree as a canonical `.uvprefab` and registers its source
+    /// Saves the sole selected document subtree as a canonical `.aeprefab` and registers its source
     /// GUID through the existing PrefabSystem. This command never runs during Play or a viewport gesture.
     [[nodiscard]] bool SaveSelectedPrefab(const std::filesystem::path& path);
 
     /// Makes what the Content catalogue item `itemId` stands for inside `directory`: a folder, a
-    /// `.uventity` holding the item's object tree, or a `.uvscene` with a SceneRoot and a Viewport -
+    /// `.aeentity` holding the item's object tree, or a `.aescene` with a SceneRoot and a Viewport -
     /// 2D or 3D, as the item asks, and recorded in the file. Names never collide ("Character",
     /// "Character 2", ...). The document is not touched and no undo step is recorded. Returns the new
     /// path, or nothing in Play, for an unknown item or a failed write.
     [[nodiscard]] std::optional<std::filesystem::path> CreateContentCatalogueItem(
         std::string_view itemId, const std::filesystem::path& directory);
 
-    /// Makes a Widget Blueprint (`.uvwbp`) in `directory`: a Canvas with a title Text and a Start
+    /// Makes a Widget Blueprint (`.aewbp`) in `directory`: a Canvas with a title Text and a Start
     /// Button, and a graph where clicking Start sets the title. The document is not touched.
     /// Returns its path, or nothing when it could not be written.
     [[nodiscard]] std::optional<std::filesystem::path> CreateWidgetBlueprintAsset(const std::filesystem::path& directory,
                                                                                     std::string_view stem = "WBP_NewWidget");
 
-    /// Brings the entity asset (`.uventity` or `.uvprefab`) at `path` into the scene under
+    /// Brings the entity asset (`.aeentity` or `.aeprefab`) at `path` into the scene under
     /// `parent` - or, when that is invalid, where a new object would go - selects it and records one
     /// undo step. Returns the new root, or kInvalidEntity.
     [[nodiscard]] Scene::Entity PlaceEntityAsset(const std::filesystem::path& path,
@@ -1018,13 +1018,13 @@ public:
                                 const std::function<void(Scene::AnimationSequencerComponent&)>& change);
     /// Adds a project clip to the player's list and makes it the one playing.
     bool AddClipToAnimationSequencer(Scene::Entity player, const std::filesystem::path& absoluteClip);
-    /// Imports every clip in the `.uvanimlib` file into the player's list as one undo step,
+    /// Imports every clip in the `.aeanimlib` file into the player's list as one undo step,
     /// skipping clips already there. The current clip only changes when the player has none.
     bool ImportAnimationLibraryIntoSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
     /// Writes the player's list (and its clip, when it is not listed) to `absoluteLibrary`.
     /// Missing clips keep their GUIDs with a "(missing)" name, so importing back restores the list.
     bool ExportAnimationSequencerToLibrary(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
-    /// Links the player to the `.uvanimlib` file as one undo step: the Timeline offers the file's
+    /// Links the player to the `.aeanimlib` file as one undo step: the Timeline offers the file's
     /// clips alongside the owned list, live. Linking elsewhere switches the link.
     bool LinkAnimationLibraryToSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
     /// Clears the player's library link as one undo step; the owned list is untouched.
@@ -1068,7 +1068,7 @@ public:
     ///   |     +- <File> Mesh      (MeshInstance3D, when the file has a mesh)
     ///   +- AnimationSequencer        playing the file's first take, looping (when it has takes)
     /// and a file without bones becomes one MeshInstance3D. Refused while the converted mesh a
-    /// file needs is not imported yet. `relativeClip`, one of the file's `.uvanim` takes, is the
+    /// file needs is not imported yet. `relativeClip`, one of the file's `.aeanim` takes, is the
     /// one the AnimationSequencer plays instead of the first.
     [[nodiscard]] Scene::Entity PlaceModelSource(const std::filesystem::path& relativeSource,
                                                        Scene::Entity parent = Scene::kInvalidEntity,
@@ -1082,7 +1082,7 @@ public:
     bool OpenEntityEditor(const std::filesystem::path& assetPath);
 
     // ---- Motion Montage Editor ---------------------------------------------------------------------------
-    /// An open Motion Montage (`.uvmontage`): the asset being edited, its undo, the preview's
+    /// An open Motion Montage (`.aemontage`): the asset being edited, its undo, the preview's
     /// playhead and playback, and the preview character in a scene of its own.
     struct MontageEditSession final {
         std::filesystem::path path;
@@ -1133,7 +1133,7 @@ public:
                                                         const EditorViewportInput& input);
     /// What the Widget Editor's Designer shows in a 3D View (UIView3DComponent's look).
     struct WidgetPreviewRequest final {
-        /// The entity asset, as the project reads it ("assets/Hero.uventity").
+        /// The entity asset, as the project reads it ("assets/Hero.aeentity").
         std::string assetPath;
         float yawDegrees = 0.0F;
         float spinDegreesPerSecond = 0.0F;
@@ -1157,8 +1157,8 @@ public:
     }
     [[nodiscard]] bool IsEntityEditorOpen() const noexcept;
 
-    /// Opens the Retarget window for `animations` (absolute `.uvanim` paths). `target` is the
-    /// character's content-relative model source or `.uvmodel`, or empty to choose in the window.
+    /// Opens the Retarget window for `animations` (absolute `.aeanim` paths). `target` is the
+    /// character's content-relative model source or `.aemodel`, or empty to choose in the window.
     void OpenRetargetWindow(std::vector<std::filesystem::path> animations, std::filesystem::path target = {});
     /// Opens the Retarget window for an explicit multi-selection of content-relative files/folders:
     /// strictly only the selected items (expanding any selected folders recursively) are included.
@@ -1167,7 +1167,7 @@ public:
     void OpenRetargetWindowForFolder(const std::filesystem::path& relativeFolder);
     [[nodiscard]] bool IsRetargetWindowOpen() const noexcept { return m_retargetWindow.has_value(); }
     void CloseRetargetWindow();
-    /// Opens `assetPath` (absolute `.uvanimlib`) in the Animation Library window. Opening another
+    /// Opens `assetPath` (absolute `.aeanimlib`) in the Animation Library window. Opening another
     /// library switches to it; a file that does not read as a library returns false and leaves
     /// whatever is open alone.
     bool OpenAnimationLibrary(const std::filesystem::path& assetPath);
@@ -1176,7 +1176,7 @@ public:
     /// Re-reads the open library from `libraryAbsolute` when it is the open file; anything else is
     /// a no-op. Drops onto the file in Content call this so the window never shows stale entries.
     void RefreshAnimationLibraryWindow(const std::filesystem::path& libraryAbsolute);
-    /// Appends `clipAbsolutePaths` to the library file, writing once: only `.uvanim` files that
+    /// Appends `clipAbsolutePaths` to the library file, writing once: only `.aeanim` files that
     /// load and whose GUIDs are not already listed join. Returns how many entries were added.
     std::size_t AppendClipsToAnimationLibrary(const std::filesystem::path& libraryAbsolute,
                                                  const std::vector<std::filesystem::path>& clipAbsolutePaths);
@@ -1188,13 +1188,13 @@ public:
     /// Returns true while more clips remain in the queue.
     bool PollAnimationLibraryAddQueue(std::size_t maxClips = 1U, double maxBudgetSeconds = 0.004);
     [[nodiscard]] bool IsAnimationLibraryAddQueueActive() const noexcept;
-    /// Collects `.uvanim` animation files directly inside `relativeFolder` (non-recursive: nested
+    /// Collects `.aeanim` animation files directly inside `relativeFolder` (non-recursive: nested
     /// subfolders are excluded).
     [[nodiscard]] std::vector<std::filesystem::path> CollectAnimationClipsInFolder(
         const std::filesystem::path& relativeFolder) const;
-    /// Creates a unique `.uvanimlib` inside `relativeFolder` from the direct `.uvanim` files in that
+    /// Creates a unique `.aeanimlib` inside `relativeFolder` from the direct `.aeanim` files in that
     /// folder, opens the Animation Library window, and queues paced 1-by-1 ingestion. Returns nullopt
-    /// when authoring is disallowed or `relativeFolder` has no direct `.uvanim` files.
+    /// when authoring is disallowed or `relativeFolder` has no direct `.aeanim` files.
     [[nodiscard]] std::optional<std::filesystem::path> CreateAnimationLibraryFromFolder(
         const std::filesystem::path& relativeFolder);
     [[nodiscard]] std::size_t CachedAnimationIconCount() const noexcept { return m_animationIcons.size(); }
@@ -1214,8 +1214,8 @@ public:
     /// clean instances of the entity in the scene are refreshed from the file.
     bool CloseEntityEditor(bool save);
 
-    /// Imports every take of the FBX at `absoluteSource` as a skeletal `.uvanim` beside it, named
-    /// "<file>_<take>.uvanim". A clip newer than the FBX is left alone, so this is cheap to call on
+    /// Imports every take of the FBX at `absoluteSource` as a skeletal `.aeanim` beside it, named
+    /// "<file>_<take>.aeanim". A clip newer than the FBX is left alone, so this is cheap to call on
     /// every refresh. Returns the paths written.
     std::vector<std::filesystem::path> ImportModelAnimations(const std::filesystem::path& absoluteSource);
 
@@ -1242,7 +1242,7 @@ public:
     [[nodiscard]] std::vector<EntityCompileProblem> CollectEntityStructureProblems();
     /// Puts the make-up problems in the open entity's problem list. True when they changed.
     bool RefreshEntityStructureProblems();
-    /// The Blueprint panel's unsaved graph for a `.uvbp` path, so Compile checks what is being
+    /// The Blueprint panel's unsaved graph for a `.aebp` path, so Compile checks what is being
     /// edited. Unset or empty: the file on disk.
     std::function<std::optional<Asset::BlueprintAsset>(const std::string& path)> m_openBlueprintProvider;
     /// Writes the Entity Editor's open Blueprint graph when it has unsaved edits (set by its window):
@@ -1308,7 +1308,7 @@ public:
     /// Unsaved edits anywhere in the Entity Editor: the tree or the open Blueprint.
     [[nodiscard]] bool HasEntityEditorUnsavedChanges() const noexcept;
 
-    /// Stores `contentRelativePath` (a `.uventity`) as the project's Default Player and saves the
+    /// Stores `contentRelativePath` (a `.aeentity`) as the project's Default Player and saves the
     /// project settings. An empty path clears it.
     [[nodiscard]] bool SetDefaultPlayerEntity(const std::filesystem::path& contentRelativePath);
     [[nodiscard]] std::string GetDefaultPlayerEntity() const;
@@ -1328,7 +1328,7 @@ public:
     [[nodiscard]] static std::optional<std::filesystem::path> RenameContentFile(const std::filesystem::path& file,
                                                                                    std::string_view newStem);
 
-    /// Copies `file` next to itself under the first free name ("Hero 2.uventity"). Folders are
+    /// Copies `file` next to itself under the first free name ("Hero 2.aeentity"). Folders are
     /// copied whole. Returns the copy's path.
     [[nodiscard]] static std::optional<std::filesystem::path> DuplicateContentFile(const std::filesystem::path& file);
 
@@ -1343,12 +1343,12 @@ public:
     /// destructive authoring command and is rejected outside Edit mode or without a sole selection.
     [[nodiscard]] bool DiscardSelectedPrefabOverridesAndRefresh();
 
-    /// Replaces the editable document scene with the active .uvscene file. A backup scene is
+    /// Replaces the editable document scene with the active .aescene file. A backup scene is
     /// created before destructive mutation and restored if deserialization fails; the editor camera
     /// remains outside the document root set.
     [[nodiscard]] bool LoadScene();
 
-    /// Makes a Asset Table `.uvscene` the active scene and loads it. The caller supplies an
+    /// Makes a Asset Table `.aescene` the active scene and loads it. The caller supplies an
     /// existing regular scene file; the current document is recovered by LoadScene() if the
     /// replacement fails.
     [[nodiscard]] bool OpenSceneAsset(const std::filesystem::path& path);
@@ -1536,7 +1536,7 @@ public:
     static constexpr float kMaximumTransformSnapRotateStepDegrees = 360.0F;
     static constexpr float kMaximumTransformSnapScaleStep = 100.0F;
 
-    /// Every editor setting kept in the settings file, described (see editor_settings_uve.h).
+    /// Every editor setting kept in the settings file, described (see editor_settings_ae.h).
     [[nodiscard]] const Config::SettingsRegistry& GetSettingsRegistry() const noexcept {
         return m_settingsRegistry;
     }
@@ -1712,7 +1712,7 @@ public:
     /// Computes the elevated world-space origin above the y = 0 studio floor for a VFX system's fixed bounds.
     [[nodiscard]] static Math::Vector3 ResolveVfxPreviewOrigin(const Math::Aabb& fixedBounds) noexcept;
 
-    /// Opens the `.uvfx` at `absolutePath` in the VFX Editor (replacing any open document).
+    /// Opens the `.aefx` at `absolutePath` in the VFX Editor (replacing any open document).
     [[nodiscard]] bool OpenVfxEditor(const std::filesystem::path& absolutePath);
     [[nodiscard]] bool IsVfxEditorOpen() const noexcept { return m_vfxEdit != nullptr; }
     [[nodiscard]] bool IsVfxEditorDirty() const noexcept;
@@ -1740,11 +1740,11 @@ public:
     [[nodiscard]] std::uint64_t RenderVfxPreview(const Math::Vector2& size, Math::Vector2& outUsed,
                                                     const EditorViewportInput& input);
     [[nodiscard]] VfxEditSession* VfxEditSessionPtr() noexcept { return m_vfxEdit.get(); }
-    /// Creates a new `.uvfx` in `directory` from a built-in template; returns its path (empty on failure).
+    /// Creates a new `.aefx` in `directory` from a built-in template; returns its path (empty on failure).
     [[nodiscard]] std::filesystem::path CreateParticleSystemAsset(const std::filesystem::path& directory,
                                                                      const std::string& name,
                                                                      VFX::ParticleTemplateKind kind);
-    /// The Asset Table thumbnail of a `.uvfx`: its particles at 60% of the duration.
+    /// The Asset Table thumbnail of a `.aefx`: its particles at 60% of the duration.
     [[nodiscard]] std::uintptr_t GetVfxThumbnail(const std::filesystem::path& relativePath);
     void ClearVfxThumbnailCache() noexcept;
     void InvalidateVfxThumbnailCache(const std::filesystem::path& absolutePath);
@@ -1848,7 +1848,7 @@ public:
     /// DescribeScriptAssetProblem.
     [[nodiscard]] bool AssignScriptToSelectedEntity(const std::string& path);
     /// Why `path` cannot be assigned as a script, in words fit to show beside the field; empty when
-    /// it can. A path must be project-relative and name an existing Blueprint (`.uvbp`).
+    /// it can. A path must be project-relative and name an existing Blueprint (`.aebp`).
     [[nodiscard]] std::string DescribeScriptAssetProblem(const std::string& path) const;
     /// The script assets Quick Load offers, sorted: every one the document already uses, plus every
     /// Blueprint in the project's scripts folder.
@@ -2072,7 +2072,7 @@ private:
     /// The Retarget window's work, called every frame while it is open: a finished job's result,
     /// a fresh plan (and preview) when the character or the files changed.
     void TickRetargetWindow();
-    /// The rigged characters the Retarget window offers (model sources and .uvmodel files).
+    /// The rigged characters the Retarget window offers (model sources and .aemodel files).
     [[nodiscard]] std::vector<std::filesystem::path> RetargetCandidates() const;
     /// Generate: conforms the character and the animations in the background. False when it cannot now.
     bool StartRetarget();
@@ -2100,7 +2100,7 @@ public:
     static constexpr std::size_t kMaxCachedAnimationIcons = 192U;
 private:
     /// Never blocks: a clip not drawn yet is read and drawn on a worker thread (newest asked first)
-    /// and kept on disk under the project's .uvcache, so the next session has it at once; until then
+    /// and kept on disk under the project's .aecache, so the next session has it at once; until then
     /// it answers null (or the last picture of a changed file). `m_animationIconGeneration` moves
     /// when new icons have arrived.
     [[nodiscard]] const AnimationIcon* GetAnimationIcon(const std::filesystem::path& absolutePath);
@@ -2133,7 +2133,7 @@ private:
     [[nodiscard]] bool IsRetargetedModelCurrent(const std::filesystem::path& relativeSource) const;
     /// Marks (or unmarks, after Undo) a model source's imported model as conformed by Retarget.
     void MarkRetargetedModel(const std::filesystem::path& relativeSource, bool retargeted);
-    /// The character file behind a Retarget target: the `.uvmodel` itself, or a model source's imported model.
+    /// The character file behind a Retarget target: the `.aemodel` itself, or a model source's imported model.
     [[nodiscard]] std::filesystem::path ResolveRetargetModelFile(const std::filesystem::path& target) const;
 
     struct EntityEditorMeshCacheEntry final {
@@ -2217,12 +2217,12 @@ private:
     };
 
     /// A file's primary presentation type. Registry correlation is deliberately a separate badge:
-    /// one registered `.uvmodel` row therefore remains Mesh + Registered, never an ambiguous tag.
+    /// one registered `.aemodel` row therefore remains Mesh + Registered, never an ambiguous tag.
     enum class AssetTableItemType {
         Folder,
         Scene,
         Prefab,
-        /// A `.uventity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
+        /// A `.aeentity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
         /// a tree (Open Tree) rather than as a plain prefab.
         Entity,
         Bundle,
@@ -2235,19 +2235,19 @@ private:
         Save,
         /// Motion without a mesh: a model source that holds only a skeleton and its animation.
         Animation,
-        /// A named, ordered collection of animation clips (`.uvanimlib`) that sequencers load from.
+        /// A named, ordered collection of animation clips (`.aeanimlib`) that sequencers load from.
         AnimationLibrary,
-        /// An Motion Montage (`.uvmontage`): opens in the Motion Montage Editor.
+        /// An Motion Montage (`.aemontage`): opens in the Motion Montage Editor.
         MotionMontage,
-        /// A named list of montages (`.uvmontagelib`) MontageSequencers link to.
+        /// A named list of montages (`.aemontagelib`) MontageSequencers link to.
         MontageLibrary,
-        /// A Blueprint Class (`.uvbp`): an object's gameplay as a node graph, edited in the Entity Editor.
+        /// A Blueprint Class (`.aebp`): an object's gameplay as a node graph, edited in the Entity Editor.
         Blueprint,
-        /// A Widget Blueprint (`.uvwbp`): UI widgets and their graph, edited in the Widget Editor.
+        /// A Widget Blueprint (`.aewbp`): UI widgets and their graph, edited in the Widget Editor.
         WidgetBlueprint,
         Audio,
         Font,
-        /// A Particle System (`.uvfx`): opens in the VFX / Particle Graph Editor.
+        /// A Particle System (`.aefx`): opens in the VFX / Particle Graph Editor.
         ParticleSystem,
         File,
     };
@@ -2580,7 +2580,7 @@ private:
     [[nodiscard]] Scene::Entity EnsureDocumentSceneRoot();
     /// Creates a document entity for one object kind from that kind's ObjectDefinition: a
     /// uniquely-named entity shell plus the definition's component recipe. Defined in
-    /// editor_uve.cpp next to its only call sites.
+    /// editor_ae.cpp next to its only call sites.
     /// A new, typed, unparented object of `kind` with no undo step - the recipe both the Add menus
     /// and the Content catalogue build from.
     [[nodiscard]] Scene::Entity CreateSceneObjectEntityInternal(Scene::Objects::SceneObjectKind kind);
@@ -2614,7 +2614,7 @@ private:
         std::string activeKeyBindingId;
         std::unordered_map<std::string, Config::SettingValue> restartRequiredBaseline;
     };
-    // The Input Map window (editor_panel_input_map_uve.cpp). Session-only view state.
+    // The Input Map window (editor_panel_input_map_ae.cpp). Session-only view state.
     struct InputMapWindowState final {
         bool visible = false;
         bool focusPending = false;
@@ -2630,7 +2630,7 @@ private:
         bool listenNegative = false;
         std::optional<std::size_t> listenReplace;
     };
-    // Commands (editor_commands_uve.cpp).
+    // Commands (editor_commands_ae.cpp).
     struct CommandPaletteState final {
         bool open = false;
         bool focus = false;
@@ -2660,7 +2660,7 @@ private:
     // Sets the project's input map and registers it with the input system at once.
     void CommitInputMap(std::vector<Input::InputAction> actions);
     /// A double-click on a row that stands for a file opens it: an entity asset behind an instance
-    /// (Entity Editor), or the .uvscene behind the level's Viewport. True when the row had something
+    /// (Entity Editor), or the .aescene behind the level's Viewport. True when the row had something
     /// to open, so the Double-Click preference must not also act on it.
     [[nodiscard]] bool OpenHierarchyRowTarget(Scene::Entity entity);
     /// A type a section may draw inside itself, and the hosts that type prefers over this one.
@@ -2671,13 +2671,13 @@ private:
     /// Applies the component add or remove a row asked for on the previous frame, before this
     /// frame's sections take any pointer into component storage. See m_pendingComponentChange.
     void ApplyPendingComponentChange();
-    /// A combo over the project's assets with `extension` (".uvanim"), with a Browse row that
+    /// A combo over the project's assets with `extension` (".aeanim"), with a Browse row that
     /// opens the floating picker. Returns the pick, if any; kInvalidAssetGuid means "(none)"
     /// was picked. `title` names the picker window, defaulting to "Browse <extension>".
     [[nodiscard]] std::optional<Asset::AssetGuid> DrawAssetPicker(const char* id, Asset::AssetGuid value,
                                                                       const std::string& extension,
                                                                       const std::string& title = {});
-    /// The texture asset a slot should hold for the file the author picked: the published `.uvtex`
+    /// The texture asset a slot should hold for the file the author picked: the published `.aetex`
     /// beside a source image when one is already there, otherwise the source imported to one now,
     /// otherwise the source itself registered - the last case is a slot that still draws (the
     /// runtime loader decodes a source image) rather than one silently left empty.
@@ -2687,26 +2687,26 @@ private:
     /// the project can ship the same thing.
     [[nodiscard]] Asset::AssetGuid PublishTextureSource(const std::filesystem::path& absolutePath);
     /// The source image a texture is made from: itself when it is one, else the image of the same name
-    /// beside a `.uvtex` (where publishing puts it). Empty when there is none.
+    /// beside a `.aetex` (where publishing puts it). Empty when there is none.
     [[nodiscard]] static std::filesystem::path FindTextureSource(const std::filesystem::path& texturePath);
-    /// How the source image `source` is imported: its `.uvimport` sidecar when it has one, else the defaults.
+    /// How the source image `source` is imported: its `.aeimport` sidecar when it has one, else the defaults.
     [[nodiscard]] static Asset::TextureImportSettings LoadTextureImportSettings(const std::filesystem::path& source);
-    /// Saves `settings` as `source`'s sidecar and imports it again to the `.uvtex` beside it, so every
+    /// Saves `settings` as `source`'s sidecar and imports it again to the `.aetex` beside it, so every
     /// material and slot using that texture shows the new import. False when the import fails.
     [[nodiscard]] bool ReimportTexture(const std::filesystem::path& source, const Asset::TextureImportSettings& settings);
-    /// The mesh of a model file: a `.uvmodel` is registered as it stands, and a model source
+    /// The mesh of a model file: a `.aemodel` is registered as it stands, and a model source
     /// (.fbx/.glb/.gltf/.obj) is copied into Content when it is outside it and then converted, so
     /// the GUID a mesh slot receives is always one the mesh loader can actually read.
     ///
     /// This is the other half of the reason a mesh slot must never be handed a source file directly:
-    /// LoadMeshAsset reads the `.uvmodel` envelope and nothing else, so registering an FBX put a
+    /// LoadMeshAsset reads the `.aemodel` envelope and nothing else, so registering an FBX put a
     /// name in the slot that resolved to a path and then failed to load every frame - a mesh the
     /// author could see assigned and never see drawn. Textures have the same shape of problem and
     /// solve it the same way (see PublishTextureSource), except there the runtime can decode the
     /// source as a fallback and here it cannot, so a conversion that fails yields no GUID at all
     /// rather than a reference that is guaranteed to stay invisible.
     [[nodiscard]] Asset::AssetGuid PublishModelSource(const std::filesystem::path& absolutePath);
-    /// The normal map a colour picture implies, published beside it as <stem>_normal.uvtex: slope
+    /// The normal map a colour picture implies, published beside it as <stem>_normal.aetex: slope
     /// derived from the picture's own light and shade, so a material that only has an albedo still
     /// catches a light the way a surface does. An already derived map beside the albedo is reused
     /// rather than derived again. Empty when the texture cannot be read or the map cannot be saved.
@@ -2718,7 +2718,7 @@ private:
     std::vector<PendingMaterialEditor> m_pendingMaterialEditors;
     /// Auto-populates a SkinComponent from an entity's assigned model or attached Skeleton3D.
     bool AutoPopulateSkinFromModel(Scene::Entity entity, Scene::SkinComponent& skin);
-    /// The mesh asset an entity draws with, read through the `.uvmodel` the importer wrote beside a
+    /// The mesh asset an entity draws with, read through the `.aemodel` the importer wrote beside a
     /// model source. Empty when nothing is assigned, the file will not read, or the entity draws a
     /// procedural primitive (which owns no asset).
     [[nodiscard]] std::optional<Asset::MeshAsset> LoadEntityMeshAsset(Scene::Entity entity);
@@ -2795,7 +2795,7 @@ private:
     [[nodiscard]] bool IsProjectPathFavorited(const std::filesystem::path& relativePath) const;
     void ToggleProjectPathFavorite(const std::filesystem::path& relativePath);
     static constexpr std::size_t kMaxPersistedFavoriteProjects = 128U;
-    /// The team's shelves live beside project.uvsettings, in project.uvshelves.
+    /// The team's shelves live beside project.aesettings, in project.aeshelves.
     [[nodiscard]] std::filesystem::path GetSharedShelvesPath() const;
     /// Replaces the shared shelves with the file's; no file means none. Personal shelves stay.
     void LoadSharedShelves();
@@ -2880,7 +2880,7 @@ private:
     void TickExternalContentWatcher();
     void SeedObservedContentTree(const Asset::ProjectFileSnapshot& snapshot);
     /// Registers the converted mesh at `importedModel` and every published asset beside it -
-    /// its `.uvmat` materials, its `.uvtex` textures, its `.uvskel` rig.
+    /// its `.aemat` materials, its `.aetex` textures, its `.aeskel` rig.
     ///
     /// The importer registers those as it writes them, but a cached import is a cache hit for the
     /// CONVERSION, not for the asset database: the importer never runs, so nothing it would have
@@ -2892,8 +2892,8 @@ private:
     [[nodiscard]] Asset::AssetGuid RegisterImportedModelArtifacts(const std::filesystem::path& importedModel);
     /// What the last project refresh read from a model source's file, or null if it is not one.
     [[nodiscard]] const EditorModelSourceInfo* FindModelSourceInfo(const std::filesystem::path& relativeSource) const;
-    /// The animation-only model source a `.uvanim` clip was imported from (`<source>.uvanim` or
-    /// `<source>_<take>.uvanim` beside it), by content-relative path; empty when it has none.
+    /// The animation-only model source a `.aeanim` clip was imported from (`<source>.aeanim` or
+    /// `<source>_<take>.aeanim` beside it), by content-relative path; empty when it has none.
     [[nodiscard]] std::filesystem::path FindAnimationClipSource(const std::filesystem::path& relativeClip) const;
     /// What a model source's file holds, read now if the last refresh did not cover it.
     ///
@@ -2917,14 +2917,14 @@ private:
     /// services' settings store.
     Config::SettingsRegistry m_settingsRegistry;
     Config::SettingsObserverHub m_settingsObservers{m_settingsRegistry};
-    // Object creation preferences (editor_settings_uve.cpp), and the host's latest camera focus.
+    // Object creation preferences (editor_settings_ae.cpp), and the host's latest camera focus.
     bool m_newObjectsUnderSelection = true;
     EditorNewObjectPlacement m_newObjectPlacement = EditorNewObjectPlacement::ParentOrigin;
     std::optional<Math::Vector3> m_viewportCameraFocus;
     /// One-shot world position for the next placed object (content dropped into the viewport lands
     /// where it was dropped). Consumed by PlaceNewDocumentObject whatever the placement setting.
     std::optional<Math::Vector3> m_nextPlacementPoint;
-    // Play mode preferences (editor_settings_uve.cpp).
+    // Play mode preferences (editor_settings_ae.cpp).
     bool m_playPauseOnStart = false;
     bool m_playSaveSceneFirst = false;
     bool m_playSwitchToGame = true;
@@ -2933,11 +2933,11 @@ private:
     bool m_playTintEnabled = true;
     ViewportAxisColor m_playTintColor = kDefaultPlayTintColor;
     float m_playTintStrength = kDefaultPlayTintStrength;
-    // Hierarchy panel preferences (editor_settings_uve.cpp).
+    // Hierarchy panel preferences (editor_settings_ae.cpp).
     HierarchyViewSettings m_hierarchyView;
     std::unordered_set<Scene::Entity> m_lockedFolders;
     // Each editor setting's descriptor and its reads and writes of the state above, in one table
-    // (editor_settings_uve.cpp) that loading, saving and the preferences window all use.
+    // (editor_settings_ae.cpp) that loading, saving and the preferences window all use.
     [[nodiscard]] static const std::vector<EditorSettingBinding>& GetSettingBindings();
     [[nodiscard]] static const EditorSettingBinding* FindSettingBinding(std::string_view id);
     void NotifyEditorSettingChanged(std::string_view id, const Config::SettingValue& previousValue,
@@ -3054,7 +3054,7 @@ private:
     /// Transient Plugin window/tool gates. These are editor-session state only and never become ECS
     /// components, serialized scene data, or runtime/plugin activation side effects.
     bool m_pluginWindowVisible = false;
-    // The Editor Preferences and Project Settings windows (editor_panel_preferences_uve.cpp).
+    // The Editor Preferences and Project Settings windows (editor_panel_preferences_ae.cpp).
     SettingsWindowState m_preferencesWindow;
     SettingsWindowState m_projectSettingsWindow;
     InputMapWindowState m_inputMapWindow;
@@ -3095,7 +3095,7 @@ private:
     std::string m_assetTableShelf;
     /// The user's shelves; saved with the session like the pinned paths.
     ContentShelves m_contentShelves;
-    /// project.uvshelves' write time as last read or written, to notice a change made outside
+    /// project.aeshelves' write time as last read or written, to notice a change made outside
     /// (a pull, a teammate's editor), and when the panel last looked.
     std::optional<std::filesystem::file_time_type> m_sharedShelvesWriteTime;
     double m_sharedShelvesCheckedAt = 0.0;
@@ -3255,7 +3255,7 @@ private:
         std::string pickerSearch;
         bool renameClipRequested = false;
         std::string clipName;
-        /// The linked `.uvanimlib`'s cache: the link this was read for, the file's stem, its clip
+        /// The linked `.aeanimlib`'s cache: the link this was read for, the file's stem, its clip
         /// GUIDs in file order, and whether a set link is unreadable. Refreshed when the picker
         /// opens and whenever the link changes, so the section always shows the file as it is.
         Asset::AssetGuid linkedLibraryRef{};
@@ -3285,7 +3285,7 @@ private:
         };
         std::vector<MorphPreviewTarget> morphPreview;
         /// Blend-shape names of each previewed object's mesh, in the mesh's own order, read once per
-        /// object while its mesh stays the same: parsing a .uvmodel on every frame would be the
+        /// object while its mesh stays the same: parsing a .aemodel on every frame would be the
         /// most expensive thing in the tab.
         struct MorphTargetNames final {
             Scene::Entity entity = Scene::kInvalidEntity;
@@ -3355,7 +3355,7 @@ private:
     bool EditAnimationTimelineClip(const std::function<void(Asset::AnimationClipAsset&)>& change);
     void UndoAnimationTimeline();
     void RedoAnimationTimeline();
-    /// Writes the edited clip to its .uvanim.
+    /// Writes the edited clip to its .aeanim.
     void SaveAnimationTimelineClip();
     /// K: a key on the selected bone (else the clip's own track) at the playhead.
     void InsertAnimationTimelineKey();
@@ -3642,7 +3642,7 @@ private:
     /// checking reads and decodes the file.
     std::optional<std::string> m_scriptLoadCheckedPath;
     std::string m_scriptLoadProblem;
-    /// A `.uvshader` asset currently open for in-inspector editing.
+    /// A `.aeshader` asset currently open for in-inspector editing.
     struct ShaderAssetEditState final {
         std::filesystem::path path;
         Asset::ShaderAsset shader;
@@ -3654,7 +3654,7 @@ private:
         bool isOpen = false;
         bool openRequested = false;
         std::filesystem::path targetDirectory;
-        std::string shaderPathText = "NewShader.uvshader";
+        std::string shaderPathText = "NewShader.aeshader";
         int shaderTypeIndex = 0;
         std::function<void(const std::filesystem::path&)> onShaderCreated = nullptr;
     };
@@ -3861,4 +3861,4 @@ private:
     EditorUiAssets m_uiAssets;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 struct UnifiedTimeState final {
     std::uint64_t frameNumber = 0U;
@@ -149,4 +149,4 @@ struct PoseSample final {
 [[nodiscard]] bool TryNormalizeTransformPose(const TransformPose& pose,
                                                  TransformPose& outNormalized) noexcept;
 
-} // namespace UVE::Core
+} // namespace AE::Core

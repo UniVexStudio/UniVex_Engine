@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_interest.h"
 
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 // Distances below use axis-aligned and 3-4-5 layouts, so every squared distance is exactly
@@ -468,4 +468,4 @@ TEST(NetworkInterestTest, Positions_ReadBackAndRefuseUnknowns) {
     EXPECT_FALSE(interest.EntityPosition(99U).has_value());
 }
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

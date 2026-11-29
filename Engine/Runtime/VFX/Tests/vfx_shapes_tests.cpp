@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_shapes.h"
 
@@ -9,7 +9,7 @@
 
 #include "scalar.h"
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 constexpr int kShapeSampleCount = 10000;
@@ -188,4 +188,4 @@ TEST(VfxShapesTest, SurfaceSamplesLieOnTheSurface) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

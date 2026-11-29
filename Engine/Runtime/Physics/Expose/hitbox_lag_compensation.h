@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "vector3.h"
 #include "hitbox_strike.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Server fixed-tick numbering, app-provided (the same ticks the server simulates on). The
 /// client names its view with the newest server tick it has - its prediction layer's last
@@ -194,4 +194,4 @@ private:
     LagCompensatorStats m_stats;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

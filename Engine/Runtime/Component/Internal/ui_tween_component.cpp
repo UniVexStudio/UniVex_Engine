@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_tween_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUITweenComponentValid(const UITweenComponent& value) noexcept {
     const bool knownTarget = value.target == UITweenTarget::Rect || value.target == UITweenTarget::Alpha;
@@ -56,4 +56,4 @@ void ResetUITweenRuntimeState(UITweenComponent& value, const bool startPlaying) 
             : 1.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

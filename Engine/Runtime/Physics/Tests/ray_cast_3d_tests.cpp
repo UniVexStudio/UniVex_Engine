@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <limits>
 
@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "ray_cast_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr Entity kRay{1U, 1U};
@@ -77,4 +77,4 @@ TEST(RayCast3DTest, ClearAndRecordHit_WriteThePerFrameResult) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

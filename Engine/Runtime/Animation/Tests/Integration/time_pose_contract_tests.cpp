@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "time_pose_contract.h"
 
@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 TEST(UnifiedTimeContractTest, Advance_UpdatesScaledDomainsAndFixedStepsDeterministically) {
     std::size_t fixedSteps = 0U;
@@ -191,4 +191,4 @@ TEST(TransformPoseTest, TryNormalizeTransformPose_RejectsNonFiniteAndZeroRotatio
         TransformPose{{0.0F, 0.0F, 0.0F}, {}, {std::numeric_limits<float>::quiet_NaN(), 1.0F, 1.0F}}));
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

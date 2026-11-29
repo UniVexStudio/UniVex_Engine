@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Fallback display text for an entity with no NameComponent: "Entity 12:3", index then
 /// generation.
@@ -19,4 +19,4 @@ namespace UVE::Editor {
     return "Entity " + std::to_string(entity.index) + ":" + std::to_string(entity.generation);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

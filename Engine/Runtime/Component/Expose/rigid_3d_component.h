@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// One of the master spec's named built-in components (Part 7.3), extended in Part 7.5's
 /// PhysicsSystem (Increment 15) exactly as this component's own doc comment predicted:
@@ -56,4 +56,4 @@ void ApplyRigid3DLinearImpulse(Rigid3DComponent& rigidBody,
 /// Clears accumulated persistent `force` and `torque` vectors to zero.
 void ClearRigid3DForcesAndTorques(Rigid3DComponent& rigidBody) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <type_traits>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// `Flags<TEnum>` is the enum-flags helper: a type-safe bit set over a scoped enum, replacing
 /// the two hand-rolled patterns this codebase grew — raw-`uint32` flag fields (see
@@ -118,4 +118,4 @@ template <typename TEnum>
     return Flags<TEnum>{lhs} | Flags<TEnum>{rhs};
 }
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

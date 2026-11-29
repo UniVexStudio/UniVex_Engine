@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_audio_nodes.h"
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterAudioBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -26,4 +26,4 @@ void RegisterAudioBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
              "audio.play_2d({1}, {2})", "sfx one shot ui music", "A sound file heard everywhere, once (menus, music stings)");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

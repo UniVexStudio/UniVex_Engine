@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "aabb.h"
 #include "vector3.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// One convex, walkable polygon of a baked navmesh, in world space.
 ///
@@ -121,4 +121,4 @@ struct Navmesh final {
 /// second convention.
 [[nodiscard]] float SignedAreaXZ(const Math::Vector3* vertices, std::size_t vertexCount) noexcept;
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

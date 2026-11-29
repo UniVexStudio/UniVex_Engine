@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: the network-condition simulator - ROADMAP section 6's "simulated latency/loss for
@@ -19,7 +19,7 @@
 
 #include "network_transport.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Monotonic millisecond clock the simulator reads on every call. Must be non-empty; violating
 /// that throws std::bad_function_call instead of silently freezing time.
@@ -94,4 +94,4 @@ private:
     SimulatedTransportStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "retarget_match.h"
 #include "retarget_skeleton.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// A rigid move in world space: rotate, then translate. How one of a rig's bones got from its own
 /// rest pose into the humanoid's.
@@ -152,4 +152,4 @@ struct MeshDistortion final {
                                                                         const HumanoidReference& reference,
                                                                         std::string* error = nullptr);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

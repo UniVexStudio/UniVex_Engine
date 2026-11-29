@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_color.h"
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -215,4 +215,4 @@ void NudgeColorChannel(EditorColor& color, const std::size_t channelIndex, const
     *channel = std::clamp(*channel + delta, 0.0F, maxVal);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

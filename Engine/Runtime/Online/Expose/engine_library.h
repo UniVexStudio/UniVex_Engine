@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -19,13 +19,13 @@
 #include "http_client.h"
 #include "sha256.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// Directory, under the per-user tools directory, holding one folder per installed engine version.
 inline constexpr std::string_view kEnginesDirectoryName = "Engines";
 /// Every engine package carries this manifest at its root.
 inline constexpr std::string_view kEngineManifestFileName = "engine.json";
-inline constexpr std::string_view kEngineManifestFormat = "uvengine";
+inline constexpr std::string_view kEngineManifestFormat = "aeengine";
 inline constexpr std::uint32_t kCurrentEngineManifestSchemaVersion = 1U;
 /// Scratch space for downloads and half-finished installs, inside the engines directory.
 inline constexpr std::string_view kEngineStagingDirectoryName = ".staging";
@@ -125,4 +125,4 @@ private:
     std::thread m_worker;
 };
 
-} // namespace UVE::Online
+} // namespace AE::Online

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_ui_nodes.h"
 
@@ -6,7 +6,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterUiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -72,7 +72,7 @@ void RegisterUiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
              "Takes this widget off the screen");
     b.ValuedAction("ui_create_widget", "Create Widget", "User Interface", {Pin{"Class", T::String, ""}}, {Pin{"Return Value", T::Object, ""}},
                    {"ui.create({1})"}, "spawn new widget blueprint hud menu",
-                   "Makes a Widget Blueprint's widgets (its .uvwbp file); Add to Viewport shows them");
+                   "Makes a Widget Blueprint's widgets (its .aewbp file); Add to Viewport shows them");
     b.Action("ui_set_position", "Set Render Position", "User Interface|Layout", {Pin{"Widget", T::String, "Button"}, Pin{"Position", T::Vector, "0,0,0"}},
              "ui.set_position({1}, {2})", "move translate offset slot", "Its top-left corner, in design pixels (X, Y)");
     b.Action("ui_set_size", "Set Size", "User Interface|Layout", {Pin{"Widget", T::String, "Button"}, Pin{"Size", T::Vector, "120,32,0"}},
@@ -95,4 +95,4 @@ void RegisterUiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
              "ui.add_to_viewport({1}, {2})", "show screen hud", "Shows a widget Create Widget made");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// The UniVex editor as an Android shared library. UniVex Hub loads it from an installed engine
-// package and calls UveEditorRun on the Hub's own activity; the editor takes over the activity's
+// The AfterlightEngine editor as an Android shared library. Afterlight Hub loads it from an installed engine
+// package and calls AeEditorRun on the Hub's own activity; the editor takes over the activity's
 // callbacks while it runs and gives them back by returning.
 
 #include <android/log.h>
@@ -16,11 +16,11 @@
 #include "editor.h"
 #include "editor_main.h"
 #include "prism/Application.h"
-#include "univex_android_editor_abi.h"
+#include "ae_android_editor_abi.h"
 
 namespace {
 
-inline constexpr const char* kEditorRenderedMarker = "UVE_EDITOR_RENDERED";
+inline constexpr const char* kEditorRenderedMarker = "AE_EDITOR_RENDERED";
 /// Folders of the engine package beside the editor library (Engine/Tools/package_engine.py).
 inline constexpr std::string_view kPrismAssetsDirectoryName = "prism_assets";
 inline constexpr std::string_view kShadersDirectory = "shaders";
@@ -31,13 +31,13 @@ inline constexpr int kEditorStartFailedExitCode = 1;
 } // namespace
 
 /// Reports the Android editor host ABI version implemented by this library (contracts/v2).
-extern "C" __attribute__((visibility("default"))) std::uint32_t UveEditorAbiVersion(void) {
-    return UVE_ANDROID_EDITOR_ABI_VERSION;
+extern "C" __attribute__((visibility("default"))) std::uint32_t AeEditorAbiVersion(void) {
+    return AE_ANDROID_EDITOR_ABI_VERSION;
 }
 
 /// The editor's entry point on Android (engine_install.h, kEditorAndroidEntryPoint): runs the
 /// editor on `app`'s activity with the given command line and returns its exit code.
-extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* const app, const int argc,
+extern "C" __attribute__((visibility("default"))) int AeEditorRun(android_app* const app, const int argc,
                                                                       char** const argv) {
     if (app == nullptr || argc < 1 || argv == nullptr) {
         return kEditorStartFailedExitCode;
@@ -58,16 +58,16 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
             app->onInputEvent = onInputEvent;
         }
     } restoreAppCallbacks{app};
-    UVE::AndroidHost::ActivityState activity;
-    UVE::AndroidHost::Attach(activity, app);
+    AE::AndroidHost::ActivityState activity;
+    AE::AndroidHost::Attach(activity, app);
     // Back closes the editor's menus and dialogs (Escape); leaving the editor is its own command.
     activity.backIsEscape = true;
-    if (!UVE::AndroidHost::WaitForWindow(activity)) {
+    if (!AE::AndroidHost::WaitForWindow(activity)) {
         return kEditorStartFailedExitCode;
     }
     const std::filesystem::path package = std::filesystem::path(argv[0]).parent_path();
     const std::filesystem::path dataRoot(app->activity->internalDataPath);
-    UVE::App::EditorPlatform platform;
+    AE::App::EditorPlatform platform;
     platform.nativeSurface = app->window;
     platform.prismAssetsDirectory = package / kPrismAssetsDirectoryName;
     platform.shaderDirectory = package / kShadersDirectory;
@@ -76,57 +76,57 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
     platform.safeArea = [&activity]() -> std::array<float, 4> {
         const float scale = prism::Application::exists() ? prism::Application::get().dpiScale() : 1.0F;
         const float invScale = scale > 0.0F ? (1.0F / scale) : 1.0F;
-        const UVE::Window::AndroidSafeArea& area = activity.safeArea;
+        const AE::Window::AndroidSafeArea& area = activity.safeArea;
         return {static_cast<float>(area.left) * invScale, static_cast<float>(area.top) * invScale,
                 static_cast<float>(area.right) * invScale, static_cast<float>(area.imeBottom) * invScale};
     };
-    platform.beforeFrame = [&activity](UVE::Core::EngineCore& core) {
-        return UVE::AndroidHost::BeforeFrame(activity, core, kEditorRenderedMarker);
+    platform.beforeFrame = [&activity](AE::Core::EngineCore& core) {
+        return AE::AndroidHost::BeforeFrame(activity, core, kEditorRenderedMarker);
     };
-    __android_log_print(ANDROID_LOG_INFO, UVE::AndroidHost::kLogTag, "UVE_EDITOR_STARTED");
+    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "AE_EDITOR_STARTED");
     // Import opens Android's own file manager directly (multi-select files and whole folders).
     static const std::vector<std::string> kImportExtensions{
-        ".fbx", ".gltf", ".glb", ".obj", ".uvanim", ".png", ".jpg", ".jpeg",
-        ".tga", ".bmp",  ".hdr", ".wav", ".ogg",    ".mp3", ".uvshader", ".glsl"};
-    UVE::Editor::SetSystemImportFilesPicker(
+        ".fbx", ".gltf", ".glb", ".obj", ".aeanim", ".png", ".jpg", ".jpeg",
+        ".tga", ".bmp",  ".hdr", ".wav", ".ogg",    ".mp3", ".aeshader", ".glsl"};
+    AE::Editor::SetSystemImportFilesPicker(
         [&activity](std::function<void(const std::vector<std::filesystem::path>&)> onPicked) {
-            return UVE::AndroidHost::StartMultiFilePick(
+            return AE::AndroidHost::StartMultiFilePick(
                 activity, kImportExtensions, std::move(onPicked), [](const std::string& reason) {
-                    __android_log_print(ANDROID_LOG_WARN, UVE::AndroidHost::kLogTag, "UVE_IMPORT_PICK %s",
+                    __android_log_print(ANDROID_LOG_WARN, AE::AndroidHost::kLogTag, "AE_IMPORT_PICK %s",
                                         reason.c_str());
                 });
         });
-    UVE::Editor::SetSystemImportFolderPicker(
+    AE::Editor::SetSystemImportFolderPicker(
         [&activity](std::function<void(const std::vector<std::filesystem::path>&)> onPicked) {
-            return UVE::AndroidHost::StartFolderPick(
+            return AE::AndroidHost::StartFolderPick(
                 activity, std::move(onPicked), [](const std::string& reason) {
-                    __android_log_print(ANDROID_LOG_WARN, UVE::AndroidHost::kLogTag, "UVE_IMPORT_FOLDER_PICK %s",
+                    __android_log_print(ANDROID_LOG_WARN, AE::AndroidHost::kLogTag, "AE_IMPORT_FOLDER_PICK %s",
                                         reason.c_str());
                 });
         });
     int exitCode = kEditorStartFailedExitCode;
     try {
-        exitCode = UVE::App::RunEditor(argc, argv, platform);
+        exitCode = AE::App::RunEditor(argc, argv, platform);
     } catch (const std::exception& error) {
-        __android_log_print(ANDROID_LOG_ERROR, UVE::AndroidHost::kLogTag, "UVE_EDITOR_FAILED %s", error.what());
+        __android_log_print(ANDROID_LOG_ERROR, AE::AndroidHost::kLogTag, "AE_EDITOR_FAILED %s", error.what());
     }
-    UVE::Editor::SetSystemImportFilesPicker({});
-    UVE::Editor::SetSystemImportFolderPicker({});
-    UVE::Editor::SetSystemImportPicker({});
+    AE::Editor::SetSystemImportFilesPicker({});
+    AE::Editor::SetSystemImportFolderPicker({});
+    AE::Editor::SetSystemImportPicker({});
     activity.pendingPick = nullptr;
     activity.pendingPickError = nullptr;
     activity.pendingMultiPick = nullptr;
     activity.pendingMultiPickError = nullptr;
-    UVE::AndroidHost::DetachEngine(activity);
-    __android_log_print(ANDROID_LOG_INFO, UVE::AndroidHost::kLogTag, "UVE_EDITOR_STOPPED %d", exitCode);
+    AE::AndroidHost::DetachEngine(activity);
+    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "AE_EDITOR_STOPPED %d", exitCode);
     return exitCode;
 }
 
-/// Every Android library UVBT links carries the activity glue, which calls android_main. The editor
+/// Every Android library AEBT links carries the activity glue, which calls android_main. The editor
 /// library never starts an activity of its own: opened directly, it says where it belongs and closes.
 extern "C" void android_main(android_app* const app) {
-    __android_log_print(ANDROID_LOG_ERROR, UVE::AndroidHost::kLogTag,
-                        "UVE_EDITOR_FAILED the editor library runs inside UniVex Hub, not on its own");
+    __android_log_print(ANDROID_LOG_ERROR, AE::AndroidHost::kLogTag,
+                        "AE_EDITOR_FAILED the editor library runs inside Afterlight Hub, not on its own");
     ANativeActivity_finish(app->activity);
-    UVE::AndroidHost::DrainUntilDestroyed(app);
+    AE::AndroidHost::DrainUntilDestroyed(app);
 }

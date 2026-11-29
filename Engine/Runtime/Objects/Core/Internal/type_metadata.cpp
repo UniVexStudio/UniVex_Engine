@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "type_metadata.h"
 
@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] bool IsBoundedIdentifier(std::string_view value) noexcept {
@@ -184,4 +184,4 @@ std::uint64_t TypeMetadataRegistry::GetGeneration() const noexcept {
     return m_generation;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

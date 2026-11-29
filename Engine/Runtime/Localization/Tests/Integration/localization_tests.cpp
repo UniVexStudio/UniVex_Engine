@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "localization.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Localization::Tests {
+namespace AE::Localization::Tests {
 namespace {
 
 [[nodiscard]] StringTable MakeTable(const Locale& locale,
@@ -154,4 +154,4 @@ TEST(StringTableJsonTest, TryParseStringTableJson_RejectsTheWholeFileRatherThanS
 }
 
 } // namespace
-} // namespace UVE::Localization::Tests
+} // namespace AE::Localization::Tests

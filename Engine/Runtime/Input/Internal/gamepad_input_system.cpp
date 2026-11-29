@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gamepad_input_system.h"
 #include "input_frame_counter.h"
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 GamepadInputSystem::GamepadInputSystem(const float deadZone) noexcept
     : m_deadZone(std::isfinite(deadZone) && deadZone >= 0.0F && deadZone < 1.0F ? deadZone : 0.15F) {}
@@ -150,4 +150,4 @@ bool GamepadInputSystem::WasButtonReleasedThisFrame(const std::size_t gamepadInd
     return !m_currentState[gamepadIndex].buttons[buttonIndex] && m_previousState[gamepadIndex].buttons[buttonIndex];
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "collider_component.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] Math::Vector3 GetColliderLocalHalfExtents(
     const ColliderComponent& collider) noexcept {
@@ -124,4 +124,4 @@ ColliderComponent FitColliderShape(const ColliderComponent& collider) noexcept {
     return fitted;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

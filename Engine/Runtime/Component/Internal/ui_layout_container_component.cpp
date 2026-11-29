@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_layout_container_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUILayoutContainerComponentValid(const UILayoutContainerComponent& value) noexcept {
     const bool directionKnown = value.direction == UILayoutDirection::Vertical ||
@@ -67,4 +67,4 @@ std::uint32_t ComputeUILayoutLineCount(const UILayoutContainerComponent& value,
     return (childCount + value.wrapAfter - 1U) / value.wrapAfter;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

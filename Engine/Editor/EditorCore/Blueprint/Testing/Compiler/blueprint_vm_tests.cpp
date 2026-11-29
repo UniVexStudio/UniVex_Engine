@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <chrono>
@@ -18,7 +18,7 @@
 #include "blueprint_host_description.h"
 #include "blueprint_instance.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 /// A Character3D-like object: a velocity, a read-only floor flag, input, and three events.
@@ -312,10 +312,10 @@ TEST(BlueprintVmTest, ReportsBadMethodCallsBeforeRunning) {
               (std::vector<std::string>{"2: '<' cannot compare Object3D with Object3D"}));
 }
 
-// ---- Native code: the same scripts compiled to C++ by uvbc at build time (Test/CMakeLists.txt).
+// ---- Native code: the same scripts compiled to C++ by aebc at build time (Test/CMakeLists.txt).
 
 [[nodiscard]] std::string ReadNativeScript(const std::string& name) {
-    std::ifstream file(std::string{UVE_BLUEPRINT_NATIVE_DIR} + "/" + name, std::ios::binary);
+    std::ifstream file(std::string{AE_BLUEPRINT_NATIVE_DIR} + "/" + name, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(file), {});
 }
 
@@ -359,7 +359,7 @@ void ExpectNativeMatchesInterpreter(const std::string& name, const RunFn& run) {
     const Transcript interpreted = RunScript(name, Execution::Interpreted, interpretedNative, run);
     const Transcript compiled = RunScript(name, Execution::Auto, native, run);
     EXPECT_FALSE(interpretedNative) << name;
-    EXPECT_TRUE(native) << name << " has no native code linked in - is fake_object.uvhost in step with FakeHost?";
+    EXPECT_TRUE(native) << name << " has no native code linked in - is fake_object.aehost in step with FakeHost?";
     EXPECT_EQ(compiled.printed, interpreted.printed) << name;
     EXPECT_EQ(compiled.calls, interpreted.calls) << name;
     EXPECT_EQ(compiled.velocity, interpreted.velocity) << name;
@@ -537,7 +537,7 @@ TEST(BlueprintNativeTest, ReportsNativeAndInterpretedTimeForFib) {
 
 TEST(BlueprintNativeTest, HostDescriptionsParseAndReportTheirMistakes) {
     std::string error;
-    const std::optional<DescribedHost> host = DescribedHost::Parse(ReadNativeScript("fake_object.uvhost"), error);
+    const std::optional<DescribedHost> host = DescribedHost::Parse(ReadNativeScript("fake_object.aehost"), error);
     ASSERT_TRUE(host.has_value()) << error;
     EXPECT_EQ(host->DescribeProperty("velocity")->type, Type::Vec3());
     EXPECT_FALSE(host->DescribeProperty("grounded")->writable);
@@ -561,4 +561,4 @@ TEST(BlueprintNativeTest, HostDescriptionsParseAndReportTheirMistakes) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

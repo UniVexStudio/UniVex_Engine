@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_platform.h"
 
 #include <algorithm>
 #include <vector>
 
-namespace UVE::Blueprint::Platform {
+namespace AE::Blueprint::Platform {
 
 BlueprintPlatformKind GetCurrentBlueprintPlatformKind() noexcept {
 #if defined(__ANDROID__)
@@ -102,7 +102,7 @@ std::filesystem::path GetBlueprintCacheDirectory(const std::filesystem::path& pr
         case BlueprintPlatformKind::Android: platDir = "android"; break;
         case BlueprintPlatformKind::Unknown: platDir = "common"; break;
     }
-    return projectRoot / ".uvcache" / "blueprint" / platDir;
+    return projectRoot / ".aecache" / "blueprint" / platDir;
 }
 
-} // namespace UVE::Blueprint::Platform
+} // namespace AE::Blueprint::Platform

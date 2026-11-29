@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -16,7 +16,7 @@
 #include "render_resource_descs.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 class IRenderDevice;
 
@@ -197,4 +197,4 @@ private:
     std::uint32_t m_allocatedTileCount = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

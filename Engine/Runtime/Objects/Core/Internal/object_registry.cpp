@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "object_registry.h"
 #include <atomic>
 #include <limits>
 #include <stdexcept>
 #include "handle_table.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace Detail {
 struct ObjectRegistryState final {
     explicit ObjectRegistryState(const std::uint64_t identity) : id(identity) {}
@@ -75,4 +75,4 @@ void ObjectRegistry::Shutdown() noexcept {
     m_state->shutdown = true;
     Clear();
 }
-} // namespace UVE::Core
+} // namespace AE::Core

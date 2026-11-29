@@ -7,7 +7,7 @@
 #include <limits>
 #include <numbers>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 namespace {
 
@@ -538,4 +538,4 @@ std::string ToString(const Quaternion& rotation) {
            std::to_string(rotation.z) + ", " + std::to_string(rotation.w) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

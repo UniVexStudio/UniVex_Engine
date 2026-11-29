@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "presentation_layout.h"
 #include "window_title_format.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(PresentationLayoutTest, KeepAspectLetterboxesAndCentersTheReferenceViewport) {
@@ -142,4 +142,4 @@ TEST(WindowTitleFormatTest, UnknownTokensArePreservedAndUtf8TruncationIsBounded)
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

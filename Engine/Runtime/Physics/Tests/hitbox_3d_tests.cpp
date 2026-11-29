@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <limits>
@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "hitbox_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Hitbox3D = Scene::Hitbox3D;
@@ -131,4 +131,4 @@ TEST(Hitbox3DTest, CommitStrikes_DropsInvalidOverlaps) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

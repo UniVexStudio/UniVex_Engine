@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "widget_blueprint_asset.h"
 
@@ -11,15 +11,15 @@
 #include <nlohmann/json.hpp>
 
 #include "logging_macros.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kGraphKey = "widgetGraph";
 
 [[nodiscard]] std::optional<nlohmann::json> ReadPrefabPayload(const std::vector<std::byte>& file) {
-    const auto envelope = DecodeUveFileEnvelope(file, "widget blueprint");
+    const auto envelope = DecodeAeFileEnvelope(file, "widget blueprint");
     if (!envelope.has_value() || envelope->first.assetType != AssetKind::Prefab) {
         return std::nullopt;
     }
@@ -81,26 +81,26 @@ std::optional<std::vector<std::byte>> WithWidgetBlueprintGraph(const std::vector
     const std::string text = json->dump(2);
     std::vector<std::byte> payload(text.size());
     std::memcpy(payload.data(), text.data(), text.size());
-    return EncodeUveFileEnvelope(AssetKind::Prefab, payload);
+    return EncodeAeFileEnvelope(AssetKind::Prefab, payload);
 }
 
 bool SaveWidgetBlueprintGraph(const std::filesystem::path& path, const BlueprintAsset& graph) {
-    const auto file = ReadUveFile(path);
+    const auto file = ReadAeFile(path);
     if (!file.has_value()) {
         return false;
     }
-    std::vector<std::byte> bytes = EncodeUveFileEnvelope(file->first.assetType, file->second);
+    std::vector<std::byte> bytes = EncodeAeFileEnvelope(file->first.assetType, file->second);
     const std::optional<std::vector<std::byte>> updated = WithWidgetBlueprintGraph(bytes, graph);
     if (!updated.has_value()) {
-        UVE_ERROR("Widget Blueprint: \"{}\" is not a widget file", path.string());
+        AE_ERROR("Widget Blueprint: \"{}\" is not a widget file", path.string());
         return false;
     }
-    const std::filesystem::path temporary = path.string() + ".uve_widget_tmp";
+    const std::filesystem::path temporary = path.string() + ".ae_widget_tmp";
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
         out.write(reinterpret_cast<const char*>(updated->data()), static_cast<std::streamsize>(updated->size()));
         if (!out) {
-            UVE_ERROR("Widget Blueprint: could not write \"{}\"", temporary.string());
+            AE_ERROR("Widget Blueprint: could not write \"{}\"", temporary.string());
             return false;
         }
     }
@@ -113,4 +113,4 @@ bool SaveWidgetBlueprintGraph(const std::filesystem::path& path, const Blueprint
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

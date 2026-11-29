@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_session.h"
 
@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::uint8_t> Bytes(const std::string& text) {
@@ -552,4 +552,4 @@ TEST(NetworkSessionTest, Raw_CrossApiInteropAndGuards) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

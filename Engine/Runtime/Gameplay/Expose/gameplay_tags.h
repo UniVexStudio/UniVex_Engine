@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Gameplay tags -----------------------------------------------------------------
 //
@@ -44,4 +44,4 @@ struct GameplayTagComponent final {
 /// Removes `tag`. False when it was never there.
 [[nodiscard]] bool RemoveGameplayTag(GameplayTagComponent& tags, std::string_view tag);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

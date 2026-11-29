@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_tool_session.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] bool AreTransformsEqual(const Scene::TransformComponent& lhs,
@@ -107,4 +107,4 @@ const std::optional<EditorToolSessionSnapshot>& EditorToolSession::GetSnapshot()
     return m_snapshot;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

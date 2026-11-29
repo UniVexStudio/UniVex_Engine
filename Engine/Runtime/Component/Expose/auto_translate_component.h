@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity's authored text is looked up in the active locale's string table before it is
 /// displayed.
@@ -56,4 +56,4 @@ struct AutoTranslateComponent final {
 [[nodiscard]] AutoTranslateComponent SanitizeAutoTranslateComponent(
     const AutoTranslateComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

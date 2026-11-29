@@ -1,12 +1,12 @@
 #include "asset_resident_size.h"
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// AfterlightEngine (AE) — Proprietary Game Engine
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -22,7 +22,6 @@
 #include "frame_pacing.h"
 #include "frame_trace.h"
 #include "render_backend_selection.h"
-#include "legacy_extension_migration.h"
 #include "png_metadata.h"
 
 #include <algorithm>
@@ -212,7 +211,7 @@
 #include "platform.h"
 #include "camera_system.h"
 #include "compute_system.h"
-#if UVE_HAS_DESKTOP_GL
+#if AE_HAS_DESKTOP_GL
 #include "gl_render_device.h"
 #endif
 #include "vulkan_render_device.h"
@@ -250,11 +249,11 @@
 #if defined(__ANDROID__)
 #include "android_surface_size.h"
 #include "android_window_manager.h"
-#elif UVE_HAS_DESKTOP_GL
+#elif AE_HAS_DESKTOP_GL
 #include "window_manager.h"
 #endif
 
-namespace UVE::Core {
+namespace AE::Core {
 
 namespace {
 
@@ -410,7 +409,7 @@ EngineCore::~EngineCore() {
 }
 
 void EngineCore::TransitionState(EngineState newState) {
-    UVE_ASSERT(IsValidTransition(m_state, newState));
+    AE_ASSERT(IsValidTransition(m_state, newState));
     m_state = newState;
 }
 
@@ -418,7 +417,7 @@ void EngineCore::RegisterBuiltInAssetLoaders() {
     m_assetManager->RegisterLoader<Asset::MeshAsset>(&Asset::LoadMeshAsset,
         [](const Asset::MeshAsset& value) { return Asset::AssetResidentBytes(value); });
     // The source-aware reader, not the strict envelope one: a material's texture slot may name the
-    // PNG the author picked as easily as a published .uvtex, and a loader that only understands the
+    // PNG the author picked as easily as a published .aetex, and a loader that only understands the
     // envelope turns the first case into the white fallback - a surface showing its flat colour
     // where its albedo map should be. Cook-time and pack tools keep the strict reader, because a
     // cooked project must reference published textures only.
@@ -443,7 +442,7 @@ void EngineCore::Init() {
     m_commandLine = std::make_unique<CommandLine::CommandLine>(m_config.commandLineArgs);
 
     // Logger second: every later step below, and every other engine
-    // system, may need to log or UVE_ASSERT during its own setup. See
+    // system, may need to log or AE_ASSERT during its own setup. See
     // docs/CODING_STANDARDS.md for the full init/shutdown ordering
     // rationale.
     auto logger = std::make_unique<Debug::Logger>();
@@ -454,19 +453,8 @@ void EngineCore::Init() {
     logger->AddSink(std::make_unique<Debug::FileSink>(m_config.logFilePath));
     m_logger = std::move(logger);
 
-    UVE_INFO("EngineCore: initializing UniVex Engine {}", GetEngineVersion().ToString());
+    AE_INFO("EngineCore: initializing AfterlightEngine {}", GetEngineVersion().ToString());
 
-    // Projects saved before the .uve* -> .uv* rename are moved over before anything reads them:
-    // the config files by name, the content folder file by file, then the asset registry's paths.
-    const std::filesystem::path platformSettingsPath = GetPlatformSettingsFilePath(m_config);
-    const std::array<const std::filesystem::path*, 5U> settingsFiles{
-        &m_config.projectSettingsFilePath, &m_config.settingsFilePath, &platformSettingsPath, &m_config.inputMapFilePath,
-        &m_config.assetDatabaseFilePath};
-    for (const std::filesystem::path* const file : settingsFiles) {
-        static_cast<void>(Asset::MigrateLegacyFile(*file));
-    }
-    static_cast<void>(Asset::MigrateLegacyContent(m_config.projectContentRoot));
-    static_cast<void>(Asset::RewriteLegacyExtensionsInTextFile(m_config.assetDatabaseFilePath));
     UpgradeProjectContentIfNeeded();
 
     // Load the project and user stores before constructing any system that consumes the effective
@@ -474,19 +462,20 @@ void EngineCore::Init() {
     // resolve project -> user -> active platform -> command line. The platform file is optional and
     // separate from user preferences; it is loaded only when present to avoid a warning on first run.
     if (!m_projectSettings.Load(m_config.projectSettingsFilePath)) {
-        UVE_WARNING("EngineCore: project settings \"{}\" could not be read; continuing without project overrides",
+        AE_WARNING("EngineCore: project settings \"{}\" could not be read; continuing without project overrides",
                     m_config.projectSettingsFilePath.string());
     }
     auto configManager = std::make_unique<Config::ConfigManager>();
     configManager->Load(m_config.settingsFilePath);
     m_configManager = std::move(configManager);
 
+    const std::filesystem::path platformSettingsPath = GetPlatformSettingsFilePath(m_config);
     Config::ConfigManager platformSettings;
     std::error_code platformSettingsError;
     if (std::filesystem::exists(platformSettingsPath, platformSettingsError)) {
         static_cast<void>(platformSettings.Load(platformSettingsPath));
     } else if (platformSettingsError) {
-        UVE_WARNING("EngineCore: platform settings \"{}\" could not be checked: {}",
+        AE_WARNING("EngineCore: platform settings \"{}\" could not be checked: {}",
                     platformSettingsPath.string(), platformSettingsError.message());
     }
 
@@ -521,7 +510,7 @@ void EngineCore::Init() {
         callerSuppliedSafeAbsoluteShaderCache && m_config.shaderCachePath == callerShaderCachePath;
     if (!acceptCallerAbsoluteShaderCache && !IsSafeShaderCachePath(m_config.shaderCachePath)) {
         const std::filesystem::path defaultShaderCachePath = EngineConfig{}.shaderCachePath;
-        UVE_WARNING("EngineCore: shader-cache directory must be a non-empty relative path without parent "
+        AE_WARNING("EngineCore: shader-cache directory must be a non-empty relative path without parent "
                     "segments; using \"{}\"",
                     defaultShaderCachePath.string());
         m_config.shaderCachePath = defaultShaderCachePath;
@@ -531,7 +520,7 @@ void EngineCore::Init() {
     case ShaderCompilationMode::AsynchronousOnDemand:
         break;
     default:
-        UVE_WARNING("EngineCore: invalid shader compilation mode {}; using asynchronous on-demand",
+        AE_WARNING("EngineCore: invalid shader compilation mode {}; using asynchronous on-demand",
                     static_cast<std::uint32_t>(m_config.shaderCompilationMode));
         m_config.shaderCompilationMode = ShaderCompilationMode::AsynchronousOnDemand;
         break;
@@ -541,7 +530,7 @@ void EngineCore::Init() {
     case SpatialUpscalingMethod::Nearest:
         break;
     default:
-        UVE_WARNING("EngineCore: invalid spatial upscaling method {}; using bilinear",
+        AE_WARNING("EngineCore: invalid spatial upscaling method {}; using bilinear",
                     static_cast<std::uint32_t>(m_config.spatialUpscalingMethod));
         m_config.spatialUpscalingMethod = SpatialUpscalingMethod::Bilinear;
         break;
@@ -552,7 +541,7 @@ void EngineCore::Init() {
     case ToneMappingMethod::SoftFilmic:
         break;
     default:
-        UVE_WARNING("EngineCore: invalid tone-mapping method {}; using SoftFilmic",
+        AE_WARNING("EngineCore: invalid tone-mapping method {}; using SoftFilmic",
                     static_cast<std::uint32_t>(m_config.toneMappingMethod));
         m_config.toneMappingMethod = ToneMappingMethod::SoftFilmic;
         break;
@@ -562,38 +551,38 @@ void EngineCore::Init() {
     case PostProcessAAMethod::FastApproximate:
         break;
     default:
-        UVE_WARNING("EngineCore: invalid post-process AA method {}; disabling AA",
+        AE_WARNING("EngineCore: invalid post-process AA method {}; disabling AA",
                     static_cast<std::uint32_t>(m_config.postProcessAAMethod));
         m_config.postProcessAAMethod = PostProcessAAMethod::None;
         break;
     }
     if (m_config.screenSpaceAAQuality > 2U) {
-        UVE_WARNING("EngineCore: screen-space AA quality {} is outside [0, 2]; clamping to 2",
+        AE_WARNING("EngineCore: screen-space AA quality {} is outside [0, 2]; clamping to 2",
                     m_config.screenSpaceAAQuality);
         m_config.screenSpaceAAQuality = 2U;
     }
     if (!std::isfinite(m_config.ssaoRadius) || m_config.ssaoRadius < 0.01F ||
         m_config.ssaoRadius > 10.0F) {
-        UVE_WARNING("EngineCore: SSAO radius {} is outside [0.01, 10]; using 0.5", m_config.ssaoRadius);
+        AE_WARNING("EngineCore: SSAO radius {} is outside [0.01, 10]; using 0.5", m_config.ssaoRadius);
         m_config.ssaoRadius = 0.5F;
     }
     if (!std::isfinite(m_config.ssaoIntensity) || m_config.ssaoIntensity < 0.0F ||
         m_config.ssaoIntensity > 4.0F) {
-        UVE_WARNING("EngineCore: SSAO intensity {} is outside [0, 4]; using 1", m_config.ssaoIntensity);
+        AE_WARNING("EngineCore: SSAO intensity {} is outside [0, 4]; using 1", m_config.ssaoIntensity);
         m_config.ssaoIntensity = 1.0F;
     }
     if (!std::isfinite(m_config.ssaoPower) || m_config.ssaoPower < 0.1F || m_config.ssaoPower > 4.0F) {
-        UVE_WARNING("EngineCore: SSAO power {} is outside [0.1, 4]; using 1", m_config.ssaoPower);
+        AE_WARNING("EngineCore: SSAO power {} is outside [0.1, 4]; using 1", m_config.ssaoPower);
         m_config.ssaoPower = 1.0F;
     }
     if (m_config.ssaoQuality > 2U) {
-        UVE_WARNING("EngineCore: SSAO quality {} is outside [0, 2]; clamping to 2", m_config.ssaoQuality);
+        AE_WARNING("EngineCore: SSAO quality {} is outside [0, 2]; clamping to 2", m_config.ssaoQuality);
         m_config.ssaoQuality = 2U;
     }
     if (!std::isfinite(m_config.renderResolutionScale) ||
         m_config.renderResolutionScale < kMinimumRenderResolutionScale ||
         m_config.renderResolutionScale > kMaximumRenderResolutionScale) {
-        UVE_WARNING("EngineCore: invalid render-resolution scale {}; expected [{}, {}]; using 1.0",
+        AE_WARNING("EngineCore: invalid render-resolution scale {}; expected [{}, {}]; using 1.0",
                     m_config.renderResolutionScale, kMinimumRenderResolutionScale,
                     kMaximumRenderResolutionScale);
         m_config.renderResolutionScale = kMaximumRenderResolutionScale;
@@ -601,12 +590,12 @@ void EngineCore::Init() {
     if (!std::isfinite(m_config.minimumRenderResolutionScale) ||
         m_config.minimumRenderResolutionScale < kMinimumRenderResolutionScale ||
         m_config.minimumRenderResolutionScale > kMaximumRenderResolutionScale) {
-        UVE_WARNING("EngineCore: invalid minimum render-resolution scale {}; using {}",
+        AE_WARNING("EngineCore: invalid minimum render-resolution scale {}; using {}",
                     m_config.minimumRenderResolutionScale, kMinimumRenderResolutionScale);
         m_config.minimumRenderResolutionScale = kMinimumRenderResolutionScale;
     }
     if (m_config.minimumRenderResolutionScale > m_config.renderResolutionScale) {
-        UVE_WARNING("EngineCore: minimum render-resolution scale {} exceeds maximum {}; clamping minimum",
+        AE_WARNING("EngineCore: minimum render-resolution scale {} exceeds maximum {}; clamping minimum",
                     m_config.minimumRenderResolutionScale, m_config.renderResolutionScale);
         m_config.minimumRenderResolutionScale = m_config.renderResolutionScale;
     }
@@ -615,7 +604,7 @@ void EngineCore::Init() {
             kMinimumRenderResolutionTargetFrameTimeMilliseconds ||
         m_config.renderResolutionTargetFrameTimeMilliseconds >
             kMaximumRenderResolutionTargetFrameTimeMilliseconds) {
-        UVE_WARNING("EngineCore: invalid render-resolution target frame time {}; using {} ms",
+        AE_WARNING("EngineCore: invalid render-resolution target frame time {}; using {} ms",
                     m_config.renderResolutionTargetFrameTimeMilliseconds,
                     kDefaultRenderResolutionTargetFrameTimeMilliseconds);
         m_config.renderResolutionTargetFrameTimeMilliseconds =
@@ -626,7 +615,7 @@ void EngineCore::Init() {
         m_config.renderResolutionScale,
         m_config.renderResolutionTargetFrameTimeMilliseconds};
     if (!m_dynamicRenderResolutionController.Configure(dynamicResolutionSettings)) {
-        UVE_WARNING("EngineCore: dynamic render-resolution policy is invalid; using configured fixed scale");
+        AE_WARNING("EngineCore: dynamic render-resolution policy is invalid; using configured fixed scale");
         m_config.dynamicRenderResolutionEnabled = false;
     }
     m_currentRenderResolutionScale = m_config.dynamicRenderResolutionEnabled
@@ -640,7 +629,7 @@ void EngineCore::Init() {
                                 m_config.cursorImageHeight) ||
             m_config.cursorHotspotX >= m_config.cursorImageWidth ||
             m_config.cursorHotspotY >= m_config.cursorImageHeight) {
-            UVE_WARNING("EngineCore: configured cursor image could not be loaded or its hotspot is outside "
+            AE_WARNING("EngineCore: configured cursor image could not be loaded or its hotspot is outside "
                         "the image; using the system cursor");
             m_config.cursorRgba8.clear();
             m_config.cursorImageWidth = 0U;
@@ -809,11 +798,11 @@ void EngineCore::Init() {
     windowDesc.glVersionMajor = m_config.windowGlVersionMajor;
     windowDesc.glVersionMinor = m_config.windowGlVersionMinor;
 
-#if UVE_HAS_DESKTOP_GL
+#if AE_HAS_DESKTOP_GL
     // WindowManager seventeenth: a real Window::WindowManager (owning the entire GLFW/GL
     // context lifecycle — init, create, activate, destroy, terminate) unless
     // EngineConfig::headless, in which case Window::NullWindowManager. A real window
-    // that fails to create logs UVE_FATAL and sets m_windowCreationFailed rather than aborting
+    // that fails to create logs AE_FATAL and sets m_windowCreationFailed rather than aborting
     // Init() mid-construction — EngineState's transition table forbids jumping straight from
     // Initializing to ShuttingDown, so every remaining service below still finishes constructing
     // normally; Load() checks the flag afterward (see Load()'s doc comment). A window that exists
@@ -824,7 +813,7 @@ void EngineCore::Init() {
     } else {
 #if defined(__ANDROID__)
         if (m_config.nativeWindowHandle == nullptr) {
-            UVE_FATAL("EngineCore: Android window handle is required for a windowed run");
+            AE_FATAL("EngineCore: Android window handle is required for a windowed run");
             m_windowManager = std::make_unique<Window::NullWindowManager>();
             m_windowCreationFailed = true;
         } else {
@@ -835,7 +824,7 @@ void EngineCore::Init() {
         m_windowManager = std::make_unique<Window::WindowManager>(*m_eventSystem, windowDesc);
 #endif
         if (!m_windowManager->IsValid()) {
-            UVE_FATAL("EngineCore: window creation failed - this run will not proceed past Load()");
+            AE_FATAL("EngineCore: window creation failed - this run will not proceed past Load()");
             m_windowCreationFailed = true;
         }
     }
@@ -857,9 +846,9 @@ void EngineCore::Init() {
                     *m_windowManager, m_config.vulkanValidationLayersEnabled);
                 if (vulkanDevice != nullptr && vulkanDevice->IsUsable()) {
                     m_renderDevice = std::move(vulkanDevice);
-                    UVE_INFO("EngineCore: render backend = {}", m_renderDevice->GetBackendName());
+                    AE_INFO("EngineCore: render backend = {}", m_renderDevice->GetBackendName());
                 } else {
-                    UVE_WARNING("EngineCore: requested Vulkan backend is unavailable on this host; trying next backend");
+                    AE_WARNING("EngineCore: requested Vulkan backend is unavailable on this host; trying next backend");
                 }
                 break;
             }
@@ -867,12 +856,12 @@ void EngineCore::Init() {
                 auto glRenderDevice = std::make_unique<Render::GlRenderDevice>(*m_windowManager);
                 if (glRenderDevice->IsUsable()) {
                     m_renderDevice = std::move(glRenderDevice);
-                    UVE_INFO("EngineCore: render backend = {}", m_renderDevice->GetBackendName());
+                    AE_INFO("EngineCore: render backend = {}", m_renderDevice->GetBackendName());
                 } else {
 #if defined(__ANDROID__)
-                    UVE_WARNING("EngineCore: OpenGL ES backend is unavailable; trying the next backend");
+                    AE_WARNING("EngineCore: OpenGL ES backend is unavailable; trying the next backend");
 #else
-                    UVE_WARNING("EngineCore: OpenGL backend is unavailable; trying the next backend");
+                    AE_WARNING("EngineCore: OpenGL backend is unavailable; trying the next backend");
 #endif
                 }
                 break;
@@ -897,7 +886,7 @@ void EngineCore::Init() {
     // bootstrap and Null-backed systems available for servers/tests; a requested windowed run
     // degrades to the null backend rather than making EngineCore itself unbuildable.
     if (!m_config.headless) {
-        UVE_WARNING("EngineCore: desktop window/rendering support is unavailable in this build; using the null backend");
+        AE_WARNING("EngineCore: desktop window/rendering support is unavailable in this build; using the null backend");
     }
     m_windowManager = std::make_unique<Window::NullWindowManager>(windowDesc);
     m_windowedRenderingActive = false;
@@ -925,7 +914,7 @@ void EngineCore::Init() {
         m_config.shaderCompilationMode == ShaderCompilationMode::SynchronousOnDemand;
     shaderManagerConfig.hotReloadEnabled = m_config.shaderHotReloadEnabled;
     shaderManagerConfig.hotReloadPollIntervalSeconds = m_config.shaderHotReloadPollIntervalSeconds;
-#if UVE_DEBUG
+#if AE_DEBUG
     shaderManagerConfig.injectDebugDefine = true;
 #else
     shaderManagerConfig.injectDebugDefine = false;
@@ -1092,7 +1081,7 @@ void EngineCore::Init() {
     m_inputSystem = std::make_unique<Input::InputSystem>(*m_eventSystem, m_gamepadInputSystem.get());
     // The project's actions, so gameplay asks for "jump" and the project decides what jump is.
     if (!m_inputMap.Load(m_config.inputMapFilePath)) {
-        UVE_WARNING("EngineCore: input map \"{}\" could not be read; no project actions are registered",
+        AE_WARNING("EngineCore: input map \"{}\" could not be read; no project actions are registered",
                     m_config.inputMapFilePath.string());
     }
     Gameplay::RegisterDefaultGameplayActions(*m_inputSystem);
@@ -1112,7 +1101,7 @@ void EngineCore::Init() {
         if (auto miniaudioDevice = Audio::MiniaudioAudioDevice::Create(audioDeviceOptions)) {
             m_audioDevice = std::move(miniaudioDevice);
         } else {
-            UVE_WARNING("EngineCore: no usable audio output device - falling back to NullAudioDevice "
+            AE_WARNING("EngineCore: no usable audio output device - falling back to NullAudioDevice "
                         "(all audio playback will be silent but functional)");
             m_audioDevice = std::make_unique<Audio::NullAudioDevice>();
         }
@@ -1298,15 +1287,15 @@ void EngineCore::Init() {
     m_services->SetVfxWorld(m_vfxWorld.get());
 
     TransitionState(EngineState::Running);
-    UVE_INFO("EngineCore: initialized");
+    AE_INFO("EngineCore: initialized");
 }
 
 bool EngineCore::Load() {
     if (m_windowCreationFailed) {
-        UVE_FATAL("EngineCore: Load() aborting - window/GL context creation failed during Init()");
+        AE_FATAL("EngineCore: Load() aborting - window/GL context creation failed during Init()");
         return false;
     }
-    UVE_INFO("EngineCore: Load() - nothing to load this increment");
+    AE_INFO("EngineCore: Load() - nothing to load this increment");
     return true;
 }
 
@@ -1316,7 +1305,7 @@ void EngineCore::BeginFrame() {
     ++m_frameStats.frameNumber;
     m_frameStats.deltaTimeSeconds = m_timer->GetDeltaTime();
     m_frameStats.totalTimeSeconds = m_timer->GetTotalTime();
-    UVE_TRACE("BeginFrame {}", m_frameStats.frameNumber);
+    AE_TRACE("BeginFrame {}", m_frameStats.frameNumber);
 }
 
 void EngineCore::SyncDecal3DObjects(const float simulatedDeltaSeconds) {
@@ -1665,7 +1654,7 @@ void EngineCore::SyncUIRuntime() {
                     uiTransform.inputOffsetX = inputOffsetX;
                     uiTransform.inputOffsetY = inputOffsetY;
                     if (!canvasLayout.integerScaleAvailable && !m_integerScaleFallbackLogged) {
-                        UVE_WARNING("EngineCore: integer-only canvas scaling cannot fit below the reference "
+                        AE_WARNING("EngineCore: integer-only canvas scaling cannot fit below the reference "
                                     "resolution; using fractional aspect-preserving scaling");
                         m_integerScaleFallbackLogged = true;
                     }
@@ -1983,7 +1972,7 @@ void EngineCore::SyncUIView3DStages(const float deltaSeconds) {
                         strip(view.stageRoot);
                     }
                 } else {
-                    UVE_ERROR("EngineCore: the 3D View's \"{}\" cannot be read", view.assetPath);
+                    AE_ERROR("EngineCore: the 3D View's \"{}\" cannot be read", view.assetPath);
                 }
             }
         }
@@ -2085,7 +2074,7 @@ std::optional<EngineCore::ScriptFile> EngineCore::LoadScriptFile(const std::stri
         file.hash = (file.hash ^ static_cast<std::uint8_t>(byte)) * 0x100000001b3ULL;
     }
     const std::string stem = std::filesystem::path(path).stem().string();
-    if (path.ends_with(".uvbp")) {
+    if (path.ends_with(".aebp")) {
         // A Blueprint Class: compiled straight from its graph.
         std::optional<Asset::BlueprintAsset> blueprint = Asset::DecodeBlueprintAsset(*bytes);
         if (!blueprint.has_value()) {
@@ -2114,7 +2103,7 @@ void EngineCore::ReconcileBlueprintInstances() {
     // Edits are picked up by re-reading every script in use a few times a second: a script whose
     // text changed is dropped (and so recompiled and restarted below), and a failed one is retried.
     // The files are small and few, so this is cheaper than wiring every writer to a notification.
-#if !UVE_SHIPPING
+#if !AE_SHIPPING
     if (m_config.hotReloadEnabled) {
         constexpr auto kRecheckInterval = std::chrono::milliseconds(500);
         if (const auto now = std::chrono::steady_clock::now(); now - m_blueprintLastRecheck >= kRecheckInterval) {
@@ -2156,7 +2145,7 @@ void EngineCore::ReconcileBlueprintInstances() {
                 if (!component.scriptAssetPath.empty() && (reported == m_scriptReconcileFailedEntities.end() ||
                                                            reported->second != component.scriptAssetPath)) {
                     m_scriptReconcileFailedEntities.insert_or_assign(entity, component.scriptAssetPath);
-                    UVE_WARNING("EngineCore: script \"{}\" is not a Blueprint (.uvbp) and will not run",
+                    AE_WARNING("EngineCore: script \"{}\" is not a Blueprint (.aebp) and will not run",
                              component.scriptAssetPath);
                 }
                 return;
@@ -2173,7 +2162,7 @@ void EngineCore::ReconcileBlueprintInstances() {
             }
             const auto fail = [&](const std::string& why) {
                 m_scriptReconcileFailedEntities.insert_or_assign(entity, component.scriptAssetPath);
-                UVE_ERROR("EngineCore: script \"{}\": {}", component.scriptAssetPath, why);
+                AE_ERROR("EngineCore: script \"{}\": {}", component.scriptAssetPath, why);
             };
             const std::optional<ScriptFile> read = LoadScriptFile(component.scriptAssetPath);
             if (!read.has_value()) {
@@ -2199,12 +2188,12 @@ void EngineCore::ReconcileBlueprintInstances() {
             Asset::BlueprintCompilation direct =
                 Asset::CompileBlueprintGraph(*file.graph, file.objectName, file.objectKind, *host);
             for (const auto& [node, problem] : direct.problems) {
-                UVE_WARNING("{}: node {}: {}", component.scriptAssetPath, node, problem);
+                AE_WARNING("{}: node {}: {}", component.scriptAssetPath, node, problem);
             }
             Blueprint::CompileResult compiled = std::move(direct.result);
             if (!compiled.IsSuccess()) {
                 for (const Blueprint::Diagnostic& diagnostic : compiled.diagnostics) {
-                    UVE_ERROR("{}: node {}: {}", component.scriptAssetPath, diagnostic.at.line, diagnostic.message);
+                    AE_ERROR("{}: node {}: {}", component.scriptAssetPath, diagnostic.at.line, diagnostic.message);
                 }
             }
             if (!compiled.IsSuccess()) {
@@ -2315,7 +2304,7 @@ namespace {
             clean.push_back(c);
         }
     }
-    return clean.empty() ? std::string{} : "Saved/" + clean + ".uvsave";
+    return clean.empty() ? std::string{} : "Saved/" + clean + ".aesave";
 }
 
 /// Game data as text: a header line, then one `key<TAB>value` line each, with `\`, tab and
@@ -2336,7 +2325,7 @@ namespace {
         }
         return out;
     };
-    std::string out = "UVSAVE 1\n";
+    std::string out = "AESAVE 1\n";
     for (const auto& [key, value] : data) {
         out += escape(key) + "\t" + escape(value) + "\n";
     }
@@ -2358,7 +2347,7 @@ namespace {
     };
     std::istringstream in(text);
     std::string line;
-    if (!std::getline(in, line) || line != "UVSAVE 1") {
+    if (!std::getline(in, line) || line != "AESAVE 1") {
         return std::nullopt;
     }
     std::map<std::string, std::string> data;
@@ -2427,7 +2416,7 @@ void EngineCore::FillScriptServices() {
         }
         std::optional<std::vector<std::byte>> bytes = m_fileSystem->ReadFile(path);
         if (!bytes.has_value()) {
-            UVE_ERROR("EngineCore: Spawn: \"{}\" cannot be read", path);
+            AE_ERROR("EngineCore: Spawn: \"{}\" cannot be read", path);
             return Scene::kInvalidEntity;
         }
         const std::vector<Scene::Entity> roots =
@@ -2601,7 +2590,7 @@ void EngineCore::FillScriptServices() {
                 }
             }
             if (chosen == Asset::kInvalidAssetGuid) {
-                UVE_WARNING("EngineCore: Play Animation: no clip \"{}\" in the player's list", name);
+                AE_WARNING("EngineCore: Play Animation: no clip \"{}\" in the player's list", name);
                 return false;
             }
             player.clip = chosen;
@@ -2761,12 +2750,12 @@ void EngineCore::FinishScriptFrame(const double dt, const bool simulationPaused)
 
 Scene::Entity EngineCore::CreateWidget(const std::string& path) {
     if (!Asset::IsWidgetBlueprintPath(path) || m_sceneSerializer == nullptr) {
-        UVE_ERROR("EngineCore: \"{}\" is not a Widget Blueprint", path);
+        AE_ERROR("EngineCore: \"{}\" is not a Widget Blueprint", path);
         return Scene::kInvalidEntity;
     }
     std::optional<std::vector<std::byte>> bytes = m_fileSystem->ReadFile(path);
     if (!bytes.has_value()) {
-        UVE_ERROR("EngineCore: Widget Blueprint \"{}\" cannot be read", path);
+        AE_ERROR("EngineCore: Widget Blueprint \"{}\" cannot be read", path);
         return Scene::kInvalidEntity;
     }
     const std::vector<Scene::Entity> roots =
@@ -2885,7 +2874,7 @@ std::optional<std::size_t> EngineCore::WriteNativeBlueprints(const std::filesyst
         std::ofstream out(file, std::ios::binary | std::ios::trunc);
         out << Blueprint::GenerateBlueprintNativeCpp(*slot.program, slot.path);
         if (!out) {
-            UVE_ERROR("EngineCore: could not write native script \"{}\"", file.generic_string());
+            AE_ERROR("EngineCore: could not write native script \"{}\"", file.generic_string());
             return std::nullopt;
         }
     }
@@ -3843,7 +3832,7 @@ void EngineCore::SyncNavigation(const float fixedDeltaTimeSeconds) {
     // A bake is hundreds of rays, so it is worth a log line: a region that re-rasterizes every frame
     // (a moving volume, or a request nobody clears) is otherwise only visible as a frame-time cliff.
     if (report.bakes > 0U) {
-        UVE_TRACE("Navigation: {} region mesh(es) baked, {} refused, {} agent(s) stepped, {} without a mesh",
+        AE_TRACE("Navigation: {} region mesh(es) baked, {} refused, {} agent(s) stepped, {} without a mesh",
                   report.bakes, report.bakeRefusals, report.agents, report.agentsWithoutMesh);
     }
 }
@@ -4268,7 +4257,7 @@ void EngineCore::SyncLevelStreamer3DObjects() {
                 streamer.loadRequested = false;
                 streamer.loaded = false;
                 m_levelStreamerLoadFailures.emplace(snapshot.entity, true);
-                UVE_ERROR("EngineCore: LevelStreamer3D could not load '{}' - latched off "
+                AE_ERROR("EngineCore: LevelStreamer3D could not load '{}' - latched off "
                           "until the session restarts (fail-closed, never retried)",
                           streamer.levelPath);
                 continue;
@@ -4798,7 +4787,7 @@ void EngineCore::SyncAdaptiveRenderResolution() {
             drawableWidth = layout.width;
             drawableHeight = layout.height;
             if (!layout.integerScaleAvailable && !m_integerScaleFallbackLogged) {
-                UVE_WARNING("EngineCore: integer-only viewport scaling cannot fit below the reference "
+                AE_WARNING("EngineCore: integer-only viewport scaling cannot fit below the reference "
                             "resolution; using fractional aspect-preserving scaling until an integer scale is available");
                 m_integerScaleFallbackLogged = true;
             }
@@ -4817,7 +4806,7 @@ void EngineCore::SyncAdaptiveRenderResolution() {
     }
     if (!m_renderer3D->ResizeTargets(desiredResolution.width, desiredResolution.height) &&
         !m_adaptiveResizeFailureLogged) {
-        UVE_WARNING("EngineCore: adaptive render-target resize failed; retaining the previous target");
+        AE_WARNING("EngineCore: adaptive render-target resize failed; retaining the previous target");
         m_adaptiveResizeFailureLogged = true;
     }
 }
@@ -4840,7 +4829,7 @@ void EngineCore::Update() {
             m_windowedRenderingActive = false;
             m_presentationSurfaceReady = false;
             if (!m_graphicsBackendLossLogged) {
-                UVE_WARNING("EngineCore: graphics backend became unusable; rendering is disabled for this run");
+                AE_WARNING("EngineCore: graphics backend became unusable; rendering is disabled for this run");
                 m_graphicsBackendLossLogged = true;
             }
         }
@@ -4916,7 +4905,7 @@ void EngineCore::Update() {
             m_singleSimulationStepPending = false;
         }
     }
-    UVE_TRACE("Update: {} fixed step(s), alpha={}", fixedStep.stepsToRun, fixedStep.alpha);
+    AE_TRACE("Update: {} fixed step(s), alpha={}", fixedStep.stepsToRun, fixedStep.alpha);
     m_eventSystem->DispatchQueued();
     ReconcileBlueprintInstances();
 
@@ -5088,7 +5077,7 @@ void EngineCore::LateUpdate() {
                                 : (m_frameStats.fps * (1.0 - kFpsSmoothingFactor) +
                                    instantaneousFps * kFpsSmoothingFactor);
     }
-    UVE_TRACE("LateUpdate: fps={}", m_frameStats.fps);
+    AE_TRACE("LateUpdate: fps={}", m_frameStats.fps);
 
     PublishAreaOverlapLifecycleEvents();
 
@@ -5130,7 +5119,7 @@ void EngineCore::Render() {
         } else {
             // No buffer, no honest way to record: drop the queue loudly rather than carrying
             // stale work into a later frame where its resources may already be gone.
-            UVE_WARNING("EngineCore: render device returned no command buffer for {} queued "
+            AE_WARNING("EngineCore: render device returned no command buffer for {} queued "
                         "compute dispatch(es) - dropping them",
                         m_computeSystem->GetQueuedDispatchCount());
             m_computeSystem->ClearQueue();
@@ -5166,7 +5155,7 @@ void EngineCore::Render() {
                 ComputeWindowPresentationLayout(m_config, m_windowManager->GetWidth(),
                                                    m_windowManager->GetHeight());
             if (!layout.integerScaleAvailable && !m_integerScaleFallbackLogged) {
-                UVE_WARNING("EngineCore: integer-only viewport scaling cannot fit below the reference "
+                AE_WARNING("EngineCore: integer-only viewport scaling cannot fit below the reference "
                             "resolution; using fractional aspect-preserving scaling until an integer scale is available");
                 m_integerScaleFallbackLogged = true;
             }
@@ -5203,7 +5192,7 @@ void EngineCore::Render() {
             m_renderer3D->RenderFrame(*m_entityManager, m_activeCamera);
         }
     } else {
-        UVE_TRACE("Render (no-op)");
+        AE_TRACE("Render (no-op)");
         if (m_windowedRenderingActive) {
             // An empty editor/game window still needs a real presented frame. Clear the
             // backend's default framebuffer without creating a scene, camera, mesh, or light.
@@ -5241,18 +5230,18 @@ void EngineCore::EndFrame() {
         m_dynamicRenderResolutionController.ObserveFrameTime(m_frameStats.frameTimeSeconds)) {
         m_currentRenderResolutionScale =
             m_dynamicRenderResolutionController.GetCurrentScale();
-        UVE_INFO("EngineCore: dynamic 3D render scale adjusted to {} (smoothed frame time {} ms, target {} ms)",
+        AE_INFO("EngineCore: dynamic 3D render scale adjusted to {} (smoothed frame time {} ms, target {} ms)",
                  m_currentRenderResolutionScale,
                  m_dynamicRenderResolutionController.GetSmoothedFrameTimeMilliseconds(),
                  m_config.renderResolutionTargetFrameTimeMilliseconds);
     }
-    UVE_TRACE("EndFrame {}: delta={} total={} fps={} frameTime={}", m_frameStats.frameNumber,
+    AE_TRACE("EndFrame {}: delta={} total={} fps={} frameTime={}", m_frameStats.frameNumber,
               m_frameStats.deltaTimeSeconds, m_frameStats.totalTimeSeconds, m_frameStats.fps,
               m_frameStats.frameTimeSeconds);
 }
 
 void EngineCore::TickFrame() {
-    UVE_ASSERT(m_state == EngineState::Running);
+    AE_ASSERT(m_state == EngineState::Running);
     const bool windowedRenderingActive = m_windowedRenderingActive && m_windowManager != nullptr;
     const bool focused = windowedRenderingActive && (m_windowManager->IsFocused() || (m_focusProvider && m_focusProvider()));
     const std::uint32_t frameRateCap = SelectFrameRateCap(
@@ -5310,7 +5299,7 @@ void EngineCore::TickFrame() {
 }
 
 int EngineCore::Run(int frameCount) {
-    UVE_ASSERT(frameCount >= 0);
+    AE_ASSERT(frameCount >= 0);
     try {
         Init();
         if (!Load()) {
@@ -5323,9 +5312,9 @@ int EngineCore::Run(int frameCount) {
         Shutdown();
         return 0;
     } catch (const std::exception& exception) {
-        UVE_FATAL("EngineCore: Run() caught an unhandled exception - shutting down: {}", exception.what());
+        AE_FATAL("EngineCore: Run() caught an unhandled exception - shutting down: {}", exception.what());
     } catch (...) {
-        UVE_FATAL("EngineCore: Run() caught an unhandled non-std::exception - shutting down");
+        AE_FATAL("EngineCore: Run() caught an unhandled non-std::exception - shutting down");
     }
 
     // Reached only via one of the catches above. Shutdown() tears down every subsystem Init()
@@ -5341,10 +5330,10 @@ int EngineCore::Run(int frameCount) {
         try {
             Shutdown();
         } catch (const std::exception& exception) {
-            UVE_FATAL("EngineCore: Shutdown() itself threw while recovering from the exception above: {}",
+            AE_FATAL("EngineCore: Shutdown() itself threw while recovering from the exception above: {}",
                        exception.what());
         } catch (...) {
-            UVE_FATAL("EngineCore: Shutdown() itself threw a non-std::exception while recovering from "
+            AE_FATAL("EngineCore: Shutdown() itself threw a non-std::exception while recovering from "
                        "the exception above");
         }
     }
@@ -5378,7 +5367,7 @@ void EngineCore::Shutdown() {
     m_singleSimulationStepPending = false;
     m_transientSimulationSessionActive = false;
     m_simulationSpeedScale = 1.0F;
-    UVE_INFO("EngineCore: shutting down");
+    AE_INFO("EngineCore: shutting down");
 
     // Exact reverse of Init()'s construction order: CheckpointManager,
     // then SaveGameSystem, then AudioSourceSystem, then AudioSystem, then AudioDevice, then
@@ -5473,15 +5462,15 @@ void EngineCore::Shutdown() {
     // assertion turns a leak into an immediate development-time failure
     // without ever affecting Release builds.
     m_memoryManager->LogLeakReport();
-#if UVE_DEBUG
-    UVE_ASSERT(m_memoryManager->GetActiveAllocationCount() == 0);
+#if AE_DEBUG
+    AE_ASSERT(m_memoryManager->GetActiveAllocationCount() == 0);
 #endif
     m_memoryManager.reset();
     m_configManager.reset();
 
     static_cast<void>(FrameTrace::Instance().Flush());
 
-    UVE_INFO("EngineCore: shutdown complete");
+    AE_INFO("EngineCore: shutdown complete");
     m_logger->Shutdown();
     m_logger.reset();
     m_commandLine.reset();
@@ -5502,12 +5491,12 @@ Scene::ParticleRuntimeSnapshot EngineCore::GetParticleRuntimeSnapshot() const {
 }
 
 VFX::VfxWorld& EngineCore::GetVfxWorld() noexcept {
-    UVE_ASSERT(m_vfxWorld != nullptr);
+    AE_ASSERT(m_vfxWorld != nullptr);
     return *m_vfxWorld;
 }
 
 const VFX::VfxWorld& EngineCore::GetVfxWorld() const noexcept {
-    UVE_ASSERT(m_vfxWorld != nullptr);
+    AE_ASSERT(m_vfxWorld != nullptr);
     return *m_vfxWorld;
 }
 
@@ -5610,12 +5599,12 @@ void EngineCore::SetPostRenderCallback(std::function<void()> callback) {
 }
 
 EngineServices& EngineCore::GetServices() {
-    UVE_ASSERT(m_services.has_value());
+    AE_ASSERT(m_services.has_value());
     return m_services.value(); // throws std::bad_optional_access in Release if called before Init()
 }
 
 Version EngineCore::GetEngineVersion() noexcept {
-    return Version{0, 5, 6, 0};
+    return Version{0, 5, 7, 0};
 }
 
 
@@ -5765,4 +5754,4 @@ std::unique_ptr<DocumentScene> EngineCore::CreateDocumentScene() {
     return scene;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

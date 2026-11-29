@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // A real character and its clip, before and after retargeting, compared vertex by vertex and joint
 // by joint over every frame. Opt in with two files (an imported model and a clip made for it):
-//   UVE_RETARGET_MODEL=<path to .uvmodel>  UVE_RETARGET_CLIP=<path to .uvanim>
+//   AE_RETARGET_MODEL=<path to .aemodel>  AE_RETARGET_CLIP=<path to .aeanim>
 // Skipped when they are not given, so the suite never depends on a file outside the repository.
 
 #include <algorithm>
@@ -28,7 +28,7 @@
 #include "retarget_match.h"
 #include "retarget_playback.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Matrix4x4;
@@ -97,10 +97,10 @@ using Math::Vector3;
 }
 
 TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged) {
-    const char* const modelPath = std::getenv("UVE_RETARGET_MODEL");
-    const char* const clipPath = std::getenv("UVE_RETARGET_CLIP");
+    const char* const modelPath = std::getenv("AE_RETARGET_MODEL");
+    const char* const clipPath = std::getenv("AE_RETARGET_CLIP");
     if (modelPath == nullptr || clipPath == nullptr) {
-        GTEST_SKIP() << "set UVE_RETARGET_MODEL and UVE_RETARGET_CLIP to compare a real character";
+        GTEST_SKIP() << "set AE_RETARGET_MODEL and AE_RETARGET_CLIP to compare a real character";
     }
     Asset::MeshAsset mesh;
     Asset::AnimationClipAsset clip;
@@ -120,8 +120,8 @@ TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged)
     const std::optional<ConformedRig> conformed = ConformSkeleton(*rig, match, reference, &error);
     ASSERT_TRUE(conformed.has_value()) << error;
     Asset::MeshAsset after = mesh;
-    // UVE_RETARGET_MODE=bake: the character takes the A-pose as its rest (the default Generate).
-    const char* const modeText = std::getenv("UVE_RETARGET_MODE");
+    // AE_RETARGET_MODE=bake: the character takes the A-pose as its rest (the default Generate).
+    const char* const modeText = std::getenv("AE_RETARGET_MODE");
     // bake: vertices moved into the A-pose; keep: own rest; default (apose): the skeleton rests in
     // the A-pose, the vertices stay where they were made.
     const std::string_view mode = modeText == nullptr ? std::string_view{"apose"} : std::string_view{modeText};
@@ -156,7 +156,7 @@ TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged)
     }
 
     // ---- A picture of the rest pose and the retarget pose ------------------------------------------
-    if (const char* const dump = std::getenv("UVE_RETARGET_DUMP"); dump != nullptr) {
+    if (const char* const dump = std::getenv("AE_RETARGET_DUMP"); dump != nullptr) {
         // The character at its own rest, and posed in the humanoid's A-pose (what a conformed clip's
         // rest pose does to it), the mesh skinned both times; and the humanoid's joints.
         std::vector<Matrix4x4> apose;
@@ -212,7 +212,7 @@ TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged)
         // Compared about the hips (the clip may move the whole body; heights are the same character).
         const Vector3 beforeCentre = std::accumulate(before.begin(), before.end(), Vector3{}) * (1.0F / static_cast<float>(before.size()));
         const Vector3 nowCentre = std::accumulate(now.begin(), now.end(), Vector3{}) * (1.0F / static_cast<float>(now.size()));
-        if (const char* const dump = std::getenv("UVE_RETARGET_DUMP"); dump != nullptr && frame % 6 == 0) {
+        if (const char* const dump = std::getenv("AE_RETARGET_DUMP"); dump != nullptr && frame % 6 == 0) {
             // Points for a picture: before | after, every 13th vertex, about the centre.
             if (FILE* const file = std::fopen((std::string{dump} + "/frame" + std::to_string(frame) + ".txt").c_str(), "w"); file != nullptr) {
                 for (std::size_t v = 0U; v < before.size(); v += 13U) {
@@ -240,4 +240,4 @@ TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged)
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

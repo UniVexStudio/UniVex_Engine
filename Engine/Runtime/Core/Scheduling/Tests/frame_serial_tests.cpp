@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "frame_scheduler.h"
 #include <stdexcept>
 #include <vector>
 #include <gtest/gtest.h>
 namespace {
-using namespace UVE::Core;
+using namespace AE::Core;
 TEST(FrameSerialTest, StableTopologyUsesInsertionOrderAmongReadyTasks) {
     std::vector<int> calls;
     FrameTaskGraph graph;

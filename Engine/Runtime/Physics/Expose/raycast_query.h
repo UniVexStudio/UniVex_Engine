@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "ray.h"
 #include "entity.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Bundles IRaycastSystem::Raycast()'s query parameters, matching this codebase's existing
 /// `Desc`/`Settings`-struct convention (Render::BufferDesc, Asset::AssetImportSettings) —
@@ -36,4 +36,4 @@ struct RaycastQuery {
     std::span<const Scene::Entity> excludedEntities{};
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

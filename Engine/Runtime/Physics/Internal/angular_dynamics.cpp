@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vector3.h"
 #include "angular_dynamics.h"
 
 #include <cmath>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] Math::Vector3 MultiplyComponents(
@@ -97,4 +97,4 @@ std::optional<Math::Vector3> EvaluateGyroscopicTorque(
     return Math::IsFinite(result) ? std::optional<Math::Vector3>{result} : std::nullopt;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

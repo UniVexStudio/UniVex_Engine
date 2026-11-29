@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_editor_services.h"
 
@@ -21,12 +21,12 @@
 
 #include "blueprint_core_types.h"
 
-namespace UVE::Blueprint::Editor {
+namespace AE::Blueprint::Editor {
 namespace {
 
 using Json = nlohmann::json;
 
-constexpr std::string_view kClipboardSchema = "uve-blueprint-clipboard-v1";
+constexpr std::string_view kClipboardSchema = "ae-blueprint-clipboard-v1";
 
 [[nodiscard]] std::string LowerCopy(const std::string_view text) {
     std::string out;
@@ -388,4 +388,4 @@ std::string DescribeBlueprintNodeForAccessibility(const Asset::BlueprintAsset& b
     return oss.str();
 }
 
-} // namespace UVE::Blueprint::Editor
+} // namespace AE::Blueprint::Editor

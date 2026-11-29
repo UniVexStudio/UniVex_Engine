@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// Color vision deficiency compensation modes (LMS Daltonization), matching `fullscreen_quad.glsl`.
 enum class ColorblindMode : std::uint8_t {
@@ -69,4 +69,4 @@ private:
     std::vector<std::string> m_announcements;
 };
 
-} // namespace UVE::UI
+} // namespace AE::UI

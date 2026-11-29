@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <string>
 #include <string_view>
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// Bone names across rigs say the same thing in different words: "upperarm_l", "LeftArm",
 /// "UpperArm_L", "arm.L". A bone key is the rig-independent meaning of a name, so bones from any
@@ -26,4 +26,4 @@ namespace UVE::Retarget {
 /// gives the same key back.
 [[nodiscard]] std::string MakeHumanoidBoneName(std::string_view key);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

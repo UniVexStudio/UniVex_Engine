@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Authored state for a SpawnPoint3D: the place the player starts when Play is entered
 /// (the standard PlayerStart role - Godot ships no built-in equivalent and leaves this to scripts,
@@ -50,7 +50,7 @@ struct SpawnPoint3DCandidate final {
 /// pool iteration order and creation timestamps are both wrong answers on purpose, because a saved
 /// scene must spawn the same way every time on every machine. Declared once here because it has
 /// two consumers that must never disagree: the selection resolver below, and the result order of
-/// the spawn query (uve/scene/spawn_point_query_uve.h), where "the first spawn point" is read
+/// the spawn query (ae/scene/spawn_point_query_ae.h), where "the first spawn point" is read
 /// straight off the returned list.
 [[nodiscard]] bool SortsBeforeSpawnPoint(Entity lhs, Entity rhs) noexcept;
 
@@ -89,4 +89,4 @@ struct SpawnPoint3DPose final {
     const SpawnPoint3DPose& spawnPose, Math::Vector3 parentPosition,
     Math::Quaternion parentRotation, Math::Vector3 parentScale) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

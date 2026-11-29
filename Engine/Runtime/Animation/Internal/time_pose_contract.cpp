@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "time_pose_contract.h"
 #include "vector3.h"
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] double NonNegativeScale(const double value) noexcept {
@@ -240,4 +240,4 @@ bool TryNormalizeTransformPose(const TransformPose& pose,
     return true;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

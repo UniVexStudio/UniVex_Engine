@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 
 #include "scalar.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// The standard easing set (easings.net): every In/Out/InOut curve animation blending, camera
 /// transitions and UI tweens want, in one place. Before this, the only easing in the engine was
@@ -189,4 +189,4 @@ namespace Detail {
     return t;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

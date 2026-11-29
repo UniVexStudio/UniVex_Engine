@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <thread>
 #include <vector>
@@ -8,7 +8,7 @@
 #include "heap_allocator.h"
 #include "thread_safe_allocator.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(ThreadSafeAllocatorTest, ConcurrentAllocFree_BalancesExactly) {
@@ -34,4 +34,4 @@ TEST(ThreadSafeAllocatorTest, ConcurrentAllocFree_BalancesExactly) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

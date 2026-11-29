@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_relay.h"
 
@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 RelayPeerId NetworkRelay::AddPeer(NetworkSession&& session) {
     const RelayPeerId id = m_nextPeerId++;
@@ -120,4 +120,4 @@ const NetworkSession* NetworkRelay::PeerSession(
     return &peer->second.session;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

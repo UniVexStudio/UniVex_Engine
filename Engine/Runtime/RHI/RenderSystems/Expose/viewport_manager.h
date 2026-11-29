@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// A single split-view pane: a normalized screen rect (top-left origin, matching this engine's
 /// existing editor-viewport UV convention - see EditorViewportVisualState's viewportMin/Max
@@ -61,7 +61,7 @@ public:
     /// first (the reference material's equivalent function was a handful of comparisons - this
     /// deliberately stays that simple). Iterating back-to-front means an overlapping pane added
     /// later - the one a viewer would perceive as "on top" if panes ever do overlap - wins the hit
-    /// test, matching ordinary UI hit-testing convention; UVE does not currently require panes to
+    /// test, matching ordinary UI hit-testing convention; AE does not currently require panes to
     /// be non-overlapping. Returns std::nullopt if `x01`/`y01` falls outside every pane.
     [[nodiscard]] std::optional<std::size_t> FindPaneAtNormalizedPosition(float x01, float y01) const noexcept;
 
@@ -89,4 +89,4 @@ private:
     std::vector<ViewportPane> m_panes;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

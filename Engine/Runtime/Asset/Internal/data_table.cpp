@@ -12,7 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct CsvField final {
@@ -687,7 +687,7 @@ bool DataTableAssetSerializer::Serialize(const DataTable& table, std::string& do
         return false;
     }
     nlohmann::json envelope = nlohmann::json::object();
-    envelope["format"] = "uve.data_table";
+    envelope["format"] = "ae.data_table";
     envelope["version"] = 1U;
     envelope["name"] = snapshot.name;
     envelope["columns"] = nlohmann::json::array();
@@ -717,7 +717,7 @@ bool DataTableAssetSerializer::Deserialize(const std::string_view document, Data
     try {
         const nlohmann::json envelope = nlohmann::json::parse(document.begin(), document.end());
 
-        if (!envelope.is_object() || envelope.size() != 5U || envelope.value("format", "") != "uve.data_table" ||
+        if (!envelope.is_object() || envelope.size() != 5U || envelope.value("format", "") != "ae.data_table" ||
             envelope.value("version", 0U) != 1U || !envelope.contains("name") || !envelope.contains("columns") ||
             !envelope.contains("rows") || !envelope.at("name").is_string() ||
             !envelope.at("columns").is_array() || !envelope.at("rows").is_array()) {
@@ -831,4 +831,4 @@ void DataTableCatalog::IncrementGeneration() noexcept {
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

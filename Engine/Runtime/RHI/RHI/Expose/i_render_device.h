@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -22,7 +22,7 @@
 #include "texture_handle.h"
 #include "uniform_reflection.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// IRenderDevice is the engine's backend-agnostic RHI (render hardware interface): the
 /// "modern explicit" style (per the approved architecture decision), mirroring Vulkan/D3D12/
@@ -358,4 +358,4 @@ private:
     std::shared_ptr<TextureRetirementState> m_textureRetirement;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

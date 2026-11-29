@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 #include "physics_material.h"
 #include "entity.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// The closest hit reported by IRaycastSystem::Raycast(). Deliberately a plain value type,
 /// matching CollisionPair's precedent. `material` is a convenience snapshot of the hit
@@ -27,4 +27,4 @@ struct RaycastHit {
     PhysicsMaterial material;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

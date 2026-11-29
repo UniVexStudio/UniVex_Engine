@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
-// VkFunctions — the Vulkan analogue of uve/rhi_opengl/gl_functions_uve.h: a deliberately
+// VkFunctions — the Vulkan analogue of ae/rhi_opengl/gl_functions_ae.h: a deliberately
 // minimal, hand-rolled function-pointer loader holding exactly the entry points the M1
-// bootstrap device needs (see vulkan_render_device_uve.h for the milestone contract). No
+// bootstrap device needs (see vulkan_render_device_ae.h for the milestone contract). No
 // volk, no Vulkan-Hpp, no libvulkan link dependency: the Vulkan loader shared library
 // (libvulkan.so.1 / the platform equivalent) is opened with dlopen() and the symbol
 // vkGetInstanceProcAddr resolved from it — the one entry point guaranteed to be exported —
@@ -22,7 +22,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Table of the Vulkan entry points the M1 bootstrap device uses, resolved lazily by
 /// LoadGlobal()/LoadInstance()/LoadDevice() (every member must be non-null before
@@ -196,4 +196,4 @@ private:
     PFN_vkGetInstanceProcAddr m_getInstanceProcAddr = nullptr;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

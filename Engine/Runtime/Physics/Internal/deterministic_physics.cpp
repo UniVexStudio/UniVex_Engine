@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "deterministic_physics.h"
@@ -8,7 +8,7 @@
 #include <limits>
 #include <vector>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -133,4 +133,4 @@ void CanonicalizeCollisionPairs(std::vector<CollisionPair>& pairs) noexcept {
               });
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

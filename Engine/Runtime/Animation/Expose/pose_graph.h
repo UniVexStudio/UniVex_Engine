@@ -1,13 +1,13 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The pose graph EVALUATION model. Not the authored animation graph.
 //
 // Two graph vocabularies live in this engine and they are easy to mistake for each other:
 //
-//   UVE::Scene::AnimationGraphComponent  the authored graph - what the editor draws, what the
+//   AE::Scene::AnimationGraphComponent  the authored graph - what the editor draws, what the
 //                                           serializer writes, 12 node kinds, asset GUIDs, N
 //                                           inputs, editor positions, blend spaces.
-//   UVE::Core::PoseGraph (this file)     the evaluation model - 11 node kinds, string clipId,
+//   AE::Core::PoseGraph (this file)     the evaluation model - 11 node kinds, string clipId,
 //                                           fixed inputA/inputB, no editor state.
 //
 // Each has kinds the other lacks: this one has Sync, Subtree and PoseCache; the authored graph has
@@ -24,7 +24,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class PoseGraphNodeKind : std::uint8_t {
     ClipPlayer = 0,
@@ -109,4 +109,4 @@ struct PoseGraphEvaluationResult final {
 [[nodiscard]] PoseGraphEvaluationResult EvaluatePoseGraph(
     const PoseGraph& tree, double timeSeconds, const std::vector<PoseGraphParameter>& parameters = {});
 
-} // namespace UVE::Core
+} // namespace AE::Core

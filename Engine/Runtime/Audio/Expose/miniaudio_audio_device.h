@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "i_audio_device.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// MiniaudioAudioDevice is the engine's first real IAudioDevice backend (the second class
 /// implementing the interface, after NullAudioDevice). It drives actual audio hardware through
@@ -87,4 +87,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

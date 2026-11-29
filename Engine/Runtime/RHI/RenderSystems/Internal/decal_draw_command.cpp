@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "decal_draw_command.h"
 
@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -125,4 +125,4 @@ void BuildDecalDrawPlan(const DecalDrawList& drawList, DecalDrawPlan& outPlan,
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

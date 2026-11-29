@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -24,7 +24,7 @@ class TableView;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The dock's Output Log, Console and Profiler pages drawn with PRISM widgets, over the engine's own
 /// data:
@@ -115,4 +115,4 @@ private:
     std::chrono::steady_clock::time_point m_lastProfilerRefresh{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

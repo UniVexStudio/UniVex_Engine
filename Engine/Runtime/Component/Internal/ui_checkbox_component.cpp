@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_checkbox_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUICheckboxComponentValid(const UICheckboxComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -54,4 +54,4 @@ void ResetUICheckboxRuntimeState(UICheckboxComponent& component) noexcept {
     component.wasToggledThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

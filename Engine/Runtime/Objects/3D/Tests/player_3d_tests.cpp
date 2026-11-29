@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "player_3d.h"
 #include "scalar.h"
@@ -21,7 +21,7 @@
 #include "spring_arm_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class Player3DTest : public ::testing::Test {
@@ -297,4 +297,4 @@ TEST_F(Player3DTest, InvalidLookSettingsAreRefused) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

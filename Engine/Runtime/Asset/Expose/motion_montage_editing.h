@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "motion_montage_asset.h"
@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// How long a montage with no clip yet lets notifies, states, sections and keys be laid out.
 inline constexpr double kMontageEmptyTimelineSeconds = 1.0;
@@ -71,4 +71,4 @@ void SetMontageCurveKey(MotionMontageAsset& montage, std::string_view curve, dou
 [[nodiscard]] float EvaluateMontageCurve(const MotionMontageAsset& montage, std::string_view curve,
                                             double time) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

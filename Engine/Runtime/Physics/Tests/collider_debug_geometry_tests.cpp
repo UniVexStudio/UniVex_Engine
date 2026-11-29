@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "collider_debug_geometry.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-4F;
@@ -258,4 +258,4 @@ TEST(ColliderDebugGeometryTest, ShortBufferTruncatesCleanly) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

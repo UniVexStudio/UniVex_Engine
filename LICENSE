@@ -1,9 +1,9 @@
-UniVex Engine & Hub End User License Agreement (EULA)
+AfterlightEngine & Hub End User License Agreement (EULA)
 Version 1.0 (2026)
-Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-By downloading, cloning, installing, compiling, accessing, or using UniVex
-Engine, UniVex Editor, UniVex Runtime, UniVex Hub, or any accompanying source
+By downloading, cloning, installing, compiling, accessing, or using AfterlightEngine
+Engine, AfterlightEngine Editor, AfterlightEngine Runtime, Afterlight Hub, or any accompanying source
 code, tools, shaders, documentation, or brand assets (collectively, the
 "Software"), you agree to the terms of this End User License Agreement
 ("Agreement"). If you do not agree, do not download, install, access, or use
@@ -12,7 +12,7 @@ the Software.
 
 1. Definitions
 
-1.1 "UniVex Studios" means UniVex Studios, the copyright owner and licensor of
+1.1 "Westward Studio" means Westward Studio, the copyright owner and licensor of
     the Software.
 
 1.2 "You" (and "your") means the individual or legal entity exercising rights
@@ -28,13 +28,13 @@ the Software.
 
 1.5 "Runtime Components" means the compiled runtime binaries, supporting
     runtime libraries, and built-in shader assets of the Software (such as the
-    UniVex runtime executable and its required runtime libraries) strictly
+    AfterlightEngine runtime executable and its required runtime libraries) strictly
     needed to run an End-User Product.
 
 
 2. License Grant
 
-Subject to your compliance with this Agreement, UniVex Studios grants you a
+Subject to your compliance with this Agreement, Westward Studio grants you a
 worldwide, non-exclusive, non-transferable, royalty-free license (at no cost,
 with no royalties, revenue thresholds, or per-seat fees) to:
 
@@ -47,22 +47,22 @@ with no royalties, revenue thresholds, or per-seat fees) to:
 
 (c) publish, distribute, sell, and monetize your compiled End-User Products on
     any platform, bundled with the compiled Runtime Components needed to run
-    them, without owing royalties to UniVex Studios; and
+    them, without owing royalties to Westward Studio; and
 
-(d) fork the official UniVex Studios repository on a code-hosting platform
+(d) fork the official Westward Studio repository on a code-hosting platform
     solely for your own internal development of End-User Products or to submit
-    bug fixes, improvements, and pull requests back to UniVex Studios under
+    bug fixes, improvements, and pull requests back to Westward Studio under
     the Contributor License Agreement in CONTRIBUTING.md.
 
 
 3. Restrictions
 
 The Software is source-available, not open-source. Unless expressly allowed
-under Section 2 or in a separate written agreement signed by UniVex Studios,
+under Section 2 or in a separate written agreement signed by Westward Studio,
 you may not:
 
 (a) redistribute, sell, lease, sublicense, mirror, or publish the Software,
-    the Source Code, UniVex Editor, UniVex Hub, build tools (including UVBT),
+    the Source Code, AfterlightEngine Editor, Afterlight Hub, build tools (including AEBT),
     or any modified version or fork as a standalone product, SDK, engine
     distribution, editor, or competing development tool;
 
@@ -81,23 +81,23 @@ you may not:
 
 4. Ownership and Trademarks
 
-4.1 Software Ownership. UniVex Studios retains all right, title, and interest
+4.1 Software Ownership. Westward Studio retains all right, title, and interest
     in the Software, including all copyrights, trade secrets, and other
     intellectual property rights. All rights not expressly granted in this
-    Agreement are reserved by UniVex Studios.
+    Agreement are reserved by Westward Studio.
 
 4.2 Your Content and Products. You retain full ownership of all original
     games, levels, artwork, audio, scripts, scenes, and other content you
     create with the Software, as well as your End-User Products (excluding the
     underlying Software and Runtime Components).
 
-4.3 Trademarks and Brand Assets. "UniVex", "UniVex Engine", "UniVex Hub",
-    "UniVex Studios", and the official UniVex logos, icons, and brand assets
-    distributed with the Software are trademarks and property of UniVex
+4.3 Trademarks and Brand Assets. "AfterlightEngine", "AfterlightEngine", "Afterlight Hub",
+    "Westward Studio", and the official AfterlightEngine logos, icons, and brand assets
+    distributed with the Software are trademarks and property of AfterlightEngine
     Studios. You may truthfully state that your End-User Product was "Made
-    with UniVex Engine" or display the unmodified UniVex logo for attribution,
-    provided you do not imply official sponsorship or endorsement by UniVex
-    Studios and do not use UniVex marks in the name of your product, company,
+    with AfterlightEngine" or display the unmodified AfterlightEngine logo for attribution,
+    provided you do not imply official sponsorship or endorsement by AfterlightEngine
+    Studios and do not use AfterlightEngine marks in the name of your product, company,
     or fork.
 
 
@@ -114,7 +114,7 @@ the third-party components you ship.
 6. Contributions
 
 Any pull request, patch, or other contribution you intentionally submit to
-UniVex Studios for inclusion in the Software is governed by the Contributor
+Westward Studio for inclusion in the Software is governed by the Contributor
 License Agreement in CONTRIBUTING.md.
 
 
@@ -127,7 +127,7 @@ License Agreement in CONTRIBUTING.md.
     THE SOFTWARE.
 
 7.2 Limitation of Liability. TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW,
-    IN NO EVENT SHALL UNIVEX STUDIOS OR ITS CONTRIBUTORS BE LIABLE FOR ANY
+    IN NO EVENT SHALL WESTWARD STUDIO OR ITS CONTRIBUTORS BE LIABLE FOR ANY
     INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE
     DAMAGES, OR FOR ANY LOSS OF PROFITS, REVENUE, DATA, OR GOODWILL ARISING
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THIS AGREEMENT, EVEN IF
@@ -138,7 +138,7 @@ License Agreement in CONTRIBUTING.md.
 
 8.1 Breach. Your rights under this Agreement terminate automatically if you
     materially breach Section 3. If the breach is inadvertent and non-willful
-    and you cure it within 30 days of receiving written notice from UniVex
+    and you cure it within 30 days of receiving written notice from AfterlightEngine
     Studios, your license will be reinstated.
 
 8.2 Effect of Termination. Upon termination, you must stop using the Software
@@ -150,7 +150,7 @@ License Agreement in CONTRIBUTING.md.
 
 9. Updates and General Terms
 
-9.1 New Versions. UniVex Studios may publish updated versions of this
+9.1 New Versions. Westward Studio may publish updated versions of this
     Agreement for future releases. A specific release remains governed by the
     version of this Agreement distributed with it unless you choose to upgrade
     to a newer release accompanied by an updated Agreement.
@@ -162,10 +162,10 @@ License Agreement in CONTRIBUTING.md.
 
 9.3 Entire Agreement. This Agreement, together with THIRD_PARTY_NOTICES.md and
     (for contributors) the Contributor License Agreement in CONTRIBUTING.md,
-    is the complete agreement between you and UniVex Studios regarding the
+    is the complete agreement between you and Westward Studio regarding the
     Software, unless superseded by a separate written agreement signed by
-    UniVex Studios.
+    Westward Studio.
 
 9.4 Contact. For commercial exceptions, redistribution permissions, or
-    licensing questions, contact UniVex Studios via:
-    https://github.com/UniVexStudio/UniVex_Engine
+    licensing questions, contact Westward Studio via:
+    https://github.com/WestwardStudio/Afterlight_Engine

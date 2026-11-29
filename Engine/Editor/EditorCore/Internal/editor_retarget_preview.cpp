@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Retarget window's own world. The editor has one viewport that draws whatever the world
 // holds, so the preview works the way the Entity Editor does: a small world of its own (a sun and
@@ -34,7 +34,7 @@
 #include "scene_object_type.h"
 #include "scene_object.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 
@@ -239,7 +239,7 @@ void Editor::BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::file
         std::optional<Retarget::RetargetSkeleton> rig = Retarget::RigFromMesh(mesh);
         {
             std::filesystem::path skeletonFile = modelFile;
-            skeletonFile.replace_extension(".uvskel");
+            skeletonFile.replace_extension(".aeskel");
             Asset::SkeletonAsset skeleton;
             if (rig.has_value() && std::filesystem::is_regular_file(skeletonFile, error) && Asset::LoadSkeletonAsset(skeletonFile, skeleton) &&
                 skeleton.joints.size() == rig->bones.size()) {
@@ -300,4 +300,4 @@ void Editor::BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::file
     preview.frameRequested = true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,9 +6,9 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Registers built-in Event, Custom Event, and Timer Blueprint nodes.
 void RegisterEventsBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out);
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

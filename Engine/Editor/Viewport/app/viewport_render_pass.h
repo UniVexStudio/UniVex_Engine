@@ -20,23 +20,23 @@
 #include <vector>
 #include <string>
 
-#include "univex/camera/orbit_camera.h"
-#include "univex/gizmo/bone_shape.h"
-#include "univex/gizmo/gizmo_geometry.h"
-#include "univex/gizmo/gizmo_style.h"
-#include "univex/render/gizmo_renderer.h"
-#include "univex/render/infinite_grid_renderer.h"
-#include "univex/render/selection_outline.h"
-#include "univex/render/selection_outline_renderer.h"
-#include "univex/viewport/axis_palette_apply.h"
-#include "univex/viewport/viewport_settings.h"
+#include "ae/camera/orbit_camera.h"
+#include "ae/gizmo/bone_shape.h"
+#include "ae/gizmo/gizmo_geometry.h"
+#include "ae/gizmo/gizmo_style.h"
+#include "ae/render/gizmo_renderer.h"
+#include "ae/render/infinite_grid_renderer.h"
+#include "ae/render/selection_outline.h"
+#include "ae/render/selection_outline_renderer.h"
+#include "ae/viewport/axis_palette_apply.h"
+#include "ae/viewport/viewport_settings.h"
 
-namespace univex::app {
+namespace ae::app {
 
-using univex::camera::OrbitCamera;
-using univex::gizmo::GizmoStyle;
-using univex::math::Mat4;
-using univex::math::Vec3;
+using ae::camera::OrbitCamera;
+using ae::gizmo::GizmoStyle;
+using ae::math::Mat4;
+using ae::math::Vec3;
 
 class ViewportRenderPass {
 public:
@@ -70,11 +70,11 @@ public:
     void RenderGrid(const OrbitCamera& camera, int framebufferWidth, int framebufferHeight) const;
     void RenderOverlay(const OrbitCamera& camera, int framebufferWidth, int framebufferHeight) const;
 
-    [[nodiscard]] univex::render::InfiniteGridRenderer& Grid() { return grid_; }
-    [[nodiscard]] const univex::render::InfiniteGridRenderer& Grid() const { return grid_; }
+    [[nodiscard]] ae::render::InfiniteGridRenderer& Grid() { return grid_; }
+    [[nodiscard]] const ae::render::InfiniteGridRenderer& Grid() const { return grid_; }
 
-    [[nodiscard]] univex::viewport::ViewportSettings& Settings() { return settings_; }
-    [[nodiscard]] const univex::viewport::ViewportSettings& Settings() const { return settings_; }
+    [[nodiscard]] ae::viewport::ViewportSettings& Settings() { return settings_; }
+    [[nodiscard]] const ae::viewport::ViewportSettings& Settings() const { return settings_; }
 
     [[nodiscard]] GizmoStyle& Style() { return style_; }
     [[nodiscard]] const GizmoStyle& Style() const { return style_; }
@@ -88,41 +88,41 @@ public:
     // An invalid palette (a channel outside 0..1, or NaN - see IsAxisPaletteValid) is refused
     // outright and nothing changes, so a corrupt settings file cannot leave the viewport drawing
     // axes in colours nobody picked. Returns whether the palette was applied.
-    bool SetAxisPalette(const univex::viewport::AxisPalette& palette);
+    bool SetAxisPalette(const ae::viewport::AxisPalette& palette);
     /// Overall strength of the ground grid, clamped to 0..1.
     void SetGridOpacity(float opacity);
-    /// Which world plane the grid is drawn on (see univex::render::GridPlane).
-    void SetGridPlane(univex::render::GridPlane plane);
+    /// Which world plane the grid is drawn on (see ae::render::GridPlane).
+    void SetGridPlane(ae::render::GridPlane plane);
     /// The grid's finest spacing in world units (GridSettings::baseSpacing). A size that is not
     /// finite or not positive is ignored and the grid keeps its current spacing.
     void SetGridCellSize(float cellSize);
     /// How the selection outline looks (colour clamped to 0..1, thickness to 1..6 px).
-    void SetSelectionOutline(const univex::render::SelectionOutlineSettings& settings);
+    void SetSelectionOutline(const ae::render::SelectionOutlineSettings& settings);
     /// Draws the outline of the selected meshes' world-space triangles. Call after the scene and
     /// the grid, before RenderOverlay, so the gizmos stay on top.
     void RenderSelectionOutline(const OrbitCamera& camera, int framebufferWidth, int framebufferHeight,
-                                   const std::vector<univex::render::SelectionOutlineVertex>& triangles);
+                                   const std::vector<ae::render::SelectionOutlineVertex>& triangles);
     /// The selection silhouette mask only, read back (top-down, one byte per pixel), for a host
     /// that draws the outline band itself. False when there is nothing to outline.
     [[nodiscard]] bool ReadSelectionMask(const OrbitCamera& camera, int framebufferWidth, int framebufferHeight,
-                                            const std::vector<univex::render::SelectionOutlineVertex>& triangles,
+                                            const std::vector<ae::render::SelectionOutlineVertex>& triangles,
                                             std::vector<std::uint8_t>& outMask);
-    [[nodiscard]] const univex::render::SelectionOutlineSettings& SelectionOutlineSettings() const {
+    [[nodiscard]] const ae::render::SelectionOutlineSettings& SelectionOutlineSettings() const {
         return selectionOutlineSettings_;
     }
-    [[nodiscard]] univex::viewport::AxisPalette GetAxisPalette() const;
+    [[nodiscard]] ae::viewport::AxisPalette GetAxisPalette() const;
 
     // The Skeleton3D bones to draw this frame, in world space (empty: none). Drawn over the
     // scene, so a rig inside its mesh is still visible and editable.
-    void SetBones(std::vector<univex::gizmo::BoneOverlay> bones) { bones_ = std::move(bones); }
+    void SetBones(std::vector<ae::gizmo::BoneOverlay> bones) { bones_ = std::move(bones); }
 
-    void SetCameraFrustumMesh(univex::gizmo::GizmoMesh mesh) { cameraFrustumMesh_ = std::move(mesh); }
+    void SetCameraFrustumMesh(ae::gizmo::GizmoMesh mesh) { cameraFrustumMesh_ = std::move(mesh); }
 
     // Collision shapes to draw this frame (the standard "Show Collision"): world-space line segments,
     // empty for none. Unlike the bones, these are DEPTH-TESTED against the scene and drawn before
     // the depth buffer is cleared - a collider behind a wall is behind a wall, which is the whole
     // point of looking at it from the camera the player will use.
-    void SetColliderWireframes(std::vector<univex::gizmo::GizmoLine> lines) {
+    void SetColliderWireframes(std::vector<ae::gizmo::GizmoLine> lines) {
         colliderLines_ = std::move(lines);
     }
 
@@ -133,20 +133,20 @@ private:
     void DrawCameraFrustums(const OrbitCamera& camera, int width, int height) const;
     void Destroy() noexcept;
 
-    univex::render::InfiniteGridRenderer grid_;
-    univex::render::GizmoRenderer gizmos_;
+    ae::render::InfiniteGridRenderer grid_;
+    ae::render::GizmoRenderer gizmos_;
     // Optional: a driver that cannot build its shaders loses the outline, not the viewport.
-    std::optional<univex::render::SelectionOutlineRenderer> selectionOutline_;
-    univex::render::SelectionOutlineSettings selectionOutlineSettings_{};
-    univex::render::ShaderProgram backgroundProgram_;
+    std::optional<ae::render::SelectionOutlineRenderer> selectionOutline_;
+    ae::render::SelectionOutlineSettings selectionOutlineSettings_{};
+    ae::render::ShaderProgram backgroundProgram_;
     GLuint backgroundVao_ = 0;
     GLuint backgroundVbo_ = 0;
 
-    univex::viewport::ViewportSettings settings_{};
+    ae::viewport::ViewportSettings settings_{};
     GizmoStyle style_{};
-    std::vector<univex::gizmo::BoneOverlay> bones_;
-    std::vector<univex::gizmo::GizmoLine> colliderLines_;
-    univex::gizmo::GizmoMesh cameraFrustumMesh_;
+    std::vector<ae::gizmo::BoneOverlay> bones_;
+    std::vector<ae::gizmo::GizmoLine> colliderLines_;
+    ae::gizmo::GizmoMesh cameraFrustumMesh_;
 };
 
-} // namespace univex::app
+} // namespace ae::app

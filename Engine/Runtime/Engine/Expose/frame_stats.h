@@ -1,11 +1,11 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// AfterlightEngine (AE) — Proprietary Game Engine
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -13,7 +13,7 @@
 
 #include <cstdint>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Read-only snapshot of the current frame's timing/throughput statistics,
 /// updated by EngineCore once per frame. Deliberately a plain data
@@ -31,11 +31,11 @@ struct FrameStats {
     /// BeginFrame..EndFrame pipeline took to execute.
     double frameTimeSeconds = 0.0;
 
-    /// UVE::Utilities::ITimer::GetDeltaTime() as sampled during this
+    /// AE::Utilities::ITimer::GetDeltaTime() as sampled during this
     /// frame's BeginFrame().
     double deltaTimeSeconds = 0.0;
 
-    /// UVE::Utilities::ITimer::GetTotalTime() as sampled during this
+    /// AE::Utilities::ITimer::GetTotalTime() as sampled during this
     /// frame's BeginFrame().
     double totalTimeSeconds = 0.0;
 
@@ -45,4 +45,4 @@ struct FrameStats {
     double fps = 0.0;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

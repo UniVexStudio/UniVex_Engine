@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Raw sfnt font bytes (TTF/OTF) plus the family name they were imported under — the asset
 /// behind UI text. `UIFontAtlas` used to bake only the engine's embedded Liberation Sans
@@ -39,10 +39,10 @@ inline constexpr std::size_t kMaximumFontFamilyNameBytes = 256U;
 /// `true` or `typ1`).
 [[nodiscard]] bool IsFontAssetValid(const FontAsset& font) noexcept;
 
-/// Loads a `.uvfont` (Font-kind envelope) into `outFont`, leaving it untouched on failure.
+/// Loads a `.aefont` (Font-kind envelope) into `outFont`, leaving it untouched on failure.
 [[nodiscard]] bool LoadFontAsset(const std::filesystem::path& path, FontAsset& outFont);
 
-/// Saves `font` as a `.uvfont` (Font-kind envelope). Refuses invalid assets.
+/// Saves `font` as a `.aefont` (Font-kind envelope). Refuses invalid assets.
 [[nodiscard]] bool SaveFontAsset(const FontAsset& font, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

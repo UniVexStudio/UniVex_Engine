@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mobile_input_system.h"
 
@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -214,4 +214,4 @@ TEST(MobileInputSystemTest, InvalidAndNonFiniteInputFailsClosedAndReleaseClearsT
 }
 
 } // namespace
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

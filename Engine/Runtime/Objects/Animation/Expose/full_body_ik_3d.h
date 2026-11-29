@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "object_3d_common.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumFullBodyIKEffectors = 16U;
 inline constexpr std::size_t kMaximumFullBodyIKJoints = 512U;
@@ -250,4 +250,4 @@ struct FullBodyIK3DObjectDefinition final {
 void ApplyFullBodyIK3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                           const FullBodyIK3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

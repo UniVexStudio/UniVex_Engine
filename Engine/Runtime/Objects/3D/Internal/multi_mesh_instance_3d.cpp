@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "multi_mesh_instance_3d.h"
 
@@ -7,7 +7,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsInstanceTransformValid(
@@ -135,4 +135,4 @@ Math::Aabb MultiMeshInstance3D::ComputeCombinedWorldBounds(
     return combined;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

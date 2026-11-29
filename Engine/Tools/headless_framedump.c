@@ -4,27 +4,27 @@
 //
 // With GLFW's Null platform + OSMesa there is no display to screenshot: the window is a block of
 // memory and glfwSwapBuffers() is a no-op. This shim wraps glfwSwapBuffers() in ANY GLFW program
-// of this repository (uve_editor, univex_editor, univex_viewport_demo, the game runtime) and
+// of this repository (ae_editor, ae_editor, ae_viewport_demo, the game runtime) and
 // writes the default framebuffer to a binary PPM on the frames you ask for, then optionally asks
 // the window to close so the program exits through its normal shutdown path. No engine code is
 // touched or linked - everything is resolved through glfwGetProcAddress at the first swap.
 //
 // Build (done by headless_gl_toolchain.sh):
-//   cc -shared -fPIC -O2 -o "$HOME/toolchain/lib/libuve_framedump.so" headless_framedump.c -ldl
+//   cc -shared -fPIC -O2 -o "$HOME/toolchain/lib/libae_framedump.so" headless_framedump.c -ldl
 //
 // Use:
-//   UVE_FRAMEDUMP=/tmp/editor.ppm UVE_FRAMEDUMP_FRAMES=8 UVE_FRAMEDUMP_CLOSE=8
-//       LD_PRELOAD="$HOME/toolchain/lib/libuve_framedump.so" build/Engine/App/uve_editor
+//   AE_FRAMEDUMP=/tmp/editor.ppm AE_FRAMEDUMP_FRAMES=8 AE_FRAMEDUMP_CLOSE=8
+//       LD_PRELOAD="$HOME/toolchain/lib/libae_framedump.so" build/Engine/App/ae_editor
 //
-//   UVE_FRAMEDUMP         output path (.ppm). Several frames -> "<stem>_<frame>.ppm".
-//   UVE_FRAMEDUMP_FRAMES  1-based swap indices to dump: "8", "4,8,30" or "every:10". Default "3"
+//   AE_FRAMEDUMP         output path (.ppm). Several frames -> "<stem>_<frame>.ppm".
+//   AE_FRAMEDUMP_FRAMES  1-based swap indices to dump: "8", "4,8,30" or "every:10". Default "3"
 //                         (the editor's layout needs a couple of frames to settle).
-//   UVE_FRAMEDUMP_CLOSE   after this swap call glfwSetWindowShouldClose(window, 1). Unset = never.
-//   UVE_FRAMEDUMP_WINDOWS "main" (default) counts and dumps only the first window that swaps - the
+//   AE_FRAMEDUMP_CLOSE   after this swap call glfwSetWindowShouldClose(window, 1). Unset = never.
+//   AE_FRAMEDUMP_WINDOWS "main" (default) counts and dumps only the first window that swaps - the
 //                         application window. A multi-window editor swaps one extra GLFW window
 //                         per floating panel each frame; "all" dumps those too as "<stem>_w<N>.ppm"
 //                         (N = order of first appearance) on the same frames.
-//   UVE_FRAMEDUMP_QUIET   silence the per-dump stderr line.
+//   AE_FRAMEDUMP_QUIET   silence the per-dump stderr line.
 //
 // PPM -> PNG: python3 -c "from PIL import Image; Image.open('/tmp/editor.ppm').save('/tmp/editor.png')"
 // ---------------------------------------------------------------------------------------------
@@ -130,14 +130,14 @@ static void InitOnce(void) {
     g.finish = (PFN_glFinish) GlProc(getProc, "glFinish");
     g.getError = (PFN_glGetError) GlProc(getProc, "glGetError");
 
-    g.outPath = getenv("UVE_FRAMEDUMP");
-    g.frameSpec = getenv("UVE_FRAMEDUMP_FRAMES");
+    g.outPath = getenv("AE_FRAMEDUMP");
+    g.frameSpec = getenv("AE_FRAMEDUMP_FRAMES");
     if (g.frameSpec == NULL || g.frameSpec[0] == '\0') g.frameSpec = "3";
     if (strncmp(g.frameSpec, "every:", 6) == 0) g.every = strtol(g.frameSpec + 6, NULL, 10);
-    const char* closeSpec = getenv("UVE_FRAMEDUMP_CLOSE");
+    const char* closeSpec = getenv("AE_FRAMEDUMP_CLOSE");
     g.closeAfter = (closeSpec != NULL && closeSpec[0] != '\0') ? strtol(closeSpec, NULL, 10) : 0;
-    g.quiet = getenv("UVE_FRAMEDUMP_QUIET") != NULL;
-    const char* windowsSpec = getenv("UVE_FRAMEDUMP_WINDOWS");
+    g.quiet = getenv("AE_FRAMEDUMP_QUIET") != NULL;
+    const char* windowsSpec = getenv("AE_FRAMEDUMP_WINDOWS");
     g.allWindows = windowsSpec != NULL && strcmp(windowsSpec, "all") == 0;
 }
 

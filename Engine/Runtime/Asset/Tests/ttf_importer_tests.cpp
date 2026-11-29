@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -12,7 +12,7 @@
 #include "font_asset.h"
 #include "ttf_importer.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteBytes(const std::filesystem::path& path, const std::vector<std::byte>& bytes) {
@@ -29,8 +29,8 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
 }
 
 TEST(TtfImporterTest, Import_ValidTtfPublishesUvfontAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_ttf_importer_tests_face.ttf";
-    const std::filesystem::path destinationPath = "uve_ttf_importer_tests_face.uvfont";
+    const std::filesystem::path sourcePath = "ae_ttf_importer_tests_face.ttf";
+    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_face.aefont";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{0x00}, std::byte{0x01}, std::byte{0x00}, std::byte{0x00},
                                        std::byte{0xAA}, std::byte{0xBB}});
@@ -48,15 +48,15 @@ TEST(TtfImporterTest, Import_ValidTtfPublishesUvfontAndRegistersGuid) {
     EXPECT_EQ(database.Resolve(guid), destinationPath);
     FontAsset font;
     ASSERT_TRUE(LoadFontAsset(destinationPath, font));
-    EXPECT_EQ(font.familyName, "uve_ttf_importer_tests_face");
+    EXPECT_EQ(font.familyName, "ae_ttf_importer_tests_face");
     ASSERT_EQ(font.fontData.size(), 6U);
     EXPECT_EQ(font.fontData[4U], std::byte{0xAA});
     RemoveFiles({sourcePath, destinationPath});
 }
 
 TEST(TtfImporterTest, Import_NonFontSourceFailsClosedWithoutRegistering) {
-    const std::filesystem::path sourcePath = "uve_ttf_importer_tests_text.ttf";
-    const std::filesystem::path destinationPath = "uve_ttf_importer_tests_text.uvfont";
+    const std::filesystem::path sourcePath = "ae_ttf_importer_tests_text.ttf";
+    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_text.aefont";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{'n'}, std::byte{'o'}, std::byte{'t'}, std::byte{'a'},
                                        std::byte{'f'}, std::byte{'o'}, std::byte{'n'}, std::byte{'t'}});
@@ -72,4 +72,4 @@ TEST(TtfImporterTest, Import_NonFontSourceFailsClosedWithoutRegistering) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@
 #include "heap_allocator.h"
 #include "i_memory_manager.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// MemoryManager is the concrete, engine-standard implementation of IMemoryManager. Owns
 /// its own tracked HeapAllocator (returned by GetDefaultAllocator()) and maintains a
@@ -54,4 +54,4 @@ private:
     HeapAllocator m_defaultAllocator;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

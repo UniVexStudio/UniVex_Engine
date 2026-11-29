@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "frame_scheduler.h"
 #include "topological_order.h"
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] std::size_t FindTaskIndex(std::span<const FrameTaskDefinition> tasks,
@@ -347,4 +347,4 @@ FrameScheduleResult FrameScheduler::Execute(const FrameTaskGraph& graph) const {
                                   graph.GetTaskCount(), message};
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

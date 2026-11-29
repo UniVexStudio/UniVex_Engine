@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "i_command_buffer.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// IRenderSystem is the engine's top-level per-frame render orchestrator (the spec's
 /// `RenderSystem`, Part 7.2 — "Abstract rendering backend"): it owns the one command buffer a
@@ -38,4 +38,4 @@ public:
     [[nodiscard]] virtual std::uint64_t GetFrameIndex() const noexcept = 0;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

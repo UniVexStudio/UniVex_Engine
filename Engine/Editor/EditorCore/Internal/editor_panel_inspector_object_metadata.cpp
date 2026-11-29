@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The object's Metadata in the Inspector: one row per typed entry, and "Add Metadata", which opens a
 // small floating form - name, type, starting value - rather than adding an unnamed placeholder the
@@ -27,7 +27,7 @@
 #include "object_metadata_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Core::VariantType;
@@ -174,4 +174,4 @@ bool Editor::RemoveSelectedObjectMetadata(const std::string& key) {
     return CommitSelectedObjectMetadata(std::move(entries));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

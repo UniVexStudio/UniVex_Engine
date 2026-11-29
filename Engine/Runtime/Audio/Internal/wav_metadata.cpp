@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "wav_metadata.h"
 
@@ -7,7 +7,7 @@
 #include <cstring>
 #include <limits>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 
 [[nodiscard]] std::uint16_t ReadU16LE(const std::vector<std::byte>& bytes, const std::size_t offset) noexcept {
@@ -99,4 +99,4 @@ std::optional<WavMetadata> ParseWavMetadata(const std::vector<std::byte>& bytes)
     return metadata;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -20,7 +20,7 @@
 
 #include "network_inspector.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Ring bound: 512 decoded datagrams, drop-oldest past it. Debug-scale by design - a
 /// capture is a glance at the wire, not a recording.
@@ -95,4 +95,4 @@ private:
 [[nodiscard]] std::string HexdumpPacket(const std::vector<std::uint8_t>& raw,
                                            std::size_t bytesPerRow = 16U);
 
-} // namespace UVE::Network
+} // namespace AE::Network

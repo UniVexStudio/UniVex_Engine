@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_change_watcher.h"
 
@@ -19,7 +19,7 @@
 #include "i_derived_artifact_cache.h"
 #include "project_change_watcher.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, const std::string_view contents) {
@@ -68,7 +68,7 @@ public:
 
 class ProjectChangeWatcherTest : public ::testing::Test {
 protected:
-    const std::filesystem::path root = "uve_project_change_watcher_tests";
+    const std::filesystem::path root = "ae_project_change_watcher_tests";
     AssetDatabase assetDatabase;
     RecordingDerivedArtifactCache derivedArtifactCache;
 
@@ -208,7 +208,7 @@ TEST_F(ProjectChangeWatcherTest, PollNow_UsesDeterministicLexicalChangeOrdering)
 }
 
 TEST_F(ProjectChangeWatcherTest, PollNow_DoesNotFollowOrJournalSymlinkEntries) {
-    const std::filesystem::path outside = root.parent_path() / "uve_project_change_watcher_tests_outside";
+    const std::filesystem::path outside = root.parent_path() / "ae_project_change_watcher_tests_outside";
     std::filesystem::remove_all(outside);
     WriteFixtureFile(root / "safe.txt", "safe");
     WriteFixtureFile(outside / "outside.txt", "outside");
@@ -244,7 +244,7 @@ TEST_F(ProjectChangeWatcherTest, MissingRoot_BaselinesAsEmptyAndLaterCreationIsO
 }
 
 TEST_F(ProjectChangeWatcherTest, FailedScan_RetainsLastSuccessfulBaselineAndReportsDiagnostic) {
-    const std::filesystem::path outside = root.parent_path() / "uve_project_change_watcher_tests_failure_outside";
+    const std::filesystem::path outside = root.parent_path() / "ae_project_change_watcher_tests_failure_outside";
     std::filesystem::remove_all(outside);
     WriteFixtureFile(root / "tracked.txt", "tracked");
     WriteFixtureFile(outside / "outside.txt", "outside");
@@ -371,4 +371,4 @@ TEST_F(ProjectChangeWatcherTest, Acknowledgements_PreserveOverflowBoundaryUntilE
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

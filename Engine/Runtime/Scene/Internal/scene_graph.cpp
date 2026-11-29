@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_graph.h"
@@ -22,7 +22,7 @@
 #include "world_transform_component.h"
 #include "entity_enabled.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -89,9 +89,9 @@ void SceneGraph::AttachTransform(IEntityManager& entityManager, Entity entity,
         entityManager.HasComponent<WorldTransformComponent>(entity) ||
         entityManager.HasComponent<HierarchyComponent>(entity) ||
         !IsTransformComponentValid(localTransform)) {
-        UVE_ASSERT(entityManager.IsAlive(entity));
-        UVE_ASSERT(!entityManager.HasComponent<TransformComponent>(entity));
-        UVE_ASSERT(IsTransformComponentValid(localTransform));
+        AE_ASSERT(entityManager.IsAlive(entity));
+        AE_ASSERT(!entityManager.HasComponent<TransformComponent>(entity));
+        AE_ASSERT(IsTransformComponentValid(localTransform));
         return;
     }
 
@@ -105,8 +105,8 @@ void SceneGraph::SetLocalTransform(IEntityManager& entityManager, Entity entity,
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<TransformComponent>(entity) ||
         !entityManager.HasComponent<WorldTransformComponent>(entity) ||
         !IsTransformComponentValid(localTransform)) {
-        UVE_ASSERT(entityManager.HasComponent<TransformComponent>(entity));
-        UVE_ASSERT(IsTransformComponentValid(localTransform));
+        AE_ASSERT(entityManager.HasComponent<TransformComponent>(entity));
+        AE_ASSERT(IsTransformComponentValid(localTransform));
         return;
     }
 
@@ -124,9 +124,9 @@ void SceneGraph::SetParent(IEntityManager& entityManager, Entity child, Entity n
     const bool createsCycle = !invalidChild && !invalidParent && newParent != kInvalidEntity &&
                               IsAncestorOrMalformed(entityManager, child, newParent);
     if (invalidChild || invalidParent || createsCycle) {
-        UVE_ASSERT(!invalidChild);
-        UVE_ASSERT(!invalidParent);
-        UVE_ASSERT(!createsCycle);
+        AE_ASSERT(!invalidChild);
+        AE_ASSERT(!invalidParent);
+        AE_ASSERT(!createsCycle);
         return;
     }
 
@@ -542,7 +542,7 @@ void SceneGraph::Update(IEntityManager& entityManager) {
 
     // A non-empty remainder here means a cycle slipped past SetParent()'s guard - a genuine
     // engine bug, not user error, worth catching in debug builds.
-    UVE_ASSERT(m_pendingScratch.empty());
+    AE_ASSERT(m_pendingScratch.empty());
 }
 
 void SceneGraph::RebuildChildrenIndex(IEntityManager& entityManager) {
@@ -600,4 +600,4 @@ bool SceneGraph::SetSiblingIndex(IEntityManager& entityManager, Entity entity, s
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

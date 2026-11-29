@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "derived_artifact_cache.h"
 
@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::filesystem::path NormalizePath(const std::filesystem::path& path) {
@@ -31,7 +31,7 @@ namespace {
     const std::uint64_t hash = Utilities::HashString(identity);
     std::ostringstream stream;
     stream << std::hex << std::setfill('0') << std::setw(16) << hash;
-    return stream.str() + ".uvimportcache";
+    return stream.str() + ".aeimportcache";
 }
 
 [[nodiscard]] nlohmann::json FingerprintToJson(const AssetContentFingerprint& fingerprint) {
@@ -206,7 +206,7 @@ std::size_t DerivedArtifactCache::MarkStaleForSource(const std::filesystem::path
         if (errorCode) {
             return markedCount;
         }
-        if (std::filesystem::is_regular_file(entryStatus) && entry.path().extension() == ".uvimportcache") {
+        if (std::filesystem::is_regular_file(entryStatus) && entry.path().extension() == ".aeimportcache") {
             std::ifstream file(entry.path());
             if (file.is_open()) {
                 try {
@@ -237,4 +237,4 @@ std::filesystem::path DerivedArtifactCache::GetCacheRoot() const {
     return m_impl->cacheRoot;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_manager.h"
@@ -19,18 +19,18 @@
 #include "asset_handle.h"
 #include "asset_load_completed_event.h"
 #include "blob_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "log_sink.h"
 #include "logger.h"
 #include "event_system.h"
 #include "platform.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] bool LoadBlob(const std::filesystem::path& path, BlobAsset& outValue) {
-    auto result = ReadUveFile(path);
+    auto result = ReadAeFile(path);
     if (!result.has_value()) {
         return false;
     }
@@ -52,7 +52,7 @@ template <typename T>
 }
 
 /// A handle reaching a terminal state only guarantees AssetManager's record was updated - the
-/// worker thread's subsequent UVE_ERROR()/QueueEvent() calls in the same function are not
+/// worker thread's subsequent AE_ERROR()/QueueEvent() calls in the same function are not
 /// synchronized with that state flip, so log assertions need their own bounded retry rather than
 /// checking the sink exactly once.
 [[nodiscard]] bool WaitForLogMessage(Debug::MemorySink& sink, Debug::LogLevel level,
@@ -139,7 +139,7 @@ TEST_F(AssetManagerTest, ThrowingLoaderDestroysItsPartiallyInitializedPayload) {
     EXPECT_EQ(destroyed.load(), 1);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(AssetManagerTest, AddRef_MissingRecord_Asserts) {
     EXPECT_DEATH({ assetManager.AddRef(AssetGuid{0xBAD001U}); }, "");
 }
@@ -177,11 +177,11 @@ TEST_F(AssetManagerTest, Load_ResolverExceptionBecomesFailedHandleAndCompletionE
 }
 
 TEST_F(AssetManagerTest, Reload_ResolverExceptionPreservesLoadedValueAndReportsFailure) {
-    const std::filesystem::path path = "uve_asset_manager_tests_resolver_exception.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_resolver_exception.aeblob";
     std::filesystem::remove(path);
     const std::string text = "resolver exception keeps this value";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
-    ASSERT_TRUE(WriteUveFile(
+    ASSERT_TRUE(WriteAeFile(
         path, AssetKind::Blob, std::vector<std::byte>(textBytes, textBytes + text.size())));
 
     const AssetGuid guid = assetDatabase.Register(path);
@@ -216,11 +216,11 @@ TEST_F(AssetManagerTest, Load_MissingLoaderReturnsFailedHandleWithoutWorkerSubmi
 }
 
 TEST_F(AssetManagerTest, Load_RealFile_BecomesReadyWithMatchingBytes) {
-    const std::filesystem::path path = "uve_asset_manager_tests_basic.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_basic.aeblob";
     std::filesystem::remove(path);
     const std::string text = "hello asset manager";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, std::vector<std::byte>(textBytes, textBytes + text.size())));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, std::vector<std::byte>(textBytes, textBytes + text.size())));
 
     const AssetGuid guid = assetDatabase.Register(path);
     const AssetHandle<BlobAsset> handle = assetManager.Load<BlobAsset>(guid, assetDatabase);
@@ -238,11 +238,11 @@ TEST_F(AssetManagerTest, Load_RealFile_BecomesReadyWithMatchingBytes) {
 TEST_F(AssetManagerTest, Reload_WhileLoading_RunsAgainAndEndsWithTheNewFile) {
     // A tool rewrote the file while it was being loaded: the reload asked for meanwhile is not
     // dropped, so the asset ends up holding the new file, not the one the running load read.
-    const std::filesystem::path path = "uve_asset_manager_tests_queued_reload.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_queued_reload.aeblob";
     std::filesystem::remove(path);
     const auto write = [&path](const std::string& text) {
         const auto* const bytes = reinterpret_cast<const std::byte*>(text.data());
-        return WriteUveFile(path, AssetKind::Blob, std::vector<std::byte>(bytes, bytes + text.size()));
+        return WriteAeFile(path, AssetKind::Blob, std::vector<std::byte>(bytes, bytes + text.size()));
     };
     ASSERT_TRUE(write("before"));
     std::atomic<bool> release{false};
@@ -281,9 +281,9 @@ TEST_F(AssetManagerTest, Reload_WhileLoading_RunsAgainAndEndsWithTheNewFile) {
 }
 
 TEST_F(AssetManagerTest, Load_CalledTwiceForSameGuid_LoadsOnlyOnce) {
-    const std::filesystem::path path = "uve_asset_manager_tests_shared.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_shared.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
 
     static std::atomic<int> loadCount{0};
@@ -304,9 +304,9 @@ TEST_F(AssetManagerTest, Load_CalledTwiceForSameGuid_LoadsOnlyOnce) {
 }
 
 TEST_F(AssetManagerTest, CollectGarbage_DoesNotUnloadWhileAnotherHandleIsAlive) {
-    const std::filesystem::path path = "uve_asset_manager_tests_refcount.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_refcount.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
 
     AssetHandle<BlobAsset> keepAlive = assetManager.Load<BlobAsset>(guid, assetDatabase);
@@ -324,9 +324,9 @@ TEST_F(AssetManagerTest, CollectGarbage_DoesNotUnloadWhileAnotherHandleIsAlive) 
 }
 
 TEST_F(AssetManagerTest, CollectGarbage_UnloadsOnceLastHandleIsReleased) {
-    const std::filesystem::path path = "uve_asset_manager_tests_gc.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_gc.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
 
     {
@@ -362,9 +362,9 @@ TEST_F(AssetManagerTest, Load_UnknownGuid_BecomesFailedAndLogsError) {
 }
 
 TEST_F(AssetManagerTest, Load_LoaderRejectsExistingFile_ReportsReasonAndSuccessfulReloadClearsIt) {
-    const std::filesystem::path path = "uve_asset_manager_tests_failure_reason.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_failure_reason.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
 
     assetManager.RegisterLoader<BlobAsset>([](const std::filesystem::path&, BlobAsset&) { return false; });
@@ -383,11 +383,11 @@ TEST_F(AssetManagerTest, Load_LoaderRejectsExistingFile_ReportsReasonAndSuccessf
 }
 
 TEST_F(AssetManagerTest, LoaderExceptionFailsInitialLoadAndPreservesLastKnownGoodDataOnReload) {
-    const std::filesystem::path path = "uve_asset_manager_tests_loader_exception.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_loader_exception.aeblob";
     std::filesystem::remove(path);
     const std::string text = "stable asset";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob,
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob,
                                 std::vector<std::byte>(textBytes, textBytes + text.size())));
     const AssetGuid guid = assetDatabase.Register(path);
 
@@ -430,11 +430,11 @@ TEST_F(AssetManagerTest, LoaderExceptionFailsInitialLoadAndPreservesLastKnownGoo
 }
 
 TEST_F(AssetManagerTest, Reload_FailurePreservesLastKnownGoodDataAndReportsReason) {
-    const std::filesystem::path path = "uve_asset_manager_tests_last_known_good.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_last_known_good.aeblob";
     std::filesystem::remove(path);
     const std::string text = "last known good";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, std::vector<std::byte>(textBytes, textBytes + text.size())));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, std::vector<std::byte>(textBytes, textBytes + text.size())));
     const AssetGuid guid = assetDatabase.Register(path);
     const AssetHandle<BlobAsset> handle = assetManager.Load<BlobAsset>(guid, assetDatabase);
     ASSERT_TRUE(WaitForTerminalState(handle));
@@ -459,9 +459,9 @@ TEST_F(AssetManagerTest, Reload_FailurePreservesLastKnownGoodDataAndReportsReaso
 }
 
 TEST_F(AssetManagerTest, LoadCompletion_PublishesAssetLoadCompletedEvent) {
-    const std::filesystem::path path = "uve_asset_manager_tests_event.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_event.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
 
     std::atomic<bool> received{false};
@@ -488,9 +488,9 @@ TEST_F(AssetManagerTest, LoadCompletion_PublishesAssetLoadCompletedEvent) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 TEST_F(AssetManagerTest, FiniteBudgetPinsPayloadAndRetriesAfterRelease) {
     const auto a = assetDatabase.Register("budget-a");
@@ -550,6 +550,6 @@ TEST_F(AssetManagerTest, FiniteBudgetRefusesUnknownSizerAndThrowingSizer) {
     ASSERT_TRUE(WaitForTerminalState(h)); EXPECT_TRUE(h.HasFailed());
     EXPECT_NE(h.GetFailureReason().find("callback failed"),std::string::npos);
 }
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests
 
 } // namespace

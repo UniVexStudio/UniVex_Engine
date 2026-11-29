@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "aabb.h"
 #include "matrix4x4.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Conservative hierarchical max-depth (Hi-Z) pyramid built from a previous frame's depth buffer.
 /// Tests world-space AABBs via previous-frame reprojection so occlusion culling stays valid even
@@ -40,4 +40,4 @@ private:
     std::vector<MipLevel> m_mips;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

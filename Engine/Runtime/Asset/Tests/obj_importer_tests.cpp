@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_importer.h"
@@ -17,7 +17,7 @@
 #include "texture_asset.h"
 #include "color.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteObjFixture(const std::filesystem::path& path, const std::string_view source) {
@@ -39,9 +39,9 @@ void WriteObjFixture(const std::filesystem::path& path, const std::string_view s
     return mesh;
 }
 
-TEST(ObjImporterTest, Import_ValidObjPublishesUveModelAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_obj_importer_tests_triangle.obj";
-    const std::filesystem::path destinationPath = "uve_obj_importer_tests_triangle.uvmodel";
+TEST(ObjImporterTest, Import_ValidObjPublishesAeModelAndRegistersGuid) {
+    const std::filesystem::path sourcePath = "ae_obj_importer_tests_triangle.obj";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_triangle.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
@@ -66,20 +66,20 @@ TEST(ObjImporterTest, Import_ValidObjPublishesUveModelAndRegistersGuid) {
 // An OBJ carries its look in the MTL it names, not in the object that later draws it. Importing the
 // geometry alone is what made every OBJ arrive grey with its textures sitting unused next to it.
 TEST(ObjImporterTest, Import_ObjWithMtl_PublishesItsMaterialsAndTextures) {
-    const std::filesystem::path sourcePath = "uve_obj_importer_tests_material.obj";
-    const std::filesystem::path libraryPath = "uve_obj_importer_tests_material.mtl";
-    const std::filesystem::path textureSourcePath = "uve_obj_importer_tests_diffuse.png";
-    const std::filesystem::path destinationPath = "uve_obj_importer_tests_material.uvmodel";
-    const std::filesystem::path greenPath = "uve_obj_importer_tests_material.GreenPaint.uvmat";
-    const std::filesystem::path redPath = "uve_obj_importer_tests_material.RedPaint.uvmat";
-    const std::filesystem::path texturePath = "uve_obj_importer_tests_diffuse.uvtex";
+    const std::filesystem::path sourcePath = "ae_obj_importer_tests_material.obj";
+    const std::filesystem::path libraryPath = "ae_obj_importer_tests_material.mtl";
+    const std::filesystem::path textureSourcePath = "ae_obj_importer_tests_diffuse.png";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_material.aemodel";
+    const std::filesystem::path greenPath = "ae_obj_importer_tests_material.GreenPaint.aemat";
+    const std::filesystem::path redPath = "ae_obj_importer_tests_material.RedPaint.aemat";
+    const std::filesystem::path texturePath = "ae_obj_importer_tests_diffuse.aetex";
     for (const auto& path : {sourcePath, libraryPath, textureSourcePath, destinationPath, greenPath, redPath,
                              texturePath}) {
         std::filesystem::remove(path);
     }
     std::ofstream textureOutput(textureSourcePath, std::ios::binary | std::ios::trunc);
     ASSERT_TRUE(textureOutput.is_open());
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     ASSERT_FALSE(png.empty());
     textureOutput.write(reinterpret_cast<const char*>(png.data()), static_cast<std::streamsize>(png.size()));
     textureOutput.close();
@@ -87,11 +87,11 @@ TEST(ObjImporterTest, Import_ObjWithMtl_PublishesItsMaterialsAndTextures) {
     WriteObjFixture(libraryPath,
                        "newmtl RedPaint\n"
                        "Kd 0.9 0.2 0.1\n"
-                       "map_Kd uve_obj_importer_tests_diffuse.png\n"
+                       "map_Kd ae_obj_importer_tests_diffuse.png\n"
                        "newmtl GreenPaint\n"
                        "Kd 0.1 0.8 0.2\n");
     WriteObjFixture(sourcePath,
-                       "mtllib uve_obj_importer_tests_material.mtl\n"
+                       "mtllib ae_obj_importer_tests_material.mtl\n"
                        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
                        "usemtl GreenPaint\n"
                        "usemtl RedPaint\n"
@@ -136,11 +136,11 @@ TEST(ObjImporterTest, Import_ObjWithMtl_PublishesItsMaterialsAndTextures) {
 // An OBJ that paints its faces with more than one material publishes those runs as surfaces, one
 // per usemtl run, so the object draws each part with the material the author named for it.
 TEST(ObjImporterTest, Import_MultipleUsemtlRuns_PublishOneSurfacePerRun) {
-    const std::filesystem::path sourcePath = "uve_obj_importer_tests_surfaces.obj";
-    const std::filesystem::path libraryPath = "uve_obj_importer_tests_surfaces.mtl";
-    const std::filesystem::path destinationPath = "uve_obj_importer_tests_surfaces.uvmodel";
-    const std::filesystem::path greenPath = "uve_obj_importer_tests_surfaces.Green.uvmat";
-    const std::filesystem::path redPath = "uve_obj_importer_tests_surfaces.Red.uvmat";
+    const std::filesystem::path sourcePath = "ae_obj_importer_tests_surfaces.obj";
+    const std::filesystem::path libraryPath = "ae_obj_importer_tests_surfaces.mtl";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_surfaces.aemodel";
+    const std::filesystem::path greenPath = "ae_obj_importer_tests_surfaces.Green.aemat";
+    const std::filesystem::path redPath = "ae_obj_importer_tests_surfaces.Red.aemat";
     for (const auto& path : {sourcePath, libraryPath, destinationPath, greenPath, redPath}) {
         std::filesystem::remove(path);
     }
@@ -150,7 +150,7 @@ TEST(ObjImporterTest, Import_MultipleUsemtlRuns_PublishOneSurfacePerRun) {
                        "newmtl Red\n"
                        "Kd 0.9 0.2 0.1\n");
     WriteObjFixture(sourcePath,
-                       "mtllib uve_obj_importer_tests_surfaces.mtl\n"
+                       "mtllib ae_obj_importer_tests_surfaces.mtl\n"
                        "v 0 0 0\nv 1 0 0\nv 0 1 0\n"
                        "v 2 0 0\nv 3 0 0\nv 2 1 0\n"
                        "v 4 0 0\nv 5 0 0\nv 4 1 0\n"
@@ -179,8 +179,8 @@ TEST(ObjImporterTest, Import_MultipleUsemtlRuns_PublishOneSurfacePerRun) {
 }
 
 TEST(ObjImporterTest, Import_InvalidObjPreservesExistingDestinationAndDoesNotRegister) {
-    const std::filesystem::path sourcePath = "uve_obj_importer_tests_invalid.obj";
-    const std::filesystem::path destinationPath = "uve_obj_importer_tests_existing.uvmodel";
+    const std::filesystem::path sourcePath = "ae_obj_importer_tests_invalid.obj";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_existing.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nf 1 2 3\n");
@@ -203,8 +203,8 @@ TEST(ObjImporterTest, Import_InvalidObjPreservesExistingDestinationAndDoesNotReg
 }
 
 TEST(ObjImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_obj_importer_tests_wrong_destination.obj";
-    const std::filesystem::path destinationPath = "uve_obj_importer_tests_wrong_destination.uvmodel.tmp";
+    const std::filesystem::path sourcePath = "ae_obj_importer_tests_wrong_destination.obj";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_wrong_destination.aemodel.tmp";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
@@ -219,4 +219,4 @@ TEST(ObjImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

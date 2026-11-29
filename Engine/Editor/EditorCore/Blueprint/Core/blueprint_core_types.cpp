@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_core_types.h"
 
@@ -13,7 +13,7 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Core {
+namespace AE::Blueprint::Core {
 
 // ---------------------------------------------------------------------------
 // BlueprintIdGenerator
@@ -672,4 +672,4 @@ void AutoLayoutBlueprintGraph(BlueprintCoreGraph& graph, const float horizontalS
     }
 }
 
-} // namespace UVE::Blueprint::Core
+} // namespace AE::Blueprint::Core

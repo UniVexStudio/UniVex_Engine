@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - command system: named actions with rebindable key chords. Menus, toolbars, tooltips and the
 // keyboard-shortcut dialog are all generated from one CommandList, so a rebind is reflected everywhere.
 #pragma once

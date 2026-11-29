@@ -4,7 +4,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 bool DataTableRegistry::Register(DataTable table) {
     const DataTableSnapshot candidate = table.GetSnapshot();
@@ -80,4 +80,4 @@ bool DataTableRegistry::IsValidTableSnapshot(const DataTableSnapshot& snapshot) 
     return !snapshot.name.empty() && snapshot.diagnostics.empty();
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

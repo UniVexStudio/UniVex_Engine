@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ragdoll_solver.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 constexpr float kPi = 3.14159265358979323846F;
@@ -1508,4 +1508,4 @@ void RagdollSolver::ApplyImpulse(const std::uint32_t body, const Math::Vector3& 
     ApplyImpulseAtPoint(body, impulse, worldPoint - m_bodies[body].position);
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "process_launcher.h"
 
@@ -23,7 +23,7 @@
 extern char** environ;
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 /// The program each platform opens a directory with.
@@ -191,4 +191,4 @@ ProcessLaunchResult RevealInFileManager(const std::filesystem::path& directory) 
     return LaunchDetachedProcess({std::filesystem::path(kFileManagerProgram), {directory.string()}, {}});
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

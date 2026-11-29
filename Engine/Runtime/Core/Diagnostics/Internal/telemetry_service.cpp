@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "telemetry_service.h"
 
@@ -6,7 +6,7 @@
 #include <fstream>
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] std::string EscapeJsonString(const std::string& s) {
@@ -92,4 +92,4 @@ void TelemetryService::Flush() {
     m_pending.clear();
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

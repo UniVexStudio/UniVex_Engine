@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_state_machine.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 AnimationClip MakeClip(const std::string& id, const float start, const float end) {
@@ -188,4 +188,4 @@ TEST(AnimationStateMachineTest, Evaluate_ScalesNormalizedTimeByClipDurationSecon
     EXPECT_NEAR(mid.pose.position.x, 10.0F, 1e-4F);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

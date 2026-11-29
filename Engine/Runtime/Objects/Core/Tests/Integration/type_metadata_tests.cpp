@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "type_metadata.h"
 
@@ -6,7 +6,7 @@
 
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 TEST(TypeMetadataRegistryTest, RegisterType_OrdersCopiedSnapshotAndAdvancesGeneration) {
     TypeMetadataRegistry registry;
@@ -89,9 +89,9 @@ TEST(TypeMetadataRegistryTest, RegisterType_RejectsUnboundedIdentityBeforeMutati
     EXPECT_EQ(registry.GetGeneration(), 0U);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(TypeMetadataRegistryTest, RegisterType_RejectsPresentationLinksThatPointNowhere) {
@@ -121,4 +121,4 @@ TEST(TypeMetadataRegistryTest, RegisterType_RejectsPresentationLinksThatPointNow
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

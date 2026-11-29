@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "blueprint_asset.h"
 #include "blueprint_asset_types.h"
 
-namespace UVE::Blueprint::Assets {
+namespace AE::Blueprint::Assets {
 
 /// Registry metadata for one Blueprint asset tracked in a project.
 struct BlueprintAssetDescriptor final {
@@ -92,4 +92,4 @@ struct BlueprintAssetValidationReport final {
 [[nodiscard]] BlueprintAssetValidationReport ValidateInterfaceAsset(
     const BlueprintInterfaceAsset& iface);
 
-} // namespace UVE::Blueprint::Assets
+} // namespace AE::Blueprint::Assets

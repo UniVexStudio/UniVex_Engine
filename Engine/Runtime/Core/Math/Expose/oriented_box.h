@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// An oriented bounding box: center, per-axis half-extents, and rotation. The shared shape for
 /// rotated-box geometry — the narrow phase's oriented-box raycast took `boxCenter +
@@ -71,4 +71,4 @@ struct OrientedBox {
 
 [[nodiscard]] std::string ToString(const OrientedBox& box);
 
-} // namespace UVE::Math
+} // namespace AE::Math

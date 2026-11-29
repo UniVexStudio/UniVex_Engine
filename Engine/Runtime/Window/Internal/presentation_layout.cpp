@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "presentation_layout.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 [[nodiscard]] std::uint32_t RoundPositiveDimension(const double value) noexcept {
@@ -114,4 +114,4 @@ PresentationLayout ComputePresentationLayout(
     return result;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

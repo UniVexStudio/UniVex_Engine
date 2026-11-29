@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Blueprint::Nodes::Networking {
+namespace AE::Blueprint::Nodes::Networking {
 
 /// Pin data type tag for a Blueprint Networking node descriptor.
 enum class NetworkingPinType : std::uint8_t {
@@ -50,4 +50,4 @@ struct NetworkingNodeSpec final {
 /// Returns all Blueprint Networking nodes backed by Engine/Runtime/Networking/ host bindings.
 [[nodiscard]] std::span<const NetworkingNodeSpec> GetNetworkingBlueprintNodes() noexcept;
 
-} // namespace UVE::Blueprint::Nodes::Networking
+} // namespace AE::Blueprint::Nodes::Networking

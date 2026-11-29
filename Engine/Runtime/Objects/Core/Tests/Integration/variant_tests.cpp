@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "core_variant.h"
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 TEST(VariantTest, RecursiveDictionaryCopiesOwnTheirEntriesAndSurviveMoves) {
     auto original = Variant::MakeDefault(VariantType::Dictionary);
@@ -146,4 +146,4 @@ TEST(VariantTest, IsVariantWithinBounds_RejectsWhatAHostileFileCouldBuild) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "area_overlap_system.h"
 
@@ -18,7 +18,7 @@
 #include "collider_world_aabb_cache.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -158,4 +158,4 @@ AreaOverlapQueryResult AreaOverlapSystem::Query(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

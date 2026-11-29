@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_registry.h"
 
@@ -11,7 +11,7 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Platform::EditorProjectVersion kVersion{1U, 2U, 3U, 4U};
@@ -19,14 +19,14 @@ inline constexpr Platform::EditorProjectVersion kVersion{1U, 2U, 3U, 4U};
 class ProjectRegistryTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = ::UVE::Tests::MakeTestCaseDirectory("registry");
+        root = ::AE::Tests::MakeTestCaseDirectory("registry");
         registryFile = root / "tools" / kProjectRegistryFileName;
     }
 
     void TearDown() override { std::filesystem::remove_all(root); }
 
     [[nodiscard]] std::filesystem::path MakeProjectFile(const std::string& name) const {
-        const std::filesystem::path file = root / name / (name + ".uvproject");
+        const std::filesystem::path file = root / name / (name + ".aeproject");
         std::filesystem::create_directories(file.parent_path());
         std::ofstream(file) << "{}";
         return file;
@@ -145,4 +145,4 @@ TEST_F(ProjectRegistryTest, RecordProjectOpenedAddsToTheFile) {
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

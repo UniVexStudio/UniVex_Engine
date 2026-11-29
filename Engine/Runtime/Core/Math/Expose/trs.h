@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A composable transform value: translation, rotation, and (possibly non-uniform) scale as one
 /// object instead of three loose fields. The scene graph, the gizmo drag path, reparenting, and
@@ -22,7 +22,7 @@ namespace UVE::Math {
 /// inverse (`TryInverse` returning a `Trs`): rotation and non-uniform scale do not commute,
 /// so the inverse of a general TRS is not itself a TRS — the in-tree precedent is the reparent
 /// path refusing non-uniformly-scaled rotated parents, since no local TRS reproduces that world
-/// TRS. The `TryInverseTransform*UVE()` functions below are the exact inverse APPLICATION for
+/// TRS. The `TryInverseTransform*AE()` functions below are the exact inverse APPLICATION for
 /// every scale, which is what every caller actually needs.
 /// Thread-safety: value type; safe to copy/pass freely, no shared state.
 struct Trs {
@@ -97,4 +97,4 @@ struct Trs {
 /// Formats `trs` as `"Trs((tx, ty, tz), (qx, qy, qz, qw), (sx, sy, sz))"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Trs& trs);
 
-} // namespace UVE::Math
+} // namespace AE::Math

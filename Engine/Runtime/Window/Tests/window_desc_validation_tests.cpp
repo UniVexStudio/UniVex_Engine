@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "window_desc_validation.h"
 #include "display_mode_validation.h"
 
@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 TEST(WindowDescValidationTest, DefaultDescriptor_IsValidAndPreservesPortableWindowDefaults) {
     const WindowDesc desc{};
     EXPECT_TRUE(ValidateWindowDesc(desc));
-    EXPECT_EQ(desc.title, "UniVex Engine");
+    EXPECT_EQ(desc.title, "AfterlightEngine");
     EXPECT_EQ(desc.width, 1280U);
     EXPECT_EQ(desc.height, 720U);
     EXPECT_TRUE(desc.resizable);
@@ -92,7 +92,7 @@ TEST(WindowDescValidationTest, OversizedOrEmbeddedNulTitle_IsRejected) {
     desc.title.assign(kMaximumWindowTitleBytes + 1U, 'T');
     EXPECT_FALSE(ValidateWindowDesc(desc));
 
-    desc.title = std::string{"UVE\0Editor", 10U};
+    desc.title = std::string{"AE\0Editor", 10U};
     EXPECT_FALSE(ValidateWindowDesc(desc));
 }
 
@@ -226,4 +226,4 @@ TEST(WindowDescValidationTest, IconsRequireBoundedDimensionsAndCompletePixelData
     EXPECT_FALSE(ValidateWindowDesc(desc));
 }
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

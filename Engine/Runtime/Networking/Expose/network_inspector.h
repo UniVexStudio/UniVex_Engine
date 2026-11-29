@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -18,7 +18,7 @@
 #include "network_session.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 // The feature channel a captured datagram belongs to. One session carries one feature, so the
 // watcher always knows this out of band - a replication snapshot has no magic bytes, and guessing
@@ -168,4 +168,4 @@ struct InspectedPacket final {
 // A multiplexed datagram names its id too: "> [replication ch2] snapshot 1 entry".
 [[nodiscard]] std::string DescribePacket(const InspectedPacket& packet);
 
-} // namespace UVE::Network
+} // namespace AE::Network

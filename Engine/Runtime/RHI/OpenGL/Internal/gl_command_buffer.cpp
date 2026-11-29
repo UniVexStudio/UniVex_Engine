@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gl_command_buffer.h"
@@ -15,7 +15,7 @@
 #include "engine_assert.h"
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -25,23 +25,23 @@ namespace {
     if (uniform.type == expectedType) {
         return true;
     }
-    UVE_ERROR("GlCommandBuffer: uniform type mismatch for '{}'", name);
+    AE_ERROR("GlCommandBuffer: uniform type mismatch for '{}'", name);
     return false;
 }
 
 [[nodiscard]] bool RequireInsideRenderPass(bool insideRenderPass, std::string_view operation) noexcept {
-    UVE_ASSERT(insideRenderPass);
+    AE_ASSERT(insideRenderPass);
     if (!insideRenderPass) {
-        UVE_ERROR("GlCommandBuffer: {} must be called inside a render pass", operation);
+        AE_ERROR("GlCommandBuffer: {} must be called inside a render pass", operation);
         return false;
     }
     return true;
 }
 
 [[nodiscard]] bool RequireOutsideRenderPass(bool insideRenderPass) noexcept {
-    UVE_ASSERT(!insideRenderPass);
+    AE_ASSERT(!insideRenderPass);
     if (insideRenderPass) {
-        UVE_ERROR("GlCommandBuffer: BeginRenderPass does not support nested render passes");
+        AE_ERROR("GlCommandBuffer: BeginRenderPass does not support nested render passes");
         return false;
     }
     return true;
@@ -179,7 +179,7 @@ struct GlVertexAttributeFetch final {
                                         Math::Vector2i{static_cast<std::int32_t>(targetWidth),
                                                           static_cast<std::int32_t>(targetHeight)}};
     if (rect.size.x <= 0 || rect.size.y <= 0 || !Math::Contains(targetBounds, rect)) {
-        UVE_ERROR("GlCommandBuffer: BeginRenderPass viewportOverride ({}, {}, {}x{}) does not fit within "
+        AE_ERROR("GlCommandBuffer: BeginRenderPass viewportOverride ({}, {}, {}x{}) does not fit within "
                   "the {}x{} target",
                   rect.position.x, rect.position.y, rect.size.x, rect.size.y, targetWidth, targetHeight);
         return false;
@@ -200,26 +200,26 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
         return;
     }
     if (!IsLoadOpValid(renderPassDesc.colorLoadOp) || !IsLoadOpValid(renderPassDesc.depthLoadOp)) {
-        UVE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown load operation");
+        AE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown load operation");
         return;
     }
     // Tier 2.5: store ops validate like load ops (garbage in = error, even on passes whose
     // store is later ignored — the default framebuffer never invalidates).
     m_passDiscardCount = 0U;
     if (!IsStoreOpValid(renderPassDesc.colorStoreOp) || !IsStoreOpValid(renderPassDesc.depthStoreOp)) {
-        UVE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown store operation");
+        AE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown store operation");
         return;
     }
     if (renderPassDesc.colorLoadOp == LoadOp::Clear) {
         for (const float clearChannel : renderPassDesc.clearColor) {
             if (!std::isfinite(clearChannel)) {
-                UVE_ERROR("GlCommandBuffer: color clear value must be finite");
+                AE_ERROR("GlCommandBuffer: color clear value must be finite");
                 return;
             }
         }
     }
     if (renderPassDesc.depthLoadOp == LoadOp::Clear && !std::isfinite(renderPassDesc.clearDepth)) {
-        UVE_ERROR("GlCommandBuffer: depth clear value must be finite");
+        AE_ERROR("GlCommandBuffer: depth clear value must be finite");
         return;
     }
 
@@ -236,7 +236,7 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
     if (renderPassDesc.colorAttachment == kInvalidTextureHandle &&
         renderPassDesc.depthAttachment == kInvalidTextureHandle && !hasExtraAttachments) {
         if (m_state->windowManager == nullptr || !m_state->windowManager->IsValid()) {
-            UVE_ERROR("GlCommandBuffer: default framebuffer render pass requires a valid window surface");
+            AE_ERROR("GlCommandBuffer: default framebuffer render pass requires a valid window surface");
             return;
         }
         const std::uint32_t width = m_state->windowManager->GetWidth();
@@ -244,7 +244,7 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
         if (width == 0U || height == 0U ||
             width > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()) ||
             height > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max())) {
-            UVE_ERROR("GlCommandBuffer: default framebuffer dimensions are invalid ({}x{})", width, height);
+            AE_ERROR("GlCommandBuffer: default framebuffer dimensions are invalid ({}x{})", width, height);
             return;
         }
         m_state->gl.glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -269,27 +269,27 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                                  ? m_state->textures.end()
                                  : m_state->textures.find(renderPassDesc.colorAttachment.value);
         if (renderPassDesc.colorAttachment != kInvalidTextureHandle && colorIt == m_state->textures.end()) {
-            UVE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown colorAttachment handle");
+            AE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown colorAttachment handle");
             return;
         }
         const auto depthIt = renderPassDesc.depthAttachment == kInvalidTextureHandle
                                  ? m_state->textures.end()
                                  : m_state->textures.find(renderPassDesc.depthAttachment.value);
         if (renderPassDesc.depthAttachment != kInvalidTextureHandle && depthIt == m_state->textures.end()) {
-            UVE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown depthAttachment handle");
+            AE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown depthAttachment handle");
             return;
         }
         if (colorIt != m_state->textures.end() && IsDepthFormat(colorIt->second.desc.format)) {
-            UVE_ERROR("GlCommandBuffer: colorAttachment must use a color texture format");
+            AE_ERROR("GlCommandBuffer: colorAttachment must use a color texture format");
             return;
         }
         if (colorIt != m_state->textures.end() &&
             IsTextureFormatCompressed(colorIt->second.desc.format)) {
-            UVE_ERROR("GlCommandBuffer: block-compressed textures are sampled-only and cannot be color attachments");
+            AE_ERROR("GlCommandBuffer: block-compressed textures are sampled-only and cannot be color attachments");
             return;
         }
         if (depthIt != m_state->textures.end() && !IsDepthFormat(depthIt->second.desc.format)) {
-            UVE_ERROR("GlCommandBuffer: depthAttachment must use a depth texture format");
+            AE_ERROR("GlCommandBuffer: depthAttachment must use a depth texture format");
             return;
         }
         // Usage set: a texture created without RenderTarget (a sampled-only asset, a volume)
@@ -298,33 +298,33 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
              !HasTextureUsage(GetEffectiveTextureUsage(colorIt->second.desc), TextureUsage::RenderTarget)) ||
             (depthIt != m_state->textures.end() &&
              !HasTextureUsage(GetEffectiveTextureUsage(depthIt->second.desc), TextureUsage::RenderTarget))) {
-            UVE_ERROR("GlCommandBuffer: BeginRenderPass attachment was created without "
+            AE_ERROR("GlCommandBuffer: BeginRenderPass attachment was created without "
                       "TextureUsage::RenderTarget");
             return;
         }
         // Tier 2.4: extras need location 0 (a pass with extras but no colorAttachment is
         // malformed — the swapchain/default framebuffer never takes extras).
         if (hasExtraAttachments && colorIt == m_state->textures.end()) {
-            UVE_ERROR("GlCommandBuffer: extra color attachments need location 0 "
+            AE_ERROR("GlCommandBuffer: extra color attachments need location 0 "
                       "(a pass with extras but no colorAttachment is malformed)");
             return;
         }
         if (colorIt != m_state->textures.end() && depthIt != m_state->textures.end() &&
             (colorIt->second.desc.width != depthIt->second.desc.width ||
              colorIt->second.desc.height != depthIt->second.desc.height)) {
-            UVE_ERROR("GlCommandBuffer: colorAttachment and depthAttachment dimensions must match");
+            AE_ERROR("GlCommandBuffer: colorAttachment and depthAttachment dimensions must match");
             return;
         }
         // Tier 2.3: layer selection must sit inside the attachment's layer count (2D textures
         // carry exactly one layer, so any nonzero layer on them fails here too).
         if (colorIt != m_state->textures.end() &&
             renderPassDesc.colorLayer >= colorIt->second.desc.arrayLayers) {
-            UVE_ERROR("GlCommandBuffer: colorLayer exceeds the color attachment's layer count");
+            AE_ERROR("GlCommandBuffer: colorLayer exceeds the color attachment's layer count");
             return;
         }
         if (depthIt != m_state->textures.end() &&
             renderPassDesc.depthLayer >= depthIt->second.desc.arrayLayers) {
-            UVE_ERROR("GlCommandBuffer: depthLayer exceeds the depth attachment's layer count");
+            AE_ERROR("GlCommandBuffer: depthLayer exceeds the depth attachment's layer count");
             return;
         }
 
@@ -343,12 +343,12 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                     continue;
                 }
                 if (gapSeen) {
-                    UVE_ERROR("GlCommandBuffer: extra color attachments must be a contiguous "
+                    AE_ERROR("GlCommandBuffer: extra color attachments must be a contiguous "
                               "prefix (a gap is malformed)");
                     return;
                 }
                 if (!IsLoadOpValid(slot.loadOp) || !IsStoreOpValid(slot.storeOp)) {
-                    UVE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown extra "
+                    AE_ERROR("GlCommandBuffer: BeginRenderPass received an unknown extra "
                               "attachment load or store operation");
                     return;
                 }
@@ -356,56 +356,56 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                     anyColorClear = true;
                     for (const float clearChannel : slot.clearColor) {
                         if (!std::isfinite(clearChannel)) {
-                            UVE_ERROR("GlCommandBuffer: extra color clear value must be finite");
+                            AE_ERROR("GlCommandBuffer: extra color clear value must be finite");
                             return;
                         }
                     }
                 }
                 const auto extraIt = m_state->textures.find(slot.target.value);
                 if (extraIt == m_state->textures.end()) {
-                    UVE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown extra "
+                    AE_ERROR("GlCommandBuffer: BeginRenderPass referenced an unknown extra "
                               "color attachment handle");
                     return;
                 }
                 if (IsDepthFormat(extraIt->second.desc.format) ||
                     IsTextureFormatCompressed(extraIt->second.desc.format)) {
-                    UVE_ERROR("GlCommandBuffer: extra color attachments must use a color texture "
+                    AE_ERROR("GlCommandBuffer: extra color attachments must use a color texture "
                               "format (block-compressed textures are sampled-only)");
                     return;
                 }
                 if (!HasTextureUsage(GetEffectiveTextureUsage(extraIt->second.desc),
                                         TextureUsage::RenderTarget)) {
-                    UVE_ERROR("GlCommandBuffer: extra color attachment was created without "
+                    AE_ERROR("GlCommandBuffer: extra color attachment was created without "
                               "TextureUsage::RenderTarget");
                     return;
                 }
                 if (extraIt->second.desc.width != colorIt->second.desc.width ||
                     extraIt->second.desc.height != colorIt->second.desc.height) {
-                    UVE_ERROR("GlCommandBuffer: every color attachment must match location 0's "
+                    AE_ERROR("GlCommandBuffer: every color attachment must match location 0's "
                               "dimensions (FBO completeness)");
                     return;
                 }
                 if (slot.layer >= extraIt->second.desc.arrayLayers) {
-                    UVE_ERROR("GlCommandBuffer: an extra color layer exceeds its attachment's "
+                    AE_ERROR("GlCommandBuffer: an extra color layer exceeds its attachment's "
                               "layer count");
                     return;
                 }
                 if (extraIt->second.desc.type != TextureType::Texture2D &&
                     extraIt->second.desc.type != TextureType::Cubemap &&
                     m_state->gl.glFramebufferTextureLayer == nullptr) {
-                    UVE_ERROR("GlCommandBuffer: layered render targets need "
+                    AE_ERROR("GlCommandBuffer: layered render targets need "
                               "glFramebufferTextureLayer (GL 3.2+)");
                     return;
                 }
                 if (slot.target.value == renderPassDesc.colorAttachment.value ||
                     slot.target.value == renderPassDesc.depthAttachment.value) {
-                    UVE_ERROR("GlCommandBuffer: one texture may not feed two attachments of the "
+                    AE_ERROR("GlCommandBuffer: one texture may not feed two attachments of the "
                               "same pass");
                     return;
                 }
                 for (std::uint32_t j = 0U; j < extraCount; ++j) {
                     if (extraHandles[j] == slot.target.value) {
-                        UVE_ERROR("GlCommandBuffer: one texture may not feed two attachments of "
+                        AE_ERROR("GlCommandBuffer: one texture may not feed two attachments of "
                                   "the same pass");
                         return;
                     }
@@ -415,11 +415,11 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                 ++extraCount;
             }
             if (extraCount > 0U && m_state->gl.glDrawBuffers == nullptr) {
-                UVE_ERROR("GlCommandBuffer: multi-target passes need glDrawBuffers");
+                AE_ERROR("GlCommandBuffer: multi-target passes need glDrawBuffers");
                 return;
             }
             if (extraCount > 0U && anyColorClear && m_state->gl.glClearBufferfv == nullptr) {
-                UVE_ERROR("GlCommandBuffer: multi-target clears need glClearBufferfv");
+                AE_ERROR("GlCommandBuffer: multi-target clears need glClearBufferfv");
                 return;
             }
         }
@@ -461,7 +461,7 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                 glGetIntegerv(GL_MAX_DRAW_BUFFERS, &maxDrawBuffers);
                 if (maxDrawBuffers < 1 ||
                     1U + extraCount > static_cast<std::uint32_t>(maxDrawBuffers)) {
-                    UVE_ERROR("GlCommandBuffer: the pass names more color attachments than the "
+                    AE_ERROR("GlCommandBuffer: the pass names more color attachments than the "
                               "context offers ({} > GL_MAX_DRAW_BUFFERS {})",
                               1U + extraCount, maxDrawBuffers);
                     m_state->gl.glDeleteFramebuffers(1, &framebuffer);
@@ -483,7 +483,7 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                     if (m_state->gl.glFramebufferTextureLayer == nullptr) {
                         // No layered attach on this context (pre-3.2): skip the attachment so the
                         // status check below tears the FBO down through the standard path.
-                        UVE_ERROR("GlCommandBuffer: layered render targets need "
+                        AE_ERROR("GlCommandBuffer: layered render targets need "
                                   "glFramebufferTextureLayer (GL 3.2+)");
                     } else {
                         m_state->gl.glFramebufferTextureLayer(
@@ -549,7 +549,7 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                                                        faceTarget, depthIt->second.glTexture, 0);
                 } else if (depthIt->second.desc.type != TextureType::Texture2D) {
                     if (m_state->gl.glFramebufferTextureLayer == nullptr) {
-                        UVE_ERROR("GlCommandBuffer: layered render targets need "
+                        AE_ERROR("GlCommandBuffer: layered render targets need "
                                   "glFramebufferTextureLayer (GL 3.2+)");
                     } else {
                         m_state->gl.glFramebufferTextureLayer(
@@ -563,9 +563,9 @@ void GlCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
             }
             const GLenum framebufferStatus = m_state->gl.glCheckFramebufferStatus(GL_FRAMEBUFFER);
             if (framebufferStatus != GL_FRAMEBUFFER_COMPLETE) {
-                UVE_ERROR("GlCommandBuffer: BeginRenderPass built an incomplete framebuffer");
+                AE_ERROR("GlCommandBuffer: BeginRenderPass built an incomplete framebuffer");
 #if defined(__ANDROID__)
-                __android_log_print(ANDROID_LOG_ERROR, "UVEAndroidGLES",
+                __android_log_print(ANDROID_LOG_ERROR, "AEAndroidGLES",
                                     "FBO incomplete: status=0x%04x color=%u depth=%u",
                                     static_cast<unsigned int>(framebufferStatus),
                                     colorIt != m_state->textures.end() ? colorIt->second.glTexture : 0U,
@@ -663,7 +663,7 @@ void GlCommandBuffer::EndRenderPass() {
     if (m_activeQuery != 0U && m_state != nullptr && m_state->activeOcclusion == m_activeQuery) {
         // A bracket may not span the pass boundary: close it loudly so the GL query object is
         // left in a valid state; the caller's late EndQuery reports InvalidState.
-        UVE_ERROR("GlCommandBuffer: EndRenderPass closed an occlusion query that was still open");
+        AE_ERROR("GlCommandBuffer: EndRenderPass closed an occlusion query that was still open");
         m_state->gl.glEndQuery(GL_ANY_SAMPLES_PASSED);
         const auto found = m_state->queries.find(m_activeQuery);
         if (found != m_state->queries.end())
@@ -702,7 +702,7 @@ void GlCommandBuffer::BindPipeline(PipelineHandle pipeline) {
     // glUseProgram/glBindVertexArray are equally legal outside a pass. The real structural gates
     // live on the consuming commands: Draw (inside) and Dispatch (outside).
     if (pipeline == kInvalidPipelineHandle) {
-        UVE_ERROR("GlCommandBuffer: BindPipeline referenced an invalid pipeline handle");
+        AE_ERROR("GlCommandBuffer: BindPipeline referenced an invalid pipeline handle");
         return;
     }
     if (m_currentPipeline == pipeline) {
@@ -710,7 +710,7 @@ void GlCommandBuffer::BindPipeline(PipelineHandle pipeline) {
     }
     const auto pipelineIt = m_state->pipelines.find(pipeline.value);
     if (pipelineIt == m_state->pipelines.end()) {
-        UVE_ERROR("GlCommandBuffer: BindPipeline referenced an unknown pipeline handle");
+        AE_ERROR("GlCommandBuffer: BindPipeline referenced an unknown pipeline handle");
         return;
     }
     m_currentProgram = pipelineIt->second.glProgram;
@@ -851,7 +851,7 @@ void GlCommandBuffer::BindVertexBuffer(BufferHandle buffer, std::uint32_t slot) 
                               // pipeline, not a per-slot binding table — every attribute in
                               // vertexLayout is configured against whichever buffer is bound here.
     if (buffer == kInvalidBufferHandle) {
-        UVE_ERROR("GlCommandBuffer: BindVertexBuffer referenced an invalid buffer handle");
+        AE_ERROR("GlCommandBuffer: BindVertexBuffer referenced an invalid buffer handle");
         return;
     }
     if (m_boundVertexBuffer == buffer) {
@@ -859,16 +859,16 @@ void GlCommandBuffer::BindVertexBuffer(BufferHandle buffer, std::uint32_t slot) 
     }
     const auto bufferIt = m_state->buffers.find(buffer.value);
     if (bufferIt == m_state->buffers.end()) {
-        UVE_ERROR("GlCommandBuffer: BindVertexBuffer referenced an unknown buffer handle");
+        AE_ERROR("GlCommandBuffer: BindVertexBuffer referenced an unknown buffer handle");
         return;
     }
     if (bufferIt->second.target != GL_ARRAY_BUFFER) {
-        UVE_ERROR("GlCommandBuffer: BindVertexBuffer requires a vertex buffer");
+        AE_ERROR("GlCommandBuffer: BindVertexBuffer requires a vertex buffer");
         return;
     }
     const auto* const pipelineRecord = FindCurrentPipeline();
     if (pipelineRecord == nullptr) {
-        UVE_ERROR("GlCommandBuffer: BindVertexBuffer called without a live pipeline");
+        AE_ERROR("GlCommandBuffer: BindVertexBuffer called without a live pipeline");
         return;
     }
     m_state->gl.glBindBuffer(GL_ARRAY_BUFFER, bufferIt->second.glBuffer);
@@ -880,7 +880,7 @@ void GlCommandBuffer::BindVertexBuffer(BufferHandle buffer, std::uint32_t slot) 
         const auto* const pointer = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(attribute.offset));
         if (fetch.integer) {
             // Pipeline creation refused integer layouts when this entry point is absent.
-            UVE_ASSERT(m_state->gl.glVertexAttribIPointer != nullptr);
+            AE_ASSERT(m_state->gl.glVertexAttribIPointer != nullptr);
             m_state->gl.glVertexAttribIPointer(attributeIndex, fetch.componentCount, fetch.type,
                                                static_cast<GLsizei>(m_currentVertexStride), pointer);
         } else {
@@ -897,7 +897,7 @@ void GlCommandBuffer::BindIndexBuffer(BufferHandle buffer) {
         return;
     }
     if (buffer == kInvalidBufferHandle) {
-        UVE_ERROR("GlCommandBuffer: BindIndexBuffer referenced an invalid buffer handle");
+        AE_ERROR("GlCommandBuffer: BindIndexBuffer referenced an invalid buffer handle");
         return;
     }
     if (m_boundIndexBuffer == buffer) {
@@ -905,11 +905,11 @@ void GlCommandBuffer::BindIndexBuffer(BufferHandle buffer) {
     }
     const auto bufferIt = m_state->buffers.find(buffer.value);
     if (bufferIt == m_state->buffers.end()) {
-        UVE_ERROR("GlCommandBuffer: BindIndexBuffer referenced an unknown buffer handle");
+        AE_ERROR("GlCommandBuffer: BindIndexBuffer referenced an unknown buffer handle");
         return;
     }
     if (bufferIt->second.target != GL_ELEMENT_ARRAY_BUFFER) {
-        UVE_ERROR("GlCommandBuffer: BindIndexBuffer requires an index buffer");
+        AE_ERROR("GlCommandBuffer: BindIndexBuffer requires an index buffer");
         return;
     }
     m_state->gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, bufferIt->second.glBuffer);
@@ -928,17 +928,17 @@ void GlCommandBuffer::BindTexture(TextureHandle texture, std::uint32_t slot) {
     }
     if (m_state->maxCombinedTextureImageUnits <= 0 ||
         slot >= static_cast<std::uint32_t>(m_state->maxCombinedTextureImageUnits)) {
-        UVE_ERROR("GlCommandBuffer: BindTexture texture slot exceeds GL texture-unit limits");
+        AE_ERROR("GlCommandBuffer: BindTexture texture slot exceeds GL texture-unit limits");
         return;
     }
     const auto textureIt = m_state->textures.find(texture.value);
     if (textureIt == m_state->textures.end()) {
-        UVE_ERROR("GlCommandBuffer: BindTexture referenced an unknown texture handle");
+        AE_ERROR("GlCommandBuffer: BindTexture referenced an unknown texture handle");
         return;
     }
     const TextureUsage textureUsage = GetEffectiveTextureUsage(textureIt->second.desc);
     if (!HasTextureUsage(textureUsage, TextureUsage::Sampled)) {
-        UVE_ERROR("GlCommandBuffer: BindTexture texture was created without TextureUsage::Sampled; "
+        AE_ERROR("GlCommandBuffer: BindTexture texture was created without TextureUsage::Sampled; "
                   "the slot keeps its previous binding");
         return;
     }
@@ -1025,19 +1025,19 @@ void GlCommandBuffer::BindTexture(TextureHandle texture, std::uint32_t slot) {
                 // texture cannot legally serve as a storage image.
                 m_state->gl.glBindImageTexture(slot, 0U, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA8);
                 if (!storageAllowed) {
-                    UVE_ERROR("GlCommandBuffer: texture was created without TextureUsage::Storage; "
+                    AE_ERROR("GlCommandBuffer: texture was created without TextureUsage::Storage; "
                               "the image unit is left unbound");
                 } else if (textureIt->second.desc.arrayLayers > 1U) {
-                    UVE_ERROR("GlCommandBuffer: array/cubemap textures cannot be bound as "
+                    AE_ERROR("GlCommandBuffer: array/cubemap textures cannot be bound as "
                               "storage images in Tier 2.3; the image unit is left unbound");
                 } else if (IsTextureFormatCompressed(textureIt->second.desc.format)) {
-                    UVE_ERROR("GlCommandBuffer: block-compressed textures cannot be bound as storage "
+                    AE_ERROR("GlCommandBuffer: block-compressed textures cannot be bound as storage "
                               "images; the image unit is left unbound");
                 } else if (textureIt->second.desc.colorSpace == TextureColorSpace::Srgb) {
-                    UVE_ERROR("GlCommandBuffer: sRGB textures cannot be bound as storage images; "
+                    AE_ERROR("GlCommandBuffer: sRGB textures cannot be bound as storage images; "
                               "the image unit is left unbound");
                 } else {
-                    UVE_ERROR("GlCommandBuffer: depth textures cannot be bound as storage "
+                    AE_ERROR("GlCommandBuffer: depth textures cannot be bound as storage "
                               "images; the image unit is left unbound");
                 }
             }
@@ -1053,12 +1053,12 @@ void GlCommandBuffer::BindSampler(SamplerHandle sampler, std::uint32_t slot) {
     }
     if (m_state->maxCombinedTextureImageUnits <= 0 ||
         slot >= static_cast<std::uint32_t>(m_state->maxCombinedTextureImageUnits)) {
-        UVE_ERROR("GlCommandBuffer: BindSampler sampler slot exceeds GL texture-unit limits");
+        AE_ERROR("GlCommandBuffer: BindSampler sampler slot exceeds GL texture-unit limits");
         return;
     }
     const auto samplerIt = m_state->samplers.find(sampler.value);
     if (samplerIt == m_state->samplers.end()) {
-        UVE_ERROR("GlCommandBuffer: BindSampler referenced an unknown sampler handle");
+        AE_ERROR("GlCommandBuffer: BindSampler referenced an unknown sampler handle");
         return;
     }
     const auto boundSamplerIt = m_boundSamplers.find(slot);
@@ -1077,16 +1077,16 @@ void GlCommandBuffer::BindUniformBuffer(BufferHandle buffer, std::uint32_t slot)
     }
     if (m_state->maxUniformBufferBindings <= 0 ||
         slot >= static_cast<std::uint32_t>(m_state->maxUniformBufferBindings)) {
-        UVE_ERROR("GlCommandBuffer: BindUniformBuffer slot exceeds GL uniform-buffer limits");
+        AE_ERROR("GlCommandBuffer: BindUniformBuffer slot exceeds GL uniform-buffer limits");
         return;
     }
     const auto bufferIt = m_state->buffers.find(buffer.value);
     if (bufferIt == m_state->buffers.end()) {
-        UVE_ERROR("GlCommandBuffer: BindUniformBuffer referenced an unknown buffer handle");
+        AE_ERROR("GlCommandBuffer: BindUniformBuffer referenced an unknown buffer handle");
         return;
     }
     if (bufferIt->second.target != GL_UNIFORM_BUFFER) {
-        UVE_ERROR("GlCommandBuffer: BindUniformBuffer requires a uniform buffer");
+        AE_ERROR("GlCommandBuffer: BindUniformBuffer requires a uniform buffer");
         return;
     }
     m_state->gl.glBindBufferBase(GL_UNIFORM_BUFFER, slot, bufferIt->second.glBuffer);
@@ -1105,22 +1105,22 @@ void GlCommandBuffer::BindStorageBuffer(BufferHandle buffer, std::uint32_t slot)
     // doubles as the "this context knows GL_SHADER_STORAGE_BUFFER at all" answer - on older
     // or GLES contexts the enum itself doesn't exist, so refuse before naming it.
     if (!m_state->supportsComputeShaders || m_state->maxShaderStorageBindings <= 0) {
-        UVE_ERROR("GlCommandBuffer: BindStorageBuffer needs a desktop GL 4.3+ context "
+        AE_ERROR("GlCommandBuffer: BindStorageBuffer needs a desktop GL 4.3+ context "
                   "(shader storage buffers); this context does not offer them");
         return;
     }
     if (slot >= static_cast<std::uint32_t>(m_state->maxShaderStorageBindings)) {
-        UVE_ERROR("GlCommandBuffer: BindStorageBuffer slot exceeds GL shader-storage limits");
+        AE_ERROR("GlCommandBuffer: BindStorageBuffer slot exceeds GL shader-storage limits");
         return;
     }
     const auto bufferIt = m_state->buffers.find(buffer.value);
     if (bufferIt == m_state->buffers.end()) {
-        UVE_ERROR("GlCommandBuffer: BindStorageBuffer referenced an unknown buffer handle");
+        AE_ERROR("GlCommandBuffer: BindStorageBuffer referenced an unknown buffer handle");
         return;
     }
 #if !defined(__ANDROID__)
     if (bufferIt->second.target != GL_SHADER_STORAGE_BUFFER) {
-        UVE_ERROR("GlCommandBuffer: BindStorageBuffer requires a Storage-usage buffer");
+        AE_ERROR("GlCommandBuffer: BindStorageBuffer requires a Storage-usage buffer");
         return;
     }
     // Whole-buffer base binding, matching the Vulkan backend's whole-buffer STORAGE_BUFFER
@@ -1148,7 +1148,7 @@ const Detail::GlDeviceState::PipelineRecord* GlCommandBuffer::FindCurrentPipelin
 const GlCommandBuffer::UniformRecord* GlCommandBuffer::FindUniform(std::string_view name) const {
     const auto* const pipelineRecord = FindCurrentPipeline();
     if (pipelineRecord == nullptr) {
-        UVE_WARNING("GlCommandBuffer: SetUniform*UVE called without a live pipeline (uniform \"{}\")", name);
+        AE_WARNING("GlCommandBuffer: SetUniform*AE called without a live pipeline (uniform \"{}\")", name);
         return nullptr;
     }
     const auto it = pipelineRecord->uniforms.find(name);
@@ -1156,7 +1156,7 @@ const GlCommandBuffer::UniformRecord* GlCommandBuffer::FindUniform(std::string_v
         const auto element = pipelineRecord->uniformElements.find(name);
         if (element != pipelineRecord->uniformElements.end()) return &element->second;
         if (pipelineRecord->warnedUnknownUniforms.emplace(name).second) {
-            UVE_WARNING("GlCommandBuffer: SetUniform*UVE - \"{}\" is not an active uniform on the bound pipeline",
+            AE_WARNING("GlCommandBuffer: SetUniform*AE - \"{}\" is not an active uniform on the bound pipeline",
                          name);
         }
         return nullptr;
@@ -1174,7 +1174,7 @@ void GlCommandBuffer::SetUniformFloat(std::string_view name, float value) {
         return;
     }
     if (!std::isfinite(value)) {
-        UVE_ERROR("GlCommandBuffer: float uniform '{}' must be finite", name);
+        AE_ERROR("GlCommandBuffer: float uniform '{}' must be finite", name);
         return;
     }
     m_state->gl.glUniform1f(uniform->location, value);
@@ -1214,7 +1214,7 @@ void GlCommandBuffer::SetUniformVector2(std::string_view name, const Math::Vecto
         return;
     }
     if (!IsFiniteVector2(value)) {
-        UVE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
+        AE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
         return;
     }
     m_state->gl.glUniform2fv(uniform->location, 1, &value.x);
@@ -1230,7 +1230,7 @@ void GlCommandBuffer::SetUniformVector4(std::string_view name, const Math::Vecto
         return;
     }
     if (!IsFiniteVector4(value)) {
-        UVE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
+        AE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
         return;
     }
     m_state->gl.glUniform4fv(uniform->location, 1, &value.x);
@@ -1246,7 +1246,7 @@ void GlCommandBuffer::SetUniformVector3(std::string_view name, const Math::Vecto
         return;
     }
     if (!IsFiniteVector3(value)) {
-        UVE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
+        AE_ERROR("GlCommandBuffer: vector uniform '{}' must be finite", name);
         return;
     }
     m_state->gl.glUniform3fv(uniform->location, 1, &value.x);
@@ -1262,7 +1262,7 @@ void GlCommandBuffer::SetUniformMatrix4x4(std::string_view name, const Math::Mat
         return;
     }
     if (!IsFiniteMatrix4x4(value)) {
-        UVE_ERROR("GlCommandBuffer: matrix uniform '{}' must be finite", name);
+        AE_ERROR("GlCommandBuffer: matrix uniform '{}' must be finite", name);
         return;
     }
     // Matrix4x4 is row-major storage (docs/CODING_STANDARDS.md, "Matrix convention"). Desktop
@@ -1288,16 +1288,16 @@ void GlCommandBuffer::DrawIndexed(std::uint32_t indexCount, std::uint32_t instan
     }
     const auto* const pipelineRecord = FindCurrentPipeline();
     if (pipelineRecord == nullptr) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexed called without a live pipeline");
+        AE_ERROR("GlCommandBuffer: DrawIndexed called without a live pipeline");
         return;
     }
     if (m_boundIndexBuffer == kInvalidBufferHandle) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexed called without a bound index buffer");
+        AE_ERROR("GlCommandBuffer: DrawIndexed called without a bound index buffer");
         return;
     }
     const auto indexBufferIt = m_state->buffers.find(m_boundIndexBuffer.value);
     if (indexBufferIt == m_state->buffers.end() || indexBufferIt->second.target != GL_ELEMENT_ARRAY_BUFFER) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexed has no valid bound index buffer");
+        AE_ERROR("GlCommandBuffer: DrawIndexed has no valid bound index buffer");
         return;
     }
     const std::uint64_t indexCapacity = indexBufferIt->second.sizeBytes / sizeof(std::uint32_t);
@@ -1305,7 +1305,7 @@ void GlCommandBuffer::DrawIndexed(std::uint32_t indexCount, std::uint32_t instan
     // an indexCount check on its own and still reads past the binding.
     const std::uint64_t rangeEnd = static_cast<std::uint64_t>(firstIndex) + indexCount;
     if (rangeEnd > indexCapacity) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexed range [{}, {}) exceeds the bound index buffer "
+        AE_ERROR("GlCommandBuffer: DrawIndexed range [{}, {}) exceeds the bound index buffer "
                   "of {} indices",
                   firstIndex, rangeEnd, indexCapacity);
         return;
@@ -1315,7 +1315,7 @@ void GlCommandBuffer::DrawIndexed(std::uint32_t indexCount, std::uint32_t instan
     }
     if (indexCount > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()) ||
         instanceCount > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max())) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexed count exceeds the GLsizei range");
+        AE_ERROR("GlCommandBuffer: DrawIndexed count exceeds the GLsizei range");
         return;
     }
     // GL takes a byte offset here, unlike every other API in this engine which speaks indices.
@@ -1328,7 +1328,7 @@ void GlCommandBuffer::DrawIndexed(std::uint32_t indexCount, std::uint32_t instan
                                                 reinterpret_cast<const void*>(indexOffsetBytes),
                                                 static_cast<GLsizei>(instanceCount));
         } else {
-            UVE_WARNING("GlCommandBuffer: DrawIndexed instanceCount > 1 requires "
+            AE_WARNING("GlCommandBuffer: DrawIndexed instanceCount > 1 requires "
                         "glDrawElementsInstanced - drawing once");
             glDrawElements(drawMode, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT,
                            reinterpret_cast<const void*>(indexOffsetBytes));
@@ -1337,7 +1337,7 @@ void GlCommandBuffer::DrawIndexed(std::uint32_t indexCount, std::uint32_t instan
         glDrawElements(drawMode, static_cast<GLsizei>(indexCount), GL_UNSIGNED_INT,
                        reinterpret_cast<const void*>(indexOffsetBytes));
     }
-    UVE_GL_CHECK_ERROR_UVE("DrawIndexed");
+    AE_GL_CHECK_ERROR_AE("DrawIndexed");
 }
 
 void GlCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
@@ -1347,27 +1347,27 @@ void GlCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
     }
     const auto* const pipelineRecord = FindCurrentPipeline();
     if (pipelineRecord == nullptr) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexedIndirect called without a live pipeline");
+        AE_ERROR("GlCommandBuffer: DrawIndexedIndirect called without a live pipeline");
         return;
     }
     if (m_boundIndexBuffer == kInvalidBufferHandle) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexedIndirect called without a bound index buffer");
+        AE_ERROR("GlCommandBuffer: DrawIndexedIndirect called without a bound index buffer");
         return;
     }
     if (m_state->gl.glDrawElementsIndirect == nullptr) {
         // GL below 4.0, or a driver that did not export it. Warn and skip rather than call
         // through null - the same degradation the compute paths use.
-        UVE_WARNING("GlCommandBuffer: DrawIndexedIndirect needs GL 4.0+ indirect draw, "
+        AE_WARNING("GlCommandBuffer: DrawIndexedIndirect needs GL 4.0+ indirect draw, "
                     "which this context does not provide; the draw is skipped");
         return;
     }
     const auto indirectIt = m_state->buffers.find(buffer.value);
     if (indirectIt == m_state->buffers.end()) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexedIndirect was given an unknown buffer handle");
+        AE_ERROR("GlCommandBuffer: DrawIndexedIndirect was given an unknown buffer handle");
         return;
     }
     if (!IsStorageBindableUsage(indirectIt->second.usage)) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexedIndirect needs an IndirectStorage buffer");
+        AE_ERROR("GlCommandBuffer: DrawIndexedIndirect needs an IndirectStorage buffer");
         return;
     }
     // The whole command must lie inside the buffer. Reading parameters off the end would produce
@@ -1375,7 +1375,7 @@ void GlCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
     // nothing on the CPU would ever see the numbers.
     if (offsetBytes > indirectIt->second.sizeBytes ||
         indirectIt->second.sizeBytes - offsetBytes < sizeof(DrawIndexedIndirectCommand)) {
-        UVE_ERROR("GlCommandBuffer: DrawIndexedIndirect offset leaves no whole command "
+        AE_ERROR("GlCommandBuffer: DrawIndexedIndirect offset leaves no whole command "
                   "inside the buffer");
         return;
     }
@@ -1390,7 +1390,7 @@ void GlCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
     m_state->gl.glDrawElementsIndirect(
         ToGlDrawMode(pipelineRecord->topology), GL_UNSIGNED_INT,
         reinterpret_cast<const void*>(static_cast<std::uintptr_t>(offsetBytes)));
-    UVE_GL_CHECK_ERROR_UVE("DrawIndexedIndirect");
+    AE_GL_CHECK_ERROR_AE("DrawIndexedIndirect");
     // Leave no lingering indirect binding: the buffer's home target is the SSBO one, and a stale
     // GL_DRAW_INDIRECT_BUFFER binding would silently feed the next indirect draw.
     m_state->gl.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0U);
@@ -1406,13 +1406,13 @@ void GlCommandBuffer::DrawRange(std::uint32_t vertexCount, std::uint32_t instanc
         return;
     }
     if (m_currentPipeline != kInvalidPipelineHandle && FindCurrentPipeline() == nullptr) {
-        UVE_ERROR("GlCommandBuffer: Draw called with a destroyed pipeline");
+        AE_ERROR("GlCommandBuffer: Draw called with a destroyed pipeline");
         return;
     }
     if (m_boundVertexBuffer != kInvalidBufferHandle) {
         const auto vertexBufferIt = m_state->buffers.find(m_boundVertexBuffer.value);
         if (vertexBufferIt == m_state->buffers.end() || vertexBufferIt->second.target != GL_ARRAY_BUFFER) {
-            UVE_ERROR("GlCommandBuffer: Draw has no valid bound vertex buffer");
+            AE_ERROR("GlCommandBuffer: Draw has no valid bound vertex buffer");
             return;
         }
         const std::uint64_t rangeEnd =
@@ -1420,7 +1420,7 @@ void GlCommandBuffer::DrawRange(std::uint32_t vertexCount, std::uint32_t instanc
         if (m_currentVertexStride > 0U &&
             rangeEnd >
                 vertexBufferIt->second.sizeBytes / static_cast<std::uint64_t>(m_currentVertexStride)) {
-            UVE_ERROR("GlCommandBuffer: Draw range [{}, {}) exceeds the bound vertex buffer",
+            AE_ERROR("GlCommandBuffer: Draw range [{}, {}) exceeds the bound vertex buffer",
                       firstVertex, rangeEnd);
             return;
         }
@@ -1431,7 +1431,7 @@ void GlCommandBuffer::DrawRange(std::uint32_t vertexCount, std::uint32_t instanc
     if (firstVertex > static_cast<std::uint32_t>(std::numeric_limits<GLint>::max()) ||
         vertexCount > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()) ||
         instanceCount > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max())) {
-        UVE_ERROR("GlCommandBuffer: Draw count or offset exceeds the GL range");
+        AE_ERROR("GlCommandBuffer: Draw count or offset exceeds the GL range");
         return;
     }
     const auto* const drawPipelineRecord = FindCurrentPipeline();
@@ -1444,14 +1444,14 @@ void GlCommandBuffer::DrawRange(std::uint32_t vertexCount, std::uint32_t instanc
             m_state->gl.glDrawArraysInstanced(drawMode, glFirst, static_cast<GLsizei>(vertexCount),
                                               static_cast<GLsizei>(instanceCount));
         } else {
-            UVE_WARNING("GlCommandBuffer: Draw instanceCount > 1 requires glDrawArraysInstanced "
+            AE_WARNING("GlCommandBuffer: Draw instanceCount > 1 requires glDrawArraysInstanced "
                         "- drawing once");
             glDrawArrays(drawMode, glFirst, static_cast<GLsizei>(vertexCount));
         }
     } else {
         glDrawArrays(drawMode, glFirst, static_cast<GLsizei>(vertexCount));
     }
-    UVE_GL_CHECK_ERROR_UVE("Draw");
+    AE_GL_CHECK_ERROR_AE("Draw");
 }
 
 void GlCommandBuffer::Dispatch(std::uint32_t groupCountX, std::uint32_t groupCountY,
@@ -1459,22 +1459,22 @@ void GlCommandBuffer::Dispatch(std::uint32_t groupCountX, std::uint32_t groupCou
     // M5a: dispatch belongs OUTSIDE render-pass markers — the mirror image of Draw's inside-pass
     // gate (Vulkan forbids compute inside a render-pass instance, so the portable flow binds the
     // compute pipeline and dispatches before/after pass markers).
-    UVE_ASSERT(!m_insideRenderPass);
+    AE_ASSERT(!m_insideRenderPass);
     if (m_insideRenderPass) {
-        UVE_ERROR("GlCommandBuffer: Dispatch must be called outside a render pass");
+        AE_ERROR("GlCommandBuffer: Dispatch must be called outside a render pass");
         return;
     }
     const auto* const pipelineRecord = FindCurrentPipeline();
     if (pipelineRecord == nullptr) {
-        UVE_ERROR("GlCommandBuffer: Dispatch requires a live compute pipeline to be bound");
+        AE_ERROR("GlCommandBuffer: Dispatch requires a live compute pipeline to be bound");
         return;
     }
     if (!pipelineRecord->isCompute) {
-        UVE_ERROR("GlCommandBuffer: Dispatch requires a compute pipeline (a graphics pipeline is bound)");
+        AE_ERROR("GlCommandBuffer: Dispatch requires a compute pipeline (a graphics pipeline is bound)");
         return;
     }
     if (m_state->gl.glDispatchCompute == nullptr || m_state->gl.glMemoryBarrier == nullptr) {
-        UVE_ERROR("GlCommandBuffer: Dispatch requires an OpenGL 4.3+ context");
+        AE_ERROR("GlCommandBuffer: Dispatch requires an OpenGL 4.3+ context");
         return;
     }
     // GL executes at record time: BindPipeline already ran glUseProgram for this program.
@@ -1482,12 +1482,12 @@ void GlCommandBuffer::Dispatch(std::uint32_t groupCountX, std::uint32_t groupCou
     // Conservative global barrier — makes the compute writes visible to every later reader
     // (glGetBufferSubData readback and the fragment palette sampling in the M5a proof).
     m_state->gl.glMemoryBarrier(GL_ALL_BARRIER_BITS);
-    UVE_GL_CHECK_ERROR_UVE("Dispatch");
+    AE_GL_CHECK_ERROR_AE("Dispatch");
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 RenderFeatureSupport GlCommandBuffer::GetMemoryBarrierSupport() const noexcept {
 #if defined(__ANDROID__)
     return RenderFeatureSupport::Unsupported;
@@ -1529,9 +1529,9 @@ RenderOperationResult GlCommandBuffer::MemoryBarrier(MemoryBarrierMask mask) {
 #endif
 #endif
 }
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 RenderOperationResult GlCommandBuffer::BeginQuery(const QueryHandle query) {
     if (m_state == nullptr)
         return RenderOperationResult::DeviceUnavailable;
@@ -1590,4 +1590,4 @@ RenderOperationResult GlCommandBuffer::WriteTimestamp(const QueryHandle query) {
     return RenderOperationResult::Recorded;
 #endif
 }
-} // namespace UVE::Render
+} // namespace AE::Render

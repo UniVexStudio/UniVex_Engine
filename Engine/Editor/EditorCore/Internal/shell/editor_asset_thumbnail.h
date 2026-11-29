@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "prism/Widget.h"
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -46,4 +46,4 @@ private:
     std::vector<std::uint32_t> m_pixels;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

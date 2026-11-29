@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Bounded glTF JSON-document machinery shared by the mesh importer and the skeletal
 // converters: bufferView/accessor definition readers plus the overflow-safe accessor-view
-// builder. Moved verbatim out of gltf_importer_uve.cpp's anonymous namespace when the skin and
-// animation converters needed the same readers — the audit that produced import_helpers_uve.h
+// builder. Moved verbatim out of gltf_importer_ae.cpp's anonymous namespace when the skin and
+// animation converters needed the same readers — the audit that produced import_helpers_ae.h
 // taught us not to grow a second copy of bounded-parse code. Behavior is identical; only VEC4
 // and MAT4 element sizes are new (JOINTS_0/WEIGHTS_0 are VEC4, inverse bind matrices are MAT4).
 
@@ -22,7 +22,7 @@
 #include "gltf_mesh_converter.h"
 #include "gltf_metadata.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 struct AccessorDefinition final {
     std::uint64_t bufferView = 0U;
@@ -251,4 +251,4 @@ struct BufferViewDefinition final {
     return std::bit_cast<float>(ReadGltfU32LE(bytes));
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

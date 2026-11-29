@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "i_render_device.h"
 #include <algorithm>
 #include <mutex>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 struct IRenderDevice::TextureRetirementState {
     struct Batch {
         std::vector<TextureHandle> textures;
@@ -74,4 +74,4 @@ std::size_t IRenderDevice::CollectRetiredTextures() {
     }
     return count;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

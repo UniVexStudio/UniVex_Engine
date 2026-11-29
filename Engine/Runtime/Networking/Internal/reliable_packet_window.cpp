@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "reliable_packet_window.h"
 
 #include <cmath>
 #include <limits>
 #include <new>
 #include <utility>
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 constexpr std::uint32_t kHalfSequenceSpace = 0x80000000U;
 [[nodiscard]] bool IsNewerSequence(const std::uint32_t candidate,
@@ -512,4 +512,4 @@ bool ApplyReliableAcknowledgements(
     }
     return changed;
 }
-} // namespace UVE::Network
+} // namespace AE::Network

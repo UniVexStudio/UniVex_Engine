@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// IVulkanWindowSurface is the optional capability interface a WindowManager implementation
 /// exposes **in addition to** IWindowManager when its real OS window can be presented to by a
@@ -31,7 +31,7 @@ namespace UVE::Window {
 /// glfwDestroyWindowSurface, glfwGetFramebufferSize), so its failure modes are GLFW's: extension
 /// retrieval or surface creation can legitimately fail on platforms without Vulkan WSI support,
 /// and the implementation reports that rather than aborting (see each override's doc comment in
-/// window_manager_uve.h).
+/// window_manager_ae.h).
 class IVulkanWindowSurface {
 public:
     virtual ~IVulkanWindowSurface() = default;
@@ -61,4 +61,4 @@ public:
     [[nodiscard]] virtual bool IsTransparentFramebufferRequested() const noexcept { return false; }
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

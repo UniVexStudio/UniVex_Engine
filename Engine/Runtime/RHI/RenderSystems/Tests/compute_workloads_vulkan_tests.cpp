@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include <algorithm>
@@ -31,7 +31,7 @@
 #include "particle_emitter_component.h"
 #include "particle_runtime.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -478,4 +478,4 @@ TEST_F(ComputeWorkloadsVulkanTest, MeshSkin_BindPose_ReturnsTheSourceVerticesUnc
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Physically-Based Rendering (PBR) Thumbnail Renderer Implementation.
 #include "prism/PbrRenderer.h"
 #include "prism/Theme.h"

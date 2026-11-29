@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "pool_allocator.h"
@@ -14,7 +14,7 @@
 
 #include "platform.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(PoolAllocatorTest, AllocateUpToCapacity_Succeeds) {
@@ -38,7 +38,7 @@ TEST(PoolAllocatorTest, ConstructWithOverflowedTotalFootprint_ThrowsBadAlloc) {
     EXPECT_THROW({ PoolAllocator pool(64U, 64U, blockCount); }, std::bad_alloc);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(PoolAllocatorDeathTest, AllocateBeyondCapacity_Asserts) {
     PoolAllocator pool(32, 8, 1);
     (void)pool.Allocate(32, 8, __FILE__, __LINE__);
@@ -114,4 +114,4 @@ TEST(PoolAllocatorTest, BlockStats_UpdateAcrossAllocateAndDeallocate) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

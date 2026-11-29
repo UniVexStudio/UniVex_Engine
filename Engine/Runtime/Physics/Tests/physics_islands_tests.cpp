@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "physics_islands.h"
@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 [[nodiscard]] Scene::Entity MakeEntity(const std::uint32_t index, const std::uint32_t generation = 0U) {
@@ -219,4 +219,4 @@ TEST(PhysicsIslandsTest, EveryPairSurvivesARepeatedMergeOfTheSameIsland) {
     ExpectValidPartition(partition, pairs.size());
 }
 
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

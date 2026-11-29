@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "matrix3x3.h"
@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -259,4 +259,4 @@ TEST(Matrix3x3Test, ToString_FormatsAllThreeRows) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

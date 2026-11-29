@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_debugger.h"
 
@@ -8,7 +8,7 @@
 #include <sstream>
 #include <utility>
 
-namespace UVE::Blueprint::Debug {
+namespace AE::Blueprint::Debug {
 namespace {
 
 [[nodiscard]] std::uint64_t NowMicros() noexcept {
@@ -380,4 +380,4 @@ ScriptDebugResumeResult BlueprintDebugSession::StepOver() {
     return result;
 }
 
-} // namespace UVE::Blueprint::Debug
+} // namespace AE::Blueprint::Debug

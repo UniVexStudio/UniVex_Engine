@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_audio_mixer.h"
 
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Audio::AudioMixerGroupSnapshot MakeGroup(std::string name, std::string parent,
@@ -209,4 +209,4 @@ TEST(EditorAudioAttenuationTest, DegenerateSampleCountsReturnNoPoints) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

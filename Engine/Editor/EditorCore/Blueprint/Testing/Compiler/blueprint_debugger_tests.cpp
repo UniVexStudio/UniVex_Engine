@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_instance.h"
 
@@ -16,7 +16,7 @@
 #include "blueprint_compiler.h"
 #include "blueprint_host.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 class DebuggerHost final : public BlueprintHost {
@@ -290,7 +290,7 @@ TEST(BlueprintDebuggerTest, DebuggerRejectsSameInstanceReentryFromHostCallback) 
 
 TEST(BlueprintDebuggerTest, NativeExecutionRejectsDebuggerAndExplicitInterpreterAcceptsIt) {
     DebuggerHost host;
-    std::ifstream file(std::string{UVE_BLUEPRINT_NATIVE_DIR} + "/math.bpn");
+    std::ifstream file(std::string{AE_BLUEPRINT_NATIVE_DIR} + "/math.bpn");
     ASSERT_TRUE(file.is_open());
     const std::string source{std::istreambuf_iterator<char>{file}, std::istreambuf_iterator<char>{}};
     const auto program = Compile(source, host);
@@ -307,4 +307,4 @@ TEST(BlueprintDebuggerTest, NativeExecutionRejectsDebuggerAndExplicitInterpreter
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

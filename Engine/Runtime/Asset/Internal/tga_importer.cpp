@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "tga_importer.h"
 
@@ -17,18 +17,18 @@
 #include "texture_mipmap.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kTgaImporterName = "TgaImporter";
 constexpr std::uint64_t kMaximumTgaImporterSourceBytes = 64ULL * 1024ULL * 1024ULL;
-constexpr std::string_view kTgaTemporarySuffix = ".uve_tga_tmp";
+constexpr std::string_view kTgaTemporarySuffix = ".ae_tga_tmp";
 
 [[nodiscard]] bool ImportTgaSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& settings) {
-    if (destinationPath.extension() != ".uvtex") {
-        UVE_ERROR("TgaImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
+    if (destinationPath.extension() != ".aetex") {
+        AE_ERROR("TgaImporter: destination \"{}\" must use the .aetex extension", destinationPath.string());
         return false;
     }
     std::vector<std::byte> sourceBytes;
@@ -38,7 +38,7 @@ constexpr std::string_view kTgaTemporarySuffix = ".uve_tga_tmp";
     }
     TgaRgba8Image decoded;
     if (!DecodeTgaRgba8Image(sourceBytes, decoded)) {
-        UVE_ERROR("TgaImporter: source \"{}\" failed bounded TGA RGBA8 decoding", sourcePath.string());
+        AE_ERROR("TgaImporter: source \"{}\" failed bounded TGA RGBA8 decoding", sourcePath.string());
         return false;
     }
     TextureAsset texture;
@@ -50,7 +50,7 @@ constexpr std::string_view kTgaTemporarySuffix = ".uve_tga_tmp";
     texture.usage = importSettings.usage;
     texture.pixels = std::move(decoded.pixels);
     if (!Detail::PrepareTextureForImport(texture, importSettings)) {
-        UVE_ERROR("TgaImporter: failed to prepare mip chain or compress texture for \"{}\"",
+        AE_ERROR("TgaImporter: failed to prepare mip chain or compress texture for \"{}\"",
                   sourcePath.string());
         return false;
     }
@@ -65,4 +65,4 @@ void RegisterTgaImporter(IAssetImporter& importer) {
     importer.RegisterImporter("tga", &ImportTgaSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

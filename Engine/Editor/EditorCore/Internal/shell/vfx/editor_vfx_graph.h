@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "particle_system_asset.h"
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Fixed stage output node IDs inside the VFX Emitter Graph (`BlueprintGraphPreset::ParticleGraph`).
 inline constexpr int kVfxStageNodeEmitterUpdate = 9001;
@@ -62,4 +62,4 @@ int SpawnVfxGraphNode(prism::BlueprintGraph& graph, const prism::BlueprintNodeSp
 void ApplyVfxCompileMessagesToGraph(prism::BlueprintGraph& graph,
                                        const std::vector<VFX::ParticleCompileMessage>& messages);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

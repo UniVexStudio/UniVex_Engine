@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "null_window_manager.h"
@@ -10,7 +10,7 @@
 
 #include "window_title_format.h"
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(NullWindowManagerTest, IsValid_AlwaysTrue) {
@@ -192,4 +192,4 @@ TEST(NullWindowManagerTest, GetBackendName_ReturnsNull) {
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

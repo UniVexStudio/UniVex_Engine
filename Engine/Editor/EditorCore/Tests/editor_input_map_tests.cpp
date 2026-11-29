@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_input_map.h"
 
@@ -8,7 +8,7 @@
 #include "gamepad_input_system.h"
 #include "input_system.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Input::InputActionType;
@@ -133,4 +133,4 @@ TEST_F(InputCaptureTest, ResetActionMapRuntimeRebindAndActionSetFilteringWorkDet
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

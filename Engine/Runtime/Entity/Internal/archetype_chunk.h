@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 #include "component_type_info.h"
 #include "entity.h"
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 /// Fixed capacity of every ArchetypeChunk — a simple, documented, testable policy (not the
 /// byte-budget-driven variable capacity real DOTS chunks use; that's a documented future
@@ -58,7 +58,7 @@ public:
     [[nodiscard]] bool HasColumn(std::type_index componentType) const;
 
     /// Reserves the next free row for `entity`. Every column's memory at that row is raw and
-    /// uninitialized until the caller constructs it (see class doc comment). UVE_ASSERTs the
+    /// uninitialized until the caller constructs it (see class doc comment). AE_ASSERTs the
     /// chunk is not already full; also returns kInvalidRow and logs an error in Release on a
     /// full chunk, rather than writing past m_entitiesInChunk's capacity.
     [[nodiscard]] std::size_t ReserveRow(Entity entity);
@@ -75,7 +75,7 @@ public:
     /// Compacts the chunk after `row`'s data has already been fully destroyed/moved-out by the
     /// caller: if `row` wasn't the last occupied row, move-constructs the last row's data into
     /// `row` and returns the entity that moved (kInvalidEntity if no move was needed).
-    /// UVE_ASSERTs `row` is in range; also returns kInvalidEntity and logs an error in
+    /// AE_ASSERTs `row` is in range; also returns kInvalidEntity and logs an error in
     /// Release on an out-of-range row, rather than reading/writing past m_count.
     [[nodiscard]] Entity VacateRow(std::size_t row);
 
@@ -101,7 +101,7 @@ public:
     };
 
     [[nodiscard]] ColumnView GetColumnView(std::type_index componentType) const;
-    /// UVE_ASSERTs `row` is in range; also returns kInvalidEntity and logs an error in
+    /// AE_ASSERTs `row` is in range; also returns kInvalidEntity and logs an error in
     /// Release on an out-of-range row.
     [[nodiscard]] Entity GetEntityAtRow(std::size_t row) const;
 
@@ -125,4 +125,4 @@ private:
     std::size_t m_count = 0;
 };
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,15 +10,15 @@
 #include "i_collision_system.h"
 #include "i_physics_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 class PhysicsConstraintSystem;
 }
 
-namespace UVE::Threading {
+namespace AE::Threading {
 class IThreadPool;
 }
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// PhysicsSystem is the concrete, engine-standard implementation of IPhysicsSystem.
 /// Composes an ICollisionSystem& (dependency injection, matching Renderer3D's precedent
@@ -88,4 +88,4 @@ private:
     std::uint32_t m_lastStepParallelIslandCount = 0U;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,15 +11,15 @@
 #include "settings_stack.h"
 #include "engine_config.h"
 
-namespace UVE::CommandLine {
+namespace AE::CommandLine {
 class ICommandLine;
 }
 
-namespace UVE::Render {
+namespace AE::Render {
 class IRenderer3D;
 }
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Ids of settings registered by the engine. Most are project settings overriding fields of
 /// EngineConfig; `headless` is a hidden, command-line-only startup option.
@@ -108,7 +108,7 @@ inline constexpr std::string_view kWindowCursorVisible = "window.cursor.visible"
 inline constexpr std::string_view kWindowCursorConfined = "window.cursor.confined";
 inline constexpr std::string_view kWindowTitleFormat = "window.titleFormat";
 inline constexpr std::string_view kWindowAppendSceneInEditorPlay = "window.appendSceneNameInEditorPlayMode";
-/// The `.uventity` (Content-relative path) a player is spawned from when Play starts. Empty: none.
+/// The `.aeentity` (Content-relative path) a player is spawned from when Play starts. Empty: none.
 inline constexpr std::string_view kDefaultPlayerEntity = "game.player.defaultEntity";
 inline constexpr std::string_view kHeadless = "headless";
 } // namespace EngineProjectSettingId
@@ -172,4 +172,4 @@ void ApplyEngineProjectSettings(const Config::SettingsDocument& document, Engine
 /// `renderer`. Used both at renderer construction and when saving Project Settings live in Editor.
 void ApplyEngineConfigToRenderer3D(const EngineConfig& config, Render::IRenderer3D& renderer);
 
-} // namespace UVE::Core
+} // namespace AE::Core

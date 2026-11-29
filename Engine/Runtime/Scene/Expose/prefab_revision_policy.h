@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include "prefab_instance_component.h"
-namespace UVE::Scene {
+namespace AE::Scene {
 enum class PrefabRevisionStatus : std::uint8_t { Invalid = 0, Current, Stale };
 enum class PrefabRevisionRefreshDecision : std::uint8_t { Invalid = 0, NoOp, Refresh, MergeRequired };
 /// Compares a nonzero loaded source revision with an instance-recorded revision.
@@ -18,4 +18,4 @@ enum class PrefabRevisionRefreshDecision : std::uint8_t { Invalid = 0, NoOp, Ref
 [[nodiscard]] PrefabRevisionRefreshDecision EvaluatePrefabRevisionRefreshDecision(
     std::uint64_t observedSourceRevision, std::uint64_t instanceRevision,
     bool hasLocalOverrides) noexcept;
-} // namespace UVE::Scene
+} // namespace AE::Scene

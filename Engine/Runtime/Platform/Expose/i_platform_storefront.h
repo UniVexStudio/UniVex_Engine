@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 struct StorefrontAchievement final {
     std::string id;
@@ -74,4 +74,4 @@ private:
     std::unordered_map<std::string, std::vector<std::uint8_t>> m_cloudFiles;
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

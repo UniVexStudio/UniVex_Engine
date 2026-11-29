@@ -1,4 +1,4 @@
-"""The UniVex Editor Monochrome Studio Icon Set:
+"""The AfterlightEngine Editor Monochrome Studio Icon Set:
 - All wired and unwired 3D Scene Objects
 - All wired and unwired 2D Scene Objects
 - All wired and unwired UI Controls
@@ -206,7 +206,7 @@ def scene_root(ic):
 
 @scene_object("viewport", "Viewport", "Scene")
 def viewport(ic):
-    # Bespoke UniVex Viewfinder Brackets + Two-Tone Faceted Mountain Frame
+    # Bespoke AfterlightEngine Viewfinder Brackets + Two-Tone Faceted Mountain Frame
     ic.add(
         '<g fill="none" stroke="url(#uv_bright)" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round">'
         '<path d="M 9.5 20.5 L 9.5 9.5 L 20.5 9.5"/>'
@@ -264,7 +264,7 @@ def script_object(ic):
 
 
 # =============================================================================================
-# 2. Physics & Gameplay 3D (Wired — Bespoke UniVex Monochrome)
+# 2. Physics & Gameplay 3D (Wired — Bespoke AfterlightEngine Monochrome)
 # =============================================================================================
 
 @scene_object("character_3d", "Character3D", "Physics")
@@ -372,7 +372,7 @@ def rigid_3d(ic):
 
 
 # =============================================================================================
-# 3. Animation 3D (Wired — Bespoke UniVex Monochrome)
+# 3. Animation 3D (Wired — Bespoke AfterlightEngine Monochrome)
 # =============================================================================================
 
 def bone_segment(ic, x1, y1, x2, y2, width, colour=LIGHT):
@@ -471,7 +471,7 @@ def animation_graph(ic):
 
 
 # =============================================================================================
-# 4. Cameras 3D & 2D (Wired — Bespoke UniVex Monochrome)
+# 4. Cameras 3D & 2D (Wired — Bespoke AfterlightEngine Monochrome)
 # =============================================================================================
 
 @scene_object("camera_3d", "Camera3D", "Camera")
@@ -1257,7 +1257,7 @@ def shader_asset(ic):
 
 @content_type("material", "Material")
 def material_asset(ic):
-    # Bespoke UniVex PBR Studio Material Ball on Checker Base (100% Monochrome)
+    # Bespoke AfterlightEngine PBR Studio Material Ball on Checker Base (100% Monochrome)
     slab(ic, 32, 53, 38, 38, 3.5, DARK)
     sphere(ic, 32, 29, 17.5, BRIGHT)
     ic.add('<ellipse cx="32" cy="29" rx="17.5" ry="5.5" fill="none" stroke="#52525B" stroke-width="1.5" stroke-dasharray="3.5 2.5"/>')

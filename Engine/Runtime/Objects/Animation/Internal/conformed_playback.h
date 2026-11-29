@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "skeleton_3d.h"
 #include "retarget_playback.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// How `clip` is played on `skeleton`: inactive unless the clip is conformed, in which case only the
 /// bones that place the body (root, hips, IK) take its translation, scaled to this character.
@@ -25,4 +25,4 @@ namespace UVE::Scene {
     return Retarget::PlanConformedPlayback(clip, rest);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

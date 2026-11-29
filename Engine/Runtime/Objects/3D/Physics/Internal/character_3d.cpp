@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_3d.h"
 
@@ -18,7 +18,7 @@
 #include "abstract_physics_objects_3d.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// Below this a vector is too short to say anything about direction.
@@ -1231,4 +1231,4 @@ Physics::CharacterMotionInput ResolveCharacterMotion(IEntityManager& entityManag
     return motion;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

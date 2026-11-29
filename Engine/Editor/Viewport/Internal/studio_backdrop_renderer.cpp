@@ -1,16 +1,16 @@
 // Engine/Editor/Viewport/Internal/StudioBackdropRenderer.cpp
 
-#include "univex/render/studio_backdrop_renderer.h"
+#include "ae/render/studio_backdrop_renderer.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 
-#include "univex/render/overlay_raster_state.h"
-#include "univex/render/overlay_raster_state_gl.h"
+#include "ae/render/overlay_raster_state.h"
+#include "ae/render/overlay_raster_state_gl.h"
 
-namespace univex::render {
+namespace ae::render {
 namespace {
 
 constexpr const char* kBackdropVertexSource = R"GLSL(#version 330 core
@@ -266,12 +266,12 @@ std::optional<StudioBackdropRenderer> StudioBackdropRenderer::Create(std::string
     return studio;
 }
 
-void StudioBackdropRenderer::DrawBackdrop(const univex::camera::OrbitCamera& camera, const int width,
+void StudioBackdropRenderer::DrawBackdrop(const ae::camera::OrbitCamera& camera, const int width,
                                           const int height) const {
     DrawBackdrop(camera, width, height, settings_);
 }
 
-void StudioBackdropRenderer::DrawBackdrop(const univex::camera::OrbitCamera& camera,
+void StudioBackdropRenderer::DrawBackdrop(const ae::camera::OrbitCamera& camera,
                                           const int width,
                                           const int height,
                                           const StudioSettings& customSettings) const {
@@ -295,7 +295,7 @@ void StudioBackdropRenderer::DrawBackdrop(const univex::camera::OrbitCamera& cam
     RestoreOverlayRasterState(savedState);
 }
 
-void StudioBackdropRenderer::DrawFloor(const univex::camera::OrbitCamera& camera, const int width,
+void StudioBackdropRenderer::DrawFloor(const ae::camera::OrbitCamera& camera, const int width,
                                        const int height) const {
     if (width <= 0 || height <= 0) return;
     const SavedOverlayRasterState savedState = SaveOverlayRasterState();
@@ -318,7 +318,7 @@ void StudioBackdropRenderer::DrawFloor(const univex::camera::OrbitCamera& camera
     RestoreOverlayRasterState(savedState);
 }
 
-void StudioBackdropRenderer::DrawPrototypeFloor(const univex::camera::OrbitCamera& camera,
+void StudioBackdropRenderer::DrawPrototypeFloor(const ae::camera::OrbitCamera& camera,
                                                 const int width,
                                                 const int height,
                                                 const PrototypeFloorSettings& customSettings) const {
@@ -361,4 +361,4 @@ void StudioBackdropRenderer::DrawPrototypeFloor(const univex::camera::OrbitCamer
     RestoreOverlayRasterState(savedState);
 }
 
-} // namespace univex::render
+} // namespace ae::render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_listener_3d.h"
 
@@ -7,7 +7,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsEarlierEntityId(const Entity lhs, const Entity rhs) noexcept {
@@ -139,4 +139,4 @@ bool AudioListener3D::TryResolveActiveListenerPose(
     return false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

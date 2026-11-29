@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -28,7 +28,7 @@ class TextInput;
 class Widget;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Details panel (#17-#22) drawn with PRISM widgets. Everything it shows and edits is the
 /// engine's: the selected entity's components and their declared properties come from the scene
@@ -83,7 +83,7 @@ private:
     };
     [[nodiscard]] static PickerSpec PickerSpecFor(const std::vector<std::string>& extensions);
     void ShowPicker(const PickerSpec& spec, PickerActions actions, prism::Rect anchor);
-    /// The asset a picked file becomes for a slot: a model source its .uvmodel, an image its .uvtex.
+    /// The asset a picked file becomes for a slot: a model source its .aemodel, an image its .aetex.
     [[nodiscard]] Asset::AssetGuid PublishPicked(const std::filesystem::path& absolute);
     /// Packs a material's separate Metallic / Roughness maps into the ORM map the shader reads.
     void PackSeparateMaps(Asset::MaterialAsset& material, const std::filesystem::path& materialPath, bool metallicPicked,
@@ -146,4 +146,4 @@ private:
                                                          std::vector<std::string> kinds,
                                                          std::function<void(const std::filesystem::path&)> use);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "texture_asset.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The pattern a noise texture is made of.
 enum class NoiseTextureType : std::uint8_t {
@@ -56,4 +56,4 @@ struct GradientTextureSettings final {
 /// Bakes a gradient texture: RGBA8 sRGB with a full mip chain. False for a size of 0 or over 4096.
 [[nodiscard]] bool GenerateGradientTexture(const GradientTextureSettings& settings, TextureAsset& outTexture);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "entity_viewport.h"
 
 #include <algorithm>
@@ -7,20 +7,20 @@
 
 #include "engine_services.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 namespace {
 
-constexpr univex::render::StudioSettings MakeEntityStudioBackdrop() {
-    univex::render::StudioSettings settings{};
+constexpr ae::render::StudioSettings MakeEntityStudioBackdrop() {
+    ae::render::StudioSettings settings{};
     settings.skyZenith = {0.088F, 0.102F, 0.130F};
     settings.skyHorizon = {0.165F, 0.190F, 0.232F};
     settings.ground = {0.118F, 0.136F, 0.168F};
     return settings;
 }
 
-constexpr univex::render::PrototypeFloorSettings MakeEntityPrototypeFloor() {
-    univex::render::PrototypeFloorSettings settings{};
+constexpr ae::render::PrototypeFloorSettings MakeEntityPrototypeFloor() {
+    ae::render::PrototypeFloorSettings settings{};
     settings.tileDark = {0.155F, 0.175F, 0.210F};
     settings.tileLight = {0.205F, 0.230F, 0.272F};
     settings.minorLine = {0.255F, 0.285F, 0.335F};
@@ -34,8 +34,8 @@ constexpr univex::render::PrototypeFloorSettings MakeEntityPrototypeFloor() {
     return settings;
 }
 
-constexpr univex::render::StudioSettings kEntityStudioBackdrop = MakeEntityStudioBackdrop();
-constexpr univex::render::PrototypeFloorSettings kEntityPrototypeFloor = MakeEntityPrototypeFloor();
+constexpr ae::render::StudioSettings kEntityStudioBackdrop = MakeEntityStudioBackdrop();
+constexpr ae::render::PrototypeFloorSettings kEntityPrototypeFloor = MakeEntityPrototypeFloor();
 
 } // namespace
 
@@ -62,7 +62,7 @@ std::uint64_t EntityViewport::Render(const Math::Vector2& availableSize,
 
     m_surface.ApplyPreviewLighting(overlayState, true);
 
-    const univex::integration::EditorMeshLayerResult meshResult =
+    const ae::integration::EditorMeshLayerResult meshResult =
         m_surface.RenderSceneMeshLayer(m_interaction.Camera(), width, height, lookThroughCamera);
 
     const bool wantOverlay = !m_interaction.IsPreviewingCamera();
@@ -72,7 +72,7 @@ std::uint64_t EntityViewport::Render(const Math::Vector2& availableSize,
 
     const GLint previousFbo = m_surface.BeginPass(width, height);
     const bool neutralFallback = !m_surface.HasActiveWorldEnvironment();
-    const univex::render::StudioBackdropRenderer* const studio = m_surface.StudioBackdrop();
+    const ae::render::StudioBackdropRenderer* const studio = m_surface.StudioBackdrop();
     if (neutralFallback && studio != nullptr && !m_interaction.IsPreviewingCamera()) {
         studio->DrawBackdrop(m_interaction.Camera(), width, height, kEntityStudioBackdrop);
     } else {
@@ -104,4 +104,4 @@ std::uint64_t EntityViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "utility_ai.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] float SanitizedInput(const float input) noexcept {
@@ -238,4 +238,4 @@ AiActionSelection SelectAiAction(const AiBrainComponent& brain,
     return selection;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

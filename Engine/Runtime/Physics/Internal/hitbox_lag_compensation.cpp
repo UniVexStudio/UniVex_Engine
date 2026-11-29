@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hitbox_lag_compensation.h"
 
@@ -12,7 +12,7 @@
 #include "hurtbox_3d.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 // A zero direction has no line to cast along; anything shorter is degenerate input, not a ray.
@@ -376,4 +376,4 @@ LagRayReport HitboxLagCompensator::ResolveRayAt(
     return report;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

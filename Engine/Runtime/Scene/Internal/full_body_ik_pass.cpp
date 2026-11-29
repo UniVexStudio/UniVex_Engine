@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "full_body_ik_pass.h"
 
@@ -22,7 +22,7 @@
 #include "i_scene_graph.h"
 #include "scene_world_frame.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -325,4 +325,4 @@ FullBodyIKPassReport SyncFullBodyIK3DObjects(IEntityManager& entityManager,
     return report;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

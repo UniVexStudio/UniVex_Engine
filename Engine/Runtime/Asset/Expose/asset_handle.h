@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 #include "asset_load_state.h"
 #include "i_asset_manager.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// AssetHandle<T> is a ref-counted RAII reference to one asset tracked by an IAssetManager,
 /// obtained only via IAssetManager::Load<T>(). Copying increments the manager's reference
@@ -93,4 +93,4 @@ private:
     AssetGuid m_guid;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

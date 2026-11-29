@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -12,39 +12,39 @@
 #include "mesh_component.h"
 #include "rigid_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 TEST(EditorToolingPhaseITest, DependencyIndexSearchAndValidatorWorkEndToEnd) {
     const std::filesystem::path root =
-        std::filesystem::temp_directory_path() / "uve_test_phase_i_project";
+        std::filesystem::temp_directory_path() / "ae_test_phase_i_project";
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "Materials");
     std::filesystem::create_directories(root / "Textures");
     {
-        std::ofstream f(root / "Main.uvscene");
-        f << R"({"material":"Materials/Stone.uvmaterial"})";
+        std::ofstream f(root / "Main.aescene");
+        f << R"({"material":"Materials/Stone.aematerial"})";
     }
     {
-        std::ofstream f(root / "Materials/Stone.uvmaterial");
-        f << R"({"albedo":"Textures/Stone.uvtex"})";
+        std::ofstream f(root / "Materials/Stone.aematerial");
+        f << R"({"albedo":"Textures/Stone.aetex"})";
     }
     {
-        std::ofstream f(root / "Textures/Stone.uvtex");
+        std::ofstream f(root / "Textures/Stone.aetex");
         f << "TEX_USED";
     }
     {
-        std::ofstream f(root / "Textures/Orphan.uvtex");
+        std::ofstream f(root / "Textures/Orphan.aetex");
         f << "TEX_UNUSED";
     }
 
     EditorAssetDependencyIndex depIndex;
     depIndex.RebuildFromProject(root);
-    const auto stoneRefs = depIndex.GetReferencers("Textures/Stone.uvtex");
+    const auto stoneRefs = depIndex.GetReferencers("Textures/Stone.aetex");
     ASSERT_EQ(stoneRefs.size(), 1U);
-    EXPECT_EQ(stoneRefs[0], "Materials/Stone.uvmaterial");
+    EXPECT_EQ(stoneRefs[0], "Materials/Stone.aematerial");
 
-    const auto hits = SearchProjectContent(root, "Stone.uvtex");
+    const auto hits = SearchProjectContent(root, "Stone.aetex");
     EXPECT_FALSE(hits.empty());
 
     Memory::MemoryManager memoryManager;
@@ -56,20 +56,20 @@ TEST(EditorToolingPhaseITest, DependencyIndexSearchAndValidatorWorkEndToEnd) {
     em.AddComponent<Scene::Rigid3DComponent>(bareRigid, Scene::Rigid3DComponent{});
 
     const auto issues = RunEditorSceneValidation(
-        em, &depIndex, {"Main.uvscene", "Materials/Stone.uvmaterial", "Textures/Stone.uvtex", "Textures/Orphan.uvtex"});
-    EXPECT_GE(issues.size(), 3U); // broken mesh + missing collider + unused Orphan.uvtex
+        em, &depIndex, {"Main.aescene", "Materials/Stone.aematerial", "Textures/Stone.aetex", "Textures/Orphan.aetex"});
+    EXPECT_GE(issues.size(), 3U); // broken mesh + missing collider + unused Orphan.aetex
 
     std::filesystem::remove_all(root);
 }
 
 TEST(EditorToolingPhaseITest, MultiScenePrefabDiffTerrainBrushGitVcsAndExtensionsWork) {
     EditorMultiSceneSession session;
-    session.SetPrimaryScene("Levels/Main.uvscene");
-    ASSERT_TRUE(session.AddSubScene("Levels/Lighting.uvscene"));
-    ASSERT_TRUE(session.SetActiveEditScene("Levels/Lighting.uvscene"));
-    EXPECT_EQ(session.ActiveEditScene(), "Levels/Lighting.uvscene");
-    ASSERT_TRUE(session.SetSubSceneLoaded("Levels/Lighting.uvscene", false));
-    EXPECT_EQ(session.ActiveEditScene(), "Levels/Main.uvscene");
+    session.SetPrimaryScene("Levels/Main.aescene");
+    ASSERT_TRUE(session.AddSubScene("Levels/Lighting.aescene"));
+    ASSERT_TRUE(session.SetActiveEditScene("Levels/Lighting.aescene"));
+    EXPECT_EQ(session.ActiveEditScene(), "Levels/Lighting.aescene");
+    ASSERT_TRUE(session.SetSubSceneLoaded("Levels/Lighting.aescene", false));
+    EXPECT_EQ(session.ActiveEditScene(), "Levels/Main.aescene");
 
     EditorPrefabTransformSnapshot prefab{"Crate", {}};
     EditorPrefabTransformSnapshot inst = prefab;
@@ -92,11 +92,11 @@ TEST(EditorToolingPhaseITest, MultiScenePrefabDiffTerrainBrushGitVcsAndExtension
     EXPECT_GT(Scene::Terrain3D::SampleHeightLocal(terrain, 0.0F, 0.0F), hBefore);
 
     EditorGitVcsProvider vcs;
-    vcs.ParsePorcelainOutput(" M Assets/Main.uvscene\n?? Assets/NewMat.uvmaterial\nA  Assets/Added.uvtex\n");
-    EXPECT_EQ(vcs.GetFileStatus("Assets/Main.uvscene"), EditorVcsFileStatus::Modified);
-    EXPECT_EQ(vcs.GetFileStatus("Assets/NewMat.uvmaterial"), EditorVcsFileStatus::Untracked);
-    EXPECT_EQ(vcs.GetFileStatus("Assets/Added.uvtex"), EditorVcsFileStatus::Added);
-    EXPECT_EQ(vcs.GetFileStatus("Assets/Clean.uvtex"), EditorVcsFileStatus::Clean);
+    vcs.ParsePorcelainOutput(" M Assets/Main.aescene\n?? Assets/NewMat.aematerial\nA  Assets/Added.aetex\n");
+    EXPECT_EQ(vcs.GetFileStatus("Assets/Main.aescene"), EditorVcsFileStatus::Modified);
+    EXPECT_EQ(vcs.GetFileStatus("Assets/NewMat.aematerial"), EditorVcsFileStatus::Untracked);
+    EXPECT_EQ(vcs.GetFileStatus("Assets/Added.aetex"), EditorVcsFileStatus::Added);
+    EXPECT_EQ(vcs.GetFileStatus("Assets/Clean.aetex"), EditorVcsFileStatus::Clean);
 
     EditorExtensionRegistry ext;
     bool invoked = false;
@@ -109,4 +109,4 @@ TEST(EditorToolingPhaseITest, MultiScenePrefabDiffTerrainBrushGitVcsAndExtension
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

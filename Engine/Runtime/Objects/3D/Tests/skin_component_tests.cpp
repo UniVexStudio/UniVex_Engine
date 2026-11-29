@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "skin_component.h"
 
@@ -12,7 +12,7 @@
 #include "vector3.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(SkinComponentTest, DefaultSkinComponentIsValid) {
@@ -281,4 +281,4 @@ TEST(SkinBindingTest, ABindingNothingCanBeMadeOfLeavesTheSkinAlone) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

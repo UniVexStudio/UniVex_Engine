@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Samples {
+namespace AE::Samples {
 
 /// One human-readable log line. Empty sinks silence the story; the verdict never needs them.
 using SampleLogSink = std::function<void(const std::string&)>;
@@ -70,4 +70,4 @@ struct DedicatedServerSampleResult final {
 [[nodiscard]] DedicatedServerSampleResult RunDedicatedServerSample(
     const DedicatedServerSampleConfig& config = DedicatedServerSampleConfig{});
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

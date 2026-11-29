@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "i_timer.h"
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// Timer is the concrete, engine-standard implementation of ITimer,
 /// wrapping std::chrono::steady_clock. Delta time and total time are stored
@@ -51,4 +51,4 @@ private:
     int m_maxStepsPerTick = kDefaultMaxStepsPerTick;
 };
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The editor's built-in icon artwork, without any GL: what is embedded, how to find it, and how
 /// one icon becomes the mip chain EditorUiAssets uploads. Kept free of GL so the tests can check
@@ -56,4 +56,4 @@ struct EditorIconLevel final {
 /// black into every antialiased edge, so a small icon would grow a dark rim.
 [[nodiscard]] std::vector<std::uint8_t> DownsampleEditorIcon(std::span<const std::uint8_t> rgba, int size);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

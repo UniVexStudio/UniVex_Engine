@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "settings_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The ids of the editor's own settings in the settings file, each declared once by
 /// RegisterEditorSettings. The strings are the keys the file has always used, so existing
@@ -259,7 +259,7 @@ struct EditorExtendedPreferences final {
     bool rememberGizmoMode = true;
     std::int64_t defaultTransformSpace = 0; // 0=Local, 1=World
     std::int64_t pivotMode = 0; // 0=Median, 1=ActiveObject, 2=IndividualOrigins
-    std::int64_t navigationScheme = 0; // 0=UniVex, 1=MayaAlt, 2=BlenderMiddle, 3=RightClickFly
+    std::int64_t navigationScheme = 0; // 0=AfterlightEngine, 1=MayaAlt, 2=BlenderMiddle, 3=RightClickFly
     double orbitSensitivity = 1.0;
     double panSensitivity = 1.0;
     double zoomSensitivity = 1.0;
@@ -284,7 +284,7 @@ struct EditorExtendedPreferences final {
     bool scriptShowLineNumbers = true;
     std::int64_t scriptTabSize = 4;
     std::int64_t scriptWordWrapMode = 0; // 0=Off, 1=ViewportWidth, 2=WrapColumn
-    std::string scriptSyntaxTheme = "UniVex Dark";
+    std::string scriptSyntaxTheme = "AE Dark";
     bool scriptCodeCompletion = true;
     bool scriptMinimapEnabled = true;
     bool scriptFormatOnSave = false;
@@ -386,4 +386,4 @@ struct SettingCategoryObject final {
 [[nodiscard]] std::string FormatSettingValue(const Config::SettingDescriptor& descriptor,
                                                 const Config::SettingValue& value);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

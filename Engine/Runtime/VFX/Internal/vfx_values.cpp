@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_values.h"
 
@@ -8,7 +8,7 @@
 #include "math_random.h"
 #include "scalar.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 float VfxCurveTable::Sample(const float t) const noexcept {
     const float clamped = std::clamp(t, 0.0F, 1.0F);
@@ -231,4 +231,4 @@ VfxLinearColorAlpha EvaluateCompiledColorInput(const VfxCompiledColorInput& inpu
     return VfxLinearColorAlpha{input.constant, input.alpha};
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

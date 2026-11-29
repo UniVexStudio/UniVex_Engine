@@ -2,7 +2,7 @@
 
 #include "i_mobile_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 class IMobileGestureSystem;
 // Single platform-thread adapter. Android pointer IDs are identities, not snapshot slots.
 class AndroidTouchRouter final {
@@ -20,4 +20,4 @@ private:
 };
 // Cancellation clears gesture history so an interrupted contact cannot become a tap.
 void CancelAndroidInput(AndroidTouchRouter& router, IMobileGestureSystem& gestures);
-} // namespace UVE::Input
+} // namespace AE::Input

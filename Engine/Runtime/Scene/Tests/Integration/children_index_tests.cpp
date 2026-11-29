@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <span>
 #include <vector>
@@ -13,7 +13,7 @@
 #include "children_index.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class ChildrenIndexTest : public ::testing::Test {
@@ -96,4 +96,4 @@ TEST_F(ChildrenIndexTest, SceneGraph_ServesItsIndexBetweenRebuilds) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

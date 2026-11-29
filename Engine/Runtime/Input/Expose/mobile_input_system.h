@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "i_mobile_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class MobileInputSystem final : public IMobileInputSystem {
 public:
@@ -31,4 +31,4 @@ private:
     MobileInputSnapshot m_previousState{};
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

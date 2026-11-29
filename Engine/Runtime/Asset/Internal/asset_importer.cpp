@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_importer.h"
@@ -27,7 +27,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -47,23 +47,23 @@ using ImportFunc = std::function<bool(const std::filesystem::path&, const std::f
     if (const std::filesystem::path parent = destination.parent_path(); !parent.empty()) {
         std::filesystem::create_directories(parent, errorCode);
         if (errorCode) {
-            UVE_ERROR("AssetImporter: failed to create destination directory \"{}\": {}", parent.string(),
+            AE_ERROR("AssetImporter: failed to create destination directory \"{}\": {}", parent.string(),
                       errorCode.message());
             return false;
         }
     }
-    const std::filesystem::path temporaryPath = destination.string() + ".uve_generic_tmp";
+    const std::filesystem::path temporaryPath = destination.string() + ".ae_generic_tmp";
     std::filesystem::remove(temporaryPath, errorCode);
     if (!std::filesystem::copy_file(source, temporaryPath, std::filesystem::copy_options::overwrite_existing,
                                     errorCode)) {
-        UVE_ERROR("AssetImporter: failed to copy \"{}\" to temporary destination \"{}\": {}", source.string(),
+        AE_ERROR("AssetImporter: failed to copy \"{}\" to temporary destination \"{}\": {}", source.string(),
                    temporaryPath.string(), errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
     }
     std::filesystem::rename(temporaryPath, destination, errorCode);
     if (errorCode) {
-        UVE_ERROR("AssetImporter: failed to publish \"{}\" to \"{}\": {}", source.string(),
+        AE_ERROR("AssetImporter: failed to publish \"{}\" to \"{}\": {}", source.string(),
                    destination.string(), errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
@@ -77,23 +77,23 @@ using ImportFunc = std::function<bool(const std::filesystem::path&, const std::f
     std::error_code sourceSizeError;
     const std::uintmax_t sourceSize = std::filesystem::file_size(source, sourceSizeError);
     if (sourceSizeError || sourceSize > kMaximumTextImportBytes) {
-        UVE_ERROR("AssetImporter: text source exceeds the {}-byte cap or cannot be sized \"{}\"",
+        AE_ERROR("AssetImporter: text source exceeds the {}-byte cap or cannot be sized \"{}\"",
                   kMaximumTextImportBytes, source.string());
         return false;
     }
     std::ifstream input(source, std::ios::binary);
     if (!input.is_open()) {
-        UVE_ERROR("AssetImporter: failed to open text source \"{}\"", source.string());
+        AE_ERROR("AssetImporter: failed to open text source \"{}\"", source.string());
         return false;
     }
     std::string sourceText{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
     if (sourceText.size() > kMaximumTextImportBytes) {
-        UVE_ERROR("AssetImporter: text source grew beyond the {}-byte cap \"{}\"",
+        AE_ERROR("AssetImporter: text source grew beyond the {}-byte cap \"{}\"",
                   kMaximumTextImportBytes, source.string());
         return false;
     }
     if (sourceText.contains('\0')) {
-        UVE_ERROR("AssetImporter: text source contains a NUL byte \"{}\"", source.string());
+        AE_ERROR("AssetImporter: text source contains a NUL byte \"{}\"", source.string());
         return false;
     }
 
@@ -129,29 +129,29 @@ using ImportFunc = std::function<bool(const std::filesystem::path&, const std::f
     if (const std::filesystem::path parent = destination.parent_path(); !parent.empty()) {
         std::filesystem::create_directories(parent, errorCode);
         if (errorCode) {
-            UVE_ERROR("AssetImporter: failed to create text destination directory \"{}\": {}",
+            AE_ERROR("AssetImporter: failed to create text destination directory \"{}\": {}",
                       parent.string(), errorCode.message());
             return false;
         }
     }
-    const std::filesystem::path temporaryPath = destination.string() + ".uve_text_tmp";
+    const std::filesystem::path temporaryPath = destination.string() + ".ae_text_tmp";
     std::filesystem::remove(temporaryPath, errorCode);
     std::ofstream output(temporaryPath, std::ios::binary | std::ios::trunc);
     if (!output.is_open()) {
-        UVE_ERROR("AssetImporter: failed to open text temporary destination \"{}\"",
+        AE_ERROR("AssetImporter: failed to open text temporary destination \"{}\"",
                   temporaryPath.string());
         return false;
     }
     output.write(normalized.data(), static_cast<std::streamsize>(normalized.size()));
     output.close();
     if (!output) {
-        UVE_ERROR("AssetImporter: failed to write text destination \"{}\"", destination.string());
+        AE_ERROR("AssetImporter: failed to write text destination \"{}\"", destination.string());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
     }
     std::filesystem::rename(temporaryPath, destination, errorCode);
     if (errorCode) {
-        UVE_ERROR("AssetImporter: failed to publish text destination \"{}\": {}",
+        AE_ERROR("AssetImporter: failed to publish text destination \"{}\": {}",
                   destination.string(), errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
@@ -214,7 +214,7 @@ void AssetImporter::RegisterImporter(
         importFunc) {
     std::string normalizedExtension = NormalizeExtension(std::move(sourceExtension));
     if (normalizedExtension.empty() || !importFunc) {
-        UVE_ERROR("AssetImporter: rejected importer registration with an empty extension or callback");
+        AE_ERROR("AssetImporter: rejected importer registration with an empty extension or callback");
         return;
     }
     const std::lock_guard<std::mutex> lock(m_impl->mutex);
@@ -226,7 +226,7 @@ void AssetImporter::RegisterDatabaseAwareImporter(std::string sourceExtension,
                                                         DatabaseAwareImportFunc importFunc) {
     std::string normalizedExtension = NormalizeExtension(std::move(sourceExtension));
     if (normalizedExtension.empty() || !importFunc) {
-        UVE_ERROR("AssetImporter: rejected database-aware importer registration with an empty extension or callback");
+        AE_ERROR("AssetImporter: rejected database-aware importer registration with an empty extension or callback");
         return;
     }
     const std::lock_guard<std::mutex> lock(m_impl->mutex);
@@ -280,7 +280,7 @@ AssetGuid AssetImporter::Import(const std::filesystem::path& sourcePath,
         const auto it = m_impl->importers.find(key);
         const auto awareIt = m_impl->databaseAwareImporters.find(key);
         if (it == m_impl->importers.end() && awareIt == m_impl->databaseAwareImporters.end()) {
-            UVE_ERROR("AssetImporter: no importer registered for extension \"{}\" (source \"{}\")", key,
+            AE_ERROR("AssetImporter: no importer registered for extension \"{}\" (source \"{}\")", key,
                        sourcePath.string());
             return kInvalidAssetGuid;
         }
@@ -303,9 +303,9 @@ AssetGuid AssetImporter::Import(const std::filesystem::path& sourcePath,
     }
     if (!imported) {
         if (failureReason.empty()) {
-            UVE_ERROR("AssetImporter: import failed for \"{}\"", sourcePath.string());
+            AE_ERROR("AssetImporter: import failed for \"{}\"", sourcePath.string());
         } else {
-            UVE_ERROR("AssetImporter: import failed for \"{}\": {}", sourcePath.string(), failureReason);
+            AE_ERROR("AssetImporter: import failed for \"{}\": {}", sourcePath.string(), failureReason);
         }
         return kInvalidAssetGuid;
     }
@@ -314,20 +314,20 @@ AssetGuid AssetImporter::Import(const std::filesystem::path& sourcePath,
     try {
         guid = assetDatabase.Register(destinationPath);
     } catch (const std::exception& exception) {
-        UVE_ERROR("AssetImporter: asset database registration threw for destination \"{}\": {}",
+        AE_ERROR("AssetImporter: asset database registration threw for destination \"{}\": {}",
                   destinationPath.string(), exception.what());
         return kInvalidAssetGuid;
     } catch (...) {
-        UVE_ERROR("AssetImporter: asset database registration threw an unknown exception for destination \"{}\"",
+        AE_ERROR("AssetImporter: asset database registration threw an unknown exception for destination \"{}\"",
                   destinationPath.string());
         return kInvalidAssetGuid;
     }
     if (guid == kInvalidAssetGuid) {
-        UVE_ERROR("AssetImporter: asset database rejected registration for destination \"{}\"",
+        AE_ERROR("AssetImporter: asset database rejected registration for destination \"{}\"",
                   destinationPath.string());
         return kInvalidAssetGuid;
     }
     return guid;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

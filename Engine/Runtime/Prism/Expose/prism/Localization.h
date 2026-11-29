@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Text and Localization Pipeline.
 // Provides string tables, locale registry, parameter formatting, and runtime language switching.
 #pragma once

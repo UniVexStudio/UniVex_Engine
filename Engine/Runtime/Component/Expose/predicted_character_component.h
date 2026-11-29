@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Empty tag component marking a Character3D as driven by the network predictor instead of the
 /// local mover. StepCharacter3D() refuses a tagged body (PredictedElsewhere) and leaves it
@@ -16,4 +16,4 @@ namespace UVE::Scene {
 /// Thread-safety: empty value type; trivially safe to copy/move.
 struct PredictedCharacterComponent final {};
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

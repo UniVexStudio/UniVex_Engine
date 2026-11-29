@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "window_desc.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Replaces {productName}, {projectName}, and {sceneName}. The scene token/suffix is populated
 /// only during Editor Play when `appendSceneNameInEditorPlayMode` is enabled. Unknown tokens are
@@ -16,4 +16,4 @@ namespace UVE::Window {
     std::string_view format, std::string_view productName, std::string_view projectName,
     std::string_view sceneName, bool editorPlayMode, bool appendSceneNameInEditorPlayMode);
 
-} // namespace UVE::Window
+} // namespace AE::Window

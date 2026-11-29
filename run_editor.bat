@@ -1,5 +1,5 @@
 @echo off
-title UniVex Engine Editor
+title AfterlightEngine Editor
 cd /d "%~dp0"
-echo Starting UniVex Engine Editor...
-start "" "%~dp0build\Engine\App\uve_editor.exe"
+echo Starting AfterlightEngine Editor...
+start "" "%~dp0build\Engine\App\ae_editor.exe"

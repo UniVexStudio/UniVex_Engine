@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -6,7 +6,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// Spline sampling: cubic Bézier plus uniform Catmull-Rom, as pure functions — the math half of
 /// the engine's curve story (the authored half is `Asset::CurveAsset`). Camera paths,
@@ -71,4 +71,4 @@ namespace UVE::Math {
                  (-p0.z + 3.0F * p1.z - 3.0F * p2.z + p3.z) * t3))};
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 
@@ -15,7 +15,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 void* g_vulkanLibraryHandle = nullptr;
@@ -30,7 +30,7 @@ template <typename T>
     void* proc = reinterpret_cast<void*>(getInstanceProcAddr(nullptr, name));
     outPointer = reinterpret_cast<T>(proc);
     if (proc == nullptr) {
-        UVE_WARNING("VkFunctions: required Vulkan entry point '{}' is unavailable", name);
+        AE_WARNING("VkFunctions: required Vulkan entry point '{}' is unavailable", name);
         return false;
     }
     return true;
@@ -42,7 +42,7 @@ template <typename T>
     void* proc = reinterpret_cast<void*>(getInstanceProcAddr(instance, name));
     outPointer = reinterpret_cast<T>(proc);
     if (proc == nullptr) {
-        UVE_WARNING("VkFunctions: instance entry point '{}' is unavailable", name);
+        AE_WARNING("VkFunctions: instance entry point '{}' is unavailable", name);
         return false;
     }
     return true;
@@ -54,7 +54,7 @@ template <typename T>
     void* proc = reinterpret_cast<void*>(getDeviceProcAddr(device, name));
     outPointer = reinterpret_cast<T>(proc);
     if (proc == nullptr) {
-        UVE_WARNING("VkFunctions: device entry point '{}' is unavailable", name);
+        AE_WARNING("VkFunctions: device entry point '{}' is unavailable", name);
         return false;
     }
     return true;
@@ -84,7 +84,7 @@ bool VkFunctions::LoadGlobal() {
         }
     }
     if (g_vulkanLibraryHandle == nullptr) {
-        UVE_WARNING("VkFunctions: no Vulkan loader library found (tried libvulkan.so.1 et al.) — "
+        AE_WARNING("VkFunctions: no Vulkan loader library found (tried libvulkan.so.1 et al.) — "
                     "is an ICD such as mesa-vulkan-drivers installed?");
         return false;
     }
@@ -95,7 +95,7 @@ bool VkFunctions::LoadGlobal() {
     void* gipaRaw = dlsym(g_vulkanLibraryHandle, "vkGetInstanceProcAddr");
 #endif
     if (gipaRaw == nullptr) {
-        UVE_WARNING("VkFunctions: Vulkan loader exports no vkGetInstanceProcAddr — unusable loader");
+        AE_WARNING("VkFunctions: Vulkan loader exports no vkGetInstanceProcAddr — unusable loader");
         return false;
     }
     auto gipa = reinterpret_cast<PFN_vkGetInstanceProcAddr>(gipaRaw);
@@ -237,4 +237,4 @@ bool VkFunctions::LoadDevice(const VkDevice device) {
     return allResolved;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

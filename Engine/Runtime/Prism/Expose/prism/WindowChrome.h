@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - OS window chrome. A borderless OS window gets PRISM's own title bar: chamfered title tab, hatched drag
 // strip, minimize / maximize-restore / close buttons, plus a 1px frame. The OS still provides drag and edge
 // resizing through the platform hit test (Platform::setWindowCaption), so the window behaves like a native one.

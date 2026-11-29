@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_vfx_inspector.h"
 
 #include "editor.h"
@@ -31,7 +31,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kCurveTimeEpsilon = 1e-4F;
@@ -1328,4 +1328,4 @@ prism::Ref<prism::Widget> BuildVfxInspectorContent(
     return prism::make<FitWidth>(grid);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

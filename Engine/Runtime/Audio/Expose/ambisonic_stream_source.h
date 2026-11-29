@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "audio_stream.h"
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Plays a first-order ambisonic bed: wraps any four-channel AmbiX source and produces the stereo
 /// stream a device voice accepts, rotated into the listener's current frame.
@@ -89,4 +89,4 @@ private:
     std::vector<float> m_scratch;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

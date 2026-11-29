@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "frame_scheduler.h"
 
@@ -12,7 +12,7 @@
 #include <vector>
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 FrameTaskDefinition MakeTask(FrameTaskId id, const char* name,
@@ -153,4 +153,4 @@ TEST(FrameTaskGraphTest, Dependencies_LiveInlineAndOverCapIsRejected) {
     EXPECT_EQ(graph.GetTaskCount(), 1U);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

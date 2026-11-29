@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "i_project_file_index.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Engine-standard cached, read-only project-content index. The configured
 /// root is normalized once at construction; each successful Refresh() builds
@@ -31,4 +31,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

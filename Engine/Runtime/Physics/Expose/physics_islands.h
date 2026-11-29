@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 
 #include "collision_pair.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One simulation island: a maximal set of bodies connected, directly or transitively, through the
 /// step's collision pairs.
@@ -78,4 +78,4 @@ struct PhysicsIslandPartition final {
     const std::vector<CollisionPair>& pairs,
     const std::unordered_set<Scene::Entity>& staticBodies);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "entity.h"
 #include "component_access.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// An iterable snapshot of the entities currently carrying every one of `TComponents...` — the
 /// range-for answer to `ForEach`'s callback.
@@ -147,4 +147,4 @@ typename EntityView<TComponents...>::Row MakeViewRow(const Entity entity,
 
 } // namespace Detail
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

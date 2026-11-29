@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
-// See gl_functions_uve.h's own header comment for why these are the correct includes for both
+// See gl_functions_ae.h's own header comment for why these are the correct includes for both
 // platforms and why including them here does not pull in a loader library.
 #if defined(__ANDROID__)
 #include <GLES3/gl3.h>
@@ -19,23 +19,23 @@
 #include "logging_macros.h"
 #include "platform.h"
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 /// Registers `GlDebugMessageCallback` as the driver's `GL_KHR_debug` callback, if the function
 /// pointer loaded (desktop GL 4.3+ and most GLES 3.2+ drivers; this engine's Android baseline is a
 /// fixed GLES 3.0 context, so `functions.glDebugMessageCallback` is expected to be null there -
-/// see UVE_GL_CHECK_ERROR_UVE()'s doc comment for the fallback that covers that gap). A no-op
+/// see AE_GL_CHECK_ERROR_AE()'s doc comment for the fallback that covers that gap). A no-op
 /// outside debug builds and when the pointer failed to load. Call once, right after the GL context
 /// is confirmed usable (`GlFunctions::IsComplete()`), same as this engine's other one-time
 /// per-context setup (see the max-limits `glGetIntegerv` calls in GlRenderDevice's constructor).
 void RegisterGlDebugCallback(const GlFunctions& functions) noexcept;
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail
 
-/// Debug builds (UVE_DEBUG == 1): drains every currently-flagged GL error via a `glGetError()`
+/// Debug builds (AE_DEBUG == 1): drains every currently-flagged GL error via a `glGetError()`
 /// loop (a single query can mask more than one accumulated error - glGetError()'s own contract is
 /// "return one flagged error and clear it", so this keeps calling it until GL_NO_ERROR) and logs
-/// each one via UVE_ERROR, tagged with `label` so the log names which call site raised it.
+/// each one via AE_ERROR, tagged with `label` so the log names which call site raised it.
 ///
 /// This is specifically the fallback path RegisterGlDebugCallback()'s doc comment refers to:
 /// GL_KHR_debug's callback is the primary, comprehensive mechanism this engine relies on when it's
@@ -49,20 +49,20 @@ void RegisterGlDebugCallback(const GlFunctions& functions) noexcept;
 /// callback and the implicit error-flag queue coexist without interfering), so this is simply
 /// defense in depth on desktop, at zero cost in release builds either way.
 ///
-/// Release builds (UVE_DEBUG == 0): expands to a warning-clean no-op, matching UVE_ASSERT's own
-/// call-site contract (see assert_uve.h) - never queries glGetError() in release, so this carries
+/// Release builds (AE_DEBUG == 0): expands to a warning-clean no-op, matching AE_ASSERT's own
+/// call-site contract (see assert_ae.h) - never queries glGetError() in release, so this carries
 /// no per-call overhead there.
-#if UVE_DEBUG
-#define UVE_GL_CHECK_ERROR_UVE(label) ::UVE::Render::Detail::DrainGlErrors(label)
+#if AE_DEBUG
+#define AE_GL_CHECK_ERROR_AE(label) ::AE::Render::Detail::DrainGlErrors(label)
 #else
-#define UVE_GL_CHECK_ERROR_UVE(label) \
+#define AE_GL_CHECK_ERROR_AE(label) \
     do {                              \
     } while (false)
 #endif
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
-#if UVE_DEBUG
+#if AE_DEBUG
 inline void DrainGlErrors(const std::string_view label) noexcept {
     for (GLenum error = glGetError(); error != GL_NO_ERROR; error = glGetError()) {
         const char* errorName = "GL_UNKNOWN_ERROR";
@@ -85,9 +85,9 @@ inline void DrainGlErrors(const std::string_view label) noexcept {
             default:
                 break;
         }
-        UVE_ERROR("GlRenderDevice: {} raised {} (0x{:04X})", label, errorName, static_cast<unsigned int>(error));
+        AE_ERROR("GlRenderDevice: {} raised {} (0x{:04X})", label, errorName, static_cast<unsigned int>(error));
     }
 }
 #endif
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

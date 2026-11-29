@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "tga_metadata.h"
 
@@ -8,7 +8,7 @@
 #include <new>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::size_t kTgaHeaderBytes = 18U;
@@ -256,4 +256,4 @@ bool DecodeTgaRgba8Image(const std::vector<std::byte>& bytes,
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

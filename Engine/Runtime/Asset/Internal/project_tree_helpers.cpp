@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_tree_helpers.h"
 
 #include <system_error>
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 [[nodiscard]] std::optional<std::filesystem::path>
 MakeRootRelativePath(const std::filesystem::path& path, const std::filesystem::path& root) {
@@ -86,7 +86,7 @@ BuildRegisteredAssetsByRelativePath(const std::filesystem::path& absoluteContent
             iterator.disable_recursion_pending();
         } else if (std::filesystem::is_directory(entryStatus) || std::filesystem::is_regular_file(entryStatus)) {
             if (std::filesystem::is_regular_file(entryStatus) &&
-                entry.path().extension() == ".uvcopy-tmp") {
+                entry.path().extension() == ".aecopy-tmp") {
                 iterator.increment(errorCode);
                 if (errorCode) {
                     outDiagnostic = "Unable to continue project content enumeration: " + errorCode.message();
@@ -122,4 +122,4 @@ BuildRegisteredAssetsByRelativePath(const std::filesystem::path& absoluteContent
     return true;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

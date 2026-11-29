@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "vfx_program.h"
 #include "vfx_values.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 /// Frame owner state supplied by the level entity or preview when stepping a VFX instance.
 struct VfxOwner final {
@@ -190,4 +190,4 @@ private:
     std::vector<EmitterRuntime> m_emitters;
 };
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

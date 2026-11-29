@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "i_asset_import_queue.h"
 #include "i_derived_artifact_cache.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Engine-standard deterministic v1 import scheduler. It calls the already-registered generic
 /// IAssetImporter implementation synchronously from Tick(), with no hidden worker jobs or
@@ -33,4 +33,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

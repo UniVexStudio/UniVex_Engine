@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "nav_mesh_volume_3d.h"
 
@@ -7,7 +7,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsNavMeshVolume3DObjectComponentValid(const NavMeshVolume3DComponent& value) noexcept {
     return IsFinite3DObjectVector(value.boundsHalfExtents) && value.boundsHalfExtents.x > 0.0F &&
@@ -83,4 +83,4 @@ bool NavMeshVolume3D::ConsumeRebuildRequest(NavMeshVolume3DComponent& volume) no
     return requested;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

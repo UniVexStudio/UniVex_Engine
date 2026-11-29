@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "kinematic_body.h"
 
@@ -14,7 +14,7 @@
 #include "kinematic_3d.h"
 #include "character_controller.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 /// A step shorter than this is not a duration at all: it would divide a velocity by nothing and
@@ -186,4 +186,4 @@ KinematicBodyStepResult StepKinematicBody(Scene::IEntityManager& entityManager,
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

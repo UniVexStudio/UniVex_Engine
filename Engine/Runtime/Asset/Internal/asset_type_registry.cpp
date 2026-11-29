@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "asset_type_registry.h"
 
 #include <array>
 #include <cctype>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct EnvelopeExtensionEntry final {
@@ -16,49 +16,49 @@ struct EnvelopeExtensionEntry final {
 };
 
 constexpr std::array<EnvelopeExtensionEntry, 21> kEnvelopeExtensionTable{{
-    {"uvscene", AssetKind::Scene, AssetImportSourceKind::SceneEnvelope, true},
-    {"uvprefab", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
-    {"uventity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
-    {"uvwbp", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
-    {"uvbundle", AssetKind::Bundle, AssetImportSourceKind::Unknown, false},
-    {"uvmodel", AssetKind::Mesh, AssetImportSourceKind::MeshEnvelope, true},
-    {"uvtex", AssetKind::Texture, AssetImportSourceKind::TextureEnvelope, true},
-    {"uvshader", AssetKind::Shader, AssetImportSourceKind::ShaderEnvelope, true},
-    {"uvmat", AssetKind::Material, AssetImportSourceKind::MaterialEnvelope, true},
-    {"uvmaterial", AssetKind::Material, AssetImportSourceKind::MaterialEnvelope, true},
-    {"uvsave", AssetKind::Save, AssetImportSourceKind::Unknown, false},
-    {"uvtable", AssetKind::DataTable, AssetImportSourceKind::DataTableEnvelope, true},
-    {"uvaudio", AssetKind::Audio, AssetImportSourceKind::AudioEnvelope, true},
-    {"uvanim", AssetKind::Animation, AssetImportSourceKind::AnimationEnvelope, true},
-    {"uvskel", AssetKind::Skeleton, AssetImportSourceKind::SkeletonEnvelope, true},
-    {"uvanimlib", AssetKind::AnimationLibrary, AssetImportSourceKind::AnimationLibraryEnvelope, true},
-    {"uvfont", AssetKind::Font, AssetImportSourceKind::FontEnvelope, true},
-    {"uvmontage", AssetKind::MotionMontage, AssetImportSourceKind::MotionMontageEnvelope, true},
-    {"uvmontagelib", AssetKind::MontageLibrary, AssetImportSourceKind::MontageLibraryEnvelope, true},
-    {"uvbp", AssetKind::Blueprint, AssetImportSourceKind::BlueprintEnvelope, true},
-    {"uvfx", AssetKind::ParticleSystem, AssetImportSourceKind::ParticleSystemEnvelope, true},
+    {"aescene", AssetKind::Scene, AssetImportSourceKind::SceneEnvelope, true},
+    {"aeprefab", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
+    {"aeentity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
+    {"aewbp", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
+    {"aebundle", AssetKind::Bundle, AssetImportSourceKind::Unknown, false},
+    {"aemodel", AssetKind::Mesh, AssetImportSourceKind::MeshEnvelope, true},
+    {"aetex", AssetKind::Texture, AssetImportSourceKind::TextureEnvelope, true},
+    {"aeshader", AssetKind::Shader, AssetImportSourceKind::ShaderEnvelope, true},
+    {"aemat", AssetKind::Material, AssetImportSourceKind::MaterialEnvelope, true},
+    {"aematerial", AssetKind::Material, AssetImportSourceKind::MaterialEnvelope, true},
+    {"aesave", AssetKind::Save, AssetImportSourceKind::Unknown, false},
+    {"aetable", AssetKind::DataTable, AssetImportSourceKind::DataTableEnvelope, true},
+    {"aeaudio", AssetKind::Audio, AssetImportSourceKind::AudioEnvelope, true},
+    {"aeanim", AssetKind::Animation, AssetImportSourceKind::AnimationEnvelope, true},
+    {"aeskel", AssetKind::Skeleton, AssetImportSourceKind::SkeletonEnvelope, true},
+    {"aeanimlib", AssetKind::AnimationLibrary, AssetImportSourceKind::AnimationLibraryEnvelope, true},
+    {"aefont", AssetKind::Font, AssetImportSourceKind::FontEnvelope, true},
+    {"aemontage", AssetKind::MotionMontage, AssetImportSourceKind::MotionMontageEnvelope, true},
+    {"aemontagelib", AssetKind::MontageLibrary, AssetImportSourceKind::MontageLibraryEnvelope, true},
+    {"aebp", AssetKind::Blueprint, AssetImportSourceKind::BlueprintEnvelope, true},
+    {"aefx", AssetKind::ParticleSystem, AssetImportSourceKind::ParticleSystemEnvelope, true},
 }};
 
 constexpr std::array<std::string_view, 19> kBuiltInGenericEnvelopeExtensions{{
-    "uvscene",
-    "uvprefab",
-    "uventity",
-    "uvwbp",
-    "uvmodel",
-    "uvtex",
-    "uvshader",
-    "uvmat",
-    "uvmaterial",
-    "uvtable",
-    "uvaudio",
-    "uvanim",
-    "uvskel",
-    "uvanimlib",
-    "uvfont",
-    "uvmontage",
-    "uvmontagelib",
-    "uvbp",
-    "uvfx",
+    "aescene",
+    "aeprefab",
+    "aeentity",
+    "aewbp",
+    "aemodel",
+    "aetex",
+    "aeshader",
+    "aemat",
+    "aematerial",
+    "aetable",
+    "aeaudio",
+    "aeanim",
+    "aeskel",
+    "aeanimlib",
+    "aefont",
+    "aemontage",
+    "aemontagelib",
+    "aebp",
+    "aefx",
 }};
 
 constexpr std::array<std::string_view, 5> kCookableRuntimeTextExtensions{{
@@ -223,4 +223,4 @@ std::string_view AssetImportSourceKindLabel(const AssetImportSourceKind kind) no
     return "unknown";
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

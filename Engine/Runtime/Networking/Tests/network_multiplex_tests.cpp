@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_prediction.h"
 #include "network_replication.h"
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct MultiplexHarness final {
@@ -315,4 +315,4 @@ TEST(NetworkMultiplexTest, Shared_SessionAccessorRoutesShared) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

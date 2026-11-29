@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,7 +10,7 @@
 #include "i_allocator.h"
 #include "i_memory_tracker.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// IMemoryManager is the engine's memory-tracking/leak-detection hub interface. Extends
 /// IMemoryTracker (so every allocator can report to it through that minimal surface) and
@@ -41,11 +41,11 @@ public:
     /// for tests/tooling to assert against directly rather than parsing log output.
     [[nodiscard]] virtual std::vector<AllocationRecord> GetLeakedAllocations() const = 0;
 
-    /// Logs one UVE_ERROR per leaked allocation (including its allocationId, size, allocator
+    /// Logs one AE_ERROR per leaked allocation (including its allocationId, size, allocator
     /// tag, and source location) plus a one-line summary, via the active logger. Does not
     /// abort — leak *detection* is this increment's job, not a forced crash. Typically called
     /// once, from EngineCore::Shutdown(), before this manager is torn down.
     virtual void LogLeakReport() = 0;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared project-content-tree path helpers for the Asset module. ProjectFileIndex and
 // ProjectChangeWatcher previously each carried their own anonymous-namespace copies of
@@ -19,7 +19,7 @@
 #include "i_asset_database.h"
 #include "i_project_file_index.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 /// Resolves `path` against the absolute `root`, returning the root-relative spelling, or
 /// nullopt when the path is outside the root, cannot be absolutized, or lands on the root
@@ -58,4 +58,4 @@ BuildRegisteredAssetsByRelativePath(const std::filesystem::path& absoluteContent
                              const std::filesystem::path& rootRelativePath,
                              ProjectFileEntryKind kind)>& perEntry);
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

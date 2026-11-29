@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "i_light_system.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// L2 (3-band, 9-coefficient) RGB Spherical Harmonics for diffuse irradiance & indirect GI.
 struct SphericalHarmonicsL2 final {
@@ -38,7 +38,7 @@ void AccumulateShL2Sample(SphericalHarmonicsL2& sh, const Math::Vector3& dir,
 [[nodiscard]] SphericalHarmonicsL2 BlendShL2(const SphericalHarmonicsL2& a,
                                                    const SphericalHarmonicsL2& b, float t) noexcept;
 
-/// Persisted baked reflection probe payload (`.uvprobe` file).
+/// Persisted baked reflection probe payload (`.aeprobe` file).
 struct BakedReflectionProbeAsset final {
     std::uint32_t faceSize = 0U;
     SphericalHarmonicsL2 diffuseSh{};
@@ -95,4 +95,4 @@ struct LightmapBakeResult final {
                                                          std::span<const LightData> lights,
                                                          const LightmapBakeSettings& settings = {});
 
-} // namespace UVE::Render
+} // namespace AE::Render

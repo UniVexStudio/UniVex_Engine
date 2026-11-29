@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
@@ -8,11 +8,11 @@
 #include "viewport_studio_camera.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Retarget Editor 3D studio preview viewport (`retarget_viewport`).
 ///
@@ -40,4 +40,4 @@ private:
     ViewportStudioCamera m_studioCamera;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

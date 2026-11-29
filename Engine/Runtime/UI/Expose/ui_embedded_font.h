@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 #include <span>
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// The engine's embedded Liberation Sans subset (the build-time embedding of
 /// `UI/assets/fonts/liberation-sans-subset.ttf`) as raw TTF bytes: the default font behind
@@ -14,4 +14,4 @@ namespace UVE::UI {
 /// and so a future font picker can offer "engine default" as real bytes.
 [[nodiscard]] std::span<const std::uint8_t> GetEmbeddedUIFontBytes() noexcept;
 
-} // namespace UVE::UI
+} // namespace AE::UI

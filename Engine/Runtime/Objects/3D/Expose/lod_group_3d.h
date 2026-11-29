@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -108,4 +108,4 @@ struct LodGroup3DObjectDefinition final {
 void ApplyLodGroup3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                         const LodGroup3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

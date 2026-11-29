@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "collider_debug_scene.h"
 
@@ -11,7 +11,7 @@
 #include "abstract_physics_objects_3d.h"
 #include "collider_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 ColliderDebugSceneStats BuildColliderDebugScene(IEntityManager& entityManager,
                                                       const ColliderDebugSceneSettings& settings,
@@ -65,4 +65,4 @@ ColliderDebugSceneStats BuildColliderDebugScene(IEntityManager& entityManager,
     return stats;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

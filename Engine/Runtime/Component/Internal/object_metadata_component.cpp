@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "object_metadata_component.h"
 
 #include <algorithm>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsAsciiLetter(const char character) noexcept {
@@ -89,4 +89,4 @@ const Core::Variant* FindObjectMetadata(const ObjectMetadataComponent& component
     return iterator == component.entries.cend() ? nullptr : &iterator->value;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "string_id.h"
 
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Strings::Tests {
+namespace AE::Strings::Tests {
 namespace {
 
 TEST(StringIdTest, SameText_MintsEqualIdsWithStableRoundTrip) {
@@ -93,4 +93,4 @@ TEST(StringIdTest, ConcurrentInterning_MintsOneIdPerText) {
 }
 
 }  // namespace
-}  // namespace UVE::Strings::Tests
+}  // namespace AE::Strings::Tests

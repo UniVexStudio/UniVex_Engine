@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "camera_follow.h"
 
@@ -10,7 +10,7 @@
 #include "world_transform_component.h"
 #include "pawn.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -57,7 +57,7 @@ void UpdateCameraFollow(IEntityManager& entityManager) {
         if (!IsTransformComponentValid(pose)) {
             continue; // NaN in, nothing out: a poisoned target must not teleport the camera
         }
-        // SetLocalTransform() by hand (uve_gameplay must not depend on uve_scene): overwrite
+        // SetLocalTransform() by hand (ae_gameplay must not depend on ae_scene): overwrite
         // the authored local transform, mark the world transform dirty for this frame's
         // propagation. Rotation and scale pass through untouched - the follow only translates.
         entityManager.GetComponent<TransformComponent>(camera) = pose;
@@ -95,4 +95,4 @@ void ReleasePossessionFollowers(IEntityManager& entityManager, const Entity cont
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

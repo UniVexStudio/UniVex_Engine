@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 
@@ -12,31 +12,31 @@
 #include "prefab_instance_component.h"
 #include "transform_component.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakePrefabEditorTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_prefab_editor_tests.log";
-    config.settingsFilePath = "uve_prefab_editor_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_prefab_editor_tests_assets.json";
-    config.saveDirectoryPath = "uve_prefab_editor_tests_saves";
-    config.shaderCachePath = "uve_prefab_editor_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_prefab_editor_tests.log";
+    config.settingsFilePath = "ae_prefab_editor_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_prefab_editor_tests_assets.json";
+    config.saveDirectoryPath = "ae_prefab_editor_tests_saves";
+    config.shaderCachePath = "ae_prefab_editor_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
 
 TEST(PrefabMaturityEditorTest, SaveRefreshAndBridgeFacts_AreRevisionAwareAndPlayGuarded) {
-    const std::filesystem::path prefabPath = "uve_prefab_editor_maturity.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_editor_maturity.aeprefab";
     std::filesystem::remove(prefabPath);
 
     Core::EngineCore engine(MakePrefabEditorTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_prefab_editor_maturity.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_prefab_editor_maturity.aescene", 100U, &engine);
         editor.Init();
         EditorBridge bridge(editor);
         Core::EngineServices& services = engine.GetServices();
@@ -91,4 +91,4 @@ TEST(PrefabMaturityEditorTest, SaveRefreshAndBridgeFacts_AreRevisionAwareAndPlay
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

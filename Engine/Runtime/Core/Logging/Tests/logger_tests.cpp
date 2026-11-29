@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "logger.h"
@@ -17,7 +17,7 @@
 #include "log_sink.h"
 #include "logging_macros.h"
 
-namespace UVE::Debug::Tests {
+namespace AE::Debug::Tests {
 namespace {
 
 class LoggerTest : public ::testing::Test {
@@ -86,7 +86,7 @@ TEST_F(LoggerTest, MemorySink_ClearRemovesMessages) {
 
 TEST_F(LoggerTest, FileSink_WritesLineToFile) {
     const std::filesystem::path tempPath =
-        ::UVE::Tests::ScratchRoot() / "uve_logger_test_file_sink.log";
+        ::AE::Tests::ScratchRoot() / "ae_logger_test_file_sink.log";
     std::filesystem::remove(tempPath);
 
     {
@@ -123,11 +123,11 @@ TEST_F(LoggerTest, FatalLevel_FlushesAllSinks) {
 }
 
 TEST_F(LoggerTest, MacroFamily_ProducesCorrectLevelsAndMessages) {
-    UVE_TRACE("trace {}", 1);
-    UVE_INFO("info {}", 2);
-    UVE_WARNING("warning {}", 3);
-    UVE_ERROR("error {}", 4);
-    UVE_FATAL("fatal {}", 5);
+    AE_TRACE("trace {}", 1);
+    AE_INFO("info {}", 2);
+    AE_WARNING("warning {}", 3);
+    AE_ERROR("error {}", 4);
+    AE_FATAL("fatal {}", 5);
 
     const std::vector<LogMessage> messages = memorySinkPtr->GetMessages();
     ASSERT_EQ(messages.size(), 5U);
@@ -141,10 +141,10 @@ TEST_F(LoggerTest, MacroFamily_ProducesCorrectLevelsAndMessages) {
 }
 
 TEST_F(LoggerTest, FormattedMessage_SubstitutesArgumentsCorrectly) {
-    UVE_INFO("value={} name={}", 42, "abc");
+    AE_INFO("value={} name={}", 42, "abc");
     ASSERT_EQ(memorySinkPtr->GetMessages().size(), 1U);
     EXPECT_EQ(memorySinkPtr->GetMessages().front().message, "value=42 name=abc");
 }
 
 } // namespace
-} // namespace UVE::Debug::Tests
+} // namespace AE::Debug::Tests

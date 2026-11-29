@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "compressed_audio_importer.h"
 #include <algorithm>
 #include <atomic>
@@ -16,7 +16,7 @@
 #include "logging_macros.h"
 #include "scope_guard.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 ma_encoding_format NativeFormat(const EncodedAudioFormat format) noexcept {
     switch (format) {
@@ -33,7 +33,7 @@ ma_encoding_format NativeFormat(const EncodedAudioFormat format) noexcept {
 bool ImportEncoded(const std::filesystem::path &source, const std::filesystem::path &destination,
                       const EncodedAudioFormat format) {
     try {
-        if (destination.extension() != ".uvaudio")
+        if (destination.extension() != ".aeaudio")
             return false;
         std::ifstream input(source, std::ios::binary | std::ios::ate);
         if (!input)
@@ -58,19 +58,19 @@ bool ImportEncoded(const std::filesystem::path &source, const std::filesystem::p
         const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
         std::filesystem::path temporary = destination;
         temporary +=
-            ".uve_audio_" + std::to_string(stamp) + "_" + std::to_string(sequence.fetch_add(1U)) + ".tmp";
+            ".ae_audio_" + std::to_string(stamp) + "_" + std::to_string(sequence.fetch_add(1U)) + ".tmp";
         Utilities::ScopeGuard cleanup{[&] {
             std::error_code cleanupError;
             std::filesystem::remove(temporary, cleanupError);
             if (cleanupError)
-                UVE_WARNING("Audio importer: cannot remove temporary {}: {}", temporary.string(),
+                AE_WARNING("Audio importer: cannot remove temporary {}: {}", temporary.string(),
                             cleanupError.message());
         }};
         if (!Asset::SaveAudioAsset(audio, temporary))
             return false;
         std::filesystem::rename(temporary, destination, error);
         if (error) {
-            UVE_ERROR("Audio importer: cannot publish {}: {}", destination.string(), error.message());
+            AE_ERROR("Audio importer: cannot publish {}: {}", destination.string(), error.message());
             return false;
         }
         return true;
@@ -142,4 +142,4 @@ void RegisterCompressedAudioImporters(Asset::IAssetImporter &importer) {
         return ImportEncoded(source, destination, EncodedAudioFormat::Vorbis);
     });
 }
-} // namespace UVE::Audio
+} // namespace AE::Audio

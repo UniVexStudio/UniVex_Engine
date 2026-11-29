@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -65,7 +65,7 @@
 #include "scene_object_registry.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 struct EditorAccess final {
     // The folder new level objects go to (the Outliner allows objects only inside folders).
@@ -316,14 +316,14 @@ namespace {
 [[nodiscard]] Core::EngineConfig MakeEditorTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_editor_tests.log";
-    config.settingsFilePath = "uve_editor_tests_settings.json";
-    config.projectSettingsFilePath = "uve_editor_tests_project_settings.json";
-    config.inputMapFilePath = "uve_editor_tests_input_map.json";
-    config.assetDatabaseFilePath = "uve_editor_tests_assets.json";
-    config.saveDirectoryPath = "uve_editor_tests_saves";
-    config.shaderCachePath = "uve_editor_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_editor_tests.log";
+    config.settingsFilePath = "ae_editor_tests_settings.json";
+    config.projectSettingsFilePath = "ae_editor_tests_project_settings.json";
+    config.inputMapFilePath = "ae_editor_tests_input_map.json";
+    config.assetDatabaseFilePath = "ae_editor_tests_assets.json";
+    config.saveDirectoryPath = "ae_editor_tests_saves";
+    config.shaderCachePath = "ae_editor_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -355,7 +355,7 @@ TEST(EditorTest, Init_StartsRunningWithEmptyDocumentRootsAndSupportsHeadlessLife
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_lifecycle.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_lifecycle.aescene");
         editor.Init();
 
         EXPECT_EQ(editor.GetState(), EditorState::Running);
@@ -376,7 +376,7 @@ TEST(EditorTest, Init_DoesNotCreateAutomaticPreviewLighting) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_no_preview_light.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_no_preview_light.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -423,7 +423,7 @@ TEST(EditorTest, TwoDCanvasState_IsEditorOnlyAndValidated) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_2d_canvas.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_2d_canvas.aescene");
         editor.Init();
         const Editor2DCanvasState initial = editor.Get2DCanvasState();
         EXPECT_FLOAT_EQ(initial.zoom, 0.36F);
@@ -465,7 +465,7 @@ TEST(EditorTest, RenderOverlay_HeadlessWorkspaceCompositionDoesNotMutateEditorSt
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_workspace_layout.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_workspace_layout.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         const Scene::Entity root = services.GetEntityManager().CreateEntity();
@@ -492,7 +492,7 @@ TEST(EditorTest, InspectorDrawerRegistration_IncludesStableHierarchyDrawer) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_hierarchy_drawer_registration.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_hierarchy_drawer_registration.aescene");
         // 27, not the original 22: every one of the twenty-two ids below still registers, and
         // five sections were added - Visibility, which never had one, plus the four the common
         // Object section gained (Process, Thread Group, Auto Translate, Metadata). None of those
@@ -600,7 +600,7 @@ TEST(EditorTest, WorldEnvironmentComponent_AttachEditUndoRedoThroughEditorPath) 
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_world_environment.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_world_environment.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -612,7 +612,7 @@ TEST(EditorTest, WorldEnvironmentComponent_AttachEditUndoRedoThroughEditorPath) 
         EXPECT_FALSE(entityManager.HasComponent<Scene::WorldEnvironment3DComponent>(entity));
 
         Scene::WorldEnvironment3DComponent environment;
-        environment.skyAssetPath = "environments/sunset.uvsky";
+        environment.skyAssetPath = "environments/sunset.aesky";
         environment.ambientColor = Math::Vector3{0.15F, 0.25F, 0.40F};
         environment.ambientEnergy = 1.75F;
         environment.exposure = 1.25F;
@@ -648,7 +648,7 @@ TEST(EditorTest, OutlinerContext_UsesFixedSpecializedTagPriority) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_outliner_tags.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_outliner_tags.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -692,7 +692,7 @@ TEST(EditorTest, OutlinerContext_AncestryAndEligibleParentsExcludeSelectedSubtre
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_outliner_hierarchy_context.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_outliner_hierarchy_context.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -735,9 +735,9 @@ TEST(EditorTest, AssetTableWorkflow_UsesPrimaryExtensionTagAndIndependentRegiste
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_asset_table_tags.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_asset_table_tags.aescene");
         Asset::ProjectFileEntry registeredMesh;
-        registeredMesh.relativePath = "Characters/Hero.UVMODEL";
+        registeredMesh.relativePath = "Characters/Hero.AEMODEL";
         registeredMesh.kind = Asset::ProjectFileEntryKind::File;
         registeredMesh.registeredAssetGuid = Asset::AssetGuid{42U};
 
@@ -775,11 +775,11 @@ TEST(EditorTest, AssetTableWorkflow_PersistsFiltersAndSafelyFallsBackWhenFolderD
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_asset_table_navigation.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_asset_table_navigation.aescene");
         Asset::ProjectFileSnapshot snapshot;
         snapshot.entries.push_back(
             Asset::ProjectFileEntry{std::filesystem::path{"Scenes"}, Asset::ProjectFileEntryKind::Directory, std::nullopt});
-        snapshot.entries.push_back(Asset::ProjectFileEntry{std::filesystem::path{"Scenes/City.uvscene"},
+        snapshot.entries.push_back(Asset::ProjectFileEntry{std::filesystem::path{"Scenes/City.aescene"},
                                                                Asset::ProjectFileEntryKind::File, std::nullopt});
 
         EditorAccess::SetAssetFilter(editor, "city");
@@ -804,7 +804,7 @@ TEST(EditorTest, AssetTableWorkflow_PersistsFiltersAndSafelyFallsBackWhenFolderD
 }
 
 TEST(EditorTest, AssetTableAutoRefresh_RefreshesAfterEngineWatcherSequenceAndAcknowledgesIt) {
-    const std::filesystem::path root = "uve_editor_tests_auto_refresh_content";
+    const std::filesystem::path root = "ae_editor_tests_auto_refresh_content";
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "Scenes");
     {
@@ -823,7 +823,7 @@ TEST(EditorTest, AssetTableAutoRefresh_RefreshesAfterEngineWatcherSequenceAndAck
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_asset_table_auto_refresh.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_asset_table_auto_refresh.aescene");
         editor.Init();
 
         engine.TickFrame();
@@ -865,14 +865,14 @@ TEST(EditorTest, AssetTableAutoRefresh_RefreshesAfterEngineWatcherSequenceAndAck
 }
 
 TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupportedFormat) {
-    const std::filesystem::path root = "uve_editor_tests_texture_thumbnail_content";
+    const std::filesystem::path root = "ae_editor_tests_texture_thumbnail_content";
     std::filesystem::remove_all(root);
     ASSERT_TRUE(std::filesystem::create_directories(root));
 
     {
-        std::ofstream corrupt(root / "corrupt.uvtex", std::ios::binary | std::ios::trunc);
+        std::ofstream corrupt(root / "corrupt.aetex", std::ios::binary | std::ios::trunc);
         ASSERT_TRUE(corrupt.is_open());
-        corrupt << "not-a-uve-envelope";
+        corrupt << "not-a-ae-envelope";
     }
     {
         // A structurally valid envelope declaring an unsupported pixel format for thumbnails
@@ -883,7 +883,7 @@ TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupp
         unsupported.height = 1U;
         unsupported.format = Asset::TextureAssetFormat::RGBA16Float;
         unsupported.pixels.resize(Asset::BytesPerPixel(Asset::TextureAssetFormat::RGBA16Float));
-        ASSERT_TRUE(Asset::SaveTextureAsset(unsupported, root / "unsupported.uvtex"));
+        ASSERT_TRUE(Asset::SaveTextureAsset(unsupported, root / "unsupported.aetex"));
     }
 
     Core::EngineConfig config = MakeEditorTestConfig();
@@ -893,17 +893,17 @@ TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupp
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_texture_thumbnail.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_texture_thumbnail.aescene");
         editor.Init();
         engine.TickFrame();
         editor.Tick();
 
-        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.uvtex"), 0U);
-        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "corrupt.uvtex"), 0U);
-        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "unsupported.uvtex"), 0U);
+        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
+        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "corrupt.aetex"), 0U);
+        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "unsupported.aetex"), 0U);
         // All three attempts are cached (as failures) rather than retried every call.
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
-        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.uvtex"), 0U);
+        EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
 
         editor.Shutdown();
@@ -914,21 +914,21 @@ TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupp
 }
 
 TEST(EditorTest, MeshThumbnail_GracefullyReturnsZeroForMissingCorruptOrEmptyMesh) {
-    const std::filesystem::path root = "uve_editor_tests_mesh_thumbnail_content";
+    const std::filesystem::path root = "ae_editor_tests_mesh_thumbnail_content";
     std::filesystem::remove_all(root);
     ASSERT_TRUE(std::filesystem::create_directories(root));
 
     {
-        std::ofstream corrupt(root / "corrupt.uvmodel", std::ios::binary | std::ios::trunc);
+        std::ofstream corrupt(root / "corrupt.aemodel", std::ios::binary | std::ios::trunc);
         ASSERT_TRUE(corrupt.is_open());
-        corrupt << "not-a-uve-envelope";
+        corrupt << "not-a-ae-envelope";
     }
     {
         // A structurally valid mesh envelope with no geometry: LoadMeshAsset succeeds, but
         // RenderThumbnail has nothing to draw and must decline rather than issuing an empty
         // draw call.
         const Asset::MeshAsset empty;
-        ASSERT_TRUE(Asset::SaveMeshAsset(empty, root / "empty.uvmodel"));
+        ASSERT_TRUE(Asset::SaveMeshAsset(empty, root / "empty.aemodel"));
     }
 
     Core::EngineConfig config = MakeEditorTestConfig();
@@ -938,17 +938,17 @@ TEST(EditorTest, MeshThumbnail_GracefullyReturnsZeroForMissingCorruptOrEmptyMesh
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_mesh_thumbnail.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_mesh_thumbnail.aescene");
         editor.Init();
         engine.TickFrame();
         editor.Tick();
 
-        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "missing.uvmodel"), 0U);
-        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "corrupt.uvmodel"), 0U);
-        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "empty.uvmodel"), 0U);
+        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "missing.aemodel"), 0U);
+        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "corrupt.aemodel"), 0U);
+        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "empty.aemodel"), 0U);
         // All three attempts are cached (as failures) rather than retried every call.
         EXPECT_EQ(EditorAccess::GetMeshThumbnailCacheSize(editor), 3U);
-        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "missing.uvmodel"), 0U);
+        EXPECT_EQ(EditorAccess::GetMeshThumbnail(editor, "missing.aemodel"), 0U);
         EXPECT_EQ(EditorAccess::GetMeshThumbnailCacheSize(editor), 3U);
 
         editor.Shutdown();
@@ -977,7 +977,7 @@ TEST(EditorTest, SessionSettings_MigratesWithoutHiddenWriteAndPreservesDocumentS
         settings.SetDouble("editor.viewport.snap.rotateStepDegrees", 45.0);
         settings.SetDouble("editor.viewport.snap.scaleStep", 0.25);
 
-        Editor editor(services, "uve_editor_tests_session_settings.uvscene");
+        Editor editor(services, "ae_editor_tests_session_settings.aescene");
         editor.Init();
         EXPECT_FALSE(EditorAccess::IsScenePanelVisible(editor));
         EXPECT_FALSE(EditorAccess::IsInspectorPanelVisible(editor));
@@ -1025,7 +1025,7 @@ TEST(EditorTest, SessionSettings_ReadsValuesSavedUnderTheOldNodeKeys) {
     settings.SetBool("editor.nodes.addUnderSelection", false);
     settings.SetInt("editor.nodes.placement", static_cast<std::int64_t>(EditorNewObjectPlacement::ViewFocus));
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_renamed_settings.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_renamed_settings.aescene");
         editor.Init();
         EXPECT_EQ(editor.GetEditorSetting(Id::kNewObjectsUnderSelection), Config::SettingValue{false});
         EXPECT_EQ(editor.GetEditorSetting(Id::kNewObjectPlacement), placement(EditorNewObjectPlacement::ViewFocus));
@@ -1046,7 +1046,7 @@ TEST(EditorTest, SessionSettings_ReadsValuesSavedUnderTheOldNodeKeys) {
     settings.SetInt("editor.nodes.placement", 99);
     settings.SetString("editor.nodes.addUnderSelection", "yes");
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_renamed_settings_stale.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_renamed_settings_stale.aescene");
         editor.Init();
         EXPECT_EQ(editor.GetEditorSetting(Id::kNewObjectsUnderSelection), Config::SettingValue{true});
         EXPECT_EQ(editor.GetEditorSetting(Id::kNewObjectPlacement), placement(EditorNewObjectPlacement::ParentOrigin));
@@ -1057,7 +1057,7 @@ TEST(EditorTest, SessionSettings_ReadsValuesSavedUnderTheOldNodeKeys) {
     settings.SetInt("editor.nodes.placement", static_cast<std::int64_t>(EditorNewObjectPlacement::ViewFocus));
     settings.SetInt(Id::kNewObjectPlacement, static_cast<std::int64_t>(EditorNewObjectPlacement::ParentOrigin));
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_renamed_settings_both.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_renamed_settings_both.aescene");
         editor.Init();
         EXPECT_EQ(editor.GetEditorSetting(Id::kNewObjectPlacement), placement(EditorNewObjectPlacement::ParentOrigin));
         editor.Shutdown();
@@ -1073,7 +1073,7 @@ TEST(EditorTest, EditorSettings_DescriptorDefaultsMatchTheEditorsOwnDefaults) {
     ASSERT_TRUE(engine.Load());
     {
         // Not initialised, so nothing has been loaded: every value is the editor's in-class default.
-        Editor editor(engine.GetServices(), "uve_editor_tests_setting_defaults.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_setting_defaults.aescene");
         const Config::SettingsRegistry& registry = editor.GetSettingsRegistry();
         // The declared preferences, and a primary and alternate shortcut for every command.
         ASSERT_EQ(registry.GetCount(),
@@ -1104,7 +1104,7 @@ TEST(EditorTest, EditorSettings_SetAppliesAtOnceAndRefusesWhatItsDescriptorForbi
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_setting_set.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_setting_set.aescene");
         editor.Init();
         namespace Id = EditorSettingId;
         ASSERT_TRUE(editor.SetEditorSetting(Id::kGridOpacity, 0.5));
@@ -1139,7 +1139,7 @@ TEST(EditorTest, ProjectSettings_ChangesAreSavedAndTheNextSessionRunsWithThem) {
         Core::EngineCore engine(config);
         engine.Init();
         ASSERT_TRUE(engine.Load());
-        Editor editor(engine.GetServices(), "uve_editor_tests_project_settings.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_project_settings.aescene");
         editor.Init();
         Config::SettingsDocument& project = engine.GetServices().GetProjectSettings();
         ASSERT_TRUE(project.SetValue(Core::EngineProjectSettingId::kPhysicsTicksPerSecond, 120.0));
@@ -1168,7 +1168,7 @@ TEST(EditorTest, NewObjectDefaults_ParentAndPlacementFollowThePreferences) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_new_object_defaults.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_new_object_defaults.aescene");
         editor.Init();
         Scene::IEntityManager& entities = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& graph = engine.GetServices().GetSceneGraph();
@@ -1230,7 +1230,7 @@ TEST(EditorTest, PlayModePreferences_PauseSaveAndStayInTheTab) {
     Core::EngineCore engine(MakeEditorTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
-    const std::filesystem::path scenePath = "uve_editor_tests_play_prefs.uvscene";
+    const std::filesystem::path scenePath = "ae_editor_tests_play_prefs.aescene";
     std::filesystem::remove(scenePath);
     {
         Editor editor(engine.GetServices(), scenePath, 100U, &engine);
@@ -1266,7 +1266,7 @@ TEST(EditorTest, ObjectTypes_EveryObjectIsTypedAndKeepsItThroughDuplicateUndoAnd
     Core::EngineCore engine(MakeEditorTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
-    const std::filesystem::path scenePath = "uve_editor_tests_object_types.uvscene";
+    const std::filesystem::path scenePath = "ae_editor_tests_object_types.aescene";
     std::filesystem::remove(scenePath);
     {
         Editor editor(engine.GetServices(), scenePath);
@@ -1325,7 +1325,7 @@ TEST(EditorTest, SiblingOrder_MoveDuplicateAndDeleteKeepPlacesThroughUndo) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_sibling_order.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_sibling_order.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -1390,7 +1390,7 @@ TEST(EditorTest, HierarchyPreferences_ApplyRefuseWhatIsOutOfRangeAndPersist) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     namespace Id = EditorSettingId;
-    const std::string_view scenePath = "uve_editor_tests_hierarchy_prefs.uvscene";
+    const std::string_view scenePath = "ae_editor_tests_hierarchy_prefs.aescene";
     const auto expectChosen = [](const HierarchyViewSettings& view) {
         EXPECT_FALSE(view.revealSelection);
         EXPECT_FALSE(view.showTypeName);
@@ -1443,7 +1443,7 @@ TEST(EditorTest, EditorCommands_RunOnlyWhenAvailableAndKeepRebindsAcrossSessions
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_commands.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_commands.aescene");
         editor.Init();
         const std::vector<EditorCommand>& commands = editor.GetEditorCommands();
         // Ids are unique, and every default shortcut is one only its command has.
@@ -1479,7 +1479,7 @@ TEST(EditorTest, EditorCommands_RunOnlyWhenAvailableAndKeepRebindsAcrossSessions
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_commands_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_commands_reload.aescene");
         reloaded.Init();
         const auto find = [&reloaded](const std::string_view id) {
             const auto& commands = reloaded.GetEditorCommands();
@@ -1493,7 +1493,7 @@ TEST(EditorTest, EditorCommands_RunOnlyWhenAvailableAndKeepRebindsAcrossSessions
     // A shortcut the file garbled falls back to its default.
     engine.GetServices().GetConfigManager().SetString("editor.shortcuts.edit.undo.primary", "Ctrl+Nope");
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_commands_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_commands_corrupt.aescene");
         corrupt.Init();
         const auto& commands = corrupt.GetEditorCommands();
         const auto undo = std::find_if(commands.begin(), commands.end(), [](const auto& c) { return c.id == "edit.undo"; });
@@ -1515,7 +1515,7 @@ TEST(EditorTest, SessionSettings_NeverRestoresTheGameWorkspace) {
     // Leaving the editor in Game keeps the last workspace a session can reopen into.
     settings.SetInt("editor.workspace.active", 2);
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_workspace_game.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_workspace_game.aescene");
         editor.Init();
         EXPECT_TRUE(EditorAccess::IsScriptingWorkspaceActive(editor));
         EditorAccess::ActivateGameWorkspace(editor);
@@ -1526,7 +1526,7 @@ TEST(EditorTest, SessionSettings_NeverRestoresTheGameWorkspace) {
     // A file that names Game anyway opens in Library.
     settings.SetInt("editor.workspace.active", 5);
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_workspace_game_file.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_workspace_game_file.aescene");
         editor.Init();
         EXPECT_TRUE(EditorAccess::IsLibraryWorkspaceActive(editor));
         editor.Shutdown();
@@ -1540,7 +1540,7 @@ TEST(EditorTest, ViewportView_NamedViewsGoOrthographicAutomaticallyUntilOrbited)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_viewport_views.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_viewport_views.aescene");
         editor.Init();
         using View = Editor::ViewportView;
         EXPECT_EQ(editor.GetViewportView(), View::User);
@@ -1597,7 +1597,7 @@ TEST(EditorTest, InspectorFolds_RememberedAcrossSessionReloadAndBounded) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_inspector_folds.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_inspector_folds.aescene");
         editor.Init();
         // An unknown key answers the caller's default, open or closed.
         EXPECT_TRUE(editor.IsInspectorFoldOpen("section:transform", true));
@@ -1613,7 +1613,7 @@ TEST(EditorTest, InspectorFolds_RememberedAcrossSessionReloadAndBounded) {
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_inspector_folds_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_inspector_folds_reload.aescene");
         reloaded.Init();
         EXPECT_FALSE(reloaded.IsInspectorFoldOpen("section:transform", true));
         EXPECT_TRUE(reloaded.IsInspectorFoldOpen("group:light/Shadow", false));
@@ -1646,7 +1646,7 @@ TEST(EditorTest, InspectorFolds_MigratesLegacyObjectEntriesToTypedStringList) {
     settings.SetString("editor.inspector.folds.1.key", "group:light/Shadow");
     settings.SetBool("editor.inspector.folds.1.open", true);
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_inspector_folds_migration.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_inspector_folds_migration.aescene");
         editor.Init();
         EXPECT_FALSE(editor.IsInspectorFoldOpen("section:transform", true));
         EXPECT_TRUE(editor.IsInspectorFoldOpen("group:light/Shadow", false));
@@ -1670,7 +1670,7 @@ TEST(EditorTest, ViewportGrid_RefusesBadOpacityAndPersistsAcrossSessionReload) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_grid_prefs.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_grid_prefs.aescene");
         editor.Init();
         EXPECT_TRUE(editor.IsViewportGridVisible());
         EXPECT_FLOAT_EQ(editor.GetViewportGridOpacity(), 1.0F);
@@ -1687,7 +1687,7 @@ TEST(EditorTest, ViewportGrid_RefusesBadOpacityAndPersistsAcrossSessionReload) {
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_grid_prefs_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_grid_prefs_reload.aescene");
         reloaded.Init();
         EXPECT_FALSE(reloaded.IsViewportGridVisible());
         EXPECT_FLOAT_EQ(reloaded.GetViewportGridOpacity(), 0.35F);
@@ -1697,7 +1697,7 @@ TEST(EditorTest, ViewportGrid_RefusesBadOpacityAndPersistsAcrossSessionReload) {
     // A corrupt stored opacity falls back to its default alone; the stored visibility survives it.
     engine.GetServices().GetConfigManager().SetDouble("editor.viewport.grid.opacity", 7.0);
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_grid_prefs_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_grid_prefs_corrupt.aescene");
         corrupt.Init();
         EXPECT_FALSE(corrupt.IsViewportGridVisible());
         EXPECT_FLOAT_EQ(corrupt.GetViewportGridOpacity(), 1.0F);
@@ -1716,7 +1716,7 @@ TEST(EditorTest, ViewportGridCellSize_RefusesBadSizesAndPersistsAcrossSessionRel
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_grid_cell.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_grid_cell.aescene");
         editor.Init();
         EXPECT_FLOAT_EQ(editor.GetViewportGridCellSize(), 1.0F);
 
@@ -1736,7 +1736,7 @@ TEST(EditorTest, ViewportGridCellSize_RefusesBadSizesAndPersistsAcrossSessionRel
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_grid_cell_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_grid_cell_reload.aescene");
         reloaded.Init();
         EXPECT_FLOAT_EQ(reloaded.GetViewportGridCellSize(), 0.25F);
         reloaded.Shutdown();
@@ -1745,7 +1745,7 @@ TEST(EditorTest, ViewportGridCellSize_RefusesBadSizesAndPersistsAcrossSessionRel
     // A corrupt stored size falls back to the 1 m default.
     engine.GetServices().GetConfigManager().SetDouble("editor.viewport.grid.cellSize", -3.0);
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_grid_cell_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_grid_cell_corrupt.aescene");
         corrupt.Init();
         EXPECT_FLOAT_EQ(corrupt.GetViewportGridCellSize(), 1.0F);
         corrupt.Shutdown();
@@ -1763,7 +1763,7 @@ TEST(EditorTest, ViewportSelectionOutline_RefusesBadValuesAndPersistsAcrossSessi
     ASSERT_TRUE(engine.Load());
     using Color = Editor::ViewportAxisColor;
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_outline_prefs.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_outline_prefs.aescene");
         editor.Init();
         EXPECT_TRUE(editor.IsViewportSelectionOutlineVisible());
         EXPECT_FLOAT_EQ(editor.GetViewportSelectionOutlineThickness(), 2.0F);
@@ -1781,7 +1781,7 @@ TEST(EditorTest, ViewportSelectionOutline_RefusesBadValuesAndPersistsAcrossSessi
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_outline_prefs_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_outline_prefs_reload.aescene");
         reloaded.Init();
         EXPECT_FALSE(reloaded.IsViewportSelectionOutlineVisible());
         EXPECT_FLOAT_EQ(reloaded.GetViewportSelectionOutlineColor().g, 0.6F);
@@ -1791,7 +1791,7 @@ TEST(EditorTest, ViewportSelectionOutline_RefusesBadValuesAndPersistsAcrossSessi
     // A corrupt stored thickness falls back to its default alone; visibility and colour survive it.
     engine.GetServices().GetConfigManager().SetDouble("editor.viewport.selectionOutline.thickness", 40.0);
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_outline_prefs_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_outline_prefs_corrupt.aescene");
         corrupt.Init();
         EXPECT_FALSE(corrupt.IsViewportSelectionOutlineVisible());
         EXPECT_FLOAT_EQ(corrupt.GetViewportSelectionOutlineColor().g, 0.6F);
@@ -1801,7 +1801,7 @@ TEST(EditorTest, ViewportSelectionOutline_RefusesBadValuesAndPersistsAcrossSessi
     // One bad colour channel sends the whole colour back to its default, never a mixed colour.
     engine.GetServices().GetConfigManager().SetDouble("editor.viewport.selectionOutline.b", 3.0);
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_outline_prefs_corrupt_color.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_outline_prefs_corrupt_color.aescene");
         corrupt.Init();
         const Color color = corrupt.GetViewportSelectionOutlineColor();
         EXPECT_FLOAT_EQ(color.r, 1.0F);
@@ -1827,7 +1827,7 @@ TEST(EditorTest, ViewportAxisColors_RefuseInvalidChannelsAndPersistAcrossSession
     const AxisColor chosenZ{0.15F, 0.45F, 0.95F};
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_axis_colors.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_axis_colors.aescene");
         editor.Init();
 
         // Nothing is seeded until the host - which owns the viewport's default hues - supplies
@@ -1860,7 +1860,7 @@ TEST(EditorTest, ViewportAxisColors_RefuseInvalidChannelsAndPersistAcrossSession
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_axis_colors_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_axis_colors_reload.aescene");
         reloaded.Init();
         ASSERT_TRUE(reloaded.AreViewportAxisColorsSet())
             << "a saved palette must survive LoadSessionSettings on the next Init()";
@@ -1883,7 +1883,7 @@ TEST(EditorTest, ViewportAxisColors_RefuseInvalidChannelsAndPersistAcrossSession
         settings.SetDouble("editor.viewport.axisColors.x.r", 7.5);
         ASSERT_TRUE(settings.Save());
 
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_axis_colors_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_axis_colors_corrupt.aescene");
         corrupt.Init();
         EXPECT_FALSE(corrupt.AreViewportAxisColorsSet())
             << "an out-of-range persisted channel must fall back to unset, not be clamped in";
@@ -1906,7 +1906,7 @@ TEST(EditorTest, ViewportAxisColors_InvalidOrMissingPaletteDoesNotOverwriteHostD
     const AxisColor hostY{0.23F, 0.45F, 0.67F};
     const AxisColor hostZ{0.31F, 0.53F, 0.75F};
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_axis_colors_host_defaults.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_axis_colors_host_defaults.aescene");
         editor.Init();
         ASSERT_TRUE(editor.SetViewportAxisColors(hostX, hostY, hostZ)); // the host seeds its defaults
 
@@ -1947,10 +1947,10 @@ TEST(EditorTest, Favorites_ToggleReflectsImmediatelyAndPersistsAcrossSessionRelo
     ASSERT_TRUE(engine.Load());
 
     const std::filesystem::path firstFavorite{"editor"};
-    const std::filesystem::path secondFavorite{"retarget/UNIVEX_bone_retarget_map.json"};
+    const std::filesystem::path secondFavorite{"retarget/AE_bone_retarget_map.json"};
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_favorites.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_favorites.aescene");
         editor.Init();
         EXPECT_FALSE(EditorAccess::IsProjectPathFavorited(editor, firstFavorite));
 
@@ -1968,7 +1968,7 @@ TEST(EditorTest, Favorites_ToggleReflectsImmediatelyAndPersistsAcrossSessionRelo
         editor.Shutdown();
     }
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_favorites_reload.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_favorites_reload.aescene");
         editor.Init();
         EXPECT_TRUE(EditorAccess::IsProjectPathFavorited(editor, firstFavorite))
             << "a favorite saved before shutdown must survive LoadSessionSettings on the next Init()";
@@ -1995,7 +1995,7 @@ TEST(EditorTest, FavoriteProjects_PersistenceIsBoundedAndKeepsPathOrder) {
         favorites.emplace_back("favorite-" + std::to_string(index));
     }
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_favorites_bound.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_favorites_bound.aescene");
         editor.Init();
         for (const std::filesystem::path& favorite : favorites) {
             EditorAccess::ToggleProjectPathFavorite(editor, favorite);
@@ -2011,7 +2011,7 @@ TEST(EditorTest, FavoriteProjects_PersistenceIsBoundedAndKeepsPathOrder) {
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_favorites_bound_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_favorites_bound_reload.aescene");
         reloaded.Init();
         EXPECT_TRUE(EditorAccess::IsProjectPathFavorited(reloaded, favorites.front()));
         EXPECT_TRUE(EditorAccess::IsProjectPathFavorited(
@@ -2033,24 +2033,24 @@ TEST(EditorTest, ContentShelvesPersistAcrossSessionReload) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_shelves.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_shelves.aescene");
         editor.Init();
         ContentShelves& shelves = EditorAccess::GetContentShelves(editor);
         ASSERT_EQ(shelves.Create("Props"), "Props");
         ASSERT_EQ(shelves.Create("Empty"), "Empty");
-        ASSERT_TRUE(shelves.AddItem("Props", "Sea/rock.uvmodel"));
+        ASSERT_TRUE(shelves.AddItem("Props", "Sea/rock.aemodel"));
         ASSERT_TRUE(shelves.AddItem("Props", "Sea/Models"));
         ASSERT_TRUE(EditorAccess::SaveSessionSettings(editor));
         editor.Shutdown();
     }
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_shelves_reload.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_shelves_reload.aescene");
         editor.Init();
         const ContentShelves& shelves = EditorAccess::GetContentShelves(editor);
         ASSERT_EQ(shelves.GetAll().size(), 2U);
         EXPECT_EQ(shelves.GetAll()[0].name, "Props");
         EXPECT_EQ(shelves.GetAll()[0].items,
-                  (std::vector<std::filesystem::path>{"Sea/rock.uvmodel", "Sea/Models"}));
+                  (std::vector<std::filesystem::path>{"Sea/rock.aemodel", "Sea/Models"}));
         EXPECT_EQ(shelves.GetAll()[1].name, "Empty");
         EXPECT_TRUE(shelves.GetAll()[1].items.empty());
         editor.Shutdown();
@@ -2067,11 +2067,11 @@ TEST(EditorTest, TeamShelvesLiveInTheProjectAndFollowChangesOnDisk) {
     ASSERT_TRUE(engine.Load());
     std::filesystem::path shelvesPath;
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_team_shelves.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_team_shelves.aescene");
         editor.Init();
         shelvesPath = EditorAccess::GetSharedShelvesPath(editor);
         std::filesystem::remove(shelvesPath);
-        EXPECT_EQ(shelvesPath.filename(), "project.uvshelves");
+        EXPECT_EQ(shelvesPath.filename(), "project.aeshelves");
         ContentShelves& shelves = EditorAccess::GetContentShelves(editor);
         // No team shelf: no file is made.
         ASSERT_EQ(shelves.Create("Mine"), "Mine");
@@ -2079,7 +2079,7 @@ TEST(EditorTest, TeamShelvesLiveInTheProjectAndFollowChangesOnDisk) {
         EXPECT_FALSE(std::filesystem::exists(shelvesPath));
 
         ASSERT_EQ(shelves.Create("Props", true), "Props");
-        ASSERT_TRUE(shelves.AddItem("Props", "Sea/rock.uvmodel"));
+        ASSERT_TRUE(shelves.AddItem("Props", "Sea/rock.aemodel"));
         ASSERT_TRUE(EditorAccess::SaveSharedShelves(editor));
         ASSERT_TRUE(std::filesystem::exists(shelvesPath));
         ASSERT_TRUE(EditorAccess::SaveSessionSettings(editor));
@@ -2087,17 +2087,17 @@ TEST(EditorTest, TeamShelvesLiveInTheProjectAndFollowChangesOnDisk) {
         // A teammate's change arrives on disk (a pull): the editor picks it up.
         {
             std::ofstream file(shelvesPath, std::ios::trunc);
-            file << R"({"version":1,"shelves":[{"name":"Props","items":["Sea/rock.uvmodel","Sea/Wave.uvtex"]}]})";
+            file << R"({"version":1,"shelves":[{"name":"Props","items":["Sea/rock.aemodel","Sea/Wave.aetex"]}]})";
         }
         std::filesystem::last_write_time(shelvesPath,
                                          std::filesystem::last_write_time(shelvesPath) + std::chrono::seconds{2});
         EditorAccess::ReloadSharedShelvesIfChanged(editor);
-        EXPECT_TRUE(shelves.Contains("Props", "Sea/Wave.uvtex"));
+        EXPECT_TRUE(shelves.Contains("Props", "Sea/Wave.aetex"));
         EXPECT_NE(shelves.Find("Mine"), nullptr) << "a reload leaves personal shelves alone";
         editor.Shutdown();
     }
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_team_shelves_reload.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_team_shelves_reload.aescene");
         editor.Init();
         const ContentShelves& shelves = EditorAccess::GetContentShelves(editor);
         ASSERT_NE(shelves.Find("Props"), nullptr);
@@ -2116,7 +2116,7 @@ TEST(EditorTest, SaveAllWritesOnlyWhatChanged) {
     Core::EngineCore engine(MakeEditorTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
-    const std::filesystem::path scenePath = std::filesystem::temp_directory_path() / "uve_editor_tests_save_all.uvscene";
+    const std::filesystem::path scenePath = std::filesystem::temp_directory_path() / "ae_editor_tests_save_all.aescene";
     std::filesystem::remove(scenePath);
     {
         Editor editor(engine.GetServices(), scenePath);
@@ -2149,7 +2149,7 @@ TEST(EditorTest, SelectionAndInspectorTransformEdit_ValidateLifetimeAndFiniteVal
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_selection.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_selection.aescene");
         editor.Init();
 
         Core::EngineServices& services = engine.GetServices();
@@ -2186,7 +2186,7 @@ TEST(EditorTest, MultiSelection_ToggleMaintainsOrderActiveFallbackAndSingleComma
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_multi_selection.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_multi_selection.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2240,7 +2240,7 @@ TEST(EditorTest, MultiSelection_TickPrunesStaleEntitiesAndPromotesLastLiveSelect
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_multi_selection_stale.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_multi_selection_stale.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity first = entityManager.CreateEntity();
@@ -2273,7 +2273,7 @@ TEST(EditorTest, CreateDocumentEntity_CreatesSelectedDirtyRootArchetypes) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_create_entities.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_create_entities.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2374,7 +2374,7 @@ TEST(EditorTest, PrimitiveAppearance_UpdatesColliderAndSupportsAtomicUndoRedo) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_primitive_appearance.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_primitive_appearance.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity cube = editor.CreateDocumentEntity(EditorEntityKind::Cube);
@@ -2419,7 +2419,7 @@ TEST(EditorTest, CreateDocumentEntity_RejectsInvalidKindsAndNonRunningStates) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_create_invalid.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_create_invalid.aescene");
         EXPECT_EQ(editor.CreateDocumentEntity(EditorEntityKind::Empty), Scene::kInvalidEntity);
 
         editor.Init();
@@ -2443,7 +2443,7 @@ TEST(EditorTest, CreateDocumentEntity_AllocatesUniqueNames) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_create_names.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_create_names.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -2466,7 +2466,7 @@ TEST(EditorTest, SetSelectedEntityName_ValidatesInputAndMarksDocumentDirty) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_rename.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_rename.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2500,7 +2500,7 @@ TEST(EditorTest, InspectorClipboard_CopyPasteResetComponentsAndTransformUndoably
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_inspector_clipboard.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_inspector_clipboard.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Core::TypeMetadataRegistry& registry = Scene::GetSceneComponentMetadataRegistry();
@@ -2576,7 +2576,7 @@ TEST(EditorTest, SetEntityVisible_TogglesAnyRowUndoablyWithoutTouchingSelection)
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_visibility_toggle.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_visibility_toggle.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity shown = entityManager.CreateEntity();
@@ -2620,7 +2620,7 @@ TEST(EditorTest, ViewportFocusRequest_OnlyForObjectsWithAPlaceInTheScene) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_viewport_focus.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_viewport_focus.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity placed = entityManager.CreateEntity();
@@ -2657,7 +2657,7 @@ TEST(EditorTest, HierarchyBranchOpen_QueuesEveryRowWithChildrenInTheBranch) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_hierarchy_branch.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_hierarchy_branch.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2713,7 +2713,7 @@ TEST(EditorTest, EditorHistory_TransformUndoRedoRestoresSelectionAndDirtyState) 
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_history_transform.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_history_transform.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2754,7 +2754,7 @@ TEST(EditorTest, EditorHistory_NameUndoRedoRestoresOptionalComponentState) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_history_name.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_history_name.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2785,7 +2785,7 @@ TEST(EditorTest, EditorHistory_CreationUndoRedoRecreatesArchetypeAndName) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_history_create.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_history_create.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -2821,7 +2821,7 @@ TEST(EditorTest, EditorHistory_NewMutationClearsRedoAndCapacityDiscardsOldestCom
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_history_capacity.uvscene", 1U);
+        Editor editor(engine.GetServices(), "ae_editor_tests_history_capacity.aescene", 1U);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity root = entityManager.CreateEntity();
@@ -2858,7 +2858,7 @@ TEST(EditorTest, EditorHistory_StaleTargetsAndNonRunningStateFailWithoutMutation
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_history_stale.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_history_stale.aescene");
         EXPECT_FALSE(editor.Undo());
         EXPECT_FALSE(editor.Redo());
         editor.Init();
@@ -2890,7 +2890,7 @@ TEST(EditorTest, DuplicateSelectedEntity_RootCreatesNamedSiblingWithCopiedCompon
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_duplicate_root.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_duplicate_root.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2929,7 +2929,7 @@ TEST(EditorTest, DuplicateSelectedEntity_ChildRestoresAsSiblingUnderSameParent) 
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_duplicate_child.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_duplicate_child.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2963,7 +2963,7 @@ TEST(EditorTest, DeleteSelectedEntity_DeletesSubtreeAndSelectsLiveParent) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_delete_subtree.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_delete_subtree.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -2997,7 +2997,7 @@ TEST(EditorTest, DeleteSelectedEntity_RootClearsSelection) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_delete_root.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_delete_root.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity root = entityManager.CreateEntity();
@@ -3021,7 +3021,7 @@ TEST(EditorTest, EditorHistory_DuplicateUndoRedoUsesFreshHandlesAndRestoresDirty
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_duplicate_history.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_duplicate_history.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity source = entityManager.CreateEntity();
@@ -3054,7 +3054,7 @@ TEST(EditorTest, EditorHistory_DeleteUndoRedoRestoresSubtreeUnderOriginalParentW
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_delete_history.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_delete_history.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3094,7 +3094,7 @@ TEST(EditorTest, EditorHistory_DeleteUndoRejectsStaleParentAndClearsTimeline) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_delete_stale_parent.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_delete_stale_parent.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3125,7 +3125,7 @@ TEST(EditorTest, EditorHistory_NewMutationAfterDuplicateUndoInvalidatesRedo) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_duplicate_redo_invalidation.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_duplicate_redo_invalidation.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity source = entityManager.CreateEntity();
@@ -3151,7 +3151,7 @@ TEST(EditorTest, EntityLifecycle_RejectsUnselectedStaleNonRunningAndUnsupportedC
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_lifecycle_safety.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_lifecycle_safety.aescene");
         EXPECT_EQ(editor.DuplicateSelectedEntity(), Scene::kInvalidEntity);
         EXPECT_FALSE(editor.DeleteSelectedEntity());
         editor.Init();
@@ -3189,7 +3189,7 @@ TEST(EditorTest, ReparentSelectedEntity_RootMovesBelowTargetAndPreservesLocalTra
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_root.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_root.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3227,7 +3227,7 @@ TEST(EditorTest, ReparentSelectedEntity_ChildCanReturnToRootWithoutDetachingDesc
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_root_detach.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_root_detach.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3265,7 +3265,7 @@ TEST(EditorTest, EditorHistory_ReparentUndoRedoRestoresParentsSelectionAndDirtyS
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_history.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_history.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3315,7 +3315,7 @@ TEST(EditorTest, SceneRoot_ChildrenOfTheTransformlessRootStayFullyEditable) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_scene_root_children.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_scene_root_children.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3381,7 +3381,7 @@ TEST(EditorTest, EditorHistory_RedoOfMoveToDocumentRootLandsUnderTheSceneRoot) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_to_root_redo.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_to_root_redo.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3415,7 +3415,7 @@ TEST(EditorTest, ReparentSelectedEntity_RejectsCyclesNoOpNonDocumentStaleAndNonR
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_safety.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_safety.aescene");
         EXPECT_FALSE(editor.ReparentSelectedEntity(Scene::kInvalidEntity));
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
@@ -3459,7 +3459,7 @@ TEST(EditorTest, EditorHistory_ReparentUndoRejectsStalePriorParentAndClearsTimel
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_reparent_stale_parent.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_reparent_stale_parent.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3490,7 +3490,7 @@ TEST(EditorTest, KeepWorldReparent_PreservesCompatibleWorldTrsAndHistory) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_keep_world_reparent.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_keep_world_reparent.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3541,7 +3541,7 @@ TEST(EditorTest, KeepWorldReparent_RejectsShearProneAndNearZeroScaleParents) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_keep_world_reject.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_keep_world_reject.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3580,7 +3580,7 @@ TEST(EditorTest, KeepWorldReparent_RejectsShearProneAndNearZeroScaleParents) {
 }
 
 TEST(EditorTest, SaveThenLoadScene_RoundTripsDocumentRootsWithoutSerializingEditorCamera) {
-    const std::filesystem::path scenePath = "uve_editor_tests_round_trip.uvscene";
+    const std::filesystem::path scenePath = "ae_editor_tests_round_trip.aescene";
     std::filesystem::remove(scenePath);
     std::filesystem::remove(scenePath.string() + ".editor-recovery");
 
@@ -3650,7 +3650,7 @@ TEST(EditorTest, TranslateSelectedAlongAxis_UpdatesLocalTransformAndConvertsPare
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gizmo.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gizmo.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3697,7 +3697,7 @@ TEST(EditorTest, RotateSelectedAroundWorldAxis_RotatesRootPreservesOtherLocalFie
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_rotate_root.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_rotate_root.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3743,7 +3743,7 @@ TEST(EditorTest, RotateSelectedAroundWorldAxis_ConvertsParentWorldRotationToLoca
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_rotate_parented.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_rotate_parented.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3799,7 +3799,7 @@ TEST(EditorTest, RotateSelectedAroundWorldAxis_RejectsInvalidOrUnsafeStateWithou
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_rotate_safety.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_rotate_safety.aescene");
         editor.Init();
         EXPECT_FALSE(editor.RotateSelectedAroundWorldAxis(EditorTransformAxis::Z, 1.0F));
 
@@ -3829,7 +3829,7 @@ TEST(EditorTest, ScaleSelectedAlongAxis_UpdatesOnlyPositiveLocalScaleAndReplaysH
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_scale.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_scale.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3871,7 +3871,7 @@ TEST(EditorTest, ScaleSelectedAlongAxis_RejectsUnsafeInputWithoutMutation) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_scale_safety.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_scale_safety.aescene");
         editor.Init();
         EXPECT_FALSE(editor.ScaleSelectedAlongAxis(EditorTransformAxis::X, 1.0F));
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
@@ -3896,7 +3896,7 @@ TEST(EditorTest, ScaleSelectedUniformly_AppliesAdditiveOffsetAndSnapping) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_uniform_scale_offset.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_uniform_scale_offset.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = entityManager.CreateEntity();
@@ -3930,7 +3930,7 @@ TEST(EditorTest, ScaleSelectedUniformly_RejectsAsymmetricFloorWithoutPartialMuta
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_uniform_scale_floor.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_uniform_scale_floor.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = entityManager.CreateEntity();
@@ -3954,7 +3954,7 @@ TEST(EditorTest, SelectedBoundsQuery_BuildsIdentityWorldBoxWithoutMutatingEditor
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_selection_bounds_identity.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_selection_bounds_identity.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -3998,7 +3998,7 @@ TEST(EditorTest, SelectedBoundsQuery_UsesDerivedParentTransformAndRejectsUnsafeS
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_selection_bounds_parented.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_selection_bounds_parented.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -4081,7 +4081,7 @@ TEST(EditorTest, TransformSnappingSettings_ExposeSafeDefaultsAndRejectInvalidVal
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_snapping_settings.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_snapping_settings.aescene");
         editor.Init();
 
         const EditorTransformSnappingSettings defaults = editor.GetTransformSnappingSettings();
@@ -4122,7 +4122,7 @@ TEST(EditorTest, TransformSnapping_QuantizesCommandsWithoutHistoryDriftAndReplay
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_snapping_commands.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_snapping_commands.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = entityManager.CreateEntity();
@@ -4175,7 +4175,7 @@ TEST(EditorTest, TransformSnapping_QuantizesCommandsWithoutHistoryDriftAndReplay
 }
 
 TEST(EditorTest, LoadMissingScene_FailsWithoutDestroyingCurrentDocument) {
-    const std::filesystem::path missingScenePath = "uve_editor_tests_missing.uvscene";
+    const std::filesystem::path missingScenePath = "ae_editor_tests_missing.aescene";
     std::filesystem::remove(missingScenePath);
 
     Core::EngineCore engine(MakeEditorTestConfig());
@@ -4206,7 +4206,7 @@ TEST(EditorTest, PlayModeSandbox_RestoresSnapshotRejectsAuthoringAndPreservesSel
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_restore.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_restore.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity root = entityManager.CreateEntity();
@@ -4262,7 +4262,7 @@ TEST(EditorTest, GetDocumentRoots_ExcludesEditorInternalEntitiesAndTheySurvivePl
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_internal_entity.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_internal_entity.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -4303,7 +4303,7 @@ TEST(EditorTest, PlayModeSandbox_SpawnPointTeleportsThePlayerAndStopGivesEveryth
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_spawn.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_spawn.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Core::EngineServices& services = engine.GetServices();
@@ -4381,7 +4381,7 @@ TEST(EditorTest, PlayModeSandbox_AShapelessPlayerGetsASessionCapsuleThatStopRemo
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_capsule.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_capsule.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -4418,7 +4418,7 @@ TEST(EditorTest, PlayModeSandbox_SpawnPointWithOffsetAndParentPlacesRespectingBo
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_spawn_offset.uvscene", 100U,
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_spawn_offset.aescene", 100U,
                          &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
@@ -4478,7 +4478,7 @@ TEST(EditorTest, PlayModeSandbox_SpawnPointWithNoPlayerJustPlays) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_spawn_noop_a.uvscene", 100U,
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_spawn_noop_a.aescene", 100U,
                          &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
@@ -4508,7 +4508,7 @@ TEST(EditorTest, PlayModeSandbox_PlayerWithNoSpawnPointKeepsItsAuthoredPose) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_spawn_noop_b.uvscene", 100U,
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_spawn_noop_b.aescene", 100U,
                          &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
@@ -4537,13 +4537,13 @@ TEST(EditorTest, PlayModeSandbox_PlayerWithNoSpawnPointKeepsItsAuthoredPose) {
 }
 
 TEST(EditorTest, PlayModeSandbox_InstantiatesDefaultPlayerAndUsesItsCamera) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("play_default_player");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("play_default_player");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -4556,7 +4556,7 @@ TEST(EditorTest, PlayModeSandbox_InstantiatesDefaultPlayerAndUsesItsCamera) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Core::EngineServices& services = engine.GetServices();
@@ -4621,7 +4621,7 @@ TEST(EditorTest, ViewportBookmarks_StoreRestoreClearAndRejectBadInput) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_bookmarks.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_bookmarks.aescene", 100U, &engine);
         editor.Init();
 
         // An untouched slot answers no value, and every slot index out of range fails closed.
@@ -4672,7 +4672,7 @@ TEST(EditorTest, ViewportBookmarks_StoreRestoreClearAndRejectBadInput) {
 }
 
 TEST(EditorTest, Marker3DFocusBookmark_FliesTheCameraIntoTheMarkerViewpoint) {
-    // ComposeMarker3DFocusBookmark is the live consumer that separates UVE's Marker3D from
+    // ComposeMarker3DFocusBookmark is the live consumer that separates AE's Marker3D from
     // Godot's inert annotation: the marker's authored offset+rotation compose under the object's
     // world pose, the eye lands exactly ON the marker looking along its composed -Z, and the
     // orbit inverse then hands back a target/yaw/pitch the viewport camera can hold verbatim -
@@ -4682,7 +4682,7 @@ TEST(EditorTest, Marker3DFocusBookmark_FliesTheCameraIntoTheMarkerViewpoint) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_marker_focus.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_marker_focus.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Core::EngineServices& services = engine.GetServices();
@@ -4821,7 +4821,7 @@ TEST(EditorTest, PlayModeSandbox_RestoresOrderedMultiSelectionAndActiveEntity) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_multi_selection.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_multi_selection.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity first = entityManager.CreateEntity();
@@ -4857,12 +4857,12 @@ TEST(EditorTest, PlayModeSandbox_HandlesEmptyDocumentAndMissingControlSafely) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor withoutControl(engine.GetServices(), "uve_editor_tests_play_no_control.uvscene");
+        Editor withoutControl(engine.GetServices(), "ae_editor_tests_play_no_control.aescene");
         withoutControl.Init();
         EXPECT_FALSE(withoutControl.EnterPlayMode());
         withoutControl.Shutdown();
 
-        Editor editor(engine.GetServices(), "uve_editor_tests_play_empty.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_editor_tests_play_empty.aescene", 100U, &engine);
         editor.Init();
         // One-root documents: an otherwise-empty document holds exactly the scene root.
         ASSERT_EQ(editor.GetDocumentRoots().size(), 1U);
@@ -4905,7 +4905,7 @@ TEST(EditorTest, TransformGesture_ManyPreviewsCollapseIntoExactlyOneUndoStep) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_commit.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_commit.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = SelectFreshRoot(engine, editor, Math::Vector3{});
@@ -4946,7 +4946,7 @@ TEST(EditorTest, TransformGesture_CancelRestoresTheBaselineAndLeavesNoHistory) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_cancel.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_cancel.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity =
@@ -4977,7 +4977,7 @@ TEST(EditorTest, TransformGesture_CancelRefusesToOverwriteAnExternalChange) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_conflict.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_conflict.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = SelectFreshRoot(engine, editor, Math::Vector3{});
@@ -5009,7 +5009,7 @@ TEST(EditorTest, TransformGesture_RejectsMultiSelectionAndOutOfOrderCalls) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_guards.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_guards.aescene");
         editor.Init();
 
         // Nothing is in flight, so preview/commit/cancel have nothing to act on.
@@ -5057,7 +5057,7 @@ TEST(EditorTest, TransformGesture_NoOpDragCommitsWithoutHistoryOrDirtyingTheScen
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_noop.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_noop.aescene");
         editor.Init();
         static_cast<void>(SelectFreshRoot(engine, editor, Math::Vector3{}));
         const bool dirtyBeforeGesture = editor.IsSceneDirty();
@@ -5083,7 +5083,7 @@ TEST(EditorTest, TransformGesture_SnappingQuantisesIdenticallyToTheEquivalentCom
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_gesture_snap.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_gesture_snap.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -5120,7 +5120,7 @@ TEST(EditorTest, RetargetPreview_PutsTheSceneAsideAndBringsItBack) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_retarget_preview.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_retarget_preview.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity mine = editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Object3D);
@@ -5228,15 +5228,15 @@ namespace {
 
 // A texture slot must end up holding something the project can ship. The picker is handed whatever
 // file the author has - usually the source image, freshly dropped into Content - and the material
-// stores a GUID, so this is where the two have to be reconciled: publish the source to the .uvtex
-// beside it and hand back that GUID. Re-picking an image whose .uvtex already exists must reuse it,
+// stores a GUID, so this is where the two have to be reconciled: publish the source to the .aetex
+// beside it and hand back that GUID. Re-picking an image whose .aetex already exists must reuse it,
 // or every pick would publish a second copy and change what the material points at.
 TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("texture_publish");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("texture_publish");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
     const std::filesystem::path sourcePath = content / "rock.bmp";
-    const std::filesystem::path publishedPath = content / "rock.uvtex";
+    const std::filesystem::path publishedPath = content / "rock.aetex";
     {
         const std::vector<std::uint8_t> bytes = MakeTwoByTwoBmp();
         std::ofstream file(sourcePath, std::ios::binary | std::ios::trunc);
@@ -5249,7 +5249,7 @@ TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene");
+        Editor editor(engine.GetServices(), scratch / "main.aescene");
         editor.Init();
 
         const Asset::AssetGuid published = EditorAccess::PublishTextureSource(editor, sourcePath);
@@ -5266,7 +5266,7 @@ TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
         EXPECT_EQ(texture.pixels[0], std::byte{16});
         EXPECT_EQ(texture.pixels[3], std::byte{255});
 
-        // The same picture picked again is the same asset: the .uvtex beside it is reused, not
+        // The same picture picked again is the same asset: the .aetex beside it is reused, not
         // published a second time under another name.
         EXPECT_EQ(EditorAccess::PublishTextureSource(editor, sourcePath), published);
         EXPECT_EQ(std::filesystem::file_size(publishedPath), publishedSize);
@@ -5279,7 +5279,7 @@ TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
         const std::optional<Asset::AssetGuid> normal =
             EditorAccess::DeriveNormalMapForAlbedo(editor, published);
         ASSERT_TRUE(normal.has_value());
-        const std::filesystem::path normalPath = content / "rock_normal.uvtex";
+        const std::filesystem::path normalPath = content / "rock_normal.aetex";
         ASSERT_TRUE(std::filesystem::is_regular_file(normalPath));
         Asset::TextureAsset normalTexture;
         ASSERT_TRUE(Asset::LoadTextureAsset(normalPath, normalTexture));
@@ -5296,9 +5296,9 @@ TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
     std::filesystem::remove_all(scratch);
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorTest, SceneRootInspector_ShowsExactlyTheObjectSectionInOrder) {
@@ -5306,7 +5306,7 @@ TEST(EditorTest, SceneRootInspector_ShowsExactlyTheObjectSectionInOrder) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_scene_root_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_scene_root_inspector.aescene");
         editor.Init();
         const Scene::Entity root = editor.GetDocumentSceneRoot();
         // No Name, Hierarchy or Transform; Thread Group lives inside Process.
@@ -5331,7 +5331,7 @@ TEST(EditorTest, ObjectMetadata_EveryEditIsOneUndoStep) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_object_metadata.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_object_metadata.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity root = editor.GetDocumentSceneRoot();
@@ -5367,7 +5367,7 @@ TEST(EditorTest, RenderInstanceChildInspector_IsOwnSectionThenBasesThenObject3DT
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_render_instance_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_render_instance_inspector.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity decal = entityManager.CreateEntity();
@@ -5393,7 +5393,7 @@ TEST(EditorTest, SunAndWorldEnvironmentInspectors_FollowTheirClassChains) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_sun_environment_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_sun_environment_inspector.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         // DirectionalLight3D: its own section, then LightEmitter3D, RenderInstance3D, Object3D, Object.
@@ -5428,7 +5428,7 @@ TEST(EditorTest, ComponentOnlySceneObjects_AreNamedForTheirOwnKindNotObject3D) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_component_only_names.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_component_only_names.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -5479,7 +5479,7 @@ TEST(EditorTest, SurfaceInstanceChildInspector_IsOwnSectionThenSurfaceRenderObje
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_surface_instance_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_surface_instance_inspector.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const auto create = [&](const auto& apply) {
@@ -5536,7 +5536,7 @@ TEST(EditorTest, CharacterBodyInspector_IsItsChainToTheRootAndNothingElse) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_character_body_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_character_body_inspector.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity body = entityManager.CreateEntity();
@@ -5566,7 +5566,7 @@ TEST(EditorTest, Folder_GroupsObjectsWithoutMovingThem) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_folder.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_folder.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity cube = editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::BoxMesh3D);
@@ -5593,7 +5593,7 @@ TEST(EditorTest, InspectorHeaders_SpellOutTheClassChain) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_chain_headers.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_chain_headers.aescene");
         editor.Init();
         const Scene::Entity body =
             editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Character3D);
@@ -5634,7 +5634,7 @@ TEST(EditorTest, AnimationObjects_InspectorIsTheirOwnSectionThenTheObjectSection
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_animation_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_animation_inspector.aescene");
         editor.Init();
         const Scene::Entity player =
             editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::AnimationSequencer);
@@ -5659,7 +5659,7 @@ TEST(EditorTest, AnimationObjects_APureObjectReparentsAndUndoes) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_animation_reparent.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_animation_reparent.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity player =
@@ -5688,7 +5688,7 @@ TEST(EditorTest, ColorPickerSession_ManyLiveChangesAreOneUndoStep) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_color_session.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_color_session.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity light = entityManager.CreateEntity();
@@ -5783,7 +5783,7 @@ TEST(EditorTest, ColorPickerPreferences_SanitiseAndPersistAcrossSessionReload) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_color_prefs.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_color_prefs.aescene");
         editor.Init();
         EXPECT_TRUE(editor.GetColorPickerPreferences().advancedOpen);
         EXPECT_TRUE(editor.GetColorPickerPreferences().saved.empty());
@@ -5809,7 +5809,7 @@ TEST(EditorTest, ColorPickerPreferences_SanitiseAndPersistAcrossSessionReload) {
         editor.Shutdown();
     }
     {
-        Editor reloaded(engine.GetServices(), "uve_editor_tests_color_prefs_reload.uvscene");
+        Editor reloaded(engine.GetServices(), "ae_editor_tests_color_prefs_reload.aescene");
         reloaded.Init();
         const Editor::ColorPickerPreferences& preferences = reloaded.GetColorPickerPreferences();
         EXPECT_FALSE(preferences.advancedOpen);
@@ -5827,7 +5827,7 @@ TEST(EditorTest, ColorPickerPreferences_SanitiseAndPersistAcrossSessionReload) {
     // A stored entry that is not a colour is skipped; the rest of the list still loads.
     engine.GetServices().GetConfigManager().SetString("editor.colorPicker.saved.0", "not a colour");
     {
-        Editor corrupt(engine.GetServices(), "uve_editor_tests_color_prefs_corrupt.uvscene");
+        Editor corrupt(engine.GetServices(), "ae_editor_tests_color_prefs_corrupt.aescene");
         corrupt.Init();
         ASSERT_EQ(corrupt.GetColorPickerPreferences().saved.size(), 1U);
         EXPECT_EQ(Editor::FormatColorHex(corrupt.GetColorPickerPreferences().saved[0], true), "#FF004080");
@@ -5842,7 +5842,7 @@ TEST(EditorTest, ColorPickerPreferences_SanitiseAndPersistAcrossSessionReload) {
     }
     settings.SetString("editor.colorPicker.saved.25", "#123456");
     {
-        Editor invalidPrefix(engine.GetServices(), "uve_editor_tests_color_prefs_invalid_prefix.uvscene");
+        Editor invalidPrefix(engine.GetServices(), "ae_editor_tests_color_prefs_invalid_prefix.aescene");
         invalidPrefix.Init();
         ASSERT_EQ(invalidPrefix.GetColorPickerPreferences().saved.size(), 1U);
         EXPECT_EQ(Editor::FormatColorHex(invalidPrefix.GetColorPickerPreferences().saved[0], true),
@@ -5858,7 +5858,7 @@ TEST(EditorTest, InspectorTransformDrag_IsOneUndoStepAndCanBeCancelled) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_inspector_transform_drag.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_inspector_transform_drag.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity object = entityManager.CreateEntity();
@@ -5910,7 +5910,7 @@ TEST(EditorTest, InspectorMetadataDrag_IsOneUndoStepAndOnlyItsOwnEditIsCommitted
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_inspector_metadata_drag.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_inspector_metadata_drag.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity root = editor.GetDocumentSceneRoot();
@@ -5958,7 +5958,7 @@ TEST(EditorTest, InspectorPropertyEdit_RefusesAValueTheComponentRuleRejects) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_mesh_rule.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_mesh_rule.aescene");
         editor.Init();
         const Scene::Entity entity =
             editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::MeshInstance3D);
@@ -5987,8 +5987,8 @@ TEST(EditorTest, InspectorPropertyEdit_RefusesAValueTheComponentRuleRejects) {
 }
 
 TEST(EditorTest, ModelSources_AreImportedAutomaticallyOutsideTheContentFolder) {
-    const std::filesystem::path root = "uve_editor_tests_model_auto_import_content";
-    const std::filesystem::path derived = "uve_editor_tests_model_auto_import_derived";
+    const std::filesystem::path root = "ae_editor_tests_model_auto_import_content";
+    const std::filesystem::path derived = "ae_editor_tests_model_auto_import_derived";
     std::filesystem::remove_all(root);
     std::filesystem::remove_all(derived);
     std::filesystem::create_directories(root / "Models");
@@ -6035,7 +6035,7 @@ Connections:  {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_model_auto_import.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_model_auto_import.aescene");
         editor.Init();
         const std::filesystem::path imported = EditorAccess::GetImportedModelPath(editor, "Models/tri.obj");
         for (int frame = 0; frame < 8 && !std::filesystem::exists(imported); ++frame) {
@@ -6045,10 +6045,10 @@ Connections:  {
         // Converted without any action, into derived data - the content folder holds only sources.
         EXPECT_TRUE(std::filesystem::exists(imported));
         EXPECT_TRUE(imported.generic_string().ends_with(
-            "uve_editor_tests_model_auto_import_derived/Imported/Models/tri.obj.uvmodel"))
+            "ae_editor_tests_model_auto_import_derived/Imported/Models/tri.obj.aemodel"))
             << imported;
         for (const auto& file : std::filesystem::recursive_directory_iterator(root)) {
-            EXPECT_NE(file.path().extension(), ".uvmodel") << file.path();
+            EXPECT_NE(file.path().extension(), ".aemodel") << file.path();
         }
         // Mesh plus bones reads as a model; a plain mesh does not.
         EXPECT_TRUE(EditorAccess::IsRiggedModelSource(editor, "Models/rig.gltf"));
@@ -6079,7 +6079,7 @@ Connections:  {
 }
 
 TEST(EditorTest, Skeleton3D_StartsEmptyAndTakesItsBonesFromARiggedModel) {
-    const std::filesystem::path root = "uve_editor_tests_skeleton_content";
+    const std::filesystem::path root = "ae_editor_tests_skeleton_content";
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "Characters");
     {
@@ -6091,12 +6091,12 @@ TEST(EditorTest, Skeleton3D_StartsEmptyAndTakesItsBonesFromARiggedModel) {
     }
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = root;
-    config.derivedArtifactCacheRoot = "uve_editor_tests_skeleton_derived/Import";
+    config.derivedArtifactCacheRoot = "ae_editor_tests_skeleton_derived/Import";
     Core::EngineCore engine(config);
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_skeleton.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_skeleton.aescene");
         editor.Init();
         editor.Tick(); // first project refresh
         const Scene::Entity skeleton = editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Skeleton3D);
@@ -6128,7 +6128,7 @@ TEST(EditorTest, Skeleton3D_StartsEmptyAndTakesItsBonesFromARiggedModel) {
     }
     engine.Shutdown();
     std::filesystem::remove_all(root);
-    std::filesystem::remove_all("uve_editor_tests_skeleton_derived");
+    std::filesystem::remove_all("ae_editor_tests_skeleton_derived");
 }
 
 TEST(EditorTest, Object3DInspector_IsTransformVisibilityAndTheObjectSection) {
@@ -6136,7 +6136,7 @@ TEST(EditorTest, Object3DInspector_IsTransformVisibilityAndTheObjectSection) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_tests_object3d_inspector.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_tests_object3d_inspector.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity object = entityManager.CreateEntity();
@@ -6153,13 +6153,13 @@ TEST(EditorTest, Object3DInspector_IsTransformVisibilityAndTheObjectSection) {
 } // namespace
 
 TEST(EditorTest, HierarchyDoubleClick_OpensTheAssetBehindARowAndLeavesPlainObjectsToTheSetting) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("hierarchy_double_click");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("hierarchy_double_click");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -6171,7 +6171,7 @@ TEST(EditorTest, HierarchyDoubleClick_OpensTheAssetBehindARowAndLeavesPlainObjec
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.Init();
 
         // A plain object is the scene's own: there is no file behind it, so the row reports that it
@@ -6198,13 +6198,13 @@ TEST(EditorTest, HierarchyDoubleClick_OpensTheAssetBehindARowAndLeavesPlainObjec
 }
 
 TEST(EditorTest, HierarchyDoubleClick_TheViewportRowOpensTheLevelAndNeverDropsUnsavedWork) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("hierarchy_viewport_row");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("hierarchy_viewport_row");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -6216,16 +6216,16 @@ TEST(EditorTest, HierarchyDoubleClick_TheViewportRowOpensTheLevelAndNeverDropsUn
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity viewport = editor.GetDocumentViewport();
         ASSERT_NE(viewport, Scene::kInvalidEntity);
 
-        // A saved, clean level: the row opens its .uvscene, which reads the file back.
+        // A saved, clean level: the row opens its .aescene, which reads the file back.
         ASSERT_TRUE(editor.SaveScene());
         EXPECT_FALSE(editor.IsSceneDirty());
-        EXPECT_TRUE(std::filesystem::is_regular_file(scratch / "main.uvscene"));
+        EXPECT_TRUE(std::filesystem::is_regular_file(scratch / "main.aescene"));
         EXPECT_TRUE(EditorAccess::OpenHierarchyRowTarget(editor, viewport));
 
         // Reading the file back rebuilds the document, so the handle taken before it is not the
@@ -6249,7 +6249,7 @@ TEST(EditorTest, HierarchyDoubleClick_TheViewportRowOpensTheLevelAndNeverDropsUn
 }
 
 TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("pbr_thumb_relative_root");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("pbr_thumb_relative_root");
     const std::filesystem::path contentAbs = scratch / "Content";
     std::filesystem::create_directories(contentAbs);
 
@@ -6262,7 +6262,7 @@ TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) 
     config.windowGlVersionMajor = 3;
     config.windowGlVersionMinor = 3;
     config.projectContentRoot = configuredRoot;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -6282,17 +6282,17 @@ TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) 
     material.albedoColor = Math::Color{0.20F, 0.75F, 0.35F};
     material.metallic = 0.25F;
     material.roughness = 0.30F;
-    const std::filesystem::path matFile = configuredRoot / "M_Standard.uvmaterial";
+    const std::filesystem::path matFile = configuredRoot / "M_Standard.aematerial";
     ASSERT_TRUE(Asset::SaveMaterialAsset(material, matFile));
 
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         EditorAccess::RefreshProjectFileIndex(editor);
 
         // Both a content-relative path and a root-prefixed relative path must produce a real PBR sphere
-        // (regression for the double-prefixed 'assets/assets/M_Standard.uvmaterial' bug).
-        const std::uintptr_t texRelative = EditorAccess::GetMaterialThumbnail(editor, "M_Standard.uvmaterial");
+        // (regression for the double-prefixed 'assets/assets/M_Standard.aematerial' bug).
+        const std::uintptr_t texRelative = EditorAccess::GetMaterialThumbnail(editor, "M_Standard.aematerial");
         ASSERT_NE(texRelative, 0U);
         const std::uintptr_t texPrefixed = EditorAccess::GetMaterialThumbnail(editor, matFile);
         ASSERT_NE(texPrefixed, 0U);
@@ -6318,7 +6318,7 @@ TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) 
         EXPECT_EQ(pixels[3U], 0U);
 
         EditorAccess::InvalidateMaterialThumbnailCache(editor, matFile);
-        const std::uintptr_t texAfterEdit = EditorAccess::GetMaterialThumbnail(editor, "M_Standard.uvmaterial");
+        const std::uintptr_t texAfterEdit = EditorAccess::GetMaterialThumbnail(editor, "M_Standard.aematerial");
         EXPECT_NE(texAfterEdit, 0U);
 
         editor.Shutdown();
@@ -6328,13 +6328,13 @@ TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) 
 }
 
 TEST(EditorTest, ToolWindowsSetFocusPendingOnReopen) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("tool_windows_reopen_focus");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("tool_windows_reopen_focus");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -6346,7 +6346,7 @@ TEST(EditorTest, ToolWindowsSetFocusPendingOnReopen) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
 
         // Entity Class: opening sets focusPending; clearing (first focus) then reopening re-arms focusPending.
@@ -6390,7 +6390,7 @@ TEST(EditorTest, ToolWindowsSetFocusPendingOnReopen) {
 }
 
 TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRecursivelyDetectsAllAnimations) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("retarget_multiselect_folder");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("retarget_multiselect_folder");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content / "Mixamo" / "Combat");
     std::filesystem::create_directories(content / "Other");
@@ -6404,11 +6404,11 @@ TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRe
         clip.rest = {Asset::AnimationAssetRestBone{"Hips", -1, {0.0F, 1.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
         EXPECT_TRUE(Asset::SaveAnimationClipAsset(clip, path));
     };
-    writeClip(content / "Mixamo" / "Idle.uvanim", "Idle");
-    writeClip(content / "Mixamo" / "Walk.uvanim", "Walk");
-    writeClip(content / "Mixamo" / "Run.uvanim", "Run");
-    writeClip(content / "Mixamo" / "Combat" / "Slash.uvanim", "Slash");
-    writeClip(content / "Other" / "Ignored.uvanim", "Ignored");
+    writeClip(content / "Mixamo" / "Idle.aeanim", "Idle");
+    writeClip(content / "Mixamo" / "Walk.aeanim", "Walk");
+    writeClip(content / "Mixamo" / "Run.aeanim", "Run");
+    writeClip(content / "Mixamo" / "Combat" / "Slash.aeanim", "Slash");
+    writeClip(content / "Other" / "Ignored.aeanim", "Ignored");
 
     Core::EngineConfig config;
     config.mode = Core::EngineMode::Headless;
@@ -6423,20 +6423,20 @@ TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRe
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         editor.RefreshProjectFileIndex();
 
         // 1. Multi-select strictly passes ONLY the selected animations (never unselected siblings!).
-        editor.OpenRetargetWindowForPaths({std::filesystem::path("Mixamo/Walk.uvanim"),
-                                              std::filesystem::path("Mixamo/Combat/Slash.uvanim")});
+        editor.OpenRetargetWindowForPaths({std::filesystem::path("Mixamo/Walk.aeanim"),
+                                              std::filesystem::path("Mixamo/Combat/Slash.aeanim")});
         ASSERT_TRUE(editor.IsRetargetWindowOpen());
         EditorAccess::TickRetargetWindow(editor);
         EXPECT_TRUE(EditorAccess::RetargetWindowTarget(editor).empty());
         const std::vector<std::filesystem::path> pickedAnims = EditorAccess::RetargetWindowAnimations(editor);
         ASSERT_EQ(pickedAnims.size(), 2U);
-        EXPECT_EQ(pickedAnims[0].filename().string(), "Slash.uvanim");
-        EXPECT_EQ(pickedAnims[1].filename().string(), "Walk.uvanim");
+        EXPECT_EQ(pickedAnims[0].filename().string(), "Slash.aeanim");
+        EXPECT_EQ(pickedAnims[1].filename().string(), "Walk.aeanim");
         editor.CloseRetargetWindow();
 
         // 2. Folder right-click recursively discovers every animation under Mixamo (and excludes Other).
@@ -6447,7 +6447,7 @@ TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRe
         const std::vector<std::filesystem::path> folderAnims = EditorAccess::RetargetWindowAnimations(editor);
         ASSERT_EQ(folderAnims.size(), 4U);
         for (const std::filesystem::path& p : folderAnims) {
-            EXPECT_NE(p.filename().string(), "Ignored.uvanim");
+            EXPECT_NE(p.filename().string(), "Ignored.aeanim");
         }
         editor.CloseRetargetWindow();
 
@@ -6458,11 +6458,11 @@ TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRe
 }
 
 TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer3DWithUndoRedo) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("player3d_apose_skel");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("player3d_apose_skel");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content / "Characters");
 
-    // Author a rigged .uvmodel plus a sibling .uvskel with a distinct A-pose rest position.
+    // Author a rigged .aemodel plus a sibling .aeskel with a distinct A-pose rest position.
     Asset::MeshAsset mesh;
     mesh.vertices = {
         Asset::MeshVertex{{0.0F, 0.0F, 0.0F}, {0.0F, 1.0F, 0.0F}, 0.0F, 0.0F},
@@ -6480,7 +6480,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
         Asset::MeshSkinningInfluence{{1U, 0U, 0U, 0U}, {1.0F, 0.0F, 0.0F, 0.0F}},
         Asset::MeshSkinningInfluence{{1U, 0U, 0U, 0U}, {1.0F, 0.0F, 0.0F, 0.0F}},
     };
-    const std::filesystem::path modelPath = content / "Characters" / "Hero.uvmodel";
+    const std::filesystem::path modelPath = content / "Characters" / "Hero.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(mesh, modelPath));
 
     Asset::SkeletonAsset skel;
@@ -6489,7 +6489,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
         Asset::SkeletonJoint{"Root", -1, {0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}},
         Asset::SkeletonJoint{"Hips", 0, {0.0F, 0.95F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}},
     };
-    const std::filesystem::path skelPath = content / "Characters" / "Hero.uvskel";
+    const std::filesystem::path skelPath = content / "Characters" / "Hero.aeskel";
     ASSERT_TRUE(Asset::SaveSkeletonAsset(skel, skelPath));
 
     Core::EngineConfig config;
@@ -6505,14 +6505,14 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         editor.RefreshProjectFileIndex();
 
         Scene::IEntityManager& em = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& sg = engine.GetServices().GetSceneGraph();
 
-        // Build Player3D -> MeshInstance3D (no Skeleton3D yet) and assign Hero.uvmodel.
+        // Build Player3D -> MeshInstance3D (no Skeleton3D yet) and assign Hero.aemodel.
         const Scene::Entity player = editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Player3D);
         ASSERT_NE(player, Scene::kInvalidEntity);
         const Scene::Entity meshEntity =
@@ -6523,7 +6523,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
         const Asset::AssetGuid guid = engine.GetServices().GetAssetDatabase().Register(modelPath);
         ASSERT_TRUE(editor.SetSelectedMeshSource(guid, std::nullopt));
 
-        // A child Skeleton3D loaded from Hero.uvskel (with the A-pose Hips height 0.95) is auto-created!
+        // A child Skeleton3D loaded from Hero.aeskel (with the A-pose Hips height 0.95) is auto-created!
         const std::vector<Scene::Entity> children = sg.GetChildren(em, meshEntity);
         ASSERT_EQ(children.size(), 1U);
         ASSERT_TRUE(em.HasComponent<Scene::Skeleton3DComponent>(children.front()));
@@ -6531,7 +6531,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
         ASSERT_EQ(autoSkel.bones.size(), 2U);
         EXPECT_EQ(autoSkel.bones[1].name, "Hips");
         EXPECT_NEAR(autoSkel.bones[1].position.y, 0.95F, 1e-4F);
-        EXPECT_EQ(autoSkel.skeletonAssetPath, "Characters/Hero.uvmodel");
+        EXPECT_EQ(autoSkel.skeletonAssetPath, "Characters/Hero.aemodel");
         EXPECT_TRUE(em.HasComponent<Scene::SkinComponent>(meshEntity));
 
         // Undo removes the auto-created Skeleton3D and Skin; Redo brings both back.
@@ -6553,7 +6553,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
 }
 
 TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTempCopies) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_ext_watch_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_ext_watch_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6571,16 +6571,16 @@ TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTem
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         editor.Tick();
 
         // Quiet poll right after baseline finds no delta.
         EXPECT_FALSE(editor.PollExternalContentChangesNow());
 
-        // Transient .uvcopy-tmp files must stay hidden from both index and watcher.
+        // Transient .aecopy-tmp files must stay hidden from both index and watcher.
         {
-            std::ofstream tmp(content / "InFlight.fbx.uvcopy-tmp", std::ios::binary | std::ios::trunc);
+            std::ofstream tmp(content / "InFlight.fbx.aecopy-tmp", std::ios::binary | std::ios::trunc);
             ASSERT_TRUE(tmp.is_open());
             tmp << "partial";
         }
@@ -6605,7 +6605,7 @@ TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTem
         const bool foundTemp = std::any_of(
             refreshed.entries.begin(), refreshed.entries.end(),
             [](const Asset::ProjectFileEntry& entry) {
-                return entry.relativePath.extension() == ".uvcopy-tmp";
+                return entry.relativePath.extension() == ".aecopy-tmp";
             });
         EXPECT_TRUE(foundExternal);
         EXPECT_FALSE(foundTemp);
@@ -6620,7 +6620,7 @@ TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTem
 }
 
 TEST(EditorTest, ImportExternalFiles_RecursivelyCopiesFoldersPreservesSubfoldersSkipsHiddenAndSelfCopy) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_import_folder_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_import_folder_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6646,7 +6646,7 @@ TEST(EditorTest, ImportExternalFiles_RecursivelyCopiesFoldersPreservesSubfolders
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         editor.Tick();
 
@@ -6667,7 +6667,7 @@ TEST(EditorTest, ImportExternalFiles_RecursivelyCopiesFoldersPreservesSubfolders
 }
 
 TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_cancel_import_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_cancel_import_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6679,7 +6679,7 @@ TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 16U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
         editor.Init();
         editor.DismissStartupLoading();
         editor.Tick();
@@ -6697,4 +6697,4 @@ TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
     std::filesystem::remove_all(scratch, ec);
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

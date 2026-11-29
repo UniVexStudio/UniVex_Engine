@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/Theme.h"
 #include <cctype>
 #include <cstdlib>
 
 namespace prism {
 
-// The UniVex palette: graphite surfaces, neutral highlights for what is selected or active, and deep
+// The AfterlightEngine palette: graphite surfaces, neutral highlights for what is selected or active, and deep
 // amber only for primary actions and the brand.
 Theme Theme::dark() {
   Theme t;

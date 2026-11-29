@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_details.h"
 #include "model_animations.h"
 
@@ -52,7 +52,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using TypeFlags = Core::TypeMetadataPropertyFlags;
@@ -163,13 +163,13 @@ private:
     const auto has = [&](const char* kind) {
         return std::find(extensions.begin(), extensions.end(), std::string(kind)) != extensions.end();
     };
-    if (has(".uvmat") || has(".uvmaterial")) {
+    if (has(".aemat") || has(".aematerial")) {
         return AssetThumbnail::Kind::Material;
     }
-    if (has(".uvmodel")) {
+    if (has(".aemodel")) {
         return AssetThumbnail::Kind::Mesh;
     }
-    if (has(".uvtex") || has(".png")) {
+    if (has(".aetex") || has(".png")) {
         return AssetThumbnail::Kind::Texture;
     }
     return std::nullopt;
@@ -334,7 +334,7 @@ std::uint64_t EditorDetails::StructureSignature(const Scene::Entity entity) cons
                 property.getValue(instance, &value);
                 Hash(h, value.value);
             } else if (property.typeId == Scene::kPropertyTypeString && instance != nullptr &&
-                       (property.customDrawerId == "file:uvmat" || property.customDrawerId == "file:uvmaterial")) {
+                       (property.customDrawerId == "file:aemat" || property.customDrawerId == "file:aematerial")) {
                 std::string value;
                 property.getValue(instance, &value);
                 Hash(h, value);
@@ -1059,14 +1059,14 @@ void EditorDetails::AddProperty(const int category, const Entry& entry, const Pr
         // the project's files of those kinds, Load... and Import....
         constexpr std::string_view kFilePrefix = "file:";
         // The environment's sky is a slot too: Empty keeps the procedural sky, a panorama (a published
-        // .uvtex or the source image) is sampled instead of it.
+        // .aetex or the source image) is sampled instead of it.
         const bool skySlot = property.customDrawerId == "sky:asset";
-        // The object's Blueprint, a slot too: a .uvbp of the project, or Empty.
+        // The object's Blueprint, a slot too: a .aebp of the project, or Empty.
         const bool scriptSlot = property.customDrawerId == "script-slot";
         if (skySlot || scriptSlot || property.customDrawerId.rfind(kFilePrefix, 0U) == 0U) {
             std::vector<std::string> extensions;
-            std::string list = skySlot      ? std::string{"uvtex,png,jpg,jpeg,bmp,tga"}
-                               : scriptSlot ? std::string{"uvbp"}
+            std::string list = skySlot      ? std::string{"aetex,png,jpg,jpeg,bmp,tga"}
+                               : scriptSlot ? std::string{"aebp"}
                                             : property.customDrawerId.substr(kFilePrefix.size());
             for (std::size_t start = 0U; start <= list.size();) {
                 const std::size_t comma = list.find(',', start);
@@ -1258,13 +1258,13 @@ void EditorDetails::AddProperty(const int category, const Entry& entry, const Pr
         // Picking, never typing (as the Inspector): the registered assets of the kind the property
         // declares - a material slot takes materials, "asset:<ext>" that extension.
         const auto lower = [](std::string v) { return Lower(std::move(v)); };
-        const bool material = property.customDrawerId == "file:uvmat" || property.customDrawerId == "file:uvmaterial" ||
-                              property.customDrawerId == "asset:uvmat" || property.customDrawerId == "asset:uvmaterial" ||
+        const bool material = property.customDrawerId == "file:aemat" || property.customDrawerId == "file:aematerial" ||
+                              property.customDrawerId == "asset:aemat" || property.customDrawerId == "asset:aematerial" ||
                               lower(property.name).find("material") != std::string::npos ||
                               lower(property.displayName).find("material") != std::string::npos;
         std::vector<std::string> extensions;
         if (material) {
-            extensions = {".uvmat", ".uvmaterial"};
+            extensions = {".aemat", ".aematerial"};
         } else if (property.customDrawerId.rfind("asset:", 0U) == 0U) {
             extensions = {"." + property.customDrawerId.substr(6U)};
         }
@@ -1625,4 +1625,4 @@ void EditorDetails::AddObjectMetadata(const int category, const void* const inst
     m_grid->addRow(category, "", add);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "motion_montage_asset.h"
@@ -78,7 +78,7 @@
 #include "pawn.h"
 #include "solid_body_component.h"
 #include "collider_component.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "entity_manager.h"
 #include "event_system.h"
 #include "memory_manager.h"
@@ -121,18 +121,18 @@
 #include "particle_system_asset.h"
 #include "vfx_templates.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 EngineConfig MakeTestConfig() {
     EngineConfig config{};
     config.enableConsoleLogging = false;
-    config.logFilePath = "uve_engine_core_tests.log";
+    config.logFilePath = "ae_engine_core_tests.log";
     config.threadPoolWorkerCount = 2; // keep the whole suite's thread churn small and fast
-    config.settingsFilePath = "uve_engine_core_tests.uvsettings"; // never touch a real settings file
-    config.assetDatabaseFilePath = "uve_engine_core_tests.uvassetdb"; // never touch a real asset db
-    config.projectSettingsFilePath = "uve_engine_core_tests.project.uvsettings"; // nor a real project file
-    config.inputMapFilePath = "uve_engine_core_tests.project.uvinput";
+    config.settingsFilePath = "ae_engine_core_tests.aesettings"; // never touch a real settings file
+    config.assetDatabaseFilePath = "ae_engine_core_tests.aeassetdb"; // never touch a real asset db
+    config.projectSettingsFilePath = "ae_engine_core_tests.project.aesettings"; // nor a real project file
+    config.inputMapFilePath = "ae_engine_core_tests.project.aeinput";
     config.headless = true; // NullWindowManager/NullRenderDevice - no display required;
                                 // every pre-Increment-20 test opts into this by default, matching
                                 // its exact prior (headless-only) behavior. Tests that specifically
@@ -146,9 +146,9 @@ TEST(EngineCoreTest, InvalidApplicationRenderScaleFallsBackToNativeResolution) {
     config.dynamicRenderResolutionEnabled = true;
     config.minimumRenderResolutionScale = 1.25;
     config.renderResolutionTargetFrameTimeMilliseconds = std::numeric_limits<double>::quiet_NaN();
-    config.settingsFilePath = "uve_engine_core_invalid_render_scale.uvsettings";
-    config.projectSettingsFilePath = "uve_engine_core_invalid_render_scale.project.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_invalid_render_scale.platform.uvsettings";
+    config.settingsFilePath = "ae_engine_core_invalid_render_scale.aesettings";
+    config.projectSettingsFilePath = "ae_engine_core_invalid_render_scale.project.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_invalid_render_scale.platform.aesettings";
 
     EngineCore engine(config);
     engine.Init();
@@ -167,9 +167,9 @@ TEST(EngineCoreTest, InvalidApplicationRenderScaleFallsBackToNativeResolution) {
 
 TEST(EngineCoreTest, UnsafeProjectShaderCachePathDoesNotOverrideSafeApplicationValue) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_unsafe_shader_cache.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_unsafe_shader_cache.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_unsafe_shader_cache.platform.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_unsafe_shader_cache.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_unsafe_shader_cache.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_unsafe_shader_cache.platform.aesettings";
     config.shaderCachePath = "safe_application_cache";
     {
         std::ofstream file(config.projectSettingsFilePath);
@@ -187,9 +187,9 @@ TEST(EngineCoreTest, UnsafeProjectShaderCachePathDoesNotOverrideSafeApplicationV
 
 TEST(EngineCoreTest, UnsafeApplicationShaderCachePathFallsBackToEngineDefault) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_unsafe_application_shader_cache.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_unsafe_application_shader_cache.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_unsafe_application_shader_cache.platform.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_unsafe_application_shader_cache.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_unsafe_application_shader_cache.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_unsafe_application_shader_cache.platform.aesettings";
     config.shaderCachePath = "../outside_cache";
 
     EngineCore engine(config);
@@ -203,7 +203,7 @@ TEST(EngineCoreTest, UnsafeApplicationShaderCachePathFallsBackToEngineDefault) {
 
 TEST(EngineCoreTest, ProjectSettings_OverrideTheApplicationsConfigWhereTheProjectSetsThem) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_tests_overrides.project.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_tests_overrides.project.aesettings";
     config.autoSaveIntervalSeconds = 123.0; // the application's choice, kept unless overridden
     {
         std::ofstream file(config.projectSettingsFilePath);
@@ -230,8 +230,8 @@ TEST(EngineCoreTest, ProjectSettings_OverrideTheApplicationsConfigWhereTheProjec
 
 TEST(EngineCoreTest, UserSettingsOverrideProjectSettingsBeforeDependentSystemsInitialize) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_tests_user_override.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_tests_user_override.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_tests_user_override.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_tests_user_override.aesettings";
     {
         std::ofstream file(config.projectSettingsFilePath);
         file << R"({"physics": {"common": {"ticksPerSecond": 30}}})";
@@ -251,8 +251,8 @@ TEST(EngineCoreTest, UserSettingsOverrideProjectSettingsBeforeDependentSystemsIn
 
 TEST(EngineCoreTest, InvalidUserSettingFallsBackToTheValidProjectSetting) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_tests_invalid_user.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_tests_invalid_user.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_tests_invalid_user.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_tests_invalid_user.aesettings";
     {
         std::ofstream file(config.projectSettingsFilePath);
         file << R"({"physics": {"common": {"ticksPerSecond": 30}}})";
@@ -272,9 +272,9 @@ TEST(EngineCoreTest, InvalidUserSettingFallsBackToTheValidProjectSetting) {
 
 TEST(EngineCoreTest, PlatformAndCommandLineLayersOverrideUserAndProject) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_tests_cli_platform.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_tests_cli_platform.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_tests_cli_platform.platform.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_tests_cli_platform.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_tests_cli_platform.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_tests_cli_platform.platform.aesettings";
     config.commandLineArgs = {"--rendering.shadows.mapResolution", "512"};
     {
         std::ofstream file(config.projectSettingsFilePath);
@@ -300,9 +300,9 @@ TEST(EngineCoreTest, PlatformAndCommandLineLayersOverrideUserAndProject) {
 
 TEST(EngineCoreTest, InvalidCommandLineSettingFallsBackToPlatformValue) {
     EngineConfig config = MakeTestConfig();
-    config.projectSettingsFilePath = "uve_engine_core_tests_invalid_cli.project.uvsettings";
-    config.settingsFilePath = "uve_engine_core_tests_invalid_cli.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_tests_invalid_cli.platform.uvsettings";
+    config.projectSettingsFilePath = "ae_engine_core_tests_invalid_cli.project.aesettings";
+    config.settingsFilePath = "ae_engine_core_tests_invalid_cli.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_tests_invalid_cli.platform.aesettings";
     config.commandLineArgs = {"--rendering.shadows.mapResolution", "1536"};
     {
         std::ofstream file(config.projectSettingsFilePath);
@@ -383,16 +383,16 @@ TEST(EngineCoreTest, InitialState_IsUninitialized) {
 
 TEST(EngineCoreTest, BuildProfileDefaultsMatchCompiledPolicy) {
     const EngineConfig config{};
-#if defined(UVE_PROFILE_DEFAULT_LOG_LEVEL)
+#if defined(AE_PROFILE_DEFAULT_LOG_LEVEL)
     EXPECT_EQ(config.minLogLevel,
-              static_cast<Debug::LogLevel>(UVE_PROFILE_DEFAULT_LOG_LEVEL));
+              static_cast<Debug::LogLevel>(AE_PROFILE_DEFAULT_LOG_LEVEL));
 #else
     EXPECT_EQ(config.minLogLevel, Debug::LogLevel::Trace);
 #endif
-#if defined(UVE_PROFILE_ASSERTIONS_ENABLED)
-    EXPECT_EQ(UVE_DEBUG, UVE_PROFILE_ASSERTIONS_ENABLED);
+#if defined(AE_PROFILE_ASSERTIONS_ENABLED)
+    EXPECT_EQ(AE_DEBUG, AE_PROFILE_ASSERTIONS_ENABLED);
 #else
-    EXPECT_EQ(UVE_DEBUG, 1);
+    EXPECT_EQ(AE_DEBUG, 1);
 #endif
 }
 
@@ -1136,7 +1136,7 @@ TEST(EngineCoreTest, AssetDatabaseSceneSerializerPrefabSystem_ReachableAndRoundT
     entityManager.AddComponent<Scene::MeshComponent>(
         source, Scene::MeshComponent{Asset::AssetGuid{51}, Asset::AssetGuid{52}});
 
-    const std::filesystem::path prefabPath = "uve_engine_core_tests.uvprefab";
+    const std::filesystem::path prefabPath = "ae_engine_core_tests.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -1170,8 +1170,8 @@ TEST(EngineCoreTest, AssetManagerImporterHotReloadBundle_ReachableAndRoundTripAf
     static_cast<void>(engine.GetServices().GetHotReload());
     static_cast<void>(engine.GetServices().GetAssetBundle());
 
-    const std::filesystem::path sourcePath = "uve_engine_core_tests_source.txt";
-    const std::filesystem::path destinationPath = "uve_engine_core_tests_dest.txt";
+    const std::filesystem::path sourcePath = "ae_engine_core_tests_source.txt";
+    const std::filesystem::path destinationPath = "ae_engine_core_tests_dest.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     {
@@ -1228,13 +1228,13 @@ TEST(EngineCoreTest, AssetManagerImporterHotReloadBundle_ReachableAndRoundTripAf
     engine.Shutdown();
 }
 
-TEST(EngineCoreTest, TypedUVEEnvelopeImporters_ComposedAndReachableAfterInit) {
+TEST(EngineCoreTest, TypedAEEnvelopeImporters_ComposedAndReachableAfterInit) {
     EngineConfig config = MakeTestConfig();
-    const std::filesystem::path root = ::UVE::Tests::ScratchRoot();
-    config.assetDatabaseFilePath = root / "uve_engine_core_typed_envelope_tests.uvassetdb";
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_typed_envelope_tests.aeassetdb";
 
     constexpr std::array<std::string_view, 4> kTypedEnvelopeExtensions = {
-        ".uvmodel", ".uvtex", ".uvshader", ".uvmat"};
+        ".aemodel", ".aetex", ".aeshader", ".aemat"};
     struct Cleanup final {
         std::filesystem::path database;
         std::array<std::filesystem::path, 4> sources;
@@ -1252,8 +1252,8 @@ TEST(EngineCoreTest, TypedUVEEnvelopeImporters_ComposedAndReachableAfterInit) {
 
     for (std::size_t index = 0; index < kTypedEnvelopeExtensions.size(); ++index) {
         const std::string suffix(kTypedEnvelopeExtensions[index]);
-        cleanup.sources[index] = root / ("uve_engine_core_typed_source_" + std::to_string(index) + suffix);
-        cleanup.destinations[index] = root / ("uve_engine_core_typed_dest_" + std::to_string(index) + suffix);
+        cleanup.sources[index] = root / ("ae_engine_core_typed_source_" + std::to_string(index) + suffix);
+        cleanup.destinations[index] = root / ("ae_engine_core_typed_dest_" + std::to_string(index) + suffix);
         std::ofstream source(cleanup.sources[index], std::ios::binary | std::ios::trunc);
         ASSERT_TRUE(source.is_open());
         source << "typed envelope composition proof";
@@ -1277,10 +1277,10 @@ TEST(EngineCoreTest, TypedUVEEnvelopeImporters_ComposedAndReachableAfterInit) {
 
 TEST(EngineCoreTest, AudioAssetLoader_RegisteredAndReachableThroughBuiltInPipeline) {
     EngineConfig config = MakeTestConfig();
-    const std::filesystem::path root = ::UVE::Tests::ScratchRoot();
-    config.assetDatabaseFilePath = root / "uve_engine_core_audio_asset_tests.uvassetdb";
-    const std::filesystem::path sourcePath = root / "uve_engine_core_audio_asset_tests.wav";
-    const std::filesystem::path destinationPath = root / "uve_engine_core_audio_asset_tests.uvaudio";
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_audio_asset_tests.aeassetdb";
+    const std::filesystem::path sourcePath = root / "ae_engine_core_audio_asset_tests.wav";
+    const std::filesystem::path destinationPath = root / "ae_engine_core_audio_asset_tests.aeaudio";
     std::filesystem::remove(config.assetDatabaseFilePath);
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
@@ -1338,10 +1338,10 @@ TEST(EngineCoreTest, AudioAssetLoader_RegisteredAndReachableThroughBuiltInPipeli
 }
 TEST(EngineCoreTest, AnimationAssetLoader_RegisteredAndReachableThroughBuiltInPipeline) {
     EngineConfig config = MakeTestConfig();
-    const std::filesystem::path root = ::UVE::Tests::ScratchRoot();
-    config.assetDatabaseFilePath = root / "uve_engine_core_animation_asset_tests.uvassetdb";
-    const std::filesystem::path sourcePath = root / "uve_engine_core_animation_asset_tests_source.uvanim";
-    const std::filesystem::path destinationPath = root / "uve_engine_core_animation_asset_tests_dest.uvanim";
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_animation_asset_tests.aeassetdb";
+    const std::filesystem::path sourcePath = root / "ae_engine_core_animation_asset_tests_source.aeanim";
+    const std::filesystem::path destinationPath = root / "ae_engine_core_animation_asset_tests_dest.aeanim";
     std::filesystem::remove(config.assetDatabaseFilePath);
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
@@ -1395,10 +1395,10 @@ TEST(EngineCoreTest, AnimationAssetLoader_RegisteredAndReachableThroughBuiltInPi
 }
 TEST(EngineCoreTest, DataTablePipeline_RegisteredAndReachableThroughServicesAfterInit) {
     EngineConfig config = MakeTestConfig();
-    const std::filesystem::path root = ::UVE::Tests::ScratchRoot();
-    config.assetDatabaseFilePath = root / "uve_engine_core_data_table_tests.uvassetdb";
-    const std::filesystem::path sourcePath = root / "uve_engine_core_data_table_tests.csv";
-    const std::filesystem::path destinationPath = root / "uve_engine_core_data_table_tests.uvtable";
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_data_table_tests.aeassetdb";
+    const std::filesystem::path sourcePath = root / "ae_engine_core_data_table_tests.csv";
+    const std::filesystem::path destinationPath = root / "ae_engine_core_data_table_tests.aetable";
     std::filesystem::remove(config.assetDatabaseFilePath);
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
@@ -1465,7 +1465,7 @@ TEST(EngineCoreTest, FileSystem_ReachableAndReadWriteRoundTripAfterInit) {
 
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
 
-    const std::filesystem::path mountDirectory = "uve_engine_core_tests_vfs_mount";
+    const std::filesystem::path mountDirectory = "ae_engine_core_tests_vfs_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
@@ -1485,7 +1485,7 @@ TEST(EngineCoreTest, FileSystem_ReachableAndReadWriteRoundTripAfterInit) {
 
 namespace {
 
-using ::UVE::Tests::TestGraph;
+using ::AE::Tests::TestGraph;
 using PinType = Asset::BlueprintPinType;
 
 /// A graph that counts: `readies` once at ready and `ticks` every frame.
@@ -1515,19 +1515,19 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
     ASSERT_TRUE(engine.Load());
 
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
-    const std::filesystem::path mountDirectory = "uve_engine_core_tests_blueprint_mount";
+    const std::filesystem::path mountDirectory = "ae_engine_core_tests_blueprint_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
     const auto write = [&](const char* path, const TestGraph& graph) {
         ASSERT_TRUE(fileSystem.WriteFile(path, graph.Bytes()));
     };
-    write("counter.uvbp", MakeCounterGraph());
-    write("broken.uvbp", MakeBrokenGraph());
+    write("counter.aebp", MakeCounterGraph());
+    write("broken.aebp", MakeBrokenGraph());
 
     Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
     const Scene::Entity entity = entityManager.CreateEntity();
-    entityManager.AddComponent<Scene::ScriptComponent>(entity, Scene::ScriptComponent{"counter.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(entity, Scene::ScriptComponent{"counter.aebp"});
 
     engine.TickFrame();
     engine.TickFrame();
@@ -1539,13 +1539,13 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
     EXPECT_EQ(engine.GetActiveScriptInstanceCount(), 1U);
 
     // A graph that does not compile: no instance, and it is not retried every frame.
-    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "broken.uvbp";
+    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "broken.aebp";
     engine.TickFrame();
     engine.TickFrame();
     EXPECT_EQ(engine.FindBlueprintInstance(entity), nullptr);
 
     // Pointing back at a good Blueprint starts it fresh.
-    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "counter.uvbp";
+    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "counter.aebp";
     engine.TickFrame();
     ASSERT_NE(engine.FindBlueprintInstance(entity), nullptr);
     EXPECT_EQ(engine.FindBlueprintInstance(entity)->GetField("ticks"), Blueprint::Value{std::int64_t{1}});
@@ -1554,19 +1554,19 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
     // goes for one that failed: fixing the file is enough.
     TestGraph version;
     version.Var("version", PinType::Int, "2");
-    write("counter.uvbp", version);
+    write("counter.aebp", version);
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     engine.TickFrame();
     engine.TickFrame();
     ASSERT_NE(engine.FindBlueprintInstance(entity), nullptr);
     EXPECT_EQ(engine.FindBlueprintInstance(entity)->GetField("version"), Blueprint::Value{std::int64_t{2}});
 
-    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "broken.uvbp";
+    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "broken.aebp";
     engine.TickFrame();
     EXPECT_EQ(engine.FindBlueprintInstance(entity), nullptr);
     TestGraph fixed;
     fixed.Var("fixed", PinType::Bool, "true");
-    write("broken.uvbp", fixed);
+    write("broken.aebp", fixed);
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     engine.TickFrame();
     engine.TickFrame();
@@ -1586,10 +1586,10 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
         const std::uint32_t seen = exports.Node("set_variable", {}, "seen");
         exports.Exec(ready, seen).Wire(speed, 0U, seen, 1U);
     }
-    write("exports.uvbp", exports);
+    write("exports.aebp", exports);
     const Scene::Entity exporter = entityManager.CreateEntity();
     entityManager.AddComponent<Scene::ScriptComponent>(
-        exporter, Scene::ScriptComponent{"exports.uvbp", {{"speed", "7.5"}, {"gone", "1"}}});
+        exporter, Scene::ScriptComponent{"exports.aebp", {{"speed", "7.5"}, {"gone", "1"}}});
     engine.TickFrame();
     ASSERT_NE(engine.FindBlueprintInstance(exporter), nullptr);
     EXPECT_EQ(engine.FindBlueprintInstance(exporter)->GetField("seen"), Blueprint::Value{7.5});
@@ -1621,10 +1621,10 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
         const std::uint32_t tick = mover.Node("event_tick");
         mover.Exec(tick, mover.Node("add_position", {"", "2,0,0"}));
     }
-    write("mover.uvbp", mover);
+    write("mover.aebp", mover);
     const Scene::Entity moving = entityManager.CreateEntity();
     entityManager.AddComponent<Scene::TransformComponent>(moving, Scene::TransformComponent{});
-    entityManager.AddComponent<Scene::ScriptComponent>(moving, Scene::ScriptComponent{"mover.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(moving, Scene::ScriptComponent{"mover.aebp"});
     engine.TickFrame();
     engine.TickFrame();
     ASSERT_NE(engine.FindBlueprintInstance(moving), nullptr);
@@ -1637,7 +1637,7 @@ TEST(EngineCoreTest, BlueprintEntity_CompilesOnceRaisesReadyThenTicksEveryFrame)
 TEST(EngineCoreTest, ScriptComponentEntity_FindsAProjectBlueprintOnceItIsWritten) {
     // No manual mount: the project directory itself is mounted at the VFS root, so an object's
     // project-relative script path resolves to the file the editor wrote beside the scene.
-    const std::filesystem::path projectRoot = "uve_engine_core_tests_project_root";
+    const std::filesystem::path projectRoot = "ae_engine_core_tests_project_root";
     std::filesystem::remove_all(projectRoot);
     std::filesystem::create_directories(projectRoot / "scripts");
     EngineConfig config = MakeTestConfig();
@@ -1654,13 +1654,13 @@ TEST(EngineCoreTest, ScriptComponentEntity_FindsAProjectBlueprintOnceItIsWritten
     EXPECT_EQ(engine.GetActiveScriptInstanceCount(), 0U);
 
     // A Blueprint that does not exist yet fails, and runs once the file is written.
-    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "scripts/main.uvbp";
+    entityManager.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath = "scripts/main.aebp";
     engine.TickFrame();
     EXPECT_EQ(engine.GetActiveScriptInstanceCount(), 0U);
     TestGraph main;
     main.Var("ticks", PinType::Int, "0");
     const std::vector<std::byte> bytes = main.Bytes();
-    std::ofstream(projectRoot / "scripts" / "main.uvbp", std::ios::binary)
+    std::ofstream(projectRoot / "scripts" / "main.aebp", std::ios::binary)
         .write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     engine.TickFrame();
@@ -2097,7 +2097,7 @@ TEST(EngineCoreTest, FallingRigid3D_TickFrameDrivenPhysicsStep_MovesEntityDownwa
     // this entity's starting magnitude (10.0), silently rounding to no visible movement. This
     // test only proves EngineCore::Update()'s physics-step wiring moves an entity end-to-end;
     // PhysicsSystem's exact per-step math is already covered by
-    // tests/physics/physics_system_uve_tests.cpp.
+    // tests/physics/physics_system_ae_tests.cpp.
     EngineConfig config = MakeTestConfig();
     config.fixedUpdateFps = 1000.0;
     EngineCore engine(config);
@@ -2304,7 +2304,7 @@ TEST(EngineCoreTest, AnimationSequencer_PlaysItsClipOnItsParentObject) {
     end.timeSeconds = 2.0;
     end.pose.position = Math::Vector3{10.0F, 0.0F, 0.0F};
     clip.samples = {start, end};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_slide.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_slide.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -2357,7 +2357,7 @@ TEST(EngineCoreTest, AnimationSequencer_PosesTheSkeletonInsideTheCharacterWithAS
     end.timeSeconds = 1.0;
     end.pose.position = Math::Vector3{0.0F, 2.0F, 0.0F};
     clip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {start, end}}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_stand.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_stand.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
 
@@ -2418,7 +2418,7 @@ TEST(EngineCoreTest, BoneAttachment3D_RidesThePosedBoneInTheFrameThePoseArrives)
     end.timeSeconds = 1.0;
     end.pose.position = Math::Vector3{0.5F, 2.0F, 0.0F};
     clip.bones = {Asset::AnimationAssetBoneTrack{"Hand", {start, end}}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_salute.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_salute.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -2515,7 +2515,7 @@ TEST(EngineCoreTest, TwoBoneIK3D_SolvesTheReachingLimbBeforeTheAttachmentFollows
     end.timeSeconds = 1.0;
     end.pose.position = Math::Vector3{0.0F, 0.2F, 0.0F};
     clip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {start, end}}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_crouch.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_crouch.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -2639,7 +2639,7 @@ TEST(EngineCoreTest, AnimationSequencer_RootMotionMovesTheCharacterThroughTheSke
     end.timeSeconds = 1.0;
     end.pose.position = Math::Vector3{0.0F, 1.0F, 2.0F};
     clip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {start, end}}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_run.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_run.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
 
@@ -2695,7 +2695,7 @@ TEST(EngineCoreTest, AnimationSequencer_SendsClipEventsToTheScriptOfTheObjectItA
     Asset::IAssetDatabase& assetDatabase = engine.GetServices().GetAssetDatabase();
 
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
-    const std::filesystem::path mountDirectory = "uve_engine_core_tests_anim_events_mount";
+    const std::filesystem::path mountDirectory = "ae_engine_core_tests_anim_events_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
@@ -2708,7 +2708,7 @@ TEST(EngineCoreTest, AnimationSequencer_SendsClipEventsToTheScriptOfTheObjectItA
         const std::uint32_t last = feet.Node("set_variable", {}, "last");
         feet.Exec(event, step.set).Exec(step.set, last).Wire(event, 1U, last, 1U);
     }
-    ASSERT_TRUE(fileSystem.WriteFile("feet.uvbp", feet.Bytes()));
+    ASSERT_TRUE(fileSystem.WriteFile("feet.aebp", feet.Bytes()));
 
     // A one-second object clip with two footsteps.
     Asset::AnimationClipAsset clip;
@@ -2720,13 +2720,13 @@ TEST(EngineCoreTest, AnimationSequencer_SendsClipEventsToTheScriptOfTheObjectItA
     end.pose.position = Math::Vector3{1.0F, 0.0F, 0.0F};
     clip.samples = {start, end};
     clip.events = {Asset::AnimationAssetEvent{0.25, "step_left"}, Asset::AnimationAssetEvent{0.75, "step_right"}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_walk_events.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_walk_events.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid guid = assetDatabase.Register(clipPath);
 
     const Scene::Entity character = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, character, Scene::TransformComponent{});
-    entityManager.AddComponent<Scene::ScriptComponent>(character, Scene::ScriptComponent{"feet.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(character, Scene::ScriptComponent{"feet.aebp"});
     const Scene::Entity player = entityManager.CreateEntity();
     Scene::AnimationSequencerObjectDefinition definition;
     definition.player.clip = guid;
@@ -2760,7 +2760,7 @@ TEST(EngineCoreTest, MontageSequencer_PlaysAMontageFromTheScriptAndSendsItsNotif
     Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
     Asset::IAssetDatabase& assetDatabase = engine.GetServices().GetAssetDatabase();
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
-    const std::filesystem::path mountDirectory = "uve_engine_core_tests_montage_mount";
+    const std::filesystem::path mountDirectory = "ae_engine_core_tests_montage_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
@@ -2779,7 +2779,7 @@ TEST(EngineCoreTest, MontageSequencer_PlaysAMontageFromTheScriptAndSendsItsNotif
         const std::uint32_t ended = fighter.Node("set_variable", {}, "ended");
         fighter.Exec(endedEvent, ended).Wire(endedEvent, 1U, ended, 1U);
     }
-    ASSERT_TRUE(fileSystem.WriteFile("fighter.uvbp", fighter.Bytes()));
+    ASSERT_TRUE(fileSystem.WriteFile("fighter.aebp", fighter.Bytes()));
 
     // A half-second swing of the hips, in a montage with one "hit" notify.
     Asset::AnimationClipAsset clip;
@@ -2791,7 +2791,7 @@ TEST(EngineCoreTest, MontageSequencer_PlaysAMontageFromTheScriptAndSendsItsNotif
     end.timeSeconds = 0.5;
     end.pose.position = Math::Vector3{0.0F, 2.0F, 0.0F};
     clip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {start, end}}};
-    const std::filesystem::path clipPath = "uve_engine_core_tests_swing.uvanim";
+    const std::filesystem::path clipPath = "ae_engine_core_tests_swing.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(clip, clipPath));
     const Asset::AssetGuid clipGuid = assetDatabase.Register(clipPath);
     Asset::MotionMontageAsset montage;
@@ -2799,13 +2799,13 @@ TEST(EngineCoreTest, MontageSequencer_PlaysAMontageFromTheScriptAndSendsItsNotif
     Asset::AddMontageNotify(montage, "hit", 0.2, 0U);
     montage.blendInSeconds = 0.0;
     montage.blendOutSeconds = 0.0;
-    const std::filesystem::path montagePath = "Attack.uvmontage";
+    const std::filesystem::path montagePath = "Attack.aemontage";
     ASSERT_TRUE(Asset::SaveMotionMontageAsset(montage, montagePath));
     const Asset::AssetGuid montageGuid = assetDatabase.Register(montagePath);
 
     const Scene::Entity character = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, character, Scene::TransformComponent{});
-    entityManager.AddComponent<Scene::ScriptComponent>(character, Scene::ScriptComponent{"fighter.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(character, Scene::ScriptComponent{"fighter.aebp"});
     const Scene::Entity skeletonEntity = entityManager.CreateEntity();
     Scene::Skeleton3DObjectDefinition skeletonDefinition;
     Scene::SkeletonBone hips;
@@ -3530,7 +3530,7 @@ TEST(EngineCoreTest, Projectile3DObject_IntegratesVelocityAccelerationAndExpires
 
 TEST(EngineCoreTest, SaveGameSystemAndCheckpointManager_ReachableAndFunctionalAfterInit) {
     EngineConfig config = MakeTestConfig();
-    config.saveDirectoryPath = "uve_engine_core_tests_saves";
+    config.saveDirectoryPath = "ae_engine_core_tests_saves";
     std::filesystem::remove_all(config.saveDirectoryPath);
 
     EngineCore engine(config);
@@ -3565,7 +3565,7 @@ TEST(EngineCoreTest, SaveGameSystemAndCheckpointManager_ReachableAndFunctionalAf
 
 TEST(EngineCoreTest, CheckpointManager_AutoSavesAfterConfiguredInterval_TickFrameDriven) {
     EngineConfig config = MakeTestConfig();
-    config.saveDirectoryPath = "uve_engine_core_tests_autosave_saves";
+    config.saveDirectoryPath = "ae_engine_core_tests_autosave_saves";
     config.autoSaveIntervalSeconds = std::numeric_limits<double>::min(); // smallest positive interval
     std::filesystem::remove_all(config.saveDirectoryPath);
 
@@ -3588,7 +3588,7 @@ TEST(EngineCoreTest, CheckpointManager_AutoSavesAfterConfiguredInterval_TickFram
 
 TEST(EngineCoreTest, SimulationControl_PausesStepsQueuesOneStepAndSuppressesTransientCheckpoints) {
     EngineConfig config = MakeTestConfig();
-    config.saveDirectoryPath = "uve_engine_core_tests_transient_saves";
+    config.saveDirectoryPath = "ae_engine_core_tests_transient_saves";
     config.autoSaveIntervalSeconds = std::numeric_limits<double>::min(); // smallest positive interval
     std::filesystem::remove_all(config.saveDirectoryPath);
 
@@ -3644,7 +3644,7 @@ TEST(EngineCoreTest, HeadlessCommandLineFlag_ForcesHeadlessAndUsesNullWindowMana
 }
 
 // Needs a real (possibly virtual, e.g. Xvfb) X display and GL context. Skips cleanly with a clear
-// message when unavailable, so the same uve_tests binary runs cleanly with or without a display -
+// message when unavailable, so the same ae_tests binary runs cleanly with or without a display -
 // same GTEST_SKIP() pattern as WindowManagerTest/GlRenderDeviceTest.
 TEST(EngineCoreTest, WindowedMode_ReachesRunningAndPresentsEmptyRendererScene) {
     EngineConfig config = MakeTestConfig();
@@ -3654,7 +3654,7 @@ TEST(EngineCoreTest, WindowedMode_ReachesRunningAndPresentsEmptyRendererScene) {
     config.vsyncEnabled = false;
     // This sandbox's Mesa/llvmpipe GLX stack caps at OpenGL 4.5 Core (confirmed by direct
     // testing - 4.6 fails with GLXBadFBConfig); see the identical override + rationale in
-    // tests/window/window_manager_uve_tests.cpp. The shipped production default (4, 6) is
+    // tests/window/window_manager_ae_tests.cpp. The shipped production default (4, 6) is
     // untouched.
     config.windowGlVersionMajor = 4;
     config.windowGlVersionMinor = 5;
@@ -3788,7 +3788,7 @@ TEST(EngineCoreTest, WindowedMode_PresentsDeterministicPrimitiveFixtureToDefault
         // These coordinates were previously exactly double these values, which only landed on
         // geometry because the built-in fullscreen-triangle shaders halved their texture
         // coordinate and so magnified the lower-left quarter of every post-process source across
-        // the whole target - see the vertex shaders in built_in_shaders_uve.cpp.
+        // the whole target - see the vertex shaders in built_in_shaders_ae.cpp.
         glReadPixels(25, 48, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, cube.data());
         glReadPixels(75, 48, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, plane.data());
         glReadPixels(43, 48, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, sphere.data());
@@ -4058,9 +4058,9 @@ TEST(EngineCoreTest, FixedRenderScaleScalesSceneTargetWithoutChangingWindowSize)
     config.windowWidth = 200U;
     config.windowHeight = 150U;
     config.renderResolutionScale = 0.5;
-    config.settingsFilePath = "uve_engine_core_fixed_render_scale.uvsettings";
-    config.projectSettingsFilePath = "uve_engine_core_fixed_render_scale.project.uvsettings";
-    config.platformSettingsFilePath = "uve_engine_core_fixed_render_scale.platform.uvsettings";
+    config.settingsFilePath = "ae_engine_core_fixed_render_scale.aesettings";
+    config.projectSettingsFilePath = "ae_engine_core_fixed_render_scale.project.aesettings";
+    config.platformSettingsFilePath = "ae_engine_core_fixed_render_scale.platform.aesettings";
     config.vsyncEnabled = false;
     config.windowGlVersionMajor = 4U;
     config.windowGlVersionMinor = 5U;
@@ -4159,7 +4159,7 @@ TEST(EngineCoreTest, PostRenderCallback_HeadlessModeDoesNotInvokeOverlay) {
     engine.Shutdown();
 }
 
-// A-1 (P0): Run() is a hard exception boundary - see its doc comment in engine_core_uve.h.
+// A-1 (P0): Run() is a hard exception boundary - see its doc comment in engine_core_ae.h.
 // TickFrame_UncaughtSubscriberException below proves the underlying mechanism is real (an
 // exception genuinely propagates out of a frame update when nothing catches it) using the real
 // EngineCore via IEventSystem's public Subscribe()/QueueEvent() API - the same real
@@ -4228,7 +4228,7 @@ public:
             Shutdown();
             return 0;
         } catch (const std::exception&) {
-            // Production logs via UVE_FATAL here; nothing to assert on in this harness.
+            // Production logs via AE_FATAL here; nothing to assert on in this harness.
         } catch (...) {
         }
         if (m_state == EngineState::Running) {
@@ -4247,7 +4247,7 @@ public:
 
 private:
     void Transition(EngineState newState) {
-        // Mirrors EngineCore::TransitionState()'s own UVE_ASSERT(IsValidTransition(...))
+        // Mirrors EngineCore::TransitionState()'s own AE_ASSERT(IsValidTransition(...))
         // guard - a failure here is a bug in this harness's own test-hook wiring, not in the
         // property under test, so a plain non-fatal EXPECT_TRUE is enough to surface it.
         EXPECT_TRUE(IsValidTransition(m_state, newState));
@@ -4321,7 +4321,7 @@ TEST(RunExceptionBoundaryHarnessTest, ThrowDuringFrameUpdate_RunsShutdownInNorma
     EngineCore& engine) {
     auto* const nullDevice =
         dynamic_cast<Render::NullRenderDevice*>(&engine.GetServices().GetRenderDevice());
-    UVE_ASSERT(nullDevice != nullptr && "headless EngineCore must run on NullRenderDevice");
+    AE_ASSERT(nullDevice != nullptr && "headless EngineCore must run on NullRenderDevice");
     return nullDevice->GetLastSubmittedCommands();
 }
 
@@ -4409,7 +4409,7 @@ TEST(EngineCoreTest, TickFrame_EmptyComputeQueue_SubmitsNothingExtra) {
     engine.Shutdown();
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(EngineCoreDeathTest, ShutdownBeforeInit_TriggersInvalidTransitionAssert) {
     EngineCore engine(MakeTestConfig());
     EXPECT_DEATH({ engine.Shutdown(); }, "");
@@ -4432,7 +4432,7 @@ TEST(EngineCoreTest, GetServicesBeforeInit_ThrowsBadOptionalAccessInsteadOfDeref
 // slice, so the file is the real interchange - not an in-memory shortcut.
 namespace {
 
-const std::filesystem::path kStreamerTestLevelPath = "uve_engine_core_streamer_test_level.uvscene";
+const std::filesystem::path kStreamerTestLevelPath = "ae_engine_core_streamer_test_level.aescene";
 
 // Writes `kStreamerTestLevelPath` and returns true on success. Two entities: a root at (0,0,0)
 // with a child offset at (1,2,3), so "one loaded level" is measurable as +2 entities.
@@ -4643,7 +4643,7 @@ TEST(EngineCoreTest, LevelStreamer3D_FailedLoadLatchesClosedAndNeverRetriesInSes
     const Scene::Entity streamer = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, streamer, Scene::TransformComponent{});
     Scene::LevelStreamer3DComponent component;
-    component.levelPath = "uve_engine_core_streamer_file_that_does_not_exist.uvscene";
+    component.levelPath = "ae_engine_core_streamer_file_that_does_not_exist.aescene";
     component.loadDistance = 10.0F;
     component.unloadDistance = 20.0F;
     component.enabled = true;
@@ -5889,8 +5889,8 @@ void AppendPngChunk(std::vector<std::uint8_t>& out,
 } // namespace
 
 TEST(EngineCoreTest, VfxRuntime_ParticleEmitterWithSystemAssetPathSpawnsInVfxWorldNotLegacyRuntime) {
-    const std::filesystem::path scratchDir = UVE::Tests::MakeTestCaseDirectory("engine_vfx_emitter_sync");
-    const std::filesystem::path sparksPath = scratchDir / "Sparks.uvfx";
+    const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("engine_vfx_emitter_sync");
+    const std::filesystem::path sparksPath = scratchDir / "Sparks.aefx";
     const Asset::ParticleSystemAsset sparksAsset =
         VFX::CreateParticleTemplate(VFX::ParticleTemplateKind::Sparks);
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(sparksAsset, sparksPath));
@@ -5918,7 +5918,7 @@ TEST(EngineCoreTest, VfxRuntime_ParticleEmitterWithSystemAssetPathSpawnsInVfxWor
     emitterTransform.localPosition = Math::Vector3{0.0F, 0.5F, 0.0F};
     sceneGraph.AttachTransform(entityManager, emitterEntity, emitterTransform);
     Scene::ParticleEmitterComponent emitterComp{};
-    emitterComp.systemAssetPath = "Sparks.uvfx";
+    emitterComp.systemAssetPath = "Sparks.aefx";
     emitterComp.seed = 42U;
     emitterComp.autoPlay = true;
     emitterComp.emitting = true;
@@ -5941,7 +5941,7 @@ TEST(EngineCoreTest, VfxRuntime_ParticleEmitterWithSystemAssetPathSpawnsInVfxWor
 }
 
 TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLevelWithScreenshots) {
-    const std::filesystem::path scratchDir = UVE::Tests::MakeTestCaseDirectory("engine_vfx_windowed_v3a");
+    const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("engine_vfx_windowed_v3a");
     constexpr std::uint32_t kWinW = 320U;
     constexpr std::uint32_t kWinH = 240U;
 
@@ -5990,7 +5990,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
     sunLight.intensity = 1.6F;
     entityManager.AddComponent<Scene::LightComponent>(sun, sunLight);
 
-    const std::filesystem::path shotsDir = UVE::Tests::RepositoryRoot() / "Docs/Plans/vfx_shots";
+    const std::filesystem::path shotsDir = AE::Tests::RepositoryRoot() / "Docs/Plans/vfx_shots";
 
     // -------------------------------------------------------------------------
     // 1. Additive sparks (`v3a_additive_sparks.png`):
@@ -6037,7 +6037,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
             }
         }
 
-        const std::filesystem::path additivePath = scratchDir / "AdditiveSparks.uvfx";
+        const std::filesystem::path additivePath = scratchDir / "AdditiveSparks.aefx";
         ASSERT_TRUE(Asset::SaveParticleSystemAsset(additiveSystem, additivePath));
 
         const Scene::Entity sparkEmitter = entityManager.CreateEntity();
@@ -6045,7 +6045,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
         sparkTransform.localPosition = Math::Vector3{0.0F, 0.85F, 0.0F};
         sceneGraph.AttachTransform(entityManager, sparkEmitter, sparkTransform);
         Scene::ParticleEmitterComponent sparkComp{};
-        sparkComp.systemAssetPath = "AdditiveSparks.uvfx";
+        sparkComp.systemAssetPath = "AdditiveSparks.aefx";
         sparkComp.seed = 101U;
         sparkComp.autoPlay = true;
         sparkComp.emitting = true;
@@ -6136,7 +6136,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
             }
         }
 
-        const std::filesystem::path smokePath = scratchDir / "AlphaSmoke.uvfx";
+        const std::filesystem::path smokePath = scratchDir / "AlphaSmoke.aefx";
         ASSERT_TRUE(Asset::SaveParticleSystemAsset(layeredSmoke, smokePath));
 
         const Scene::Entity smokeEntity = entityManager.CreateEntity();
@@ -6144,7 +6144,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
         smokeTransform.localPosition = Math::Vector3{0.0F, 0.4F, 0.0F};
         sceneGraph.AttachTransform(entityManager, smokeEntity, smokeTransform);
         Scene::ParticleEmitterComponent smokeComp{};
-        smokeComp.systemAssetPath = "AlphaSmoke.uvfx";
+        smokeComp.systemAssetPath = "AlphaSmoke.aefx";
         smokeComp.seed = 202U;
         smokeComp.autoPlay = true;
         smokeComp.emitting = true;
@@ -6237,7 +6237,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
             }
         }
 
-        const std::filesystem::path softPath = scratchDir / "SoftParticles.uvfx";
+        const std::filesystem::path softPath = scratchDir / "SoftParticles.aefx";
         ASSERT_TRUE(Asset::SaveParticleSystemAsset(softSystem, softPath));
 
         const Scene::Entity softEmitter = entityManager.CreateEntity();
@@ -6245,7 +6245,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
         softTransform.localPosition = Math::Vector3{0.0F, 0.65F, 0.3F};
         sceneGraph.AttachTransform(entityManager, softEmitter, softTransform);
         Scene::ParticleEmitterComponent softComp{};
-        softComp.systemAssetPath = "SoftParticles.uvfx";
+        softComp.systemAssetPath = "SoftParticles.aefx";
         softComp.seed = 303U;
         softComp.autoPlay = true;
         softComp.emitting = true;
@@ -6278,7 +6278,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
 
     // -------------------------------------------------------------------------
     // 4. Level with Fountain and Sparks templates (`v3a_fountain_sparks_level.png`):
-    //    Write Fountain.uvfx and Sparks.uvfx to disk, place two ParticleEmitter3D entities
+    //    Write Fountain.aefx and Sparks.aefx to disk, place two ParticleEmitter3D entities
     //    in front of the camera above a floor plane, simulate, and capture screenshot.
     // -------------------------------------------------------------------------
     {
@@ -6311,8 +6311,8 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
             }
         }
 
-        ASSERT_TRUE(Asset::SaveParticleSystemAsset(fountainAsset, scratchDir / "Fountain.uvfx"));
-        ASSERT_TRUE(Asset::SaveParticleSystemAsset(sparksAsset, scratchDir / "Sparks.uvfx"));
+        ASSERT_TRUE(Asset::SaveParticleSystemAsset(fountainAsset, scratchDir / "Fountain.aefx"));
+        ASSERT_TRUE(Asset::SaveParticleSystemAsset(sparksAsset, scratchDir / "Sparks.aefx"));
 
         const Scene::Entity floorEntity = entityManager.CreateEntity();
         Scene::TransformComponent floorTransform{};
@@ -6329,7 +6329,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
         fountainTransform.localPosition = Math::Vector3{-1.05F, 0.0F, 0.0F};
         sceneGraph.AttachTransform(entityManager, fountainEntity, fountainTransform);
         Scene::ParticleEmitterComponent fountainComp{};
-        fountainComp.systemAssetPath = "Fountain.uvfx";
+        fountainComp.systemAssetPath = "Fountain.aefx";
         fountainComp.seed = 11U;
         fountainComp.autoPlay = true;
         fountainComp.emitting = true;
@@ -6340,7 +6340,7 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
         sparksTransform.localPosition = Math::Vector3{1.05F, 0.25F, 0.0F};
         sceneGraph.AttachTransform(entityManager, sparksEntity, sparksTransform);
         Scene::ParticleEmitterComponent sparksComp{};
-        sparksComp.systemAssetPath = "Sparks.uvfx";
+        sparksComp.systemAssetPath = "Sparks.aefx";
         sparksComp.seed = 22U;
         sparksComp.autoPlay = true;
         sparksComp.emitting = true;
@@ -6394,4 +6394,4 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

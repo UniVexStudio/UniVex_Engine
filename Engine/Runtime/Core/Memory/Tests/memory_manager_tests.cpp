@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "memory_manager.h"
@@ -13,7 +13,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(MemoryManagerTest, RecordAllocationAndDeallocation_UpdateActiveStats) {
@@ -137,4 +137,4 @@ TEST(MemoryManagerTest, LogLeakReport_EmitsErrorPerLeak) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

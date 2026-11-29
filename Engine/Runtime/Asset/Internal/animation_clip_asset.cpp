@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip_asset.h"
 #include "model_animations.h"
@@ -18,20 +18,20 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kAnimationSchema = "uve-animation-v2";
-constexpr std::string_view kAnimationSchemaV3 = "uve-animation-v3";
+constexpr std::string_view kAnimationSchema = "ae-animation-v2";
+constexpr std::string_view kAnimationSchemaV3 = "ae-animation-v3";
 /// v4 adds blend-shape weight tracks. Written only when a clip has them, so every clip that does
 /// not - which is all of them until facial animation is authored - stays byte-identical to v3.
-constexpr std::string_view kAnimationSchemaV4 = "uve-animation-v4";
-constexpr std::string_view kAnimationSchemaV1 = "uve-animation-v1";
+constexpr std::string_view kAnimationSchemaV4 = "ae-animation-v4";
+constexpr std::string_view kAnimationSchemaV1 = "ae-animation-v1";
 
 [[nodiscard]] bool IsFinitePose(const AnimationAssetPose& pose) noexcept {
     return Math::IsFinite(pose.position) && Math::IsFinite(pose.rotation) &&
@@ -322,7 +322,7 @@ bool SerializeAnimationClipPayload(const AnimationClipAsset& clip, std::vector<s
 
 bool SaveAnimationClipAsset(const AnimationClipAsset& clip, const std::filesystem::path& path) {
     if (!IsAnimationClipAssetValid(clip)) {
-        UVE_ERROR("AnimationClipAsset: refusing to save invalid clip to {}", path.string());
+        AE_ERROR("AnimationClipAsset: refusing to save invalid clip to {}", path.string());
         return false;
     }
     // A take kept inside a model is written back into the model, beside its other takes.
@@ -352,10 +352,10 @@ bool SaveAnimationClipAsset(const AnimationClipAsset& clip, const std::filesyste
     }
     std::vector<std::byte> payload;
     if (!SerializeAnimationClipPayload(clip, payload)) {
-        UVE_ERROR("AnimationClipAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("AnimationClipAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
-    return WriteUveFile(path, AssetKind::Animation, payload);
+    return WriteAeFile(path, AssetKind::Animation, payload);
 }
 
 namespace {
@@ -548,7 +548,7 @@ AnimationClipSummary InspectAnimationClipFileSummary(const std::filesystem::path
         }
         return {};
     }
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Animation || file->second.empty() ||
         file->second.size() > kMaximumAnimationAssetPayloadBytes) {
         return {};
@@ -557,16 +557,16 @@ AnimationClipSummary InspectAnimationClipFileSummary(const std::filesystem::path
 }
 
 bool LoadAnimationClipAsset(const std::filesystem::path& path, AnimationClipAsset& outClip) {
-    // A take kept inside a model ("Hero.uvmodel#Walk") is read from the model.
+    // A take kept inside a model ("Hero.aemodel#Walk") is read from the model.
     std::filesystem::path model;
     std::string take;
     if (SplitEmbeddedClipPath(path, model, take)) {
         return LoadModelAnimation(model, take, outClip);
     }
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Animation || file->second.empty() ||
         file->second.size() > kMaximumAnimationAssetPayloadBytes) {
-        UVE_ERROR("AnimationClipAsset: invalid animation envelope {}", path.string());
+        AE_ERROR("AnimationClipAsset: invalid animation envelope {}", path.string());
         return false;
     }
     return ParseAnimationClipPayload(file->second, outClip);
@@ -709,12 +709,12 @@ bool ParseAnimationClipPayload(const std::vector<std::byte>& payload, AnimationC
         outClip = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("AnimationClipAsset: failed to parse a clip: {}", exception.what());
+        AE_ERROR("AnimationClipAsset: failed to parse a clip: {}", exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("AnimationClipAsset: failed to parse a clip with an unknown exception");
+        AE_ERROR("AnimationClipAsset: failed to parse a clip with an unknown exception");
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

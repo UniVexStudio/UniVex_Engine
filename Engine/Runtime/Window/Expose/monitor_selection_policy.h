@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <span>
 #include <string_view>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Finds an explicitly requested monitor by its exact backend-provided name. A missing index means
 /// the caller should use the primary monitor (for an empty request or an unmatched name).
@@ -24,4 +24,4 @@ namespace UVE::Window {
     return std::nullopt;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

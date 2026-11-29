@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -17,7 +17,7 @@
 #include "voice_playback_state.h"
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// IAudioSystem is the engine's top-level 3D positional audio orchestrator (the spec's
 /// `AudioSystem`, Part 7.6): owns the live source registry and the listener transform, and
@@ -116,7 +116,7 @@ public:
 
     // --- Streaming sources: bounded memory instead of a fully decoded clip. ---
     /// Creates a source whose samples arrive over time from `source` rather than from a decoded
-    /// `.uvaudio` clip. `desc.audioAssetPath` is ignored - the stream owns the media - while every
+    /// `.aeaudio` clip. `desc.audioAssetPath` is ignored - the stream owns the media - while every
     /// other field keeps its meaning: spatialisation, cone, Doppler, volume, pitch, looping and the
     /// mixer group all behave exactly as they do for a clip source.
     /// The source is borrowed, not owned: it must outlive the voice.
@@ -169,4 +169,4 @@ public:
     virtual void Update(float deltaSeconds) = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "rigid_3d.h"
 
@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "abstract_physics_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsRigid3DObjectDefinitionValid(const Rigid3DObjectDefinition& value) noexcept {
     return IsColliderComponentValid(value.collider) && IsRigid3DComponentValid(value.body);
@@ -116,4 +116,4 @@ Math::Vector3 Rigid3D::DeflectVelocity(const Math::Vector3& velocity,
     return tangentialVelocity * frictionFactor - normalVelocity * restitution;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

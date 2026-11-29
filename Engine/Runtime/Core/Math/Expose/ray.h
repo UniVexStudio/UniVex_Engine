@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A ray in `origin + direction * t` form, used by RaycastSystem (Part 7.5, Increment 16).
 /// Deliberately minimal, matching Plane's precedent: no logic beyond the type itself.
@@ -19,4 +19,4 @@ struct Ray {
     Vector3 direction{0.0F, 0.0F, -1.0F};
 };
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "obj_metadata.h"
 
@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 TEST(ObjMetadataTest, ResolveObjIndex_MapsPositiveAndNegativeObjIndices) {
@@ -125,4 +125,4 @@ TEST(ObjMetadataTest, ParseObjMetadata_RejectsMalformedDeclarationsAndFaces) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

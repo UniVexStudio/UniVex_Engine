@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <filesystem>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// The shader-program binary cache accepts a relative directory only. Reject rooted paths and
 /// explicit parent traversal so project settings cannot directly point the cache outside the process
@@ -25,4 +25,4 @@ namespace UVE::Core {
     return true;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

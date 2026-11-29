@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumEntityNameBytes = 128U;
 
@@ -39,4 +39,4 @@ struct NameComponent final {
 [[nodiscard]] std::string_view ResolveEntityDisplayNameOrFallback(
     const NameComponent* component, std::string_view fallbackName) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

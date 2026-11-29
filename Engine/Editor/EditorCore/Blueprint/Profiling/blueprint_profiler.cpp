@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_profiler.h"
 
@@ -10,7 +10,7 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Profiling {
+namespace AE::Blueprint::Profiling {
 namespace {
 
 [[nodiscard]] std::size_t MaxDepthDfs(const std::uint32_t nodeId,
@@ -230,4 +230,4 @@ std::string FormatBlueprintPerformanceReport(const BlueprintPerformanceReport& r
     return oss.str();
 }
 
-} // namespace UVE::Blueprint::Profiling
+} // namespace AE::Blueprint::Profiling

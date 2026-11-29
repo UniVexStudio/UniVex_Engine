@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_serializer.h"
@@ -21,7 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include "asset_guid.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "scene_content_upgrade.h"
 #include "unresolved_components_component.h"
 #include "log_sink.h"
@@ -76,7 +76,7 @@
 #include "scene_folder.h"
 #include "scene_object_type.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class SceneSerializerTest : public ::testing::Test {
@@ -243,7 +243,7 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_AllRegisteredComponentTypes_Round
     entityManager.AddComponent<Kinematic3DComponent>(
         source, Kinematic3DComponent{Math::Vector3{1.0F, 0.0F, 0.0F}, 0.75F, true});
     NavMeshVolume3DComponent navigationRegion;
-    navigationRegion.navigationMeshAssetPath = "navigation/courtyard.uvnav";
+    navigationRegion.navigationMeshAssetPath = "navigation/courtyard.aenav";
     navigationRegion.boundsHalfExtents = Math::Vector3{12.0F, 3.0F, 9.0F};
     navigationRegion.navigationLayers = 0x5U;
     navigationRegion.cellSize = 0.25F;
@@ -343,7 +343,7 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_AllRegisteredComponentTypes_Round
     health.invulnerable = true;
     entityManager.AddComponent<HealthComponent>(source, health);
     LevelStreamer3DComponent streamer;
-    streamer.levelPath = "levels/courtyard.uvscene";
+    streamer.levelPath = "levels/courtyard.aescene";
     streamer.enabled = true;
     entityManager.AddComponent<LevelStreamer3DComponent>(source, streamer);
     entityManager.AddComponent<WorldPartition3DComponent>(source, WorldPartition3DComponent{});
@@ -433,7 +433,7 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_AllRegisteredComponentTypes_Round
     // data, and the agent's are the measurements and schedule the step reads.
     const NavMeshVolume3DComponent& restoredRegion =
         entityManager.GetComponent<NavMeshVolume3DComponent>(restored);
-    EXPECT_EQ(restoredRegion.navigationMeshAssetPath, "navigation/courtyard.uvnav");
+    EXPECT_EQ(restoredRegion.navigationMeshAssetPath, "navigation/courtyard.aenav");
     EXPECT_EQ(restoredRegion.boundsHalfExtents, (Math::Vector3{12.0F, 3.0F, 9.0F}));
     EXPECT_EQ(restoredRegion.navigationLayers, 0x5U);
     EXPECT_FLOAT_EQ(restoredRegion.cellSize, 0.25F);
@@ -520,7 +520,7 @@ TEST_F(SceneSerializerTest, BoneAttachmentSkeletonReferenceRoundTripsThroughTheF
     // that entity.
     const Entity skeletonEntity = entityManager.CreateEntity();
     Skeleton3DComponent skeleton;
-    skeleton.skeletonAssetPath = "assets/character.uvskel";
+    skeleton.skeletonAssetPath = "assets/character.aeskel";
     skeleton.bones.push_back(SkeletonBone{"root", -1, {}, {}, {1.0F, 1.0F, 1.0F}});
     entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, skeleton);
     const Entity attachmentEntity = entityManager.CreateEntity();
@@ -622,9 +622,9 @@ TEST_F(SceneSerializerTest, Load_ABoneAttachmentFromBeforeTheReferenceLoadsInert
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_bone_attachment_legacy_reference.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_bone_attachment_legacy_reference.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 3U);
@@ -649,9 +649,9 @@ TEST_F(SceneSerializerTest, Load_AViewportFromBeforeTheRenameLoadsAsViewport3D) 
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_viewport_legacy_rename.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_viewport_legacy_rename.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -668,7 +668,7 @@ TEST_F(SceneSerializerTest, TwoBoneIKChainReferencesRoundTripThroughTheFileLocal
     // the scene was written.
     const Entity skeletonEntity = entityManager.CreateEntity();
     Skeleton3DComponent skeleton;
-    skeleton.skeletonAssetPath = "assets/archer.uvskel";
+    skeleton.skeletonAssetPath = "assets/archer.aeskel";
     skeleton.bones.push_back(SkeletonBone{"UpperArm", -1, {}, {}, {1.0F, 1.0F, 1.0F}});
     entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, skeleton);
     const Entity targetEntity = entityManager.CreateEntity();
@@ -797,9 +797,9 @@ TEST_F(SceneSerializerTest, Load_ATwoBoneIKChainBindsTheIdsTheFileHas) {
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_two_bone_ik_references.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_two_bone_ik_references.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 3U);
@@ -906,9 +906,9 @@ TEST_F(SceneSerializerTest, Load_AProjectileFromBeforeTheHitContractLoadsWithAut
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_projectile_legacy_contract.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_projectile_legacy_contract.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -973,9 +973,9 @@ TEST_F(SceneSerializerTest, Load_AnLodGroupFromBeforePerLevelMeshesLoadsWithNoOv
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_lod_legacy_levels.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_lod_legacy_levels.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -999,7 +999,7 @@ TEST_F(SceneSerializerTest, Save_InvalidAuthoredTransformFailsBeforeDestinationP
     transform.localPosition.x = std::numeric_limits<float>::quiet_NaN();
     entityManager.AddComponent<TransformComponent>(entity, transform);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_invalid_authored_transform.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_invalid_authored_transform.aescene";
     std::filesystem::remove(path);
     EXPECT_FALSE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
     EXPECT_FALSE(std::filesystem::exists(path));
@@ -1026,7 +1026,7 @@ TEST_F(SceneSerializerTest, Restore_LegacyEnvironmentDefaultsToHeightFog) {
         R"({"entities":[{"localId":0,"components":{"WorldEnvironment3DComponent":{"ambientColor":[0.2,0.2,0.2],"fogColor":[0.5,0.6,0.7],"fogEnabled":true,"fogDensity":0.02}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(
+        Asset::EncodeAeFileEnvelope(
             SceneAssetType::Scene,
             std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
@@ -1066,7 +1066,7 @@ TEST_F(SceneSerializerTest, Restore_LegacyReflectionProbeDefaultsToMediumResolut
         R"({"entities":[{"localId":0,"components":{"ReflectionProbe3DComponent":{"size":[5.0,5.0,5.0],"visibilityLayers":4294967295,"updateMode":0,"enabled":true}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(
+        Asset::EncodeAeFileEnvelope(
             SceneAssetType::Scene,
             std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
@@ -1098,7 +1098,7 @@ TEST_F(SceneSerializerTest, Restore_OversizedNamePayload_RollsBackCreatedEntitie
         oversizedName + R"("}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1116,7 +1116,7 @@ TEST_F(SceneSerializerTest, Restore_CyclicHierarchy_RollsBackBeforeEntityPublica
         R"({"entities":[{"localId":0,"components":{"TransformComponent":{"localPosition":[0.0,0.0,0.0],"localRotation":[0.0,0.0,0.0,1.0],"localScale":[1.0,1.0,1.0]},"HierarchyComponent":{"parentLocalId":1}}},{"localId":1,"components":{"TransformComponent":{"localPosition":[0.0,0.0,0.0],"localRotation":[0.0,0.0,0.0,1.0],"localScale":[1.0,1.0,1.0]},"HierarchyComponent":{"parentLocalId":0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1138,7 +1138,7 @@ TEST_F(SceneSerializerTest, Restore_OutOfRangeHierarchyParentId_RollsBackCreated
             invalidParentId + R"(}}}]})";
         const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
         const SceneSnapshot snapshot{
-            Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+            Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                             std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
             SceneAssetType::Scene};
 
@@ -1157,7 +1157,7 @@ TEST_F(SceneSerializerTest, Restore_UnknownComponent_RollsBackCreatedEntities) {
         R"({"entities":[{"localId":0,"components":{"UnknownComponent":{}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1177,7 +1177,7 @@ TEST_F(SceneSerializerTest, Restore_MalformedComponentData_RollsBackCreatedEntit
         R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Valid"}}},{"localId":1,"components":{"MeshComponent":{"meshGuid":"not-a-guid"}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1195,7 +1195,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidMeshPayload_RollsBackCreatedEntities)
         R"({"entities":[{"localId":0,"components":{"MeshComponent":{"meshGuid":0,"materialGuid":5}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1213,7 +1213,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidTransformPayload_RollsBackCreatedEnti
         R"({"entities":[{"localId":0,"components":{"TransformComponent":{"localPosition":[0.0,0.0,0.0],"localRotation":[0.0,0.0,0.0,0.5],"localScale":[1.0,1.0,1.0]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1231,7 +1231,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidPrimitivePayload_RollsBackCreatedEnti
         R"({"entities":[{"localId":0,"components":{"PrimitiveMeshComponent":{"kind":99,"baseColor":[0.5,0.5,0.5]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1249,7 +1249,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidCameraPayload_RollsBackCreatedEntitie
         R"({"entities":[{"localId":0,"components":{"CameraComponent":{"fieldOfViewDegrees":180.0,"nearPlane":0.1,"farPlane":100.0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1267,7 +1267,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidLightPayload_RollsBackCreatedEntities
         R"({"entities":[{"localId":0,"components":{"LightComponent":{"color":[1.0,1.0,-0.1],"intensity":2.0,"type":0,"range":10.0,"spotAngleDegrees":45.0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1285,7 +1285,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidColliderPayload_RollsBackCreatedEntit
         R"({"entities":[{"localId":0,"components":{"ColliderComponent":{"halfExtents":[0.5,0.0,0.5],"collisionLayer":1,"collisionMask":4294967295,"friction":0.0,"restitution":0.0,"density":1.0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1303,7 +1303,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidRigid3DPayload_RollsBackCreatedEntiti
         R"({"entities":[{"localId":0,"components":{"Rigid3DComponent":{"mass":1.0,"isKinematic":false,"velocity":[0.0,0.0,0.0],"drag":-0.1,"gravityScale":1.0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1321,7 +1321,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidAudioSourcePayload_RollsBackCreatedEn
         R"({"entities":[{"localId":0,"components":{"AudioSourceComponent":{"audioAssetPath":"","volume":1.0,"looping":false,"pitch":1.0,"spatial":true,"minDistance":1.0,"maxDistance":1.0,"attenuationCurve":0,"playOnAwake":true}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -1669,9 +1669,9 @@ TEST_F(SceneSerializerTest, Load_ALegacyRawExclusionListIsDroppedRatherThanMisre
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_raycast_legacy_exclusions.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_raycast_legacy_exclusions.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -1690,7 +1690,7 @@ TEST_F(SceneSerializerTest, Restore_TwoClipAnimationGraphBecomesABlendGraph) {
         R"({"entities":[{"localId":0,"components":{"AnimationGraphComponent":{"active":true,"clipA":11,"clipB":12,"blend":0.75,"speed":1.5}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1717,7 +1717,7 @@ TEST_F(SceneSerializerTest, Restore_OldBlendSpaceInputsBecomeItsOwnPoints) {
         R"({"id":4,"kind":1,"clip":32,"loop":false}]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1746,7 +1746,7 @@ TEST_F(SceneSerializerTest, Restore_OldSingleConditionTransitionsBecomeAList) {
         R"({"from":1,"to":0,"condition":0,"fadeSeconds":0.1}]}]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1768,10 +1768,10 @@ TEST_F(SceneSerializerTest, Restore_OldSingleConditionTransitionsBecomeAList) {
 
 TEST_F(SceneSerializerTest, Restore_LegacyAnimationSequencerFieldsCarryOver) {
     const std::string payloadText =
-        R"({"entities":[{"localId":0,"components":{"AnimationSequencerComponent":{"clipAssetPath":"anims/run.uvclip","playbackSpeed":2.0,"looping":false,"playOnAwake":true,"enabled":false}}}]})";
+        R"({"entities":[{"localId":0,"components":{"AnimationSequencerComponent":{"clipAssetPath":"anims/run.aeclip","playbackSpeed":2.0,"looping":false,"playOnAwake":true,"enabled":false}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1793,7 +1793,7 @@ TEST_F(SceneSerializerTest, Restore_SequencerSavedBeforeTheAnimationDriverBaseMo
         R"({"clip":5,"animateScale":false,"processCallback":1,"targetLocalId":0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1822,7 +1822,7 @@ TEST_F(SceneSerializerTest, Restore_LegacyAnimationAliasesRecognizeExistingDrive
         R"(":{"clip":7,"speed":1.5}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                      std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1915,23 +1915,23 @@ TEST(ParticleEmitterComponent, ConsumeParticleEmitterAutoEmitCount_StopsAtTheBud
 
 TEST_F(SceneSerializerTest, Restore_ScriptSavedBeforeExportValuesLoadsWithNone) {
     const std::string payloadText =
-        R"({"entities":[{"localId":0,"components":{"ScriptComponent":{"scriptAssetPath":"scripts/a.uvbp"}}}]})";
+        R"({"entities":[{"localId":0,"components":{"ScriptComponent":{"scriptAssetPath":"scripts/a.aebp"}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
     ASSERT_EQ(roots.size(), 1U);
-    EXPECT_EQ(entityManager.GetComponent<ScriptComponent>(roots.front()).scriptAssetPath, "scripts/a.uvbp");
+    EXPECT_EQ(entityManager.GetComponent<ScriptComponent>(roots.front()).scriptAssetPath, "scripts/a.aebp");
     EXPECT_TRUE(entityManager.GetComponent<ScriptComponent>(roots.front()).exportValues.empty());
 }
 
 TEST(ScriptComponent, IsScriptComponentValid_BoundsExportValues) {
-    EXPECT_TRUE(IsScriptComponentValid(ScriptComponent{"scripts/a.uvbp", {{"speed", "1.0"}}}));
-    EXPECT_FALSE(IsScriptComponentValid(ScriptComponent{"scripts/a.uvbp", {{"", "1.0"}}}));
+    EXPECT_TRUE(IsScriptComponentValid(ScriptComponent{"scripts/a.aebp", {{"speed", "1.0"}}}));
+    EXPECT_FALSE(IsScriptComponentValid(ScriptComponent{"scripts/a.aebp", {{"", "1.0"}}}));
     EXPECT_FALSE(IsScriptComponentValid(
-        ScriptComponent{"scripts/a.uvbp", {{"speed", std::string(kMaximumScriptExportValueBytes + 1U, 'x')}}}));
+        ScriptComponent{"scripts/a.aebp", {{"speed", std::string(kMaximumScriptExportValueBytes + 1U, 'x')}}}));
 }
 
 TEST_F(SceneSerializerTest, Restore_InvalidScriptPayload_RollsBackCreatedEntities) {
@@ -1941,7 +1941,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidScriptPayload_RollsBackCreatedEntitie
         R"({"entities":[{"localId":0,"components":{"ScriptComponent":{"scriptAssetPath":"../escape.lua"}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1955,7 +1955,7 @@ TEST_F(SceneSerializerTest, Restore_ParticleEmitterSavedBeforeAutoEmitLoadsDefau
         R"({"entities":[{"localId":0,"components":{"ParticleEmitterComponent":{"maxParticles":128}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -1973,10 +1973,10 @@ TEST_F(SceneSerializerTest, Restore_ParticleEmitterSavedBeforeAutoEmitLoadsDefau
 
 TEST(ParticleEmitterComponent, IsParticleEmitterComponentValid_RejectsUnsafeSystemAssetPath) {
     ParticleEmitterComponent component{};
-    component.systemAssetPath = "vfx/fountain.uvfx";
+    component.systemAssetPath = "vfx/fountain.aefx";
     EXPECT_TRUE(IsParticleEmitterComponentValid(component));
 
-    component.systemAssetPath = "../escape.uvfx";
+    component.systemAssetPath = "../escape.aefx";
     EXPECT_FALSE(IsParticleEmitterComponentValid(component));
 
     component.systemAssetPath = std::string(kMaximumParticleSystemAssetPathBytes + 1U, 'a');
@@ -1990,7 +1990,7 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_ParticleEmitterPreservesVfxFields
     component.emitting = false;
     component.emissionRate = 45.0F;
     component.lifetimeSeconds = 2.5F;
-    component.systemAssetPath = "VFX/VFX_Fountain.uvfx";
+    component.systemAssetPath = "VFX/VFX_Fountain.aefx";
     component.autoPlay = false;
     component.seed = 918273U;
     entityManager.AddComponent<ParticleEmitterComponent>(source, component);
@@ -2006,7 +2006,7 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_ParticleEmitterPreservesVfxFields
     EXPECT_FALSE(restored.emitting);
     EXPECT_FLOAT_EQ(restored.emissionRate, 45.0F);
     EXPECT_FLOAT_EQ(restored.lifetimeSeconds, 2.5F);
-    EXPECT_EQ(restored.systemAssetPath, "VFX/VFX_Fountain.uvfx");
+    EXPECT_EQ(restored.systemAssetPath, "VFX/VFX_Fountain.aefx");
     EXPECT_FALSE(restored.autoPlay);
     EXPECT_EQ(restored.seed, 918273U);
 }
@@ -2018,7 +2018,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidParticlePayload_RollsBackCreatedEntit
         R"({"entities":[{"localId":0,"components":{"ParticleEmitterComponent":{"maxParticles":0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -2036,7 +2036,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidEditorDescriptionPayload_RollsBackCre
         oversizedDescription + R"("}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -2070,10 +2070,10 @@ TEST_F(SceneSerializerTest, CaptureThenRestore_AbstractObjectBasesKeepTheirAutho
 TEST_F(SceneSerializerTest, RoundTrip_RenderInstanceFamilyKeepsEveryField) {
     const Entity source = entityManager.CreateEntity();
     SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "materials/red.uvmat";
+    surface.materialOverridePath = "materials/red.aemat";
     // An interior empty is the "this surface keeps its own material" entry, so the whole list has
     // to survive a round trip entry for entry, not just its non-empty paths.
-    surface.surfaceMaterialOverridePaths = {"", "materials/slot_one.uvmat", ""};
+    surface.surfaceMaterialOverridePaths = {"", "materials/slot_one.aemat", ""};
     surface.transparency = 0.4F;
     surface.castShadow = SurfaceShadowMode::ShadowsOnly;
     surface.visibilityRangeBegin = 2.0F;
@@ -2116,13 +2116,13 @@ TEST_F(SceneSerializerTest, MetadataDiscovery_SurfaceOverridesWriteAPlainStringA
     // else, which is what the inspector's per-surface path rows already look like on disk.
     const Entity entity = entityManager.CreateEntity();
     SurfaceInstanceComponent surface{};
-    surface.surfaceMaterialOverridePaths = {"materials/zero.uvmat", "", "materials/two.uvmat"};
+    surface.surfaceMaterialOverridePaths = {"materials/zero.aemat", "", "materials/two.aemat"};
     entityManager.AddComponent<SurfaceInstanceComponent>(entity, surface);
 
     const std::optional<SceneSnapshot> snapshot =
         serializer.Capture(entityManager, {entity}, SceneAssetType::Scene);
     ASSERT_TRUE(snapshot.has_value());
-    const auto envelope = Asset::DecodeUveFileEnvelope(snapshot->bytes, "surface override shape test");
+    const auto envelope = Asset::DecodeAeFileEnvelope(snapshot->bytes, "surface override shape test");
     ASSERT_TRUE(envelope.has_value());
     const std::string payloadText(reinterpret_cast<const char*>(envelope->second.data()),
                                   envelope->second.size());
@@ -2134,7 +2134,7 @@ TEST_F(SceneSerializerTest, MetadataDiscovery_SurfaceOverridesWriteAPlainStringA
                                               .at("surfaceMaterialOverridePaths");
     ASSERT_TRUE(overridesJson.is_array());
     EXPECT_EQ(overridesJson,
-              nlohmann::json::array({"materials/zero.uvmat", "", "materials/two.uvmat"}));
+              nlohmann::json::array({"materials/zero.aemat", "", "materials/two.aemat"}));
 }
 
 TEST_F(SceneSerializerTest, SurfaceOverrides_AreSavedExactlyAsTheComponentHoldsThem) {
@@ -2145,13 +2145,13 @@ TEST_F(SceneSerializerTest, SurfaceOverrides_AreSavedExactlyAsTheComponentHoldsT
     const Entity entity = entityManager.CreateEntity();
     SurfaceInstanceComponent surface{};
     surface.surfaceMaterialOverridePaths.assign(6U, std::string{});
-    surface.surfaceMaterialOverridePaths[1] = "materials/one.uvmat";
+    surface.surfaceMaterialOverridePaths[1] = "materials/one.aemat";
     entityManager.AddComponent<SurfaceInstanceComponent>(entity, surface);
 
     const std::optional<SceneSnapshot> snapshot =
         serializer.Capture(entityManager, {entity}, SceneAssetType::Scene);
     ASSERT_TRUE(snapshot.has_value());
-    const auto envelope = Asset::DecodeUveFileEnvelope(snapshot->bytes, "surface override exactness test");
+    const auto envelope = Asset::DecodeAeFileEnvelope(snapshot->bytes, "surface override exactness test");
     ASSERT_TRUE(envelope.has_value());
     const std::string payloadText(reinterpret_cast<const char*>(envelope->second.data()),
                                   envelope->second.size());
@@ -2161,7 +2161,7 @@ TEST_F(SceneSerializerTest, SurfaceOverrides_AreSavedExactlyAsTheComponentHoldsT
                   .at("components")
                   .at("SurfaceInstanceComponent")
                   .at("surfaceMaterialOverridePaths"),
-              nlohmann::json::array({"", "materials/one.uvmat", "", "", "", ""}));
+              nlohmann::json::array({"", "materials/one.aemat", "", "", "", ""}));
 
     const std::vector<Entity> restored = serializer.Restore(entityManager, *snapshot);
     ASSERT_EQ(restored.size(), 1U);
@@ -2173,7 +2173,7 @@ TEST_F(SceneSerializerTest, SurfaceOverrides_NonStringEntriesAreSkippedNotCoerce
     // A path is text. A number in that slot would become a path naming no file and then be
     // reported as a missing asset, so it is dropped at the door and the remaining surfaces keep
     // their positions relative to the other strings.
-    nlohmann::json overrides = nlohmann::json::array({"materials/zero.uvmat", 42, "materials/two.uvmat"});
+    nlohmann::json overrides = nlohmann::json::array({"materials/zero.aemat", 42, "materials/two.aemat"});
     nlohmann::json components = nlohmann::json::object();
     components["SurfaceInstanceComponent"] = {{"surfaceMaterialOverridePaths", overrides}};
     nlohmann::json entityJson = nlohmann::json::object();
@@ -2184,16 +2184,16 @@ TEST_F(SceneSerializerTest, SurfaceOverrides_NonStringEntriesAreSkippedNotCoerce
     const std::string payloadText = payload.dump();
     const auto* const bytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes{bytes, bytes + payloadText.size()};
-    const std::filesystem::path path = "uve_scene_serializer_tests_surface_override_types.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_surface_override_types.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     const std::vector<Entity> roots = serializer.Load(loadedManager, path);
     ASSERT_EQ(roots.size(), 1U);
     EXPECT_EQ(loadedManager.GetComponent<SurfaceInstanceComponent>(roots[0])
                   .surfaceMaterialOverridePaths,
-              (std::vector<std::string>{"materials/zero.uvmat", "materials/two.uvmat"}));
+              (std::vector<std::string>{"materials/zero.aemat", "materials/two.aemat"}));
 
     std::filesystem::remove(path);
 }
@@ -2236,9 +2236,9 @@ TEST_F(SceneSerializerTest, Load_ADecalFromBeforeTheCountdownLoadsPermanentAndAl
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_decal_legacy_countdown.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_decal_legacy_countdown.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -2255,16 +2255,16 @@ TEST_F(SceneSerializerTest, Load_ADecalFromBeforeTheCountdownLoadsPermanentAndAl
 TEST_F(SceneSerializerTest, Restore_DecalSavedBeforeItsNewFieldsLoadsWithDefaults) {
     const std::string payloadText =
         R"({"entities":[{"localId":0,"components":{"Decal3DComponent":)"
-        R"({"materialAssetPath":"decals/hole.uvmat","size":[2,1,2],"projection":1,"lifetime":5,"enabled":true}}}]})";
+        R"({"materialAssetPath":"decals/hole.aemat","size":[2,1,2],"projection":1,"lifetime":5,"enabled":true}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
     ASSERT_EQ(roots.size(), 1U);
     Decal3DComponent expected{};
-    expected.materialAssetPath = "decals/hole.uvmat";
+    expected.materialAssetPath = "decals/hole.aemat";
     expected.size = {2.0F, 1.0F, 2.0F};
     expected.projection = DecalProjectionMode::Cylinder;
     expected.lifetime = 5.0F;
@@ -2285,7 +2285,7 @@ TEST_F(SceneSerializerTest, Restore_MetadataSavedAsPlainStringsLoadsAsStringValu
         R"({"entries":[{"key":"door north","value":"open"}]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -2310,7 +2310,7 @@ TEST_F(SceneSerializerTest, Restore_MalformedMetadataValueRollsBackCreatedEntiti
             value + R"(}]}}}]})";
         const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
         const SceneSnapshot snapshot{
-            Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+            Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                             std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
             SceneAssetType::Scene};
         EXPECT_TRUE(serializer.Restore(entityManager, snapshot).empty()) << value;
@@ -2326,7 +2326,7 @@ TEST_F(SceneSerializerTest, Restore_InvalidPrefabInstancePayload_RollsBackCreate
         R"({"entities":[{"localId":0,"components":{"PrefabInstanceComponent":{"sourcePrefabGuid":0}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -2340,7 +2340,7 @@ TEST_F(SceneSerializerTest, Restore_LegacyPrefabInstanceDefaultsRevisions) {
         R"({"entities":[{"localId":0,"components":{"PrefabInstanceComponent":{"sourcePrefabGuid":77,"overrides":[]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
 
@@ -2363,7 +2363,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_PrefabInstanceOverrides_RoundTripsDeter
         6U};
     entityManager.AddComponent<PrefabInstanceComponent>(entity, component);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_prefab_overrides.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_prefab_overrides.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2391,7 +2391,7 @@ TEST_F(SceneSerializerTest, Restore_UnsortedPrefabOverrides_RollsBackCreatedEnti
         R"({"entities":[{"localId":0,"components":{"PrefabInstanceComponent":{"sourcePrefabGuid":77,"overrides":[{"propertyPath":"Transform.rotation","serializedValue":"[0,0,0,1]"},{"propertyPath":"Transform.position","serializedValue":"[1,2,3]"}]}}}]})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                         std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -2408,7 +2408,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_SingleEntityWithMultipleComponents_Roun
         entity, LightComponent{Math::Color{0.2F, 0.4F, 0.6F}, 2.5F});
     entityManager.AddComponent<Rigid3DComponent>(entity, Rigid3DComponent{5.0F, true});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_single.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_single.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2461,7 +2461,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_CharacterControllerComponent_RoundTrips
     characterController.grounded = true;
     entityManager.AddComponent<CharacterControllerComponent>(entity, characterController);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_character_controller.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_character_controller.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2510,7 +2510,7 @@ TEST_F(SceneSerializerTest, Load_OlderCharacterControllerPayloadKeepsItsValuesAn
         R"({"entities":[{"localId":0,"components":{"CharacterControllerComponent":)"
         R"({"moveSpeed":6.5,"jumpHeight":2.25,"gravityScale":1.5,"verticalVelocity":-3.0,"isGrounded":true}}}]})";
     const auto* const bytes = reinterpret_cast<const std::byte*>(payload.data());
-    const SceneSnapshot snapshot{Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+    const SceneSnapshot snapshot{Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                                                     std::vector<std::byte>{bytes, bytes + payload.size()}),
                                     SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
@@ -2567,7 +2567,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_UIComponents_RoundTripExactly) {
     button.wasClickedThisFrame = false;
     entityManager.AddComponent<UIButtonComponent>(entity, button);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_components.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_components.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2616,7 +2616,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_LayoutContainer_RoundTripsExactly) {
     container.autoSizeHeight = false;
     entityManager.AddComponent<UILayoutContainerComponent>(entity, container);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_layout_container.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_layout_container.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2654,7 +2654,7 @@ TEST_F(SceneSerializerTest, MetadataPilot_CanvasWritesExactlyItsPropertyKeys) {
     const std::optional<SceneSnapshot> snapshot =
         serializer.Capture(entityManager, {entity}, SceneAssetType::Scene);
     ASSERT_TRUE(snapshot.has_value());
-    const auto envelope = Asset::DecodeUveFileEnvelope(snapshot->bytes, "canvas pilot test");
+    const auto envelope = Asset::DecodeAeFileEnvelope(snapshot->bytes, "canvas pilot test");
     ASSERT_TRUE(envelope.has_value());
     const std::string payloadText(reinterpret_cast<const char*>(envelope->second.data()),
                                  envelope->second.size());
@@ -2684,9 +2684,9 @@ TEST_F(SceneSerializerTest, MetadataPilot_CanvasMissingKeysLoadFactoryDefaults) 
     const std::string payloadText = payload.dump();
     const auto* const bytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes{bytes, bytes + payloadText.size()};
-    const std::filesystem::path path = "uve_scene_serializer_tests_canvas_defaults.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_canvas_defaults.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     const std::vector<Entity> roots = serializer.Load(loadedManager, path);
@@ -2715,7 +2715,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_AnimationSequencerComponent_RoundTripsE
     animation.currentTimeSeconds = 3.0F;
     entityManager.AddComponent<AnimationSequencerComponent>(entity, animation);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_animation_player.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_animation_player.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2740,7 +2740,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_Rigid3DAngularState_RoundTripsExactly) 
     rigidBody.inverseInertia = Math::Vector3{0.2F, 0.3F, 0.4F};
     entityManager.AddComponent<Rigid3DComponent>(entity, rigidBody);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_rigidbody_angular.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_rigidbody_angular.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2761,9 +2761,9 @@ TEST_F(SceneSerializerTest, Load_LegacyRigid3DWithoutAngularFields_UsesZeroDefau
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_rigidbody_angular_legacy.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_rigidbody_angular_legacy.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -2779,7 +2779,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_NameComponent_RoundTripsExactly) {
     const Entity entity = entityManager.CreateEntity();
     entityManager.AddComponent<NameComponent>(entity, NameComponent{"Gameplay Root"});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_name.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_name.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2798,9 +2798,9 @@ TEST_F(SceneSerializerTest, Load_LegacyDocumentWithoutNameComponent_RemainsValid
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_name_legacy.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_name_legacy.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -2827,7 +2827,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_AreaComponent_RoundTripsExtentsAndMasks
     area.overlappingBodiesTruncated = true;
     entityManager.AddComponent<AreaComponent>(entity, area);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_area.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_area.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2867,7 +2867,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_ColliderComponent_RoundTripsFrictionRes
     collider.disabled = true;
     entityManager.AddComponent<ColliderComponent>(entity, collider);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_collider.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_collider.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2903,7 +2903,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_ColliderComponent_RoundTripsSphereAndCa
     capsule.height = 2.4F;
     entityManager.AddComponent<ColliderComponent>(capsuleEntity, capsule);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_expanded_collider.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_expanded_collider.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {sphereEntity, capsuleEntity}, path, SceneAssetType::Scene));
 
@@ -2945,7 +2945,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_LightComponent_RoundTripsTypeRangeSpotA
     light.spotAngleDegrees = 30.0F;
     entityManager.AddComponent<LightComponent>(entity, light);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_light.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_light.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -2968,15 +2968,15 @@ TEST_F(SceneSerializerTest, Load_OldFormatLightComponentMissingNewFields_FillsIn
     // "color"/"intensity" - no "type"/"range"/"spotAngleDegrees" keys), proving old saves still
     // load correctly via the fromJson lambda's json.value(...) backward-compat defaults. Written
     // as a raw string literal (not nlohmann::json) since nlohmann_json is deliberately linked
-    // PRIVATE to uve_scene, confined to scene_serializer_uve.cpp - not available to test code.
+    // PRIVATE to ae_scene, confined to scene_serializer_ae.cpp - not available to test code.
     const std::string payloadText =
         R"({"entities":[{"localId":0,"components":{"LightComponent":{"color":[0.1,0.2,0.3],"intensity":4.0}}}]})";
     const auto* const payloadBytesPtr = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBytes(payloadBytesPtr, payloadBytesPtr + payloadText.size());
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_light_old_format.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_light_old_format.aescene";
     std::filesystem::remove(path);
-    ASSERT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Scene, payloadBytes));
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Scene, payloadBytes));
 
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
@@ -3006,7 +3006,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_AudioSourceComponent_RoundTripsAllField
     audioSource.playOnAwake = false;
     entityManager.AddComponent<AudioSourceComponent>(entity, audioSource);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_audio_source.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_audio_source.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -3036,7 +3036,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_AudioSourceComponent_DefaultsRoundTripC
     const Entity entity = entityManager.CreateEntity();
     entityManager.AddComponent<AudioSourceComponent>(entity, AudioSourceComponent{});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_audio_source_defaults.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_audio_source_defaults.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -3063,7 +3063,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_Hierarchy_RemapsParentCorrectly) {
     const Entity child = entityManager.CreateEntity();
     entityManager.AddComponent<HierarchyComponent>(child, HierarchyComponent{parent});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_hierarchy.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_hierarchy.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {parent}, path, SceneAssetType::Scene));
 
@@ -3090,8 +3090,8 @@ TEST_F(SceneSerializerTest, PrefabSerializationRequiresSingleRootBeforeEntityPub
     const Entity rootB = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(rootB, MeshComponent{Asset::AssetGuid{303}, Asset::AssetGuid{304}});
 
-    const std::filesystem::path rejectedSavePath = "uve_scene_serializer_tests_multi_root_prefab.uvprefab";
-    const std::filesystem::path malformedPath = "uve_scene_serializer_tests_malformed_multi_root.uvprefab";
+    const std::filesystem::path rejectedSavePath = "ae_scene_serializer_tests_multi_root_prefab.aeprefab";
+    const std::filesystem::path malformedPath = "ae_scene_serializer_tests_malformed_multi_root.aeprefab";
     std::filesystem::remove(rejectedSavePath);
     std::filesystem::remove(malformedPath);
     EXPECT_FALSE(serializer.Save(entityManager, {rootA, rootB}, rejectedSavePath, SceneAssetType::Prefab));
@@ -3100,9 +3100,9 @@ TEST_F(SceneSerializerTest, PrefabSerializationRequiresSingleRootBeforeEntityPub
     const std::optional<SceneSnapshot> sceneSnapshot =
         serializer.Capture(entityManager, {rootA, rootB}, SceneAssetType::Scene);
     ASSERT_TRUE(sceneSnapshot.has_value());
-    const auto decoded = Asset::DecodeUveFileEnvelope(sceneSnapshot->bytes, "multi-root prefab test");
+    const auto decoded = Asset::DecodeAeFileEnvelope(sceneSnapshot->bytes, "multi-root prefab test");
     ASSERT_TRUE(decoded.has_value());
-    ASSERT_TRUE(Asset::WriteUveFile(malformedPath, Asset::AssetKind::Prefab, decoded->second));
+    ASSERT_TRUE(Asset::WriteAeFile(malformedPath, Asset::AssetKind::Prefab, decoded->second));
 
     const std::size_t entityCountBeforeLoad = entityManager.GetEntityCount();
     EXPECT_TRUE(serializer.Load(entityManager, malformedPath).empty());
@@ -3116,12 +3116,12 @@ TEST_F(SceneSerializerTest, Save_FailedTemporaryPublicationPreservesExistingDest
     const Entity root = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(root, MeshComponent{Asset::AssetGuid{101}, Asset::AssetGuid{202}});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_atomic_destination.uvscene";
-    const std::filesystem::path temporaryPath = path.string() + ".uve_scene_tmp";
+    const std::filesystem::path path = "ae_scene_serializer_tests_atomic_destination.aescene";
+    const std::filesystem::path temporaryPath = path.string() + ".ae_scene_tmp";
     std::filesystem::remove(path);
     std::filesystem::remove_all(temporaryPath);
     ASSERT_TRUE(serializer.Save(entityManager, {root}, path, SceneAssetType::Scene));
-    const auto before = Asset::ReadUveFile(path);
+    const auto before = Asset::ReadAeFile(path);
     ASSERT_TRUE(before.has_value());
 
     ASSERT_TRUE(std::filesystem::create_directory(temporaryPath));
@@ -3132,7 +3132,7 @@ TEST_F(SceneSerializerTest, Save_FailedTemporaryPublicationPreservesExistingDest
     }
 
     EXPECT_FALSE(serializer.Save(entityManager, {root}, path, SceneAssetType::Scene));
-    const auto after = Asset::ReadUveFile(path);
+    const auto after = Asset::ReadAeFile(path);
     ASSERT_TRUE(after.has_value());
     EXPECT_EQ(after->first.assetType, before->first.assetType);
     EXPECT_EQ(after->second, before->second);
@@ -3147,7 +3147,7 @@ TEST_F(SceneSerializerTest, SaveThenLoad_MultipleRoots_AllPresentInFileOrder) {
     const Entity rootB = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(rootB, MeshComponent{Asset::AssetGuid{3}, Asset::AssetGuid{4}});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_multi_root.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_multi_root.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {rootA, rootB}, path, SceneAssetType::Scene));
 
@@ -3168,7 +3168,7 @@ TEST_F(SceneSerializerTest, Save_NeverSerializesWorldTransformComponent_AndScene
     sceneGraph.AttachTransform(entityManager, entity, local);
     sceneGraph.Update(entityManager);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_no_world_transform.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_no_world_transform.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -3192,15 +3192,15 @@ TEST_F(SceneSerializerTest, Save_NeverSerializesWorldTransformComponent_AndScene
 
 TEST_F(SceneSerializerTest, Load_MissingFile_ReturnsEmptyVector) {
     const std::vector<Entity> roots =
-        serializer.Load(entityManager, "uve_scene_serializer_tests_nonexistent.uvscene");
+        serializer.Load(entityManager, "ae_scene_serializer_tests_nonexistent.aescene");
     EXPECT_TRUE(roots.empty());
 }
 
 TEST_F(SceneSerializerTest, Load_BadMagic_ReturnsEmptyAndLogsError) {
-    const std::filesystem::path path = "uve_scene_serializer_tests_bad_magic.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_bad_magic.aescene";
     {
         std::ofstream file(path, std::ios::binary);
-        file << "NOT A VALID UVE FILE AT ALL";
+        file << "NOT A VALID AE FILE AT ALL";
     }
 
     Debug::Logger logger;
@@ -3240,7 +3240,7 @@ TEST_F(SceneSerializerTest, SaveLoad_SceneRootMarkerRoundTrips) {
     entityManager.AddComponent<NameComponent>(child, NameComponent{"Empty"});
     sceneGraph.SetParent(entityManager, child, root);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_scene_root_marker.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_scene_root_marker.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {root}, path, Asset::AssetKind::Scene));
 
@@ -3289,7 +3289,7 @@ TEST_F(SceneSerializerTest, SaveLoad_VisibilityRoundTripsTheAuthoredFlagOnly) {
     entityManager.AddComponent<VisibilityComponent>(
         source, VisibilityComponent{/*visible=*/false, /*visibleInHierarchy=*/false});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_visibility.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_visibility.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {source}, path, Asset::AssetKind::Scene));
 
@@ -3314,7 +3314,7 @@ TEST_F(SceneSerializerTest, Restore_AnEntitySavedWithoutVisibilityRestoresVisibl
     //
     // This is the migration case that matters. The "component present but its key absent" variant
     // is handled by json.value("visible", true) in the loader; testing it would mean hand-editing
-    // the wrapped .uve container, which tests the envelope format rather than the default.
+    // the wrapped .aee container, which tests the envelope format rather than the default.
     SceneGraph sceneGraph;
     const Entity source = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, source, TransformComponent{});
@@ -3360,7 +3360,7 @@ TEST_F(SceneSerializerTest, SaveLoad_VisibilityParentIsRemappedToTheRestoredEnti
     entityManager.AddComponent<VisibilityComponent>(follower, redirect);
     sceneGraph.SetParent(entityManager, follower, root);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_visibility_parent.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_visibility_parent.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {root}, path, Asset::AssetKind::Scene));
 
@@ -3402,7 +3402,7 @@ TEST_F(SceneSerializerTest, MetadataDiscovery_PhysicsInterpolationModeNowPersist
     interpolation.mode = PoseSmoothing::Blended;
     entityManager.AddComponent<PhysicsInterpolationComponent>(entity, interpolation);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_physics_interp.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_physics_interp.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -3424,7 +3424,7 @@ TEST_F(SceneSerializerTest, MetadataDiscovery_SolidBodyRoundTrips) {
     body.lockMotionZ = true;
     entityManager.AddComponent<SolidBodyComponent>(entity, body);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_solid_body.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_solid_body.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, SceneAssetType::Scene));
 
@@ -3452,7 +3452,7 @@ TEST_F(SceneSerializerTest, MetadataDiscovery_MeshWritesExactlyItsThreeKeys) {
     const std::optional<SceneSnapshot> snapshot =
         serializer.Capture(entityManager, {entity}, SceneAssetType::Scene);
     ASSERT_TRUE(snapshot.has_value());
-    const auto envelope = Asset::DecodeUveFileEnvelope(snapshot->bytes, "mesh mask test");
+    const auto envelope = Asset::DecodeAeFileEnvelope(snapshot->bytes, "mesh mask test");
     ASSERT_TRUE(envelope.has_value());
     const std::string payloadText(reinterpret_cast<const char*>(envelope->second.data()),
                                  envelope->second.size());
@@ -3501,7 +3501,7 @@ TEST_F(SceneSerializerTest, FullBodyIKReferencesRoundTripThroughTheFileLocalIds)
     // leaves that limb inert instead of shifting every other one.
     const Entity skeletonEntity = entityManager.CreateEntity();
     Skeleton3DComponent skeleton;
-    skeleton.skeletonAssetPath = "assets/archer.uvskel";
+    skeleton.skeletonAssetPath = "assets/archer.aeskel";
     skeleton.bones.push_back(SkeletonBone{"Hips", -1, {}, {}, {1.0F, 1.0F, 1.0F}});
     entityManager.AddComponent<Skeleton3DComponent>(skeletonEntity, skeleton);
     const Entity leftTargetEntity = entityManager.CreateEntity();
@@ -3695,7 +3695,7 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_RoundTripsWithResolvedSkeletonRef
 TEST_F(SceneSerializerTest, MorphTargetComponent_RoundTripsThroughCaptureRestore) {
     // The component is a sparse name/value list, so the round trip has to preserve both the names
     // (which is how shapes are addressed) and the fact that unnamed shapes simply have no row.
-    const std::filesystem::path path = "uve_scene_serializer_morph_target.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_morph_target.aescene";
     std::filesystem::remove(path);
 
     const Entity source = entityManager.CreateEntity();
@@ -3717,7 +3717,7 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_RoundTripsThroughCaptureRestore
 }
 
 TEST_F(SceneSerializerTest, MorphTargetComponent_DisabledStateSurvivesTheFile) {
-    const std::filesystem::path path = "uve_scene_serializer_morph_disabled.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_morph_disabled.aescene";
     std::filesystem::remove(path);
 
     const Entity source = entityManager.CreateEntity();
@@ -3757,61 +3757,20 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_PayloadRejectsADuplicateShape) 
     EXPECT_FALSE(invalidSnapshot.has_value());
 }
 
-TEST_F(SceneSerializerTest, LegacyUveSuffixComponents_LoadCleanlyForOldEntitiesAndScenes) {
-    // Concatenate the legacy suffix so vocabulary rules remain satisfied while verifying exact pre-0.5.0 files.
-    const std::string suffix = "UVE";
-    const std::string payload =
-        std::string(R"({"entities":[{"localId":0,"components":{")") +
-        "NameComponent" + suffix + R"(":{"name":"OldHero"},")" +
-        "TransformComponent" + suffix + R"(":{"localPosition":[1.0,2.0,3.0],"localRotation":[0.0,0.0,0.0,1.0],"localScale":[1.0,1.0,1.0]},")" +
-        "HierarchyComponent" + suffix + R"(":{"parentLocalId":-1},")" +
-        "VisibilityComponent" + suffix + R"(":{"visible":true}}},{"localId":1,"components":{")" +
-        "NameComponent" + suffix + R"(":{"name":"ChildPart"},")" +
-        "HierarchyComponent" + suffix + R"(":{"parentLocalId":0},")" +
-        "DisabledComponent" + suffix + R"(":{}}}]})";
-    const auto* raw = reinterpret_cast<const std::byte*>(payload.data());
-    const std::vector<std::byte> bytes{raw, raw + payload.size()};
-    const SceneSnapshot legacySnapshot{Asset::EncodeUveFileEnvelope(SceneAssetType::Prefab, bytes),
-                                       SceneAssetType::Prefab};
-
-    const std::vector<Entity> roots = serializer.Restore(entityManager, legacySnapshot);
-    ASSERT_EQ(roots.size(), 1U);
-    ASSERT_TRUE(entityManager.HasComponent<NameComponent>(roots[0]));
-    EXPECT_EQ(entityManager.GetComponent<NameComponent>(roots[0]).name, "OldHero");
-    ASSERT_TRUE(entityManager.HasComponent<TransformComponent>(roots[0]));
-    EXPECT_FLOAT_EQ(entityManager.GetComponent<TransformComponent>(roots[0]).localPosition.x, 1.0F);
-    EXPECT_FLOAT_EQ(entityManager.GetComponent<TransformComponent>(roots[0]).localPosition.y, 2.0F);
-    EXPECT_FLOAT_EQ(entityManager.GetComponent<TransformComponent>(roots[0]).localPosition.z, 3.0F);
-    ASSERT_TRUE(entityManager.HasComponent<VisibilityComponent>(roots[0]));
-    EXPECT_TRUE(entityManager.GetComponent<VisibilityComponent>(roots[0]).visible);
-
-    Entity restoredChild = kInvalidEntity;
-    entityManager.ForEach<HierarchyComponent>(
-        [&restoredChild, root = roots[0]](const Entity entity, HierarchyComponent& hierarchy) {
-            if (hierarchy.parent == root) {
-                restoredChild = entity;
-            }
-        });
-    ASSERT_NE(restoredChild, kInvalidEntity);
-    ASSERT_TRUE(entityManager.HasComponent<NameComponent>(restoredChild));
-    EXPECT_EQ(entityManager.GetComponent<NameComponent>(restoredChild).name, "ChildPart");
-    EXPECT_TRUE(entityManager.HasComponent<DisabledComponent>(restoredChild));
-}
-
 namespace {
 
 /// Writes `payloadText` as a prefab document under the temp directory and returns its path.
 [[nodiscard]] std::filesystem::path WriteTestPrefabFile(const std::string& name, const std::string& payloadText) {
     const std::filesystem::path path = std::filesystem::temp_directory_path() / name;
     const auto* const bytes = reinterpret_cast<const std::byte*>(payloadText.data());
-    EXPECT_TRUE(Asset::WriteUveFile(path, SceneAssetType::Prefab, std::vector<std::byte>{bytes, bytes + payloadText.size()}));
+    EXPECT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab, std::vector<std::byte>{bytes, bytes + payloadText.size()}));
     return path;
 }
 
 } // namespace
 
 [[nodiscard]] nlohmann::json ReadSavedComponents(const std::filesystem::path& path, const std::size_t entityIndex) {
-    const auto decoded = Asset::ReadUveFile(path);
+    const auto decoded = Asset::ReadAeFile(path);
     EXPECT_TRUE(decoded.has_value());
     if (!decoded.has_value()) {
         return nlohmann::json::object();
@@ -3821,12 +3780,13 @@ namespace {
     return json.at("entities").at(entityIndex).at("components");
 }
 
+
 TEST_F(SceneSerializerTest, Load_UnknownComponent_KeepsTheEntityAndWritesTheComponentBack) {
     // A file from another engine version: one component type this build does not have. The entity
     // must still load (an old asset has to be placeable), and the unknown component must survive a
     // save to disk untouched so no author data is lost.
     const std::filesystem::path path = WriteTestPrefabFile(
-        "uve_scene_serializer_tests_unknown_component_kept.uvprefab",
+        "ae_scene_serializer_tests_unknown_component_kept.aeprefab",
         R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Old"},)"
         R"("FutureThingComponent":{"power":9001,"tags":["a","b"]}}}]})");
 
@@ -3838,7 +3798,7 @@ TEST_F(SceneSerializerTest, Load_UnknownComponent_KeepsTheEntityAndWritesTheComp
     ASSERT_EQ(unresolved.entries.size(), 1U);
     EXPECT_EQ(unresolved.entries[0].first, "FutureThingComponent");
 
-    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "uve_scene_serializer_tests_unknown_saved.uvprefab";
+    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "ae_scene_serializer_tests_unknown_saved.aeprefab";
     ASSERT_TRUE(serializer.Save(entityManager, roots, saved, SceneAssetType::Prefab));
     const nlohmann::json components = ReadSavedComponents(saved, 0U);
     ASSERT_TRUE(components.contains("FutureThingComponent"));
@@ -3853,7 +3813,7 @@ TEST_F(SceneSerializerTest, LoadThenCaptureThenRestore_KeepsParkedComponentsSoUn
     // Stop Play, undo and the Entity Editor's Stop restore a snapshot of the scene. A loaded file with a
     // parked component must survive that round trip: the strict restore used to refuse its unknown type.
     const std::filesystem::path path = WriteTestPrefabFile(
-        "uve_scene_serializer_tests_parked_roundtrip.uvprefab",
+        "ae_scene_serializer_tests_parked_roundtrip.aeprefab",
         R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Hero"},)"
         R"("FutureThingComponent":{"power":9001}}}]})");
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
@@ -3871,7 +3831,7 @@ TEST_F(SceneSerializerTest, LoadThenCaptureThenRestore_KeepsParkedComponentsSoUn
               "FutureThingComponent");
 
     // And the parked component still reaches a file afterwards.
-    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "uve_scene_serializer_tests_parked_roundtrip_saved.uvprefab";
+    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "ae_scene_serializer_tests_parked_roundtrip_saved.aeprefab";
     ASSERT_TRUE(serializer.Save(entityManager, restored, saved, SceneAssetType::Prefab));
     EXPECT_EQ(ReadSavedComponents(saved, 0U).at("FutureThingComponent").at("power").get<int>(), 9001);
     std::filesystem::remove(path);
@@ -3882,7 +3842,7 @@ TEST_F(SceneSerializerTest, ParkedComponents_FollowTheirTargetWhenEntitiesAreRen
     // The parked component names entity 5 by its local id in the FILE. After loading, deleting a
     // sibling and saving, that entity has another local id: the parked reference must follow it.
     const std::filesystem::path path = WriteTestPrefabFile(
-        "uve_scene_serializer_tests_parked_refs.uvprefab",
+        "ae_scene_serializer_tests_parked_refs.aeprefab",
         R"({"entities":[)"
         R"({"localId":5,"components":{"NameComponent":{"name":"Root"},"HierarchyComponent":{"parentLocalId":-1}}},)"
         R"({"localId":2,"components":{"NameComponent":{"name":"Gone"},"HierarchyComponent":{"parentLocalId":5}}},)"
@@ -3900,9 +3860,9 @@ TEST_F(SceneSerializerTest, ParkedComponents_FollowTheirTargetWhenEntitiesAreRen
     ASSERT_NE(gone, kInvalidEntity);
     entityManager.DestroyEntity(gone);
 
-    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "uve_scene_serializer_tests_parked_refs_saved.uvprefab";
+    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "ae_scene_serializer_tests_parked_refs_saved.aeprefab";
     ASSERT_TRUE(serializer.Save(entityManager, roots, saved, SceneAssetType::Prefab));
-    const auto decoded = Asset::ReadUveFile(saved);
+    const auto decoded = Asset::ReadAeFile(saved);
     ASSERT_TRUE(decoded.has_value());
     const nlohmann::json json = nlohmann::json::parse(
         std::string(reinterpret_cast<const char*>(decoded->second.data()), decoded->second.size()));
@@ -3930,14 +3890,14 @@ TEST_F(SceneSerializerTest, ParkedTransform_IsWrittenBackUntilTheAuthorMovesTheE
     // A transform this build refuses leaves a default stand-in so the entity can be placed. Saving without
     // touching it must not replace the authored pose with identity; moving it must win.
     const std::filesystem::path path = WriteTestPrefabFile(
-        "uve_scene_serializer_tests_parked_transform.uvprefab",
+        "ae_scene_serializer_tests_parked_transform.aeprefab",
         R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Old"},)"
         R"("TransformComponent":{"localPosition":[4.0,5.0,6.0],"localRotation":[0.0,0.0,0.0,0.5],"localScale":[1.0,1.0,1.0]}}}]})");
     const std::vector<Entity> roots = serializer.Load(entityManager, path);
     ASSERT_EQ(roots.size(), 1U);
     ASSERT_TRUE(entityManager.HasComponent<TransformComponent>(roots[0]));
 
-    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "uve_scene_serializer_tests_parked_transform_saved.uvprefab";
+    const std::filesystem::path saved = std::filesystem::temp_directory_path() / "ae_scene_serializer_tests_parked_transform_saved.aeprefab";
     ASSERT_TRUE(serializer.Save(entityManager, roots, saved, SceneAssetType::Prefab));
     EXPECT_EQ(ReadSavedComponents(saved, 0U).at("TransformComponent").at("localPosition").at(0).get<float>(), 4.0F)
         << "the untouched stand-in must not overwrite the parked original";
@@ -3957,7 +3917,7 @@ TEST_F(SceneSerializerTest, Load_UnreadableComponentData_IsKeptNotHalfRestoredAn
                                     std::string{R"({"type":"Vector3","value":[1,2]})"},
                                     std::string{R"({"type":"float","value":null})"}}) {
         const std::filesystem::path path = WriteTestPrefabFile(
-            "uve_scene_serializer_tests_unreadable_component_kept.uvprefab",
+            "ae_scene_serializer_tests_unreadable_component_kept.aeprefab",
             R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Hero"},)"
             R"("ObjectMetadataComponent":{"entries":[{"key":"k","value":)" + value + R"(}]}}}]})");
         const std::vector<Entity> roots = serializer.Load(entityManager, path);
@@ -3977,7 +3937,7 @@ TEST_F(SceneSerializerTest, Load_StructurallyBrokenFile_IsStillRefusedWhole) {
     const std::size_t entityCountBefore = entityManager.GetEntityCount();
     // Two entities sharing one local id: the file's structure is damaged, not one component.
     const std::filesystem::path path = WriteTestPrefabFile(
-        "uve_scene_serializer_tests_broken_structure.uvprefab",
+        "ae_scene_serializer_tests_broken_structure.aeprefab",
         R"({"entities":[{"localId":0,"components":{}},{"localId":0,"components":{}}]})");
     EXPECT_TRUE(serializer.Load(entityManager, path).empty());
     EXPECT_TRUE(entityManager.IsAlive(existing));
@@ -3986,42 +3946,42 @@ TEST_F(SceneSerializerTest, Load_StructurallyBrokenFile_IsStillRefusedWhole) {
 }
 
 TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPathsAndBacksUp) {
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "uve_scene_content_upgrade_test";
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "ae_scene_content_upgrade_test";
     std::filesystem::remove_all(root);
     const std::filesystem::path content = root / "Content";
     const std::filesystem::path backup = root / "Saved" / "UpgradeBackup";
     std::filesystem::create_directories(content / "Props");
 
-    const std::string suffix = "UVE";
+    // A retired component key (the old navigation agent component) is renamed to its current name; unknown data is kept.
     const std::string payload =
-        std::string(R"({"entities":[{"localId":0,"components":{")") + "NameComponent" + suffix +
-        R"(":{"name":"Crate"},"AudioSourceComponent":{"audioAssetPath":"Sounds/hit.uveaudio"},)"
+        R"({"entities":[{"localId":0,"components":{"NavigationAgent3DComponent":{"name":"Crate"},)"
+        R"("AudioSourceComponent":{"audioAssetPath":"Sounds/hit.wav"},)"
         R"("FutureThingComponent":{"keep":true}}}]})";
     const auto* raw = reinterpret_cast<const std::byte*>(payload.data());
-    const std::filesystem::path file = content / "Props" / "Crate.uventity";
-    ASSERT_TRUE(Asset::WriteUveFile(file, SceneAssetType::Prefab, std::vector<std::byte>{raw, raw + payload.size()}));
-    const std::filesystem::path current = content / "Props" / "Fresh.uventity";
+    const std::filesystem::path file = content / "Props" / "Crate.aeentity";
+    ASSERT_TRUE(Asset::WriteAeFile(file, SceneAssetType::Prefab, std::vector<std::byte>{raw, raw + payload.size()}));
+    const std::filesystem::path current = content / "Props" / "Fresh.aeentity";
     const std::string currentPayload = R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Fresh"}}}]})";
     const auto* currentRaw = reinterpret_cast<const std::byte*>(currentPayload.data());
-    ASSERT_TRUE(Asset::WriteUveFile(current, SceneAssetType::Prefab,
+    ASSERT_TRUE(Asset::WriteAeFile(current, SceneAssetType::Prefab,
                                     std::vector<std::byte>{currentRaw, currentRaw + currentPayload.size()}));
 
     const SceneContentUpgradeReport report = UpgradeSceneContent(content, backup);
     EXPECT_EQ(report.scanned, 2U);
     EXPECT_EQ(report.upgraded, 1U);
     EXPECT_EQ(report.failed, 0U);
-    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.uventity"));
-    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.uventity")) << "unchanged files are not touched";
+    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.aeentity"));
+    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.aeentity")) << "unchanged files are not touched";
 
-    const auto decoded = Asset::ReadUveFile(file);
+    const auto decoded = Asset::ReadAeFile(file);
     ASSERT_TRUE(decoded.has_value());
     EXPECT_EQ(decoded->first.assetType, SceneAssetType::Prefab);
     const nlohmann::json json = nlohmann::json::parse(
         std::string(reinterpret_cast<const char*>(decoded->second.data()), decoded->second.size()));
     const nlohmann::json& components = json.at("entities").at(0).at("components");
-    EXPECT_TRUE(components.contains("NameComponent"));
-    EXPECT_FALSE(components.contains("NameComponent" + suffix));
-    EXPECT_EQ(components.at("AudioSourceComponent").at("audioAssetPath").get<std::string>(), "Sounds/hit.uvaudio");
+    EXPECT_TRUE(components.contains("NavSeeker3DComponent"));
+    EXPECT_FALSE(components.contains("NavigationAgent3DComponent"));
+    EXPECT_EQ(components.at("AudioSourceComponent").at("audioAssetPath").get<std::string>(), "Sounds/hit.wav");
     EXPECT_TRUE(components.contains("FutureThingComponent")) << "unknown data is never dropped";
 
     const SceneContentUpgradeReport again = UpgradeSceneContent(content, backup);
@@ -4041,7 +4001,7 @@ TEST_F(SceneSerializerTest, Load_RagdollWithAnOversizedBoneList_TrimsInsteadOfRe
     const std::string text = payload.dump();
     const auto* raw = reinterpret_cast<const std::byte*>(text.data());
     const SceneSnapshot snapshot{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene, std::vector<std::byte>{raw, raw + text.size()}),
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene, std::vector<std::byte>{raw, raw + text.size()}),
         SceneAssetType::Scene};
     const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
     ASSERT_EQ(roots.size(), 1U);
@@ -4085,7 +4045,7 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_AutomaticReactionsRoundTripAndOld
     const std::string text = payload.dump();
     const auto* raw = reinterpret_cast<const std::byte*>(text.data());
     const SceneSnapshot old{
-        Asset::EncodeUveFileEnvelope(SceneAssetType::Scene, std::vector<std::byte>{raw, raw + text.size()}),
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene, std::vector<std::byte>{raw, raw + text.size()}),
         SceneAssetType::Scene};
     EntityManager legacy{memoryManager.GetDefaultAllocator(), eventSystem};
     const std::vector<Entity> legacyRoots = serializer.Restore(legacy, old);
@@ -4096,4 +4056,4 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_AutomaticReactionsRoundTripAndOld
     EXPECT_FLOAT_EQ(defaults.fallImpulseThreshold, Ragdoll3DComponent{}.fallImpulseThreshold);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

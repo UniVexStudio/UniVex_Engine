@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_object_registry.h"
 
-namespace UVE::Scene::Objects {
+namespace AE::Scene::Objects {
 namespace {
 
 constexpr std::array<std::string_view, 0U> kNoContracts{};
@@ -205,4 +205,4 @@ SceneObjectPlacement GetSceneObjectPlacement(const SceneObjectKind kind) noexcep
     }
 }
 
-} // namespace UVE::Scene::Objects
+} // namespace AE::Scene::Objects

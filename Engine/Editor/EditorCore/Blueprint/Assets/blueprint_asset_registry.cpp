@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_asset_registry.h"
 
@@ -12,7 +12,7 @@
 #include "blueprint_core_types.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Assets {
+namespace AE::Blueprint::Assets {
 
 // ---------------------------------------------------------------------------
 // BlueprintAssetRegistry
@@ -304,4 +304,4 @@ BlueprintAssetValidationReport ValidateInterfaceAsset(const BlueprintInterfaceAs
     return report;
 }
 
-} // namespace UVE::Blueprint::Assets
+} // namespace AE::Blueprint::Assets

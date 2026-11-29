@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "thread_pool.h"
@@ -11,7 +11,7 @@
 #include "logging_macros.h"
 #include "thread_naming.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 namespace {
 
@@ -55,7 +55,7 @@ void ThreadPool::Submit(Job job, JobCounter& counter) {
 
 void ThreadPool::SubmitInternal(QueuedJob job) {
     const std::size_t workerCount = m_workers.size();
-    UVE_ASSERT(workerCount > 0);
+    AE_ASSERT(workerCount > 0);
     const std::size_t targetQueue =
         m_nextSubmitIndex.fetch_add(1, std::memory_order_relaxed) % workerCount;
 
@@ -70,8 +70,8 @@ void ThreadPool::SubmitInternal(QueuedJob job) {
 void ThreadPool::WorkerLoop(std::size_t workerIndex) {
     t_currentThreadPool = this;
     // Named from inside (the portable subset — macOS offers no cross-thread naming), so every
-    // platform's profiler shows UVEWorkerN instead of an anonymous stack.
-    static_cast<void>(SetCurrentThreadName("UVEWorker" + std::to_string(workerIndex)));
+    // platform's profiler shows AEWorkerN instead of an anonymous stack.
+    static_cast<void>(SetCurrentThreadName("AEWorker" + std::to_string(workerIndex)));
 
     while (true) {
         QueuedJob job;
@@ -105,9 +105,9 @@ void ThreadPool::RunJob(QueuedJob& job) {
     try {
         job.function();
     } catch (const std::exception& exception) {
-        UVE_ERROR("ThreadPool: job threw an exception: {}", exception.what());
+        AE_ERROR("ThreadPool: job threw an exception: {}", exception.what());
     } catch (...) {
-        UVE_ERROR("ThreadPool: job threw an unknown, non-std::exception value");
+        AE_ERROR("ThreadPool: job threw an unknown, non-std::exception value");
     }
 
     // Release everything the job captured BEFORE reporting completion. A job that captured
@@ -150,7 +150,7 @@ std::size_t ThreadPool::FindStealVictimLocked(std::size_t workerIndex) const noe
             return candidateIndex;
         }
     }
-    UVE_ASSERT(false && "FindStealVictimLocked called with no stealable work available");
+    AE_ASSERT(false && "FindStealVictimLocked called with no stealable work available");
     return workerIndex;
 }
 
@@ -174,4 +174,4 @@ bool ThreadPool::IsWorkerThread() const noexcept {
     return t_currentThreadPool == this;
 }
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

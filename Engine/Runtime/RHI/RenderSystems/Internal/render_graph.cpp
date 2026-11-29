@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "render_graph.h"
 #include <algorithm>
 #include <limits>
@@ -10,7 +10,7 @@
 #include "scope_guard.h"
 #include "topological_order.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 bool Writes(RenderGraphResourceAccess access) { return access != RenderGraphResourceAccess::Read; }
 bool Reads(RenderGraphResourceAccess access) { return access != RenderGraphResourceAccess::Write; }
@@ -437,4 +437,4 @@ void RenderGraph::Clear() noexcept {
         m_buildError = RenderGraphCompileCode::Valid;
     }
 }
-} // namespace UVE::Render
+} // namespace AE::Render

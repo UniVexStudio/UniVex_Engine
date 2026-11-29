@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vsync_policy.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(VSyncPolicyTest, OffAndOnMapToStandardSwapIntervals) {
@@ -37,4 +37,4 @@ TEST(VSyncPolicyTest, MailboxFallsBackToNonBlockingOffOnOpenGl) {
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

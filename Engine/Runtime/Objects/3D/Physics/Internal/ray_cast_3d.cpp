@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ray_cast_3d.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool RayCast3D::IsCasting(const RayCast3DComponent& rayCast) noexcept {
     return rayCast.enabled;
@@ -92,4 +92,4 @@ bool IsRayCast3DObjectComponentValid(const RayCast3DComponent& value) noexcept {
                            IsFinite3DObjectVector(value.hitNormal));
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

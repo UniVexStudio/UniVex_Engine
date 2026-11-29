@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "decal_draw_data.h"
 #include "mesh_visibility_set.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One surface a decal can land on, resolved from this frame's visibility set.
 ///
@@ -65,4 +65,4 @@ public:
                           DecalDrawList& outDrawList) const;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

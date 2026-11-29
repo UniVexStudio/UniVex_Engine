@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - BlueprintGraph model: nodes, wires, selection, history, persistence, analysis, library.
 #include "prism/BlueprintVM.h"
 #include "BlueprintInternal.h"

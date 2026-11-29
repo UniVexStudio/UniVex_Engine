@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Animation Graph's session, apart from how it is drawn: which AnimationGraph the Entity
 // Editor's dock shows, the skeleton its preview runs on, the preview itself (the tree stepped on
@@ -32,7 +32,7 @@
 #include "skeleton_3d.h"
 #include "type_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -366,4 +366,4 @@ void Editor::StepAnimationGraphPreview(const double deltaSeconds) {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

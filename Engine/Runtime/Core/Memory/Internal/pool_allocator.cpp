@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "pool_allocator.h"
@@ -12,7 +12,7 @@
 #include "engine_assert.h"
 #include "alignment_utils.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 namespace {
 
@@ -50,9 +50,9 @@ PoolAllocator::PoolAllocator(std::size_t blockSizeBytes, std::size_t blockAlignm
       m_freeListHead(nullptr),
       m_tracker(tracker),
       m_allocatorTag(allocatorTag) {
-    UVE_ASSERT(IsValidAlignment(blockAlignment));
-    UVE_ASSERT(blockSizeBytes > 0);
-    UVE_ASSERT(blockCount > 0);
+    AE_ASSERT(IsValidAlignment(blockAlignment));
+    AE_ASSERT(blockSizeBytes > 0);
+    AE_ASSERT(blockCount > 0);
     if (m_blockCount == 0U || m_blockStride > std::numeric_limits<std::size_t>::max() / m_blockCount) {
         throw std::bad_alloc{};
     }
@@ -76,17 +76,17 @@ PoolAllocator::~PoolAllocator() {
 
 void* PoolAllocator::Allocate(std::size_t sizeBytes, std::size_t alignment,
                                      const char* sourceFile, int sourceLine) {
-    UVE_ASSERT(IsValidAlignment(alignment));
-    UVE_ASSERT(sizeBytes <= m_blockSizeBytes);
-    UVE_ASSERT(alignment <= m_blockAlignment);
-    UVE_ASSERT(m_freeListHead != nullptr);
+    AE_ASSERT(IsValidAlignment(alignment));
+    AE_ASSERT(sizeBytes <= m_blockSizeBytes);
+    AE_ASSERT(alignment <= m_blockAlignment);
+    AE_ASSERT(m_freeListHead != nullptr);
     if (sizeBytes > m_blockSizeBytes || alignment > m_blockAlignment) {
-        UVE_ERROR("PoolAllocator: request (size={}, align={}) exceeds this pool's block contract (size={}, align={})",
+        AE_ERROR("PoolAllocator: request (size={}, align={}) exceeds this pool's block contract (size={}, align={})",
                    sizeBytes, alignment, m_blockSizeBytes, m_blockAlignment);
         throw std::invalid_argument("PoolAllocator::Allocate: request exceeds block contract");
     }
     if (m_freeListHead == nullptr) {
-        UVE_ERROR("PoolAllocator: pool exhausted ({} of {} blocks in use)", m_usedBlockCount, m_blockCount);
+        AE_ERROR("PoolAllocator: pool exhausted ({} of {} blocks in use)", m_usedBlockCount, m_blockCount);
         throw std::bad_alloc{};
     }
 
@@ -105,7 +105,7 @@ void PoolAllocator::Deallocate(void* pointer) {
     if (pointer == nullptr) {
         return;
     }
-    UVE_ASSERT(OwnsPointer(pointer));
+    AE_ASSERT(OwnsPointer(pointer));
 
     WriteNextPointer(pointer, m_freeListHead);
     m_freeListHead = pointer;
@@ -150,4 +150,4 @@ bool PoolAllocator::OwnsPointer(const void* pointer) const noexcept {
     return (offset % m_blockStride) == 0;
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

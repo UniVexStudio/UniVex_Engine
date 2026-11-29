@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "object_3d_common.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// TwoBoneIK3D: a limb solved back from where it should end instead of forward from its joints.
 ///
@@ -200,4 +200,4 @@ struct TwoBoneIK3DObjectDefinition final {
 void ApplyTwoBoneIK3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                          const TwoBoneIK3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

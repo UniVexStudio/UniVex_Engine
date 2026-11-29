@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_icons.h"
 
 #include "editor_icon_set.h"
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 EditorIcons::Image EditorIcons::Object(const Scene::Objects::SceneObjectKind kind, const int size) {
     if (kind == Scene::Objects::SceneObjectKind::Folder) {
@@ -131,4 +131,4 @@ EditorIcons::Image EditorIcons::Get(const int group, const std::string_view name
     return Image{out.data(), size};
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

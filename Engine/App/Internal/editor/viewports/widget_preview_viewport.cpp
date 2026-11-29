@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "widget_preview_viewport.h"
 
 #include <algorithm>
@@ -7,7 +7,7 @@
 
 #include "engine_services.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 WidgetPreviewViewport::WidgetPreviewViewport(Editor::Editor& editor,
                                                    Core::EngineServices& services)
@@ -39,14 +39,14 @@ std::uint64_t WidgetPreviewViewport::Render(const Math::Vector2& availableSize,
     m_surface.RenderPass().Settings().viewGrid = false;
     m_surface.ApplyPreviewLighting(overlayState, true);
 
-    const univex::integration::EditorMeshLayerResult meshResult =
+    const ae::integration::EditorMeshLayerResult meshResult =
         m_surface.RenderSceneMeshLayer(m_studioCamera.Camera(), width, height, lookThroughCamera);
 
     m_studioCamera.ExportCameraForHost(overlayState, width, height);
     outUsedSize = Math::Vector2{static_cast<float>(width), static_cast<float>(height)};
 
     const GLint previousFbo = m_surface.BeginPass(width, height);
-    const univex::render::StudioBackdropRenderer* const studio = useStudio ? m_surface.StudioBackdrop() : nullptr;
+    const ae::render::StudioBackdropRenderer* const studio = useStudio ? m_surface.StudioBackdrop() : nullptr;
     if (studio != nullptr) {
         studio->DrawBackdrop(m_studioCamera.Camera(), width, height);
     } else {
@@ -60,4 +60,4 @@ std::uint64_t WidgetPreviewViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "application_window_settings.h"
 #include "monitor_info.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// IWindowManager owns exactly one OS window and — for the real GLFW3 backend — the entire
 /// lifecycle of the OpenGL context tied to it: initialization of the windowing library,
@@ -114,4 +114,4 @@ public:
     [[nodiscard]] virtual std::string_view GetBackendName() const noexcept = 0;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

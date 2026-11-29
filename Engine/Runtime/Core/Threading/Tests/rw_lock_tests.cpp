@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <atomic>
 #include <mutex>
@@ -10,7 +10,7 @@
 
 #include "rw_lock.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(RwLockTest, ReadersShareAndWriterExcludes) {
@@ -64,4 +64,4 @@ TEST(RwLockTest, ConcurrentReaders_AllSeeThePublishedValue) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

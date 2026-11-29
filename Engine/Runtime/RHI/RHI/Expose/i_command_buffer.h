@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -25,7 +25,7 @@
 #undef MemoryBarrier
 #endif
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// ICommandBuffer is a **retained** command buffer (per the approved architecture decision):
 /// a caller records a sequence of render-pass/bind/draw calls into it, then hands the finished
@@ -237,4 +237,4 @@ private:
     std::vector<std::shared_ptr<void>> m_retainedResources;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

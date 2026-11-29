@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Components a scene, prefab or entity file carried that this engine could not restore: a type it
 /// no longer has, or data its current validator refuses. Each entry is the component's name and
@@ -40,4 +40,4 @@ struct UnresolvedComponentsComponent final {
     }
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

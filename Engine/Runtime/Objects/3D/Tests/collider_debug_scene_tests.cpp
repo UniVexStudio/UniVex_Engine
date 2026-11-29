@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <cstdint>
@@ -19,7 +19,7 @@
 #include "memory_manager.h"
 #include "collider_debug_scene.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 /// Room for four capsules and then some: every test below stays well inside it, so a truncation
@@ -164,4 +164,4 @@ TEST_F(ColliderDebugSceneTest, RefusesAnEmptyBufferOrZeroCap) {
     EXPECT_TRUE(stats.reachedColliderLimit);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

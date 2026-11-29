@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_anim_graph_panel.h"
 #include "editor_fit_width.h"
 
@@ -35,7 +35,7 @@
 #include <optional>
 #include <unordered_map>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -1368,4 +1368,4 @@ void EditorAnimGraphPanel::ShowSequencerMenu(const prism::Vec2 at) {
     prism::showContextMenu(std::move(items), at);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_skin_compute.h"
@@ -31,7 +31,7 @@
 #include "gl_render_device.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -183,7 +183,7 @@ void ExpectVerticesBitIdentical(const std::vector<Asset::MeshVertex>& actual,
 
 [[nodiscard]] Window::WindowDesc MakeSkinTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_mesh_skin_compute_uve_tests";
+    desc.title = "ae_mesh_skin_compute_ae_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -391,4 +391,4 @@ TEST_F(MeshSkinComputeGlTest, Skin_AgreesAcrossPartialWorkgroupsAndRepeatedCalls
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

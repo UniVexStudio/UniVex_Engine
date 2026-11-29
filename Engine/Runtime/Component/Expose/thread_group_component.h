@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Which thread an entity's per-frame work is allowed to run on.
 ///
@@ -68,4 +68,4 @@ struct ThreadGroupComponent final {
 [[nodiscard]] ThreadGroupComponent SanitizeThreadGroupComponent(
     const ThreadGroupComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

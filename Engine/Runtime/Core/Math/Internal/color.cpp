@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "color.h"
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 float DisplayToLinear(const float value) noexcept {
     // Exact sRGB transfer (IEC 61966-2-1), computed in double like the rest of this module.
@@ -50,4 +50,4 @@ std::string ToString(const Color& color) {
            std::to_string(color.b) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

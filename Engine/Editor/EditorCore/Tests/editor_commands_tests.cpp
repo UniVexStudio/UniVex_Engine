@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_commands.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorShortcutTest, FormatsAndParsesBackTheWayItIsWritten) {
@@ -60,4 +60,4 @@ TEST(EditorFuzzyMatchTest, PrefixBeatsWordBeatsInsideBeatsScattered) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

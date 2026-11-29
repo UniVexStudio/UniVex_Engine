@@ -1,20 +1,20 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_asset.h"
 #include "model_animations.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include <cstring>
 
 #include <cmath>
 #include <cstring>
 #include <span>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -248,19 +248,19 @@ bool IsMeshSkinningDataValid(const MeshAsset& mesh) {
         return true;
     }
     if (mesh.skinningInfluences.empty() || mesh.joints.empty()) {
-        UVE_ERROR("MeshAsset: skinning data is half-present ({} influences, {} joints) - a mesh "
+        AE_ERROR("MeshAsset: skinning data is half-present ({} influences, {} joints) - a mesh "
                   "is either fully skinned or static",
                   mesh.skinningInfluences.size(), mesh.joints.size());
         return false;
     }
     if (mesh.skinningInfluences.size() != mesh.vertices.size()) {
-        UVE_ERROR("MeshAsset: {} skinning influences for {} vertices - a partially skinned mesh "
+        AE_ERROR("MeshAsset: {} skinning influences for {} vertices - a partially skinned mesh "
                   "is not representable",
                   mesh.skinningInfluences.size(), mesh.vertices.size());
         return false;
     }
     if (!IsSkeletonTopologicallyOrdered(mesh.joints)) {
-        UVE_ERROR("MeshAsset: the skeleton is not topologically ordered - every joint's parent "
+        AE_ERROR("MeshAsset: the skeleton is not topologically ordered - every joint's parent "
                   "must appear before it, which is what lets a pose resolve in one forward pass");
         return false;
     }
@@ -268,7 +268,7 @@ bool IsMeshSkinningDataValid(const MeshAsset& mesh) {
         for (const auto& row : joint.inverseBindMatrix.m) {
             for (const float value : row) {
                 if (!std::isfinite(value)) {
-                    UVE_ERROR("MeshAsset: a joint's inverse bind matrix is non-finite");
+                    AE_ERROR("MeshAsset: a joint's inverse bind matrix is non-finite");
                     return false;
                 }
             }
@@ -282,18 +282,18 @@ bool IsMeshSkinningDataValid(const MeshAsset& mesh) {
             // whether or not the multiplication happens to cancel it out, and a later GPU path
             // indexing a joint array with it would read out of bounds regardless.
             if (influence.joints[slot] >= jointCount) {
-                UVE_ERROR("MeshAsset: vertex {} references joint {} but the skeleton has {}",
+                AE_ERROR("MeshAsset: vertex {} references joint {} but the skeleton has {}",
                           index, influence.joints[slot], jointCount);
                 return false;
             }
             if (!std::isfinite(influence.weights[slot]) || influence.weights[slot] < 0.0F) {
-                UVE_ERROR("MeshAsset: vertex {} has a negative or non-finite skinning weight",
+                AE_ERROR("MeshAsset: vertex {} has a negative or non-finite skinning weight",
                           index);
                 return false;
             }
         }
         if (!IsSkinningInfluenceNormalized(influence)) {
-            UVE_ERROR("MeshAsset: vertex {}'s skinning weights do not sum to one", index);
+            AE_ERROR("MeshAsset: vertex {}'s skinning weights do not sum to one", index);
             return false;
         }
     }
@@ -307,19 +307,19 @@ bool IsMeshMorphTargetDataValid(const MeshAsset& mesh) {
         return true;
     }
     if (mesh.morphTargets.size() > kMaximumMeshMorphTargets) {
-        UVE_ERROR("MeshAsset: {} morph targets exceeds the format's cap of {}",
+        AE_ERROR("MeshAsset: {} morph targets exceeds the format's cap of {}",
                   mesh.morphTargets.size(), kMaximumMeshMorphTargets);
         return false;
     }
     if (!mesh.defaultMorphWeights.empty() && mesh.defaultMorphWeights.size() != mesh.morphTargets.size()) {
-        UVE_ERROR("MeshAsset: {} default morph weights for {} morph targets - a partial weight "
+        AE_ERROR("MeshAsset: {} default morph weights for {} morph targets - a partial weight "
                   "set has no meaning for the shapes it omits",
                   mesh.defaultMorphWeights.size(), mesh.morphTargets.size());
         return false;
     }
     for (const float weight : mesh.defaultMorphWeights) {
         if (!std::isfinite(weight)) {
-            UVE_ERROR("MeshAsset: a default morph weight is non-finite");
+            AE_ERROR("MeshAsset: a default morph weight is non-finite");
             return false;
         }
     }
@@ -327,7 +327,7 @@ bool IsMeshMorphTargetDataValid(const MeshAsset& mesh) {
     for (std::size_t targetIndex = 0U; targetIndex < mesh.morphTargets.size(); ++targetIndex) {
         const MeshMorphTarget& target = mesh.morphTargets[targetIndex];
         if (target.deltas.size() > kMaximumMeshMorphTargetDeltas) {
-            UVE_ERROR("MeshAsset: morph target {} carries {} deltas, past the cap of {}",
+            AE_ERROR("MeshAsset: morph target {} carries {} deltas, past the cap of {}",
                       targetIndex, target.deltas.size(), kMaximumMeshMorphTargetDeltas);
             return false;
         }
@@ -335,14 +335,14 @@ bool IsMeshMorphTargetDataValid(const MeshAsset& mesh) {
         bool hasPrevious = false;
         for (const MeshMorphTargetDelta& delta : target.deltas) {
             if (delta.vertexIndex >= vertexCount) {
-                UVE_ERROR("MeshAsset: morph target {} moves vertex {} but the mesh has {}",
+                AE_ERROR("MeshAsset: morph target {} moves vertex {} but the mesh has {}",
                           targetIndex, delta.vertexIndex, vertexCount);
                 return false;
             }
             // Strictly ascending, which is what makes a duplicate entry a detectable defect and
             // what lets an eval pass depend on accumulation order being fixed.
             if (hasPrevious && delta.vertexIndex <= previousIndex) {
-                UVE_ERROR("MeshAsset: morph target {} lists vertex {} out of order or twice",
+                AE_ERROR("MeshAsset: morph target {} lists vertex {} out of order or twice",
                           targetIndex, delta.vertexIndex);
                 return false;
             }
@@ -350,7 +350,7 @@ bool IsMeshMorphTargetDataValid(const MeshAsset& mesh) {
             hasPrevious = true;
             if (!Math::IsFinite(delta.positionDelta) || !Math::IsFinite(delta.normalDelta) ||
                 !Math::IsFinite(delta.tangentDelta)) {
-                UVE_ERROR("MeshAsset: morph target {} has a non-finite delta on vertex {}",
+                AE_ERROR("MeshAsset: morph target {} has a non-finite delta on vertex {}",
                           targetIndex, delta.vertexIndex);
                 return false;
             }
@@ -366,7 +366,7 @@ bool IsMeshSurfaceDataValid(const MeshAsset& mesh) {
         return true;
     }
     if (mesh.surfaces.size() > kMaximumMeshSurfaces) {
-        UVE_ERROR("MeshAsset: {} surfaces exceeds the format's cap of {}", mesh.surfaces.size(),
+        AE_ERROR("MeshAsset: {} surfaces exceeds the format's cap of {}", mesh.surfaces.size(),
                   kMaximumMeshSurfaces);
         return false;
     }
@@ -374,32 +374,32 @@ bool IsMeshSurfaceDataValid(const MeshAsset& mesh) {
     for (std::size_t surfaceIndex = 0U; surfaceIndex < mesh.surfaces.size(); ++surfaceIndex) {
         const MeshSurface& surface = mesh.surfaces[surfaceIndex];
         if (surface.indexCount == 0U || surface.indexCount % 3U != 0U) {
-            UVE_ERROR("MeshAsset: surface {} has an index count of {}, which is not a whole "
+            AE_ERROR("MeshAsset: surface {} has an index count of {}, which is not a whole "
                       "number of triangles", surfaceIndex, surface.indexCount);
             return false;
         }
         if (surface.firstIndex != expectedFirstIndex) {
-            UVE_ERROR("MeshAsset: surface {} starts at index {} but the previous surfaces end at "
+            AE_ERROR("MeshAsset: surface {} starts at index {} but the previous surfaces end at "
                       "{} - surfaces must tile the index buffer with no gap and no overlap",
                       surfaceIndex, surface.firstIndex, expectedFirstIndex);
             return false;
         }
         const auto rangeEnd = static_cast<std::uint64_t>(surface.firstIndex) + surface.indexCount;
         if (rangeEnd > mesh.indices.size()) {
-            UVE_ERROR("MeshAsset: surface {} ends at index {} but the mesh has {} indices",
+            AE_ERROR("MeshAsset: surface {} ends at index {} but the mesh has {} indices",
                       surfaceIndex, rangeEnd, mesh.indices.size());
             return false;
         }
         if (surface.materialSlot != kInvalidMeshSurfaceMaterialSlot &&
             surface.materialSlot >= mesh.materialGuids.size()) {
-            UVE_ERROR("MeshAsset: surface {} names material slot {} but the mesh has {} slots",
+            AE_ERROR("MeshAsset: surface {} names material slot {} but the mesh has {} slots",
                       surfaceIndex, surface.materialSlot, mesh.materialGuids.size());
             return false;
         }
         expectedFirstIndex = static_cast<std::uint32_t>(rangeEnd);
     }
     if (static_cast<std::size_t>(expectedFirstIndex) != mesh.indices.size()) {
-        UVE_ERROR("MeshAsset: surfaces cover {} of {} indices - the tail of the mesh would "
+        AE_ERROR("MeshAsset: surfaces cover {} of {} indices - the tail of the mesh would "
                   "never be drawn", expectedFirstIndex, mesh.indices.size());
         return false;
     }
@@ -411,14 +411,14 @@ bool AccumulateMorphTargets(const std::span<const MeshVertex> bindVertices,
                                const std::span<const float> weights,
                                std::vector<MeshVertex>& outVertices) {
     if (targets.size() != weights.size()) {
-        UVE_ERROR("MeshAsset: {} morph weights for {} morph targets - the weight array is "
+        AE_ERROR("MeshAsset: {} morph weights for {} morph targets - the weight array is "
                   "indexed by target, so it must match one for one",
                   weights.size(), targets.size());
         return false;
     }
     for (const float weight : weights) {
         if (!std::isfinite(weight)) {
-            UVE_ERROR("MeshAsset: a morph weight is non-finite");
+            AE_ERROR("MeshAsset: a morph weight is non-finite");
             return false;
         }
     }
@@ -433,7 +433,7 @@ bool AccumulateMorphTargets(const std::span<const MeshVertex> bindVertices,
         for (const MeshMorphTargetDelta& delta : targets[targetIndex].deltas) {
             // Structurally invalid input (an out-of-range index) must not read out of bounds.
             if (delta.vertexIndex >= accumulated.size()) {
-                UVE_ERROR("MeshAsset: morph target {} moves vertex {} but the mesh has {}",
+                AE_ERROR("MeshAsset: morph target {} moves vertex {} but the mesh has {}",
                           targetIndex, delta.vertexIndex, accumulated.size());
                 return false;
             }
@@ -443,7 +443,7 @@ bool AccumulateMorphTargets(const std::span<const MeshVertex> bindVertices,
             vertex.tangent += delta.tangentDelta * weight;
             if (!Math::IsFinite(vertex.position) || !Math::IsFinite(vertex.normal) ||
                 !Math::IsFinite(vertex.tangent)) {
-                UVE_ERROR("MeshAsset: morph target {} overflowed vertex {} into a non-finite value",
+                AE_ERROR("MeshAsset: morph target {} overflowed vertex {} into a non-finite value",
                           targetIndex, delta.vertexIndex);
                 return false;
             }
@@ -454,12 +454,12 @@ bool AccumulateMorphTargets(const std::span<const MeshVertex> bindVertices,
 }
 
 bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
-        return false; // ReadUveFile already logged the specific reason.
+        return false; // ReadAeFile already logged the specific reason.
     }
     if (file->first.assetType != AssetKind::Mesh) {
-        UVE_ERROR("MeshAsset: \"{}\" is not a mesh file (asset type {})", path.string(),
+        AE_ERROR("MeshAsset: \"{}\" is not a mesh file (asset type {})", path.string(),
                    static_cast<std::uint32_t>(file->first.assetType));
         return false;
     }
@@ -469,7 +469,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
 
     std::uint32_t vertexCount = 0;
     if (!Utilities::ReadUint32LeFromBuffer(payload, offset, vertexCount)) {
-        UVE_ERROR("MeshAsset: \"{}\" has a truncated vertex count", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has a truncated vertex count", path.string());
         return false;
     }
     constexpr std::size_t kSerializedMeshVertexBytes = sizeof(float) * 8U;
@@ -477,7 +477,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     if (payload.size() < offset || payload.size() - offset < kSerializedMeshTailBytes ||
         vertexCount > (payload.size() - offset - kSerializedMeshTailBytes) /
                           kSerializedMeshVertexBytes) {
-        UVE_ERROR("MeshAsset: \"{}\" has an impossible vertex count", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has an impossible vertex count", path.string());
         return false;
     }
 
@@ -488,7 +488,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
         if (!ReadVector3FromBuffer(payload, offset, vertex.position) ||
             !ReadVector3FromBuffer(payload, offset, vertex.normal) ||
             !Utilities::ReadFloatLeFromBuffer(payload, offset, vertex.u) || !Utilities::ReadFloatLeFromBuffer(payload, offset, vertex.v)) {
-            UVE_ERROR("MeshAsset: \"{}\" has truncated vertex data", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has truncated vertex data", path.string());
             return false;
         }
         vertices.push_back(vertex);
@@ -496,11 +496,11 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
 
     std::uint32_t indexCount = 0;
     if (!Utilities::ReadUint32LeFromBuffer(payload, offset, indexCount)) {
-        UVE_ERROR("MeshAsset: \"{}\" has a truncated index count", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has a truncated index count", path.string());
         return false;
     }
     if (payload.size() < offset || indexCount > (payload.size() - offset) / sizeof(std::uint32_t)) {
-        UVE_ERROR("MeshAsset: \"{}\" has an impossible index count", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has an impossible index count", path.string());
         return false;
     }
 
@@ -509,11 +509,11 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     for (std::uint32_t index = 0; index < indexCount; ++index) {
         std::uint32_t value = 0;
         if (!Utilities::ReadUint32LeFromBuffer(payload, offset, value)) {
-            UVE_ERROR("MeshAsset: \"{}\" has truncated index data", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has truncated index data", path.string());
             return false;
         }
         if (value >= vertices.size()) {
-            UVE_ERROR("MeshAsset: \"{}\" has an out-of-bounds index {} (only {} vertices)", path.string(), value,
+            AE_ERROR("MeshAsset: \"{}\" has an out-of-bounds index {} (only {} vertices)", path.string(), value,
                        vertices.size());
             return false;
         }
@@ -523,12 +523,12 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     Math::Aabb localBounds;
     if (!ReadVector3FromBuffer(payload, offset, localBounds.min) ||
         !ReadVector3FromBuffer(payload, offset, localBounds.max)) {
-        UVE_ERROR("MeshAsset: \"{}\" has a truncated local bounds", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has a truncated local bounds", path.string());
         return false;
     }
 
     // The skinning section is OPTIONAL and trails the bounds, which is what keeps every existing
-    // .uvmodel loadable byte for byte. The envelope's version field is global across every asset
+    // .aemodel loadable byte for byte. The envelope's version field is global across every asset
     // kind, so bumping it to advertise skinning would invalidate scenes, materials and textures
     // that have nothing to do with meshes; the payload's own natural end is the honest place to
     // detect "this file predates skinning". A file that stops here is a static mesh, not an error.
@@ -537,20 +537,20 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     if (offset < payload.size() && !PeeksTrailingSection(payload, offset)) {
         std::uint32_t jointCount = 0;
         if (!Utilities::ReadUint32LeFromBuffer(payload, offset, jointCount)) {
-            UVE_ERROR("MeshAsset: \"{}\" has a truncated joint count", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has a truncated joint count", path.string());
             return false;
         }
         constexpr std::size_t kSerializedJointBytes = sizeof(std::uint32_t) + sizeof(float) * 16U;
         if (payload.size() < offset ||
             jointCount > (payload.size() - offset) / kSerializedJointBytes) {
-            UVE_ERROR("MeshAsset: \"{}\" has an impossible joint count", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has an impossible joint count", path.string());
             return false;
         }
         joints.reserve(jointCount);
         for (std::uint32_t jointIndex = 0; jointIndex < jointCount; ++jointIndex) {
             MeshJoint joint;
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, joint.parentIndex)) {
-                UVE_ERROR("MeshAsset: \"{}\" has truncated joint data", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has truncated joint data", path.string());
                 return false;
             }
             bool matrixComplete = true;
@@ -560,7 +560,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
                 }
             }
             if (!matrixComplete) {
-                UVE_ERROR("MeshAsset: \"{}\" has a truncated inverse bind matrix", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has a truncated inverse bind matrix", path.string());
                 return false;
             }
             joints.push_back(joint);
@@ -580,7 +580,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
                 complete = complete && Utilities::ReadFloatLeFromBuffer(payload, offset, weight);
             }
             if (!complete) {
-                UVE_ERROR("MeshAsset: \"{}\" has truncated skinning influences", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has truncated skinning influences", path.string());
                 return false;
             }
             skinningInfluences.push_back(influence);
@@ -589,7 +589,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
         if (offset < payload.size() && !PeeksTrailingSection(payload, offset)) {
             std::uint32_t nameCount = 0;
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, nameCount) || nameCount != joints.size()) {
-                UVE_ERROR("MeshAsset: \"{}\" has a joint name table that does not match its joints", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has a joint name table that does not match its joints", path.string());
                 return false;
             }
             for (MeshJoint& joint : joints) {
@@ -597,7 +597,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
                 if (!Utilities::ReadUint32LeFromBuffer(payload, offset, length) ||
                     length > kMaximumMeshSectionNameBytes ||
                     payload.size() - offset < length) {
-                    UVE_ERROR("MeshAsset: \"{}\" has a truncated joint name", path.string());
+                    AE_ERROR("MeshAsset: \"{}\" has a truncated joint name", path.string());
                     return false;
                 }
                 joint.name.assign(reinterpret_cast<const char*>(payload.data() + offset), length);
@@ -617,14 +617,14 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             !Utilities::ReadUint32LeFromBuffer(payload, offset, materialCount) ||
             materialCount > kMaximumMeshMaterialSlots ||
             materialCount > (payload.size() - offset) / sizeof(std::uint64_t)) {
-            UVE_ERROR("MeshAsset: \"{}\" has a truncated or impossible material reference table", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has a truncated or impossible material reference table", path.string());
             return false;
         }
         materialGuids.reserve(materialCount);
         for (std::uint32_t materialIndex = 0U; materialIndex < materialCount; ++materialIndex) {
             std::uint64_t guidValue = 0U;
             if (!Utilities::ReadUint64LeFromBuffer(payload, offset, guidValue)) {
-                UVE_ERROR("MeshAsset: \"{}\" has a truncated material reference", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has a truncated material reference", path.string());
                 return false;
             }
             materialGuids.push_back(AssetGuid{guidValue});
@@ -642,14 +642,14 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
         if (!Utilities::ReadUint32LeFromBuffer(payload, offset, tag) ||
             !Utilities::ReadUint32LeFromBuffer(payload, offset, targetCount) ||
             targetCount > kMaximumMeshMorphTargets) {
-            UVE_ERROR("MeshAsset: \"{}\" has a truncated or impossible morph target count", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has a truncated or impossible morph target count", path.string());
             return false;
         }
         // Every target costs at least its name length + delta count, so a count larger than the
         // bytes left cannot be honest. Checked before reserve() so a hostile file cannot make the
         // loader allocate gigabytes it will never fill.
         if (targetCount > (payload.size() - offset) / (sizeof(std::uint32_t) * 2U)) {
-            UVE_ERROR("MeshAsset: \"{}\" claims {} morph targets with {} bytes left", path.string(),
+            AE_ERROR("MeshAsset: \"{}\" claims {} morph targets with {} bytes left", path.string(),
                       targetCount, payload.size() - offset);
             return false;
         }
@@ -660,7 +660,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             std::uint32_t deltaCount = 0U;
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, nameLength) ||
                 nameLength > kMaximumMeshSectionNameBytes || payload.size() - offset < nameLength) {
-                UVE_ERROR("MeshAsset: \"{}\" has a truncated morph target name", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has a truncated morph target name", path.string());
                 return false;
             }
             target.name.assign(reinterpret_cast<const char*>(payload.data() + offset), nameLength);
@@ -668,7 +668,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, deltaCount) ||
                 deltaCount > kMaximumMeshMorphTargetDeltas ||
                 deltaCount > (payload.size() - offset) / kSerializedMorphDeltaBytes) {
-                UVE_ERROR("MeshAsset: \"{}\" has a truncated or impossible morph delta count", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has a truncated or impossible morph delta count", path.string());
                 return false;
             }
             target.deltas.reserve(deltaCount);
@@ -678,7 +678,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
                     !ReadVector3FromBuffer(payload, offset, delta.positionDelta) ||
                     !ReadVector3FromBuffer(payload, offset, delta.normalDelta) ||
                     !ReadVector3FromBuffer(payload, offset, delta.tangentDelta)) {
-                    UVE_ERROR("MeshAsset: \"{}\" has truncated morph delta data", path.string());
+                    AE_ERROR("MeshAsset: \"{}\" has truncated morph delta data", path.string());
                     return false;
                 }
                 target.deltas.push_back(delta);
@@ -691,7 +691,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
         std::uint32_t weightCount = 0U;
         if (!Utilities::ReadUint32LeFromBuffer(payload, offset, weightCount) ||
             (weightCount != 0U && weightCount != targetCount)) {
-            UVE_ERROR("MeshAsset: \"{}\" has an impossible default morph weight count", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has an impossible default morph weight count", path.string());
             return false;
         }
         if (weightCount > 0U) {
@@ -699,7 +699,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             for (std::uint32_t weightIndex = 0U; weightIndex < weightCount; ++weightIndex) {
                 float weight = 0.0F;
                 if (!Utilities::ReadFloatLeFromBuffer(payload, offset, weight)) {
-                    UVE_ERROR("MeshAsset: \"{}\" has truncated default morph weights", path.string());
+                    AE_ERROR("MeshAsset: \"{}\" has truncated default morph weights", path.string());
                     return false;
                 }
                 defaultMorphWeights.push_back(weight);
@@ -718,7 +718,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             !Utilities::ReadUint32LeFromBuffer(payload, offset, surfaceCount) || surfaceCount == 0U ||
             surfaceCount > kMaximumMeshSurfaces ||
             surfaceCount > (payload.size() - offset) / kSerializedMeshSurfaceBytes) {
-            UVE_ERROR("MeshAsset: \"{}\" has a truncated or impossible surface table", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has a truncated or impossible surface table", path.string());
             return false;
         }
         surfaces.reserve(surfaceCount);
@@ -727,7 +727,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, surface.firstIndex) ||
                 !Utilities::ReadUint32LeFromBuffer(payload, offset, surface.indexCount) ||
                 !Utilities::ReadUint32LeFromBuffer(payload, offset, surface.materialSlot)) {
-                UVE_ERROR("MeshAsset: \"{}\" has truncated surface data", path.string());
+                AE_ERROR("MeshAsset: \"{}\" has truncated surface data", path.string());
                 return false;
             }
             surfaces.push_back(surface);
@@ -735,7 +735,7 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     }
 
     if (!TryGenerateMeshTangents(vertices, indices)) {
-        UVE_ERROR("MeshAsset: \"{}\" has non-finite generated tangent data", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has non-finite generated tangent data", path.string());
         return false;
     }
     // Validate before publishing, and validate on the CANDIDATE rather than on outMesh - the
@@ -751,15 +751,15 @@ bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh) {
     candidate.morphTargets = std::move(morphTargets);
     candidate.defaultMorphWeights = std::move(defaultMorphWeights);
     if (!IsMeshSkinningDataValid(candidate)) {
-        UVE_ERROR("MeshAsset: \"{}\" has structurally invalid skinning data", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has structurally invalid skinning data", path.string());
         return false;
     }
     if (!IsMeshMorphTargetDataValid(candidate)) {
-        UVE_ERROR("MeshAsset: \"{}\" has structurally invalid morph target data", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has structurally invalid morph target data", path.string());
         return false;
     }
     if (!IsMeshSurfaceDataValid(candidate)) {
-        UVE_ERROR("MeshAsset: \"{}\" has structurally invalid surface data", path.string());
+        AE_ERROR("MeshAsset: \"{}\" has structurally invalid surface data", path.string());
         return false;
     }
     outMesh = std::move(candidate);
@@ -819,7 +819,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
     // keeps writing the exact bytes it always did.
     if (!mesh.materialGuids.empty()) {
         if (mesh.materialGuids.size() > kMaximumMeshMaterialSlots) {
-            UVE_ERROR("MeshAsset: \"{}\" references {} materials; the format caps slots at {}", path.string(),
+            AE_ERROR("MeshAsset: \"{}\" references {} materials; the format caps slots at {}", path.string(),
                       mesh.materialGuids.size(), kMaximumMeshMaterialSlots);
             return false;
         }
@@ -834,12 +834,12 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
     // keeps producing the exact bytes every previous version of this engine produced.
     if (!mesh.morphTargets.empty()) {
         if (mesh.morphTargets.size() > kMaximumMeshMorphTargets) {
-            UVE_ERROR("MeshAsset: \"{}\" carries {} morph targets; the format caps them at {}",
+            AE_ERROR("MeshAsset: \"{}\" carries {} morph targets; the format caps them at {}",
                       path.string(), mesh.morphTargets.size(), kMaximumMeshMorphTargets);
             return false;
         }
         if (!mesh.defaultMorphWeights.empty() && mesh.defaultMorphWeights.size() != mesh.morphTargets.size()) {
-            UVE_ERROR("MeshAsset: \"{}\" has {} default morph weights for {} targets", path.string(),
+            AE_ERROR("MeshAsset: \"{}\" has {} default morph weights for {} targets", path.string(),
                       mesh.defaultMorphWeights.size(), mesh.morphTargets.size());
             return false;
         }
@@ -847,7 +847,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
         Utilities::AppendUint32Le(payload, static_cast<std::uint32_t>(mesh.morphTargets.size()));
         for (const MeshMorphTarget& target : mesh.morphTargets) {
             if (target.name.size() > kMaximumMeshSectionNameBytes) {
-                UVE_ERROR("MeshAsset: \"{}\" has a morph target name of {} bytes; the format caps "
+                AE_ERROR("MeshAsset: \"{}\" has a morph target name of {} bytes; the format caps "
                           "names at {}", path.string(), target.name.size(), kMaximumMeshSectionNameBytes);
                 return false;
             }
@@ -855,7 +855,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
             const auto* const bytes = reinterpret_cast<const std::byte*>(target.name.data());
             payload.insert(payload.end(), bytes, bytes + target.name.size());
             if (target.deltas.size() > kMaximumMeshMorphTargetDeltas) {
-                UVE_ERROR("MeshAsset: \"{}\" has a morph target with {} deltas; the format caps them "
+                AE_ERROR("MeshAsset: \"{}\" has a morph target with {} deltas; the format caps them "
                           "at {}", path.string(), target.deltas.size(), kMaximumMeshMorphTargetDeltas);
                 return false;
             }
@@ -877,7 +877,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
     // one. A single-material mesh therefore keeps producing the exact bytes it always did.
     if (!mesh.surfaces.empty()) {
         if (!IsMeshSurfaceDataValid(mesh)) {
-            UVE_ERROR("MeshAsset: \"{}\" has invalid surface data; refusing to write it", path.string());
+            AE_ERROR("MeshAsset: \"{}\" has invalid surface data; refusing to write it", path.string());
             return false;
         }
         Utilities::AppendUint32Le(payload, kMeshSurfaceSectionTag);
@@ -893,7 +893,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
     {
         std::error_code error;
         if (std::filesystem::is_regular_file(path, error)) {
-            if (const auto previous = ReadUveFile(path); previous.has_value() && previous->first.assetType == AssetKind::Mesh) {
+            if (const auto previous = ReadAeFile(path); previous.has_value() && previous->first.assetType == AssetKind::Mesh) {
                 const std::vector<std::byte> takes = ExtractModelAnimationSection(previous->second);
                 if (!takes.empty()) {
                     // The footer points at where the section starts: here, in the new payload.
@@ -909,7 +909,7 @@ bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path) {
             }
         }
     }
-    return WriteUveFile(path, AssetKind::Mesh, payload);
+    return WriteAeFile(path, AssetKind::Mesh, payload);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

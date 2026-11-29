@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_body_motion.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 // The coyote clock stops here: past any sensible window, and still finite for the validator.
@@ -109,4 +109,4 @@ void FinishCharacterStep(Scene::CharacterControllerComponent& c, const Character
     }
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

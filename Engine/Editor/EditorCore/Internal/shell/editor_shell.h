@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <optional>
@@ -59,7 +59,7 @@ class ComboBox;
 class Widget;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -237,4 +237,4 @@ private:
     bool m_dockVisible = true;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

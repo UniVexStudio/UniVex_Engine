@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "motion_montage_editing.h"
 
 #include <algorithm>
@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 void SortSections(MotionMontageAsset& montage) {
@@ -321,4 +321,4 @@ float EvaluateMontageCurve(const MotionMontageAsset& montage, const std::string_
     return 0.0F;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

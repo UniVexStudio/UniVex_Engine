@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "log_sink.h"
@@ -12,7 +12,7 @@
 #include <android/log.h>
 #endif
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 namespace {
 
@@ -91,7 +91,7 @@ void ConsoleSink::Write(const LogMessage& message) {
     // __android_log_write terminates the entry itself; keeping the shared writer's newline would
     // put an empty line between every pair of logcat entries.
     if (!text.empty() && text.back() == '\n') text.pop_back();
-    __android_log_write(AndroidPriority(message.level), "UniVex", text.c_str());
+    __android_log_write(AndroidPriority(message.level), "AfterlightEngine", text.c_str());
 #else
     std::ostream& out = (message.level >= LogLevel::Warning) ? std::cerr : std::cout;
     WriteLine(out, message, /*includeTimestamp=*/false);
@@ -157,4 +157,4 @@ void MemorySink::Clear() {
     m_messages.clear();
 }
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

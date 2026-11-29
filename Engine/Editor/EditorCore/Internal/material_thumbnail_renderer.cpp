@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "material_thumbnail_renderer.h"
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <vector>
 
-// See uve/rhi_opengl/gl_functions_uve.h for why glext.h is safe to include here: it only
+// See ae/rhi_opengl/gl_functions_ae.h for why glext.h is safe to include here: it only
 // supplies Khronos PFNGL*PROC typedefs and GL_* constants, never a loader library. The GL proc
 // loading itself is not hand-rolled - this class shares the engine's one contract loader, exactly
 // like MeshThumbnailRenderer. The GL surface stays confined to this .cpp: the public header
@@ -30,7 +30,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -486,7 +486,7 @@ void SetGlCapability(const GLenum capability, const GLboolean enabled) noexcept 
         if (table.glGetShaderInfoLog != nullptr) {
             table.glGetShaderInfoLog(outShader, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MaterialThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
+        AE_ERROR("MaterialThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
                   static_cast<unsigned int>(stage), infoLog);
         table.glDeleteShader(outShader);
         outShader = 0U;
@@ -789,7 +789,7 @@ void MaterialThumbnailRenderer::Initialize() {
     gl.blendFuncSeparate =
         reinterpret_cast<PFNGLBLENDFUNCSEPARATEPROC>(GrabGlProcAddress("glBlendFuncSeparate"));
     if (!gl.functionsLoaded) {
-        UVE_ERROR("MaterialThumbnailRenderer: OpenGL function table incomplete; PBR material thumbnails disabled");
+        AE_ERROR("MaterialThumbnailRenderer: OpenGL function table incomplete; PBR material thumbnails disabled");
         return;
     }
 
@@ -820,7 +820,7 @@ void MaterialThumbnailRenderer::Initialize() {
         if (gl.table.glGetProgramInfoLog != nullptr) {
             gl.table.glGetProgramInfoLog(gl.shaderProgram, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
+        AE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
         gl.table.glDeleteProgram(gl.shaderProgram);
         gl.shaderProgram = 0U;
         return;
@@ -1232,4 +1232,4 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
     return static_cast<std::uintptr_t>(colorTexture);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

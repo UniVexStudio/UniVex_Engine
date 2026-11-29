@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "command_line.h"
 
 #include <cstddef>
 
-namespace UVE::CommandLine {
+namespace AE::CommandLine {
 
 namespace {
 constexpr std::string_view kFlagPrefix = "--";
@@ -65,4 +65,4 @@ std::optional<std::string> CommandLine::GetOptionalValue(std::string_view name) 
     return flagIt != m_flags.end() ? flagIt->second : std::nullopt;
 }
 
-} // namespace UVE::CommandLine
+} // namespace AE::CommandLine

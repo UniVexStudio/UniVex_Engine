@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "physics_constraint_system.h"
@@ -14,7 +14,7 @@
 #include "world_transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] float ConstraintLength(const Math::Vector3& value) noexcept {
@@ -391,4 +391,4 @@ PhysicsConstraintSolveResult PhysicsConstraintSystem::Solve(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

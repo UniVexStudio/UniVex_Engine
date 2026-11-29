@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared building blocks for the raw-file format importers (BMP/TGA/PNG/JPEG/OBJ/MTL/glTF and the
 // shader-source importer). Before this header existed, every importer owned a private copy of the
@@ -30,7 +30,7 @@
 #include "texture_import_settings.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 /// Reads a source file into memory under a hard byte cap, logging with the caller's importer name
 /// so diagnostics stay format-specific. Returns false (and logs) when the file cannot be opened,
@@ -42,7 +42,7 @@ namespace UVE::Asset::Detail {
 
 /// Foundation WP7: turns a texture filename authored inside a model file (FBX today, MTL when it
 /// adopts this) into the GUID of an ALREADY IMPORTED texture, or `kInvalidAssetGuid`.
-/// The only evidence accepted is a registered `.uvtex` record whose stem equals the authored
+/// The only evidence accepted is a registered `.aetex` record whose stem equals the authored
 /// file's stem and whose directory is the destination's directory (the import's siblings):
 /// first match in the database's deterministic order wins. Nothing is registered, created or
 /// guessed - an unresolved reference stays empty and the caller reports it, because inventing a
@@ -60,7 +60,7 @@ namespace UVE::Asset::Detail {
                                        const TextureImportSettings& settings,
                                        TextureAsset& outTexture);
 
-/// Publishes an image carried inside another file as a `.uvtex`, through the same decode -> mip
+/// Publishes an image carried inside another file as a `.aetex`, through the same decode -> mip
 /// chain -> validate -> atomic-publish path an image on disk takes, so a texture that arrived inside
 /// a model is indistinguishable from one the author imported by hand.
 [[nodiscard]] bool PublishEmbeddedTexture(const std::filesystem::path& destinationPath,
@@ -111,7 +111,7 @@ template <typename SaveAssetFn>
     if (const std::filesystem::path parent = destinationPath.parent_path(); !parent.empty()) {
         std::filesystem::create_directories(parent, errorCode);
         if (errorCode) {
-            UVE_ERROR("{}: failed to create destination directory \"{}\": {}", importerName, parent.string(),
+            AE_ERROR("{}: failed to create destination directory \"{}\": {}", importerName, parent.string(),
                       errorCode.message());
             return false;
         }
@@ -124,7 +124,7 @@ template <typename SaveAssetFn>
     }
     std::filesystem::rename(temporaryPath, destinationPath, errorCode);
     if (errorCode) {
-        UVE_ERROR("{}: failed to publish destination \"{}\": {}", importerName, destinationPath.string(),
+        AE_ERROR("{}: failed to publish destination \"{}\": {}", importerName, destinationPath.string(),
                   errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
@@ -132,4 +132,4 @@ template <typename SaveAssetFn>
     return true;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

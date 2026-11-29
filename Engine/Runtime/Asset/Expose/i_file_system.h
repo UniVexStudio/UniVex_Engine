@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Opaque handle to one active mount, returned by MountDirectory()/MountBundle() and
 /// consumed by Unmount(). Never zero (the sentinel "no mount" value); never reused within one
@@ -19,15 +19,15 @@ namespace UVE::Asset {
 using MountHandle = std::uint32_t;
 
 /// IFileSystem is the engine's virtual file system (the spec's Part 7.8 "Cross-platform file
-/// I/O, virtual file system (VFS)"): zero or more mounts (real directories, or `.uvbundle`
+/// I/O, virtual file system (VFS)"): zero or more mounts (real directories, or `.aebundle`
 /// archives) are searched, in descending-priority order, to resolve a virtual path. A virtual
 /// path is a forward-slash-separated string with no leading slash (e.g.
-/// `"textures/rock.uvtex"`); mount prefixes use the same shape (`""` = root). A virtual path
+/// `"textures/rock.aetex"`); mount prefixes use the same shape (`""` = root). A virtual path
 /// matches a mount iff it equals the mount's prefix or starts with `prefix + "/"` — matching is
-/// always on whole path segments, so a mount at `"tex"` never matches `"textures/rock.uvtex"`.
+/// always on whole path segments, so a mount at `"tex"` never matches `"textures/rock.aetex"`.
 /// This lets a loose directory mount transparently override (or be overridden by) a bundle
 /// mount at the same or a covering prefix, simply by priority — the classic PAK-file/mod-override
-/// pattern. Deliberately standalone this increment: `AssetDatabase`, `uve_file_envelope_uve`,
+/// pattern. Deliberately standalone this increment: `AssetDatabase`, `ae_file_envelope`,
 /// `AssetImporter`, and `SceneSerializer` are unaffected and still take a raw
 /// `std::filesystem::path` directly — this VFS proves itself against `AssetBundle` only; wider
 /// adoption is future-increment work.
@@ -46,7 +46,7 @@ public:
     virtual MountHandle MountDirectory(std::string virtualPrefix, std::filesystem::path realDirectory,
                                               int priority) = 0;
 
-    /// Mounts the entries inside the `.uvbundle` at `bundlePath` under `virtualPrefix`, keyed by
+    /// Mounts the entries inside the `.aebundle` at `bundlePath` under `virtualPrefix`, keyed by
     /// each entry's `AssetBundleEntry::virtualName` (or its GUID's hex string, if it had
     /// none). Read-only — WriteFile() never targets a bundle mount. `bundlePath` is validated
     /// lazily on each read (not at mount time), matching `AssetBundle`'s own error-handling
@@ -77,4 +77,4 @@ public:
     [[nodiscard]] virtual std::filesystem::path ResolveRealPath(std::string_view virtualPath) const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

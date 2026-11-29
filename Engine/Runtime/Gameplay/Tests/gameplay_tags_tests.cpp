@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gameplay_tags.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(GameplayTagsTest, AddHasRemove_RoundTrips) {
     GameplayTagComponent tags;
@@ -59,4 +59,4 @@ TEST(GameplayTagsTest, Validity_RejectsDuplicatesBadTagsAndOverflow) {
     EXPECT_FALSE(IsGameplayTagComponentValid(overfull));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

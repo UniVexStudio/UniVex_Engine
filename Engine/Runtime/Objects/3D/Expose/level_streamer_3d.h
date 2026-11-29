@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "object_3d_common.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -138,4 +138,4 @@ public:
         const LevelStreamer3DComponent& streamer) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

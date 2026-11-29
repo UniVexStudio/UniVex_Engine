@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "collider_world_aabb_cache.h"
 
@@ -11,7 +11,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 namespace {
 
 constexpr std::size_t kBvhLeafSize = 4U;
@@ -188,6 +188,6 @@ bool DynamicAabbBvh::Query(const Math::Aabb& bounds,
     return true;
 }
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail
 
 // EOF

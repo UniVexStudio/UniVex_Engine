@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 
 #include "matrix4x4.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::uint32_t kTaaJitterSampleCount = 16U;
 
@@ -62,4 +62,4 @@ inline constexpr std::uint32_t kTaaJitterSampleCount = 16U;
     return jittered;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Code & Shader Editor Implementation.
 #include "prism/CodeEditor.h"
 #include "prism/Application.h"

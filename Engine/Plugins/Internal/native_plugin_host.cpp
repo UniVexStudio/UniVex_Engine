@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "native_plugin_host.h"
 
@@ -15,7 +15,7 @@
 #include <system_error>
 #include <utility>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 namespace {
 
 // Memory-safety scan bounds for foreign strings: generous on purpose. The manifest validator
@@ -270,4 +270,4 @@ std::size_t NativePluginHost::LoadedCount() const noexcept {
     return m_loaded.size();
 }
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

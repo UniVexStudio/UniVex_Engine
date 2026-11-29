@@ -1,17 +1,17 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// AfterlightEngine (AE) — Proprietary Game Engine
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
 #include "engine_services.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 EngineServices::EngineServices(Debug::ILogger& logger, Utilities::ITimer& timer,
                                       Events::IEventSystem& eventSystem,
@@ -293,4 +293,4 @@ EngineServices EngineServices::WithScene(Scene::IEntityManager& entityManager,
     return copy;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

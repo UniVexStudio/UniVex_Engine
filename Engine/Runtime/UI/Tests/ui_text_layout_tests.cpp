@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <string_view>
@@ -9,7 +9,7 @@
 #include "ui_text.h"
 #include "ui_text_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 // Every character 10 pixels wide: the layout's arithmetic is then exact.
@@ -70,4 +70,4 @@ TEST(UITextLayoutTest, WithoutABoxTheFirstBaselineIsAFontSizeBelowThePosition) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

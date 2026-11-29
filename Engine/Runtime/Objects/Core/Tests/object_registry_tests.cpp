@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "object_registry.h"
 #include <memory>
 #include <mutex>
@@ -9,7 +9,7 @@
 #include <gtest/gtest.h>
 
 namespace {
-using namespace UVE::Core;
+using namespace AE::Core;
 static_assert(!std::is_move_constructible_v<Object>);
 static_assert(!std::is_copy_constructible_v<Object>);
 static_assert(!std::is_move_constructible_v<ObjectRegistry>);

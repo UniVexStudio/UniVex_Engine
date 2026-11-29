@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "world_transform_component.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -121,4 +121,4 @@ void ApplyWorldQuery3DObjectDefinition(IEntityManager& entityManager, Entity ent
 std::size_t UpdateSmartObjectAndWorldQuery3D(IEntityManager& entityManager,
                                                 float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

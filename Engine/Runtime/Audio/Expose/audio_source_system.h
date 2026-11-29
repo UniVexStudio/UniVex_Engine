@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,11 +7,11 @@
 
 #include "i_audio_source_system.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 struct AudioSourceComponent;
 } // namespace Scene
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// AudioSourceSystem is the concrete, engine-standard implementation of
 /// IAudioSourceSystem. Unlike Render::MeshRenderer/CameraSystem (stateless), this system
@@ -52,4 +52,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

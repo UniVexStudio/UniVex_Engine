@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "decal_draw_data.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -121,4 +121,4 @@ void DecalDrawList::SortBackToFront(const Math::Vector3& cameraWorldPosition) {
                      });
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

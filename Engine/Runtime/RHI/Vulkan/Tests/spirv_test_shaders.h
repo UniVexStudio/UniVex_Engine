@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Test-only baked SPIR-V for VulkanRenderDeviceTest. Produced 2026-09-17 from the two GLSL
 // snippets below (kept beside the bytes they generated so a reader never has to trust the
@@ -11,7 +11,7 @@
 
 #include <string>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 // Vertex shader (GLSL):
 //   #version 450
@@ -840,4 +840,4 @@ inline const char kVolumeSampleFragmentSpirvBytes[] =
 inline const std::string kVolumeSampleFragmentSpirv(kVolumeSampleFragmentSpirvBytes,
                                                        sizeof(kVolumeSampleFragmentSpirvBytes) - 1U);
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

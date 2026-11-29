@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_replication.h"
 #include "network_value_codec.h"
@@ -14,7 +14,7 @@
 
 #include "binary_buffer.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Per-component stillness: every axis within the epsilon means the entity never moved. A NaN
@@ -594,4 +594,4 @@ void NetworkReplicator::Notify(const NetworkEntityId netId,
     }
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

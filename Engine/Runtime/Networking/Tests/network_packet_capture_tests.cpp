@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_packet_capture.h"
 
@@ -17,7 +17,7 @@
 #include "network_session.h"
 #include "network_transport.h"
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct SessionTap final {
@@ -291,4 +291,4 @@ TEST(PacketCaptureTest, HexdumpFormatsRows) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

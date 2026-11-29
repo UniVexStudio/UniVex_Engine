@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUISliderSizePixels = 1.0F;
 inline constexpr float kMaximumUISliderSizePixels = 8192.0F;
@@ -69,4 +69,4 @@ struct UISliderComponent final {
 /// Resets runtime flags (`isHovered = false`, `isDragging = false`, `wasChangedThisFrame = false`).
 void ResetUISliderRuntimeState(UISliderComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

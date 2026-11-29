@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "oriented_box.h"
 
@@ -6,7 +6,7 @@
 
 #include "matrix4x4.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 Aabb OrientedBox::ToAabb() const noexcept {
     const Vector3 one{1.0F, 1.0F, 1.0F};
@@ -20,4 +20,4 @@ std::string ToString(const OrientedBox& box) {
            ", rotation=" + ToString(box.rotation) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "memory_manager.h"
@@ -6,7 +6,7 @@
 #include "engine_assert.h"
 #include "logging_macros.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 MemoryManager::MemoryManager() : m_defaultAllocator(this, "MemoryManager::DefaultAllocator") {}
 
@@ -34,7 +34,7 @@ void MemoryManager::RecordAllocation(void* pointer, std::size_t sizeBytes,
 void MemoryManager::RecordDeallocation(void* pointer) {
     const std::lock_guard<std::mutex> lock(m_mutex);
     const auto activeIt = m_activeAllocations.find(pointer);
-    UVE_ASSERT(activeIt != m_activeAllocations.end());
+    AE_ASSERT(activeIt != m_activeAllocations.end());
     m_activeBytes -= activeIt->second.sizeBytes;
     m_activeAllocations.erase(activeIt);
 }
@@ -81,14 +81,14 @@ std::vector<AllocationRecord> MemoryManager::GetLeakedAllocations() const {
 void MemoryManager::LogLeakReport() {
     const std::vector<AllocationRecord> leaks = GetLeakedAllocations();
     for (const AllocationRecord& leak : leaks) {
-        UVE_ERROR("Memory leak: allocation #{} ({} bytes, allocator=\"{}\", source={}:{})",
+        AE_ERROR("Memory leak: allocation #{} ({} bytes, allocator=\"{}\", source={}:{})",
                   leak.allocationId, leak.sizeBytes, leak.allocatorTag,
                   leak.sourceFile != nullptr ? leak.sourceFile : "<unknown>", leak.sourceLine);
     }
     if (!leaks.empty()) {
-        UVE_ERROR("Memory leak summary: {} leaked allocation(s), {} byte(s) total", leaks.size(),
+        AE_ERROR("Memory leak summary: {} leaked allocation(s), {} byte(s) total", leaks.size(),
                   GetActiveBytes());
     }
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

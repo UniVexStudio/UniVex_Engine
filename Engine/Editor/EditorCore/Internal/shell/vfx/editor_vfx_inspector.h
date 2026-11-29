@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "particle_system_asset.h"
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -136,4 +136,4 @@ private:
     std::uint32_t selectedModuleId,
     const std::function<void()>& onAssetMutated);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

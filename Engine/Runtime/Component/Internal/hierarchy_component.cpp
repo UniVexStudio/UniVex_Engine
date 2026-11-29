@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hierarchy_component.h"
 
 #include <atomic>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 std::int64_t NextSiblingOrder() noexcept {
     // One counter for the process. Orders are compared only between siblings, so any strictly
@@ -51,4 +51,4 @@ bool AssignParentAndAdvanceSiblingOrder(HierarchyComponent& component,
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

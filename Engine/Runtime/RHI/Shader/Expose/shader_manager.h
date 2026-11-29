@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 #include "shader_manager_config.h"
 #include "i_thread_pool.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// The concrete, backend-agnostic IShaderManager implementation (Increment 21) — see
 /// IShaderManager's doc comment for the full architecture rationale. Public (like
@@ -48,7 +48,7 @@ public:
     /// state directly.
     [[nodiscard]] bool GetLastCompileUsedCache() const noexcept;
 
-    /// Not part of the public API surface - only nameable from shader_manager_uve.cpp, where it's
+    /// Not part of the public API surface - only nameable from shader_manager_ae.cpp, where it's
     /// fully defined. Declared accessible (rather than private) purely so that translation unit's
     /// own free helper functions (which aren't members/friends of ShaderManager) can name this
     /// type and its nested job/tracking record types; every other translation unit only ever sees
@@ -56,7 +56,7 @@ public:
     struct Impl;
 
 private:
-    // Every method below is implemented entirely in shader_manager_uve.cpp and exists purely so
+    // Every method below is implemented entirely in shader_manager_ae.cpp and exists purely so
     // its body can access ShaderSource/ShaderProgram's private fields (both `friend class
     // ShaderManager` — a grant only members of this class inherit, not free functions in the
     // same translation unit). Each signature deliberately never names an Impl nested type
@@ -74,4 +74,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

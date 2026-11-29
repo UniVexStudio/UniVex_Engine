@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_retarget_editor.h"
 #include "editor_layout_store.h"
 
@@ -40,7 +40,7 @@
 #include <cstdint>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWindowWidth = 1320;
@@ -790,4 +790,4 @@ void EditorRetargetWindow::Render() {
     m_host.RenderWindow(m_window, views);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

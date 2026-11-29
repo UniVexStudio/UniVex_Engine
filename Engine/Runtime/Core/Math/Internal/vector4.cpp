@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "vector4.h"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 float Length(const Vector4& v) noexcept {
     // std::hypot has no 4-argument overload; nesting two pairs keeps the same overflow-safe
@@ -33,4 +33,4 @@ bool IsFinite(const Vector4& value) noexcept {
            std::isfinite(value.w);
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "nav_seeker_3d.h"
 
@@ -7,7 +7,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsNavSeeker3DObjectComponentValid(const NavSeeker3DComponent& value) noexcept {
     return IsFinite3DObjectVector(value.targetPosition) && IsFinite3DObjectVector(value.nextPathPosition) &&
@@ -108,4 +108,4 @@ bool NavSeeker3D::TrySetTargetPosition(
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

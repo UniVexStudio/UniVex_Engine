@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 /// ICheckpointManager is the auto-save/manual-checkpoint system (Part 17's
 /// CheckpointManager): accumulates elapsed time via Update(), writing to
@@ -64,4 +64,4 @@ public:
     [[nodiscard]] virtual double GetTotalPlaytimeSeconds() const noexcept = 0;
 };
 
-} // namespace UVE::Save
+} // namespace AE::Save

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <vector>
@@ -7,7 +7,7 @@
 
 #include "ring_buffer.h"
 
-namespace UVE::Containers::Tests {
+namespace AE::Containers::Tests {
 namespace {
 
 TEST(RingBufferTest, FifoOrder_PushBackPopFront) {
@@ -74,4 +74,4 @@ TEST(RingBufferTest, Clear_EmptiesAndZeroesDrops) {
 }
 
 } // namespace
-} // namespace UVE::Containers::Tests
+} // namespace AE::Containers::Tests

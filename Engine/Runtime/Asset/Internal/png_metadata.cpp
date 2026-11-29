@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "png_metadata.h"
 
@@ -13,7 +13,7 @@
 
 #include <zlib.h>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::uint32_t ReadU32BE(const std::vector<std::byte>& bytes, const std::size_t offset) noexcept {
@@ -579,4 +579,4 @@ bool DecodePngRgba8Image(const std::vector<std::byte>& bytes, PngRgba8Image& out
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

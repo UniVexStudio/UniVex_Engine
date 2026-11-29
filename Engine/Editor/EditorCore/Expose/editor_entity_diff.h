@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One difference between two versions of an entity: an object added or removed, a component
 /// added or removed, or one property of a component changed.
@@ -22,7 +22,7 @@ struct EntityDiffRow final {
     std::string after;   ///< the current value (Changed / Added)
 };
 
-/// Compares two scene payloads (the JSON inside a `.uventity` / `.uvprefab` envelope, as the scene
+/// Compares two scene payloads (the JSON inside a `.aeentity` / `.aeprefab` envelope, as the scene
 /// serializer writes it: {"entities": [{"localId", "components": {...}}]}) object by object.
 /// Objects are matched by their tree path, components by type, properties by name; component type
 /// names lose the engine's "Component" suffix. The root's name is not compared (the editor names
@@ -30,4 +30,4 @@ struct EntityDiffRow final {
 /// Unreadable JSON gives no rows.
 [[nodiscard]] std::vector<EntityDiffRow> DiffEntityPayloads(std::string_view savedJson, std::string_view currentJson);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

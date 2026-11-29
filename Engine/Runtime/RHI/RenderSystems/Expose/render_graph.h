@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include "render_resource_descs.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 class ICommandBuffer;
 class IRenderDevice;
 struct RenderGraphResourceHandle {
@@ -160,4 +160,4 @@ class RenderGraph final {
     mutable bool m_executing = false;
     mutable RenderGraphCompileCode m_buildError = RenderGraphCompileCode::Valid;
 };
-} // namespace UVE::Render
+} // namespace AE::Render

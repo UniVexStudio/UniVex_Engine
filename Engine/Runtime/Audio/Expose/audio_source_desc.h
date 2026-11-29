@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 #include "audio_mixer_group.h"
 #include "audio_spatialization.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Describes a source to create via IAudioSystem::CreateSource(). The system-level
 /// counterpart to AudioVoiceDesc (which only carries what the RHI layer needs) — bundles
@@ -91,4 +91,4 @@ struct AudioSourceDesc {
            occlusionValid;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

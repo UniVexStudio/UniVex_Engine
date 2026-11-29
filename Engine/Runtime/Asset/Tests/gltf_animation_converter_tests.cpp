@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <cstddef>
@@ -20,11 +20,11 @@
 #include "skeleton_asset.h"
 #include "matrix4x4.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 std::filesystem::path TestPath(const char* const name) {
-    return ::UVE::Tests::ScratchRoot() / name;
+    return ::AE::Tests::ScratchRoot() / name;
 }
 
 void AppendU32LittleEndian(std::vector<std::byte>& bytes, const std::uint32_t value) {
@@ -471,7 +471,7 @@ TEST(GltfAnimationConverterTest, DocumentParseConvertsAndRoundTripsClip) {
     ASSERT_NE(child, nullptr);
     ASSERT_EQ(child->samples.size(), 2U);
 
-    const std::filesystem::path path = TestPath("uve_gltf_animation_clip_round_trip.uvanim");
+    const std::filesystem::path path = TestPath("ae_gltf_animation_clip_round_trip.aeanim");
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveAnimationClipAsset(clip, path));
     AnimationClipAsset reloaded;
@@ -529,7 +529,7 @@ TEST(GltfAnimationConverterTest, SkinnedMeshAnimatesEndToEnd) {
     ASSERT_TRUE(skinSource.has_value());
     GltfSkinResult skinResult;
     ASSERT_TRUE(ConvertGltfSkin(*skinSource, skinResult));
-    const std::filesystem::path skeletonPath = TestPath("uve_gltf_end_to_end_skeleton.uvskel");
+    const std::filesystem::path skeletonPath = TestPath("ae_gltf_end_to_end_skeleton.aeskel");
     std::filesystem::remove(skeletonPath);
     ASSERT_TRUE(SaveSkeletonAsset(skinResult.skeleton, skeletonPath));
     SkeletonAsset skeleton;
@@ -634,7 +634,7 @@ TEST(GltfAnimationConverterTest, MorphOnlyClipRoundTripsThroughTheAnimationAsset
     AnimationClipAsset clip;
     ASSERT_TRUE(ConvertGltfAnimation(anim.source, SkeletonAsset{}, clip));
 
-    const std::filesystem::path path = TestPath("uve_gltf_morph_only_clip.uvanim");
+    const std::filesystem::path path = TestPath("ae_gltf_morph_only_clip.aeanim");
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveAnimationClipAsset(clip, path));
     AnimationClipAsset reloaded;
@@ -887,4 +887,4 @@ TEST(GltfAnimationConverterTest, RejectsAnimationAboveTheChannelCap) {
     EXPECT_FALSE(ParseGltfAnimationSource(document, buffer).has_value());
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_runtime.h"
 
@@ -14,7 +14,7 @@
 #include "input_system.h"
 #include "memory_manager.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIFocusNavigationTest : public ::testing::Test {
@@ -199,4 +199,4 @@ TEST_F(UIFocusNavigationTest, DestroyedFocusedWidgetLosesFocusOnNextTick) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

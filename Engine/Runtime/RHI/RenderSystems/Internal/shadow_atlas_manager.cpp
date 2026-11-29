@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shadow_atlas_manager.h"
@@ -10,7 +10,7 @@
 
 #include "i_render_device.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -352,4 +352,4 @@ ViewportRect ShadowAtlasManager::ComputePixelRect(
     return rect;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

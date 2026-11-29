@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_source_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsAudioSource3DObjectDefinitionValid(const AudioSource3DObjectDefinition& value) noexcept {
     return IsAudioSourceComponentValid(value.source);
@@ -79,4 +79,4 @@ bool AudioSource3D::RequiresVoiceReplacement(
            previous.attenuationCurve != current.attenuationCurve;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

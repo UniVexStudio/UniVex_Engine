@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "vector3.h"
 #include "network_replication.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 // Who relevance is judged for: a viewer is one interested party - today the far side of a
 // 1:1 session, tomorrow one client of many - watching the world from a position with a radius.
@@ -198,4 +198,4 @@ private:
     InterestStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

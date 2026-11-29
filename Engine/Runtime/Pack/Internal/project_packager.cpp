@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_packager.h"
 
@@ -7,7 +7,7 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 [[nodiscard]] ProjectPackResult MakeResult(const ProjectPackCode code, std::string message) {
@@ -21,7 +21,7 @@ ProjectPackResult ProjectPackager::Pack(const ProjectPackOptions& options) {
         Platform::EditorProjectPackageCodec::Load(options.projectFile);
     if (!loaded.IsAccepted()) {
         return MakeResult(ProjectPackCode::InvalidProjectFile,
-                             "Unable to load the .uvproject project file: " + loaded.result.message);
+                             "Unable to load the .aeproject project file: " + loaded.result.message);
     }
     const Platform::EditorProjectPackage& package = *loaded.package;
     if (package.startupScenePath.empty()) {
@@ -125,7 +125,7 @@ ProjectPackResult ProjectPackager::Pack(const ProjectPackOptions& options) {
         std::filesystem::permissions(copiedRuntimePath, sourcePermissions, error);
     }
 
-    // Copy the .uvproject manifest verbatim (unchanged) - its relative contentRoot/
+    // Copy the .aeproject manifest verbatim (unchanged) - its relative contentRoot/
     // startupScenePath still resolve correctly once the content tree below is copied alongside
     // it at the same relative path.
     error.clear();
@@ -133,7 +133,7 @@ ProjectPackResult ProjectPackager::Pack(const ProjectPackOptions& options) {
                                std::filesystem::copy_options::overwrite_existing, error);
     if (error) {
         return MakeResult(ProjectPackCode::CopyFailed,
-                             "Unable to copy the .uvproject project file into the output directory.");
+                             "Unable to copy the .aeproject project file into the output directory.");
     }
 
     // Copy the whole content tree, preserving package.contentRoot's own relative path/name so the
@@ -163,4 +163,4 @@ ProjectPackResult ProjectPackager::Pack(const ProjectPackOptions& options) {
     return MakeResult(ProjectPackCode::Success, std::move(message));
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

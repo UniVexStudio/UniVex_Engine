@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "texture_asset.h"
 #include "texture_import_settings.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Native output format requested from the Basis Universal transcoder. These names describe
 /// block layouts, not graphics API enums; RenderSystems maps them to a supported RHI format.
@@ -60,4 +60,4 @@ struct TextureTranscodedMipChain {
                                              TextureTranscodeTarget target,
                                              TextureTranscodedMipChain& outMipChain);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

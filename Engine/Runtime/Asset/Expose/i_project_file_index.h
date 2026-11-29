@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetDatabase;
 
@@ -67,4 +67,4 @@ public:
     [[nodiscard]] virtual std::uint64_t GetRefreshGeneration() const { return GetSnapshot().refreshGeneration; }
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_lobby.h"
 
@@ -11,7 +11,7 @@
 
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Reads an int64 value as a u32 within [low, high]; false on wrong type or out of range.
@@ -648,4 +648,4 @@ RpcOutcome NetworkLobbyClient::HandleRosterChanged(
     return RpcOk(Blueprint::Value{});
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "matrix3x3.h"
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 Matrix3x3 operator*(const Matrix3x3& lhs, const Matrix3x3& rhs) noexcept {
     Matrix3x3 result{};
@@ -139,4 +139,4 @@ std::string ToString(const Matrix3x3& matrix) {
     return result;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

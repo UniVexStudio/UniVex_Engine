@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "voice_chat.h"
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace UVE::Networking {
+namespace AE::Networking {
 namespace {
 
 constexpr std::array<int, 16> kImaIndexTable{
@@ -295,4 +295,4 @@ bool VoiceChatSession::PopPeerPlaybackPcm(const std::uint32_t peerId,
     return true;
 }
 
-} // namespace UVE::Networking
+} // namespace AE::Networking

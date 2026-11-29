@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "area_overlap_lifecycle_tracker.h"
 
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 [[nodiscard]] AreaOverlapPair Pair(const std::uint32_t areaIndex, const std::uint32_t areaGeneration,
@@ -103,4 +103,4 @@ TEST(AreaOverlapLifecycleTrackerTest, Reset_DiscardsBaselineWithoutFabricatingTr
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

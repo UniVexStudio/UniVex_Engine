@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,13 +8,13 @@
 
 #include "i_allocator.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// Allocates space for a T (via `allocator.Allocate(sizeof(T), alignof(T), sourceFile,
 /// sourceLine)`) and placement-constructs it with `args`, forwarded to T's constructor. This is
-/// the sanctioned way engine code builds an object on top of a custom UVE allocator without
+/// the sanctioned way engine code builds an object on top of a custom AE allocator without
 /// writing raw placement-new at the call site — pair with Destroy<T>() to tear the object
-/// back down. Prefer the UVE_CONSTRUCT() macro below over calling this directly, so
+/// back down. Prefer the AE_CONSTRUCT() macro below over calling this directly, so
 /// `sourceFile`/`sourceLine` are captured automatically.
 template <typename T, typename... TArgs>
 [[nodiscard]] T* Construct(IAllocator& allocator, const char* sourceFile, int sourceLine,
@@ -36,11 +36,11 @@ void Destroy(IAllocator& allocator, T* object) {
     allocator.Deallocate(object);
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory
 
 /// Constructs a `Type` on `allocator` (an IAllocator&), forwarding any additional arguments
 /// to its constructor, with `sourceFile`/`sourceLine` captured automatically from the call
-/// site — the same ergonomics UVE_LOG provides for logging. Prefer this over calling
-/// UVE::Memory::Construct<T>() directly.
-#define UVE_CONSTRUCT(allocator, Type, ...) \
-    ::UVE::Memory::Construct<Type>((allocator), __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__)
+/// site — the same ergonomics AE_LOG provides for logging. Prefer this over calling
+/// AE::Memory::Construct<T>() directly.
+#define AE_CONSTRUCT(allocator, Type, ...) \
+    ::AE::Memory::Construct<Type>((allocator), __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__)

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <typeindex>
@@ -21,7 +21,7 @@
 #include "scene_object_type.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 struct EditorAccess final {
     [[nodiscard]] static bool SetSelectedComponentProperty(Editor& editor, const Core::TypeMetadataEntry& entry,
@@ -42,14 +42,14 @@ namespace {
     Core::EngineConfig config{};
     config.headless = true;
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
     config.inputMapFilePath = scratch / "input_map.json";
     config.saveDirectoryPath = scratch / "saves";
     config.shaderCachePath = scratch / "shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -79,7 +79,7 @@ void PopulateTestHumanoidSkeleton(Scene::Skeleton3DComponent& skeleton) {
 }
 
 TEST(EntityEditorParentingRagdollTest, CreateDocumentSceneObject_ParentsUnderSelectedChildAndAutoLinksRagdoll) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("entity_editor_parenting_ragdoll");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("entity_editor_parenting_ragdoll");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -87,7 +87,7 @@ TEST(EntityEditorParentingRagdollTest, CreateDocumentSceneObject_ParentsUnderSel
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
 
@@ -149,7 +149,7 @@ TEST(EntityEditorParentingRagdollTest, CreateDocumentSceneObject_ParentsUnderSel
 }
 
 TEST(EntityEditorParentingRagdollTest, SimulateAndPreview_StepsRagdollOnStudioFloorAndBuildsXrayColliders) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_sim");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_sim");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -157,7 +157,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateAndPreview_StepsRagdollOnStudioFl
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
 
@@ -272,7 +272,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateAndPreview_StepsRagdollOnStudioFl
 }
 
 TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTheMesh) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_edit");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_edit");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -280,7 +280,7 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("character", content);
@@ -384,7 +384,7 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
 }
 
 TEST(EntityEditorParentingRagdollTest, SimulateWithEntityDrive_KeepsTheSkeletonStillAndRestoresEverythingOnStop) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_drive");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("entity_editor_ragdoll_drive");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -392,7 +392,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateWithEntityDrive_KeepsTheSkeletonS
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("character", content);
@@ -444,4 +444,4 @@ TEST(EntityEditorParentingRagdollTest, SimulateWithEntityDrive_KeepsTheSkeletonS
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

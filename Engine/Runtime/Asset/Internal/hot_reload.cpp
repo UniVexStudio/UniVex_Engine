@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "hot_reload.h"
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 #include "native_file_watcher.h"
 #include "asset_reloaded_event.h"
 #include "logging_macros.h"
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 bool WantsNative(HotReloadPreference preference) {
     if (preference != HotReloadPreference::Automatic && preference != HotReloadPreference::Polling) {
@@ -107,7 +107,7 @@ void HotReload::Poll(IAssetManager &manager, IAssetDatabase &database, double de
             std::uintmax_t size = 0U;
             bool exists = false;
             if (entry.path.empty()) {
-                UVE_WARNING("HotReload: tracked asset GUID {} no longer resolves to a path - skipping",
+                AE_WARNING("HotReload: tracked asset GUID {} no longer resolves to a path - skipping",
                             entry.guid.value);
             } else {
                 timestamp = std::filesystem::last_write_time(entry.path, error);
@@ -115,7 +115,7 @@ void HotReload::Poll(IAssetManager &manager, IAssetDatabase &database, double de
                     size = std::filesystem::file_size(entry.path, error);
                 exists = !error;
                 if (!exists)
-                    UVE_WARNING("HotReload: tracked asset GUID {} at {} is missing/unreadable - skipping",
+                    AE_WARNING("HotReload: tracked asset GUID {} at {} is missing/unreadable - skipping",
                                 entry.guid.value, entry.path.string());
             }
             if (snapshot.observed && exists) {
@@ -150,4 +150,4 @@ void HotReload::Poll(IAssetManager &manager, IAssetDatabase &database, double de
         m_impl->events.QueueEvent(AssetReloadedEvent{guid});
     }
 }
-} // namespace UVE::Asset
+} // namespace AE::Asset

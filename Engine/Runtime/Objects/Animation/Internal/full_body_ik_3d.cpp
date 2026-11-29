@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "full_body_ik_3d.h"
 
@@ -12,7 +12,7 @@
 #include "abstract_animation_objects_3d.h"
 #include "two_bone_ik_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -417,4 +417,4 @@ void ApplyFullBodyIK3DObjectDefinition(IEntityManager& entityManager, const Enti
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

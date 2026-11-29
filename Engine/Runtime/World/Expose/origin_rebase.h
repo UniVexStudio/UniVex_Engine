@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "i_entity_manager.h"
 #include "vector3.h"
 
-namespace UVE::World {
+namespace AE::World {
 
 /// Double-precision floating-origin state keeping single-precision rendering/physics coordinates
 /// centered near (0,0,0) across kilometer-scale worlds without precision jitter.
@@ -41,7 +41,7 @@ struct OriginRebaseState final {
 /// When `cameraLocalPosition` exceeds `state.rebaseThresholdMeters` from the origin, shifts every
 /// root entity's TransformComponent and WorldTransformComponent by `-shift` and accumulates
 /// `+shift` into `state.worldOriginOffset`. Returns true when a rebase occurred.
-[[nodiscard]] bool TryRebaseWorldOrigin(UVE::Scene::IEntityManager& entityManager,
+[[nodiscard]] bool TryRebaseWorldOrigin(AE::Scene::IEntityManager& entityManager,
                                            Math::Vector3& inOutCameraLocalPosition,
                                            OriginRebaseState& state);
 
@@ -66,4 +66,4 @@ private:
     std::vector<std::future<StreamedCellPayload>> m_pending;
 };
 
-} // namespace UVE::World
+} // namespace AE::World

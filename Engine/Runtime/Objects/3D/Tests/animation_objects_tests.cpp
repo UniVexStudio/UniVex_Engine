@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <cmath>
@@ -17,7 +17,7 @@
 #include "animation_graph.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// A one-second clip sliding along X from 0 to `distance`.
@@ -839,9 +839,9 @@ TEST(AnimationSequencerTest, InertializationCarriesTheOldPoseAndFadesItOutSmooth
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 // ---- AnimationGraph on a skeleton ---------------------------------------------------------------
@@ -978,9 +978,9 @@ TEST(AnimationGraphTest, ASkeletalTreeWritesOnlyTheMixersChannels) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 // ---- New objects: Blend Space 2D, Select, Layered Blend, Time Seek -------------------------------
@@ -1259,9 +1259,9 @@ TEST(AnimationGraphTest, TheNewKindsAreValidatedToo) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 TEST(AnimationGraphTest, SyncedBlendSpacePointsKeepInStep) {
@@ -1371,4 +1371,4 @@ TEST(AnimationMorphSamplingTest, SampleMorphWeightTrack_EmptyTrackFailsRatherTha
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

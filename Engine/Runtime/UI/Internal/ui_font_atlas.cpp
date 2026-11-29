@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_font_atlas.h"
 
@@ -13,7 +13,7 @@
 
 #include "ui_embedded_font.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -130,4 +130,4 @@ float UIFontAtlas::MeasureTextWidth(const std::string_view text,
     return width;
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

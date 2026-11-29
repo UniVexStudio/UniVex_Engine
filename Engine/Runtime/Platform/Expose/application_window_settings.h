@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <optional>
 #include <string_view>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 inline constexpr double kMaximumContentScaleOverride = 4.0;
 
@@ -50,7 +50,7 @@ enum class DisplayOrientation : std::uint8_t {
     PortraitUpsideDown,
 };
 
-/// Project rendering profile persisted per project in `.uvproject`.
+/// Project rendering profile persisted per project in `.aeproject`.
 /// Runtime GPU capability checks may automatically fall back to a lower profile when required
 /// features (such as SSBOs or HDR16F render targets) are unavailable on the active device.
 enum class RendererProfile : std::uint8_t {
@@ -82,4 +82,4 @@ enum class RendererProfile : std::uint8_t {
 [[nodiscard]] std::string_view GetRendererProfileDescription(RendererProfile profile) noexcept;
 [[nodiscard]] std::optional<RendererProfile> ParseRendererProfile(std::string_view name) noexcept;
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

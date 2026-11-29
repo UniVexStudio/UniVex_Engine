@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "settings_registry.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// The layer that supplied an effective setting value. Layers are resolved from lowest to highest
 /// priority in this order: engine default, project, user, platform, command line.
@@ -67,4 +67,4 @@ private:
     std::array<const IConfigManager*, 4U> m_layers{};
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

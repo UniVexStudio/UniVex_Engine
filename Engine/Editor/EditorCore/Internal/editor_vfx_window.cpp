@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor.h"
 
@@ -22,7 +22,7 @@
 #include <cstdint>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -571,9 +571,9 @@ std::filesystem::path Editor::CreateParticleSystemAsset(const std::filesystem::p
     }
     std::error_code error;
     std::filesystem::create_directories(target, error);
-    std::filesystem::path path = target / (stem + ".uvfx");
+    std::filesystem::path path = target / (stem + ".aefx");
     for (int n = 1; std::filesystem::exists(path, error) && n < 10000; ++n) {
-        path = target / (stem + "_" + std::to_string(n) + ".uvfx");
+        path = target / (stem + "_" + std::to_string(n) + ".aefx");
     }
     if (!Asset::SaveParticleSystemAsset(VFX::CreateParticleTemplate(kind), path)) {
         return {};
@@ -590,7 +590,7 @@ std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath
     const std::filesystem::path absolute =
         m_services->GetProjectFileIndex().GetSnapshot().contentRoot / relativePath;
     Asset::ParticleSystemAsset system;
-    if (LowerExtension(relativePath) == ".uvfx" && Asset::LoadParticleSystemAsset(absolute, system)) {
+    if (LowerExtension(relativePath) == ".aefx" && Asset::LoadParticleSystemAsset(absolute, system)) {
         VFX::VfxWorld world;
         const VFX::VfxHandle handle = world.SpawnFromAsset("vfx_thumbnail", system, {}, 0ULL, 1U);
         const double target = std::max(0.1, static_cast<double>(system.duration)) * 0.6;
@@ -672,4 +672,4 @@ void Editor::InvalidateVfxThumbnailCache(const std::filesystem::path& absolutePa
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "file_system.h"
@@ -14,7 +14,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -203,7 +203,7 @@ std::optional<std::vector<std::byte>> FileSystem::ReadFile(std::string_view virt
         }
     }
 
-    UVE_ERROR("FileSystem: no mount resolves virtual path \"{}\"", virtualPath);
+    AE_ERROR("FileSystem: no mount resolves virtual path \"{}\"", virtualPath);
     return std::nullopt;
 }
 
@@ -214,14 +214,14 @@ bool FileSystem::WriteFile(std::string_view virtualPath, const std::vector<std::
         matches = FindMatchingMounts(m_impl->mounts, virtualPath, MountKind::Directory);
     }
     if (matches.empty()) {
-        UVE_ERROR("FileSystem: no writable (directory) mount for virtual path \"{}\"", virtualPath);
+        AE_ERROR("FileSystem: no writable (directory) mount for virtual path \"{}\"", virtualPath);
         return false;
     }
 
     const MountRecord& target = matches.front();
     const std::string_view remainder = StripPrefix(virtualPath, target.prefix);
     if (!IsSafeVirtualRemainder(remainder)) {
-        UVE_ERROR("FileSystem: virtual path \"{}\" escapes its mount", virtualPath);
+        AE_ERROR("FileSystem: virtual path \"{}\" escapes its mount", virtualPath);
         return false;
     }
     const std::filesystem::path realPath = target.realPathOrBundlePath / std::string(remainder);
@@ -230,7 +230,7 @@ bool FileSystem::WriteFile(std::string_view virtualPath, const std::vector<std::
         std::error_code errorCode;
         std::filesystem::create_directories(realPath.parent_path(), errorCode);
         if (errorCode && !std::filesystem::exists(realPath.parent_path())) {
-            UVE_ERROR("FileSystem: failed to create directory \"{}\": {}", realPath.parent_path().string(),
+            AE_ERROR("FileSystem: failed to create directory \"{}\": {}", realPath.parent_path().string(),
                        errorCode.message());
             return false;
         }
@@ -238,14 +238,14 @@ bool FileSystem::WriteFile(std::string_view virtualPath, const std::vector<std::
 
     std::ofstream file(realPath, std::ios::binary);
     if (!file.is_open()) {
-        UVE_ERROR("FileSystem: failed to open \"{}\" for writing", realPath.string());
+        AE_ERROR("FileSystem: failed to open \"{}\" for writing", realPath.string());
         return false;
     }
     if (!data.empty()) {
         file.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
     }
     if (!file.good()) {
-        UVE_ERROR("FileSystem: failed to write \"{}\"", realPath.string());
+        AE_ERROR("FileSystem: failed to write \"{}\"", realPath.string());
         return false;
     }
     return true;
@@ -271,4 +271,4 @@ std::filesystem::path FileSystem::ResolveRealPath(std::string_view virtualPath) 
     return {};
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

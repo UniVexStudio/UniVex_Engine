@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,12 +8,12 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 /// Stable target key used by project application identifiers and icon sets.
 [[nodiscard]] std::string_view GetApplicationTarget() noexcept;
 
-/// Target key identifying engine packages (.uvpackage) runnable on this device.
+/// Target key identifying engine packages (.aepackage) runnable on this device.
 /// Desktop platforms match GetApplicationTarget() ("linux", "windows", "macos");
 /// Android includes the native ABI ("android-arm64-v8a", "android-x86_64").
 [[nodiscard]] std::string_view GetEnginePackageTarget() noexcept;
@@ -100,4 +100,4 @@ private:
 #endif
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

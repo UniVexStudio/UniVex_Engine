@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 class ISceneGraph;
@@ -50,4 +50,4 @@ struct FullBodyIKPassReport final {
                                                                  const ISceneGraph& sceneGraph,
                                                                  std::span<const Entity> posedSkeletons);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

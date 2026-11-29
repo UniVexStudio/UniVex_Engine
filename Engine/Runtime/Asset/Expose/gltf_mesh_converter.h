@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 #include "gltf_metadata.h"
 #include "mesh_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 enum class GltfComponentType : std::uint32_t {
     UnsignedByte = 5121U,
@@ -82,4 +82,4 @@ struct GltfPrimitiveSource final {
                                            const GltfMorphTargetSet& morphTargets,
                                            MeshAsset& outMesh);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

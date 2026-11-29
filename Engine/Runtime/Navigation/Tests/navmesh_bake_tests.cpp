@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the bake: what a region's volume turns into when it is rasterized against the real
 // collision world.
@@ -31,7 +31,7 @@
 #include "raycast_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -369,4 +369,4 @@ TEST_F(NavmeshBakeTest, BakeNavmesh_ARegionOverNothingBakesToAnEmptyMesh) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

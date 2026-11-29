@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The value operations every Blueprint program runs on, interpreted or native, and the registry of
 // native programs.
@@ -15,7 +15,7 @@
 
 #include "blueprint_program.h"
 
-namespace UVE::Blueprint::Native {
+namespace AE::Blueprint::Native {
 namespace {
 
 [[nodiscard]] bool IsNumber(const Value& v) noexcept {
@@ -487,4 +487,4 @@ Value CallBuiltin(BlueprintHost& host, const int builtin, const std::span<const 
     return {};
 }
 
-} // namespace UVE::Blueprint::Native
+} // namespace AE::Blueprint::Native

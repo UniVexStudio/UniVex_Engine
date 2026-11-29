@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "retarget_skeleton.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// What a humanoid bone is for; how retargeting treats it depends on this.
 enum class HumanoidBoneKind : std::uint8_t {
@@ -45,7 +45,7 @@ struct HumanoidBoneInfo final {
     [[nodiscard]] bool operator==(const HumanoidBoneInfo&) const = default;
 };
 
-/// The UniVex humanoid: the one skeleton every character and animation is conformed to. Metres,
+/// The AfterlightEngine humanoid: the one skeleton every character and animation is conformed to. Metres,
 /// +Y up, facing +Z with its left side toward +X, standing in an A-pose with its feet on the ground
 /// at the root: hips, spine and neck straight up, the head level; arms 45 degrees down and straight
 /// to the fingertips, elbows bending toward +Z, palms toward the body with the thumb side forward;
@@ -71,7 +71,7 @@ struct HumanoidReference final {
 [[nodiscard]] std::optional<HumanoidReference> BuildHumanoidReference(const RetargetSkeleton& source,
                                                                            std::string* error = nullptr);
 
-/// The reference as JSON ("uve-humanoid-v1"), and back. Parsing checks the skeleton and indices.
+/// The reference as JSON ("ae-humanoid-v1"), and back. Parsing checks the skeleton and indices.
 [[nodiscard]] std::string WriteHumanoidReference(const HumanoidReference& reference);
 [[nodiscard]] std::optional<HumanoidReference> ParseHumanoidReference(std::string_view json,
                                                                            std::string* error = nullptr);
@@ -81,4 +81,4 @@ struct HumanoidReference final {
 
 [[nodiscard]] const char* HumanoidBoneKindName(HumanoidBoneKind kind) noexcept;
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

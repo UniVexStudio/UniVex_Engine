@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumPrefabOverrides = 256U;
 inline constexpr std::size_t kMaximumPrefabOverridePathBytes = 256U;
@@ -138,5 +138,5 @@ struct PrefabOverrideConflictReport final {
 [[nodiscard]] bool IsPrefabInstanceComponentValid(
     const PrefabInstanceComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene
 

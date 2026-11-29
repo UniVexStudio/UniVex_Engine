@@ -1,7 +1,7 @@
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-# Public API reference configuration for UniVex Engine (run `doxygen Doxyfile`).
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
+# Public API reference configuration for AfterlightEngine (run `doxygen Doxyfile`).
 
-PROJECT_NAME           = "UniVex Engine"
+PROJECT_NAME           = "AfterlightEngine"
 PROJECT_BRIEF          = "Production-grade real-time 3D engine & editor"
 OUTPUT_DIRECTORY       = Build/Docs/API
 CREATE_SUBDIRS         = NO

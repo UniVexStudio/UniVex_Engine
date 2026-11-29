@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "texture_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 struct SvgRasterOptions final {
     float rasterScale = 1.0F;
@@ -25,4 +25,4 @@ struct SvgRasterOptions final {
                                                  const SvgRasterOptions& options,
                                                  TextureAsset& outTexture);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

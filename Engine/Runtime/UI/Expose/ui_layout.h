@@ -1,12 +1,12 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::UI {
+namespace AE::UI {
 
 class UIFontAtlas;
 
@@ -43,4 +43,4 @@ class UIFontAtlas;
 /// settles in one shot from the pre-layout size.
 void LayoutUIContainers(Scene::IEntityManager& entityManager, const UIFontAtlas& fontAtlas);
 
-} // namespace UVE::UI
+} // namespace AE::UI

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_ai_nodes.h"
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterAiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -18,4 +18,4 @@ void RegisterAiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     b.Pure("ai_status", "Get Path Status", "AI", {}, {Pin{"Status", T::String, ""}}, {"ai.status()"}, "Idle Following Finished Failed");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

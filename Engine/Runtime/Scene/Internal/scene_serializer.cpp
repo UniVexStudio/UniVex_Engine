@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_serializer.h"
@@ -37,8 +37,7 @@
 #include <nlohmann/json.hpp>
 
 #include "asset_guid.h"
-#include "uve_file_envelope.h"
-#include "legacy_extension_migration.h"
+#include "ae_file_envelope.h"
 #include "scene_content_upgrade.h"
 #include "logging_macros.h"
 #include "unresolved_components_component.h"
@@ -95,7 +94,7 @@
 #include "component_type_info.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -1575,7 +1574,7 @@ template <typename VectorT>
         }
         const std::size_t authoredCount = value.bones.size();
         if (TrimRagdollBonesToCap(value.bones)) {
-            UVE_WARNING("SceneSerializer: Ragdoll3D bone list trimmed from {} to {} bodies (solver limit)",
+            AE_WARNING("SceneSerializer: Ragdoll3D bone list trimmed from {} to {} bodies (solver limit)",
                         authoredCount, value.bones.size());
         }
     }
@@ -2243,13 +2242,8 @@ template <typename T, typename FromJsonFunc, typename ValidateFunc>
         // marker component followed. A document written before this carries the left-hand name.
         {"OutlinerViewportComponent", "OutlinerViewport3DComponent"},
     };
-    // Files saved before the suffix-removal pass store component names ending in "UVE".
-    std::string_view base = name;
-    if (base.size() > 3U && base.ends_with("UVE")) {
-        base.remove_suffix(3U);
-    }
-    const auto it = kLegacyNames.find(base);
-    return it != kLegacyNames.end() ? it->second : base;
+    const auto it = kLegacyNames.find(name);
+    return it != kLegacyNames.end() ? it->second : name;
 }
 
 // --- Metadata-driven (de)serialization ------------------------------------------------------
@@ -2637,7 +2631,7 @@ MakeMetadataRegistration(const std::string& componentName,
                           // carry over; a disabled one no longer autoplays. Their clip was a path no
                           // runtime ever played, and cannot be resolved to an asset here, so it is dropped.
                           if (json.contains("clipAssetPath") && !json.value("clipAssetPath", std::string{}).empty()) {
-                              UVE_WARNING("SceneSerializer: AnimationSequencer clip path \"{}\" is no longer "
+                              AE_WARNING("SceneSerializer: AnimationSequencer clip path \"{}\" is no longer "
                                           "supported; pick the clip again in the Inspector",
                                           json.value("clipAssetPath", std::string{}));
                           }
@@ -3446,12 +3440,12 @@ void EntityRefsToLocalIds(nlohmann::json& value, const std::unordered_map<Entity
     std::unordered_set<Entity> visited;
     for (const Entity root : rootEntities) {
         if (!CollectSubtree(entityManager, root, visited, allEntities)) {
-            UVE_ERROR("SceneSerializer: \"{}\" includes an invalid root entity", sourceDescription);
+            AE_ERROR("SceneSerializer: \"{}\" includes an invalid root entity", sourceDescription);
             return std::nullopt;
         }
     }
     if (allEntities.size() > std::numeric_limits<std::uint32_t>::max()) {
-        UVE_ERROR("SceneSerializer: \"{}\" contains too many entities to serialize", sourceDescription);
+        AE_ERROR("SceneSerializer: \"{}\" contains too many entities to serialize", sourceDescription);
         return std::nullopt;
     }
 
@@ -3517,14 +3511,14 @@ void EntityRefsToLocalIds(nlohmann::json& value, const std::unordered_map<Entity
 
             const std::string* const name = FindNameForTypeIndex(type);
             if (name == nullptr) {
-                UVE_ERROR("SceneSerializer: no registered serializer for a component type on entity index {} "
+                AE_ERROR("SceneSerializer: no registered serializer for a component type on entity index {} "
                           "while encoding \"{}\"",
                           entity.index, sourceDescription);
                 return std::nullopt;
             }
             const ComponentRegistration& registration = GetRegistrationsByName().at(*name);
             if (!registration.isValid(entityManager, entity)) {
-                UVE_ERROR("SceneSerializer: component type \"{}\" on entity index {} failed authored validation "
+                AE_ERROR("SceneSerializer: component type \"{}\" on entity index {} failed authored validation "
                           "while encoding \"{}\"",
                           *name, entity.index, sourceDescription);
                 return std::nullopt;
@@ -3841,7 +3835,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
     try {
         payload = nlohmann::json::parse(payloadText);
     } catch (const nlohmann::json::parse_error& parseError) {
-        UVE_ERROR("SceneSerializer: failed to parse \"{}\": {}", sourceDescription, parseError.what());
+        AE_ERROR("SceneSerializer: failed to parse \"{}\": {}", sourceDescription, parseError.what());
         return std::nullopt;
     }
 
@@ -3852,14 +3846,14 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
             const std::uint32_t localId = entityJson.at("localId").get<std::uint32_t>();
             const nlohmann::json& components = entityJson.at("components");
             if (!components.is_object() || !localIds.emplace(localId).second) {
-                UVE_ERROR("SceneSerializer: malformed entity list in \"{}\"", sourceDescription);
+                AE_ERROR("SceneSerializer: malformed entity list in \"{}\"", sourceDescription);
                 return std::nullopt;
             }
             for (const auto& [componentName, componentJson] : components.items()) {
                 const std::string_view canonicalKey = CanonicalComponentName(componentName);
                 if (canonicalKey == "DisabledComponent") {
                     if (!componentJson.is_object()) {
-                        UVE_ERROR("SceneSerializer: malformed disabled-component data in \"{}\"", sourceDescription);
+                        AE_ERROR("SceneSerializer: malformed disabled-component data in \"{}\"", sourceDescription);
                         return std::nullopt;
                     }
                     continue;
@@ -3869,13 +3863,13 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                     // the registration table: it carries an entity reference, and only this
                     // function knows which file-local id maps to which restored entity.
                     if (!componentJson.is_object()) {
-                        UVE_ERROR("SceneSerializer: malformed visibility data in \"{}\"", sourceDescription);
+                        AE_ERROR("SceneSerializer: malformed visibility data in \"{}\"", sourceDescription);
                         return std::nullopt;
                     }
                     if (componentJson.contains("visibilityParentLocalId")) {
                         const auto& targetJson = componentJson.at("visibilityParentLocalId");
                         if (!targetJson.is_number_integer()) {
-                            UVE_ERROR("SceneSerializer: malformed visibility parent id in \"{}\"",
+                            AE_ERROR("SceneSerializer: malformed visibility parent id in \"{}\"",
                                       sourceDescription);
                             return std::nullopt;
                         }
@@ -3883,7 +3877,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                         if (targetLocalId < -1 ||
                             (targetLocalId >= 0 && static_cast<std::uint64_t>(targetLocalId) >
                                                        std::numeric_limits<std::uint32_t>::max())) {
-                            UVE_ERROR("SceneSerializer: visibility parent local ID is outside the "
+                            AE_ERROR("SceneSerializer: visibility parent local ID is outside the "
                                       "uint32 range in \"{}\"", sourceDescription);
                             return std::nullopt;
                         }
@@ -3893,14 +3887,14 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                 if (canonicalKey == "HierarchyComponent") {
                     if (!componentJson.is_object() || !componentJson.contains("parentLocalId") ||
                         !componentJson.at("parentLocalId").is_number_integer()) {
-                        UVE_ERROR("SceneSerializer: malformed hierarchy data in \"{}\"", sourceDescription);
+                        AE_ERROR("SceneSerializer: malformed hierarchy data in \"{}\"", sourceDescription);
                         return std::nullopt;
                     }
                     const std::int64_t parentLocalId = componentJson.at("parentLocalId").get<std::int64_t>();
                     if (parentLocalId < -1 ||
                         (parentLocalId >= 0 &&
                          static_cast<std::uint64_t>(parentLocalId) > std::numeric_limits<std::uint32_t>::max())) {
-                        UVE_ERROR("SceneSerializer: hierarchy parent local ID is outside the uint32 range in \"{}\"",
+                        AE_ERROR("SceneSerializer: hierarchy parent local ID is outside the uint32 range in \"{}\"",
                                   sourceDescription);
                         return std::nullopt;
                     }
@@ -3912,19 +3906,19 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                     // can resolve. The remaining fields are the table reader's business, checked
                     // during restore.
                     if (!componentJson.is_object()) {
-                        UVE_ERROR("SceneSerializer: malformed ray cast data in \"{}\"", sourceDescription);
+                        AE_ERROR("SceneSerializer: malformed ray cast data in \"{}\"", sourceDescription);
                         return std::nullopt;
                     }
                     const nlohmann::json exclusionIds =
                         componentJson.value("exclusionsLocalIds", nlohmann::json::array());
                     if (!exclusionIds.is_array() || exclusionIds.size() > kMaximumRayCastExclusions) {
-                        UVE_ERROR("SceneSerializer: malformed ray cast exclusions in \"{}\"",
+                        AE_ERROR("SceneSerializer: malformed ray cast exclusions in \"{}\"",
                                   sourceDescription);
                         return std::nullopt;
                     }
                     for (const auto& exclusionId : exclusionIds) {
                         if (!exclusionId.is_number_integer()) {
-                            UVE_ERROR("SceneSerializer: malformed ray cast exclusion id in \"{}\"",
+                            AE_ERROR("SceneSerializer: malformed ray cast exclusion id in \"{}\"",
                                       sourceDescription);
                             return std::nullopt;
                         }
@@ -3932,7 +3926,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                         if (exclusionLocalId < 0 ||
                             static_cast<std::uint64_t>(exclusionLocalId) >
                                 std::numeric_limits<std::uint32_t>::max()) {
-                            UVE_ERROR("SceneSerializer: ray cast exclusion id is outside the uint32 "
+                            AE_ERROR("SceneSerializer: ray cast exclusion id is outside the uint32 "
                                       "range in \"{}\"",
                                       sourceDescription);
                             return std::nullopt;
@@ -3943,7 +3937,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                 if (componentName == kUnresolvedWrapperKey) {
                     if (!componentJson.is_object() || !componentJson.contains("entries") ||
                         !componentJson.at("entries").is_array()) {
-                        UVE_ERROR("SceneSerializer: malformed parked-component data in \"{}\"", sourceDescription);
+                        AE_ERROR("SceneSerializer: malformed parked-component data in \"{}\"", sourceDescription);
                         return std::nullopt;
                     }
                     continue;
@@ -3951,13 +3945,13 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                 if (GetRegistrationsByName().find(std::string{CanonicalComponentName(componentName)}) ==
                     GetRegistrationsByName().end()) {
                     if (!keepUnrestorable) {
-                        UVE_ERROR("SceneSerializer: \"{}\" references unknown component type \"{}\"",
+                        AE_ERROR("SceneSerializer: \"{}\" references unknown component type \"{}\"",
                                   sourceDescription, componentName);
                         return std::nullopt;
                     }
                     // A type this engine no longer has (or does not have yet). The rest of the
                     // entity still loads; the component itself is kept verbatim for re-saving.
-                    UVE_WARNING("SceneSerializer: \"{}\" references unknown component type \"{}\"; "
+                    AE_WARNING("SceneSerializer: \"{}\" references unknown component type \"{}\"; "
                                 "it is kept unchanged but not restored",
                                 sourceDescription, componentName);
                 }
@@ -3965,7 +3959,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
             orderedEntities.emplace_back(localId, entityJson);
         }
     } catch (const nlohmann::json::exception& jsonError) {
-        UVE_ERROR("SceneSerializer: malformed entity list in \"{}\": {}", sourceDescription, jsonError.what());
+        AE_ERROR("SceneSerializer: malformed entity list in \"{}\": {}", sourceDescription, jsonError.what());
         return std::nullopt;
     }
 
@@ -3996,7 +3990,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
             }
         }
         if (rootCount != *expectedRootCount) {
-            UVE_ERROR("SceneSerializer: \"{}\" has {} roots but requires {} before entity creation",
+            AE_ERROR("SceneSerializer: \"{}\" has {} roots but requires {} before entity creation",
                       sourceDescription, rootCount, *expectedRootCount);
             return std::nullopt;
         }
@@ -4030,7 +4024,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
             currentLocalId = static_cast<std::uint32_t>(parentLocalId);
         }
         if (steps == orderedEntities.size()) {
-            UVE_ERROR("SceneSerializer: \"{}\" contains a cyclic hierarchy", sourceDescription);
+            AE_ERROR("SceneSerializer: \"{}\" contains a cyclic hierarchy", sourceDescription);
             return std::nullopt;
         }
     }
@@ -4254,7 +4248,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
                 // version wrote differently, a value today's validator refuses - no longer costs
                 // the whole file. It is kept verbatim and written back on save.
                 const std::string canonicalName{CanonicalComponentName(componentName)};
-                UVE_WARNING("SceneSerializer: \"{}\": component \"{}\" on local id {} was not restored ({}); "
+                AE_WARNING("SceneSerializer: \"{}\": component \"{}\" on local id {} was not restored ({}); "
                             "it is kept unchanged",
                             sourceDescription, componentName, localId, componentError.what());
                 nlohmann::json parkedRaw = componentJson;
@@ -4285,12 +4279,12 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
             }
         }
     } catch (const nlohmann::json::exception& jsonError) {
-        UVE_ERROR("SceneSerializer: malformed component data in \"{}\": {}", sourceDescription,
+        AE_ERROR("SceneSerializer: malformed component data in \"{}\": {}", sourceDescription,
                   jsonError.what());
         RollbackRestoredEntities(entityManager, createdEntities);
         return std::nullopt;
     } catch (const std::exception& validationError) {
-        UVE_ERROR("SceneSerializer: invalid component data in \"{}\": {}", sourceDescription,
+        AE_ERROR("SceneSerializer: invalid component data in \"{}\": {}", sourceDescription,
                   validationError.what());
         RollbackRestoredEntities(entityManager, createdEntities);
         return std::nullopt;
@@ -4304,7 +4298,7 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
     if (IsSceneAssetType(assetType)) {
         return true;
     }
-    UVE_ERROR("SceneSerializer: \"{}\" has unexpected asset type {}", sourceDescription,
+    AE_ERROR("SceneSerializer: \"{}\" has unexpected asset type {}", sourceDescription,
               static_cast<std::uint32_t>(assetType));
     return false;
 }
@@ -4318,7 +4312,7 @@ std::optional<SceneSnapshot> SceneSerializer::Capture(
         return std::nullopt;
     }
     if (assetType == SceneAssetType::Prefab && rootEntities.size() != 1U) {
-        UVE_ERROR("SceneSerializer: prefab snapshot requires exactly one root entity");
+        AE_ERROR("SceneSerializer: prefab snapshot requires exactly one root entity");
         return std::nullopt;
     }
     const std::optional<std::vector<std::byte>> payload =
@@ -4326,19 +4320,19 @@ std::optional<SceneSnapshot> SceneSerializer::Capture(
     if (!payload.has_value()) {
         return std::nullopt;
     }
-    return SceneSnapshot{Asset::EncodeUveFileEnvelope(assetType, *payload), assetType};
+    return SceneSnapshot{Asset::EncodeAeFileEnvelope(assetType, *payload), assetType};
 }
 
 std::vector<Entity> SceneSerializer::Restore(IEntityManager& entityManager,
                                                        const SceneSnapshot& snapshot) const {
-    const auto envelope = Asset::DecodeUveFileEnvelope(snapshot.bytes, "scene snapshot");
+    const auto envelope = Asset::DecodeAeFileEnvelope(snapshot.bytes, "scene snapshot");
     if (!envelope.has_value()) {
         return {};
     }
     const auto& [header, payload] = *envelope;
     if (!ValidateSceneAssetType(header.assetType, "scene snapshot") || header.assetType != snapshot.assetType) {
         if (header.assetType != snapshot.assetType) {
-            UVE_ERROR("SceneSerializer: scene snapshot asset type metadata does not match its envelope");
+            AE_ERROR("SceneSerializer: scene snapshot asset type metadata does not match its envelope");
         }
         return {};
     }
@@ -4354,7 +4348,7 @@ bool SceneSerializer::Save(IEntityManager& entityManager, const std::vector<Enti
         return false;
     }
     if (assetType == SceneAssetType::Prefab && rootEntities.size() != 1U) {
-        UVE_ERROR("SceneSerializer: prefab save requires exactly one root entity for \"{}\"", path.string());
+        AE_ERROR("SceneSerializer: prefab save requires exactly one root entity for \"{}\"", path.string());
         return false;
     }
     const std::optional<std::vector<std::byte>> payload = EncodeScenePayload(entityManager, rootEntities, path.string());
@@ -4362,17 +4356,17 @@ bool SceneSerializer::Save(IEntityManager& entityManager, const std::vector<Enti
         return false;
     }
 
-    const std::filesystem::path temporaryPath = path.string() + ".uve_scene_tmp";
+    const std::filesystem::path temporaryPath = path.string() + ".ae_scene_tmp";
     std::error_code errorCode;
     std::filesystem::remove(temporaryPath, errorCode);
     errorCode.clear();
-    if (!Asset::WriteUveFile(temporaryPath, assetType, *payload)) {
+    if (!Asset::WriteAeFile(temporaryPath, assetType, *payload)) {
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
     }
     std::filesystem::rename(temporaryPath, path, errorCode);
     if (errorCode) {
-        UVE_ERROR("SceneSerializer: failed to publish temporary scene \"{}\" as \"{}\": {}",
+        AE_ERROR("SceneSerializer: failed to publish temporary scene \"{}\" as \"{}\": {}",
                   temporaryPath.string(), path.string(), errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
@@ -4382,7 +4376,7 @@ bool SceneSerializer::Save(IEntityManager& entityManager, const std::vector<Enti
 
 std::vector<Entity> SceneSerializer::Load(IEntityManager& entityManager,
                                                     const std::filesystem::path& path) {
-    const auto file = Asset::ReadUveFile(path);
+    const auto file = Asset::ReadAeFile(path);
     if (!file.has_value()) {
         return {};
     }
@@ -4402,23 +4396,6 @@ std::string_view CanonicalSceneComponentName(const std::string_view name) noexce
 }
 
 namespace {
-
-/// Rewrites legacy asset extensions in every string of `value`, recursively. True when any changed.
-bool RewriteLegacyPathsInJson(nlohmann::json& value) {
-    bool changed = false;
-    if (value.is_string()) {
-        std::string text = value.get<std::string>();
-        if (Asset::RewriteLegacyExtensionsInText(text)) {
-            value = std::move(text);
-            changed = true;
-        }
-    } else if (value.is_array() || value.is_object()) {
-        for (nlohmann::json& child : value) {
-            changed = RewriteLegacyPathsInJson(child) || changed;
-        }
-    }
-    return changed;
-}
 
 /// Renames retired component keys in one entity's component object. A retired key whose current
 /// name is already present is left alone: the current one is the truth and nothing is dropped.
@@ -4447,7 +4424,7 @@ bool CanonicalizeComponentKeys(nlohmann::json& components) {
     std::string extension = path.extension().string();
     std::ranges::transform(extension, extension.begin(),
                            [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return extension == ".uvscene" || extension == ".uvprefab" || extension == ".uventity";
+    return extension == ".aescene" || extension == ".aeprefab" || extension == ".aeentity";
 }
 
 } // namespace
@@ -4481,11 +4458,11 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
             error.clear();
             continue;
         }
-        const auto decoded = Asset::ReadUveFile(file);
+        const auto decoded = Asset::ReadAeFile(file);
         if (!decoded.has_value()) {
             // Not this pass's to repair, and not worth retrying on every start: the file is left as is.
             ++report.skipped;
-            UVE_WARNING("SceneContentUpgrade: \"{}\" is not a readable scene document and was left unchanged",
+            AE_WARNING("SceneContentUpgrade: \"{}\" is not a readable scene document and was left unchanged",
                         file.string());
             continue;
         }
@@ -4495,7 +4472,7 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
             /*allow_exceptions=*/false);
         if (payload.is_discarded() || !payload.is_object()) {
             ++report.skipped;
-            UVE_WARNING("SceneContentUpgrade: \"{}\" has no valid JSON payload and was left unchanged", file.string());
+            AE_WARNING("SceneContentUpgrade: \"{}\" has no valid JSON payload and was left unchanged", file.string());
             continue;
         }
         bool changed = false;
@@ -4506,7 +4483,6 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
                 }
             }
         }
-        changed = RewriteLegacyPathsInJson(payload) || changed;
         if (!changed) {
             continue;
         }
@@ -4528,10 +4504,10 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
         std::memcpy(bytes.data(), text.data(), text.size());
         // Written beside the file and renamed over it, like SceneSerializer::Save: a crash or a full
         // disk mid-write leaves the original in place, never a truncated document.
-        const std::filesystem::path temporary = file.string() + ".uve_upgrade_tmp";
+        const std::filesystem::path temporary = file.string() + ".ae_upgrade_tmp";
         std::filesystem::remove(temporary, error);
         error.clear();
-        if (!Asset::WriteUveFile(temporary, header.assetType, bytes)) {
+        if (!Asset::WriteAeFile(temporary, header.assetType, bytes)) {
             std::filesystem::remove(temporary, error);
             fail(file, "could not be written; left unchanged");
             continue;
@@ -4548,13 +4524,13 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
         report.backupDirectory = backupRoot;
     }
     if (report.upgraded > 0U || report.failed > 0U) {
-        UVE_INFO("SceneContentUpgrade: {} of {} document(s) under \"{}\" upgraded ({} failed); originals in \"{}\"",
+        AE_INFO("SceneContentUpgrade: {} of {} document(s) under \"{}\" upgraded ({} failed); originals in \"{}\"",
                  report.upgraded, report.scanned, contentRoot.string(), report.failed, backupRoot.string());
     }
     for (const std::string& failure : report.failures) {
-        UVE_WARNING("SceneContentUpgrade: {}", failure);
+        AE_WARNING("SceneContentUpgrade: {}", failure);
     }
     return report;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

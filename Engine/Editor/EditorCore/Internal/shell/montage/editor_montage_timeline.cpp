@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_montage_timeline.h"
 
 #include "editor.h"
@@ -23,7 +23,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kHeader = 96.0F;
@@ -772,7 +772,7 @@ bool MontageTimeline::onDragOver(const prism::DragDropEvent& e) {
     const std::string* path = e.operation && e.operation->tag() == EditorAssetTable::kDragTag
                                   ? e.operation->getPayload<std::string>()
                                   : nullptr;
-    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".uvanim";
+    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".aeanim";
     if (accepts != m_dropHot) {
         m_dropHot = accepts;
         invalidate();
@@ -800,4 +800,4 @@ bool MontageTimeline::onDrop(const prism::DragDropEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

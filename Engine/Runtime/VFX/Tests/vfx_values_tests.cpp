@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_values.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 TEST(VfxValuesTest, CurveTableMatchesExactSampling) {
@@ -67,4 +67,4 @@ TEST(VfxValuesTest, GradientInterpolatesInLinearSpace) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

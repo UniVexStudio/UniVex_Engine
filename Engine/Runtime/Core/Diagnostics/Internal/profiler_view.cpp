@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "profiler_view.h"
 
@@ -8,7 +8,7 @@
 #include <map>
 #include <tuple>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 std::string_view ProfilerCategoryName(const DiagnosticCategory category) noexcept {
     switch (category) {
@@ -114,4 +114,4 @@ std::vector<ProfilerCounterRow> BuildProfilerCounterRows(
     return rows;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

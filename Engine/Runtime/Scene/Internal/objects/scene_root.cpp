@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_root.h"
 
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename ComponentT>
@@ -30,4 +30,4 @@ void ApplySceneRootObjectDefinition(IEntityManager& entityManager, Entity entity
     EnsureComponent<SceneRootComponent>(entityManager, entity);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

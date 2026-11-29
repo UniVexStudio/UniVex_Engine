@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the navigation runtime: the ECS half where a region becomes a cached navmesh and an
 // agent becomes a steering state that publishes into its component.
@@ -28,7 +28,7 @@
 #include "raycast_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 using Scene::NavMeshVolume3DComponent;
@@ -326,4 +326,4 @@ TEST_F(NavigationRuntimeTest, Clear_ForgetsEveryMeshAndAgent) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

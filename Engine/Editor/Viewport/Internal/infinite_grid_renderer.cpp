@@ -1,16 +1,16 @@
-#include "univex/render/infinite_grid_renderer.h"
-#include "univex/render/overlay_raster_state_gl.h"
+#include "ae/render/infinite_grid_renderer.h"
+#include "ae/render/overlay_raster_state_gl.h"
 
-#include "univex/camera/viewport_metrics.h"
+#include "ae/camera/viewport_metrics.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 
-#include "univex/render/grid_shader_sources.h"
+#include "ae/render/grid_shader_sources.h"
 
-namespace univex::render {
+namespace ae::render {
 
 namespace {
 
@@ -155,7 +155,7 @@ void InfiniteGridRenderer::Draw(const GridFrameParams& frame) const {
     RestoreOverlayRasterState(savedState);
 }
 
-void InfiniteGridRenderer::Draw(const univex::camera::OrbitCamera& camera,
+void InfiniteGridRenderer::Draw(const ae::camera::OrbitCamera& camera,
                                 int framebufferWidth,
                                 int framebufferHeight) const {
     if (framebufferWidth <= 0 || framebufferHeight <= 0) return;
@@ -169,8 +169,8 @@ void InfiniteGridRenderer::Draw(const univex::camera::OrbitCamera& camera,
     Draw(frame);
 }
 
-float WorldPerPixelAtPivot(const univex::camera::OrbitCamera& camera, int framebufferHeight) {
-    return univex::camera::WorldPerPixelAtOrbitTarget(camera, framebufferHeight);
+float WorldPerPixelAtPivot(const ae::camera::OrbitCamera& camera, int framebufferHeight) {
+    return ae::camera::WorldPerPixelAtOrbitTarget(camera, framebufferHeight);
 }
 
-} // namespace univex::render
+} // namespace ae::render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "animation_graph_component.h"
@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class EditorAnimGraphPanel;
 
@@ -84,4 +84,4 @@ private:
     bool m_linkPending = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

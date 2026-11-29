@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Opening the Editor Preferences and Project Settings windows (drawn by the PRISM shell's
 // EditorSettingsWindow) and saving the project's settings.
@@ -6,7 +6,7 @@
 #include "editor.h"
 #include "engine_project_settings.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::OpenEditorPreferences() noexcept {
     m_preferencesWindow.visible = true;
@@ -31,4 +31,4 @@ bool Editor::SaveProjectSettings() {
     return saved;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

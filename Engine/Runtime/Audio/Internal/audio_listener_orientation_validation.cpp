@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "audio_listener_orientation_validation.h"
 
 #include <cmath>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 
 [[nodiscard]] bool IsFiniteNonZeroVector(const Math::Vector3 value) noexcept {
@@ -21,4 +21,4 @@ bool IsAudioListenerOrientationValid(const Math::Vector3 forward,
     return IsFiniteNonZeroVector(forward) && IsFiniteNonZeroVector(up);
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

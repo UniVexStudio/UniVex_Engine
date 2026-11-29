@@ -1,15 +1,15 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity and its subtree are drawn.
 ///
 /// WHY TWO FIELDS. `visible` is the author's switch - what the eye toggle in the outliner sets,
-/// what a .uvscene stores, the only field anyone writes. `visibleInHierarchy` is the derived
+/// what a .aescene stores, the only field anyone writes. `visibleInHierarchy` is the derived
 /// answer that includes every ancestor: hiding a parent must hide its children, and a child that
 /// was independently hidden must STAY hidden when its parent is shown again. One flag cannot do
 /// both - overwriting the author's choice to propagate a parent's state loses the child's own
@@ -79,4 +79,4 @@ struct VisibilityComponent final {
 [[nodiscard]] VisibilityComponent SanitizeVisibilityComponentForEntity(
     const VisibilityComponent& component, Entity selfEntity) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // The Details rows some objects need beyond their properties: a Camera3D's Preview / Screen, a
 // Skeleton3D's source model and its bones, a BoneAttachment3D's bone.
 #include "editor_details.h"
@@ -34,7 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kBoneIconSize = 16;
@@ -546,9 +546,9 @@ void EditorDetails::AddSkeletonSource(const int category, const Entry& entry, co
             std::string ext = file.relativePath.extension().string();
             std::ranges::transform(ext, ext.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
             bool hasRig = (source != nullptr && source->hasSkeleton);
-            if (!hasRig && ext == ".uvmodel") {
+            if (!hasRig && ext == ".aemodel") {
                 std::filesystem::path skelPath = snapshot.contentRoot / file.relativePath;
-                skelPath.replace_extension(".uvskel");
+                skelPath.replace_extension(".aeskel");
                 std::error_code ec;
                 hasRig = std::filesystem::is_regular_file(skelPath, ec);
             }
@@ -563,7 +563,7 @@ void EditorDetails::AddSkeletonSource(const int category, const Entry& entry, co
             items.push_back(prism::MenuItem::Item("No rigged models in this project yet", {}).disabled());
         }
         items.push_back(prism::MenuItem::Sep());
-        const std::vector<std::string> kinds{".uvmodel", ".glb", ".gltf", ".fbx"};
+        const std::vector<std::string> kinds{".aemodel", ".glb", ".gltf", ".fbx"};
         items.push_back(prism::MenuItem::Item("Load...", [this, kinds, bindAbsolute] {
             FilePickerRequest request;
             request.title = "Load Skeleton Source";
@@ -731,4 +731,4 @@ void EditorDetails::AddBonePicker(const int category, const Entry& entry, const 
     m_grid->addRow(category, property.displayName.empty() ? property.name : property.displayName, button, property.tooltip);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

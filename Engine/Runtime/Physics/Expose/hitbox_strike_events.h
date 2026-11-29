@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "hitbox_strike.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Queued when a hitbox/hurtbox pairing first appears - the frame a strike *starts*.
 ///
@@ -31,4 +31,4 @@ struct Hitbox3DStrikeExitedEvent final {
     [[nodiscard]] bool operator==(const Hitbox3DStrikeExitedEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

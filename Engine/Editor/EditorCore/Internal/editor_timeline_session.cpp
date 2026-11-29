@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Animation Sequencer's session, apart from how it is drawn: which AnimationSequencer the
 // Entity Editor's dock shows, that player's clip (reloaded when it changes, with its own undo
@@ -35,7 +35,7 @@
 #include "name_component.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// How many previewed objects' blend-shape name lists are kept: an editor session previews the
@@ -100,7 +100,7 @@ std::span<const std::string> Editor::TimelineMorphTargetNames(const Scene::Entit
         }
     }
 
-    // A .uvmodel is read once per object per mesh, never per frame: the target NAMES are all this
+    // A .aemodel is read once per object per mesh, never per frame: the target NAMES are all this
     // needs, and a face mesh carries as many deltas as it does vertices.
     AnimationTimelineState::MorphTargetNames entry;
     entry.entity = entity;
@@ -913,4 +913,4 @@ void Editor::InsertAnimationTimelineKey() {
     m_timeline.status = "Key added to " + (track.empty() ? std::string{"Transform"} : track);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

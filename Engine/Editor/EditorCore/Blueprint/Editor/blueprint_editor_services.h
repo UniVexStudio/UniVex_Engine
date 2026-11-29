@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "blueprint_asset.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Editor {
+namespace AE::Blueprint::Editor {
 
 // ---------------------------------------------------------------------------
 // Undo / Redo Stack
@@ -168,4 +168,4 @@ private:
                                                                    std::uint32_t nodeId,
                                                                    std::string_view errorText = {});
 
-} // namespace UVE::Blueprint::Editor
+} // namespace AE::Blueprint::Editor

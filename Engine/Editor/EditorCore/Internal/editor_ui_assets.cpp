@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_ui_assets.h"
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 
 #include "editor_icon_set.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -23,8 +23,8 @@ constexpr int kLogoHeight = 24;
 constexpr int kEditorIconWidth = 20;
 constexpr int kEditorIconHeight = 20;
 
-#include "univex_logo_display_bytes.inc"
-#include "uve_general_icon_bytes.inc"
+#include "ae_logo_display_bytes.inc"
+#include "ae_general_icon_bytes.inc"
 
 struct IconSource final {
     std::string_view key;
@@ -32,8 +32,8 @@ struct IconSource final {
 };
 
 constexpr std::array<IconSource, 2U> kGeneralIconSources{{
-    {"plugin", uve_general_icon_plugin_rgba.data()},
-    {"snap", uve_general_icon_snap_rgba.data()},
+    {"plugin", ae_general_icon_plugin_rgba.data()},
+    {"snap", ae_general_icon_snap_rgba.data()},
 }};
 
 [[nodiscard]] std::uintptr_t UploadTexture(const std::uint8_t* const pixels, const int width,
@@ -164,7 +164,7 @@ bool EditorUiAssets::Initialize() noexcept {
         return true;
     }
 
-    m_logoTextureId = UploadTexture(univex_logo_uve_display_rgba.data(), kLogoWidth, kLogoHeight);
+    m_logoTextureId = UploadTexture(ae_logo_ae_display_rgba.data(), kLogoWidth, kLogoHeight);
     for (std::size_t index = 0U; index < kGeneralIconSources.size(); ++index) {
         m_generalIconTextureIds[index] = UploadTexture(kGeneralIconSources[index].pixels,
                                                            kEditorIconWidth, kEditorIconHeight);
@@ -277,4 +277,4 @@ void EditorUiAssets::DeleteDynamicTexture(std::uintptr_t& textureId) noexcept {
     DeleteTexture(textureId);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

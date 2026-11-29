@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_asset_thumbnail.h"
 
 #include "editor.h"
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kLarge = 240.0F;
@@ -226,4 +226,4 @@ bool AssetThumbnail::onMouseDown(const prism::MouseEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

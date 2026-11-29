@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <algorithm>
 #include <cstdint>
@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 enum class TopologicalOrderCode : std::uint8_t { Ordered = 0, UnknownDependency, Cycle };
 /// Index-based dependency planning shared by frame scheduling and render graphs. Edges name
 /// prerequisites, not dependents. Earliest inserted ready node wins; duplicate edges are
@@ -43,4 +43,4 @@ BuildTopologicalOrder(std::span<const std::vector<std::uint32_t>> dependencies,
     outOrder = std::move(order);
     return TopologicalOrderCode::Ordered;
 }
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

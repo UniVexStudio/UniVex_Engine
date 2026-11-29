@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gl_functions.h"
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 namespace {
 
@@ -178,4 +178,4 @@ GlFunctions LoadGlFunctions(void* (*getProcAddress)(const char*)) {
     return functions;
 }
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

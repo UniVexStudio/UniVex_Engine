@@ -1,19 +1,19 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstddef>
 
 #include "entity.h"
-#include "univex/gizmo/gizmo_geometry.h"
+#include "ae/gizmo/gizmo_geometry.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 struct ViewportObjectGizmoBuildResult final {
-    univex::gizmo::GizmoMesh mesh;
+    ae::gizmo::GizmoMesh mesh;
     /// Index in `mesh.lines` where depth-occluded collider wireframes begin.
     std::size_t colliderLinesStart = 0U;
 };
@@ -24,17 +24,17 @@ class ViewportObjectGizmos final {
 public:
     ViewportObjectGizmos() = delete;
 
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildCameraFrustumMesh(Scene::IEntityManager& entityManager,
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildCameraFrustumMesh(Scene::IEntityManager& entityManager,
                                                                             Scene::Entity hideEntity,
                                                                             float aspectRatio);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildLightDirectionMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildFogVolumeMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildReflectionProbeMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildWorldPartitionMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildVisibilityRegionMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildOccluderMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildColliderMesh(Scene::IEntityManager& entityManager);
-    [[nodiscard]] static univex::gizmo::GizmoMesh BuildSpatialObjectGizmosMesh(
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildLightDirectionMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildFogVolumeMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildReflectionProbeMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildWorldPartitionMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildVisibilityRegionMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildOccluderMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildColliderMesh(Scene::IEntityManager& entityManager);
+    [[nodiscard]] static ae::gizmo::GizmoMesh BuildSpatialObjectGizmosMesh(
         Scene::IEntityManager& entityManager,
         bool includeSpotCones);
 
@@ -48,4 +48,4 @@ public:
         bool hostDrawsPrimaryGlyphs);
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

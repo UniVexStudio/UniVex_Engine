@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 
@@ -8,7 +8,7 @@
 
 namespace {
 
-using UVE::Containers::SmallVector;
+using AE::Containers::SmallVector;
 
 struct LifetimeProbe {
     static inline int constructed = 0;

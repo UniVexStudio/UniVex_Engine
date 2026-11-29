@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_widget_icons.h"
 
 #include "canvas_component.h"
@@ -26,7 +26,7 @@
 #include <optional>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// A colour with alpha, 0..1.
@@ -343,4 +343,4 @@ EditorIcons::Image WidgetIcon(const WidgetKind kind, const int size) {
     return EditorIcons::Image{it->second.data(), px};
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

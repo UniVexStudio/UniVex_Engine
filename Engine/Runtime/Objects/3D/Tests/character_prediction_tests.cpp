@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_prediction.h"
 
@@ -28,7 +28,7 @@
 #include "character_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class CharacterPredictionTest : public ::testing::Test {
@@ -590,4 +590,4 @@ TEST_F(CharacterPredictionTest, ServerSyncMirrorsPerPawnAuthorityOntoItsOwnPawns
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

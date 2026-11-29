@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "allocator_utils.h"
 #include "i_allocator.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `UniquePtr<T>` is sole ownership paired with the allocator API: construction goes through
 /// `Construct`, destruction through `Destroy`, and the two can no longer be mismatched by
@@ -85,9 +85,9 @@ template <typename T, typename... TArgs>
                            &allocator);
 }
 
-/// `UVE_MAKE_UNIQUE(Type, allocator, args...)` — `MakeUnique` with the call site captured,
-/// mirroring `UVE_CONSTRUCT`.
-#define UVE_MAKE_UNIQUE(Type, allocator, ...) \
-    ::UVE::Memory::MakeUnique<Type>((allocator), __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__)
+/// `AE_MAKE_UNIQUE(Type, allocator, args...)` — `MakeUnique` with the call site captured,
+/// mirroring `AE_CONSTRUCT`.
+#define AE_MAKE_UNIQUE(Type, allocator, ...) \
+    ::AE::Memory::MakeUnique<Type>((allocator), __FILE__, __LINE__ __VA_OPT__(, ) __VA_ARGS__)
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

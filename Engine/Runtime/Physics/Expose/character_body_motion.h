@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "character_controller_component.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One fixed step's player intent for a Character3D's built-in movement.
 struct CharacterMotionInput final {
@@ -45,4 +45,4 @@ struct CharacterMoveOutcome final {
 void FinishCharacterStep(Scene::CharacterControllerComponent& c, const CharacterMoveOutcome& outcome,
                             bool jumped, float deltaTimeSeconds) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

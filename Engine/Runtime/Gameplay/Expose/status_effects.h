@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Status effects ----------------------------------------------------------------
 //
@@ -115,4 +115,4 @@ struct GameplayAttributeTickResult final {
 [[nodiscard]] std::vector<GameplayAttributeTickResult> TickGameplayAttributes(
     GameplayAttributesComponent& attributes, StatusEffectsComponent* status, float deltaSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

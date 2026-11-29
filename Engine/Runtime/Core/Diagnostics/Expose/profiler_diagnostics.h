@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -17,14 +17,14 @@
 /// unbounded growth or silent loss — an overloaded capture reports what it dropped. Second, the
 /// module owns no clock: timestamps are caller-supplied nanoseconds, which keeps captures
 /// deterministic and testable (tests hand in synthetic timestamps). Third, the module depends
-/// on zero `uve/*` targets (see its CMakeLists): it sits below everything so anything can emit
+/// on zero `ae/*` targets (see its CMakeLists): it sits below everything so anything can emit
 /// without a layering edge.
 ///
 /// The one visible consequence of the third constraint is that thread ids are raw `std::uint64_t`
 /// here, not `Threading::ThreadId` — naming that type would be the forbidden edge. The bridge
 /// is `ThreadId::Value()` at emission and `ThreadId{value}` for keying maps on the
 /// consuming side; thread id 0 keeps its "unknown" meaning on both sides of the bridge.
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class DiagnosticCategory : std::uint8_t {
     Cpu = 0,
@@ -185,4 +185,4 @@ private:
     std::size_t m_nextBreadcrumbSequence = 0U;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumEditorDescriptionBytes = 4096U;
 
@@ -53,4 +53,4 @@ struct EditorDescriptionComponent final {
 [[nodiscard]] std::string BuildEditorDescriptionPreview(
     const EditorDescriptionComponent& component, std::size_t maxPreviewBytes = 80U);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

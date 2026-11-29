@@ -1,6 +1,6 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 public class WindowModule : ModuleRules
 {

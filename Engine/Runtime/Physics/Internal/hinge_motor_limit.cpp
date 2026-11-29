@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hinge_motor_limit.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool IsFinite(const float value) noexcept {
@@ -63,4 +63,4 @@ bool EvaluateHingeMotorLimit(
     return true;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

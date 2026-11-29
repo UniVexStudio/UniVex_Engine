@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -16,7 +16,7 @@
 #include "ragdoll_solver.h"
 #include "ragdoll_world.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kStep = kRagdollFixedStepSeconds;
@@ -537,4 +537,4 @@ TEST(RagdollSolverTest, BuildRagdollDebugLines_EmitsFiniteCapsulesAndLimitCones)
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

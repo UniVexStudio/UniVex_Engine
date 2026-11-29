@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_checker.h"
 
@@ -10,9 +10,9 @@
 
 #include "asset_database.h"
 #include "asset_type_registry.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::ProjectCheck {
+namespace AE::ProjectCheck {
 namespace {
 
 [[nodiscard]] const char* SeverityLabel(const ProjectCheckSeverity severity) noexcept {
@@ -73,14 +73,14 @@ ProjectCheckReport ProjectChecker::Run(const ProjectCheckOptions& options) const
     }
 
     const std::filesystem::path databasePath = options.assetDatabasePath.empty()
-        ? report.projectRoot / ".uvassetdb"
+        ? report.projectRoot / ".aeassetdb"
         : (options.assetDatabasePath.is_absolute() ? options.assetDatabasePath
                                                    : report.projectRoot / options.assetDatabasePath);
     const std::filesystem::path normalizedDatabasePath = databasePath.lexically_normal();
     Asset::AssetDatabase database;
     if (std::filesystem::exists(normalizedDatabasePath, error) && !database.Load(normalizedDatabasePath)) {
         Add(report, ProjectCheckSeverity::Error, "registry.load.failed", normalizedDatabasePath,
-               "Asset registry could not be parsed.", "Restore valid .uvassetdb JSON from source control.");
+               "Asset registry could not be parsed.", "Restore valid .aeassetdb JSON from source control.");
     } else if (!std::filesystem::exists(normalizedDatabasePath, error)) {
         Add(report, ProjectCheckSeverity::Warning, "registry.missing", normalizedDatabasePath,
                "Asset registry is absent; project content remains inspectable.",
@@ -124,7 +124,7 @@ ProjectCheckReport ProjectChecker::Run(const ProjectCheckOptions& options) const
         try {
             const std::optional<Asset::AssetKind> expected = ExpectedKind(path);
             if (!expected.has_value()) continue;
-            const auto decoded = Asset::ReadUveFile(path);
+            const auto decoded = Asset::ReadAeFile(path);
             if (!decoded.has_value()) {
                 Add(report, ProjectCheckSeverity::Error, "envelope.decode.failed", path,
                        "Universal asset envelope is malformed or unsupported.",
@@ -177,4 +177,4 @@ std::string RenderProjectCheckJson(const ProjectCheckReport& report) {
     return output + "]}\n";
 }
 
-} // namespace UVE::ProjectCheck
+} // namespace AE::ProjectCheck

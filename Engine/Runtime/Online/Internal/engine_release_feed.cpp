@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_release_feed.h"
 
@@ -11,7 +11,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 using Json = nlohmann::json;
@@ -25,7 +25,7 @@ inline constexpr int kReleasesPerPage = 100;
 inline constexpr std::string_view kJsonMediaType = "application/vnd.github+json";
 inline constexpr std::string_view kApiVersionHeader = "X-GitHub-Api-Version";
 inline constexpr std::string_view kApiVersion = "2022-11-28";
-inline constexpr std::string_view kUserAgent = "UniVex-Hub";
+inline constexpr std::string_view kUserAgent = "AfterlightEngine-Hub";
 inline constexpr long kRateLimitedStatus = 403L;
 inline constexpr long kNotFoundStatus = 404L;
 
@@ -259,4 +259,4 @@ EngineFeedResult FetchEngineReleases(IHttpClient& client, const EngineFeedSource
     return result;
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

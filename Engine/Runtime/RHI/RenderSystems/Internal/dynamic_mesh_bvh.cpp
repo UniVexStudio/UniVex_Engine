@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "dynamic_mesh_bvh.h"
 
@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -960,4 +960,4 @@ DynamicMeshBvh::TreeStats DynamicMeshBvh::ComputeStats() const noexcept {
     return stats;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

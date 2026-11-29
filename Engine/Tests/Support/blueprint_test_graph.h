@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 // A small builder for Blueprint graphs in tests: variables, nodes and wires, then the graph itself, its file bytes (what
-// `.uvbp` holds) or a file on disk. A test that needs "a script that counts its ticks" builds that graph here instead
+// `.aebp` holds) or a file on disk. A test that needs "a script that counts its ticks" builds that graph here instead
 // of writing text.
 //
 //     Tests::TestGraph g;
@@ -22,9 +22,9 @@
 #include <vector>
 
 #include "blueprint_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Tests {
+namespace AE::Tests {
 
 class TestGraph final {
 public:
@@ -95,14 +95,14 @@ public:
     [[nodiscard]] const Asset::BlueprintAsset& Graph() const noexcept { return m_asset; }
     [[nodiscard]] Asset::BlueprintAsset& Graph() noexcept { return m_asset; }
 
-    /// The file's bytes, as a `.uvbp` holds them.
+    /// The file's bytes, as a `.aebp` holds them.
     [[nodiscard]] std::vector<std::byte> Bytes() const {
         const std::string text = Asset::SerializeBlueprintAsset(m_asset);
         const auto* const data = reinterpret_cast<const std::byte*>(text.data());
-        return Asset::EncodeUveFileEnvelope(Asset::AssetKind::Blueprint, std::vector<std::byte>(data, data + text.size()));
+        return Asset::EncodeAeFileEnvelope(Asset::AssetKind::Blueprint, std::vector<std::byte>(data, data + text.size()));
     }
 
-    /// Writes the graph to `path` as a `.uvbp`.
+    /// Writes the graph to `path` as a `.aebp`.
     [[nodiscard]] bool Save(const std::filesystem::path& path) const { return Asset::SaveBlueprintAsset(m_asset, path); }
 
 private:
@@ -110,4 +110,4 @@ private:
     std::uint32_t m_nextId = 1U;
 };
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

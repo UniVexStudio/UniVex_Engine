@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "matrix4x4.h"
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 namespace {
 
@@ -253,4 +253,4 @@ std::string ToString(const Matrix4x4& matrix) {
     return result;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

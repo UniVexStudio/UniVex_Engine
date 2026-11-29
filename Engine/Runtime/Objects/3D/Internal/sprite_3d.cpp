@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "sprite_3d.h"
 
@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsSprite3DComponentValid(const Sprite3DComponent& value) noexcept {
     if (static_cast<std::uint8_t>(value.billboardMode) >
@@ -173,4 +173,4 @@ std::size_t UpdateSprite3DObjects(IEntityManager& entityManager,
     return stepped;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

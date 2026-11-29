@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "blueprint_value.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 struct HostProperty final {
     Type type;
@@ -49,4 +49,4 @@ public:
     virtual void Print(std::string_view text) = 0;
 };
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

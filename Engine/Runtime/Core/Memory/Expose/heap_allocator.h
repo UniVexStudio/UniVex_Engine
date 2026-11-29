@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "i_allocator.h"
 #include "i_memory_tracker.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// HeapAllocator is a tracked, general-purpose allocator wrapping the C++17 aligned
 /// `::operator new`/`::operator delete` pair. It has no fixed capacity — this is the engine's
@@ -35,7 +35,7 @@ public:
     [[nodiscard]] void* Allocate(std::size_t sizeBytes, std::size_t alignment,
                                      const char* sourceFile, int sourceLine) override;
     /// `pointer` must have been returned by Allocate() on this same instance and not yet
-    /// freed — UVE_ASSERTs on a pointer this allocator never allocated (double-free or
+    /// freed — AE_ASSERTs on a pointer this allocator never allocated (double-free or
     /// wrong-allocator bug), and logs an error and safely no-ops in Release rather than
     /// dereferencing bookkeeping this allocator never recorded.
     void Deallocate(void* pointer) override;
@@ -53,4 +53,4 @@ private:
     std::unordered_map<void*, OutstandingAllocation> m_outstandingAllocations;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

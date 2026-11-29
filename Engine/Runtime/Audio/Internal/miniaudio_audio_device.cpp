@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "miniaudio_audio_device.h"
@@ -17,7 +17,7 @@
 #include "handle_table.h"
 #include "logging_macros.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 constexpr std::uint32_t kOutputChannels = 2U;
 
@@ -265,7 +265,7 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
     const ma_uint32 backendCount = options.useNullBackendForTesting ? 1U : 0U;
 
     if (ma_context_init(backends, backendCount, nullptr, &impl->context) != MA_SUCCESS) {
-        UVE_ERROR("MiniaudioAudioDevice: ma_context_init failed (no usable audio backend found)");
+        AE_ERROR("MiniaudioAudioDevice: ma_context_init failed (no usable audio backend found)");
         return nullptr;
     }
     impl->contextInitialized = true;
@@ -280,7 +280,7 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
     // does not depend on the callback frame quantum here.
 
     if (ma_device_init(&impl->context, &deviceConfig, &impl->device) != MA_SUCCESS) {
-        UVE_ERROR("MiniaudioAudioDevice: ma_device_init failed (no usable output device on backend '{}')",
+        AE_ERROR("MiniaudioAudioDevice: ma_device_init failed (no usable output device on backend '{}')",
                   ma_get_backend_name(impl->context.backend));
         ma_context_uninit(&impl->context);
         return nullptr;
@@ -289,7 +289,7 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
     impl->outputSampleRate = impl->device.sampleRate;
 
     if (ma_device_start(&impl->device) != MA_SUCCESS) {
-        UVE_ERROR("MiniaudioAudioDevice: ma_device_start failed on backend '{}'",
+        AE_ERROR("MiniaudioAudioDevice: ma_device_start failed on backend '{}'",
                   ma_get_backend_name(impl->context.backend));
         ma_device_uninit(&impl->device);
         ma_context_uninit(&impl->context);
@@ -297,7 +297,7 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
     }
 
     impl->backendName = std::string{"miniaudio/"} + ma_get_backend_name(impl->context.backend);
-    UVE_INFO("MiniaudioAudioDevice: started on backend '{}', {} Hz, {} channel(s)", impl->backendName,
+    AE_INFO("MiniaudioAudioDevice: started on backend '{}', {} Hz, {} channel(s)", impl->backendName,
              impl->outputSampleRate, kOutputChannels);
     return std::unique_ptr<MiniaudioAudioDevice>(new MiniaudioAudioDevice(std::move(impl)));
 }
@@ -323,14 +323,14 @@ VoiceHandle MiniaudioAudioDevice::CreateVoice(const AudioVoiceDesc& desc) {
 
     Asset::AudioAsset asset;
     if (!Asset::LoadAudioAsset(desc.audioAssetPath, asset)) {
-        UVE_ERROR("MiniaudioAudioDevice: CreateVoice could not load audio asset '{}' - returning "
+        AE_ERROR("MiniaudioAudioDevice: CreateVoice could not load audio asset '{}' - returning "
                   "an invalid handle",
                   desc.audioAssetPath);
         return kInvalidVoiceHandle;
     }
     if ((asset.channels != 1U && asset.channels != 2U) || asset.sampleRate == 0U ||
         asset.samples.empty() || (asset.samples.size() % asset.channels) != 0U) {
-        UVE_ERROR("MiniaudioAudioDevice: CreateVoice rejected malformed audio asset '{}' "
+        AE_ERROR("MiniaudioAudioDevice: CreateVoice rejected malformed audio asset '{}' "
                   "(channels={}, sampleRate={}, samples={})",
                   desc.audioAssetPath, asset.channels, asset.sampleRate, asset.samples.size());
         return kInvalidVoiceHandle;
@@ -354,7 +354,7 @@ void MiniaudioAudioDevice::DestroyVoice(VoiceHandle voice) {
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     const bool erased = m_impl->voices.Release(voice);
     if (!erased) {
-        UVE_ERROR("MiniaudioAudioDevice: DestroyVoice called with an unknown or already-destroyed "
+        AE_ERROR("MiniaudioAudioDevice: DestroyVoice called with an unknown or already-destroyed "
                   "handle ({})",
                   voice.value);
     }
@@ -364,7 +364,7 @@ bool MiniaudioAudioDevice::Play(VoiceHandle voice) {
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("MiniaudioAudioDevice: Play called with an unknown handle ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: Play called with an unknown handle ({})", voice.value);
         return false;
     }
     // Restart semantics (matching the interface contract): a voice that already finished starts
@@ -380,7 +380,7 @@ bool MiniaudioAudioDevice::Stop(VoiceHandle voice) {
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("MiniaudioAudioDevice: Stop called with an unknown handle ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: Stop called with an unknown handle ({})", voice.value);
         return false;
     }
     entry->state = VoicePlaybackState::Stopped;
@@ -391,11 +391,11 @@ bool MiniaudioAudioDevice::SetVoiceParams(VoiceHandle voice, const AudioVoicePar
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("MiniaudioAudioDevice: SetVoiceParams called with an unknown handle ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: SetVoiceParams called with an unknown handle ({})", voice.value);
         return false;
     }
     if (!ValidateAudioVoiceParams(params)) {
-        UVE_ERROR("MiniaudioAudioDevice: SetVoiceParams received invalid parameters for handle ({})",
+        AE_ERROR("MiniaudioAudioDevice: SetVoiceParams received invalid parameters for handle ({})",
                   voice.value);
         return false;
     }
@@ -425,7 +425,7 @@ bool MiniaudioAudioDevice::SetVoiceParams(VoiceHandle voice, const AudioVoicePar
 
 VoiceHandle MiniaudioAudioDevice::CreateStreamVoice(const AudioStreamFormat& format) {
     if (!IsAudioStreamFormatValid(format)) {
-        UVE_ERROR("MiniaudioAudioDevice: CreateStreamVoice rejected an invalid format ({} Hz, {} channels)",
+        AE_ERROR("MiniaudioAudioDevice: CreateStreamVoice rejected an invalid format ({} Hz, {} channels)",
                   format.sampleRate, format.channels);
         return kInvalidVoiceHandle;
     }
@@ -449,21 +449,21 @@ std::size_t MiniaudioAudioDevice::PushStreamFrames(const VoiceHandle voice,
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("MiniaudioAudioDevice: PushStreamFrames called with an unknown handle ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called with an unknown handle ({})", voice.value);
         return 0U;
     }
     Impl::Voice& streamVoice = entry->voice;
     if (!streamVoice.IsStreaming()) {
-        UVE_ERROR("MiniaudioAudioDevice: PushStreamFrames called on a clip voice ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called on a clip voice ({})", voice.value);
         return 0U;
     }
     if (streamVoice.streamEnded) {
-        UVE_ERROR("MiniaudioAudioDevice: PushStreamFrames called after EndStream ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called after EndStream ({})", voice.value);
         return 0U;
     }
     const std::size_t channels = static_cast<std::size_t>(streamVoice.stream.GetChannels());
     if (channels == 0U || interleavedFrames.size() % channels != 0U) {
-        UVE_ERROR("MiniaudioAudioDevice: PushStreamFrames received {} samples, not a whole number of frames",
+        AE_ERROR("MiniaudioAudioDevice: PushStreamFrames received {} samples, not a whole number of frames",
                   interleavedFrames.size());
         return 0U;
     }
@@ -474,7 +474,7 @@ bool MiniaudioAudioDevice::EndStream(const VoiceHandle voice) {
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr || !entry->voice.IsStreaming()) {
-        UVE_ERROR("MiniaudioAudioDevice: EndStream called with an unknown handle or a clip voice ({})",
+        AE_ERROR("MiniaudioAudioDevice: EndStream called with an unknown handle or a clip voice ({})",
                   voice.value);
         return false;
     }
@@ -501,7 +501,7 @@ VoicePlaybackState MiniaudioAudioDevice::GetVoiceState(VoiceHandle voice) const 
     std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
     const Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("MiniaudioAudioDevice: GetVoiceState called with an unknown handle ({})", voice.value);
+        AE_ERROR("MiniaudioAudioDevice: GetVoiceState called with an unknown handle ({})", voice.value);
         return VoicePlaybackState::Stopped;
     }
     return entry->state;
@@ -517,4 +517,4 @@ std::string_view MiniaudioAudioDevice::GetBackendName() const noexcept {
     return m_impl->backendName;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

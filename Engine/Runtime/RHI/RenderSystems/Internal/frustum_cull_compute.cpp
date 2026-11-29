@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "frustum_cull_compute.h"
@@ -14,7 +14,7 @@
 #include "built_in_compute_spirv.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr std::size_t kFrustumPlaneCount = 6U;
@@ -88,7 +88,7 @@ bool FrustumCullCompute::Initialize(std::string* const outInfoLog) {
     desc.debugName = "FrustumCull";
     m_program = m_computeSystem.CreateProgram(desc, outInfoLog);
     if (m_program == kInvalidPipelineHandle) {
-        UVE_WARNING("FrustumCullCompute could not create its cull kernel; callers must keep using "
+        AE_WARNING("FrustumCullCompute could not create its cull kernel; callers must keep using "
                     "the CPU frustum test.");
         return false;
     }
@@ -101,7 +101,7 @@ bool FrustumCullCompute::Initialize(std::string* const outInfoLog) {
     planeDesc.updateFrequency = BufferUpdateFrequency::Dynamic; // rewritten every pass
     m_planeBuffer = m_device.CreateBuffer(planeDesc);
     if (m_planeBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("FrustumCullCompute could not allocate its frustum-plane buffer.");
+        AE_WARNING("FrustumCullCompute could not allocate its frustum-plane buffer.");
         m_computeSystem.DestroyProgram(m_program);
         m_program = kInvalidPipelineHandle;
         return false;
@@ -113,7 +113,7 @@ bool FrustumCullCompute::Initialize(std::string* const outInfoLog) {
     paramDesc.updateFrequency = BufferUpdateFrequency::Dynamic; // rewritten every pass
     m_paramBuffer = m_device.CreateBuffer(paramDesc);
     if (m_paramBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("FrustumCullCompute could not allocate its parameter buffer.");
+        AE_WARNING("FrustumCullCompute could not allocate its parameter buffer.");
         m_device.DestroyBuffer(m_planeBuffer);
         m_planeBuffer = kInvalidBufferHandle;
         m_computeSystem.DestroyProgram(m_program);
@@ -156,7 +156,7 @@ bool FrustumCullCompute::EnsureBufferCapacity(const std::size_t boxCount) {
     m_visibilityBuffer = m_device.CreateBuffer(visibilityDesc);
 
     if (m_boxBuffer == kInvalidBufferHandle || m_visibilityBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("FrustumCullCompute failed to allocate its cull buffers.");
+        AE_WARNING("FrustumCullCompute failed to allocate its cull buffers.");
         return false;
     }
     m_bufferCapacityBoxes = boxCount;
@@ -170,7 +170,7 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
 
     if (!IsReady()) {
         ++m_diagnostics.cullsRejected;
-        UVE_WARNING("FrustumCullCompute was asked to cull before its kernel was ready.");
+        AE_WARNING("FrustumCullCompute was asked to cull before its kernel was ready.");
         return false;
     }
     if (boxes.empty()) {
@@ -186,7 +186,7 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
     for (const Math::Plane& plane : frustum.planes) {
         if (!Math::IsFinite(plane.normal) || !std::isfinite(plane.distance)) {
             ++m_diagnostics.cullsRejected;
-            UVE_WARNING("FrustumCullCompute refuses a non-finite frustum plane; the CPU test is "
+            AE_WARNING("FrustumCullCompute refuses a non-finite frustum plane; the CPU test is "
                         "the path that handles those.");
             return false;
         }
@@ -199,7 +199,7 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
         const Math::Vector3 extents = boxes[index].GetExtents();
         if (!Math::IsFinite(center) || !Math::IsFinite(extents)) {
             ++m_diagnostics.cullsRejected;
-            UVE_WARNING("FrustumCullCompute refuses a non-finite bounding box; the CPU test is "
+            AE_WARNING("FrustumCullCompute refuses a non-finite bounding box; the CPU test is "
                         "the path that handles those.");
             return false;
         }
@@ -238,7 +238,7 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
         !m_device.UpdateBuffer(m_planeBuffer, planeUpload) ||
         !m_device.UpdateBuffer(m_paramBuffer, paramUpload)) {
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("FrustumCullCompute could not upload its cull inputs.");
+        AE_WARNING("FrustumCullCompute could not upload its cull inputs.");
         return false;
     }
 
@@ -261,13 +261,13 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
     if (commands == nullptr) {
         m_computeSystem.ClearQueue();
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("FrustumCullCompute could not create a command buffer for its dispatch.");
+        AE_WARNING("FrustumCullCompute could not create a command buffer for its dispatch.");
         return false;
     }
     const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
     if (recorded == 0U) {
         ++m_diagnostics.cullsRejected;
-        UVE_WARNING("FrustumCullCompute recorded no dispatch; no visibility was produced.");
+        AE_WARNING("FrustumCullCompute recorded no dispatch; no visibility was produced.");
         return false;
     }
     m_device.Submit(std::move(commands));
@@ -278,7 +278,7 @@ bool FrustumCullCompute::Cull(const std::span<const Math::Aabb> boxes,
                                         m_visibilityScratch.size() * sizeof(std::uint32_t)};
     if (!m_device.ReadbackBuffer(m_visibilityBuffer, readback)) {
         ++m_diagnostics.readbackFailures;
-        UVE_WARNING("FrustumCullCompute could not read its visibility result back.");
+        AE_WARNING("FrustumCullCompute could not read its visibility result back.");
         return false;
     }
 
@@ -300,4 +300,4 @@ const FrustumCullComputeDiagnostics& FrustumCullCompute::GetDiagnostics() const 
     return m_diagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include <array>
@@ -14,7 +14,7 @@
 #include "built_in_compute_spirv.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -167,4 +167,4 @@ TEST(ComputeKernelPortabilityTest, GlslKernels_KeepTheirFmaBarrier) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

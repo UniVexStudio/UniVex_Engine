@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,12 +12,12 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
-/// Directory under the per-user data root where UniVex tools keep the user's own data.
-inline constexpr std::string_view kToolsUserDataDirectoryName = "UniVex";
-inline constexpr std::string_view kProjectRegistryFileName = "projects.uvregistry";
-inline constexpr std::string_view kProjectRegistryFormat = "uvregistry";
+/// Directory under the per-user data root where AfterlightEngine tools keep the user's own data.
+inline constexpr std::string_view kToolsUserDataDirectoryName = "AfterlightEngine";
+inline constexpr std::string_view kProjectRegistryFileName = "projects.aeregistry";
+inline constexpr std::string_view kProjectRegistryFormat = "aeregistry";
 inline constexpr std::uint32_t kCurrentProjectRegistrySchemaVersion = 1U;
 /// How many projects that are not favorites the registry remembers unless the user chose otherwise.
 inline constexpr std::size_t kDefaultRecentProjectLimit = 32U;
@@ -56,7 +56,7 @@ struct ProjectRegistryResult final {
     [[nodiscard]] bool IsApplied() const noexcept { return code == ProjectRegistryCode::Applied; }
 };
 
-/// The projects a user has opened, shared by every UniVex tool on the machine. Entries are kept
+/// The projects a user has opened, shared by every AfterlightEngine tool on the machine. Entries are kept
 /// most recently opened first. A project that disappears from disk is kept and reported missing,
 /// never dropped silently; the user removes it. Not thread-safe; each tool owns its own instance
 /// and reloads before changing the file, so concurrent tools only race on the final rename.
@@ -106,4 +106,4 @@ private:
                                                               const std::filesystem::path& projectFile,
                                                               const Platform::EditorProjectPackage& package);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

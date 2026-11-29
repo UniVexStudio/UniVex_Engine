@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -13,7 +13,7 @@
 #include "motion_montage_editing.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = MontageEvent::Kind;
@@ -142,7 +142,7 @@ TEST(MotionMontageTest, ANotifyKeepsToItsChanceAndWeight) {
     EXPECT_FALSE(HasEvent(events, Kind::Notify, "never")) << "a 0 chance is never raised";
     EXPECT_FALSE(HasEvent(events, Kind::Notify, "heavy")) << "passed at half weight: below its threshold";
     // Saved and read back.
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "uve_montage_notify_chance_test.uvmontage";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_montage_notify_chance_test.aemontage";
     ASSERT_TRUE(Asset::SaveMotionMontageAsset(montage, file));
     Asset::MotionMontageAsset copy;
     ASSERT_TRUE(Asset::LoadMotionMontageAsset(file, copy));
@@ -232,4 +232,4 @@ TEST(MotionMontageTest, AGraphSlotNodeLaysTheMontageOverItsInput) {
     EXPECT_NEAR(skeleton.pose[0].position.y, 2.0F, 1e-5) << "another slot's montage leaves this one alone";
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

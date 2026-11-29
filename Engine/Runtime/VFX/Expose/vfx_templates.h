@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "particle_system_asset.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 /// Built-in authored particle system templates available from the asset creator and tests.
 enum class ParticleTemplateKind : std::uint8_t {
@@ -31,4 +31,4 @@ struct ParticleTemplateInfo final {
 /// Builds a complete, valid `ParticleSystemAsset` for `kind`.
 [[nodiscard]] Asset::ParticleSystemAsset CreateParticleTemplate(ParticleTemplateKind kind);
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

@@ -1,5 +1,5 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-// The Motion Montage Editor's document: an open `.uvmontage`, its undo, and its preview - the character
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
+// The Motion Montage Editor's document: an open `.aemontage`, its undo, and its preview - the character
 // the montage is previewed on, in a scene of its own beside the level (and an open entity), posed
 // at the playhead every frame. The PRISM window (shell/montage/editor_montage_editor) draws it.
 #include "editor.h"
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The skeleton under `root`, breadth first (the one nearest the root wins).
@@ -367,4 +367,4 @@ std::uint64_t Editor::RenderMontagePreview(const Math::Vector2& size, Math::Vect
     return texture;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

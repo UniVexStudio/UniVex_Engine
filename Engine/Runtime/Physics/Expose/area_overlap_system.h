@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 inline constexpr std::size_t kMaximumAreaOverlapResults = 4096U;
 inline constexpr std::size_t kMaximumAreaOverlapQueryAreas = 4096U;
@@ -44,4 +44,4 @@ public:
         AreaOverlapParticipation participation = AreaOverlapParticipation::MonitoringAreas);
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

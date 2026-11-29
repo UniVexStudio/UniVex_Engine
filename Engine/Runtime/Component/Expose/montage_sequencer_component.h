@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "asset_guid.h"
@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Where a montage is in its playback.
 enum class MontagePhase : std::uint8_t {
@@ -39,7 +39,7 @@ enum class MontageRequest : std::uint8_t {
 
 /// MontageSequencer: the montages a character (or any object with a skeleton under it) can play - its
 /// attacks, reloads, emotes. A script plays one by its file name: `montage.play("Attack")` plays
-/// the montage file Attack.uvmontage set here. While it plays, its pose is blended over what the
+/// the montage file Attack.aemontage set here. While it plays, its pose is blended over what the
 /// character's AnimationSequencer / AnimationGraph poses, and its notifies reach the script.
 struct MontageSequencerComponent final {
     Asset::AssetGuid montage1;
@@ -50,7 +50,7 @@ struct MontageSequencerComponent final {
     Asset::AssetGuid montage6;
     Asset::AssetGuid montage7;
     Asset::AssetGuid montage8;
-    /// A `.uvmontagelib` this player is linked to: its montages play by name as the slots' do.
+    /// A `.aemontagelib` this player is linked to: its montages play by name as the slots' do.
     Asset::AssetGuid libraryRef;
 
     // ---- Runtime state; never saved -------------------------------------------------------------
@@ -77,4 +77,4 @@ struct MontageSequencerComponent final {
     }
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

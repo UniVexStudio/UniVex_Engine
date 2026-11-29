@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "shader_cross_compiler.h"
 
 #include <string>
 #include <string_view>
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 namespace {
 
 [[nodiscard]] std::string_view VersionHeaderForDialect(const ShaderTargetDialect dialect) noexcept {
@@ -15,7 +15,7 @@ namespace {
         case ShaderTargetDialect::OpenGLES300:
             return "#version 300 es\nprecision highp float;\nprecision highp int;\n";
         case ShaderTargetDialect::VulkanGlsl450:
-            return "#version 450\n#define UVE_VULKAN 1\n";
+            return "#version 450\n#define AE_VULKAN 1\n";
     }
     return "#version 430 core\n";
 }
@@ -87,4 +87,4 @@ ShaderCrossCompileResult TranspileShaderSourceForDialect(const std::string_view 
     return out;
 }
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

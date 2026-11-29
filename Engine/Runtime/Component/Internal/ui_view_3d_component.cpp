@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_view_3d_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIView3DComponentValid(const UIView3DComponent& component) noexcept {
     return Math::IsFinite(component.rect) && component.rect.size.x >= kMinimumUIView3DSizePixels &&
@@ -22,4 +22,4 @@ Math::Vector3 UIView3DStagePosition(const std::uint32_t slot) noexcept {
     return Math::Vector3{static_cast<float>(slot % 16U) * 40.0F, -20000.0F, static_cast<float>(slot / 16U) * 40.0F};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

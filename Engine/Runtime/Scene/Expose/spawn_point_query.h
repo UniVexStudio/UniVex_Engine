@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "i_entity_manager.h"
 #include "spawn_point_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // Hard storage bound for one spawn query's result list - the same bounded-list discipline as
 // kMaximumHitbox3DStrikes / kMaximumInteractionAreaCandidates: fixed-size so a caller can
@@ -87,4 +87,4 @@ struct SpawnPoint3DQueryResults final {
 /// component all answer false and change nothing.
 [[nodiscard]] bool ConsumeSpawnPoint(IEntityManager& entityManager, Entity entity);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

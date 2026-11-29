@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "script_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -36,7 +36,7 @@ public:
     /// True when `script` is valid and has a non-empty `scriptAssetPath`.
     [[nodiscard]] static bool HasScriptPath(const ScriptComponent& script) noexcept;
 
-    /// True when `scriptAssetPath` names a Blueprint: a class (`.uvbp`) or a widget's (`.uvwbp`).
+    /// True when `scriptAssetPath` names a Blueprint: a class (`.aebp`) or a widget's (`.aewbp`).
     [[nodiscard]] static bool IsBlueprintPath(std::string_view scriptAssetPath) noexcept;
 
     /// True when `script` is valid and its `scriptAssetPath` is a runnable Blueprint path.
@@ -56,4 +56,4 @@ public:
         ScriptComponent& script, std::string_view name) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

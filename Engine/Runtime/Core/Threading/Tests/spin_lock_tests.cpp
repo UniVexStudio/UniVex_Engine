@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <mutex>
 #include <thread>
@@ -8,7 +8,7 @@
 
 #include "spin_lock.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(SpinLockTest, GuardsACounterAcrossThreads) {
@@ -41,4 +41,4 @@ TEST(SpinLockTest, TryLock_SucceedsWhenFreeFailsWhenHeld) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

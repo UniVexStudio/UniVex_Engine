@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Strings {
+namespace AE::Strings {
 
 /// Small string vocabulary over `string_view`: trim/split/join/case. All ASCII-only by design —
 /// these are for identifiers, commands, paths and config keys, where Unicode case-folding would
@@ -87,4 +87,4 @@ namespace UVE::Strings {
     return uppered;
 }
 
-} // namespace UVE::Strings
+} // namespace AE::Strings

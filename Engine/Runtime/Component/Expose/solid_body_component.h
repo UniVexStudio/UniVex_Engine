@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The shared state of SolidBody3D, the abstract base of every physics object that is a body - one
 /// that is stopped by what it hits, as opposed to an area, which only notices overlaps. No object is
@@ -18,4 +18,4 @@ struct SolidBodyComponent final {
     [[nodiscard]] bool operator==(const SolidBodyComponent&) const = default;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

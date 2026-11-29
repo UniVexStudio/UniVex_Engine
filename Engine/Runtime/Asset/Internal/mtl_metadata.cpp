@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "mtl_metadata.h"
 #include <charconv>
 #include <cctype>
@@ -11,7 +11,7 @@
 #include <system_error>
 #include <string>
 #include <utility>
-namespace UVE::Asset { namespace {
+namespace AE::Asset { namespace {
 constexpr std::uint32_t kMax = 1'000'000U;
 bool Inc(std::uint32_t& value) noexcept { if (value >= kMax) return false; ++value; return true; }
 std::string_view Token(std::string_view& rest) noexcept { while (!rest.empty() && std::isspace(static_cast<unsigned char>(rest.front())) != 0) rest.remove_prefix(1U); const auto end = rest.find_first_of(" \t\r\n"); const auto token = rest.substr(0U, end); rest = end == std::string_view::npos ? std::string_view{} : rest.substr(end); return token; }
@@ -170,4 +170,4 @@ std::optional<MtlMetadata> ParseMtlMetadata(const std::string_view source) {
     }
     return out;
 }
-} // namespace UVE::Asset
+} // namespace AE::Asset

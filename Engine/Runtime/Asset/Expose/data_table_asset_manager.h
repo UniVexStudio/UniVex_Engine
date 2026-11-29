@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetManager;
 
@@ -11,4 +11,4 @@ class IAssetManager;
 /// reference-counted ownership semantics.
 void RegisterDataTableAssetLoader(IAssetManager& assetManager);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

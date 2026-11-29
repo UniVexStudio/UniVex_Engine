@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "ui_draw_batch.h"
 #include "ui_font_atlas.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// Maps authored UI coordinates to the renderer's current presentation target. Draw coordinates
 /// become `authored * scale + offset`; pointer coordinates are first converted by `inputScale`,
@@ -115,4 +115,4 @@ private:
     IAccessibilityBridge* m_accessibilityBridge = nullptr;
 };
 
-} // namespace UVE::UI
+} // namespace AE::UI

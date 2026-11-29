@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "camera_system.h"
@@ -13,7 +13,7 @@
 #include "logging_macros.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 [[nodiscard]] bool TryNormalizeWorldTransformRotation(const Scene::WorldTransformComponent& worldTransform,
@@ -30,9 +30,9 @@ Math::Matrix4x4 CameraSystem::ComputeViewMatrix(const Scene::IEntityManager& ent
         entityManager.GetComponent<Scene::WorldTransformComponent>(cameraEntity);
     Math::Quaternion normalizedRotation;
     const bool validTransform = TryNormalizeWorldTransformRotation(worldTransform, normalizedRotation);
-    UVE_ASSERT(validTransform);
+    AE_ASSERT(validTransform);
     if (!validTransform) {
-        UVE_ERROR("CameraSystem: ComputeViewMatrix received an invalid world transform");
+        AE_ERROR("CameraSystem: ComputeViewMatrix received an invalid world transform");
         return Math::Matrix4x4::Identity();
     }
     return Math::Matrix4x4::ViewFromPositionAndRotation(worldTransform.worldPosition, normalizedRotation);
@@ -43,15 +43,15 @@ Math::Matrix4x4 CameraSystem::ComputeProjectionMatrix(const Scene::IEntityManage
                                                                  float aspectRatio) const {
     const Scene::CameraComponent& camera = entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
     const bool cameraValid = Scene::IsCameraComponentValid(camera);
-    UVE_ASSERT(cameraValid);
+    AE_ASSERT(cameraValid);
     if (!cameraValid) {
-        UVE_ERROR("CameraSystem: ComputeProjectionMatrix received invalid camera parameters");
+        AE_ERROR("CameraSystem: ComputeProjectionMatrix received invalid camera parameters");
         return Math::Matrix4x4::Identity();
     }
     const bool aspectRatioValid = std::isfinite(aspectRatio) && aspectRatio > 0.0F;
-    UVE_ASSERT(aspectRatioValid);
+    AE_ASSERT(aspectRatioValid);
     if (!aspectRatioValid) {
-        UVE_ERROR("CameraSystem: ComputeProjectionMatrix received an invalid aspect ratio");
+        AE_ERROR("CameraSystem: ComputeProjectionMatrix received an invalid aspect ratio");
         return Math::Matrix4x4::Identity();
     }
     if (camera.projection == Scene::CameraProjectionMode::Orthographic) {
@@ -83,22 +83,22 @@ CameraFrustumCorners CameraSystem::ComputeFrustumCorners(const Scene::IEntityMan
         entityManager.GetComponent<Scene::WorldTransformComponent>(cameraEntity);
     Math::Quaternion normalizedRotation;
     const bool transformValid = TryNormalizeWorldTransformRotation(worldTransform, normalizedRotation);
-    UVE_ASSERT(transformValid);
+    AE_ASSERT(transformValid);
     if (!transformValid) {
-        UVE_ERROR("CameraSystem: ComputeFrustumCorners received an invalid world transform");
+        AE_ERROR("CameraSystem: ComputeFrustumCorners received an invalid world transform");
         return CameraFrustumCorners{};
     }
     const Scene::CameraComponent& camera = entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
     const bool cameraValid = Scene::IsCameraComponentValid(camera);
-    UVE_ASSERT(cameraValid);
+    AE_ASSERT(cameraValid);
     if (!cameraValid) {
-        UVE_ERROR("CameraSystem: ComputeFrustumCorners received invalid camera parameters");
+        AE_ERROR("CameraSystem: ComputeFrustumCorners received invalid camera parameters");
         return CameraFrustumCorners{};
     }
     const bool aspectRatioValid = std::isfinite(aspectRatio) && aspectRatio > 0.0F;
-    UVE_ASSERT(aspectRatioValid);
+    AE_ASSERT(aspectRatioValid);
     if (!aspectRatioValid) {
-        UVE_ERROR("CameraSystem: ComputeFrustumCorners received an invalid aspect ratio");
+        AE_ERROR("CameraSystem: ComputeFrustumCorners received an invalid aspect ratio");
         return CameraFrustumCorners{};
     }
     float nearHalfHeight = camera.orthographicSize;
@@ -236,12 +236,12 @@ Math::Vector3 CameraSystem::GetWorldPosition(const Scene::IEntityManager& entity
         entityManager.GetComponent<Scene::WorldTransformComponent>(cameraEntity);
     Math::Quaternion normalizedRotation;
     const bool validTransform = TryNormalizeWorldTransformRotation(worldTransform, normalizedRotation);
-    UVE_ASSERT(validTransform);
+    AE_ASSERT(validTransform);
     if (!validTransform) {
-        UVE_ERROR("CameraSystem: GetWorldPosition received an invalid world transform");
+        AE_ERROR("CameraSystem: GetWorldPosition received an invalid world transform");
         return Math::Vector3{};
     }
     return worldTransform.worldPosition;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

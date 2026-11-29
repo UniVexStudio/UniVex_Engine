@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One fixed-step move of a Kinematic3D body: the body an author drives by target velocity - a lift,
 /// a moving platform, a door, a conveyor - as opposed to a character (driven by intent) or a rigid
@@ -133,4 +133,4 @@ struct KinematicBodyPushPolicy final {
     ICollisionSystem& collisionSystem, Scene::Entity entity, float deltaTimeSeconds,
     const KinematicBodyPushPolicy& pushPolicy = {});
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

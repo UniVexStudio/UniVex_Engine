@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
 #include "noise.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(NoiseTest, ValueNoise_IsDeterministicPerSeed) {
@@ -57,4 +57,4 @@ TEST(NoiseTest, DifferentSeeds_ProduceDifferentFields) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

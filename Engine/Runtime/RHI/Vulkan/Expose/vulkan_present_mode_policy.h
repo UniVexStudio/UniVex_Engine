@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Render::Vulkan {
+namespace AE::Render::Vulkan {
 
 enum class PresentModePolicy : std::uint8_t {
     Immediate,
@@ -64,4 +64,4 @@ struct PresentModeResolution final {
     return {PresentModePolicy::Fifo, PresentModeFallback::InvalidUsesFifo};
 }
 
-} // namespace UVE::Render::Vulkan
+} // namespace AE::Render::Vulkan

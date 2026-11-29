@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "raycast_system.h"
@@ -18,7 +18,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -307,4 +307,4 @@ TEST_F(RaycastSystemTest, Raycast_HitMaterial_ClampsOutOfRangeRestitution) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

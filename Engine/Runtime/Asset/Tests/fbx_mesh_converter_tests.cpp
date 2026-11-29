@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "fbx_mesh_converter.h"
 
@@ -24,7 +24,7 @@
 #include "mesh_asset.h"
 #include "mesh_skinning.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 // An ASCII FBX 7.4 file authored the way many DCC tools write them: Z up, and in centimetres
@@ -361,7 +361,7 @@ TEST(FbxMeshConverterTest, ASkinIsWhatMakesItRigged) {
     EXPECT_NEAR(posed[0].position.y, plain.vertices[0].position.y + 1.0F, 1.0e-4F);
 
     // And the skin survives a save and load, names included.
-    const std::filesystem::path path = ::UVE::Tests::ScratchRoot() / "uve_fbx_skinned_floor.uvmodel";
+    const std::filesystem::path path = ::AE::Tests::ScratchRoot() / "ae_fbx_skinned_floor.aemodel";
     ASSERT_TRUE(SaveMeshAsset(mesh, path));
     MeshAsset loaded;
     ASSERT_TRUE(LoadMeshAsset(path, loaded));
@@ -802,10 +802,10 @@ TEST(FbxMeshConverterTest, TheNodeTreeIsTheFilesOwnGroupsAndMeshesWithoutTheSkel
 }
 
 TEST(FbxMeshConverterTest, TheImporterPublishesOneModelPerMeshNodeBesideTheMergedOne) {
-    const std::filesystem::path sourcePath = "uve_fbx_importer_tests_two.fbx";
-    const std::filesystem::path destinationPath = "uve_fbx_importer_tests_two.uvmodel";
-    const std::filesystem::path leftPath = "uve_fbx_importer_tests_two.part-Left.uvmodel";
-    const std::filesystem::path rightPath = "uve_fbx_importer_tests_two.part-Right.uvmodel";
+    const std::filesystem::path sourcePath = "ae_fbx_importer_tests_two.fbx";
+    const std::filesystem::path destinationPath = "ae_fbx_importer_tests_two.aemodel";
+    const std::filesystem::path leftPath = "ae_fbx_importer_tests_two.part-Left.aemodel";
+    const std::filesystem::path rightPath = "ae_fbx_importer_tests_two.part-Right.aemodel";
     for (const std::filesystem::path& path : {destinationPath, leftPath, rightPath}) {
         std::filesystem::remove(path);
     }
@@ -829,7 +829,7 @@ TEST(FbxMeshConverterTest, TheImporterPublishesOneModelPerMeshNodeBesideTheMerge
     EXPECT_EQ(right.vertices.size(), 3U);
     EXPECT_NE(database.Register(leftPath), kInvalidAssetGuid);
     // The file's object hierarchy is written beside them, naming each part.
-    const std::filesystem::path hierarchyPath = "uve_fbx_importer_tests_two.uvhierarchy";
+    const std::filesystem::path hierarchyPath = "ae_fbx_importer_tests_two.aehierarchy";
     std::ifstream hierarchyFile(hierarchyPath);
     const std::string hierarchyText((std::istreambuf_iterator<char>(hierarchyFile)), std::istreambuf_iterator<char>());
     EXPECT_NE(hierarchyText.find("\"Left\""), std::string::npos);
@@ -857,9 +857,9 @@ TEST(FbxMeshConverterTest, WhatIsNotAnFbxWithTrianglesIsRefusedAndLeavesTheMeshA
     EXPECT_EQ(mesh.indices, (std::vector<std::uint32_t>{7U}));
 }
 
-TEST(FbxMeshConverterTest, TheImporterPublishesAUveModelAndRegistersIt) {
-    const std::filesystem::path sourcePath = "uve_fbx_importer_tests_floor.fbx";
-    const std::filesystem::path destinationPath = "uve_fbx_importer_tests_floor.uvmodel";
+TEST(FbxMeshConverterTest, TheImporterPublishesAAeModelAndRegistersIt) {
+    const std::filesystem::path sourcePath = "ae_fbx_importer_tests_floor.fbx";
+    const std::filesystem::path destinationPath = "ae_fbx_importer_tests_floor.aemodel";
     std::filesystem::remove(destinationPath);
     {
         const std::string fbx = MakeFbx(kFloorGeometry, kFloorConnections);
@@ -878,8 +878,8 @@ TEST(FbxMeshConverterTest, TheImporterPublishesAUveModelAndRegistersIt) {
     EXPECT_EQ(mesh.vertices.size(), 4U);
     EXPECT_EQ(mesh.indices.size(), 6U);
 
-    // A destination that is not a .uvmodel is refused before anything is written.
-    EXPECT_EQ(importer.Import(sourcePath, "uve_fbx_importer_tests_floor.uvtex", database), kInvalidAssetGuid);
+    // A destination that is not a .aemodel is refused before anything is written.
+    EXPECT_EQ(importer.Import(sourcePath, "ae_fbx_importer_tests_floor.aetex", database), kInvalidAssetGuid);
 
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
@@ -926,4 +926,4 @@ TEST(FbxMeshConverterTest, ExtractFbxImportBundle_MatchesIndividualReadersOnMult
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

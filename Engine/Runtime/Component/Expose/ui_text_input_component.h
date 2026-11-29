@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUITextInputSizePixels = 1.0F;
 inline constexpr float kMaximumUITextInputSizePixels = 8192.0F;
@@ -78,4 +78,4 @@ bool ApplyUITextInputBackspace(UITextInputComponent& component) noexcept;
 /// Resets runtime focus/caret/blink state.
 void ResetUITextInputRuntimeState(UITextInputComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

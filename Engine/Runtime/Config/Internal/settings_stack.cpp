@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "settings_stack.h"
 
 #include <array>
 #include <cstddef>
 
-namespace UVE::Config {
+namespace AE::Config {
 namespace {
 
 constexpr std::array<SettingValueSource, 4U> kResolutionOrder{
@@ -93,4 +93,4 @@ const IConfigManager* SettingsStack::GetLayer(SettingValueSource source) const n
     return index.has_value() ? m_layers[*index] : nullptr;
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hiz_occlusion.h"
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 bool HiZDepthPyramid::BuildFromDepthBuffer(const std::span<const float> depth01,
                                                  const std::uint32_t width, const std::uint32_t height) {
@@ -138,4 +138,4 @@ bool HiZDepthPyramid::TestWorldAabbVisible(const Math::Aabb& worldBounds,
     return (nearestDepth01 - depthEpsilon) <= maxOccluderDepth;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

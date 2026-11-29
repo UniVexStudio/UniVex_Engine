@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "render_graph.h"
 #include "null_render_device.h"
 #include <array>
@@ -8,7 +8,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 RenderGraphPassDesc Pass(std::string name, std::vector<RenderGraphResourceUse> uses,
                                bool sideEffects = true) {
@@ -232,4 +232,4 @@ TEST(RenderGraphCompilerTest, CapacityFailurePoisonsTheBuildRatherThanExecutingA
     EXPECT_TRUE(plan.passOrder.empty());
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

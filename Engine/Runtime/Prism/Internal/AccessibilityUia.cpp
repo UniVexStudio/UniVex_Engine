@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Microsoft UI Automation bridge (Windows): Narrator, NVDA, JAWS, Inspect.exe and UI test frameworks see
 // PRISM widgets as native UIA elements with names, control types, focus, bounds, Invoke / Toggle / Value patterns.
 //

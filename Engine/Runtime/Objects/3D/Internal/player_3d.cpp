@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "player_3d.h"
 
@@ -19,7 +19,7 @@
 #include "interaction_area_3d.h"
 #include "spring_arm_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kMaximumPitchLimitDegrees = 89.0F;
@@ -361,4 +361,4 @@ Entity FindFocusedInteractionArea(IEntityManager& entityManager) {
     return focused;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

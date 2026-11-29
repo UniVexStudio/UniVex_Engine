@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_icons.h"
@@ -29,14 +29,14 @@ class ScrollBox;
 class TableView;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
 class DocumentTab;
 class VfxTimelineWidget;
 
-/// The VFX / Particle Graph Editor window (`.uvfx`), opened in a secondary PRISM window:
+/// The VFX / Particle Graph Editor window (`.aefx`), opened in a secondary PRISM window:
 ///
 ///   [#1 logo] [title bar: File Edit Window Help | drag strip | - [] x]
 ///   [       ] [#2 the particle system's document tab                 ]
@@ -130,4 +130,4 @@ private:
     bool m_shownValid = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

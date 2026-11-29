@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_sprite_renderer.h"
 
@@ -16,7 +16,7 @@
 #include "built_in_shaders.h"
 #include "shader_program_desc.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -70,7 +70,7 @@ constexpr std::uint32_t kVfxInstanceStorageSlot = 0U;
     desc.vertexSource.embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kVfxSpriteSource);
     desc.vertexSource.extraDefines.push_back({"VERTEX_SHADER", "1"});
     if (vertexFallback) {
-        desc.vertexSource.extraDefines.push_back({"UVE_VFX_VERTEX_FALLBACK", "1"});
+        desc.vertexSource.extraDefines.push_back({"AE_VFX_VERTEX_FALLBACK", "1"});
     }
     desc.vertexSource.debugName = std::string(debugName) + " VS";
 
@@ -79,7 +79,7 @@ constexpr std::uint32_t kVfxInstanceStorageSlot = 0U;
     desc.fragmentSource.embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kVfxSpriteSource);
     desc.fragmentSource.extraDefines.push_back({"FRAGMENT_SHADER", "1"});
     if (translucentDefines) {
-        desc.fragmentSource.extraDefines.push_back({"UVE_VFX_TRANSLUCENT", "1"});
+        desc.fragmentSource.extraDefines.push_back({"AE_VFX_TRANSLUCENT", "1"});
     }
     desc.fragmentSource.debugName = std::string(debugName) + " FS";
 
@@ -710,4 +710,4 @@ std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRa
     return drawCalls;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

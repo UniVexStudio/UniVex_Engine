@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "directional_light_3d.h"
 
@@ -16,7 +16,7 @@
 #include "light_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class DirectionalLight3DTest : public ::testing::Test {
@@ -107,4 +107,4 @@ TEST_F(DirectionalLight3DTest, EditorInternalLightsAreHiddenAndLight3DDirectiona
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

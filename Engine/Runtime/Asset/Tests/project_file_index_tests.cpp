@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_file_index.h"
 
@@ -13,7 +13,7 @@
 
 #include "asset_database.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, const std::string_view contents) {
@@ -36,7 +36,7 @@ void WriteFixtureFile(const std::filesystem::path& path, const std::string_view 
 }
 
 TEST(ProjectFileIndexTest, Refresh_MissingRootPublishesValidEmptySnapshot) {
-    const std::filesystem::path root = "uve_project_file_index_tests_missing";
+    const std::filesystem::path root = "ae_project_file_index_tests_missing";
     std::filesystem::remove_all(root);
 
     AssetDatabase assetDatabase;
@@ -51,7 +51,7 @@ TEST(ProjectFileIndexTest, Refresh_MissingRootPublishesValidEmptySnapshot) {
 }
 
 TEST(ProjectFileIndexTest, GetSnapshot_UsesCachedTreeUntilExplicitRefresh) {
-    const std::filesystem::path root = "uve_project_file_index_tests_cached";
+    const std::filesystem::path root = "ae_project_file_index_tests_cached";
     std::filesystem::remove_all(root);
     WriteFixtureFile(root / "first.txt", "first");
 
@@ -75,7 +75,7 @@ TEST(ProjectFileIndexTest, GetSnapshot_UsesCachedTreeUntilExplicitRefresh) {
 }
 
 TEST(ProjectFileIndexTest, Refresh_NormalizesRelativeTrailingSeparatorBeforeRootBoundaryComparison) {
-    const std::filesystem::path root = "uve_project_file_index_tests_trailing_separator";
+    const std::filesystem::path root = "ae_project_file_index_tests_trailing_separator";
     const std::filesystem::path configuredRoot = root.generic_string() + "/";
     std::filesystem::remove_all(root);
     WriteFixtureFile(root / "nested" / "asset.txt", "asset");
@@ -93,8 +93,8 @@ TEST(ProjectFileIndexTest, Refresh_NormalizesRelativeTrailingSeparatorBeforeRoot
 }
 
 TEST(ProjectFileIndexTest, Refresh_BuildsDeterministicFoldersFirstTreeAndCorrelatesInRootRecords) {
-    const std::filesystem::path root = "uve_project_file_index_tests_tree";
-    const std::filesystem::path outside = "uve_project_file_index_tests_outside.txt";
+    const std::filesystem::path root = "ae_project_file_index_tests_tree";
+    const std::filesystem::path outside = "ae_project_file_index_tests_outside.txt";
     std::filesystem::remove_all(root);
     std::filesystem::remove(outside);
     WriteFixtureFile(root / "BFolder" / "other.txt", "other");
@@ -130,8 +130,8 @@ TEST(ProjectFileIndexTest, Refresh_BuildsDeterministicFoldersFirstTreeAndCorrela
 }
 
 TEST(ProjectFileIndexTest, Refresh_SkipsAllSymlinksAndRetainsLastGoodSnapshotWhenRootBecomesSymlink) {
-    const std::filesystem::path root = "uve_project_file_index_tests_symlink_root";
-    const std::filesystem::path outside = "uve_project_file_index_tests_symlink_outside";
+    const std::filesystem::path root = "ae_project_file_index_tests_symlink_root";
+    const std::filesystem::path outside = "ae_project_file_index_tests_symlink_outside";
     std::filesystem::remove_all(root);
     std::filesystem::remove_all(outside);
     WriteFixtureFile(root / "safe.txt", "safe");
@@ -171,4 +171,4 @@ TEST(ProjectFileIndexTest, Refresh_SkipsAllSymlinksAndRetainsLastGoodSnapshotWhe
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_settings_window.h"
 #include "editor_layout_store.h"
 
@@ -31,7 +31,7 @@
 #include <variant>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Config::SettingDescriptor;
@@ -471,4 +471,4 @@ void EditorSettingsWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

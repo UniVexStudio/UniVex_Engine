@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Inspector rows for a Blueprint's exported variables. The Blueprint decides which fields exist
 // and their types and defaults; the object stores only the values it changes, as text in
@@ -27,7 +27,7 @@
 #include "blueprint_compiler.h"
 #include "blueprint_instance.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The Script component's exported-values property; edits go through it to be one undo entry.
@@ -127,4 +127,4 @@ bool Editor::SetSelectedScriptExport(const std::string& name, std::optional<std:
     return SetSelectedComponentProperty(*target.entry, *target.property, &values);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

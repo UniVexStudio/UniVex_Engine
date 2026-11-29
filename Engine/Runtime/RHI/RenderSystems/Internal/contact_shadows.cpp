@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "contact_shadows.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 std::uint32_t FillContactShadowRaySteps(const ContactShadowSettings& settings, float* steps,
                                            const std::uint32_t capacity) noexcept {
@@ -19,4 +19,4 @@ std::uint32_t FillContactShadowRaySteps(const ContactShadowSettings& settings, f
     return stepCount;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

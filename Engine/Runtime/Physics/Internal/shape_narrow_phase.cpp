@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "shape_narrow_phase.h"
 
@@ -9,7 +9,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 namespace {
 
 [[nodiscard]] bool IsFiniteAabb(const Math::Aabb& box) noexcept {
@@ -1036,6 +1036,6 @@ std::optional<Math::Penetration> ComputeOrientedBoxOrientedBoxPenetration(
     return Math::Penetration{minimumAxis, static_cast<float>(minimumOverlap)};
 }
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail
 
 // EOF

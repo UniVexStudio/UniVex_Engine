@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "remote_transform_3d.h"
 
@@ -11,7 +11,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsRemoteTransform3DComponentValid(
     const RemoteTransform3DComponent& /*value*/) noexcept {
@@ -118,4 +118,4 @@ std::size_t UpdateRemoteTransform3DObjects(IEntityManager& entityManager) {
     return updatedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

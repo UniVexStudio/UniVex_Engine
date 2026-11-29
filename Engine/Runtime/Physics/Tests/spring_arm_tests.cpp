@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the SpringArm3D step: the third-person camera boom, against the engine's real raycast
 // system and the real scene graph.
@@ -33,7 +33,7 @@
 #include "spring_arm.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::SpringArm3DComponent;
@@ -481,4 +481,4 @@ TEST_F(SpringArm3DTest, TheReportSaysWhatTheCastFoundAndWhatItCost) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

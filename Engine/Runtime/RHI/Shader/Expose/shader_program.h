@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -23,7 +23,7 @@
 #include "shader_compile_diagnostics.h"
 #include "uniform_reflection.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 class ShaderManager;
 
@@ -49,7 +49,7 @@ public:
     /// Queues a uniform value, applied the next time ApplyTo() runs (not immediately) — so a
     /// caller can set uniforms in any order, any number of times per frame, before the program is
     /// ever bound. Setting a name this program doesn't declare is harmless (the value is simply
-    /// never applied; ApplyTo()'s underlying ICommandBuffer::SetUniform*UVE() call logs a
+    /// never applied; ApplyTo()'s underlying ICommandBuffer::SetUniform*AE() call logs a
     /// low-severity warning for an unknown name, matching the RHI's own contract).
     void SetFloat(std::string_view name, float value);
     void SetInt(std::string_view name, std::int32_t value);
@@ -120,4 +120,4 @@ private:
     mutable std::uint64_t m_lastSyncedBufferId = 0U;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

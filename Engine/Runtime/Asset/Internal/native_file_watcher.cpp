@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "native_file_watcher.h"
 #include <array>
 #include <cerrno>
@@ -10,7 +10,7 @@
 #include <sys/inotify.h>
 #include <unistd.h>
 #endif
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 NativeFileWatcher::NativeFileWatcher(bool enabled) {
 #if defined(__linux__)
     if (enabled)
@@ -123,4 +123,4 @@ NativeFileChanges NativeFileWatcher::Poll() {
 #endif
     return changes;
 }
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

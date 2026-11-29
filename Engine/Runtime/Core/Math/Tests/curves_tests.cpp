@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
 #include "curves.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(CurvesTest, CubicBezier_HitsItsEndpoints) {
@@ -51,4 +51,4 @@ TEST(CurvesTest, CatmullRom_ChainedSegmentsShareTangents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

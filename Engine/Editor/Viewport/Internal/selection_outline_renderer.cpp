@@ -1,17 +1,17 @@
 #include <algorithm>
 #include <cstdint>
-#include "univex/render/selection_outline_renderer.h"
+#include "ae/render/selection_outline_renderer.h"
 
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <utility>
 
-#include "univex/render/overlay_raster_state.h"
-#include "univex/render/overlay_raster_state_gl.h"
-#include "univex/render/selection_outline_shader_sources.h"
+#include "ae/render/overlay_raster_state.h"
+#include "ae/render/overlay_raster_state_gl.h"
+#include "ae/render/selection_outline_shader_sources.h"
 
-namespace univex::render {
+namespace ae::render {
 
 namespace {
 
@@ -109,7 +109,7 @@ bool SelectionOutlineRenderer::EnsureMask(const int width, const int height) {
     if (maskTexture_ == 0) glGenTextures(1, &maskTexture_);
     if (maskFbo_ == 0) glGenFramebuffers(1, &maskFbo_);
     glBindTexture(GL_TEXTURE_2D, maskTexture_);
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
     // OpenGL ES 3.0 guarantees glReadPixels for GL_RGBA/GL_UNSIGNED_BYTE (not GL_RED).
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 #else
@@ -128,7 +128,7 @@ bool SelectionOutlineRenderer::EnsureMask(const int width, const int height) {
     return complete;
 }
 
-void SelectionOutlineRenderer::DrawMaskPass(const univex::math::Mat4& viewProjection, const int width,
+void SelectionOutlineRenderer::DrawMaskPass(const ae::math::Mat4& viewProjection, const int width,
                                             const int height, const std::vector<SelectionOutlineVertex>& triangles) {
     // ---- pass 1: the silhouette mask ----------------------------------
     // No depth and no culling: the whole selected shape counts, front or back. Overlapping
@@ -151,7 +151,7 @@ void SelectionOutlineRenderer::DrawMaskPass(const univex::math::Mat4& viewProjec
     glBlendEquation(GL_FUNC_ADD);
 }
 
-bool SelectionOutlineRenderer::ReadMask(const univex::math::Mat4& viewProjection, const int width, const int height,
+bool SelectionOutlineRenderer::ReadMask(const ae::math::Mat4& viewProjection, const int width, const int height,
                                         const std::vector<SelectionOutlineVertex>& triangles,
                                         std::vector<std::uint8_t>& outMask) {
     outMask.clear();
@@ -178,7 +178,7 @@ bool SelectionOutlineRenderer::ReadMask(const univex::math::Mat4& viewProjection
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         const std::size_t stride = static_cast<std::size_t>(width);
         outMask.resize(stride * static_cast<std::size_t>(height));
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
         std::vector<std::uint8_t> rgba(outMask.size() * 4U);
         glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
         for (int y = 0; y < height; ++y) {
@@ -209,7 +209,7 @@ bool SelectionOutlineRenderer::ReadMask(const univex::math::Mat4& viewProjection
     return ok;
 }
 
-void SelectionOutlineRenderer::Draw(const univex::math::Mat4& viewProjection, const int width, const int height,
+void SelectionOutlineRenderer::Draw(const ae::math::Mat4& viewProjection, const int width, const int height,
                                     const std::vector<SelectionOutlineVertex>& triangles,
                                     const SelectionOutlineSettings& requested) {
     const SelectionOutlineSettings settings = SanitizeSelectionOutlineSettings(requested);
@@ -300,4 +300,4 @@ void SelectionOutlineRenderer::Draw(const univex::math::Mat4& viewProjection, co
     RestoreOverlayRasterState(savedRasterState);
 }
 
-} // namespace univex::render
+} // namespace ae::render

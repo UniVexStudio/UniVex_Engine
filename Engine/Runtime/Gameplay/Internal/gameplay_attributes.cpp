@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gameplay_attributes.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidId(const std::string_view id) noexcept {
@@ -112,4 +112,4 @@ bool SetGameplayAttributeMaximum(GameplayAttribute& attribute, const float maxim
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

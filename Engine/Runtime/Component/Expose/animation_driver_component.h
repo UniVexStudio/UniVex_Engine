@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Which clock advances an animation.
 enum class AnimationProcessCallback : std::uint8_t {
@@ -98,4 +98,4 @@ struct AnimationDriverComponent final {
 [[nodiscard]] AnimationDriverComponent SanitizeAnimationDriverComponent(
     const AnimationDriverComponent& component);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

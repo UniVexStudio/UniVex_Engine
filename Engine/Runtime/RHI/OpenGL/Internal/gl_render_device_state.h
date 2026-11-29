@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -20,7 +20,7 @@
 #include "shader_data_type.h"
 #include "i_window_manager.h"
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 struct TransparentStringHash {
     using is_transparent = void;
@@ -42,7 +42,7 @@ struct TransparentStringEqual {
 /// The GL resource maps and function table shared between GlRenderDevice and
 /// GlCommandBuffer (module-private — never under include/). GlRenderDevice owns exactly one
 /// of these; every GlCommandBuffer it hands out (via CreateCommandBuffer()) holds a
-/// reference to it for the lifetime of one frame's recording, resolving UVE resource handles
+/// reference to it for the lifetime of one frame's recording, resolving AE resource handles
 /// (which are opaque synthetic uint32_t counters, exactly like NullRenderDevice's own handles)
 /// to the real GL object names they map to.
 struct GlDeviceState {
@@ -130,7 +130,7 @@ struct GlDeviceState {
     /// GL_EXT_color_buffer_float / GL_EXT_color_buffer_half_float on GLES 3.0).
     bool halfFloatColorTargetsSupported = false;
 
-    /// Cached FBO names keyed by the pair of UVE texture handles attached to them. The render
+    /// Cached FBO names keyed by the pair of AE texture handles attached to them. The render
     /// device invalidates entries when a dependent texture is destroyed; the cache itself owns no
     /// texture lifetime and is released while the GL context is still current.
     // Tier 2.3: FBOs are keyed by the attachment pair AND the rendered layers (one cached
@@ -198,7 +198,7 @@ struct GlDeviceState {
         DepthCompare depthCompare = DepthCompare::Less;
         StencilState stencil;
 
-        /// Tier 2.8: the draw mode, read by Draw*UVE at record time — GL takes topology as a
+        /// Tier 2.8: the draw mode, read by Draw*AE at record time — GL takes topology as a
         /// draw-call parameter rather than pipeline state, so the record carries what Vulkan
         /// bakes into the pipeline object.
         PrimitiveTopology topology = PrimitiveTopology::Triangles;
@@ -213,7 +213,7 @@ struct GlDeviceState {
         bool hasImageUniforms = false;
 
         /// Every uniform reflected right after this pipeline's program successfully linked
-        /// (Increment 21) — GlCommandBuffer's SetUniform*UVE calls look a name up here instead
+        /// (Increment 21) — GlCommandBuffer's SetUniform*AE calls look a name up here instead
         /// of calling glGetUniformLocation per draw. Empty for a pipeline created via
         /// CreatePipelineFromBinary() before its own post-load reflection pass runs.
         struct UniformRecord {
@@ -240,4 +240,4 @@ struct GlDeviceState {
     std::uint32_t nextPipelineHandle = 1;
 };
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

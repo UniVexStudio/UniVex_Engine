@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mesh_thumbnail_renderer.h"
 
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-// See uve/rhi_opengl/gl_functions_uve.h for why glext.h is safe to include here: it only
+// See ae/rhi_opengl/gl_functions_ae.h for why glext.h is safe to include here: it only
 // supplies Khronos PFNGL*PROC typedefs and GL_* constants, never a loader library. The GL proc
 // loading itself is NOT hand-rolled here anymore - this class shares the engine's one contract
 // loader (AUDIT 5.6, EditorCore half). The GL surface stays confined to this .cpp: the public
@@ -30,7 +30,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -272,14 +272,14 @@ void SetGlCapability(const GLenum capability, const GLboolean enabled) noexcept 
 
 /// Bridges GLFW's proc-address lookup (GLFWglproc, a void(*)(void)) to the shared GL loader's
 /// void*-based signature - the same one-line adapter GlRenderDevice passes (see
-/// gl_render_device_uve.cpp); all actual per-function loading lives in gl_functions_uve.cpp.
+/// gl_render_device_ae.cpp); all actual per-function loading lives in gl_functions_ae.cpp.
 [[nodiscard]] void* GrabGlProcAddress(const char* const name) noexcept {
     return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
 
 } // namespace
 
-/// The shared GL proc table (see uve/rhi_opengl/gl_functions_uve.h), compiled shader program, and
+/// The shared GL proc table (see ae/rhi_opengl/gl_functions_ae.h), compiled shader program, and
 /// scratch render target this renderer needs, kept out of the public header (see the header's class
 /// doc comment).
 struct MeshThumbnailRenderer::GlState {
@@ -349,7 +349,7 @@ namespace {
         if (gl.table.glGetShaderInfoLog != nullptr) {
             gl.table.glGetShaderInfoLog(outShader, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MeshThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
+        AE_ERROR("MeshThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
                   static_cast<unsigned int>(stage), infoLog);
         gl.table.glDeleteShader(outShader);
         outShader = 0U;
@@ -411,7 +411,7 @@ void MeshThumbnailRenderer::Initialize() {
     gl.table = Render::Detail::LoadGlFunctions(&GrabGlProcAddress);
     gl.functionsLoaded = gl.table.IsComplete();
     if (!gl.functionsLoaded) {
-        UVE_ERROR("MeshThumbnailRenderer: OpenGL function table incomplete; PBR mesh thumbnails disabled");
+        AE_ERROR("MeshThumbnailRenderer: OpenGL function table incomplete; PBR mesh thumbnails disabled");
         return;
     }
 
@@ -441,7 +441,7 @@ void MeshThumbnailRenderer::Initialize() {
         if (gl.table.glGetProgramInfoLog != nullptr) {
             gl.table.glGetProgramInfoLog(gl.shaderProgram, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MeshThumbnailRenderer: shader link failed: {}", infoLog);
+        AE_ERROR("MeshThumbnailRenderer: shader link failed: {}", infoLog);
         gl.table.glDeleteProgram(gl.shaderProgram);
         gl.shaderProgram = 0U;
         return;
@@ -948,4 +948,4 @@ std::uintptr_t MeshThumbnailRenderer::RenderThumbnail(const Asset::MeshAsset& me
     return static_cast<std::uintptr_t>(colorTexture);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

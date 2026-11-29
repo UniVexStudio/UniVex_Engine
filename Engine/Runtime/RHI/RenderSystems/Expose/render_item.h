@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,7 +10,7 @@
 #include "mesh_asset.h"
 #include "matrix4x4.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One culled, visible draw item extracted by MeshRenderer::ExtractRenderQueue (Part 7.2,
 /// Increment 13). Holds live AssetHandle<T> references (not raw AssetGuid values) so the
@@ -45,4 +45,4 @@ struct RenderItem {
     std::uint32_t indexCount = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

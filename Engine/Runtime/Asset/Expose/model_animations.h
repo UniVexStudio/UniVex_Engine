@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "animation_clip_asset.h"
@@ -9,12 +9,12 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
-/// A model's own animations: the takes its source carried, kept inside its .uvmodel (a tagged
+/// A model's own animations: the takes its source carried, kept inside its .aemodel (a tagged
 /// section after the mesh data, found from a small footer at the end of the payload), so a model
 /// with a mesh never scatters its animations as loose files. Each take is addressed as
-/// "<model>.uvmodel#<take>", and LoadAnimationClipAsset reads one from there.
+/// "<model>.aemodel#<take>", and LoadAnimationClipAsset reads one from there.
 struct ModelAnimationEntry final {
     std::string name;
     double durationSeconds = 0.0;
@@ -36,7 +36,7 @@ struct ModelAnimationEntry final {
     const std::filesystem::path& model,
     std::vector<std::pair<std::string, AnimationClipSummary>>& outSummaries);
 
-/// Replaces every take kept in `model` (an existing .uvmodel) with `clips`, each under its clipId.
+/// Replaces every take kept in `model` (an existing .aemodel) with `clips`, each under its clipId.
 /// The mesh data is left as it is. An empty list removes them.
 /// `sourceStamp` records which version of the model's source the takes came from (0: unknown).
 [[nodiscard]] bool SaveModelAnimations(const std::filesystem::path& model, const std::vector<AnimationClipAsset>& clips,
@@ -49,7 +49,7 @@ struct ModelAnimationEntry final {
 /// mesh saved again carries over so its takes are not lost.
 [[nodiscard]] std::vector<std::byte> ExtractModelAnimationSection(const std::vector<std::byte>& meshPayload);
 
-/// "<model>.uvmodel#<take>" split into the model file and the take; false for an ordinary path.
+/// "<model>.aemodel#<take>" split into the model file and the take; false for an ordinary path.
 [[nodiscard]] bool SplitEmbeddedClipPath(const std::filesystem::path& path, std::filesystem::path& outModel, std::string& outTake);
 [[nodiscard]] std::filesystem::path MakeEmbeddedClipPath(const std::filesystem::path& model, const std::string& take);
 
@@ -61,4 +61,4 @@ struct ModelAnimationEntry final {
 /// static mesh followed by takes is not misread.
 inline constexpr std::uint32_t kModelAnimationSectionTag = 0x4E415655U;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

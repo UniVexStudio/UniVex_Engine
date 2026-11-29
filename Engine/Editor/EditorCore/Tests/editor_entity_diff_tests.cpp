@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 
 #include "editor_entity_diff.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = EntityDiffRow::Kind;
@@ -81,4 +81,4 @@ TEST(EditorEntityDiffTest, UnreadablePayloads_GiveNoRows) {
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

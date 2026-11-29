@@ -51,7 +51,7 @@ class CliChecks(unittest.TestCase):
     def _child(write_trace_rows):
         return (
             'import os\n'
-            "path = os.environ['UVE_FRAME_TRACE']\n"
+            "path = os.environ['AE_FRAME_TRACE']\n"
             'lines = ["frame,frame_ms,delta_ms,fps,update_ms,lateupdate_ms,render_ms"]\n'
             + ('for index in range(120):\n'
                '    milliseconds = 8.0 if index % 60 else 40.0\n'

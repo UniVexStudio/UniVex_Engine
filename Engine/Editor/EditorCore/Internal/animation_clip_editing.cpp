@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip_editing.h"
 
@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "scalar.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Samples = std::vector<Asset::AnimationAssetSample>;
@@ -319,4 +319,4 @@ bool RemoveClipEvent(Asset::AnimationClipAsset& clip, const std::size_t index) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

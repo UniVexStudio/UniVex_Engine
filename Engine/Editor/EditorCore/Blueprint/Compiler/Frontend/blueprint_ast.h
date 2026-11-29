@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// 1-based line and column of a token in the source text.
 struct SourceLocation final {
@@ -162,4 +162,4 @@ struct File final {
     std::vector<Function> functions;
 };
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

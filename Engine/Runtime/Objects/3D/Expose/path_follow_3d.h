@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -55,4 +55,4 @@ void ApplyPathFollow3DObjectDefinition(IEntityManager& entityManager, Entity ent
 /// sampled pose to its `TransformComponent`. Returns the number of followers updated.
 std::size_t UpdatePathFollow3DObjects(IEntityManager& entityManager, float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ragdoll_world.h"
 
@@ -11,7 +11,7 @@
 #include "shape_narrow_phase.h"
 #include "physics_material.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 constexpr float kMinimumBodyRadius = 1.0e-4F;
@@ -425,4 +425,4 @@ RagdollContactStats BuildRagdollContacts(const RagdollSolver& solver,
     return stats;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

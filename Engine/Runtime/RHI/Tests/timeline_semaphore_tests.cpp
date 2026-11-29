@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Timeline semaphore contract tests. The Null device's semaphore table is the one part of the
 // model that is genuinely concurrent (a wait blocks, so the signal must come from another
@@ -22,7 +22,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 using Result = RenderOperationResult;
@@ -227,4 +227,4 @@ TEST(TimelineSemaphoreTest, NullSubmitDescRejectsBadSemaphores) {
     EXPECT_EQ(device.DestroySemaphore(live), Result::Success);
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

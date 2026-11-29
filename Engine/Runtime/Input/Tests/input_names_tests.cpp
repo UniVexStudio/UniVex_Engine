@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "input_names.h"
 
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 namespace {
 
 TEST(InputNamesTest, EveryKeyHasAUniqueNameThatParsesBack) {
@@ -63,4 +63,4 @@ TEST(InputNamesTest, SameInputIgnoresScaleButNotStickDirection) {
 }
 
 } // namespace
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

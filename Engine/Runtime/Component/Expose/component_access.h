@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <type_traits>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 struct WorldTransformComponent;
 class ISceneGraph;
 
@@ -19,4 +19,4 @@ class SceneGraphWriteAccess final {
     friend class ISceneGraph;
     SceneGraphWriteAccess() = default;
 };
-} // namespace UVE::Scene
+} // namespace AE::Scene

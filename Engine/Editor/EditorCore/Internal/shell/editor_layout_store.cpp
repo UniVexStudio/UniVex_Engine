@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_layout_store.h"
 
 #include "application_runtime.h"
@@ -20,11 +20,11 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::string_view kLayoutFileName = "editor_layout.json";
-constexpr std::string_view kLayoutDirName = "UniVex";
+constexpr std::string_view kLayoutDirName = "AfterlightEngine";
 constexpr int kLayoutSchemaVersion = 1;
 
 } // namespace
@@ -300,4 +300,4 @@ void EditorLayoutStore::ResetAll() {
     SaveToDisk();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

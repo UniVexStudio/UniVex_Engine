@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "bmp_metadata.h"
 
@@ -10,7 +10,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool CanRead(const std::vector<std::byte>& bytes, const std::size_t offset,
@@ -343,9 +343,9 @@ bool DecodeBmpRgba8Image(const std::vector<std::byte>& bytes, BmpRgba8Image& out
         outImage = std::move(candidate);
         return true;
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("BmpMetadata: allocation failed while decoding bounded BMP image");
+        AE_ERROR("BmpMetadata: allocation failed while decoding bounded BMP image");
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

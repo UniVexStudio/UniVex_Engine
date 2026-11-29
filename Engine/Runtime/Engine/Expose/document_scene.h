@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <memory>
 
 #include "engine_services.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// A second scene beside the engine's own: its own entities, scene graph and event bus, drawn by
 /// its own Renderer3D (with its own mesh, camera and light systems) configured exactly like the
@@ -30,4 +30,4 @@ public:
     [[nodiscard]] Scene::ISceneGraph& GetSceneGraph() noexcept { return GetServices().GetSceneGraph(); }
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

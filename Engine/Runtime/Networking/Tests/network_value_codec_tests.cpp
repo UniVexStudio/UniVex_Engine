@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_value_codec.h"
 
@@ -12,17 +12,17 @@
 
 namespace {
 
-using UVE::Network::AppendWireValue;
-using UVE::Network::kWireValueMaxDepth;
-using UVE::Network::ReadWireString;
-using UVE::Network::ReadWireValue;
-using UVE::Blueprint::FormatValue;
-using UVE::Blueprint::MakeListValue;
-using UVE::Blueprint::MakeMapValue;
-using UVE::Blueprint::MakeTupleValue;
-using UVE::Blueprint::ObjectRef;
-using UVE::Blueprint::Value;
-using UVE::Blueprint::Vec3Value;
+using AE::Network::AppendWireValue;
+using AE::Network::kWireValueMaxDepth;
+using AE::Network::ReadWireString;
+using AE::Network::ReadWireValue;
+using AE::Blueprint::FormatValue;
+using AE::Blueprint::MakeListValue;
+using AE::Blueprint::MakeMapValue;
+using AE::Blueprint::MakeTupleValue;
+using AE::Blueprint::ObjectRef;
+using AE::Blueprint::Value;
+using AE::Blueprint::Vec3Value;
 
 std::vector<std::byte> EncodeOrDie(const Value& value, std::size_t depth = 0U) {
     std::vector<std::byte> out;

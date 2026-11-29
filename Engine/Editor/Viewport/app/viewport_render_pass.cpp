@@ -1,19 +1,19 @@
 #include "viewport_render_pass.h"
 
-#include "univex/camera/viewport_metrics.h"
-#include "univex/render/overlay_raster_state.h"
-#include "univex/render/overlay_raster_state_gl.h"
+#include "ae/camera/viewport_metrics.h"
+#include "ae/render/overlay_raster_state.h"
+#include "ae/render/overlay_raster_state_gl.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <utility>
 
-namespace univex::app {
+namespace ae::app {
 
-using univex::math::Normalize;
-using univex::math::Vec3;
-using univex::render::GizmoDrawParams;
+using ae::math::Normalize;
+using ae::math::Vec3;
+using ae::render::GizmoDrawParams;
 
 namespace {
 
@@ -84,20 +84,20 @@ void ViewportRenderPass::Destroy() noexcept {
 std::optional<ViewportRenderPass> ViewportRenderPass::Create(std::string& outError) {
     ViewportRenderPass pass;
 
-    auto grid = univex::render::InfiniteGridRenderer::CreateWithBuiltinShaders(outError);
+    auto grid = ae::render::InfiniteGridRenderer::CreateWithBuiltinShaders(outError);
     if (!grid.has_value()) return std::nullopt;
     pass.grid_ = std::move(*grid);
 
-    auto gizmos = univex::render::GizmoRenderer::Create(outError);
+    auto gizmos = ae::render::GizmoRenderer::Create(outError);
     if (!gizmos.has_value()) return std::nullopt;
     pass.gizmos_ = std::move(*gizmos);
 
     // The outline is an aid, not the viewport: if its shaders will not build, the viewport still
     // works and simply draws no outline.
     std::string outlineError;
-    pass.selectionOutline_ = univex::render::SelectionOutlineRenderer::CreateWithBuiltinShaders(outlineError);
+    pass.selectionOutline_ = ae::render::SelectionOutlineRenderer::CreateWithBuiltinShaders(outlineError);
 
-    auto background = univex::render::ShaderProgram::Build(kBackgroundVertexSource,
+    auto background = ae::render::ShaderProgram::Build(kBackgroundVertexSource,
                                                            kBackgroundFragmentSource, outError);
     if (!background.has_value()) return std::nullopt;
     pass.backgroundProgram_ = std::move(*background);
@@ -117,13 +117,13 @@ std::optional<ViewportRenderPass> ViewportRenderPass::Create(std::string& outErr
     return pass;
 }
 
-bool ViewportRenderPass::SetAxisPalette(const univex::viewport::AxisPalette& palette) {
-    if (!univex::viewport::IsAxisPaletteValid(palette)) {
+bool ViewportRenderPass::SetAxisPalette(const ae::viewport::AxisPalette& palette) {
+    if (!ae::viewport::IsAxisPaletteValid(palette)) {
         return false;
     }
     // The nav gizmo reads its colours off the same GizmoStyle, so the corner widget follows for
     // free - there is no third place to keep in step.
-    univex::viewport::ApplyAxisPalette(palette, style_, grid_.Settings());
+    ae::viewport::ApplyAxisPalette(palette, style_, grid_.Settings());
     return true;
 }
 
@@ -131,17 +131,17 @@ void ViewportRenderPass::SetGridOpacity(const float opacity) {
     grid_.Settings().opacity = std::isfinite(opacity) ? std::clamp(opacity, 0.f, 1.f) : 1.f;
 }
 
-void ViewportRenderPass::SetGridPlane(const univex::render::GridPlane plane) {
+void ViewportRenderPass::SetGridPlane(const ae::render::GridPlane plane) {
     grid_.Settings().plane = plane;
 }
 
-void ViewportRenderPass::SetSelectionOutline(const univex::render::SelectionOutlineSettings& settings) {
-    selectionOutlineSettings_ = univex::render::SanitizeSelectionOutlineSettings(settings);
+void ViewportRenderPass::SetSelectionOutline(const ae::render::SelectionOutlineSettings& settings) {
+    selectionOutlineSettings_ = ae::render::SanitizeSelectionOutlineSettings(settings);
 }
 
 void ViewportRenderPass::RenderSelectionOutline(const OrbitCamera& camera, const int framebufferWidth,
                                                    const int framebufferHeight,
-                                                   const std::vector<univex::render::SelectionOutlineVertex>& triangles) {
+                                                   const std::vector<ae::render::SelectionOutlineVertex>& triangles) {
     if (!selectionOutline_.has_value() || framebufferWidth <= 0 || framebufferHeight <= 0) {
         return;
     }
@@ -152,7 +152,7 @@ void ViewportRenderPass::RenderSelectionOutline(const OrbitCamera& camera, const
 
 bool ViewportRenderPass::ReadSelectionMask(const OrbitCamera& camera, const int framebufferWidth,
                                               const int framebufferHeight,
-                                              const std::vector<univex::render::SelectionOutlineVertex>& triangles,
+                                              const std::vector<ae::render::SelectionOutlineVertex>& triangles,
                                               std::vector<std::uint8_t>& outMask) {
     outMask.clear();
     if (!selectionOutline_.has_value() || framebufferWidth <= 0 || framebufferHeight <= 0 ||
@@ -171,19 +171,19 @@ void ViewportRenderPass::SetGridCellSize(const float cellSize) {
     }
 }
 
-univex::viewport::AxisPalette ViewportRenderPass::GetAxisPalette() const {
-    return univex::viewport::AxisPaletteOf(style_);
+ae::viewport::AxisPalette ViewportRenderPass::GetAxisPalette() const {
+    return ae::viewport::AxisPaletteOf(style_);
 }
 
 void ViewportRenderPass::DrawBackground() const {
-    const univex::render::SavedOverlayRasterState savedState =
-        univex::render::SaveOverlayRasterState();
+    const ae::render::SavedOverlayRasterState savedState =
+        ae::render::SaveOverlayRasterState();
 
     // The backdrop sits behind everything by construction, so it neither tests
     // nor writes depth - writing far-plane depth here would be indistinguishable
     // from the clear, and testing would only cost fill rate.
-    univex::render::ApplyOverlayRasterState(
-        univex::render::WithDepthTest(univex::render::kStudioBackdropSkyState, false));
+    ae::render::ApplyOverlayRasterState(
+        ae::render::WithDepthTest(ae::render::kStudioBackdropSkyState, false));
     backgroundProgram_.Use();
     glBindVertexArray(backgroundVao_);
     glDrawArrays(GL_TRIANGLES, 0, 3);
@@ -191,7 +191,7 @@ void ViewportRenderPass::DrawBackground() const {
 
     // Restore: anything drawn after this pass (the host's own scene geometry,
     // in the interleaved ordering) must not inherit a disabled depth test.
-    univex::render::RestoreOverlayRasterState(savedState);
+    ae::render::RestoreOverlayRasterState(savedState);
 }
 
 void ViewportRenderPass::DrawCameraFrustums(const OrbitCamera& camera, int width, int height) const {
@@ -206,7 +206,7 @@ void ViewportRenderPass::DrawCameraFrustums(const OrbitCamera& camera, int width
     params.viewDirection = viewDirection;
     params.viewportWidth = static_cast<float>(width);
     params.viewportHeight = static_cast<float>(height);
-    univex::render::EnableOverlayDepthWrite();
+    ae::render::EnableOverlayDepthWrite();
     glClear(GL_DEPTH_BUFFER_BIT);
     params.depthTest = true;
     params.depthWrite = true;
@@ -215,7 +215,7 @@ void ViewportRenderPass::DrawCameraFrustums(const OrbitCamera& camera, int width
 
 void ViewportRenderPass::DrawBones(const OrbitCamera& camera, int width, int height) const {
     const Vec3 viewDirection = Normalize(camera.Target() - camera.Eye());
-    const univex::gizmo::GizmoMesh mesh = univex::gizmo::BuildBoneMesh(bones_, viewDirection);
+    const ae::gizmo::GizmoMesh mesh = ae::gizmo::BuildBoneMesh(bones_, viewDirection);
     GizmoDrawParams params;
     params.viewProjection = camera.ViewProjection(static_cast<float>(width) / static_cast<float>(height));
     params.origin = Vec3{0.f, 0.f, 0.f}; // the bones are already in world space
@@ -225,7 +225,7 @@ void ViewportRenderPass::DrawBones(const OrbitCamera& camera, int width, int hei
     params.viewportHeight = static_cast<float>(height);
     // X-ray, like the gizmo: a rig is normally inside its mesh, and a bone you cannot see is one
     // you cannot check. Depth is cleared so the bones still sort against each other.
-    univex::render::EnableOverlayDepthWrite();
+    ae::render::EnableOverlayDepthWrite();
     glClear(GL_DEPTH_BUFFER_BIT);
     params.depthTest = true;
     params.depthWrite = true;
@@ -233,7 +233,7 @@ void ViewportRenderPass::DrawBones(const OrbitCamera& camera, int width, int hei
 }
 
 void ViewportRenderPass::DrawColliderWireframes(const OrbitCamera& camera, int width, int height) const {
-    univex::gizmo::GizmoMesh mesh;
+    ae::gizmo::GizmoMesh mesh;
     mesh.lines = colliderLines_;
     GizmoDrawParams params;
     params.viewProjection = camera.ViewProjection(static_cast<float>(width) / static_cast<float>(height));
@@ -252,7 +252,7 @@ void ViewportRenderPass::DrawColliderWireframes(const OrbitCamera& camera, int w
 void ViewportRenderPass::Clear(int framebufferWidth, int framebufferHeight) const {
     if (framebufferWidth <= 0 || framebufferHeight <= 0) return;
     glViewport(0, 0, framebufferWidth, framebufferHeight);
-    univex::render::EnableOverlayDepthWrite(); // clearing depth requires the write mask on
+    ae::render::EnableOverlayDepthWrite(); // clearing depth requires the write mask on
     glClearColor(0.043F, 0.055F, 0.086F, 1.0F);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
@@ -306,4 +306,4 @@ void ViewportRenderPass::RenderFrame(const OrbitCamera& camera,
     RenderOverlay(camera, framebufferWidth, framebufferHeight);
 }
 
-} // namespace univex::app
+} // namespace ae::app

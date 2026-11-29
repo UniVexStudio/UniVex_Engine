@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <vector>
@@ -7,7 +7,7 @@
 
 #include "dedicated_server_sample.h"
 
-namespace UVE::Samples::Tests {
+namespace AE::Samples::Tests {
 namespace {
 
 TEST(DedicatedServerSample, FullStoryPasses) {
@@ -62,4 +62,4 @@ TEST(DedicatedServerSample, LogSinkSeesTheStory) {
 }
 
 } // namespace
-} // namespace UVE::Samples::Tests
+} // namespace AE::Samples::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::uint32_t kMaximumParticleEmitterParticles = 1'000'000U;
 inline constexpr float kMaximumParticleEmitterEmissionRate = 1'000'000.0F;
@@ -17,7 +17,7 @@ inline constexpr std::size_t kMaximumParticleSystemAssetPathBytes = 512U;
 /// Authored ParticleEmitter3D state. `maxParticles` is the live budget the runtime allocates
 /// against. `emitting`, `emissionRate`, and `lifetimeSeconds` are what make dropping the object
 /// spawn particles without a script calling Emit — EngineCore consumes them each frame.
-/// When `systemAssetPath` is non-empty, the entity plays the `.uvfx` Particle System through
+/// When `systemAssetPath` is non-empty, the entity plays the `.aefx` Particle System through
 /// VfxWorld instead of the legacy fixed-quad runtime.
 struct ParticleEmitterComponent final {
     std::uint32_t maxParticles = 100;
@@ -40,4 +40,4 @@ struct ParticleEmitterComponent final {
     float& remainder, const ParticleEmitterComponent& component, float deltaSeconds,
     std::uint32_t liveParticles) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

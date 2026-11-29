@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "binary_buffer.h"
@@ -8,7 +8,7 @@
 #include <cstring>
 #include <limits>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 static_assert(std::numeric_limits<float>::is_iec559,
               "Float (de)serialization assumes IEEE-754 bit patterns.");
@@ -165,4 +165,4 @@ bool ReadBytesFromBuffer(const std::vector<std::byte>& buffer, std::size_t& offs
     return true;
 }
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

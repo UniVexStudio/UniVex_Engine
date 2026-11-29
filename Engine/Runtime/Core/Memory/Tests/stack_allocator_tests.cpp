@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "stack_allocator.h"
@@ -12,7 +12,7 @@
 
 #include "platform.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 class FakeTracker final : public IMemoryTracker {
@@ -35,7 +35,7 @@ TEST(StackAllocatorTest, SequentialAllocations_BumpOffsetForward) {
     EXPECT_GT(stack.GetAllocatedBytes(), 0U);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(StackAllocatorDeathTest, ExhaustingCapacity_Asserts) {
     StackAllocator stack(16);
     EXPECT_DEATH({ (void)stack.Allocate(1024, 8, __FILE__, __LINE__); }, "");
@@ -120,4 +120,4 @@ TEST(StackAllocatorTest, Reset_FreesEverything) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

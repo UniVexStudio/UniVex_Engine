@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "occluder_3d.h"
 
@@ -15,7 +15,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class Occluder3DTest : public ::testing::Test {
@@ -95,4 +95,4 @@ TEST_F(Occluder3DTest, CollectGizmosWritesTheCenteredBox) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

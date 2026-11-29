@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// uvbc: compiles a Blueprint notation file to C++23 for a release build.
+// aebc: compiles a Blueprint notation file to C++23 for a release build.
 //
-//     uvbc --host <object.uvhost> --out <script.bpn.cpp> <script.bpn>
+//     aebc --host <object.aehost> --out <script.bpn.cpp> <script.bpn>
 //
 // The host file describes what the object offers (see DescribedHost). Problems are printed as
 // `file:line:column: message` and the exit code is non-zero; nothing is written then.
@@ -31,7 +31,7 @@ namespace {
 }
 
 int Usage() {
-    std::cerr << "usage: uvbc --host <object.uvhost> --out <script.bpn.cpp> <script.bpn>\n";
+    std::cerr << "usage: aebc --host <object.aehost> --out <script.bpn.cpp> <script.bpn>\n";
     return 2;
 }
 
@@ -64,20 +64,20 @@ int main(const int argc, char** const argv) {
         return 1;
     }
     std::string hostError;
-    const std::optional<UVE::Blueprint::DescribedHost> host = UVE::Blueprint::DescribedHost::Parse(*hostText, hostError);
+    const std::optional<AE::Blueprint::DescribedHost> host = AE::Blueprint::DescribedHost::Parse(*hostText, hostError);
     if (!host.has_value()) {
         std::cerr << hostPath.string() << ": " << hostError << "\n";
         return 1;
     }
-    const UVE::Blueprint::CompileResult compiled = UVE::Blueprint::CompileBlueprintNotation(*source, *host);
+    const AE::Blueprint::CompileResult compiled = AE::Blueprint::CompileBlueprintNotation(*source, *host);
     if (!compiled.IsSuccess()) {
-        for (const UVE::Blueprint::Diagnostic& diagnostic : compiled.diagnostics) {
+        for (const AE::Blueprint::Diagnostic& diagnostic : compiled.diagnostics) {
             std::cerr << scriptPath.string() << ":" << diagnostic.at.line << ":" << diagnostic.at.column << ": "
                       << diagnostic.message << "\n";
         }
         return 1;
     }
-    const std::string cpp = UVE::Blueprint::GenerateBlueprintNativeCpp(*compiled.program, scriptPath.filename().string());
+    const std::string cpp = AE::Blueprint::GenerateBlueprintNativeCpp(*compiled.program, scriptPath.filename().string());
     // Written only when it changed, so an unchanged script does not trigger a recompile.
     if (ReadFile(outPath) == cpp) {
         return 0;

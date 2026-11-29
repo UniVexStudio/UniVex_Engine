@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
 #include <cursor_policy.h>
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 TEST(CursorInputPolicyTest, VisibleUnconfinedCursorUsesNormalModeAndCustomImage) {
@@ -28,4 +28,4 @@ TEST(CursorInputPolicyTest, HiddenConfinedCursorDoesNotReportVisibilityCompromis
 }
 
 } // namespace
-} // namespace UVE::Window
+} // namespace AE::Window

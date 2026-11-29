@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "marker_3d.h"
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsMarker3DObjectComponentValid(const Marker3DComponent& value) noexcept {
     return IsBounded3DObjectString(value.markerName, false) && IsFinite3DObjectVector(value.localPosition) &&
@@ -77,4 +77,4 @@ Math::Vector3 Marker3D::UpDirection(const Marker3DPose& pose) noexcept {
     return Math::RotateVector(normalized, kLocalUpAxis);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

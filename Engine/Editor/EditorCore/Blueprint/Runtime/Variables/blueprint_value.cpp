@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_value.h"
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <type_traits>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 [[nodiscard]] std::string FormatNumber(const double value) {
@@ -175,4 +175,4 @@ std::string FormatValue(const Value& value) {
         value);
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

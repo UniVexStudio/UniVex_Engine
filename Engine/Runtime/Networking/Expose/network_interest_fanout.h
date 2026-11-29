@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -27,7 +27,7 @@
 
 #include "network_interest.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Cumulative fan-out counters: refreshes run, entities kept, entities shed by budget.
 struct FanoutStats final {
@@ -74,4 +74,4 @@ private:
     FanoutStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

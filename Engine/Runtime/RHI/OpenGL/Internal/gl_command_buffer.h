@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -16,7 +16,7 @@
 #include "vector4.h"
 #include "i_command_buffer.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// GlCommandBuffer (engine/render/src/, module-private — never named outside engine/render/src/)
 /// is the real, immediate-mode command buffer GlRenderDevice hands out: unlike
@@ -80,7 +80,7 @@ private:
 
     /// Looks `name` up in the currently bound pipeline's reflected uniform map (cached at link
     /// time - see GlRenderDevice::CreatePipeline()'s ReflectPipelineUniforms() call), so
-    /// every SetUniform*UVE() call is a plain hash-map lookup, never a per-draw
+    /// every SetUniform*AE() call is a plain hash-map lookup, never a per-draw
     /// glGetUniformLocation call. Returns nullptr (logging at WARNING, not ERROR - an optimized-
     /// out or simply absent uniform is a normal occurrence) if no pipeline is bound or `name`
     /// isn't one of its active uniforms.
@@ -112,4 +112,4 @@ private:
     std::unordered_map<std::uint32_t, SamplerHandle> m_boundSamplers;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

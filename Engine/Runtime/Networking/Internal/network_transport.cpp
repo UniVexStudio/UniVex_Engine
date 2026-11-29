@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_transport.h"
 
@@ -6,7 +6,7 @@
 
 #include "reliable_packet_window.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 // A framed reliable packet must always fit the transport: if either bound moves, this forces
 // the conscious decision to move (or version) the other instead of silently breaking delivery.
@@ -91,4 +91,4 @@ LoopbackTransportPair CreateLoopbackTransportPair(const std::size_t maxQueuedDat
     return LoopbackTransportPair{std::move(a), std::move(b)};
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

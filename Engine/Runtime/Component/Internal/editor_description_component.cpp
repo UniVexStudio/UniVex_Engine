@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_description_component.h"
 
@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsEditorDescriptionTextValid(const std::string_view text) noexcept {
     // Embedded nulls are rejected for the same reason NameComponent rejects them: the string
@@ -98,4 +98,4 @@ std::string BuildEditorDescriptionPreview(const EditorDescriptionComponent& comp
     return preview;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

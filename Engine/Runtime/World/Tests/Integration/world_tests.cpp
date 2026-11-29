@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "world.h"
 
@@ -9,7 +9,7 @@
 #include "hierarchy_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::World::Tests {
+namespace AE::World::Tests {
 namespace {
 
 class WorldTest : public ::testing::Test {
@@ -33,23 +33,23 @@ TEST_F(WorldTest, Tick_AdvancesFrameCountAndAccumulatedTime) {
 }
 
 TEST_F(WorldTest, Tick_PropagatesParentWorldTransformToChild) {
-    UVE::Scene::IEntityManager& entityManager = world.GetEntityManager();
+    AE::Scene::IEntityManager& entityManager = world.GetEntityManager();
 
-    const UVE::Scene::Entity parent = entityManager.CreateEntity();
-    const UVE::Scene::Entity child = entityManager.CreateEntity();
+    const AE::Scene::Entity parent = entityManager.CreateEntity();
+    const AE::Scene::Entity child = entityManager.CreateEntity();
 
-    UVE::Scene::SceneGraph sceneGraph;
+    AE::Scene::SceneGraph sceneGraph;
     sceneGraph.AttachTransform(entityManager, parent,
-                                   UVE::Scene::TransformComponent{{2.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
+                                   AE::Scene::TransformComponent{{2.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
     sceneGraph.AttachTransform(entityManager, child,
-                                   UVE::Scene::TransformComponent{{1.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
+                                   AE::Scene::TransformComponent{{1.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}});
     sceneGraph.SetParent(entityManager, child, parent);
 
     world.Tick(1.0F / 60.0F);
 
-    const auto& childWorldTransform = entityManager.GetComponent<UVE::Scene::WorldTransformComponent>(child);
+    const auto& childWorldTransform = entityManager.GetComponent<AE::Scene::WorldTransformComponent>(child);
     EXPECT_FLOAT_EQ(childWorldTransform.worldPosition.x, 3.0F);
 }
 
 } // namespace
-} // namespace UVE::World::Tests
+} // namespace AE::World::Tests

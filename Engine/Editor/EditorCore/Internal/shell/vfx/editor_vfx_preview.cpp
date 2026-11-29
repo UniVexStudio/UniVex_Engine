@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_vfx_preview.h"
 
 #include "editor.h"
@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kTimelinePadX = 10.0F;
@@ -335,4 +335,4 @@ void VfxTimelineWidget::onMouseLeave() {
     invalidate();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

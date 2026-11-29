@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "event_system.h"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace UVE::Events {
+namespace AE::Events {
 
 namespace {
 constexpr std::size_t PriorityIndex(EventPriority priority) {
@@ -89,4 +89,4 @@ void EventSystem::Clear() {
     }
 }
 
-} // namespace UVE::Events
+} // namespace AE::Events

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "world_transform_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsWorldTransformComponentValid(const WorldTransformComponent& transform) noexcept {
     return std::isfinite(transform.worldPosition.x) && std::isfinite(transform.worldPosition.y) &&
@@ -95,4 +95,4 @@ Math::Vector3 ResolveWorldUp(const WorldTransformComponent& transform) noexcept 
     return Math::RotateVector(normalized, kUp);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

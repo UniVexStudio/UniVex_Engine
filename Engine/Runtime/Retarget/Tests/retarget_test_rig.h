@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "mesh_asset.h"
 #include "retarget_humanoid.h"
 
-namespace UVE::Retarget::TestRig {
+namespace AE::Retarget::TestRig {
 
 using Math::Quaternion;
 using Math::Vector3;
@@ -146,4 +146,4 @@ struct TPoseRig final {
     return mesh;
 }
 
-} // namespace UVE::Retarget::TestRig
+} // namespace AE::Retarget::TestRig

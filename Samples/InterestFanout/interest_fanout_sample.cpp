@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "interest_fanout_sample.h"
 
@@ -18,7 +18,7 @@
 #include "network_session.h"
 #include "network_transport.h"
 
-namespace UVE::Samples {
+namespace AE::Samples {
 namespace {
 
 constexpr std::uint64_t kEstablishMs = 1000U;
@@ -308,4 +308,4 @@ InterestFanoutSampleResult RunInterestFanoutSample(
     return result;
 }
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

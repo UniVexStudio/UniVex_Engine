@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdio>
 #include <string>
@@ -6,10 +6,10 @@
 #include "dedicated_server_sample.h"
 
 int main() {
-    UVE::Samples::DedicatedServerSampleConfig config;
+    AE::Samples::DedicatedServerSampleConfig config;
     config.log = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
-    const UVE::Samples::DedicatedServerSampleResult result =
-        UVE::Samples::RunDedicatedServerSample(config);
+    const AE::Samples::DedicatedServerSampleResult result =
+        AE::Samples::RunDedicatedServerSample(config);
     if (!result.success) {
         std::printf("SAMPLE FAIL (%zu violation%s):\n", result.failures.size(),
                     result.failures.size() == 1U ? "" : "s");

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "two_bone_ik_3d.h"
 
@@ -9,7 +9,7 @@
 #include "scalar.h"
 #include "abstract_animation_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -183,4 +183,4 @@ void ApplyTwoBoneIK3DObjectDefinition(IEntityManager& entityManager, const Entit
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

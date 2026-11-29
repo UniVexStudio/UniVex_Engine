@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Samples {
+namespace AE::Samples {
 
 struct LagCompServerSampleConfig final {
     /// Fixed server ticks to run. The victim crosses the turret's overlap window around
@@ -75,4 +75,4 @@ struct LagCompServerSampleResult final {
 [[nodiscard]] LagCompServerSampleResult RunLagCompServerSample(
     const LagCompServerSampleConfig& config = LagCompServerSampleConfig{});
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

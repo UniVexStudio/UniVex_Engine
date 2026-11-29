@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""Regenerates the raster brand assets from Engine/Distribution/brand/univex-logo.svg.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
+"""Regenerates the raster brand assets from Engine/Distribution/brand/ae-logo.svg.
 
 The logo uses SVG filters (lighting, grain) that only a browser engine renders faithfully, so the
 PNGs are rendered with Chromium (render_svg.cjs, Playwright) and committed; builds never render.
 Outputs:
 
-    Engine/Distribution/brand/png/univex-logo-<size>.png   application and file icons
-    Engine/Distribution/brand/univex-logo.ico              Windows executable and file icon
-    Engine/Runtime/Prism/assets/images/univex_logo.png     the mark PRISM draws in title bars
+    Engine/Distribution/brand/png/ae-logo-<size>.png   application and file icons
+    Engine/Distribution/brand/ae-logo.ico              Windows executable and file icon
+    Engine/Runtime/Prism/assets/images/ae_logo.png     the mark PRISM draws in title bars
     Engine/App/Android/res/                                the Android launcher icon: a PNG per screen
                                                            density, and an adaptive icon (background
                                                            colour + foreground layer) for Android 8+
@@ -30,15 +30,15 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 BRAND_DIR = REPO_ROOT / "Engine" / "Distribution" / "brand"
-SOURCE_SVG = BRAND_DIR / "univex-logo.svg"
+SOURCE_SVG = BRAND_DIR / "ae-logo.svg"
 PNG_DIR = BRAND_DIR / "png"
-ICO_FILE = BRAND_DIR / "univex-logo.ico"
-PRISM_MARK = REPO_ROOT / "Engine" / "Runtime" / "Prism" / "assets" / "images" / "univex_logo.png"
+ICO_FILE = BRAND_DIR / "ae-logo.ico"
+PRISM_MARK = REPO_ROOT / "Engine" / "Runtime" / "Prism" / "assets" / "images" / "ae_logo.png"
 RENDERER = Path(__file__).with_name("render_svg.cjs")
 PNG_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 PRISM_MARK_SIZE = 256
-NAME_PREFIX = "univex-logo"
+NAME_PREFIX = "ae-logo"
 
 # Android launcher icon (Engine/App/Android/res, compiled into every APK by build_apk.py).
 ANDROID_RES_DIR = REPO_ROOT / "Engine" / "App" / "Android" / "res"

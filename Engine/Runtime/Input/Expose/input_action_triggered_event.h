@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "input_action.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr float kInputActionAxisTriggerThreshold = 0.5F;
 
@@ -22,4 +22,4 @@ struct InputActionTriggeredEvent {
     float axisValue = 0.0F;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared strong-handle template for the RHI's five GPU resource kinds
 // (Buffer/Texture/Shader/Pipeline/Sampler). Until the 2026-09-17 audit, each kind had
 // its own hand-copied ~37-line header implementing the same wrapper+equality+hash; they are
 // now generated from this one template via per-kind tag types and `using` aliases in
-// buffer_handle_uve.h / texture_handle_uve.h / shader_handle_uve.h / pipeline_handle_uve.h.
+// buffer_handle_ae.h / texture_handle_ae.h / shader_handle_ae.h / pipeline_handle_ae.h.
 // Behavior is unchanged: the alias names are the same types consumers already used.
 //
 // Why a small wrapper struct rather than a bare std::uint32_t alias: a ResourceHandle<BufferTag>
@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Opaque handle to a GPU resource created via IRenderDevice. The Tag parameter is a
 /// per-kind empty struct; see the four sibling headers for the concrete aliases and their
@@ -41,11 +41,11 @@ template <typename Tag>
     return !(lhs == rhs);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
 template <typename Tag>
-struct std::hash<UVE::Render::ResourceHandle<Tag>> {
-    [[nodiscard]] std::size_t operator()(const UVE::Render::ResourceHandle<Tag>& handle) const noexcept {
+struct std::hash<AE::Render::ResourceHandle<Tag>> {
+    [[nodiscard]] std::size_t operator()(const AE::Render::ResourceHandle<Tag>& handle) const noexcept {
         return std::hash<std::uint32_t>{}(handle.value);
     }
 };

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 
 #include "i_file_system.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 /// The result of one PreprocessShaderSource() call — pure text/dependency-graph resolution,
 /// no GL/threading involved, so this whole module is independently unit-testable against a fake
@@ -21,7 +21,7 @@ struct PreprocessResult {
     std::string errorMessage;
 
     /// The fully #include-expanded, #ifdef/#define-resolved GLSL text, ready to hand to
-    /// IRenderDevice::CreateShader() — contains no UVE-preprocessor directives anymore
+    /// IRenderDevice::CreateShader() — contains no AE-preprocessor directives anymore
     /// (only #version/#extension/#line, which are native GLSL/GL preprocessor syntax, pass
     /// through untouched).
     std::string resolvedSource;
@@ -51,4 +51,4 @@ struct PreprocessResult {
     Asset::IFileSystem& fileSystem, const std::string& virtualFilePath,
     const std::string& embeddedFallbackSourceCode, const std::vector<std::pair<std::string, std::string>>& defines);
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

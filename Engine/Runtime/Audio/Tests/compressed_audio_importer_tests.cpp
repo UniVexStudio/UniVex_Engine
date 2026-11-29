@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "compressed_audio_importer.h"
 #include "wav_importer.h"
 #include <algorithm>
@@ -17,7 +17,7 @@
 #include "asset_importer.h"
 
 namespace {
-using namespace UVE;
+using namespace AE;
 struct CodecCase {
     Audio::EncodedAudioFormat format;
     const char *extension;
@@ -70,7 +70,7 @@ TEST_P(CompressedAudioTest, DecodesRealSignalWithoutOpeningADevice) {
 }
 TEST_P(CompressedAudioTest, ImportsExistingEnvelopeAndRegistersGuid) {
     const auto entry = GetParam();
-    const auto destination = Tests::MakeTestCaseDirectory() / "tone.uvaudio";
+    const auto destination = Tests::MakeTestCaseDirectory() / "tone.aeaudio";
     Asset::AssetImporter importer;
     Audio::RegisterCompressedAudioImporters(importer);
     Asset::AssetDatabase database;
@@ -101,7 +101,7 @@ TEST_P(CompressedAudioTest, MalformedSourcePreservesDestinationAndDoesNotRegiste
         std::ofstream file(source, std::ios::binary);
         file << "not an encoded audio stream";
     }
-    const auto destination = directory / "retained.uvaudio";
+    const auto destination = directory / "retained.aeaudio";
     ASSERT_TRUE(Asset::SaveAudioAsset({2U, 44100U, {0.25F, -0.25F}}, destination));
     const auto originalBytes = Read(destination);
     Asset::AssetImporter importer;
@@ -160,13 +160,13 @@ TEST(CompressedAudioBoundaryTest, SparseOversizeSourceIsRejectedBeforeReadingIts
     Asset::AssetImporter importer;
     Audio::RegisterCompressedAudioImporters(importer);
     Asset::AssetDatabase database;
-    EXPECT_EQ(importer.Import(source, directory / "output.uvaudio", database),
+    EXPECT_EQ(importer.Import(source, directory / "output.aeaudio", database),
               Asset::kInvalidAssetGuid);
-    EXPECT_FALSE(std::filesystem::exists(directory / "output.uvaudio"));
+    EXPECT_FALSE(std::filesystem::exists(directory / "output.aeaudio"));
 }
 TEST(CompressedAudioBoundaryTest, PublicationFailureCleansTemporaryAndDoesNotReplaceDirectory) {
     const auto directory = Tests::MakeTestCaseDirectory();
-    const auto destination = directory / "blocked.uvaudio";
+    const auto destination = directory / "blocked.aeaudio";
     ASSERT_TRUE(std::filesystem::create_directory(destination));
     Asset::AssetImporter importer;
     Audio::RegisterCompressedAudioImporters(importer);
@@ -178,7 +178,7 @@ TEST(CompressedAudioBoundaryTest, PublicationFailureCleansTemporaryAndDoesNotRep
 }
 TEST(CompressedAudioBoundaryTest, ReplacementAndWavRegistrationRemainCompatible) {
     const auto directory = Tests::MakeTestCaseDirectory();
-    const auto destination = directory / "replace.uvaudio";
+    const auto destination = directory / "replace.aeaudio";
     ASSERT_TRUE(Asset::SaveAudioAsset({1U, 44100U, {0.5F}}, destination));
     Asset::AssetImporter importer;
     Audio::RegisterWavImporter(importer);
@@ -190,8 +190,8 @@ TEST(CompressedAudioBoundaryTest, ReplacementAndWavRegistrationRemainCompatible)
     EXPECT_EQ(result.sampleRate, 8000U);
     EXPECT_EQ(result.samples.size(), 512U);
     EXPECT_TRUE(importer.ClassifySource("existing.wav").importerRegistered);
-    EXPECT_EQ(importer.Import(Fixture("mp3"), directory / "wrong.uvtex", database),
+    EXPECT_EQ(importer.Import(Fixture("mp3"), directory / "wrong.aetex", database),
               Asset::kInvalidAssetGuid);
-    EXPECT_FALSE(std::filesystem::exists(directory / "wrong.uvtex"));
+    EXPECT_FALSE(std::filesystem::exists(directory / "wrong.aetex"));
 }
 } // namespace

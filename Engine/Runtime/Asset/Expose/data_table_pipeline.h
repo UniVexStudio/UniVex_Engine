@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetImporter;
 class IAssetManager;
@@ -11,4 +11,4 @@ class IAssetManager;
 /// This helper owns no service, queue, cache, registry, path, worker, or loaded table state.
 void RegisterDataTablePipeline(IAssetImporter& importer, IAssetManager& assetManager);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

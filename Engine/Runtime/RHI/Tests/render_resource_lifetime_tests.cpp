@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "null_render_device.h"
 #include <memory>
 #include <thread>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 TEST(RenderResourceLifetimeTest, SubmissionThreadOnlyQueuesRetirement) {
     NullRenderDevice device;
     const auto texture = device.CreateTexture({1U, 1U, TextureFormat::RGBA8Unorm});
@@ -60,4 +60,4 @@ TEST(RenderResourceLifetimeTest, RecordingMayBeDiscardedAfterTheDeviceIsGone) {
     commands.reset(); // weak retirement state: no call through a destroyed device
     EXPECT_TRUE(observer.expired());
 }
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

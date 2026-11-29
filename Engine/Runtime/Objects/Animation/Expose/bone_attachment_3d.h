@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "object_3d_common.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// BoneAttachment3D: an object that rides a bone of a skeleton instead of the hierarchy.
 ///
@@ -107,4 +107,4 @@ struct BoneAttachment3DComponent final {
     Math::Vector3& outLocalPosition, Math::Quaternion& outLocalRotation,
     Math::Vector3& outLocalScale) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

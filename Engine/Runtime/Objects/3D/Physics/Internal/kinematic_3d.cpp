@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "kinematic_3d.h"
 
@@ -7,7 +7,7 @@
 #include "i_entity_manager.h"
 #include "abstract_physics_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsUsableVelocity(const Math::Vector3& value) noexcept {
@@ -77,4 +77,4 @@ Math::Vector3 Kinematic3D::EaseVelocity(const Math::Vector3& currentWorldVelocit
     return IsUsableVelocity(velocity) ? velocity : Math::Vector3{};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

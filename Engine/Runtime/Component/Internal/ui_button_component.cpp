@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_button_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIButtonComponentValid(const UIButtonComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -45,4 +45,4 @@ bool StepUIButtonInteraction(UIButtonComponent& component,
     return component.wasClickedThisFrame;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

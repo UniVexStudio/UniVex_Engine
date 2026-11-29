@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - FreeType-backed bitmap font with a lazy glyph cache.
 #pragma once
 #include "Core.h"

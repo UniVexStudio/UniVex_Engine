@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_shot.h"
 
@@ -17,7 +17,7 @@
 #include "network_session.h"
 #include "network_transport.h"
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct ShotHarness final {
@@ -257,4 +257,4 @@ TEST(ShotIntentTest, InspectorMirror) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

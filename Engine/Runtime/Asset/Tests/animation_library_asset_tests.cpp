@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_library_asset.h"
 
@@ -13,13 +13,13 @@
 #include "Support/test_scratch.h"
 
 #include "animation_clip_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 std::filesystem::path TestPath(const char* const name) {
-    return ::UVE::Tests::ScratchRoot() / name;
+    return ::AE::Tests::ScratchRoot() / name;
 }
 
 AnimationLibraryAsset MakeValidLibrary() {
@@ -43,7 +43,7 @@ TEST(AnimationLibraryAssetTest, ValidationAcceptsEmptyAndPopulated) {
 }
 
 TEST(AnimationLibraryAssetTest, SaveThenLoad_RoundTripsEntriesVerbatim) {
-    const std::filesystem::path path = TestPath("uve_animation_library_round_trip.uvanimlib");
+    const std::filesystem::path path = TestPath("ae_animation_library_round_trip.aeanimlib");
     std::filesystem::remove(path);
     const AnimationLibraryAsset original = MakeValidLibrary();
     ASSERT_TRUE(SaveAnimationLibraryAsset(original, path));
@@ -54,7 +54,7 @@ TEST(AnimationLibraryAssetTest, SaveThenLoad_RoundTripsEntriesVerbatim) {
 }
 
 TEST(AnimationLibraryAssetTest, SaveThenLoad_RoundTripsEmptyLibrary) {
-    const std::filesystem::path path = TestPath("uve_animation_library_empty.uvanimlib");
+    const std::filesystem::path path = TestPath("ae_animation_library_empty.aeanimlib");
     std::filesystem::remove(path);
     AnimationLibraryAsset empty;
     empty.libraryId = "fresh";
@@ -69,7 +69,7 @@ TEST(AnimationLibraryAssetTest, SaveRefuses_DuplicateClipGuid) {
     AnimationLibraryAsset library = MakeValidLibrary();
     library.entries.push_back(AnimationLibraryEntry{AssetGuid{42U}, "Walk Again"});
     EXPECT_FALSE(IsAnimationLibraryAssetValid(library));
-    EXPECT_FALSE(SaveAnimationLibraryAsset(library, TestPath("uve_animation_library_dup.uvanimlib")));
+    EXPECT_FALSE(SaveAnimationLibraryAsset(library, TestPath("ae_animation_library_dup.aeanimlib")));
 }
 
 TEST(AnimationLibraryAssetTest, SaveRefuses_InvalidClipGuidAndBadNames) {
@@ -88,7 +88,7 @@ TEST(AnimationLibraryAssetTest, SaveRefuses_InvalidClipGuidAndBadNames) {
     AnimationLibraryAsset longId = MakeValidLibrary();
     longId.libraryId = std::string(kMaximumAnimationLibraryIdentifierBytes + 1U, 'x');
     EXPECT_FALSE(IsAnimationLibraryAssetValid(longId));
-    EXPECT_FALSE(SaveAnimationLibraryAsset(longId, TestPath("uve_animation_library_long.uvanimlib")));
+    EXPECT_FALSE(SaveAnimationLibraryAsset(longId, TestPath("ae_animation_library_long.aeanimlib")));
 }
 
 TEST(AnimationLibraryAssetTest, SaveRefuses_OverCapEntries) {
@@ -99,13 +99,13 @@ TEST(AnimationLibraryAssetTest, SaveRefuses_OverCapEntries) {
             AnimationLibraryEntry{AssetGuid{static_cast<std::uint64_t>(i + 1U)}, "Clip"});
     }
     EXPECT_FALSE(IsAnimationLibraryAssetValid(library));
-    EXPECT_FALSE(SaveAnimationLibraryAsset(library, TestPath("uve_animation_library_cap.uvanimlib")));
+    EXPECT_FALSE(SaveAnimationLibraryAsset(library, TestPath("ae_animation_library_cap.aeanimlib")));
 }
 
 TEST(AnimationLibraryAssetTest, LoadRejects_WrongKindEnvelope) {
-    // A clip envelope is structurally a valid .uve file but the wrong kind — and saving it
+    // A clip envelope is structurally a valid .aee file but the wrong kind — and saving it
     // proves the Animation path is undisturbed by the new AnimationLibrary kind beside it.
-    const std::filesystem::path path = TestPath("uve_animation_library_wrong_kind.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_library_wrong_kind.aeanim");
     std::filesystem::remove(path);
     AnimationClipAsset clip;
     clip.clipId = "walk";
@@ -119,22 +119,22 @@ TEST(AnimationLibraryAssetTest, LoadRejects_WrongKindEnvelope) {
 }
 
 TEST(AnimationLibraryAssetTest, LoadRejects_MalformedPayload) {
-    const std::filesystem::path garbage = TestPath("uve_animation_library_garbage.uvanimlib");
+    const std::filesystem::path garbage = TestPath("ae_animation_library_garbage.aeanimlib");
     std::filesystem::remove(garbage);
     {
         std::ofstream stream(garbage, std::ios::binary);
-        stream << "not a uve file";
+        stream << "not a ae file";
     }
     AnimationLibraryAsset library;
     EXPECT_FALSE(LoadAnimationLibraryAsset(garbage, library));
 
     // Right kind, wrong bytes: proves AnimationLibrary flows through the envelope bound (a stale
     // Skeleton-capped bound would reject the kind before the payload is even inspected).
-    const std::filesystem::path badJson = TestPath("uve_animation_library_bad_json.uvanimlib");
+    const std::filesystem::path badJson = TestPath("ae_animation_library_bad_json.aeanimlib");
     std::filesystem::remove(badJson);
-    const std::string payload = "{\"schema\":\"uve-animation-library-v1\"}"; // no libraryId/entries
+    const std::string payload = "{\"schema\":\"ae-animation-library-v1\"}"; // no libraryId/entries
     const auto* const bytes = reinterpret_cast<const std::byte*>(payload.data());
-    ASSERT_TRUE(WriteUveFile(badJson, AssetKind::AnimationLibrary,
+    ASSERT_TRUE(WriteAeFile(badJson, AssetKind::AnimationLibrary,
                                  std::vector<std::byte>(bytes, bytes + payload.size())));
     EXPECT_FALSE(LoadAnimationLibraryAsset(badJson, library));
 
@@ -142,4 +142,4 @@ TEST(AnimationLibraryAssetTest, LoadRejects_MalformedPayload) {
     std::filesystem::remove(badJson);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

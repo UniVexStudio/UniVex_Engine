@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "physics_material.h"
@@ -9,7 +9,7 @@
 
 #include "collider_component.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -136,4 +136,4 @@ TEST(PhysicsMaterialTest, CombineModesOverridePrecedenceAndSurfaceTagWorkDetermi
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

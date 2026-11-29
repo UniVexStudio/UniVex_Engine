@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "particle_emitter_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -85,4 +85,4 @@ public:
         const ParticleEmitterComponent& emitter, float elapsedSeconds) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

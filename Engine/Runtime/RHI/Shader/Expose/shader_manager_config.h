@@ -1,18 +1,18 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include <filesystem>
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Construction-time configuration for ShaderManager, built from EngineConfig by
 /// EngineCore::Init() (mirrors ShaderManagerConfig's role to WindowDesc's for
 /// WindowManager).
 struct ShaderManagerConfig {
     /// Directory the on-disk program-binary cache is stored under (a per-platform subdirectory
-    /// is appended automatically — see Detail's shader_binary_cache_uve.h).
+    /// is appended automatically — see Detail's shader_binary_cache_ae.h).
     std::filesystem::path cachePath = "shader_cache/";
 
     /// Run source preprocessing and GPU compile/link in the Create* call instead of queuing
@@ -29,8 +29,8 @@ struct ShaderManagerConfig {
     /// Poll interval, in seconds, between hot-reload mtime checks.
     double hotReloadPollIntervalSeconds = 1.0;
 
-    /// Forwarded into every compile's injected `#define UVE_DEBUG 0|1` block.
+    /// Forwarded into every compile's injected `#define AE_DEBUG 0|1` block.
     bool injectDebugDefine = true;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_icons.h"
@@ -9,7 +9,7 @@
 #include <functional>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Where an "+ Add" menu creates objects. Each offers only what belongs there (the standard Place Actors
 /// for a level, the Components panel's Add for a Blueprint):
@@ -47,4 +47,4 @@ enum class EntityRoot { Any, Character, Body };
     const std::function<void(Scene::Objects::SceneObjectKind)>& create,
     const std::vector<Scene::Objects::SceneObjectKind>& favorites = {}, EntityRoot root = EntityRoot::Any);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

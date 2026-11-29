@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "auto_translate_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsLocalizeModeValid(const LocalizeMode mode) noexcept {
     switch (mode) {
@@ -68,4 +68,4 @@ AutoTranslateComponent SanitizeAutoTranslateComponent(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

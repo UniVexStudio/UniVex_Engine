@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -28,7 +28,7 @@
 #include "sha256.h"
 #include "tar_gz_archive.h"
 
-namespace UVE::Online::Tests {
+namespace AE::Online::Tests {
 namespace {
 
 // --- helpers ------------------------------------------------------------------------------------
@@ -115,7 +115,7 @@ inline constexpr Core::Version kPackagedVersion{2U, 1U, 0U, 3U};
 [[nodiscard]] std::filesystem::path WriteEnginePackage(const std::filesystem::path& directory,
                                                           const Core::Version& version = kPackagedVersion) {
     TarGzWriter writer;
-    const std::string manifest = std::string(R"({"format":"uvengine","schemaVersion":1,"version":")") +
+    const std::string manifest = std::string(R"({"format":"aeengine","schemaVersion":1,"version":")") +
                                  version.ToString() + R"(","channel":"beta","target":")" +
                                  std::string(Platform::GetApplicationTarget()) + "\"}";
     writer.AddFile(std::string(kEngineManifestFileName), manifest);
@@ -162,7 +162,7 @@ TEST(Sha256Test, ParsesHexInEitherCaseAndRejectsTheRest) {
 // --- archives -----------------------------------------------------------------------------------
 
 TEST(TarGzArchiveTest, ExtractsFilesDirectoriesAndExecutableBits) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("tar");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("tar");
     TarGzWriter writer;
     writer.AddDirectory("bin/");
     writer.AddFile("bin/tool", "#!/bin/sh\n", 0755U);
@@ -183,7 +183,7 @@ TEST(TarGzArchiveTest, ExtractsFilesDirectoriesAndExecutableBits) {
 }
 
 TEST(TarGzArchiveTest, ExtractsOnlyTheEntriesAFilterAccepts) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("tarfilter");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("tarfilter");
     TarGzWriter writer;
     writer.AddFile("keep/a.txt", "a");
     writer.AddFile("skip/b.txt", std::string(2000U, 'b'));
@@ -200,7 +200,7 @@ TEST(TarGzArchiveTest, ExtractsOnlyTheEntriesAFilterAccepts) {
 }
 
 TEST(TarGzArchiveTest, RefusesEscapesLinksAndOversizedArchives) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("tarbad");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("tarbad");
     const auto attempt = [&root](TarGzWriter& writer, const ArchiveLimits& limits = {}) {
         writer.Write(root / "bad.tar.gz");
         std::filesystem::remove_all(root / "out");
@@ -256,7 +256,7 @@ TEST(EngineReleaseFeedTest, ParsesVersionTags) {
     if (withChecksum) {
         assets += R"(,{"name":")" + package + R"(.sha256","url":"https://api.example/assets/)" + tag + R"(/sum","size":64})";
     }
-    return R"({"tag_name":")" + tag + R"(","name":"UniVex )" + tag + R"(","prerelease":)" +
+    return R"({"tag_name":")" + tag + R"(","name":"AfterlightEngine )" + tag + R"(","prerelease":)" +
            (prerelease ? "true" : "false") + R"(,"draft":)" + (draft ? "true" : "false") + R"(,"assets":[)" + assets +
            "]}";
 }
@@ -265,7 +265,7 @@ TEST(EngineReleaseFeedTest, PackageNamesRoundTrip) {
     const Core::Version version{1U, 2U, 3U, 4U};
     EXPECT_EQ(ParseEnginePackageName(EnginePackageName(version, "linux"), "linux"), version);
     EXPECT_FALSE(ParseEnginePackageName(EnginePackageName(version, "linux"), "windows").has_value());
-    EXPECT_FALSE(ParseEnginePackageName("something.uvpackage", "linux").has_value());
+    EXPECT_FALSE(ParseEnginePackageName("something.aepackage", "linux").has_value());
 }
 
 TEST(EngineReleaseFeedTest, ParsesReleasesForThisTargetNewestFirst) {
@@ -325,11 +325,11 @@ TEST(EngineReleaseFeedTest, FetchReportsOfflineNotFoundBusyAndOnline) {
 }
 
 TEST(EngineReleaseFeedTest, LoadsFeedSourceAndRejectsInsecureOnes) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("feed");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("feed");
     std::ofstream(root / "good.json")
-        << R"({"format":"uvenginefeed","schemaVersion":1,"owner":"studio","repository":"engine"})";
+        << R"({"format":"aeenginefeed","schemaVersion":1,"owner":"studio","repository":"engine"})";
     std::ofstream(root / "insecure.json")
-        << R"({"format":"uvenginefeed","schemaVersion":1,"apiRoot":"http://x","owner":"a","repository":"b"})";
+        << R"({"format":"aeenginefeed","schemaVersion":1,"apiRoot":"http://x","owner":"a","repository":"b"})";
     const std::optional<EngineFeedSource> good = LoadEngineFeedSource(root / "good.json");
     ASSERT_TRUE(good.has_value());
     EXPECT_EQ(good->apiRoot, kDefaultFeedApiRoot);
@@ -341,7 +341,7 @@ TEST(EngineReleaseFeedTest, LoadsFeedSourceAndRejectsInsecureOnes) {
 // --- engine library -----------------------------------------------------------------------------
 
 TEST(EngineLibraryTest, InstallsVerifiedPackageAndListsIt) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("library");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("library");
     const std::filesystem::path package = WriteEnginePackage(root);
     const std::filesystem::path engines = root / "Engines";
 
@@ -368,7 +368,7 @@ TEST(EngineLibraryTest, InstallsVerifiedPackageAndListsIt) {
 }
 
 TEST(EngineLibraryTest, RefusesPackageForAnotherVersion) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("mismatch");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("mismatch");
     const std::filesystem::path package = WriteEnginePackage(root);
     EXPECT_FALSE(InstallEnginePackage(package, *HashFileSha256(package), Core::Version{9U, 9U, 9U, 9U},
                                          root / "Engines")
@@ -378,7 +378,7 @@ TEST(EngineLibraryTest, RefusesPackageForAnotherVersion) {
 }
 
 TEST(EngineLibraryTest, ImportsLocalPackageVerifiedByItsChecksumFile) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("import_verified");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("import_verified");
     const std::filesystem::path package = WriteEnginePackage(root);
     std::filesystem::path checksum = package;
     checksum += kEngineChecksumSuffix;
@@ -394,14 +394,14 @@ TEST(EngineLibraryTest, ImportsLocalPackageVerifiedByItsChecksumFile) {
 }
 
 TEST(EngineLibraryTest, ReimportingLocalPackageAtomicallyReplacesExistingInstall) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("import_replace");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("import_replace");
     const std::filesystem::path engines = root / "Engines";
     const std::string editorFile =
         std::string(Pack::kEditorExecutableStem) + std::string(Platform::kExecutableSuffix);
 
     const auto writeCustom = [&](const std::string& filename, const std::string& payload) {
         TarGzWriter writer;
-        const std::string manifest = std::string(R"({"format":"uvengine","schemaVersion":1,"version":")") +
+        const std::string manifest = std::string(R"({"format":"aeengine","schemaVersion":1,"version":")") +
                                      kPackagedVersion.ToString() + R"(","channel":"beta","target":")" +
                                      std::string(Platform::GetEnginePackageTarget()) + "\"}";
         writer.AddFile(std::string(kEngineManifestFileName), manifest);
@@ -411,8 +411,8 @@ TEST(EngineLibraryTest, ReimportingLocalPackageAtomicallyReplacesExistingInstall
         return path;
     };
 
-    const std::filesystem::path v1 = writeCustom("dev-v1.uvpackage", "editor-v1");
-    const std::filesystem::path v2 = writeCustom("dev-v2.uvpackage", "editor-v2");
+    const std::filesystem::path v1 = writeCustom("dev-v1.aepackage", "editor-v1");
+    const std::filesystem::path v2 = writeCustom("dev-v2.aepackage", "editor-v2");
     ASSERT_TRUE(InstallLocalEnginePackage(v1, engines).installed);
     const std::filesystem::path installedEditor = engines / kPackagedVersion.ToString() / editorFile;
     EXPECT_EQ(ReadText(installedEditor), "editor-v1");
@@ -434,8 +434,8 @@ TEST(EngineLibraryTest, TargetCompatibilityMatchesCurrentPlatform) {
 }
 
 TEST(EngineLibraryTest, ImportsRenamedPackageWithoutChecksumAsUnverified) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("import_unverified");
-    const std::filesystem::path renamed = root / "my-engine-copy.uvpackage";
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("import_unverified");
+    const std::filesystem::path renamed = root / "my-engine-copy.aepackage";
     std::filesystem::rename(WriteEnginePackage(root), renamed);
 
     const EngineInstallOutcome outcome = InstallLocalEnginePackage(renamed, root / "Engines");
@@ -447,7 +447,7 @@ TEST(EngineLibraryTest, ImportsRenamedPackageWithoutChecksumAsUnverified) {
 }
 
 TEST(EngineLibraryTest, RefusesLocalPackageThatDoesNotMatchItsChecksum) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("import_tampered");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("import_tampered");
     const std::filesystem::path package = WriteEnginePackage(root);
     std::filesystem::path checksum = package;
     checksum += kEngineChecksumSuffix;
@@ -471,7 +471,7 @@ TEST(EngineLibraryTest, ChoosesTheEngineForAProject) {
 }
 
 TEST(EngineLibraryTest, DownloadJobFetchesVerifiesAndInstalls) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("download");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("download");
     const std::filesystem::path package = WriteEnginePackage(root);
     auto client = std::make_unique<FakeHttpClient>();
     EngineRelease release;
@@ -491,7 +491,7 @@ TEST(EngineLibraryTest, DownloadJobFetchesVerifiesAndInstalls) {
 }
 
 TEST(EngineLibraryTest, DownloadJobReportsOffline) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("offline");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("offline");
     EngineRelease release;
     release.version = kPackagedVersion;
     release.packageUrl = "https://api.example/pkg";
@@ -506,4 +506,4 @@ TEST(EngineLibraryTest, DownloadJobReportsOffline) {
 }
 
 } // namespace
-} // namespace UVE::Online::Tests
+} // namespace AE::Online::Tests

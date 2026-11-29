@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "i_derived_artifact_cache.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Engine-standard project-local metadata cache for import-derived artifacts. Cache records are
 /// JSON metadata files under `cacheRoot`; source and destination paths are never created, written,
@@ -34,4 +34,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

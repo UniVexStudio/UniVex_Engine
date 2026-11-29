@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_settings.h"
 
@@ -16,20 +16,20 @@
 #include "engine_core.h"
 #include "editor.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeEditorSettingsObserverTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_editor_settings_observer.log";
-    config.settingsFilePath = "uve_editor_settings_observer_settings.json";
-    config.projectSettingsFilePath = "uve_editor_settings_observer_project_settings.json";
-    config.inputMapFilePath = "uve_editor_settings_observer_input_map.json";
-    config.assetDatabaseFilePath = "uve_editor_settings_observer_assets.json";
-    config.saveDirectoryPath = "uve_editor_settings_observer_saves";
-    config.shaderCachePath = "uve_editor_settings_observer_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_editor_settings_observer.log";
+    config.settingsFilePath = "ae_editor_settings_observer_settings.json";
+    config.projectSettingsFilePath = "ae_editor_settings_observer_project_settings.json";
+    config.inputMapFilePath = "ae_editor_settings_observer_input_map.json";
+    config.assetDatabaseFilePath = "ae_editor_settings_observer_assets.json";
+    config.saveDirectoryPath = "ae_editor_settings_observer_saves";
+    config.shaderCachePath = "ae_editor_settings_observer_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -403,4 +403,4 @@ TEST(EditorSettingsTest, ExtendedPreferences_SetAndPropagateThroughEditor) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

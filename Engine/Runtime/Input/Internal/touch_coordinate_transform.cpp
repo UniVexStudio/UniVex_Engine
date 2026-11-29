@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "touch_coordinate_transform.h"
 #include <algorithm>
 #include <cmath>
-namespace UVE::Input {
+namespace AE::Input {
 bool ApplyTouchOrientation(const Math::Vector2 normalizedPosition,
                               const TouchOrientation orientation,
                               Math::Vector2& outOriented) noexcept {
@@ -45,4 +45,4 @@ bool NormalizeTouchCoordinate(const Math::Vector2 pixelPosition,
     outNormalized.y = std::clamp((pixelPosition.y - viewport.safeTop) / usableHeight, 0.0F, 1.0F);
     return true;
 }
-} // namespace UVE::Input
+} // namespace AE::Input

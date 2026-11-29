@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "primitive_mesh_component.h"
 
@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsPrimitiveMeshKindValid(const PrimitiveMeshKind kind) noexcept {
     switch (kind) {
@@ -95,4 +95,4 @@ namespace UVE::Scene {
     return Math::Vector3{0.5F, 0.5F, 0.5F};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

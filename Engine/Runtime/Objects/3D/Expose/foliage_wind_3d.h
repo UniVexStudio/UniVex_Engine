@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "multi_mesh_instance_3d.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Global or regional foliage wind animation parameters consumed by GPU instanced vegetation.
 struct FoliageWindZone3DComponent final {
@@ -41,4 +41,4 @@ void GenerateFoliageScatterInstances(const FoliageScatterSettings& settings,
     const Math::Vector3& worldPos, float heightWeight, float timeSeconds,
     const FoliageWindZone3DComponent& wind) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

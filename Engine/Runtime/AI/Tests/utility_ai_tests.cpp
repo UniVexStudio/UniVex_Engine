@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "utility_ai.h"
 
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 namespace {
 
@@ -175,4 +175,4 @@ TEST(UtilityAiTest, Validity_RejectsBrokenBrainsAndBoards) {
     EXPECT_FALSE(IsBlackboardComponentValid(dupeKeys));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

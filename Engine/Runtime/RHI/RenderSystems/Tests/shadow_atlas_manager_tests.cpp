@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shadow_atlas_manager.h"
@@ -16,7 +16,7 @@
 #include "vector4.h"
 #include "null_render_device.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 /// Full clip-space transform (x, y, z, w). Matrix4x4 exposes no matrix*vec4 operator and
@@ -408,4 +408,4 @@ TEST(ShadowAtlasManagerTest, DeviceBackedLifecycleWithNullRenderDevice) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

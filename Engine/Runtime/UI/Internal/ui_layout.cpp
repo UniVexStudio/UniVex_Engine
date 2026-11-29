@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_layout.h"
 
@@ -27,7 +27,7 @@
 #include "ui_font_atlas.h"
 #include "ui_scroll.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -436,4 +436,4 @@ void LayoutUIContainers(Scene::IEntityManager& entityManager, const UIFontAtlas&
     }
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/Views.h"
 #include "prism/ColorPicker.h"
 #include "prism/Application.h"

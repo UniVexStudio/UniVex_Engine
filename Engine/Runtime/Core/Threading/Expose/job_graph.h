@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "i_thread_pool.h"
 #include "job_counter.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 using JobGraphObjectHandle = std::size_t;
 
@@ -85,4 +85,4 @@ private:
     bool m_executed = false;
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

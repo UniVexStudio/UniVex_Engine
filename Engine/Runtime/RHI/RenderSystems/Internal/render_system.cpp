@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "render_system.h"
@@ -9,7 +9,7 @@
 #include "engine_assert.h"
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 struct RenderSystem::Impl {
     IRenderDevice& renderDevice;
@@ -24,14 +24,14 @@ RenderSystem::RenderSystem(IRenderDevice& renderDevice) : m_impl(std::make_uniqu
 RenderSystem::~RenderSystem() = default;
 
 void RenderSystem::BeginFrame() {
-    UVE_ASSERT(!m_impl->frameActive);
+    AE_ASSERT(!m_impl->frameActive);
     if (m_impl->frameActive) {
-        UVE_ERROR("RenderSystem: BeginFrame called while a frame is already active");
+        AE_ERROR("RenderSystem: BeginFrame called while a frame is already active");
         return;
     }
     std::unique_ptr<ICommandBuffer> commandBuffer = m_impl->renderDevice.CreateCommandBuffer();
     if (commandBuffer == nullptr) {
-        UVE_ERROR("RenderSystem: CreateCommandBuffer returned null");
+        AE_ERROR("RenderSystem: CreateCommandBuffer returned null");
         return;
     }
     m_impl->currentFrameCommandBuffer = std::move(commandBuffer);
@@ -39,26 +39,26 @@ void RenderSystem::BeginFrame() {
 }
 
 ICommandBuffer& RenderSystem::GetFrameCommandBuffer() {
-    UVE_ASSERT(m_impl->frameActive);
+    AE_ASSERT(m_impl->frameActive);
     if (m_impl->frameActive && m_impl->currentFrameCommandBuffer != nullptr) {
         return *m_impl->currentFrameCommandBuffer;
     }
-    UVE_ERROR("RenderSystem: GetFrameCommandBuffer called without an active frame");
+    AE_ERROR("RenderSystem: GetFrameCommandBuffer called without an active frame");
     if (m_impl->invalidAccessCommandBuffer == nullptr) {
         m_impl->invalidAccessCommandBuffer = m_impl->renderDevice.CreateCommandBuffer();
     }
-    UVE_ASSERT(m_impl->invalidAccessCommandBuffer != nullptr);
+    AE_ASSERT(m_impl->invalidAccessCommandBuffer != nullptr);
     if (m_impl->invalidAccessCommandBuffer == nullptr) {
-        UVE_FATAL("RenderSystem: unable to create a safe invalid-access command buffer");
+        AE_FATAL("RenderSystem: unable to create a safe invalid-access command buffer");
         std::terminate();
     }
     return *m_impl->invalidAccessCommandBuffer;
 }
 
 void RenderSystem::EndFrame() {
-    UVE_ASSERT(m_impl->frameActive);
+    AE_ASSERT(m_impl->frameActive);
     if (!m_impl->frameActive || m_impl->currentFrameCommandBuffer == nullptr) {
-        UVE_ERROR("RenderSystem: EndFrame called without an active frame");
+        AE_ERROR("RenderSystem: EndFrame called without an active frame");
         return;
     }
     m_impl->renderDevice.Submit(std::move(m_impl->currentFrameCommandBuffer));
@@ -70,4 +70,4 @@ std::uint64_t RenderSystem::GetFrameIndex() const noexcept {
     return m_impl->frameIndex;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - design tokens: colours, metrics and fonts. One dark theme ships by default.
 #pragma once
 #include "Core.h"

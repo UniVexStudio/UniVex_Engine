@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_launcher.h"
 
@@ -28,16 +28,16 @@
 #include "i_scene_graph.h"
 #include "scene_serializer.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeHeadlessConfig(const std::filesystem::path& scratchDirectory) {
     Core::EngineConfig config{};
     config.headless = true;
     config.enableConsoleLogging = false;
-    config.logFilePath = scratchDirectory / "uve_project_launcher_tests.log";
-    config.settingsFilePath = scratchDirectory / "uve_project_launcher_tests.uvsettings";
-    config.assetDatabaseFilePath = scratchDirectory / "uve_project_launcher_tests.uvassetdb";
+    config.logFilePath = scratchDirectory / "ae_project_launcher_tests.log";
+    config.settingsFilePath = scratchDirectory / "ae_project_launcher_tests.aesettings";
+    config.assetDatabaseFilePath = scratchDirectory / "ae_project_launcher_tests.aeassetdb";
     config.threadPoolWorkerCount = 2;
     return config;
 }
@@ -61,14 +61,14 @@ void WriteSample64PxPngIcon(const std::filesystem::path& path) {
 class ProjectLauncherTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        projectRoot = ::UVE::Tests::MakeTestCaseDirectory("root");
+        projectRoot = ::AE::Tests::MakeTestCaseDirectory("root");
         std::filesystem::create_directories(projectRoot / "content" / "scenes");
     }
 
     void TearDown() override { std::filesystem::remove_all(projectRoot); }
 
     // Authors one entity with a real camera + world transform into a fresh in-memory entity
-    // manager, saves it as the project's own scene file, then writes a matching .uvproject package
+    // manager, saves it as the project's own scene file, then writes a matching .aeproject package
     // naming it as the startup scene - the same shape ProjectPackager expects a real authored
     // project to already have on disk.
     void WriteProjectWithCameraScene(Core::EngineCore& authoringEngine) {
@@ -79,7 +79,7 @@ protected:
         entityManager.AddComponent<Scene::CameraComponent>(camera);
 
         Scene::SceneSerializer serializer;
-        ASSERT_TRUE(serializer.Save(entityManager, {camera}, projectRoot / "content" / "scenes" / "main.uvscene",
+        ASSERT_TRUE(serializer.Save(entityManager, {camera}, projectRoot / "content" / "scenes" / "main.aescene",
                                        Scene::SceneAssetType::Scene));
 
         Platform::EditorProjectPackage package;
@@ -88,19 +88,19 @@ protected:
         package.displayName = "Launcher Test Project";
         package.productMetadata.name = "Launcher Test Product";
         package.productMetadata.shortName = "launcher-test-product";
-        package.applicationSettings.publisherName = "UniVex Test Studio";
-        package.applicationSettings.copyrightLine = "Copyright (c) UniVex Test Studio.";
+        package.applicationSettings.publisherName = "AfterlightEngine Test Studio";
+        package.applicationSettings.copyrightLine = "Copyright (c) AfterlightEngine Test Studio.";
         package.engineVersion = {0U, 1U, 0U, 1U};
         package.contentRoot = "content";
-        package.assetDatabasePath = ".uvassetdb";
-        package.settingsPath = ".uvsettings";
-        package.startupScenePath = "scenes/main.uvscene";
+        package.assetDatabasePath = ".aeassetdb";
+        package.settingsPath = ".aesettings";
+        package.startupScenePath = "scenes/main.aescene";
         std::filesystem::create_directories(projectRoot / "content" / "branding");
         {
-            std::ofstream splash(projectRoot / "content" / "branding" / "splash.uvtex", std::ios::binary);
+            std::ofstream splash(projectRoot / "content" / "branding" / "splash.aetex", std::ios::binary);
             splash << "placeholder splash asset";
         }
-        package.applicationSettings.splashImagePath = "branding/splash.uvtex";
+        package.applicationSettings.splashImagePath = "branding/splash.aetex";
         std::filesystem::create_directories(projectRoot / "content" / "icons");
         WriteSample64PxPngIcon(projectRoot / "content" / "icons" / "icon-64.png");
         package.applicationSettings.iconPathsByTarget[std::string{Platform::GetApplicationTarget()}] = {
@@ -151,7 +151,7 @@ protected:
         ASSERT_TRUE(Platform::EditorProjectPackageCodec::Save(projectFile(), package).IsAccepted());
     }
 
-    [[nodiscard]] std::filesystem::path projectFile() const { return projectRoot / "project.uvproject"; }
+    [[nodiscard]] std::filesystem::path projectFile() const { return projectRoot / "project.aeproject"; }
 
     std::filesystem::path projectRoot;
 };
@@ -160,17 +160,17 @@ TEST_F(ProjectLauncherTest, CookedProjectLaunchesAndDemandLoadsAfterOriginalProj
     Core::EngineCore author(MakeHeadlessConfig(projectRoot)); author.Init();
     ASSERT_TRUE(author.Load()); WriteProjectWithCameraScene(author); author.Shutdown();
     Asset::TextureAsset texture; texture.width=4;texture.height=4;texture.pixels.resize(64,std::byte{255});
-    ASSERT_TRUE(Asset::SaveTextureAsset(texture,projectRoot/"content/hero.uvtex"));
-    ASSERT_TRUE(Asset::SaveTextureAsset(texture,projectRoot/"content/branding/splash.uvtex"));
-    Asset::AssetDatabase db; const auto guid=db.Register("content/hero.uvtex");
-    ASSERT_TRUE(db.Save(projectRoot/".uvassetdb"));
-    const auto cooked=::UVE::Tests::ScratchPath("relocated-cooked");
+    ASSERT_TRUE(Asset::SaveTextureAsset(texture,projectRoot/"content/hero.aetex"));
+    ASSERT_TRUE(Asset::SaveTextureAsset(texture,projectRoot/"content/branding/splash.aetex"));
+    Asset::AssetDatabase db; const auto guid=db.Register("content/hero.aetex");
+    ASSERT_TRUE(db.Save(projectRoot/".aeassetdb"));
+    const auto cooked=::AE::Tests::ScratchPath("relocated-cooked");
     const auto result=CookProjectAssets(projectFile(),cooked,CookTarget::Android);
     ASSERT_TRUE(result.success)<<result.message;
     std::filesystem::remove_all(projectRoot);
     auto config=MakeHeadlessConfig(cooked);
-    const auto persistent=::UVE::Tests::ScratchPath("native-persistent-data");
-    const auto setup=PrepareProjectRuntime(cooked/"project.uvproject",config,persistent);
+    const auto persistent=::AE::Tests::ScratchPath("native-persistent-data");
+    const auto setup=PrepareProjectRuntime(cooked/"project.aeproject",config,persistent);
     ASSERT_TRUE(setup.IsReady())<<setup.message;
     EXPECT_EQ(config.saveDirectoryPath,persistent/"saves");
     EXPECT_TRUE(config.cookedAssetPaths); EXPECT_EQ(config.assetResidentBudgetBytes,128U*1024U*1024U);
@@ -268,7 +268,7 @@ TEST_F(ProjectLauncherTest, PrepareRuntime_ResolvesApplicationPolicyBeforeEngine
     EXPECT_TRUE(config.appendSceneNameInEditorPlayMode);
     EXPECT_EQ(config.bootSplashImagePath,
               std::filesystem::canonical(std::filesystem::absolute(projectRoot) / "content" / "branding" /
-                                          "splash.uvtex"));
+                                          "splash.aetex"));
     ASSERT_EQ(config.windowIcons.size(), 1U);
     EXPECT_EQ(config.windowIcons[0].width, 64U);
     EXPECT_EQ(config.windowIcons[0].height, 64U);
@@ -279,8 +279,8 @@ TEST_F(ProjectLauncherTest, PrepareRuntime_ResolvesApplicationPolicyBeforeEngine
     EXPECT_EQ(config.windowIcons[0].rgba8[3], 0xFFU);
     EXPECT_FALSE(config.quitOnLastWindowClosed);
     EXPECT_TRUE(config.enforceSingleInstance);
-    EXPECT_EQ(config.settingsFilePath, expectedUserData / ".uvsettings");
-    EXPECT_EQ(config.projectSettingsFilePath, std::filesystem::absolute(projectRoot) / ".uvsettings");
+    EXPECT_EQ(config.settingsFilePath, expectedUserData / ".aesettings");
+    EXPECT_EQ(config.projectSettingsFilePath, std::filesystem::absolute(projectRoot) / ".aesettings");
     EXPECT_EQ(config.projectContentRoot, std::filesystem::absolute(projectRoot) / "content");
 
     Core::EngineCore engine(config);
@@ -299,8 +299,8 @@ TEST_F(ProjectLauncherTest, LoadAndActivate_RejectsProjectWithNoStartupSceneConf
     package.displayName = "No Startup Scene";
     package.engineVersion = {0U, 1U, 0U, 1U};
     package.contentRoot = "content";
-    package.assetDatabasePath = ".uvassetdb";
-    package.settingsPath = ".uvsettings";
+    package.assetDatabasePath = ".aeassetdb";
+    package.settingsPath = ".aesettings";
     ASSERT_TRUE(Platform::EditorProjectPackageCodec::Save(projectFile(), package).IsAccepted());
 
     Core::EngineCore engine(MakeHeadlessConfig(projectRoot));
@@ -321,7 +321,7 @@ TEST_F(ProjectLauncherTest, LoadAndActivate_RejectsMissingProjectFile) {
     ASSERT_TRUE(engine.Load());
 
     const ProjectLaunchResult result =
-        LoadAndActivateProjectScene(engine, projectRoot / "does_not_exist.uvproject");
+        LoadAndActivateProjectScene(engine, projectRoot / "does_not_exist.aeproject");
 
     EXPECT_FALSE(result.IsAccepted());
     EXPECT_EQ(result.code, ProjectLaunchCode::InvalidProjectFile);
@@ -339,14 +339,14 @@ inline constexpr Core::Version kAuthoringEngineVersion{0U, 0U, 1U, 0U};
     package.engineVersion = {kAuthoringEngineVersion.major, kAuthoringEngineVersion.minor,
                              kAuthoringEngineVersion.patch, kAuthoringEngineVersion.build};
     package.contentRoot = "content";
-    package.assetDatabasePath = ".uvassetdb";
-    package.settingsPath = "project.uvsettings";
+    package.assetDatabasePath = ".aeassetdb";
+    package.settingsPath = "project.aesettings";
     return package;
 }
 
 TEST_F(ProjectLauncherTest, PrepareEditor_PointsConfigAtProjectAuthoringData) {
     Platform::EditorProjectPackage package = MakeAuthoringPackage();
-    package.startupScenePath = "scenes/not_saved_yet.uvscene";
+    package.startupScenePath = "scenes/not_saved_yet.aescene";
     ASSERT_TRUE(Platform::EditorProjectPackageCodec::Save(projectFile(), package).IsAccepted());
 
     Core::EngineConfig config = MakeHeadlessConfig(projectRoot);
@@ -360,11 +360,11 @@ TEST_F(ProjectLauncherTest, PrepareEditor_PointsConfigAtProjectAuthoringData) {
     const std::filesystem::path root = std::filesystem::canonical(projectRoot);
     EXPECT_EQ(result.setup->projectRoot, root);
     EXPECT_EQ(result.setup->contentRoot, root / "content");
-    EXPECT_EQ(result.setup->startupScene, root / "content" / "scenes" / "not_saved_yet.uvscene");
+    EXPECT_EQ(result.setup->startupScene, root / "content" / "scenes" / "not_saved_yet.aescene");
     EXPECT_EQ(config.projectContentRoot, root / "content");
     EXPECT_EQ(config.projectRootDirectory, root);
-    EXPECT_EQ(config.projectSettingsFilePath, root / "project.uvsettings");
-    EXPECT_EQ(config.assetDatabaseFilePath, root / ".uvassetdb");
+    EXPECT_EQ(config.projectSettingsFilePath, root / "project.aesettings");
+    EXPECT_EQ(config.assetDatabaseFilePath, root / ".aeassetdb");
     EXPECT_EQ(config.inputMapFilePath.parent_path(), root);
     EXPECT_EQ(config.derivedArtifactCacheRoot.parent_path().parent_path().parent_path(), root);
     EXPECT_EQ(config.projectDisplayName, package.displayName);
@@ -391,8 +391,8 @@ TEST_F(ProjectLauncherTest, PrepareEditor_AcceptsProjectWithoutStartupScene) {
 TEST_F(ProjectLauncherTest, PrepareEditor_RejectsStartupSceneOutsideContentRoot) {
     // The codec refuses to save such a manifest, so the escaping path is written into the file
     // directly, as a hand-edited or hostile project would carry it.
-    constexpr std::string_view kInsideScene = "scenes/inside.uvscene";
-    constexpr std::string_view kEscapingScene = "../outside.uvscene";
+    constexpr std::string_view kInsideScene = "scenes/inside.aescene";
+    constexpr std::string_view kEscapingScene = "../outside.aescene";
     Platform::EditorProjectPackage package = MakeAuthoringPackage();
     package.startupScenePath = kInsideScene;
     ASSERT_TRUE(Platform::EditorProjectPackageCodec::Save(projectFile(), package).IsAccepted());
@@ -437,7 +437,7 @@ TEST_F(ProjectLauncherTest, PrepareEditor_RejectsMissingContentRootWithoutTouchi
 TEST_F(ProjectLauncherTest, PrepareEditor_RejectsMissingProjectFile) {
     Core::EngineConfig config = MakeHeadlessConfig(projectRoot);
     const ProjectEditorSetupResult result =
-        PrepareProjectEditor(projectRoot / "does_not_exist.uvproject", kAuthoringEngineVersion, config);
+        PrepareProjectEditor(projectRoot / "does_not_exist.aeproject", kAuthoringEngineVersion, config);
 
     EXPECT_FALSE(result.IsReady());
     EXPECT_EQ(result.code, ProjectEditorSetupCode::InvalidProjectFile);
@@ -462,7 +462,7 @@ TEST_F(ProjectLauncherTest, RecordEngineVersion_UpdatesManifestThroughRevisionCh
 
 TEST_F(ProjectLauncherTest, RecordEngineVersion_ReportsMissingProjectFile) {
     EXPECT_FALSE(
-        RecordProjectEngineVersion(projectRoot / "does_not_exist.uvproject", Core::Version{1U, 0U, 0U, 0U})
+        RecordProjectEngineVersion(projectRoot / "does_not_exist.aeproject", Core::Version{1U, 0U, 0U, 0U})
             .IsAccepted());
 }
 
@@ -509,4 +509,4 @@ TEST_F(ProjectLauncherTest, PrepareEditor_PropagatesProjectRendererProfileToEngi
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

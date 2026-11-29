@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "vfx_viewport.h"
 
 #include <algorithm>
@@ -9,9 +9,9 @@
 #include "engine_services.h"
 #include "i_renderer_3d.h"
 #include "scope_guard.h"
-#include "univex/render/infinite_grid_renderer.h"
+#include "ae/render/infinite_grid_renderer.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 namespace {
 
@@ -36,9 +36,9 @@ VfxViewport::VfxViewport(Editor::Editor& editor, Core::EngineServices& services)
 
 void VfxViewport::ClampCameraAboveStudioFloor() {
     auto& camera = m_studioCamera.Camera();
-    univex::math::Vec3 target = camera.Target();
+    ae::math::Vec3 target = camera.Target();
     if (!std::isfinite(target.x) || !std::isfinite(target.y) || !std::isfinite(target.z)) {
-        target = univex::math::Vec3{0.0F, 1.8F, 0.0F};
+        target = ae::math::Vec3{0.0F, 1.8F, 0.0F};
     }
     target.y = std::clamp(target.y, kMinTargetHeight, 12.0F);
     camera.SetTarget(target);
@@ -67,7 +67,7 @@ void VfxViewport::ApplyStudioFramingAndInput(
     camera.SetOrthographic(false);
 
     const auto resetToStudioTarget = [&]() {
-        const univex::math::Vec3 target{
+        const ae::math::Vec3 target{
             overlayState.studioTarget[0],
             std::max(kMinTargetHeight, overlayState.studioTarget[1]),
             overlayState.studioTarget[2]};
@@ -165,7 +165,7 @@ std::uint64_t VfxViewport::Render(const Math::Vector2& availableSize,
     auto& renderPass = m_surface.RenderPass();
     renderPass.Settings().viewEnvironment = false;
     // The VFX studio viewport uses a real textured PBR studio floor mesh and never draws a grid.
-    m_surface.ApplyGridAppearance(m_editor, overlayState, false, univex::render::GridPlane::XZ);
+    m_surface.ApplyGridAppearance(m_editor, overlayState, false, ae::render::GridPlane::XZ);
     renderPass.SetBones({});
     ViewportStudioCamera::UploadColliderLines(renderPass, overlayState);
     renderPass.SetCameraFrustumMesh({});
@@ -196,7 +196,7 @@ std::uint64_t VfxViewport::Render(const Math::Vector2& availableSize,
         }
     }};
 
-    const univex::integration::EditorMeshLayerResult meshResult =
+    const ae::integration::EditorMeshLayerResult meshResult =
         m_surface.RenderSceneMeshLayer(m_studioCamera.Camera(), width, height);
 
     m_studioCamera.ExportCameraForHost(overlayState, width, height);
@@ -210,4 +210,4 @@ std::uint64_t VfxViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

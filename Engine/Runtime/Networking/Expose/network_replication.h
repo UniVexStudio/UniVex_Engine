@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: the replication core - fixed-rate position snapshots over an established session.
@@ -18,7 +18,7 @@
 // sides - no more app-coordinated both-ends rebinding. Non-position properties ride
 // alongside: named script values pushed per entity and delta-carried like positions - set
 // locally, applied remotely. The Gameplay wiring lives beside the character mover
-// (Objects/3D/Physics replicated_entity_uve.h): world-read samplers with last-known hold,
+// (Objects/3D/Physics replicated_entity_ae.h): world-read samplers with last-known hold,
 // scene-graph appliers, and the net-id map that is this file's local-entity mapping.
 //
 #include <cstddef>
@@ -36,7 +36,7 @@
 #include "network_session.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Stable identity shared by both peers; the local-entity mapping lives outside Network.
 using NetworkEntityId = std::uint32_t;
@@ -331,4 +331,4 @@ private:
     ReplicationStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

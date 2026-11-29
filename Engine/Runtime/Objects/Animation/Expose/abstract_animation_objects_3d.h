@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "bone_modifier_component.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -59,4 +59,4 @@ void ApplyAnimationDriverBase(IEntityManager& entityManager, Entity entity,
     const IEntityManager& entityManager, Entity driverEntity,
     const AnimationDriverComponent& driver) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

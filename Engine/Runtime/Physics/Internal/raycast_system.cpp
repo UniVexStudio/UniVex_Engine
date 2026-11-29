@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "raycast_system.h"
@@ -9,7 +9,7 @@
 #include "physics_material.h"
 #include "collider_component.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -89,4 +89,4 @@ std::optional<RaycastHit> RaycastSystem::Raycast(Scene::IEntityManager& entityMa
     return closestHit;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

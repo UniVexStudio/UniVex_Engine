@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_asset_table_model.h"
 
@@ -11,7 +11,7 @@
 
 #include "editor_text_search.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Lower(std::string_view text) {
@@ -440,4 +440,4 @@ void ContentSelection::KeepOnly(const std::span<const std::string> existing) {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

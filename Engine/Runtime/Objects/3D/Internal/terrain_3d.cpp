@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "terrain_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsTerrain3DComponentValid(const Terrain3DComponent& value) noexcept {
     if (value.resolution < kMinimumTerrainResolution || value.resolution > kMaximumTerrainResolution) {
@@ -273,4 +273,4 @@ Math::Aabb Terrain3D::LocalBounds(const Terrain3DComponent& terrain) noexcept {
     );
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

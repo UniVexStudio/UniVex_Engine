@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_templates.h"
 
 #include <utility>
 #include <vector>
 
-namespace UVE::VFX {
+namespace AE::VFX {
 namespace {
 
 using Asset::ParticleColorInput;
@@ -549,4 +549,4 @@ ParticleSystemAsset CreateParticleTemplate(const ParticleTemplateKind kind) {
     return BuildEmptyTemplate();
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

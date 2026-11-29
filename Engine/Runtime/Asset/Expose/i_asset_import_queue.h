@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "asset_guid.h"
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Strong identifier for one queue-owned import job. Zero is never assigned and is invalid.
 struct AssetImportJobId final {
@@ -107,4 +107,4 @@ public:
     [[nodiscard]] virtual std::vector<AssetImportJob> GetJobs() const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

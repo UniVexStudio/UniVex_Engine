@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "foliage_wind_3d.h"
 
@@ -8,7 +8,7 @@
 #include "quaternion.h"
 #include "scalar.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] std::uint32_t HashU32(std::uint32_t x) noexcept {
@@ -70,4 +70,4 @@ Math::Vector3 EvaluateFoliageWindDisplacement(const Math::Vector3& worldPos, con
     return dir * disp;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

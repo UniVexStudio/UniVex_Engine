@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-namespace UVE::Render::Vulkan {
+namespace AE::Render::Vulkan {
 
 /// Instance-level validation tooling available from the current Vulkan loader.
 struct ValidationLayerPlan final {
@@ -28,4 +28,4 @@ struct ValidationLayerPlan final {
     return ValidationLayerPlan{true, debugUtilsAvailable, false, !debugUtilsAvailable};
 }
 
-} // namespace UVE::Render::Vulkan
+} // namespace AE::Render::Vulkan

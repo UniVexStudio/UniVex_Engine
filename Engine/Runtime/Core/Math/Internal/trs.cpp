@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "trs.h"
 
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 Trs Compose(const Trs& parent, const Trs& child) noexcept {
     // Byte-identical expressions to the scene graph's long-standing parent/child composition
@@ -94,4 +94,4 @@ std::string ToString(const Trs& trs) {
            ToString(trs.scale) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

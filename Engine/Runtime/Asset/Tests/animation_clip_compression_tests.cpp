@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip_compression.h"
 
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] Math::Quaternion AxisAngle(Math::Vector3 axis,
@@ -491,4 +491,4 @@ TEST(AnimationClipCompressionTest, CompressAnimationClipAsset_AllowsEmptyObjectT
     ASSERT_TRUE(IsCompressedAnimationClipValid(compressed));
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

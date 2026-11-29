@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "object_3d.h"
 
@@ -20,7 +20,7 @@
 #include "i_entity_manager.h"
 #include "quaternion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename ComponentT>
@@ -158,4 +158,4 @@ void EnsureObjectBaseline(IEntityManager& entityManager, const Entity entity,
     EnsureCommonObjectSection(entityManager, entity);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

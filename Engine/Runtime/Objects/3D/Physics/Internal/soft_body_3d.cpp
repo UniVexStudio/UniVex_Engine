@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "soft_body_3d.h"
 
@@ -10,7 +10,7 @@
 #include "abstract_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 void SolveXpbdDistanceConstraint(SoftBody3DPoint& a, SoftBody3DPoint& b,
@@ -388,4 +388,4 @@ bool CollisionPolygon3D::ContainsLocalPoint(
     return inside;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

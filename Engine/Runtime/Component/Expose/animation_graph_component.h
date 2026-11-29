@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumAnimationGraphNodes = 256U;
 inline constexpr std::size_t kMaximumAnimationParameters = 128U;
@@ -473,4 +473,4 @@ std::size_t MigrateBlendSpaceInputs(std::vector<AnimationGraphNode>& nodes,
 /// A fresh id one past the highest in use.
 [[nodiscard]] std::uint32_t NextAnimationGraphNodeId(const std::vector<AnimationGraphNode>& nodes) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

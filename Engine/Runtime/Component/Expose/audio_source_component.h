@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,14 +8,14 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumAudioAssetPathBytes = 1024U;
 inline constexpr std::size_t kMaximumAudioMixerGroupNameBytes = 64U;
 
 /// Distance-attenuation curve shape a spatial AudioSourceComponent uses, consumed by
 /// Audio::AudioSourceSystem (which converts it to Audio::AudioAttenuationModel) — kept as a
-/// Scene-local enum, not the UVE::Audio type itself, so engine/scene never depends on
+/// Scene-local enum, not the AE::Audio type itself, so engine/scene never depends on
 /// engine/audio. Mirrors Physics::PhysicsMaterial/MaterialOf's precedent
 /// (docs/CODING_STANDARDS.md, Physics section, which names engine/audio explicitly as a future
 /// user of this exact pattern).
@@ -23,7 +23,7 @@ enum class AudioAttenuationCurve : std::uint8_t { Linear, InverseSquare };
 
 /// One of the master spec's named built-in components (Part 7.3), extended in Part 7.6's
 /// AudioSystem (Increment 18) exactly as this component's own original doc comment predicted.
-/// `audioAssetPath` remains a path-based identity only. The typed `.uvaudio` AudioAsset envelope
+/// `audioAssetPath` remains a path-based identity only. The typed `.aeaudio` AudioAsset envelope
 /// and bounded caller-owned stream/effect preparation now exist, but this authored component still
 /// owns no decoded samples, stream cursor, effect queue, device voice, or backend state. No runtime
 /// "isPlaying" field is stored here — AudioSourceSystem tracks the live entity->voice mapping
@@ -79,4 +79,4 @@ struct AudioSourceComponent final {
 [[nodiscard]] float ComputeEffectiveAudioSourceGain(
     const AudioSourceComponent& source, float distance, float busVolume = 1.0F) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

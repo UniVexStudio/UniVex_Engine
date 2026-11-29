@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <vector>
@@ -7,7 +7,7 @@
 
 #include "inspector_drawer_registry.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] InspectorDrawerEntry MakeAlwaysEligibleDrawer(const std::string id,
@@ -159,4 +159,4 @@ TEST(InspectorDrawerRegistryTest, GroupHeadersAreDrawnOncePerRunOfEligibleDrawer
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

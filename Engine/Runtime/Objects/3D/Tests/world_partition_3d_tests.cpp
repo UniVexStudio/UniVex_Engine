@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "world_partition_3d.h"
 
@@ -22,7 +22,7 @@
 #include "fog_volume_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class WorldPartition3DTest : public ::testing::Test {
@@ -177,4 +177,4 @@ TEST_F(WorldPartition3DTest, CollectGizmosWritesTheAxisAlignedVolumeAndSkipsEdit
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

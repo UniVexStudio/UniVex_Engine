@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 
@@ -9,18 +9,18 @@
 #include "blueprint_resources.h"
 #include "blueprint_serialization.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 TEST(BlueprintSerializationTest, SchemaVersionFormattingAndParsing) {
-    EXPECT_EQ(Serialization::FormatBlueprintSchemaVersion({1U, 0U}), "uve-blueprint-v1");
-    EXPECT_EQ(Serialization::FormatBlueprintSchemaVersion({2U, 3U}), "uve-blueprint-v2.3");
+    EXPECT_EQ(Serialization::FormatBlueprintSchemaVersion({1U, 0U}), "ae-blueprint-v1");
+    EXPECT_EQ(Serialization::FormatBlueprintSchemaVersion({2U, 3U}), "ae-blueprint-v2.3");
 
-    const auto v1 = Serialization::ParseBlueprintSchemaVersion("uve-blueprint-v1");
+    const auto v1 = Serialization::ParseBlueprintSchemaVersion("ae-blueprint-v1");
     ASSERT_TRUE(v1.has_value());
     EXPECT_EQ(*v1, (Serialization::BlueprintSchemaVersion{1U, 0U}));
 
-    const auto v23 = Serialization::ParseBlueprintSchemaVersion("uve-blueprint-v2.3");
+    const auto v23 = Serialization::ParseBlueprintSchemaVersion("ae-blueprint-v2.3");
     ASSERT_TRUE(v23.has_value());
     EXPECT_EQ(*v23, (Serialization::BlueprintSchemaVersion{2U, 3U}));
 
@@ -116,4 +116,4 @@ TEST(BlueprintSerializationTest, LegacyV0MigrationAndExportImport) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

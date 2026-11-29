@@ -1,8 +1,8 @@
 {
-  "format": "uvtemplate",
+  "format": "aetemplate",
   "schemaVersion": 1,
   "id": "blank",
   "displayName": "Blank",
   "description": "An empty project with one level to start from.",
-  "startupScenePath": "Maps/Main.uvscene"
+  "startupScenePath": "Maps/Main.aescene"
 }

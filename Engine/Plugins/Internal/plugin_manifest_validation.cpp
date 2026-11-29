@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "plugin_manifest_validation.h"
 
 #include <algorithm>
 #include <cctype>
 #include <unordered_set>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 namespace {
 
 [[nodiscard]] bool IsValidIdentifier(const std::string& value) noexcept {
@@ -122,4 +122,4 @@ NativePluginManifestValidationResult ValidateNativePluginManifest(
     return result;
 }
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

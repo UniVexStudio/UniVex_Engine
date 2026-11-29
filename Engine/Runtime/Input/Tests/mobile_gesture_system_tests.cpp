@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "mobile_gesture_system.h"
 #include "mobile_input_system.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 
 TEST(MobileGestureSystemTest, ConsumesMobileSnapshotsAndPublishesTapOnRelease) {
     MobileInputSystem mobileInput;
@@ -38,4 +38,4 @@ TEST(MobileGestureSystemTest, ResetClearsLatestReportAndRecognizerState) {
     EXPECT_EQ(gestureSystem.GetLastReport(), MobileGestureReport{});
 }
 
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

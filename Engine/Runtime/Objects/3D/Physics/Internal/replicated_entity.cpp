@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "replicated_entity.h"
 
@@ -10,7 +10,7 @@
 #include "world_transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// The current world pose when there is one to take: a live entity, a world transform, and
@@ -160,4 +160,4 @@ std::size_t PruneReplicatedEntities(const IEntityManager& entityManager,
     return pruned;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

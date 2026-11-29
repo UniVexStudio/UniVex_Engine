@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "script_component.h"
 
@@ -6,7 +6,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsScriptAssetPathValid(const std::string_view path) noexcept {
     if (path.empty() || path.size() > kMaximumScriptAssetPathBytes ||
@@ -43,4 +43,4 @@ namespace UVE::Scene {
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

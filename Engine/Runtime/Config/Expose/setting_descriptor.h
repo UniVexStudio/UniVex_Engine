@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include <variant>
 #include <vector>
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// Root-level metadata key reserved for the settings document schema version.
 inline constexpr std::string_view kSettingsDocumentVersionKey = "version";
@@ -88,7 +88,7 @@ inline constexpr std::size_t kMaximumSettingStringListItems = 4096U;
 
 /// One setting's value. The alternative in use always matches the descriptor's type: bool for
 /// Bool, int64 for Int/Enum/LayerMask, double for Float, string for String/FilePath/AssetReference/KeyBinding,
-/// SettingStringList for StringList, SettingColor for Color, SettingVector2/3UVE/4UVE for vectors.
+/// SettingStringList for StringList, SettingColor for Color, SettingVector2/3AE/4AE for vectors.
 using SettingValue =
     std::variant<bool, std::int64_t, double, std::string, SettingStringList, SettingColor,
                  SettingVector2, SettingVector3, SettingVector4>;
@@ -214,4 +214,4 @@ struct SettingDescriptor final {
                                                          std::string displayName, std::string category,
                                                          std::string tooltip = {});
 
-} // namespace UVE::Config
+} // namespace AE::Config

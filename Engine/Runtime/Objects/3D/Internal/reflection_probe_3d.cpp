@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "reflection_probe_3d.h"
 
@@ -13,7 +13,7 @@
 #include "quaternion.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kCubemapDenomEpsilon = 1.0e-8F;
@@ -354,4 +354,4 @@ void CollectReflectionProbe3DGizmos(IEntityManager& entityManager, std::vector<R
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

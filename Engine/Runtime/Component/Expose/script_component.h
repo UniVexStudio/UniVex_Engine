@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// One of the master spec's named built-in components (Part 7.3). Deliberately minimal
 /// placeholder data: a path-based reference to the attached script asset. Part 8's C# bridge
@@ -36,4 +36,4 @@ inline constexpr std::size_t kMaximumScriptExportValueBytes = 4096U;
 
 [[nodiscard]] bool IsScriptComponentValid(const ScriptComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

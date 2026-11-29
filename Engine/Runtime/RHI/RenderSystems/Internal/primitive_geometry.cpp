@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "primitive_geometry.h"
 
@@ -8,7 +8,7 @@
 #include <numbers>
 #include <optional>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -379,4 +379,4 @@ const PrimitiveGeometry& GetPrimitiveLitGeometry(const Scene::PrimitiveMeshKind 
     return *cached;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

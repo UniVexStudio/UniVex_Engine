@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Blueprint::Profiling {
+namespace AE::Blueprint::Profiling {
 
 // ---------------------------------------------------------------------------
 // Execution Profiling
@@ -114,4 +114,4 @@ struct BlueprintPerformanceReport final {
 
 [[nodiscard]] std::string FormatBlueprintPerformanceReport(const BlueprintPerformanceReport& report);
 
-} // namespace UVE::Blueprint::Profiling
+} // namespace AE::Blueprint::Profiling

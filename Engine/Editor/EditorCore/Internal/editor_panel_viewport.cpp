@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The level view's state: what the view shows, how it is framed, and the per-frame overlay hook.
 
@@ -31,7 +31,7 @@
 #include "world_environment_3d.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::ReleaseGameMouseOnFocusLoss() {
     // A game holding the mouse lets go when its window loses focus (Escape is the shell's key
@@ -273,5 +273,5 @@ Editor::ViewportAxisColor Editor::GetViewportAxisColor(const int axisIndex) cons
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 

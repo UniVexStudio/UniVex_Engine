@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "obj_mesh_converter.h"
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 TEST(ObjMeshConverterTest, ConvertObjMesh_ExplicitAttributesPublishesTriangleMesh) {
@@ -283,4 +283,4 @@ TEST(ObjMeshConverterTest, ConvertObjMesh_TooManyRunsDropTheTableRatherThanHalfO
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

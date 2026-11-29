@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Entity Class: Content "+ Add" -> Entity -> "Entity Class..." asks first and writes second, like
 // The standard Pick Parent Class. The PRISM window (shell/entity/editor_entity_class_window) lists
-// every body an entity can start as; Create makes that body's `.uventity`, selects it in Content and
+// every body an entity can start as; Create makes that body's `.aeentity`, selects it in Content and
 // opens it in the Entity Editor. Nothing is written until Create.
 //
 // The list is the content catalogue's (GetContentCatalogueEntityClasses), not a second menu.
@@ -18,7 +18,7 @@
 #include <system_error>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::OpenEntityClassPicker(std::filesystem::path directory) {
     EntityClassPickerState montage;
@@ -95,4 +95,4 @@ bool Editor::CreateEntityClass(const std::string_view itemId) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

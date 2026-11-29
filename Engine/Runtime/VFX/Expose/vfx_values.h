@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "particle_system_asset.h"
 #include "vector3.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 inline constexpr std::uint32_t kInvalidVfxParameterIndex = std::numeric_limits<std::uint32_t>::max();
 inline constexpr std::size_t kVfxLookupTableSize = 256U;
@@ -116,4 +116,4 @@ struct VfxCompiledColorInput final {
     const std::vector<VfxGradientTable>& gradientTables,
     const std::vector<VfxParameterValue>& parameters) noexcept;
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

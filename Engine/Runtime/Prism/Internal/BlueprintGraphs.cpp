@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - sample graphs for the non-material blueprint types: Event Blueprint, Animation Graph,
 // State Machine, Behavior Tree, VFX Graph and Audio Graph. Every node comes from blueprintNodeLibrary().
 #include "BlueprintInternal.h"

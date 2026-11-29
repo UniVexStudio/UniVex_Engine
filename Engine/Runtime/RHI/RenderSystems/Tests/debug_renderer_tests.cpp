@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <cstdint>
@@ -25,7 +25,7 @@
 #include "null_render_device.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr Math::Vector3 kWhite{1.0F, 1.0F, 1.0F};
@@ -62,7 +62,7 @@ protected:
         std::filesystem::remove_all(tempCacheDirectory);
     }
 
-    const std::filesystem::path tempCacheDirectory = "uve_debug_renderer_tests_cache";
+    const std::filesystem::path tempCacheDirectory = "ae_debug_renderer_tests_cache";
     std::unique_ptr<Asset::AssetBundle> assetBundle;
     std::unique_ptr<Asset::FileSystem> fileSystem;
     std::unique_ptr<Threading::ThreadPool> threadPool;
@@ -301,4 +301,4 @@ TEST_F(DebugRendererTest, Submit_Batch_RecordsOneLineDrawAndClears) {
     EXPECT_EQ(renderDevice->GetLiveResourceCount(), 0U);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

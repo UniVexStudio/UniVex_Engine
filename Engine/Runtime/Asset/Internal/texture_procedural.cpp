@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "texture_procedural.h"
 
@@ -11,7 +11,7 @@
 
 #include "texture_mipmap.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::uint32_t kMaximumSize = 4096U;
@@ -193,4 +193,4 @@ bool GenerateGradientTexture(const GradientTextureSettings& settings, TextureAss
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

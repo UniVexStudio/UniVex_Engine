@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_component_metadata.h"
 
@@ -89,7 +89,7 @@
 #include "world_partition_3d.h"
 #include "quaternion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Core::MakeEnumProperty;
@@ -101,7 +101,7 @@ using Core::TypeMetadataPropertyFlags;
 using Core::TypeMetadataProperty;
 using Core::TypeMetadataRegistry;
 
-/// Declares one editable property. `typeId` is one of the kPropertyType*UVE constants; the caller
+/// Declares one editable property. `typeId` is one of the kPropertyType*AE constants; the caller
 /// adjusts flags/range on the returned value for the cases that need it.
 template <auto MemberPointer>
 [[nodiscard]] TypeMetadataProperty Declare(std::string name, std::string displayName,
@@ -386,12 +386,12 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                      {
                          WithTooltip(WithCustomDrawer(Declare<&MeshComponent::meshGuid>(
                                                                 "meshGuid", "Mesh", kPropertyTypeAssetGuid),
-                                                            "asset:uvmodel"),
+                                                            "asset:aemodel"),
                                         "An imported model. Import a .glb or .gltf (Blender: File > Export > "
                                         "glTF 2.0) from the Asset Table."),
                          WithTooltip(WithCustomDrawer(Declare<&MeshComponent::materialGuid>(
                                                                 "materialGuid", "Material", kPropertyTypeAssetGuid),
-                                                            "asset:uvmat"),
+                                                            "asset:aemat"),
                                         "The surface material. Without one the mesh is drawn in neutral grey."),
                          WithCustomDrawer(Declare<&MeshComponent::visibilityLayers>(
                                                  "visibilityLayers", "Visibility Layers", kPropertyTypeBitMask32),
@@ -455,7 +455,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                              WithCustomDrawer(
                                  Declare<&PrimitiveMeshComponent::materialGuid>(
                                      "materialGuid", "Material", kPropertyTypeAssetGuid),
-                                 "asset:uvmat"),
+                                 "asset:aemat"),
                              "The surface material: its albedo is this primitive's colour. Without "
                              "one the primitive is drawn with the engine's default lit material."),
                      });
@@ -964,7 +964,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                                             0.01, 3600.0, 0.01),
                                WithTooltip(Declare<&ParticleEmitterComponent::systemAssetPath>(
                                                   "systemAssetPath", "Particle System", kPropertyTypeString),
-                                              "Optional .uvfx particle system asset. Empty keeps the simple built-in emitter."),
+                                              "Optional .aefx particle system asset. Empty keeps the simple built-in emitter."),
                                WithTooltip(Declare<&ParticleEmitterComponent::autoPlay>(
                                                   "autoPlay", "Auto Play", kPropertyTypeBool),
                                               "Start playing the Particle System automatically when the scene starts."),
@@ -1105,7 +1105,7 @@ void DeclareSky(std::vector<TypeMetadataEntry>& entries) {
                                                                kPropertyTypeString),
                                    // A published texture or the source image it would be imported
                                    // from: the runtime loader reads both, so the row offers both.
-                                   "file:uvtex,png,jpg,jpeg,bmp,tga"),
+                                   "file:aetex,png,jpg,jpeg,bmp,tga"),
                                "An equirectangular image: width twice its height, the horizon across the "
                                "middle. Empty leaves the gradient showing.")),
                            "Panorama"),
@@ -2176,11 +2176,11 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
         MakeEntry("component.animation_player", "AnimationSequencerComponent", "AnimationSequencer", kSectionOrderTypeSpecific,
             {
                 WithTooltip(WithCustomDrawer(Declare<&P::clip>("clip", "Clip", kPropertyTypeAssetGuid),
-                                                   "asset:uvanim"),
-                               "The .uvanim clip to play."),
+                                                   "asset:aeanim"),
+                               "The .aeanim clip to play."),
                 WithTooltip(WithCustomDrawer(Declare<&P::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
-                                                   "asset:uvanimlib"),
-                               "A .uvanimlib whose clips this player also offers, live: editing the file changes what the Timeline offers."),
+                                                   "asset:aeanimlib"),
+                               "A .aeanimlib whose clips this player also offers, live: editing the file changes what the Timeline offers."),
                 WithTooltip(Declare<&P::autoplay>("autoplay", "Autoplay", kPropertyTypeBool),
                                "Starts playing as soon as the scene runs."),
                 InGroup(WithTooltip(WithRange(Declare<&P::speed>("speed", "Speed", kPropertyTypeFloat),
@@ -2223,11 +2223,11 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
     // MontageSequencer: the montages its script can play, by file name.
     using MP = MontageSequencerComponent;
     const auto montageSlot = [](auto property, const char* tip) {
-        return WithTooltip(WithCustomDrawer(std::move(property), "asset:uvmontage"), tip);
+        return WithTooltip(WithCustomDrawer(std::move(property), "asset:aemontage"), tip);
     };
     constexpr const char* kMontageTip =
         "An Motion Montage this object can play. Its script plays it by the file's name: "
-        "montage.play(\"Attack\") plays Attack.uvmontage.";
+        "montage.play(\"Attack\") plays Attack.aemontage.";
     AddValidated<MontageSequencerComponent, &IsMontageSequencerComponentValid>(
         entries,
         MakeEntry("component.montage_sequencer", "MontageSequencerComponent", "MontageSequencer", kSectionOrderTypeSpecific,
@@ -2241,8 +2241,8 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
                 InGroup(montageSlot(Declare<&MP::montage7>("montage7", "Montage 7", kPropertyTypeAssetGuid), kMontageTip), "Montages"),
                 InGroup(montageSlot(Declare<&MP::montage8>("montage8", "Montage 8", kPropertyTypeAssetGuid), kMontageTip), "Montages"),
                 WithTooltip(WithCustomDrawer(Declare<&MP::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
-                                                   "asset:uvmontagelib"),
-                               "A .uvmontagelib whose montages this player also plays by name, live: editing the file changes "
+                                                   "asset:aemontagelib"),
+                               "A .aemontagelib whose montages this player also plays by name, live: editing the file changes "
                                "what it offers."),
                 InGroup(DeclareRuntimeState<&MP::playingName>("playingName", "Playing", kPropertyTypeString), "State"),
             }));
@@ -2274,7 +2274,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
             {
                 InGroup(WithCustomDrawer(Declare<&AudioSourceComponent::audioAssetPath>("audioAssetPath", "Clip",
                                                                                                       kPropertyTypeString),
-                                                 "file:uvaudio,wav"),
+                                                 "file:aeaudio,wav"),
                            "Clip"),
                 InGroup(Declare<&AudioSourceComponent::mixerGroup>("mixerGroup", "Mixer Group",
                                                                             kPropertyTypeString),
@@ -2607,7 +2607,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
                          Declare<&UIView3DComponent::rect>("rect", "Rect", kPropertyTypeRect),
                          WithTooltip(WithCustomDrawer(Declare<&UIView3DComponent::assetPath>(
                                                                 "assetPath", "Shows", kPropertyTypeString),
-                                                            "file:uventity,uvprefab"),
+                                                            "file:aeentity,aeprefab"),
                                         "The entity asset shown in 3D: a character, a weapon, a car ..."),
                          InGroup(Declare<&UIView3DComponent::cameraDistance>("cameraDistance", "Distance",
                                                                                      kPropertyTypeFloat),
@@ -2903,7 +2903,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
 // The gameplay-owned authored data: what the scene means to a game rather than to the renderer or
 // the solver. SpawnPoint3D is the first citizen here (the standard PlayerStart role - Godot ships no
 // built-in counterpart), and the section is deliberately declarative: the query that consumes it
-// lives in uve_scene, and nothing in this file decides when a point fires.
+// lives in ae_scene, and nothing in this file decides when a point fires.
 void DeclareGameplay(std::vector<TypeMetadataEntry>& entries) {
     TypeMetadataProperty playerCameraRoot = WithTooltip(
         Declare<&PlayerComponent::cameraRoot>("cameraRoot", "Camera Root", kPropertyTypeEntity),
@@ -3315,11 +3315,11 @@ void DeclareObjectBases(std::vector<TypeMetadataEntry>& entries) {
             {
                 WithTooltip(WithCustomDrawer(Declare<&S::materialOverridePath>("materialOverridePath", "Override",
                                                                                           kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Material override: used on every surface in place of the mesh's own. Empty keeps them."),
                 WithTooltip(WithCustomDrawer(Declare<&S::materialOverlayPath>("materialOverlayPath", "Overlay",
                                                                                          kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Material overlay: drawn over every surface, on top of whatever it already shows."),
                 // Per-surface overrides, index for index with the mesh's surfaces. Declared so the
                 // doc persists them, hidden because the rows belong beside the surfaces they name:
@@ -3977,7 +3977,7 @@ void DeclareRenderInstanceObjects(std::vector<TypeMetadataEntry>& entries) {
                                "Off stops projecting without removing the object."),
                 WithTooltip(WithCustomDrawer(Declare<&D::materialAssetPath>("materialAssetPath", "Material",
                                                                                        kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "The decal material to project."),
                 WithTooltip(WithRange(Declare<&D::size>("size", "Size", kPropertyTypeVector3), 0.001,
                                             100000.0, 0.01),
@@ -4054,7 +4054,7 @@ void DeclareRenderInstanceObjects(std::vector<TypeMetadataEntry>& entries) {
                 }(),
                 WithTooltip(WithCustomDrawer(Declare<&F::materialAssetPath>("materialAssetPath", "Material",
                                                                                        kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Reserved for a custom fog material. Until one is assigned, Density, Albedo and Emission drive the volume."),
                 InGroup(WithTooltip(WithRange(Declare<&F::density>("density", "Density",
                                                                                kPropertyTypeFloat),
@@ -4300,12 +4300,12 @@ void DeclareObjectCommon(std::vector<TypeMetadataEntry>& entries) {
             // A rejected declaration is a mistake in this file, not a runtime condition: the entry
             // is a compile-time literal, so it either always registers or never does. Log loudly
             // and carry on - the affected component simply falls back to having no metadata.
-            UVE_ERROR("SceneComponentMetadata: \"{}\" was rejected: {}", typeId.ToString(), result.message);
+            AE_ERROR("SceneComponentMetadata: \"{}\" was rejected: {}", typeId.ToString(), result.message);
             // Loud in debug builds. A rejected declaration otherwise costs only a log line while its
             // whole component silently vanishes from the Inspector - which is exactly how an
             // over-long tooltip once removed the Process section without failing anything but a
             // drawer count.
-            UVE_ASSERT(result.IsRegistered());
+            AE_ASSERT(result.IsRegistered());
         }
     }
     return registry;
@@ -4324,4 +4324,4 @@ const Core::TypeMetadataEntry* FindSceneComponentMetadata(const std::type_index 
     return GetSceneComponentMetadataRegistry().FindTypeByIndex(typeIndex);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

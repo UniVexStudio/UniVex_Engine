@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <cstddef>
@@ -9,7 +9,7 @@
 
 #include "texture_procedural.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] int RedAt(const TextureAsset& texture, const std::uint32_t x, const std::uint32_t y) {
@@ -68,4 +68,4 @@ TEST(TextureProceduralTest, AGradientRunsFromItsFirstColourToItsSecond) {
 }
 
 } // namespace
-} // namespace UVE::Asset
+} // namespace AE::Asset

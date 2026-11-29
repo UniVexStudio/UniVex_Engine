@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The eight world-space corners of a camera frustum, ordered as near-plane
 /// bottom-left/bottom-right/top-left/top-right followed by the matching far-plane corners.
@@ -59,7 +59,7 @@ public:
     /// Extracts the 6-plane culling frustum from a combined view-projection matrix (thin
     /// pass-through to `Math::Frustum::FromViewProjection`, kept as a method here so
     /// callers can go straight from a camera entity to a usable frustum without reaching into
-    /// `UVE::Math` directly).
+    /// `AE::Math` directly).
     [[nodiscard]] virtual Math::Frustum ExtractFrustum(const Math::Matrix4x4& viewProjection) const = 0;
 
     /// Reconstructs `cameraEntity`'s eight world-space frustum corners directly from
@@ -77,4 +77,4 @@ public:
                                                                  Scene::Entity cameraEntity) const = 0;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "tar_gz_archive.h"
 
@@ -14,7 +14,7 @@
 
 #include <zlib.h>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 inline constexpr std::size_t kTarBlockBytes = 512U;
@@ -332,4 +332,4 @@ ArchiveExtractResult ExtractTarGz(const std::filesystem::path& archive, const st
     return result;
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

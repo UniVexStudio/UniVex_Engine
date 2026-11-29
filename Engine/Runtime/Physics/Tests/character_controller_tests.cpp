@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_controller.h"
 
@@ -17,7 +17,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 class FixedCollisionSystem final : public ICollisionSystem {
@@ -419,4 +419,4 @@ TEST_F(CharacterControllerTest, MoveWithToI_FindsWallBeyond256NonIntersectingWor
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

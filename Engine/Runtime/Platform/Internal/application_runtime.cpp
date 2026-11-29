@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "application_runtime.h"
 
@@ -28,13 +28,13 @@
 #include <TargetConditionals.h>
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 [[nodiscard]] std::uint64_t HashIdentifier(const std::string_view identifier) noexcept {
     // FNV-1a is stable across processes and standard-library implementations, unlike std::hash.
-    // Kept local deliberately: uve_platform sits below uve_utilities, so including
-    // <uve/utilities/hash_uve.h> here would be a layer inversion (and a CMake target cycle).
+    // Kept local deliberately: ae_platform sits below ae_utilities, so including
+    // <ae/utilities/hash_ae.h> here would be a layer inversion (and a CMake target cycle).
     // Same algorithm and values as Utilities::HashString — keep in sync.
     std::uint64_t hash = 14695981039346656037ULL;
     for (const char rawByte : identifier) {
@@ -299,9 +299,9 @@ ApplicationUserDataDirectoryResult ResolveUserDocumentsDirectory() {
     }
     return MakeDirectoryFailure("The Windows Documents directory is unavailable.");
 #elif defined(__ANDROID__)
-    const char* const publicDocs = std::getenv("UNIVEX_ANDROID_PUBLIC_DOCS");
-    const char* const allFiles = std::getenv("UNIVEX_ANDROID_ALL_FILES");
-    const char* const appExtDocs = std::getenv("UNIVEX_ANDROID_APP_EXT_DOCS");
+    const char* const publicDocs = std::getenv("AE_ANDROID_PUBLIC_DOCS");
+    const char* const allFiles = std::getenv("AE_ANDROID_ALL_FILES");
+    const char* const appExtDocs = std::getenv("AE_ANDROID_APP_EXT_DOCS");
     const bool hasAllFiles = allFiles != nullptr && allFiles[0] == '1';
     if (publicDocs != nullptr && publicDocs[0] != '\0' && hasAllFiles) {
         return {true, std::filesystem::path(publicDocs), "Android public Documents directory resolved."};
@@ -310,7 +310,7 @@ ApplicationUserDataDirectoryResult ResolveUserDocumentsDirectory() {
         std::error_code probeError;
         const std::filesystem::path candidate(publicDocs);
         if (std::filesystem::is_directory(candidate, probeError)) {
-            const std::filesystem::path testDir = candidate / "UniVex Projects";
+            const std::filesystem::path testDir = candidate / "AfterlightEngine Projects";
             std::filesystem::create_directories(testDir, probeError);
             if (!probeError && std::filesystem::is_directory(testDir, probeError)) {
                 return {true, candidate, "Android public Documents directory resolved."};
@@ -359,7 +359,7 @@ ApplicationUserDataDirectoryResult ResolveUserDownloadsDirectory() {
     }
     return MakeDirectoryFailure("The Downloads directory is unavailable.");
 #elif defined(__ANDROID__)
-    const char* const downloads = std::getenv("UNIVEX_ANDROID_DOWNLOADS");
+    const char* const downloads = std::getenv("AE_ANDROID_DOWNLOADS");
     if (downloads != nullptr && downloads[0] != '\0') {
         return {true, std::filesystem::path(downloads), "Android Downloads directory resolved."};
     }
@@ -389,7 +389,7 @@ ApplicationUserDataDirectoryResult ResolveUserDownloadsDirectory() {
 
 ApplicationUserDataDirectoryResult ResolvePublicStorageRoot() {
 #if defined(__ANDROID__)
-    const char* const root = std::getenv("UNIVEX_ANDROID_STORAGE_ROOT");
+    const char* const root = std::getenv("AE_ANDROID_STORAGE_ROOT");
     if (root != nullptr && root[0] != '\0') {
         return {true, std::filesystem::path(root), "Android shared storage root resolved."};
     }
@@ -429,7 +429,7 @@ ApplicationUserDataDirectoryResult ResolveApplicationUserDataDirectory(
         return MakeDirectoryFailure("The configured user-data directory name is not a safe single path segment.");
     }
     if (directoryName.empty()) {
-        directoryName = "univex-project-" + HashIdentifierHex(package.projectId).substr(0U, 8U);
+        directoryName = "ae-project-" + HashIdentifierHex(package.projectId).substr(0U, 8U);
     }
 
     std::error_code error;
@@ -490,7 +490,7 @@ SingleInstanceLockResult SingleInstanceLock::Acquire(
     }
 #if defined(_WIN32)
     static_cast<void>(userDataDirectory);
-    std::wstring mutexName = L"Local\\UniVex_";
+    std::wstring mutexName = L"Local\\AE_";
     for (const char character : HashIdentifierHex(applicationIdentifier)) {
         mutexName.push_back(static_cast<wchar_t>(character));
     }
@@ -510,7 +510,7 @@ SingleInstanceLockResult SingleInstanceLock::Acquire(
             "This web target does not provide the native single-instance lock backend."};
 #else
     const std::filesystem::path lockPath =
-        userDataDirectory / (".uve-instance-" + HashIdentifierHex(applicationIdentifier) + ".lock");
+        userDataDirectory / (".aee-instance-" + HashIdentifierHex(applicationIdentifier) + ".lock");
     int flags = O_CREAT | O_RDWR;
 #ifdef O_CLOEXEC
     flags |= O_CLOEXEC;
@@ -547,4 +547,4 @@ bool SingleInstanceLock::IsAcquired() const noexcept {
 #endif
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

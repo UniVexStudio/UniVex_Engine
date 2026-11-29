@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_chrome.h"
 
 #include "prism/Icons.h"
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child) {
     auto border = prism::make<prism::Border>();
@@ -514,4 +514,4 @@ prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
     return bar;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

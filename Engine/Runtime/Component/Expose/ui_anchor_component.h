@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "rect.h"
 #include "vector2.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Pins a widget's rect to its parent: each frame, before the stack/grid pass, the anchor pass
 /// resolves `rect` from normalized `anchorMin`/`anchorMax` within the parent rect plus pixel
@@ -51,4 +51,4 @@ struct UIAnchorComponent final {
 [[nodiscard]] Math::Vector2 ResolveUIAnchoredPosition(
     const UIAnchorComponent& value, const Math::Rect& parentRect) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

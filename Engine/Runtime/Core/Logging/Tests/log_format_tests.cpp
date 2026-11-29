@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "log_format.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Debug::Tests {
+namespace AE::Debug::Tests {
 namespace {
 
 TEST(LogFormatTest, NoArguments_ReturnsLiteralString) {
@@ -25,4 +25,4 @@ TEST(LogFormatTest, FloatingPointPrecisionSpec_Formatted) {
 }
 
 } // namespace
-} // namespace UVE::Debug::Tests
+} // namespace AE::Debug::Tests

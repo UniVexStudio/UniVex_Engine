@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // glTF/GLB material and image import: the part of the importer that turns `materials`,
 // `textures` and `images` into engine assets.
@@ -6,7 +6,7 @@
 // The single-primitive converter is deliberately geometry-only, so before this module a GLB with
 // baked-in materials imported as a mesh with no material at all and drew grey - the textures were
 // inside the file the whole time. Here the material the imported primitive names is published as a
-// `.uvmat` beside the model, every texture it samples is published as a `.uvtex` beside the model
+// `.aemat` beside the model, every texture it samples is published as a `.aetex` beside the model
 // too (GLB images are read out of the binary chunk, external URIs from the source directory), and
 // the mesh references the material by GUID. Everything is bounded and failure-atomic: a malformed
 // material or an undecodable image leaves that part out with a diagnostic instead of failing the
@@ -27,7 +27,7 @@
 #include "asset_guid.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 struct GltfMaterialImportResult final {
     /// Every material the imported mesh's primitives reference, in first-reference order. A
@@ -52,4 +52,4 @@ struct GltfMaterialImportResult final {
                                           IAssetDatabase& assetDatabase,
                                           GltfMaterialImportResult& outResult);
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

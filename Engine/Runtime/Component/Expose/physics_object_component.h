@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kDefaultPhysicsCollisionPriority = 1.0F;
 
@@ -64,4 +64,4 @@ struct PhysicsObjectComponent final {
 [[nodiscard]] float ResolvePairDepenetrationShare(
     const PhysicsObjectComponent& self, const PhysicsObjectComponent& other) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

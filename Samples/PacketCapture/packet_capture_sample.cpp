@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "packet_capture_sample.h"
 
@@ -22,7 +22,7 @@
 #include "network_transport.h"
 #include "blueprint_value.h"
 
-namespace UVE::Samples {
+namespace AE::Samples {
 namespace {
 
 constexpr Network::NetworkChannelId kReplicationChannel = 21U;
@@ -262,4 +262,4 @@ PacketCaptureSampleResult RunPacketCaptureSample(
     return result;
 }
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

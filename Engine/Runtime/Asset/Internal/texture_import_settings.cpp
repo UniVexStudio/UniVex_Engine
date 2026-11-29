@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "texture_import_settings.h"
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 std::string TextureImportSettings::GetCacheVersion() const {
     return "texture-import-v3;color-space=" +
@@ -25,4 +25,4 @@ TextureImportSettings ResolveTextureImportSettings(const AssetImportSettings& se
     return textureSettings == nullptr ? TextureImportSettings{} : *textureSettings;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

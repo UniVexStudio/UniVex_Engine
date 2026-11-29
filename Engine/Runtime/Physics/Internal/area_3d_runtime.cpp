@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "area_3d_runtime.h"
 
@@ -12,7 +12,7 @@
 #include "abstract_physics_objects_3d.h"
 #include "area_3d.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool EntityLess(const Scene::Entity& lhs, const Scene::Entity& rhs) noexcept {
@@ -175,4 +175,4 @@ const Area3DBodySpace* FindArea3DBodySpace(const std::span<const Area3DBodySpace
     return &*iterator;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Blueprint graph editor: typed exec/data pins, PRISM-style nodes (header / compact "Get" / reroute),
 // coloured spline wires, comment boxes, search palette with pin-aware filtering, undo/redo, copy/paste,
 // serialisation, validation ("compile") and an animated execution trace.

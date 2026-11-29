@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_gameplay_nodes.h"
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterGameplayBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -23,4 +23,4 @@ void RegisterGameplayBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) 
     b.Action("tag_remove", "Remove Tag", "Gameplay|Tags", {Pin{"Tag", T::String, ""}}, "tags.remove({1})");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

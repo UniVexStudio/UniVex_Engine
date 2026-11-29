@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <string>
@@ -7,7 +7,7 @@
 
 #include "shader_cache_path_policy.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(ShaderCachePathPolicyTest, AcceptsNonemptyRelativeDirectories) {
@@ -30,4 +30,4 @@ TEST(ShaderCachePathPolicyTest, RejectsEmbeddedNullBytes) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

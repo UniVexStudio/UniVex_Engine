@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Queued (via IEventSystem::QueueEvent(), safe to call from the IThreadPool worker that
 /// ran the load) once AssetManager finishes loading `guid`, whether it succeeded or failed —
@@ -15,4 +15,4 @@ struct AssetLoadCompletedEvent final {
     bool success = false;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

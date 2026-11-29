@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include "texture_asset.h"
 #include "mesh_asset.h"
@@ -6,7 +6,7 @@
 #include "material_asset.h"
 #include "audio_asset.h"
 #include "animation_clip_asset.h"
-namespace UVE::Asset {
+namespace AE::Asset {
 /// Count owned container capacities, including nested payloads. This is CPU asset residency,
 /// not allocator metadata, GPU memory or buffers copied by downstream consumers.
 template<class T> [[nodiscard]] std::size_t AssetCapacityBytes(const std::vector<T>& v) {
@@ -47,4 +47,4 @@ inline std::size_t AssetResidentBytes(const AnimationClipAsset& v) {
     }
     return n;
 }
-} // namespace UVE::Asset
+} // namespace AE::Asset

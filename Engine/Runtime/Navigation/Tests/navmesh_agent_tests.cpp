@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the steering half of navigation: what an agent publishes for whatever moves its body,
 // when it reconsiders its route, and what it does when the route it had stops being one.
@@ -17,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -455,4 +455,4 @@ TEST(NavAgentTest, Reset_ForgetsTheTargetAndEverythingPublishedForIt) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

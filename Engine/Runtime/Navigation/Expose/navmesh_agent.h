@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "nav_path.h"
 #include "navmesh.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// What an agent is doing about its target, in the terms a script or an inspector asks about.
 ///
@@ -178,4 +178,4 @@ private:
     bool m_replanRequested = false;
 };
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

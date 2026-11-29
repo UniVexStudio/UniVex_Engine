@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Text and Localization Pipeline Implementation.
 #include "prism/Localization.h"
 #include <algorithm>

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumBmpDecodedPixelBytes = 64U * 1024U * 1024U;
 
@@ -23,4 +23,4 @@ struct BmpRgba8Image final {
 [[nodiscard]] bool DecodeBmpRgba8Image(
     const std::vector<std::byte>& bytes, BmpRgba8Image& outImage) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

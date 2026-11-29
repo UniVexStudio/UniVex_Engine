@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <functional>
 #include <thread>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// `ThreadId` is the strong thread-identity type: a hashed `std::thread::id` that cannot be
 /// confused with a frame number, a timestamp, or any other `uint64` at a call site. Profiler
@@ -15,7 +15,7 @@ namespace UVE::Threading {
 ///
 /// The value is process-local (a `std::hash<std::thread::id>`): never persist it, never compare
 /// it across processes. Zero means unknown/unset, matching the profiler structs' default.
-/// `Core::Diagnostics` deliberately keeps raw `uint64` fields (that module has zero `uve/*`
+/// `Core::Diagnostics` deliberately keeps raw `uint64` fields (that module has zero `ae/*`
 /// dependencies by contract) — `Value()` is the bridge at its call sites.
 struct ThreadId final {
     std::uint64_t value = 0U;
@@ -43,13 +43,13 @@ struct ThreadId final {
     }
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading
 
 namespace std {
 
 template <>
-struct hash<UVE::Threading::ThreadId> final {
-    [[nodiscard]] std::size_t operator()(const UVE::Threading::ThreadId& id) const noexcept {
+struct hash<AE::Threading::ThreadId> final {
+    [[nodiscard]] std::size_t operator()(const AE::Threading::ThreadId& id) const noexcept {
         return std::hash<std::uint64_t>{}(id.value);
     }
 };

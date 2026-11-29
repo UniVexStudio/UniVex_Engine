@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_controller.h"
 
@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "collider_world_aabb_cache.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool HasFiniteLength(const Math::Vector3& value) noexcept {
@@ -611,4 +611,4 @@ CharacterControllerMoveResult CharacterController::MoveWithToI(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

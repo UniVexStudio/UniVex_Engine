@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "i_checkpoint_manager.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 /// CheckpointManager is the concrete, engine-standard implementation of
 /// ICheckpointManager. Composes an ISaveGameSystem& (dependency injection, matching
@@ -46,4 +46,4 @@ private:
     double m_totalPlaytimeSeconds = 0.0;
 };
 
-} // namespace UVE::Save
+} // namespace AE::Save

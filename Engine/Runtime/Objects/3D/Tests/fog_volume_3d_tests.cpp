@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "fog_volume_3d.h"
 #include "occluder_3d.h"
@@ -21,7 +21,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class FogVolume3DTest : public ::testing::Test {
@@ -296,4 +296,4 @@ TEST_F(FogVolume3DTest, GizmoSkipsEditorInternal) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

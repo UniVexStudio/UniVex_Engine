@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximum3DObjectStringLength = 256U;
 
@@ -41,4 +41,4 @@ inline constexpr std::size_t kMaximum3DObjectStringLength = 256U;
 [[nodiscard]] std::optional<Math::Quaternion> Compose3DObjectWorldRotation(
     const Math::Quaternion& worldRotation, const Math::Quaternion& localRotation) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

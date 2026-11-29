@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for Kinematic3D's mover: the body an author drives by target velocity - a lift, a moving
 // platform, a door - through the engine's real collision world.
@@ -46,7 +46,7 @@
 #include "physics_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Kinematic3DComponent;
@@ -810,4 +810,4 @@ TEST_F(KinematicBodyTest, TheFixedStepArrangementCarriesARiderTheSameStepThePlat
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

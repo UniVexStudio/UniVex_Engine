@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - BlueprintGraph interaction: mouse / keyboard, wiring, search palette, inline value editing.
 #include "BlueprintInternal.h"
 #include "prism/Application.h"

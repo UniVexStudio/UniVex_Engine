@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -6,7 +6,7 @@
 #include "vector3.h"
 #include "entity.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One overlapping pair reported by ICollisionSystem::DetectCollisions(). Deliberately a
 /// plain, backend-agnostic value type — `separationAxis`/`penetrationDepth` are exactly the
@@ -25,4 +25,4 @@ struct CollisionPair {
     [[nodiscard]] bool operator==(const CollisionPair&) const noexcept = default;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

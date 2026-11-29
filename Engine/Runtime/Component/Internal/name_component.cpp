@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "name_component.h"
 
@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsEntityNameStringValid(const std::string_view name) noexcept {
     return name.size() <= kMaximumEntityNameBytes &&
@@ -57,4 +57,4 @@ namespace UVE::Scene {
     return fallbackName;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

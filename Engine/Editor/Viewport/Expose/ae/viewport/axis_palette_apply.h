@@ -1,0 +1,48 @@
+// ae/viewport/AxisPaletteApply.h
+// -----------------------------------------------------------------------
+// The one place that knows an axis palette has TWO destinations: the transform gizmo's own axes
+// and the grid's axis lines, which run through the same origin and must stay recognisably the
+// same X/Y/Z with the grid as the darker backdrop.
+//
+// It lives here, apart from ViewportRenderPass, for one reason: the render pass cannot be
+// constructed without a GL context, and this is the part worth testing - six colour slots written
+// from three, with a dim factor on half of them, is exactly the shape of code where one forgotten
+// line goes unnoticed until someone looks at the screen. Taking the two plain settings structs by
+// reference makes it checkable on a machine with no GPU at all.
+// -----------------------------------------------------------------------
+#pragma once
+
+#include "ae/gizmo/gizmo_style.h"
+#include "ae/render/grid_settings.h"
+#include "ae/viewport/axis_palette.h"
+
+namespace ae::viewport {
+
+/// Writes `palette` to the gizmo's axis colours and the grid's dimmed axis colours.
+///
+/// Does not validate - callers that accept a palette from outside the program (a settings file, a
+/// colour picker) check IsAxisPaletteValid first, so that an invalid palette leaves BOTH
+/// destinations untouched rather than half-written.
+inline void ApplyAxisPalette(const AxisPalette& palette, ae::gizmo::GizmoStyle& style,
+                                ae::render::GridSettings& grid) {
+    using ae::math::Vec3;
+    style.axisColorX = Vec3{palette.x.r, palette.x.g, palette.x.b};
+    style.axisColorY = Vec3{palette.y.r, palette.y.g, palette.y.b};
+    style.axisColorZ = Vec3{palette.z.r, palette.z.g, palette.z.b};
+
+    const AxisPalette dimmed = palette.GridVariant();
+    grid.axisColorX = ae::render::GridColor{dimmed.x.r, dimmed.x.g, dimmed.x.b};
+    grid.axisColorY = ae::render::GridColor{dimmed.y.r, dimmed.y.g, dimmed.y.b};
+    grid.axisColorZ = ae::render::GridColor{dimmed.z.r, dimmed.z.g, dimmed.z.b};
+}
+
+/// The palette currently in effect, read back from the gizmo rather than the grid: the gizmo holds
+/// the colours as chosen, the grid holds them already dimmed, and dividing the factor back out
+/// would only reintroduce rounding.
+[[nodiscard]] inline AxisPalette AxisPaletteOf(const ae::gizmo::GizmoStyle& style) {
+    return AxisPalette{AxisRgb{style.axisColorX.x, style.axisColorX.y, style.axisColorX.z},
+                          AxisRgb{style.axisColorY.x, style.axisColorY.y, style.axisColorY.z},
+                          AxisRgb{style.axisColorZ.x, style.axisColorZ.y, style.axisColorZ.z}};
+}
+
+} // namespace ae::viewport

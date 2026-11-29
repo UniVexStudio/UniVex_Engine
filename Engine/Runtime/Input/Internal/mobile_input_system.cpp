@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mobile_input_system.h"
 #include "input_frame_counter.h"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 Math::Vector2 MobileInputSystem::SanitizePosition(const Math::Vector2 position) noexcept {
     return Math::Vector2{std::isfinite(position.x) ? position.x : 0.0F,
@@ -83,4 +83,4 @@ MobileInputSnapshot MobileInputSystem::GetPreviousSnapshot() const {
     return m_previousState;
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

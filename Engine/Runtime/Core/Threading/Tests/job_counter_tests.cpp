@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "job_counter.h"
@@ -11,7 +11,7 @@
 
 #include "platform.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(JobCounterTest, FreshCounter_WaitReturnsImmediately) {
@@ -52,7 +52,7 @@ TEST(JobCounterTest, MultipleIncrementsRequireMatchingDecrements) {
     EXPECT_EQ(decrementsDone.load(), 3);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(JobCounterDeathTest, DecrementWithoutIncrement_Asserts) {
     JobCounter counter;
     EXPECT_DEATH({ counter.DecrementAndNotify(); }, "");
@@ -71,4 +71,4 @@ TEST(JobCounterTest, DecrementWithoutIncrement_IgnoresExtraDecrementInsteadOfUnd
 #endif
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

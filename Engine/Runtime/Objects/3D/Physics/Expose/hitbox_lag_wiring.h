@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
 // Scope: the production Gameplay wiring for the hitbox lag compensator - the resolve side
-// named as a follow-up in hitbox_lag_compensation_uve.h. The compensator records rewound
+// named as a follow-up in hitbox_lag_compensation_ae.h. The compensator records rewound
 // poses and resolves shots and rays against them, but on its own it answers nobody: nobody
 // records the server tick, nobody names the shooter's view tick, nobody merges the rewound
 // pairs into the live report, and nobody turns a rewound ray into damage. These four
@@ -53,7 +53,7 @@
 #include "hitbox_lag_compensation.h"
 #include "hitbox_strike.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The shooter's view of the server: the newest tick the client's prediction stream has
 /// acked, in the lag clock the server records with. The dedicated server numbers its lag
@@ -133,4 +133,4 @@ HealthDamageResult ApplyLagRayHit(IEntityManager& entityManager,
                                         const Physics::LagRayReport& report,
                                         float amount = kDefaultHitboxStrikeDamage);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

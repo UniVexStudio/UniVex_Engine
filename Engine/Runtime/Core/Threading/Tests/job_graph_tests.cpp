@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "job_graph.h"
@@ -13,7 +13,7 @@
 
 #include "thread_pool.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(JobGraphTest, EmptyGraph_ExecuteAndWaitReturnImmediately) {
@@ -270,4 +270,4 @@ TEST(JobGraphTest, ThrowingJobDoesNotDeadlockWaitAndUnblocksSuccessors) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

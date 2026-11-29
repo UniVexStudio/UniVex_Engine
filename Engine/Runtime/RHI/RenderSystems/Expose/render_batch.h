@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 #include "matrix4x4.h"
 #include "render_item.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One run of consecutive render-queue items that share a mesh AND a material, and can therefore
 /// be drawn by a single instanced draw call instead of one call each.
@@ -78,4 +78,4 @@ void BuildRenderBatches(std::span<const RenderItem> items, RenderBatchSet& outBa
 /// quietly binding whichever material happened to sort first.
 void BuildShadowBatches(std::span<const RenderItem> items, RenderBatchSet& outBatches);
 
-} // namespace UVE::Render
+} // namespace AE::Render

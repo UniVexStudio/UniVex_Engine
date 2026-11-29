@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <cstdint>
@@ -8,7 +8,7 @@
 
 #include "dynamic_render_resolution.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 TEST(DynamicRenderResolutionControllerTest, ConfiguresAtMaximumAndIgnoresInvalidSamples) {
@@ -70,4 +70,4 @@ TEST(DynamicRenderResolutionControllerTest, HysteresisKeepsScaleStableNearTarget
 }
 
 } // namespace
-} // namespace UVE::Core
+} // namespace AE::Core

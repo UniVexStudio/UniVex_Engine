@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "matrix4x4.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A row-major 3x3 single-precision matrix (`m[row][col]`), used for the renderer's normal
 /// matrices (transpose-of-inverse of a world matrix's upper 3x3) and any future rotation/scale
@@ -70,4 +70,4 @@ struct Matrix3x3 {
 /// Formats `matrix` as three `"(row0; row1; row2)"`-style rows, for logging/debugging.
 [[nodiscard]] std::string ToString(const Matrix3x3& matrix);
 
-} // namespace UVE::Math
+} // namespace AE::Math

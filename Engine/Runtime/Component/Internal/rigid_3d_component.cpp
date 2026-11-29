@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "rigid_3d_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsRigid3DComponentValid(const Rigid3DComponent& rigidBody) noexcept {
     return std::isfinite(rigidBody.mass) && rigidBody.mass >= 0.0F && std::isfinite(rigidBody.velocity.x) &&
@@ -74,4 +74,4 @@ void ClearRigid3DForcesAndTorques(Rigid3DComponent& rigidBody) noexcept {
     rigidBody.torque = Math::Vector3{};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

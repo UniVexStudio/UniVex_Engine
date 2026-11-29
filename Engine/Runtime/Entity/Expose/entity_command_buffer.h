@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "engine_assert.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A placeholder for an entity created by the command buffer: the create runs at playback, so
 /// the handle does not exist yet at record time. Valid only with the buffer that issued it, and
@@ -67,7 +67,7 @@ public:
         m_commands.emplace_back(
             [deferred](IEntityManager& manager, std::vector<Entity>& mapping) {
                 mapping.push_back(manager.CreateEntity());
-                UVE_ASSERT(mapping.size() > deferred.index);
+                AE_ASSERT(mapping.size() > deferred.index);
             });
         return deferred;
     }
@@ -144,7 +144,7 @@ public:
     /// came from this buffer's most recent playback; call only after `Playback` and before
     /// the next playback or `Clear`.
     [[nodiscard]] Entity Resolve(const DeferredEntity deferred) const {
-        UVE_ASSERT(deferred.index < m_resolved.size());
+        AE_ASSERT(deferred.index < m_resolved.size());
         return deferred.index < m_resolved.size() ? m_resolved[deferred.index] : kInvalidEntity;
     }
 
@@ -172,7 +172,7 @@ private:
     /// release contract (assert-free no-op for destroy, false for queries).
     [[nodiscard]] static Entity ResolveLocked(const std::vector<Entity>& mapping,
                                                     const DeferredEntity deferred) {
-        UVE_ASSERT(deferred.index < mapping.size());
+        AE_ASSERT(deferred.index < mapping.size());
         return deferred.index < mapping.size() ? mapping[deferred.index] : kInvalidEntity;
     }
 
@@ -182,4 +182,4 @@ private:
     std::vector<Entity> m_resolved;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

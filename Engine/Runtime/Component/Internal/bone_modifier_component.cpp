@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "bone_modifier_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsBoneModifierComponentValid(const BoneModifierComponent& component) noexcept {
     return std::isfinite(component.influence) &&
@@ -68,4 +68,4 @@ Math::Quaternion BlendBoneModifierRotation(const BoneModifierComponent& componen
                                                                             : baseRotation;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

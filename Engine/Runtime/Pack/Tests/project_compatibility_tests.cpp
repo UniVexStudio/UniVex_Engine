@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_compatibility.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Core::Version kEngine{2U, 4U, 6U, 8U};
@@ -76,4 +76,4 @@ TEST(ProjectCompatibilityTest, FormatMatchesEngineVersionText) {
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

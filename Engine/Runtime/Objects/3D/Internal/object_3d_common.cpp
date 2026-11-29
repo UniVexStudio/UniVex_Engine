@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsBounded3DObjectString(const std::string& value, const bool allowEmpty) noexcept {
     return (allowEmpty || !value.empty()) && value.size() <= kMaximum3DObjectStringLength &&
@@ -62,4 +62,4 @@ std::optional<Math::Quaternion> Compose3DObjectWorldRotation(
     return normalizedProduct;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,6 +1,6 @@
 # Engine/Editor/EditorCore/Blueprint
 
-Blueprint visual scripting, graph model, node catalog, compiler, virtual machine, editor UI, serialization, debugging, profiling, resources, platform integration, and automated tests for UniVex Engine.
+Blueprint visual scripting, graph model, node catalog, compiler, virtual machine, editor UI, serialization, debugging, profiling, resources, platform integration, and automated tests for AfterlightEngine.
 
 ## Boundary: Engine Runtime vs Blueprint Runtime
 - `Engine/Runtime/` owns real engine systems (`Networking/`, `Physics/`, `Audio/`, `Animation/`, `RHI/`, `Input/`, `Navigation/`, `AI/`, `Gameplay/`, `VFX/`, `Prism/`, `Asset/`, ...).
@@ -13,10 +13,10 @@ Blueprint visual scripting, graph model, node catalog, compiler, virtual machine
 |---|---|---|
 | `Core/` | `blueprint_core_types.{h,cpp}` | Graph model (`Node`, `Pin`, `Graph`, `Connection`), `TypeSystem`, `Reflection`, `Metadata`, `Identifiers`, `Events`, `Interfaces`, `Diagnostics`, `Utilities` |
 | `Nodes/` | `blueprint_nodes.{h,cpp}`, `blueprint_graph_lowering.{h,cpp}`, `blueprint_node_categories.{h,cpp}`, `Networking/blueprint_networking_nodes.{h,cpp}` | Complete Blueprint node catalog, graph lowering (a graph compiles straight to the compiler's syntax tree), domain classification/search, and Networking RPC/Lobby/Relay node specs |
-| `Compiler/` | `Frontend/` (`blueprint_ast.h`, `blueprint_parser.{h,cpp}`), `Intermediate/` (`blueprint_program.h`), `Backend/` (`blueprint_compiler.{h,cpp}`, `blueprint_codegen.{h,cpp}`, `blueprint_compiler_main.cpp`) | Lexer and parser (the notation node templates are written in), type checker, bytecode compiler, and native C++ codegen (`uvbc`) |
+| `Compiler/` | `Frontend/` (`blueprint_ast.h`, `blueprint_parser.{h,cpp}`), `Intermediate/` (`blueprint_program.h`), `Backend/` (`blueprint_compiler.{h,cpp}`, `blueprint_codegen.{h,cpp}`, `blueprint_compiler_main.cpp`) | Lexer and parser (the notation node templates are written in), type checker, bytecode compiler, and native C++ codegen (`aebc`) |
 | `Runtime/` | `VirtualMachine/` (`blueprint_instance.{h,cpp}`), `Variables/` (`blueprint_value.{h,cpp}`), `ObjectBinding/` (`blueprint_host.h`, `blueprint_host_description.{h,cpp}`, `blueprint_native.{h,cpp}`) | Bytecode VM execution, Blueprint typed values, and host reflection/native bindings |
 | `Editor/` | `editor_blueprint_panel.{h,cpp}`, `blueprint_editor_services.{h,cpp}` | Blueprint graph PRISM panel, UndoRedo, Clipboard, Search, NodePalette, Shortcuts, Visualization, Accessibility (compiled by `EditorCoreModule`; Entity Editor & Entity Class windows live in `Internal/shell/entity/`) |
-| `Serialization/` | `blueprint_asset.cpp`, `widget_blueprint_asset.cpp`, `blueprint_serialization.{h,cpp}` | `.uvbp` / `.uvwbp` persistence, pin/node/wire/library JSON serialization, schema versioning, migration pipeline, import/export |
+| `Serialization/` | `blueprint_asset.cpp`, `widget_blueprint_asset.cpp`, `blueprint_serialization.{h,cpp}` | `.aebp` / `.aewbp` persistence, pin/node/wire/library JSON serialization, schema versioning, migration pipeline, import/export |
 | `Assets/` | `blueprint_asset.h`, `widget_blueprint_asset.h`, `blueprint_asset_types.{h,cpp}`, `blueprint_asset_registry.{h,cpp}` | Blueprint Class, Widget Blueprint, FunctionLibrary, MacroLibrary, Interface definitions, asset registry, dependency resolver, and detailed validation |
 | `Debug/` | `blueprint_debugger.{h,cpp}` | Breakpoints manager, Watch evaluation, LiveValues snapshots, CallStack frames, ExecutionTrace recorder, Diagnostics, and `BlueprintDebugSession` |
 | `Profiling/` | `blueprint_profiler.{h,cpp}` | Execution profiler + RAII scoped timing, Memory footprint estimator, Graph complexity analyzer, and Performance report formatter |
@@ -25,4 +25,4 @@ Blueprint visual scripting, graph model, node catalog, compiler, virtual machine
 | `Testing/` | `Unit/`, `Compiler/`, `Runtime/`, `Integration/`, `Serialization/`, `Performance/`, `Editor/` | Automated GoogleTest suites covering all Blueprint subsystems |
 
 ## Compatibility
-Existing `.uvbp` and `.uvwbp` files remain supported without breaking existing scenes or assets.
+Existing `.aebp` and `.aewbp` files remain supported without breaking existing scenes or assets.

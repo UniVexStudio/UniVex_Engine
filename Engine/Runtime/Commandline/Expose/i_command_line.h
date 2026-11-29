@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::CommandLine {
+namespace AE::CommandLine {
 
 /// ICommandLine is the parsed-startup-arguments query interface. An
 /// implementation parses a raw argument list once at construction time
@@ -41,4 +41,4 @@ public:
     [[nodiscard]] virtual std::optional<std::string> GetOptionalValue(std::string_view name) const = 0;
 };
 
-} // namespace UVE::CommandLine
+} // namespace AE::CommandLine

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <utility>
 
@@ -7,7 +7,7 @@
 #include "heap_allocator.h"
 #include "unique_ptr.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 struct DestructionCounter final {
@@ -22,7 +22,7 @@ TEST(UniquePtrTest, MakeUnique_ConstructsAndDestroysThroughTheAllocator) {
     int destructions = 0;
     {
         UniquePtr<DestructionCounter> owned =
-            UVE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
+            AE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
         ASSERT_TRUE(static_cast<bool>(owned));
         EXPECT_EQ(heap.GetAllocatedBytes(), sizeof(DestructionCounter));
         owned->value = 42;
@@ -38,7 +38,7 @@ TEST(UniquePtrTest, Move_TransfersOwnershipAndAllocatorTogether) {
     UniquePtr<DestructionCounter> moved;
     {
         UniquePtr<DestructionCounter> owned =
-            UVE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
+            AE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
         moved = std::move(owned);
         EXPECT_FALSE(static_cast<bool>(owned));
     }
@@ -53,7 +53,7 @@ TEST(UniquePtrTest, Release_DetachesWithoutDestroying) {
     HeapAllocator heap;
     int destructions = 0;
     UniquePtr<DestructionCounter> owned =
-        UVE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
+        AE_MAKE_UNIQUE(DestructionCounter, heap, &destructions);
     DestructionCounter* const raw = owned.Release();
     EXPECT_FALSE(static_cast<bool>(owned));
     EXPECT_EQ(destructions, 0);
@@ -62,4 +62,4 @@ TEST(UniquePtrTest, Release_DetachesWithoutDestroying) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

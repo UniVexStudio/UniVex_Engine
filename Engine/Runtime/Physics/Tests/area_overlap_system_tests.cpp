@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "area_overlap_system.h"
 
@@ -16,7 +16,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 class AreaOverlapSystemTest : public ::testing::Test {
@@ -223,4 +223,4 @@ TEST_F(AreaOverlapSystemTest, Query_NoAreaEntitiesDoesNotTreatColliderPairsAsAre
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

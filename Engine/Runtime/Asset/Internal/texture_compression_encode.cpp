@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "texture_compression.h"
 
@@ -12,7 +12,7 @@
 #include "basisu_comp.h"
 #include "texture_compression_basis_init.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct BasisDataDeleter {
@@ -89,4 +89,4 @@ bool CompressTextureAssetWithBasis(TextureAsset& texture, const TextureCompressi
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

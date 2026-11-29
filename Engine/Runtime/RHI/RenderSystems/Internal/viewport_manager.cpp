@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "viewport_manager.h"
@@ -9,7 +9,7 @@
 #include "logging_macros.h"
 #include "camera_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -39,7 +39,7 @@ void ViewportManager::AddPane(ViewportPane pane) {
 
 void ViewportManager::RemovePane(const std::size_t index) {
     if (index >= m_panes.size()) {
-        UVE_ERROR("ViewportManager: RemovePane index {} is out of range ({} panes)", index, m_panes.size());
+        AE_ERROR("ViewportManager: RemovePane index {} is out of range ({} panes)", index, m_panes.size());
         return;
     }
     m_panes.erase(m_panes.begin() + static_cast<std::ptrdiff_t>(index));
@@ -82,13 +82,13 @@ void ViewportManager::RenderAllPanes(IRenderer3D& renderer, Scene::IEntityManage
             continue;
         }
         if (!IsPaneRectValid(pane)) {
-            UVE_WARNING("ViewportManager: RenderAllPanes skipping a pane with an invalid normalized rect "
+            AE_WARNING("ViewportManager: RenderAllPanes skipping a pane with an invalid normalized rect "
                         "({}, {}, {}x{})",
                         pane.originX01, pane.originY01, pane.sizeX01, pane.sizeY01);
             continue;
         }
         if (!HasLiveCamera(entityManager, pane.cameraEntity)) {
-            UVE_WARNING("ViewportManager: RenderAllPanes skipping a pane with no live camera entity");
+            AE_WARNING("ViewportManager: RenderAllPanes skipping a pane with no live camera entity");
             continue;
         }
 
@@ -108,7 +108,7 @@ void ViewportManager::RenderAllPanes(IRenderer3D& renderer, Scene::IEntityManage
         }
 
         if (!renderer.ResizeTargets(clampedWidth, clampedHeight)) {
-            UVE_WARNING("ViewportManager: RenderAllPanes could not resize the shared renderer target to "
+            AE_WARNING("ViewportManager: RenderAllPanes could not resize the shared renderer target to "
                         "{}x{}; skipping this pane",
                         clampedWidth, clampedHeight);
             continue;
@@ -127,4 +127,4 @@ void ViewportManager::RenderAllPanes(IRenderer3D& renderer, Scene::IEntityManage
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

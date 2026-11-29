@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "shape_cast_system.h"
 
@@ -14,7 +14,7 @@
 #include "shape_narrow_phase.h"
 #include "physics_material.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool IsValidBoxCastRay(const Math::Ray& ray) noexcept {
@@ -177,4 +177,4 @@ std::optional<BoxCastHit> ShapeCastSystem::BoxCast(
     return closestHit;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 #include "i_asset_bundle.h"
 #include "i_file_system.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// FileSystem is the concrete, engine-standard implementation of IFileSystem. Bundle-backed
 /// mounts read entries via the injected `IAssetBundle&` (dependency injection, same shape as
@@ -38,4 +38,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "i_thread_pool.h"
 #include "job_counter.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// Runs `fn(i)` for every `i` in [`begin`, `end`) across the pool's workers, blocking until all
 /// iterations complete. The range splits into at most one chunk per worker (fewer when the range
@@ -51,4 +51,4 @@ void ParallelFor(IThreadPool& pool, const std::size_t begin, const std::size_t e
     counter.Wait();
 }
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

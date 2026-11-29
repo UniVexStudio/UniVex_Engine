@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_object_type.h"
 
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "area_component.h"
 #include "camera_component.h"
 #include "collider_component.h"
@@ -27,7 +27,7 @@
 #include "scene_root.h"
 #include "scene_serializer.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Kind = Objects::SceneObjectKind;
@@ -49,7 +49,7 @@ protected:
 
     [[nodiscard]] SceneSnapshot SnapshotFromPayload(const std::string& payload) const {
         const auto* const bytes = reinterpret_cast<const std::byte*>(payload.data());
-        return SceneSnapshot{Asset::EncodeUveFileEnvelope(SceneAssetType::Scene,
+        return SceneSnapshot{Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
                                                                 std::vector<std::byte>{bytes, bytes + payload.size()}),
                                 SceneAssetType::Scene};
     }
@@ -177,4 +177,4 @@ TEST_F(SceneObjectTypeTest, UnknownAndLegacyIdsLoadWithoutFailingTheScene) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "directional_light_3d.h"
 
@@ -13,7 +13,7 @@
 #include "quaternion.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] Math::Vector3 GizmoColor(const Math::Vector3& color, const float energy) noexcept {
@@ -102,4 +102,4 @@ void CollectLightDirectionGizmos(IEntityManager& entityManager, std::vector<Ligh
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

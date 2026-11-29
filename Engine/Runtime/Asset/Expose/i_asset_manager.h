@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -15,7 +15,7 @@
 #include "asset_load_state.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 template <typename T>
 class AssetHandle;
@@ -130,4 +130,4 @@ protected:
     virtual void ReleaseErased(AssetGuid guid) = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

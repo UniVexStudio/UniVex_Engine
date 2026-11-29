@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_world_query.h"
 #include "character_3d.h"
@@ -21,7 +21,7 @@
 #include "i_collision_system.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 /// Below this a motion has no direction to sweep along.
@@ -31,7 +31,7 @@ constexpr float kMinimumSweepLength = 1.0e-6F;
     return Math::IsFinite(value);
 }
 
-[[nodiscard]] bool IsUsableUveEntityTransform(const Scene::WorldTransformComponent& world) noexcept {
+[[nodiscard]] bool IsUsableAeEntityTransform(const Scene::WorldTransformComponent& world) noexcept {
     return IsUsable(world.worldPosition);
 }
 
@@ -73,7 +73,7 @@ CharacterWorldQuery::CharacterWorldQuery(Scene::IEntityManager& entityManager,
     }
     const Scene::WorldTransformComponent& world =
         entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
-    if (!IsUsableUveEntityTransform(world)) {
+    if (!IsUsableAeEntityTransform(world)) {
         return;
     }
     // The shape's numbers AND the shape's place. Everything about the body - size, layer and mask -
@@ -92,7 +92,7 @@ CharacterWorldQuery::CharacterWorldQuery(Scene::IEntityManager& entityManager,
         const Scene::WorldTransformComponent& shapeWorld =
             entityManager.GetComponent<Scene::WorldTransformComponent>(shape);
         shapeScale = shapeWorld.worldScale;
-        if (IsUsableUveEntityTransform(shapeWorld)) {
+        if (IsUsableAeEntityTransform(shapeWorld)) {
             m_center = shapeWorld.worldPosition;
         }
     }
@@ -551,4 +551,4 @@ std::size_t PushBodiesFromCharacterMove(
     return pushedCount;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

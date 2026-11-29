@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gameplay_tags.h"
 
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidTag(const std::string_view tag) noexcept {
@@ -76,4 +76,4 @@ bool RemoveGameplayTag(GameplayTagComponent& tags, const std::string_view tag) {
     return removed > 0;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

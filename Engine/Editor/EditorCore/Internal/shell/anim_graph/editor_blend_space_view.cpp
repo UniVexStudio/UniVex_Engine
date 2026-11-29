@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_blend_space_view.h"
 
 #include "editor.h"
@@ -30,7 +30,7 @@
 #include <chrono>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -599,7 +599,7 @@ void BlendSpaceView::onMouseLeave() {
 
 bool BlendSpaceView::onDragOver(const prism::DragDropEvent& e) {
     const std::string* path = e.operation && e.operation->tag() == EditorAssetTable::kDragTag ? e.operation->getPayload<std::string>() : nullptr;
-    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".uvanim" && Plot().inflated(6.0F).contains(e.pos);
+    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".aeanim" && Plot().inflated(6.0F).contains(e.pos);
     m_mouse = e.pos;
     if (accepts != m_dropHot) {
         m_dropHot = accepts;
@@ -654,4 +654,4 @@ prism::Cursor BlendSpaceView::cursor() const {
     return m_drag == Drag::Point ? prism::Cursor::SizeAll : prism::Cursor::Arrow;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

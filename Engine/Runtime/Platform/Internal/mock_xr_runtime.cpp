@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "i_xr_runtime.h"
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 MockXrRuntime::MockXrRuntime(const float ipdMetres) noexcept
     : m_ipdMetres(ipdMetres > 0.0F ? ipdMetres : 0.064F) {
@@ -36,4 +36,4 @@ XrControllerState MockXrRuntime::GetControllerState(const XrHand hand) const noe
     return m_controllers[hand == XrHand::Left ? 0U : 1U];
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

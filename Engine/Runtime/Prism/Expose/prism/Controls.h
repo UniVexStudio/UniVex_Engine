@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - basic controls: Label, Button, CheckBox, Segmented, Slider, ComboBox, ProgressBar, Separator.
 #pragma once
 #include <cstdlib>

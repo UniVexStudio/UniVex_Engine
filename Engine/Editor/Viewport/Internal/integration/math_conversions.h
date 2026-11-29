@@ -1,14 +1,14 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // THE ONE AND ONLY PLACE data may cross between the two math libraries that coexist in this
 // codebase (the 2026-09-17 audit's "two math libraries" finding):
 //
-//   * univex::math (this module's own Expose/univex/math): a deliberately tiny OpenGL-facing
+//   * ae::math (this module's own Expose/ae/math): a deliberately tiny OpenGL-facing
 //     kit - column-major Mat4 laid out exactly as glUniformMatrix4fv expects, perspective
 //     projection mapping to OpenGL clip space (z in [-w, w]). Used by the Viewport's camera,
 //     gizmo and grid renderers.
 //
-//   * UVE::Math (Engine/Runtime/Core/Math): the engine-wide kit - row-major Matrix4x4,
+//   * AE::Math (Engine/Runtime/Core/Math): the engine-wide kit - row-major Matrix4x4,
 //     perspective projection mapping to Vulkan-style depth range [0, 1]. Used by every
 //     engine-side system (Scene, Physics, RenderSystems, ...).
 //
@@ -16,39 +16,39 @@
 // transformed as M * [x, y, z, 1]^T), so positions, directions and rigid/view transforms can
 // cross this boundary safely with the field-by-field copies below. What may NEVER cross is a
 // PROJECTION matrix: the two libraries bake different depth ranges into their projections,
-// so converting one would silently corrupt depth. ToUveMatrix* below exists for world/view
+// so converting one would silently corrupt depth. ToAeMatrix* below exists for world/view
 // transforms only and says so on the function itself.
 //
 // Where this header may be used: the viewport engine-bridge (this directory) and the app
 // layer atop it (Engine/App, Engine/Editor/EditorApp). Tools/check_math_boundary.py enforces
-// the rule in CI: univex/math includes outside Viewport + those two app targets fail the build.
+// the rule in CI: ae/math includes outside Viewport + those two app targets fail the build.
 
 #pragma once
 
-#include "univex/math/mat4.h"
-#include "univex/math/vec.h"
+#include "ae/math/mat4.h"
+#include "ae/math/vec.h"
 
 #include "matrix4x4.h"
 #include "vector2.h"
 #include "vector3.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
 // ---------------------------------------------------------------------------
-// Vec2/Vec3 <-> Vector{2,3}UVE: two structurally-identical {x, y[, z]} float structs from
+// Vec2/Vec3 <-> Vector{2,3}AE: two structurally-identical {x, y[, z]} float structs from
 // unrelated math libraries. Plain field-by-field copies, not real conversions.
 // ---------------------------------------------------------------------------
 
-[[nodiscard]] inline UVE::Math::Vector2 ToUveVector2(const univex::math::Vec2& value) noexcept {
-    return UVE::Math::Vector2{value.x, value.y};
+[[nodiscard]] inline AE::Math::Vector2 ToAeVector2(const ae::math::Vec2& value) noexcept {
+    return AE::Math::Vector2{value.x, value.y};
 }
 
-[[nodiscard]] inline UVE::Math::Vector3 ToUveVector3(const univex::math::Vec3& value) noexcept {
-    return UVE::Math::Vector3{value.x, value.y, value.z};
+[[nodiscard]] inline AE::Math::Vector3 ToAeVector3(const ae::math::Vec3& value) noexcept {
+    return AE::Math::Vector3{value.x, value.y, value.z};
 }
 
-[[nodiscard]] inline univex::math::Vec3 FromUveVector3(const UVE::Math::Vector3& value) noexcept {
-    return univex::math::Vec3{value.x, value.y, value.z};
+[[nodiscard]] inline ae::math::Vec3 FromAeVector3(const AE::Math::Vector3& value) noexcept {
+    return ae::math::Vec3{value.x, value.y, value.z};
 }
 
 // ---------------------------------------------------------------------------
@@ -58,13 +58,13 @@ namespace univex::integration {
 // identity transformation - no transpose of meaning occurs.
 //
 // WARNING: valid for world and view transforms ONLY. Do NOT convert projection matrices
-// through here: univex::math::Mat4::Perspective targets OpenGL clip space while
+// through here: ae::math::Mat4::Perspective targets OpenGL clip space while
 // Matrix4x4::Perspective targets a Vulkan-style [0, 1] depth range - a copied projection
 // would carry the wrong depth mapping into the other renderer.
 // ---------------------------------------------------------------------------
 
-[[nodiscard]] inline UVE::Math::Matrix4x4 ToUveMatrix(const univex::math::Mat4& value) noexcept {
-    UVE::Math::Matrix4x4 result;
+[[nodiscard]] inline AE::Math::Matrix4x4 ToAeMatrix(const ae::math::Mat4& value) noexcept {
+    AE::Math::Matrix4x4 result;
     for (int row = 0; row < 4; ++row) {
         for (int col = 0; col < 4; ++col) {
             result.m[row][col] = value.At(row, col);
@@ -73,4 +73,4 @@ namespace univex::integration {
     return result;
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

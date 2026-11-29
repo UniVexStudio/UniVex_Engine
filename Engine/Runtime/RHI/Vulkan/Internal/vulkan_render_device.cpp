@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // VulkanRenderDevice implementation — the M1 bootstrap bring-up pipeline:
 //
@@ -53,7 +53,7 @@
 #include "i_vulkan_window_surface.h"
 #include "vk_functions.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 // The M1 engineering clear colour: muted blue-grey, linear-space shortcuts acceptable here
@@ -114,9 +114,9 @@ VKAPI_ATTR VkBool32 VKAPI_CALL VulkanValidationMessageCallback(
                                     ? callbackData->pMessage
                                     : "(validation layer supplied no message)";
     if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0U) {
-        UVE_ERROR("Vulkan validation: {}", message);
+        AE_ERROR("Vulkan validation: {}", message);
     } else {
-        UVE_WARNING("Vulkan validation: {}", message);
+        AE_WARNING("Vulkan validation: {}", message);
     }
     return VK_FALSE;
 }
@@ -1086,14 +1086,14 @@ struct VulkanRenderDevice::Impl {
     void WarnOnce(const std::uint64_t bit, const char* message) {
         if ((replayWarningsEmitted & bit) == 0U) {
             replayWarningsEmitted |= bit;
-            UVE_WARNING("VulkanRenderDevice: {}", message);
+            AE_WARNING("VulkanRenderDevice: {}", message);
         }
     }
 
     void DestroyAllResources();
 
     [[nodiscard]] bool LogBail(const char* reason) {
-        UVE_WARNING("VulkanRenderDevice: {}", reason);
+        AE_WARNING("VulkanRenderDevice: {}", reason);
         return false;
     }
 
@@ -1226,7 +1226,7 @@ VulkanRenderDevice::Impl::GetDepthScratch(const std::uint32_t width, const std::
     imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED; // every use re-enters via barriers
     VkImage image = VK_NULL_HANDLE;
     if (vk.vkCreateImage(device, &imageInfo, nullptr, &image) != VK_SUCCESS || image == VK_NULL_HANDLE) {
-        UVE_WARNING("VulkanRenderDevice: vkCreateImage failed for an offscreen scratch depth target");
+        AE_WARNING("VulkanRenderDevice: vkCreateImage failed for an offscreen scratch depth target");
         return nullptr;
     }
     VkMemoryRequirements requirements{};
@@ -1235,7 +1235,7 @@ VulkanRenderDevice::Impl::GetDepthScratch(const std::uint32_t width, const std::
                                                        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
     if (memoryType == UINT32_MAX) {
         vk.vkDestroyImage(device, image, nullptr);
-        UVE_WARNING("VulkanRenderDevice: no DEVICE_LOCAL memory type for scratch depth");
+        AE_WARNING("VulkanRenderDevice: no DEVICE_LOCAL memory type for scratch depth");
         return nullptr;
     }
     VkMemoryAllocateInfo allocateInfo{};
@@ -1249,7 +1249,7 @@ VulkanRenderDevice::Impl::GetDepthScratch(const std::uint32_t width, const std::
             vk.vkFreeMemory(device, memory, nullptr);
         }
         vk.vkDestroyImage(device, image, nullptr);
-        UVE_WARNING("VulkanRenderDevice: scratch depth memory allocation/bind failed");
+        AE_WARNING("VulkanRenderDevice: scratch depth memory allocation/bind failed");
         return nullptr;
     }
     VkImageViewCreateInfo viewInfo{};
@@ -1262,7 +1262,7 @@ VulkanRenderDevice::Impl::GetDepthScratch(const std::uint32_t width, const std::
     if (vk.vkCreateImageView(device, &viewInfo, nullptr, &view) != VK_SUCCESS || view == VK_NULL_HANDLE) {
         vk.vkFreeMemory(device, memory, nullptr);
         vk.vkDestroyImage(device, image, nullptr);
-        UVE_WARNING("VulkanRenderDevice: vkCreateImageView failed for scratch depth");
+        AE_WARNING("VulkanRenderDevice: vkCreateImageView failed for scratch depth");
         return nullptr;
     }
     DepthScratch scratch{image, memory, view};
@@ -1710,20 +1710,20 @@ bool VulkanRenderDevice::Impl::CreateSwapchainResources() {
     case Vulkan::PresentModeFallback::OffUsesMailbox:
         break;
     case Vulkan::PresentModeFallback::OffUsesFifo:
-        UVE_WARNING("VulkanRenderDevice: immediate/mailbox present mode is unavailable; falling back to FIFO");
+        AE_WARNING("VulkanRenderDevice: immediate/mailbox present mode is unavailable; falling back to FIFO");
         break;
     case Vulkan::PresentModeFallback::AdaptiveUsesFifo:
-        UVE_WARNING("VulkanRenderDevice: adaptive present mode is unavailable; falling back to FIFO");
+        AE_WARNING("VulkanRenderDevice: adaptive present mode is unavailable; falling back to FIFO");
         break;
     case Vulkan::PresentModeFallback::MailboxUsesFifo:
-        UVE_WARNING("VulkanRenderDevice: mailbox present mode is unavailable; falling back to FIFO");
+        AE_WARNING("VulkanRenderDevice: mailbox present mode is unavailable; falling back to FIFO");
         break;
     case Vulkan::PresentModeFallback::InvalidUsesFifo:
-        UVE_WARNING("VulkanRenderDevice: invalid V-sync mode; falling back to FIFO");
+        AE_WARNING("VulkanRenderDevice: invalid V-sync mode; falling back to FIFO");
         break;
     }
     if (!supportsPresentMode(presentMode)) {
-        UVE_WARNING("VulkanRenderDevice: FIFO present mode is unavailable; swapchain creation may fail");
+        AE_WARNING("VulkanRenderDevice: FIFO present mode is unavailable; swapchain creation may fail");
         presentMode = VK_PRESENT_MODE_FIFO_KHR;
     }
 
@@ -1736,7 +1736,7 @@ bool VulkanRenderDevice::Impl::CreateSwapchainResources() {
     const Vulkan::CompositeAlphaResolution compositeAlphaResolution =
         Vulkan::ResolveVulkanCompositeAlpha(transparencyRequested, compositeAlphaAvailability);
     if (compositeAlphaResolution.fallback == Vulkan::CompositeAlphaFallback::TransparencyUnavailable) {
-        UVE_WARNING(
+        AE_WARNING(
             "VulkanRenderDevice: surface has no transparent composite-alpha mode; using opaque if supported");
     }
     if (!compositeAlphaResolution.mode.has_value()) {
@@ -1931,10 +1931,10 @@ bool VulkanRenderDevice::Impl::Initialize() {
         validationPlan = Vulkan::ResolveValidationLayerPlan(
             true, validationLayerAvailable, debugUtilsAvailable);
         if (validationPlan.validationLayerUnavailable) {
-            UVE_WARNING("Vulkan validation was requested but VK_LAYER_KHRONOS_validation is not installed; "
+            AE_WARNING("Vulkan validation was requested but VK_LAYER_KHRONOS_validation is not installed; "
                         "continuing without validation");
         } else if (validationPlan.debugUtilsUnavailable) {
-            UVE_WARNING("VK_LAYER_KHRONOS_validation is available but VK_EXT_debug_utils is not; "
+            AE_WARNING("VK_LAYER_KHRONOS_validation is available but VK_EXT_debug_utils is not; "
                         "validation runs without engine-log callbacks");
         }
     }
@@ -1951,9 +1951,9 @@ bool VulkanRenderDevice::Impl::Initialize() {
 
     VkApplicationInfo applicationInfo{};
     applicationInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    applicationInfo.pApplicationName = "UniVex Engine";
+    applicationInfo.pApplicationName = "AfterlightEngine";
     applicationInfo.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
-    applicationInfo.pEngineName = "UniVex Engine";
+    applicationInfo.pEngineName = "AfterlightEngine";
     applicationInfo.engineVersion = VK_MAKE_VERSION(1, 0, 0);
     applicationInfo.apiVersion = apiVersion;
 
@@ -1993,13 +1993,13 @@ bool VulkanRenderDevice::Impl::Initialize() {
             vk.ResolveVkProc(instance, "vkDestroyDebugUtilsMessengerEXT"));
         if (createMessenger == nullptr || destroyValidationMessenger == nullptr) {
             destroyValidationMessenger = nullptr;
-            UVE_WARNING("VK_EXT_debug_utils was enabled but its messenger entry points are unavailable; "
+            AE_WARNING("VK_EXT_debug_utils was enabled but its messenger entry points are unavailable; "
                         "validation will run without engine-log callbacks");
         } else if (createMessenger(instance, &validationMessengerInfo, nullptr,
                                    &validationMessenger) != VK_SUCCESS) {
             destroyValidationMessenger = nullptr;
             validationMessenger = VK_NULL_HANDLE;
-            UVE_WARNING("Vulkan validation debug-messenger creation failed; validation remains enabled");
+            AE_WARNING("Vulkan validation debug-messenger creation failed; validation remains enabled");
         }
     }
 
@@ -2080,7 +2080,7 @@ bool VulkanRenderDevice::Impl::Initialize() {
 
     VkPhysicalDeviceProperties deviceProperties{};
     vk.vkGetPhysicalDeviceProperties(physicalDevice, &deviceProperties);
-    UVE_INFO("VulkanRenderDevice: selected physical device \"{}\"", deviceProperties.deviceName);
+    AE_INFO("VulkanRenderDevice: selected physical device \"{}\"", deviceProperties.deviceName);
 
     // --- logical device --------------------------------------------------------------------
     // Format properties do not enable Vulkan's optional texture-compression features. Query and
@@ -2180,7 +2180,7 @@ bool VulkanRenderDevice::Impl::Initialize() {
     useDynamicRendering = dynamicRenderingSupported && vk.vkCmdBeginRendering != nullptr &&
                           vk.vkCmdEndRendering != nullptr;
     if (dynamicRenderingSupported && !useDynamicRendering) {
-        UVE_WARNING("VulkanRenderDevice: dynamic rendering was reported but its device "
+        AE_WARNING("VulkanRenderDevice: dynamic rendering was reported but its device "
                     "entry points did not resolve; the device continues without offscreen "
                     "render-target support (classic render-pass mode)");
     }
@@ -2190,7 +2190,7 @@ bool VulkanRenderDevice::Impl::Initialize() {
     timelineSemaphoresEnabled = timelineSemaphoresRequested && vk.vkGetSemaphoreCounterValue != nullptr &&
                                 vk.vkWaitSemaphores != nullptr && vk.vkSignalSemaphore != nullptr;
     if (timelineSemaphoresRequested && !timelineSemaphoresEnabled) {
-        UVE_WARNING("VulkanRenderDevice: the timeline-semaphore feature was enabled but its "
+        AE_WARNING("VulkanRenderDevice: the timeline-semaphore feature was enabled but its "
                     "device entry points did not resolve; the device continues with the "
                     "timelineSemaphores capability reported as unsupported");
     }
@@ -2462,7 +2462,7 @@ bool VulkanRenderDevice::Impl::Initialize() {
     }
 
     usable = true;
-    UVE_INFO("VulkanRenderDevice: M1 bootstrap initialized ({}x{}, format {}, {} swapchain images)",
+    AE_INFO("VulkanRenderDevice: M1 bootstrap initialized ({}x{}, format {}, {} swapchain images)",
         swapchainExtent.width, swapchainExtent.height,
         static_cast<int>(swapchainFormat), swapchainImages.size());
     return true;
@@ -2846,7 +2846,7 @@ bool VulkanRenderDevice::CreateFallbackTexture() {
     const TextureHandle fallbackHandle =
         CreateTexture(fallbackDesc, std::span<const std::byte>(whitePixel, 4U));
     if (fallbackHandle == kInvalidTextureHandle) {
-        UVE_WARNING("VulkanRenderDevice: fallback texture creation failed");
+        AE_WARNING("VulkanRenderDevice: fallback texture creation failed");
         return false;
     }
     m_impl->fallbackTextureValue = fallbackHandle.value;
@@ -2862,7 +2862,7 @@ bool VulkanRenderDevice::CreateFallbackTexture() {
     const TextureHandle fallbackCubeHandle =
         CreateTexture(fallbackCubeDesc, std::span<const std::byte>(whiteCubePixels));
     if (fallbackCubeHandle == kInvalidTextureHandle) {
-        UVE_WARNING("VulkanRenderDevice: fallback cubemap creation failed");
+        AE_WARNING("VulkanRenderDevice: fallback cubemap creation failed");
         return false;
     }
     m_impl->fallbackCubemapValue = fallbackCubeHandle.value;
@@ -2874,7 +2874,7 @@ bool VulkanRenderDevice::CreateFallbackTexture() {
     const TextureHandle storageFallbackHandle =
         CreateTexture(fallbackDesc, std::span<const std::byte>(blackPixel, 4U));
     if (storageFallbackHandle == kInvalidTextureHandle) {
-        UVE_WARNING("VulkanRenderDevice: fallback storage-image creation failed");
+        AE_WARNING("VulkanRenderDevice: fallback storage-image creation failed");
         return false;
     }
     m_impl->fallbackStorageImageValue = storageFallbackHandle.value;
@@ -2985,7 +2985,7 @@ public:
             // A bracket may not span the pass boundary (Vulkan: begin and end in the same
             // rendering instance). Close it loudly; the caller's late EndQuery reports
             // InvalidState.
-            UVE_ERROR("VulkanCommandBuffer: EndRenderPass closed an occlusion query that was still open");
+            AE_ERROR("VulkanCommandBuffer: EndRenderPass closed an occlusion query that was still open");
             m_commands.emplace_back(EndQueryCommand{QueryHandle{m_activeQuery}});
             m_activeQuery = 0U;
         }
@@ -3088,7 +3088,7 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
         return kInvalidBufferHandle;
     }
     if (!ValidateBufferUpload(desc, initialData) || !IsBufferDescValid(desc)) {
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: invalid buffer descriptor "
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: invalid buffer descriptor "
                     "(size {} bytes, {} bytes initial data, usage {}, memory {}, update frequency {})",
                     desc.sizeBytes, initialData.size(), static_cast<int>(desc.usage),
                     static_cast<int>(desc.memory), static_cast<int>(desc.updateFrequency));
@@ -3116,7 +3116,7 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
     bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     VkBuffer buffer = VK_NULL_HANDLE;
     if (impl.vk.vkCreateBuffer(impl.device, &bufferInfo, nullptr, &buffer) != VK_SUCCESS) {
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: vkCreateBuffer failed");
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: vkCreateBuffer failed");
         return kInvalidBufferHandle;
     }
 
@@ -3167,7 +3167,7 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
     }
     if (memoryTypeIndex == UINT32_MAX) {
         impl.vk.vkDestroyBuffer(impl.device, buffer, nullptr);
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: no {} memory type satisfies the "
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: no {} memory type satisfies the "
                     "buffer allocation",
                     deviceLocal ? "DEVICE_LOCAL" : "host-visible+coherent");
         return kInvalidBufferHandle;
@@ -3179,13 +3179,13 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
     VkDeviceMemory memory = VK_NULL_HANDLE;
     if (impl.vk.vkAllocateMemory(impl.device, &allocateInfo, nullptr, &memory) != VK_SUCCESS) {
         impl.vk.vkDestroyBuffer(impl.device, buffer, nullptr);
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: vkAllocateMemory failed");
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: vkAllocateMemory failed");
         return kInvalidBufferHandle;
     }
     if (impl.vk.vkBindBufferMemory(impl.device, buffer, memory, 0U) != VK_SUCCESS) {
         impl.vk.vkFreeMemory(impl.device, memory, nullptr);
         impl.vk.vkDestroyBuffer(impl.device, buffer, nullptr);
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: vkBindBufferMemory failed");
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: vkBindBufferMemory failed");
         return kInvalidBufferHandle;
     }
     void* mapped = nullptr;
@@ -3197,7 +3197,7 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
             mapped == nullptr) {
             impl.vk.vkFreeMemory(impl.device, memory, nullptr);
             impl.vk.vkDestroyBuffer(impl.device, buffer, nullptr);
-            UVE_WARNING("VulkanRenderDevice::CreateBuffer: vkMapMemory failed");
+            AE_WARNING("VulkanRenderDevice::CreateBuffer: vkMapMemory failed");
             return kInvalidBufferHandle;
         }
     }
@@ -3208,7 +3208,7 @@ BufferHandle VulkanRenderDevice::CreateBuffer(const BufferDesc& desc,
     if (!initialData.empty() && !UpdateBuffer(BufferHandle{handleValue}, initialData, 0U)) {
         // Creation did succeed — the failed upload is reported but the handle stays valid,
         // following GlRenderDevice's convention of treating upload failure as non-fatal.
-        UVE_WARNING("VulkanRenderDevice::CreateBuffer: initial upload failed; buffer is zero-initialized");
+        AE_WARNING("VulkanRenderDevice::CreateBuffer: initial upload failed; buffer is zero-initialized");
     }
     return BufferHandle{handleValue};
 }
@@ -3277,7 +3277,7 @@ bool VulkanRenderDevice::UpdateBuffer(const BufferHandle buffer,
     }
     const Impl::BufferRecord& record = found->second;
     if (!ValidateBufferUpdate(record.sizeBytes, data.size(), offset)) {
-        UVE_WARNING("VulkanRenderDevice::UpdateBuffer: out-of-range update "
+        AE_WARNING("VulkanRenderDevice::UpdateBuffer: out-of-range update "
                     "(buffer {} bytes, {} bytes at offset {})", record.sizeBytes, data.size(), offset);
         return false;
     }
@@ -3289,7 +3289,7 @@ bool VulkanRenderDevice::UpdateBuffer(const BufferHandle buffer,
         // through the one-shot transfer copy, which does its own queue-idle wait around the
         // submission, so the copy-on-update contract matches the host-visible path exactly.
         if (!impl.UploadToDeviceLocalBuffer(record, data, offset)) {
-            UVE_WARNING("VulkanRenderDevice::UpdateBuffer: staged device-local upload "
+            AE_WARNING("VulkanRenderDevice::UpdateBuffer: staged device-local upload "
                         "failed ({} bytes at offset {})", data.size(), offset);
             return false;
         }
@@ -3307,12 +3307,12 @@ bool VulkanRenderDevice::ReadbackBuffer(const BufferHandle buffer,
     Impl& impl = *m_impl;
     const auto found = impl.buffers.find(buffer.value);
     if (found == impl.buffers.end()) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackBuffer: unknown buffer handle ({})", buffer.value);
+        AE_WARNING("VulkanRenderDevice::ReadbackBuffer: unknown buffer handle ({})", buffer.value);
         return false;
     }
     const Impl::BufferRecord& record = found->second;
     if (!ValidateBufferUpdate(record.sizeBytes, outData.size(), offsetBytes)) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackBuffer: out-of-range read "
+        AE_WARNING("VulkanRenderDevice::ReadbackBuffer: out-of-range read "
                     "(buffer {} bytes, {} bytes at offset {})", record.sizeBytes, outData.size(), offsetBytes);
         return false;
     }
@@ -3324,7 +3324,7 @@ bool VulkanRenderDevice::ReadbackBuffer(const BufferHandle buffer,
         // through a transient staging buffer. Every buffer is created with TRANSFER_SRC usage,
         // so this is a real readback of what the GPU last wrote, not a refusal.
         if (!impl.ReadbackFromDeviceLocalBuffer(record, outData, offsetBytes)) {
-            UVE_WARNING("VulkanRenderDevice::ReadbackBuffer: staged device-local readback "
+            AE_WARNING("VulkanRenderDevice::ReadbackBuffer: staged device-local readback "
                         "failed ({} bytes at offset {})", outData.size(), offsetBytes);
             return false;
         }
@@ -3343,7 +3343,7 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
                                                          std::span<const std::byte> initialData) {
     Impl& impl = *m_impl;
     const auto fail = [](std::string reason) {
-        UVE_WARNING("VulkanRenderDevice::CreateTexture: {}", reason);
+        AE_WARNING("VulkanRenderDevice::CreateTexture: {}", reason);
         return kInvalidTextureHandle;
     };
     if (!ValidateTextureUpload(desc, initialData)) {
@@ -3951,11 +3951,11 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
 SamplerHandle VulkanRenderDevice::CreateSampler(const SamplerDesc& desc) {
     Impl& impl = *m_impl;
     if (!impl.usable) {
-        UVE_WARNING("VulkanRenderDevice::CreateSampler: device is not usable");
+        AE_WARNING("VulkanRenderDevice::CreateSampler: device is not usable");
         return kInvalidSamplerHandle;
     }
     if (!IsSamplerDescValid(desc)) {
-        UVE_WARNING("VulkanRenderDevice::CreateSampler: malformed sampler descriptor");
+        AE_WARNING("VulkanRenderDevice::CreateSampler: malformed sampler descriptor");
         return kInvalidSamplerHandle;
     }
     // Anisotropy resolves here, once: unsupported devices and above-limit requests both land
@@ -4008,7 +4008,7 @@ SamplerHandle VulkanRenderDevice::CreateSampler(const SamplerDesc& desc) {
     VkSampler sampler = VK_NULL_HANDLE;
     if (impl.vk.vkCreateSampler(impl.device, &samplerInfo, nullptr, &sampler) != VK_SUCCESS ||
         sampler == VK_NULL_HANDLE) {
-        UVE_WARNING("VulkanRenderDevice::CreateSampler: vkCreateSampler failed");
+        AE_WARNING("VulkanRenderDevice::CreateSampler: vkCreateSampler failed");
         return kInvalidSamplerHandle;
     }
     const std::uint32_t handleValue = impl.nextHandleValue++;
@@ -4227,7 +4227,7 @@ ShaderHandle VulkanRenderDevice::CreateShader(const ShaderDesc& desc,
                                                        std::string* outInfoLog) {
     Impl& impl = *m_impl;
     const auto fail = [outInfoLog](std::string reason) {
-        UVE_WARNING("VulkanRenderDevice::CreateShader: {}", reason);
+        AE_WARNING("VulkanRenderDevice::CreateShader: {}", reason);
         if (outInfoLog != nullptr) {
             *outInfoLog = std::move(reason);
         }
@@ -4291,7 +4291,7 @@ PipelineHandle VulkanRenderDevice::CreatePipeline(const PipelineDesc& desc,
                                                            std::string* outInfoLog) {
     Impl& impl = *m_impl;
     const auto fail = [outInfoLog](std::string reason) {
-        UVE_WARNING("VulkanRenderDevice::CreatePipeline: {}", reason);
+        AE_WARNING("VulkanRenderDevice::CreatePipeline: {}", reason);
         if (outInfoLog != nullptr) {
             *outInfoLog = std::move(reason);
         }
@@ -5259,7 +5259,7 @@ PipelineHandle VulkanRenderDevice::CreateComputePipeline(const ComputePipelineDe
                                                                   std::string* outInfoLog) {
     Impl& impl = *m_impl;
     const auto fail = [outInfoLog](std::string reason) {
-        UVE_WARNING("VulkanRenderDevice::CreateComputePipeline: {}", reason);
+        AE_WARNING("VulkanRenderDevice::CreateComputePipeline: {}", reason);
         if (outInfoLog != nullptr) {
             *outInfoLog = std::move(reason);
         }
@@ -5648,7 +5648,7 @@ PipelineHandle VulkanRenderDevice::CreatePipelineFromBinary(std::span<const std:
     // Not logged as loudly as the other M1 gaps: the shader-cache caller treats a miss here as
     // an ordinary cache miss (documented in IRenderDevice) — log at info level for traces
     // but keep the warning channel reserved for truly unimplemented paths.
-    UVE_INFO("VulkanRenderDevice::CreatePipelineFromBinary: no Vulkan pipeline binaries yet (M1)");
+    AE_INFO("VulkanRenderDevice::CreatePipelineFromBinary: no Vulkan pipeline binaries yet (M1)");
     return kInvalidPipelineHandle;
 }
 
@@ -5675,7 +5675,7 @@ void VulkanRenderDevice::Submit(std::unique_ptr<ICommandBuffer> commandBuffer) {
     if (vulkanCommands == nullptr) {
         // A foreign implementation's recording would be dropped by GlRenderDevice the same
         // way (it static_casts its own type); warn rather than silently discard.
-        UVE_WARNING("VulkanRenderDevice::Submit: command buffer was not created by this "
+        AE_WARNING("VulkanRenderDevice::Submit: command buffer was not created by this "
                     "device; ignoring submission");
         return;
     }
@@ -5701,7 +5701,7 @@ RenderOperationResult VulkanRenderDevice::SubmitWithSync(std::unique_ptr<IComman
         return RenderOperationResult::InvalidArgument;
     auto* vulkanCommands = dynamic_cast<VulkanCommandBuffer*>(commandBuffer.get());
     if (vulkanCommands == nullptr) {
-        UVE_WARNING("VulkanRenderDevice::SubmitWithSync: command buffer was not created by this "
+        AE_WARNING("VulkanRenderDevice::SubmitWithSync: command buffer was not created by this "
                     "device; ignoring submission");
         return RenderOperationResult::InvalidArgument;
     }
@@ -5736,7 +5736,7 @@ RenderOperationResult VulkanRenderDevice::SubmitWithSync(std::unique_ptr<IComman
         if (impl.vk.vkGetSemaphoreCounterValue(impl.device, found->second, &current) != VK_SUCCESS)
             return RenderOperationResult::SystemError;
         if (!IsSemaphoreSignalValueValid(current, signal.value)) {
-            UVE_ERROR("VulkanRenderDevice: SubmitWithSync refused a non-increasing signal value");
+            AE_ERROR("VulkanRenderDevice: SubmitWithSync refused a non-increasing signal value");
             return RenderOperationResult::InvalidArgument;
         }
     }
@@ -6839,7 +6839,7 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                                                  VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0U, 1U, &barrier, 0U,
                                                  nullptr, 0U, nullptr);
                 } else {
-                    UVE_ERROR("Vulkan replay: unsupported or invalid explicit memory barrier");
+                    AE_ERROR("Vulkan replay: unsupported or invalid explicit memory barrier");
                 }
             } else if constexpr (std::is_same_v<OpT, BeginQueryCommand>) {
                 // ------------- Foundation WP3: recorded occlusion bracket ----------------
@@ -7179,7 +7179,7 @@ void VulkanRenderDevice::Present() {
     VkResult fenceWait = impl.vk.vkWaitForFences(impl.device, 1U, &impl.inFlightFence, VK_TRUE,
                                                  Impl::kInFlightFenceTimeoutNs);
     if (fenceWait == VK_TIMEOUT) {
-        UVE_WARNING("VulkanRenderDevice::Present: the previous frame did not complete within the "
+        AE_WARNING("VulkanRenderDevice::Present: the previous frame did not complete within the "
                     "in-flight timeout (an unsatisfied SubmitWithSync wait?); releasing its waits and "
                     "going inert");
         for (const auto& [stuckSemaphore, stuckValue] : impl.inFlightWaits) {
@@ -7315,7 +7315,7 @@ void VulkanRenderDevice::Present() {
         return; // fence left signaled — see the invariant at the top of this method
     }
     if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
-        UVE_WARNING("VulkanRenderDevice::Present: vkAcquireNextImageKHR failed (result {})",
+        AE_WARNING("VulkanRenderDevice::Present: vkAcquireNextImageKHR failed (result {})",
                     static_cast<int>(acquireResult));
         dropSubmissions("");
         return;
@@ -7333,7 +7333,7 @@ void VulkanRenderDevice::Present() {
         // Fence is already reset for this frame and no submit will re-signal it; the device
         // goes inert here so no later frame deadlocks waiting for that fence (recovering is an
         // M2 concern — a record-time failure indicates driver trouble, not transient state).
-        UVE_WARNING("VulkanRenderDevice::Present: vkBeginCommandBuffer failed; device going inert");
+        AE_WARNING("VulkanRenderDevice::Present: vkBeginCommandBuffer failed; device going inert");
         impl.usable = false;
         return;
     }
@@ -7502,7 +7502,7 @@ void VulkanRenderDevice::Present() {
                                      nullptr, 1U, &toPresent);
     }
     if (impl.vk.vkEndCommandBuffer(impl.commandBuffer) != VK_SUCCESS) {
-        UVE_WARNING("VulkanRenderDevice::Present: vkEndCommandBuffer failed; device going inert");
+        AE_WARNING("VulkanRenderDevice::Present: vkEndCommandBuffer failed; device going inert");
         impl.usable = false;
         return;
     }
@@ -7553,7 +7553,7 @@ void VulkanRenderDevice::Present() {
     submitInfo.pSignalSemaphores = signalSemaphores.data();
     impl.inFlightWaits = frameTimelineWaits;
     if (impl.vk.vkQueueSubmit(impl.presentQueue, 1U, &submitInfo, impl.inFlightFence) != VK_SUCCESS) {
-        UVE_WARNING("VulkanRenderDevice::Present: vkQueueSubmit failed; device going inert");
+        AE_WARNING("VulkanRenderDevice::Present: vkQueueSubmit failed; device going inert");
         impl.usable = false;
         return;
     }
@@ -7583,7 +7583,7 @@ void VulkanRenderDevice::Present() {
                 impl.usable = false;
             }
         } else if (presentResult != VK_SUCCESS) {
-            UVE_WARNING("VulkanRenderDevice::Present: vkQueuePresentKHR failed (result {})",
+            AE_WARNING("VulkanRenderDevice::Present: vkQueuePresentKHR failed (result {})",
                         static_cast<int>(presentResult));
         }
     }
@@ -7601,7 +7601,7 @@ bool VulkanRenderDevice::ReadbackLatestPresentedImage(std::span<std::byte> outRG
     outHeight = 0U;
 
     const auto fail = [](const char* reason) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackLatestPresentedImage: {}", reason);
+        AE_WARNING("VulkanRenderDevice::ReadbackLatestPresentedImage: {}", reason);
         return false;
     };
 
@@ -7795,9 +7795,9 @@ bool VulkanRenderDevice::UsesZeroToOneDepthBuffer() const noexcept {
     return true;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 RenderDeviceCapabilities VulkanRenderDevice::GetCapabilities() const noexcept {
     RenderDeviceCapabilities caps;
     if (!IsUsable())
@@ -8208,7 +8208,7 @@ RenderOperationResult VulkanRenderDevice::SignalSemaphore(const SemaphoreHandle 
     if (!IsSemaphoreSignalValueValid(current, value)) {
         // The driver would reject this as a validation error; refusing first keeps the contract
         // and the log identical on every backend.
-        UVE_ERROR("VulkanRenderDevice: SignalSemaphore ignored a non-increasing value");
+        AE_ERROR("VulkanRenderDevice: SignalSemaphore ignored a non-increasing value");
         return RenderOperationResult::InvalidArgument;
     }
     VkSemaphoreSignalInfo info{};
@@ -8337,7 +8337,7 @@ RenderOperationResult VulkanRenderDevice::BlitTexture(const TextureBlitDesc &bli
         // Same RHI descriptor, different image format: the swapchain-format aliasing policy can
         // pair a B8G8R8A8-family image with an R8G8B8A8 one, and vkCmdBlitImage would need
         // format-compatible classes. Refuse instead of issuing a validation error.
-        UVE_WARNING("VulkanRenderDevice::BlitTexture: source and destination images were "
+        AE_WARNING("VulkanRenderDevice::BlitTexture: source and destination images were "
                     "allocated with different Vulkan formats");
         return RenderOperationResult::Unsupported;
     }
@@ -8347,14 +8347,14 @@ RenderOperationResult VulkanRenderDevice::BlitTexture(const TextureBlitDesc &bli
         sourceFeatures |= VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
     }
     if (!SupportsBlit(impl.vk, impl.physicalDevice, source->second.vkFormat, sourceFeatures)) {
-        UVE_WARNING("VulkanRenderDevice::BlitTexture: source format cannot be sampled by a "
+        AE_WARNING("VulkanRenderDevice::BlitTexture: source format cannot be sampled by a "
                     "{}blit on this device",
                     linearFilter ? "linear-filtered " : "nearest-filtered ");
         return RenderOperationResult::Unsupported;
     }
     if (!SupportsBlit(impl.vk, impl.physicalDevice, destination->second.vkFormat,
                          VK_FORMAT_FEATURE_BLIT_DST_BIT)) {
-        UVE_WARNING("VulkanRenderDevice::BlitTexture: destination format cannot be a blit target");
+        AE_WARNING("VulkanRenderDevice::BlitTexture: destination format cannot be a blit target");
         return RenderOperationResult::Unsupported;
     }
     const VkCommandBuffer commands = BeginTransientCommands(impl);
@@ -8442,7 +8442,7 @@ RenderOperationResult VulkanRenderDevice::GenerateMipmaps(const TextureHandle te
         VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT |
         VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
     if (!SupportsBlit(impl.vk, impl.physicalDevice, found->second.vkFormat, kChainFeatures)) {
-        UVE_WARNING("VulkanRenderDevice::GenerateMipmaps: this format cannot be downsampled by "
+        AE_WARNING("VulkanRenderDevice::GenerateMipmaps: this format cannot be downsampled by "
                     "a linear blit chain on this device");
         return RenderOperationResult::Unsupported;
     }
@@ -8532,21 +8532,21 @@ bool VulkanRenderDevice::ReadbackTextureRGBA8(const TextureHandle texture,
     auto &impl = *m_impl;
     const auto found = impl.textures.find(texture.value);
     if (found == impl.textures.end()) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: unknown or destroyed texture");
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: unknown or destroyed texture");
         return false;
     }
     const TextureDesc &desc = found->second.desc;
     if (mipLevel >= desc.mipLevels || layer >= desc.arrayLayers) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: mip/layer is outside the texture");
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: mip/layer is outside the texture");
         return false;
     }
     if (desc.type == TextureType::Texture3D) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: volume textures are not readable "
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: volume textures are not readable "
                     "through this 2D helper");
         return false;
     }
     if (!HasTextureUsage(GetEffectiveTextureUsage(desc), TextureUsage::TransferSrc)) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: the texture was created without "
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: the texture was created without "
                     "TextureUsage::TransferSrc");
         return false;
     }
@@ -8554,14 +8554,14 @@ bool VulkanRenderDevice::ReadbackTextureRGBA8(const TextureHandle texture,
     const std::uint32_t mipHeight = std::max(1U, desc.height >> mipLevel);
     const std::size_t requiredBytes = static_cast<std::size_t>(mipWidth) * mipHeight * 4U;
     if (outRGBA8.size() != requiredBytes) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: output span must hold {} bytes",
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: output span must hold {} bytes",
                     requiredBytes);
         return false;
     }
     if ((found->second.vkFormat != VK_FORMAT_R8G8B8A8_UNORM &&
          found->second.vkFormat != VK_FORMAT_R8G8B8A8_SRGB &&
          !IsBgraOrderFormat(found->second.vkFormat))) {
-        UVE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: only byte-per-channel color "
+        AE_WARNING("VulkanRenderDevice::ReadbackTextureRGBA8: only byte-per-channel color "
                     "textures are readable");
         return false;
     }
@@ -8666,4 +8666,4 @@ RenderOperationResult VulkanRenderDevice::GetSurfaceInfo(RenderSurfaceInfo &outp
     output = info;
     return RenderOperationResult::Success;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

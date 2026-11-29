@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_names.h"
 
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 [[nodiscard]] bool IsUpper(const char c) noexcept { return std::isupper(static_cast<unsigned char>(c)) != 0; }
@@ -268,4 +268,4 @@ std::string MakeHumanoidBoneName(const std::string_view key) {
     return name;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

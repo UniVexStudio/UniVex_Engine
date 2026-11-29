@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "inspector_drawer_registry.h"
 
@@ -6,7 +6,7 @@
 #include <cctype>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -106,4 +106,4 @@ bool InspectorDrawerRegistry::HasDrawer(const std::string_view id) const noexcep
     });
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

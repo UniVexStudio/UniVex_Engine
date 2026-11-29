@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "entity.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 struct InteractRequestedEvent final {
     Scene::Entity interactor = Scene::kInvalidEntity;
@@ -13,4 +13,4 @@ struct InteractRequestedEvent final {
     [[nodiscard]] bool operator==(const InteractRequestedEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

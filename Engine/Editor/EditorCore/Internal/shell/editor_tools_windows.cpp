@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_tools_windows.h"
 #include "editor_layout_store.h"
 
@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 constexpr float kToolRow = 22.0F;
 
@@ -435,4 +435,4 @@ void EditorAudioMixerWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

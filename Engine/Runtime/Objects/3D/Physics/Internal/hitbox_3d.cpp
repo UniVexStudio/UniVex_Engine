@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hitbox_3d.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool ContainsEntity(const Entity* entities, const std::uint8_t count,
@@ -146,4 +146,4 @@ void Hitbox3D::CommitStrikes(Hitbox3DComponent& hitbox, const Hitbox3DStrike* ov
     hitbox.strikeCount = static_cast<std::uint8_t>(committed);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

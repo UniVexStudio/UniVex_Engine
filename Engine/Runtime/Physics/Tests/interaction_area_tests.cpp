@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "interaction_area.h"
 
@@ -21,7 +21,7 @@
 #include "interaction_area_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::ColliderComponent;
@@ -477,4 +477,4 @@ TEST_F(InteractionAreaTest, TheTagIsCarriedAndDeliberatelyDoesNotFilter) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

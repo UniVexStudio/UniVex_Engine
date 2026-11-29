@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,11 +6,11 @@
 #include <filesystem>
 #include <functional>
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 }
 
-namespace UVE::App {
+namespace AE::App {
 
 /// What the platform hands the editor beyond its command line. A desktop process passes nothing:
 /// the editor opens its own window and finds its data beside the executable. On Android the Hub
@@ -37,4 +37,4 @@ struct EditorPlatform final {
 /// executable (or library); the options are the editor's command line (see editor/main.cpp).
 [[nodiscard]] int RunEditor(int argc, char** argv, const EditorPlatform& platform);
 
-} // namespace UVE::App
+} // namespace AE::App

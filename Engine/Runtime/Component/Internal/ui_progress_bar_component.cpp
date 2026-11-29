@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_progress_bar_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIProgressBarComponentValid(const UIProgressBarComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -64,4 +64,4 @@ Math::Rect ResolveUIProgressFillRect(const UIProgressBarComponent& component) no
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

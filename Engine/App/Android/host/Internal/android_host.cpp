@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "android_host.h"
 
@@ -26,7 +26,7 @@
 #include "engine_core.h"
 #include "http_client.h"
 
-namespace UVE::AndroidHost {
+namespace AE::AndroidHost {
 namespace {
 
 /// Android reports density in dots per inch; 160 dpi is scale 1.
@@ -456,7 +456,7 @@ void DispatchUtf8Text(const std::string_view utf8) {
 }
 
 /// Shows the soft keyboard while the interface wants typed text, hides it after, and drains any
-/// committed text/actions sent by Android soft keyboards through UniVexActivity's InputConnection.
+/// committed text/actions sent by Android soft keyboards through AEActivity's InputConnection.
 void UpdateSoftKeyboard(ActivityState& state) {
     const bool wanted = Window::AndroidGlfwTextInputWanted();
     if (wanted != state.keyboardShown) {
@@ -535,14 +535,14 @@ void UpdateSoftKeyboard(ActivityState& state) {
     bool expectsUvPackage = false;
     for (const std::string& suffix : suffixes) {
         const std::string wanted = ToLowerAscii(suffix);
-        if (wanted == ".uvpackage") {
+        if (wanted == ".aepackage") {
             expectsUvPackage = true;
         }
         if (lowered.size() >= wanted.size() &&
             lowered.compare(lowered.size() - wanted.size(), wanted.size(), wanted) == 0) {
             return true;
         }
-        // Android browsers frequently append ".bin" or " (1)" to downloaded ".uvpackage" files.
+        // Android browsers frequently append ".bin" or " (1)" to downloaded ".aepackage" files.
         const std::size_t pos = lowered.find(wanted);
         if (pos != std::string::npos) {
             const std::size_t after = pos + wanted.size();
@@ -584,7 +584,7 @@ void UpdateFilePick(ActivityState& state) {
     }
     if (picked->starts_with(kPickErrorPrefix)) {
         const std::string reason = picked->substr(kPickErrorPrefix.size());
-        __android_log_print(ANDROID_LOG_WARN, kLogTag, "UVE_ANDROID_HOST_WARNING file pick failed: %s",
+        __android_log_print(ANDROID_LOG_WARN, kLogTag, "AE_ANDROID_HOST_WARNING file pick failed: %s",
                             reason.c_str());
         if (onError) {
             onError(reason);
@@ -597,9 +597,9 @@ void UpdateFilePick(ActivityState& state) {
         std::error_code removeError;
         std::filesystem::remove(pickedPath, removeError);
         __android_log_print(ANDROID_LOG_WARN, kLogTag,
-                            "UVE_ANDROID_HOST_WARNING the picked file is not one that was asked for: %s", picked->c_str());
+                            "AE_ANDROID_HOST_WARNING the picked file is not one that was asked for: %s", picked->c_str());
         if (onError) {
-            onError("The chosen file '" + filename + "' is not a UniVex engine package (.uvpackage).");
+            onError("The chosen file '" + filename + "' is not a AfterlightEngine engine package (.aepackage).");
         }
         return;
     }
@@ -628,7 +628,7 @@ void UpdateMultiPick(ActivityState& state) {
     }
     if (picked->starts_with(kPickErrorPrefix)) {
         const std::string reason = picked->substr(kPickErrorPrefix.size());
-        __android_log_print(ANDROID_LOG_WARN, kLogTag, "UVE_ANDROID_HOST_WARNING multi pick failed: %s",
+        __android_log_print(ANDROID_LOG_WARN, kLogTag, "AE_ANDROID_HOST_WARNING multi pick failed: %s",
                             reason.c_str());
         if (onError) {
             onError(reason);
@@ -694,18 +694,18 @@ void SyncStorageEnvironment(ANativeActivity* const activity) {
     }
     const Window::AndroidStoragePaths paths = Window::ReadAndroidStoragePaths(activity);
     if (!paths.publicStorageRoot.empty()) {
-        setenv("UNIVEX_ANDROID_STORAGE_ROOT", paths.publicStorageRoot.c_str(), 1);
+        setenv("AE_ANDROID_STORAGE_ROOT", paths.publicStorageRoot.c_str(), 1);
     }
     if (!paths.publicDocuments.empty()) {
-        setenv("UNIVEX_ANDROID_PUBLIC_DOCS", paths.publicDocuments.c_str(), 1);
+        setenv("AE_ANDROID_PUBLIC_DOCS", paths.publicDocuments.c_str(), 1);
     }
     if (!paths.publicDownloads.empty()) {
-        setenv("UNIVEX_ANDROID_DOWNLOADS", paths.publicDownloads.c_str(), 1);
+        setenv("AE_ANDROID_DOWNLOADS", paths.publicDownloads.c_str(), 1);
     }
     if (!paths.appExternalDocuments.empty()) {
-        setenv("UNIVEX_ANDROID_APP_EXT_DOCS", paths.appExternalDocuments.c_str(), 1);
+        setenv("AE_ANDROID_APP_EXT_DOCS", paths.appExternalDocuments.c_str(), 1);
     }
-    setenv("UNIVEX_ANDROID_ALL_FILES", Window::HasAndroidAllFilesAccess(activity) ? "1" : "0", 1);
+    setenv("AE_ANDROID_ALL_FILES", Window::HasAndroidAllFilesAccess(activity) ? "1" : "0", 1);
 }
 
 void SyncHardwareInputState(ActivityState& state, const bool forceSet) {
@@ -743,7 +743,7 @@ void HandleCommand(android_app* const app, const int32_t command) {
         state.safeArea = Window::ReadAndroidSafeArea(app->activity);
         Window::SetAndroidGlfwSurface(app->window);
         if (state.windowManager != nullptr && !state.windowManager->AttachNativeWindow(app->window)) {
-            __android_log_print(ANDROID_LOG_ERROR, kLogTag, "UVE_ANDROID_HOST_FAILED the surface could not be reattached");
+            __android_log_print(ANDROID_LOG_ERROR, kLogTag, "AE_ANDROID_HOST_FAILED the surface could not be reattached");
             ANativeActivity_finish(app->activity);
         }
         break;
@@ -942,7 +942,7 @@ void EnterDataDirectory(const android_app* const app) {
     std::error_code error;
     std::filesystem::current_path(data, error);
     if (error) {
-        __android_log_print(ANDROID_LOG_WARN, kLogTag, "UVE_ANDROID_HOST_WARNING the data directory could not be entered: %s",
+        __android_log_print(ANDROID_LOG_WARN, kLogTag, "AE_ANDROID_HOST_WARNING the data directory could not be entered: %s",
                             error.message().c_str());
     }
 }
@@ -1031,4 +1031,4 @@ void DrainUntilDestroyed(android_app* const app) {
     }
 }
 
-} // namespace UVE::AndroidHost
+} // namespace AE::AndroidHost

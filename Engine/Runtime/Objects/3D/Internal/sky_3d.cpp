@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "sky_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsSky3DObjectComponentValid(const Sky3DComponent& value) noexcept {
     // Every source a saved document could name, including the reserved one: an authored scene that
@@ -193,4 +193,4 @@ void ApplySky3DObjectDefinition(IEntityManager& entityManager, const Entity enti
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

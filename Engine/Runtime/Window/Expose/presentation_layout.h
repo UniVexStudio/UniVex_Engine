@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Pixel-space destination rectangle plus the logical content extent used by stretch/aspect policy.
 /// `x`/`y` are top-left-origin coordinates, matching the engine's editor viewport rectangles.
@@ -34,4 +34,4 @@ struct PresentationLayout final {
     std::uint32_t referenceWidth, std::uint32_t referenceHeight,
     Platform::AspectPolicy aspectPolicy, bool integerOnlyScaling) noexcept;
 
-} // namespace UVE::Window
+} // namespace AE::Window

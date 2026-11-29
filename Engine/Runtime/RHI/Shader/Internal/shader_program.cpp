@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_program.h"
@@ -9,7 +9,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 std::optional<UniformReflection> ShaderProgram::FindUniform(std::string_view name) const {
     const auto it = std::find_if(m_uniforms.begin(), m_uniforms.end(),
@@ -76,7 +76,7 @@ void ShaderProgram::SetMatrix3x3(std::string_view name, const Math::Matrix3x3& v
 
 void ShaderProgram::ApplyTo(ICommandBuffer& commandBuffer) const {
     if (!m_valid) {
-        UVE_WARNING("ShaderProgram: ApplyTo called on a program that never linked successfully - skipping");
+        AE_WARNING("ShaderProgram: ApplyTo called on a program that never linked successfully - skipping");
         return;
     }
 
@@ -130,4 +130,4 @@ void ShaderProgram::ApplyTo(ICommandBuffer& commandBuffer) const {
     }
 }
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

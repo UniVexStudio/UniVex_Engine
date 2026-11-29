@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "render_queue.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::size_t kMaximumParticleDrawCommands = 1'000'000U;
 
@@ -81,4 +81,4 @@ public:
                               ParticleDrawRecording& outRecording);
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

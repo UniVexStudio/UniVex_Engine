@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "destructible_3d.h"
 
@@ -12,7 +12,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] std::uint32_t NextHash(std::uint32_t x) noexcept {
@@ -243,4 +243,4 @@ std::size_t UpdateDestructibleDebris(IEntityManager& entityManager,
     return aliveCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

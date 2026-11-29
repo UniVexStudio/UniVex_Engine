@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hitbox_lag_wiring.h"
 
@@ -31,7 +31,7 @@
 #include "hitbox_strike.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -643,4 +643,4 @@ TEST_F(HitboxLagWiringTest, ResolveLagShotAt_ForwardsFraction) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

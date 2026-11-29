@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_dsp.h"
 
@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 // The engine's PCM path is normalized float; every measurement below is RMS over a settled window
@@ -393,4 +393,4 @@ TEST(AudioInsertChainTest, ZeroFramesAndNullBuffersAreSafeNoOps) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

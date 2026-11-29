@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include <functional>
@@ -6,7 +6,7 @@
 #include <vector>
 #include "scene.h"
 
-namespace UVE::World {
+namespace AE::World {
 class World;
 enum class WorldPhase : std::uint8_t { BeforeTransforms = 0, AfterTransforms };
 enum class WorldState : std::uint8_t { Created = 0, Running, Failed, Stopped };
@@ -42,4 +42,4 @@ struct WorldSystemDesc final {
     std::function<void(WorldSceneContext &, float)> tick;
     std::function<void(WorldSceneContext &)> stop;
 };
-} // namespace UVE::World
+} // namespace AE::World

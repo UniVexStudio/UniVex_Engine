@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,11 +9,11 @@
 #include "physics_material.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Bounded sphere-cast query. Sphere targets use exact moving-sphere/sphere time-of-impact and
 /// capsule targets use exact point-ray/capsule time-of-impact with the moving radius expanded into
@@ -93,4 +93,4 @@ public:
         Scene::IEntityManager& entityManager, const CapsuleCastQuery& query);
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

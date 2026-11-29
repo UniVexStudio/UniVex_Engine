@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - OS accessibility bridges. The semantic tree (Accessibility.h) is published to screen readers and UI
 // automation by a platform bridge:
 //   * AT-SPI (Linux)   - AtkBridge,  src/AccessibilityAtk.cpp  (PRISM_HAS_ATK; verified end-to-end with an AT-SPI client)

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -133,4 +133,4 @@ struct WorldPartition3DGizmo final {
 
 void CollectWorldPartition3DGizmos(IEntityManager& entityManager, std::vector<WorldPartition3DGizmo>& out);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

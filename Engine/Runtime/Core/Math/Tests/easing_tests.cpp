@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 
@@ -6,7 +6,7 @@
 
 #include "easing.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr std::array<EaseKind, 31U> kAllKinds{
@@ -73,4 +73,4 @@ TEST(EasingTest, OvershootCurves_LeaveTheUnitRange) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

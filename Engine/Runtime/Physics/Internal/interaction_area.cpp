@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "interaction_area.h"
 
@@ -17,7 +17,7 @@
 #include "player_3d.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 struct InteractorSnapshot final {
@@ -138,4 +138,4 @@ InteractionAreaScanResult SyncInteractionAreas(Scene::IEntityManager& entityMana
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

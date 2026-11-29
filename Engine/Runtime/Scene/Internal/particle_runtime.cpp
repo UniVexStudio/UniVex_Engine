@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vector3.h"
 #include "particle_runtime.h"
@@ -10,7 +10,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] ParticleRuntimeResult MakeResult(const ParticleRuntimeCode code,
@@ -358,5 +358,5 @@ std::uint64_t ParticleRuntime::GetTotalBudget() const noexcept {
     return m_totalBudget;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene
 

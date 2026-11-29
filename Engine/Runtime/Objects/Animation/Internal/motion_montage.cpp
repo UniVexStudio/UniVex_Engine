@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "motion_montage.h"
 
 #include "animation_driver_component.h"
@@ -10,7 +10,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] double SectionStart(const Asset::MotionMontageAsset& montage, const std::string_view name) noexcept {
@@ -267,4 +267,4 @@ bool BlendMontagePose(const Asset::MotionMontageAsset& montage, const double tim
     return BlendBonePoses(skeleton, PoseMontage(montage, time, clipFor, skeleton), weight);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

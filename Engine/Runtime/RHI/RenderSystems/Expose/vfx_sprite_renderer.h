@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -20,7 +20,7 @@
 #include "vector4.h"
 #include "vfx_draw_list.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Four world-space quad corners in counter-clockwise order:
 /// [0] bottom-left (-0.5,-0.5), [1] bottom-right (+0.5,-0.5),
@@ -189,4 +189,4 @@ private:
     bool m_fallbackUploadReady = false;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

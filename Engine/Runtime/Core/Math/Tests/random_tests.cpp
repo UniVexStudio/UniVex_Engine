@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 
@@ -6,7 +6,7 @@
 
 #include "math_random.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(RandomTest, FirstOutputs_MatchThePcg32ReferenceVectors) {
@@ -68,4 +68,4 @@ TEST(RandomTest, Chance_ExtremesAreDeterministic) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

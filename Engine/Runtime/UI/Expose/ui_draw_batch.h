@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "rect.h"
 #include "vector3.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// What a UIQuad actually samples when it reaches the GPU (Phase U3). Phase U2 only produces
 /// this plain data - no texture is ever bound here.
@@ -54,4 +54,4 @@ struct UIDrawBatch final {
     std::vector<UIQuad> quads;
 };
 
-} // namespace UVE::UI
+} // namespace AE::UI

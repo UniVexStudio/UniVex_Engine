@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@
 #include "voice_handle.h"
 #include "voice_playback_state.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// IAudioDevice is the engine's backend-agnostic audio hardware interface (the spec's
 /// AudioSystem's "Built-in: OpenAL-soft backend"), mirroring Render::IRenderDevice's shape:
@@ -114,4 +114,4 @@ public:
     [[nodiscard]] virtual std::string_view GetBackendName() const noexcept = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

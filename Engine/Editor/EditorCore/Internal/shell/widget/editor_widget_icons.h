@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_icons.h"
@@ -7,11 +7,11 @@
 #include <cstdint>
 #include <optional>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// What a widget of a Widget Blueprint is, as the Palette, the Hierarchy and the Designer name it.
 enum class WidgetKind : std::uint8_t {
@@ -43,4 +43,4 @@ enum class WidgetKind : std::uint8_t {
 /// The engine's own icon of each widget, drawn in code at `size` (0xAARRGGBB, straight alpha) and kept.
 [[nodiscard]] EditorIcons::Image WidgetIcon(WidgetKind kind, int size);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "stack_allocator.h"
@@ -10,7 +10,7 @@
 #include "engine_assert.h"
 #include "alignment_utils.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 namespace {
 
@@ -39,7 +39,7 @@ StackBlockHeader ReadHeader(void* address) noexcept {
 StackAllocator::StackAllocator(std::size_t capacityBytes, IMemoryTracker* tracker,
                                       std::string_view allocatorTag)
     : m_capacityBytes(capacityBytes), m_buffer(nullptr), m_tracker(tracker), m_allocatorTag(allocatorTag) {
-    UVE_ASSERT(capacityBytes > 0);
+    AE_ASSERT(capacityBytes > 0);
     m_buffer = ::operator new(capacityBytes, std::align_val_t{alignof(std::max_align_t)});
 }
 
@@ -49,7 +49,7 @@ StackAllocator::~StackAllocator() {
 
 void* StackAllocator::Allocate(std::size_t sizeBytes, std::size_t alignment,
                                       const char* sourceFile, int sourceLine) {
-    UVE_ASSERT(IsValidAlignment(alignment));
+    AE_ASSERT(IsValidAlignment(alignment));
 
     const std::size_t blockStartOffset = m_currentOffset;
     const std::uintptr_t rawAddress =
@@ -60,9 +60,9 @@ void* StackAllocator::Allocate(std::size_t sizeBytes, std::size_t alignment,
 
     const std::size_t headerOffset = userPointerOffset + sizeBytes;
     const std::size_t newOffset = headerOffset + sizeof(StackBlockHeader);
-    UVE_ASSERT(newOffset <= m_capacityBytes);
+    AE_ASSERT(newOffset <= m_capacityBytes);
     if (newOffset > m_capacityBytes) {
-        UVE_ERROR("StackAllocator: allocation of {} bytes exceeds remaining capacity ({} of {} bytes used)",
+        AE_ERROR("StackAllocator: allocation of {} bytes exceeds remaining capacity ({} of {} bytes used)",
                    sizeBytes, m_currentOffset, m_capacityBytes);
         throw std::bad_alloc{};
     }
@@ -82,14 +82,14 @@ void StackAllocator::Deallocate(void* pointer) {
     if (pointer == nullptr) {
         return;
     }
-    UVE_ASSERT(m_currentOffset >= sizeof(StackBlockHeader));
+    AE_ASSERT(m_currentOffset >= sizeof(StackBlockHeader));
 
     const std::size_t headerOffset = m_currentOffset - sizeof(StackBlockHeader);
     const StackBlockHeader header = ReadHeader(BufferBytes() + headerOffset);
     const std::size_t userPointerOffset = headerOffset - header.sizeBytes;
     void* const topUserPointer = BufferBytes() + userPointerOffset;
 
-    UVE_ASSERT(pointer == topUserPointer);
+    AE_ASSERT(pointer == topUserPointer);
 
     m_currentOffset = header.blockStartOffset;
 
@@ -107,8 +107,8 @@ StackMarker StackAllocator::GetMarker() const noexcept {
 }
 
 void StackAllocator::RewindToMarker(const StackMarker& marker) {
-    UVE_ASSERT(marker.owner == this);
-    UVE_ASSERT(marker.offset <= m_currentOffset);
+    AE_ASSERT(marker.owner == this);
+    AE_ASSERT(marker.offset <= m_currentOffset);
     RewindToOffset(marker.offset);
 }
 
@@ -118,7 +118,7 @@ void StackAllocator::Reset() {
 
 void StackAllocator::RewindToOffset(std::size_t targetOffset) {
     while (m_currentOffset > targetOffset) {
-        UVE_ASSERT(m_currentOffset >= sizeof(StackBlockHeader));
+        AE_ASSERT(m_currentOffset >= sizeof(StackBlockHeader));
         const std::size_t headerOffset = m_currentOffset - sizeof(StackBlockHeader);
         const StackBlockHeader header = ReadHeader(BufferBytes() + headerOffset);
         const std::size_t userPointerOffset = headerOffset - header.sizeBytes;
@@ -136,4 +136,4 @@ std::byte* StackAllocator::BufferBytes() const noexcept {
     return static_cast<std::byte*>(m_buffer);
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

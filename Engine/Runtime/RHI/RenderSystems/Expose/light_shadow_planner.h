@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 #include "i_light_system.h"
 #include "shadow_atlas_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Most lights that can own atlas tiles in one frame.
 ///
@@ -153,4 +153,4 @@ struct LightShadowPlan {
                                                          ShadowAtlasManager& atlas,
                                                          std::uint32_t requestedResolution) noexcept;
 
-} // namespace UVE::Render
+} // namespace AE::Render

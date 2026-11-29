@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "http_client.h"
 
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 /// The most redirects a request follows (release downloads redirect once, to storage).
@@ -451,6 +451,6 @@ std::unique_ptr<IHttpClient> CreatePlatformHttpClient() {
     return std::make_unique<AndroidHttpClient>();
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online
 
 #endif

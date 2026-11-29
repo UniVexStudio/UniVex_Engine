@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_change_watcher.h"
 
@@ -19,7 +19,7 @@
 
 #include "project_tree_helpers.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct BaselineEntry final {
@@ -289,4 +289,4 @@ void ProjectChangeWatcher::AcknowledgeRescan() {
     m_impl->snapshot.changes.clear();
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

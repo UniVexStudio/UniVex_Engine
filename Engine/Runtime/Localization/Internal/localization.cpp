@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "localization.h"
 
@@ -8,7 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Localization {
+namespace AE::Localization {
 namespace {
 
 [[nodiscard]] bool IsAsciiAlpha(const char character) noexcept {
@@ -203,4 +203,4 @@ bool LocalizationService::HasTranslation(const std::string_view key) const noexc
     return Resolve(key) != nullptr;
 }
 
-} // namespace UVE::Localization
+} // namespace AE::Localization

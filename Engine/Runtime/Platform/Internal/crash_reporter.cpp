@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "crash_reporter.h"
 
@@ -30,7 +30,7 @@
 #include <unistd.h>
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 std::mutex g_crashReporterMutex;
@@ -142,7 +142,7 @@ LONG WINAPI HandleUnhandledWindowsException(EXCEPTION_POINTERS* exceptionPointer
     if (state == nullptr || InterlockedExchange(&state->crashRecorded, 1) != 0) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    constexpr char kReport[] = "UniVex native crash report\r\nUnhandled Windows exception.\r\n";
+    constexpr char kReport[] = "AfterlightEngine native crash report\r\nUnhandled Windows exception.\r\n";
     WriteWindowsFile(state->reportFile, kReport, sizeof(kReport) - 1U);
     if (state->dumpFile != INVALID_HANDLE_VALUE) {
         MINIDUMP_EXCEPTION_INFORMATION exceptionInfo{};
@@ -426,7 +426,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
         return {CrashReporterCode::AlreadyInstalled, {}, "Another crash reporter already owns the process handlers."};
     }
     std::unique_ptr<Impl> candidate = std::make_unique<Impl>();
-    const std::string fileStem = "uve-crash-" + CurrentTimestamp() + "-" + std::to_string(GetProcessId());
+    const std::string fileStem = "ae-crash-" + CurrentTimestamp() + "-" + std::to_string(GetProcessId());
 #if defined(_WIN32)
     std::filesystem::path reportPath;
     std::filesystem::path dumpPath;
@@ -463,7 +463,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
     }
     candidate->reportPath = reportPath;
     candidate->dumpPath = dumpPath;
-    constexpr char kHeader[] = "UniVex native crash report reserved for this process.\r\nApplication: ";
+    constexpr char kHeader[] = "AfterlightEngine native crash report reserved for this process.\r\nApplication: ";
     WriteWindowsFile(candidate->windowsState.reportFile, kHeader, sizeof(kHeader) - 1U);
     WriteWindowsFile(candidate->windowsState.reportFile, applicationIdentifier.data(), applicationIdentifier.size());
     constexpr char kLineEnding[] = "\r\n";
@@ -498,7 +498,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
     }
     candidate->reportFileDescriptor = reportFileDescriptor;
     candidate->reportPath = reportPath;
-    constexpr char kHeader[] = "UniVex crash report reserved for this process.\nApplication: ";
+    constexpr char kHeader[] = "AfterlightEngine crash report reserved for this process.\nApplication: ";
     WritePosixFile(reportFileDescriptor, kHeader, sizeof(kHeader) - 1U);
     WritePosixFile(reportFileDescriptor, applicationIdentifier.data(), applicationIdentifier.size());
     constexpr char kLineEnding[] = "\n";
@@ -544,4 +544,4 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
 
 bool CrashReporter::IsInstalled() const noexcept { return m_impl != nullptr && m_impl->installed; }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "world.h"
 #include <limits>
 #include <stdexcept>
@@ -14,12 +14,12 @@
 #include "scene_serializer.h"
 
 namespace {
-using namespace UVE::World;
+using namespace AE::World;
 static_assert(!std::is_move_constructible_v<Scene>);
 class WorldLifecycleTest : public ::testing::Test {
   protected:
-    UVE::Memory::HeapAllocator allocator;
-    UVE::Events::EventSystem events;
+    AE::Memory::HeapAllocator allocator;
+    AE::Events::EventSystem events;
     std::vector<std::string> trace; // must outlive callbacks retained by world
     int primaryCreated = 0, secondaryCreated = 0;
     World world{allocator, events};
@@ -106,7 +106,7 @@ TEST_F(WorldLifecycleTest, TransformPropagationIsBetweenWriterAndReaderPhases) {
     primary->GetSceneGraph().AttachTransform(entities, entity, {});
     WorldSystemDesc writer = System("move");
     writer.tick = [entity](auto &context, float) {
-        UVE::Scene::TransformComponent transform;
+        AE::Scene::TransformComponent transform;
         transform.localPosition.x = 7.0F;
         context.scene.GetSceneGraph().SetLocalTransform(context.scene.GetEntityManager(), entity,
                                                               transform);
@@ -114,7 +114,7 @@ TEST_F(WorldLifecycleTest, TransformPropagationIsBetweenWriterAndReaderPhases) {
     auto reader = System("read", WorldPhase::AfterTransforms);
     reader.tick = [entity](auto &context, float) {
         EXPECT_FLOAT_EQ(context.scene.GetEntityManager()
-                            .template GetComponent<UVE::Scene::WorldTransformComponent>(entity)
+                            .template GetComponent<AE::Scene::WorldTransformComponent>(entity)
                             .worldPosition.x,
                         7.0F);
     };
@@ -148,12 +148,12 @@ TEST_F(WorldLifecycleTest, ScenesTickInCreationOrderAndPauseIndependently) {
     EXPECT_EQ(world.GetScene(first)->GetFrameCount(), 1U);
 }
 TEST_F(WorldLifecycleTest, SecondaryEntityEventsCannotAliasPrimaryEntityIds) {
-    events.Subscribe<UVE::Scene::EntityCreatedEvent>([this](const auto &) { ++primaryCreated; });
+    events.Subscribe<AE::Scene::EntityCreatedEvent>([this](const auto &) { ++primaryCreated; });
     const auto a = world.GetEntityManager().CreateEntity();
     SceneHandle scene;
     ASSERT_EQ(world.CreateScene("other", scene), WorldResult::Succeeded);
     auto *other = world.GetScene(scene);
-    other->GetEventSystem().Subscribe<UVE::Scene::EntityCreatedEvent>(
+    other->GetEventSystem().Subscribe<AE::Scene::EntityCreatedEvent>(
         [this](const auto &) { ++secondaryCreated; });
     const auto b = other->GetEntityManager().CreateEntity();
     EXPECT_EQ(a, b); // equal values, different owning ECSes and event scopes
@@ -202,8 +202,8 @@ TEST_F(WorldLifecycleTest, ExistingSceneSnapshotLoadsWithoutAFormatMigration) {
     auto &entities = primary->GetEntityManager();
     const auto entity = entities.CreateEntity();
     primary->GetSceneGraph().AttachTransform(entities, entity, {{3.0F, 0.0F, 0.0F}, {}, {1, 1, 1}});
-    UVE::Scene::SceneSerializer serializer;
-    auto snapshot = serializer.Capture(entities, {entity}, UVE::Scene::SceneAssetType::Scene);
+    AE::Scene::SceneSerializer serializer;
+    auto snapshot = serializer.Capture(entities, {entity}, AE::Scene::SceneAssetType::Scene);
     ASSERT_TRUE(snapshot.has_value());
     SceneHandle restored;
     ASSERT_EQ(world.CreateScene(
@@ -215,7 +215,7 @@ TEST_F(WorldLifecycleTest, ExistingSceneSnapshotLoadsWithoutAFormatMigration) {
     ASSERT_EQ(world.TryTick(0.0F), WorldResult::Succeeded);
     auto *scene = world.GetScene(restored);
     ASSERT_EQ(scene->GetEntityManager().GetEntityCount(), 1U);
-    scene->GetEntityManager().ForEach<UVE::Scene::WorldTransformComponent>(
+    scene->GetEntityManager().ForEach<AE::Scene::WorldTransformComponent>(
         [](auto, const auto &pose) { EXPECT_FLOAT_EQ(pose.worldPosition.x, 3.0F); });
 }
 TEST_F(WorldLifecycleTest, ReentrantWorldMutationIsRejectedButEntityUpdatesRemainPossible) {

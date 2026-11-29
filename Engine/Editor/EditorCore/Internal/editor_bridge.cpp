@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_bridge.h"
 
@@ -17,7 +17,7 @@
 #include "asset_type_registry.h"
 #include "mesh_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string SourceKindLabel(const Asset::AssetImportSourceKind kind) {
@@ -963,4 +963,4 @@ std::optional<Editor::AssetTableTypeFocus> EditorBridge::ParseAssetTableFocus(
     return std::nullopt;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

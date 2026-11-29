@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_preprocessor.h"
@@ -15,7 +15,7 @@
 #include "i_file_system.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render::Shader::Detail::Tests {
+namespace AE::Render::Shader::Detail::Tests {
 namespace {
 
 // A pure in-memory IFileSystem - the preprocessor's own doc comment states it is
@@ -56,9 +56,9 @@ TEST(ShaderPreprocessorTest, MobileLitMaterialUsesCpuUniformDefaultsAndDesktopKe
     FakeFileSystem files;
     const std::string source{BuiltIn::kLitShadowed3DSource};
     const auto mobile = PreprocessShaderSource(files, "", source,
-        {{"FRAGMENT_SHADER", "1"}, {"UVE_MOBILE", "1"}});
+        {{"FRAGMENT_SHADER", "1"}, {"AE_MOBILE", "1"}});
     const auto desktop = PreprocessShaderSource(files, "", source,
-        {{"FRAGMENT_SHADER", "1"}, {"UVE_MOBILE", "0"}});
+        {{"FRAGMENT_SHADER", "1"}, {"AE_MOBILE", "0"}});
     ASSERT_TRUE(mobile.success) << mobile.errorMessage;
     ASSERT_TRUE(desktop.success) << desktop.errorMessage;
     EXPECT_NE(mobile.resolvedSource.find("uniform float uNormalScale;"), std::string::npos);
@@ -163,10 +163,10 @@ TEST(ShaderPreprocessorTest, IncludedOnceGuard_SameFileIncludedTwice_ExpandsOnly
 
 TEST(ShaderPreprocessorTest, IfdefDefined_KeepsTrueBranchDropsElseBranch) {
     FakeFileSystem fileSystem;
-    constexpr std::string_view source = "#ifdef UVE_TEST_FLAG\nkeep_this();\n#else\ndrop_this();\n#endif\n";
+    constexpr std::string_view source = "#ifdef AE_TEST_FLAG\nkeep_this();\n#else\ndrop_this();\n#endif\n";
 
     const PreprocessResult result =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_TEST_FLAG", ""}});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"AE_TEST_FLAG", ""}});
 
     ASSERT_TRUE(result.success);
     EXPECT_NE(result.resolvedSource.find("keep_this"), std::string::npos);
@@ -176,7 +176,7 @@ TEST(ShaderPreprocessorTest, IfdefDefined_KeepsTrueBranchDropsElseBranch) {
 TEST(ShaderPreprocessorTest, IfDefinedOr_EitherMacroOpensTheBranch) {
     FakeFileSystem fileSystem;
     constexpr std::string_view source =
-        "#if defined(UVE_INSTANCED) || defined(UVE_INDIRECT_INSTANCED)\nkeep_this();\n#else\ndrop_this();\n#endif\n";
+        "#if defined(AE_INSTANCED) || defined(AE_INDIRECT_INSTANCED)\nkeep_this();\n#else\ndrop_this();\n#endif\n";
 
     const PreprocessResult neither =
         PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {});
@@ -185,7 +185,7 @@ TEST(ShaderPreprocessorTest, IfDefinedOr_EitherMacroOpensTheBranch) {
     EXPECT_EQ(neither.resolvedSource.find("keep_this"), std::string::npos);
 
     const PreprocessResult rightOnly = PreprocessShaderSource(
-        fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_INDIRECT_INSTANCED", "1"}});
+        fileSystem, "shaders/x.glsl", std::string(source), {{"AE_INDIRECT_INSTANCED", "1"}});
     ASSERT_TRUE(rightOnly.success);
     EXPECT_NE(rightOnly.resolvedSource.find("keep_this"), std::string::npos);
     EXPECT_EQ(rightOnly.resolvedSource.find("drop_this"), std::string::npos);
@@ -194,25 +194,25 @@ TEST(ShaderPreprocessorTest, IfDefinedOr_EitherMacroOpensTheBranch) {
 TEST(ShaderPreprocessorTest, IfDefinedAnd_ParenthesisedOperands_BothRequired) {
     FakeFileSystem fileSystem;
     constexpr std::string_view source =
-        "#if defined(UVE_A) && (defined(UVE_B) || !defined(UVE_C))\nkeep_this();\n#else\ndrop_this();\n#endif\n";
+        "#if defined(AE_A) && (defined(AE_B) || !defined(AE_C))\nkeep_this();\n#else\ndrop_this();\n#endif\n";
 
     const PreprocessResult oneSide =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_A", "1"}});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"AE_A", "1"}});
     ASSERT_TRUE(oneSide.success);
     EXPECT_NE(oneSide.resolvedSource.find("keep_this"), std::string::npos);
 
     const PreprocessResult andFails =
         PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source),
-                                  {{"UVE_A", "1"}, {"UVE_C", "1"}});
+                                  {{"AE_A", "1"}, {"AE_C", "1"}});
     ASSERT_TRUE(andFails.success);
-    EXPECT_EQ(andFails.resolvedSource.find("keep_this"), std::string::npos); // No UVE_B, and UVE_C kills the !defined term.
+    EXPECT_EQ(andFails.resolvedSource.find("keep_this"), std::string::npos); // No AE_B, and AE_C kills the !defined term.
     EXPECT_NE(andFails.resolvedSource.find("drop_this"), std::string::npos);
 }
 
 TEST(ShaderPreprocessorTest, IfElifElseChain_TakesFirstMatchingBranchOnly) {
     FakeFileSystem fileSystem;
     constexpr std::string_view source =
-        "#if defined(UVE_MODE) && UVE_MODE == 2\nbranch_two();\n#elif defined(UVE_MODE)\nbranch_one();\n#else\n"
+        "#if defined(AE_MODE) && AE_MODE == 2\nbranch_two();\n#elif defined(AE_MODE)\nbranch_one();\n#else\n"
         "branch_default();\n#endif\n";
 
     const PreprocessResult defaultBranch = PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {});
@@ -222,13 +222,13 @@ TEST(ShaderPreprocessorTest, IfElifElseChain_TakesFirstMatchingBranchOnly) {
     EXPECT_EQ(defaultBranch.resolvedSource.find("branch_two"), std::string::npos);
 
     const PreprocessResult oneBranch =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_MODE", "1"}});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"AE_MODE", "1"}});
     ASSERT_TRUE(oneBranch.success);
     EXPECT_NE(oneBranch.resolvedSource.find("branch_one"), std::string::npos);
     EXPECT_EQ(oneBranch.resolvedSource.find("branch_two"), std::string::npos);
 
     const PreprocessResult twoBranch =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_MODE", "2"}});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"AE_MODE", "2"}});
     ASSERT_TRUE(twoBranch.success);
     EXPECT_NE(twoBranch.resolvedSource.find("branch_two"), std::string::npos);
     EXPECT_EQ(twoBranch.resolvedSource.find("branch_one"), std::string::npos);
@@ -237,7 +237,7 @@ TEST(ShaderPreprocessorTest, IfElifElseChain_TakesFirstMatchingBranchOnly) {
 TEST(ShaderPreprocessorTest, IfNumericMacro_EvaluatesIntegerDefinitions) {
     FakeFileSystem fileSystem;
     constexpr std::string_view source =
-        "#define UVE_QUALITY 3\n#if UVE_QUALITY > 1 && UVE_QUALITY != 4\nhigh();\n#else\nlow();\n#endif\n"
+        "#define AE_QUALITY 3\n#if AE_QUALITY > 1 && AE_QUALITY != 4\nhigh();\n#else\nlow();\n#endif\n"
         "#if 0\nnever();\n#endif\n";
 
     const PreprocessResult result = PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {});
@@ -259,14 +259,14 @@ TEST(ShaderPreprocessorTest, MalformedIfExpression_FailsCleanly) {
 TEST(ShaderPreprocessorTest, UnmatchedElif_FailsCleanly) {
     FakeFileSystem fileSystem;
     const PreprocessResult result =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", "#elif defined(UVE_A)\nvoid main() {}\n", {});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", "#elif defined(AE_A)\nvoid main() {}\n", {});
 
     EXPECT_FALSE(result.success);
 }
 
 TEST(ShaderPreprocessorTest, IfndefUndefined_KeepsTrueBranch) {
     FakeFileSystem fileSystem;
-    constexpr std::string_view source = "#ifndef UVE_TEST_UNDEFINED_FLAG\nkeep_this();\n#else\ndrop_this();\n#endif\n";
+    constexpr std::string_view source = "#ifndef AE_TEST_UNDEFINED_FLAG\nkeep_this();\n#else\ndrop_this();\n#endif\n";
 
     const PreprocessResult result = PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {});
 
@@ -291,34 +291,34 @@ TEST(ShaderPreprocessorTest, UnmatchedIfdefAtEndOfFile_DoesNotCrash) {
     // the only contract this asserts is "never crashes."
     FakeFileSystem fileSystem;
     const PreprocessResult result =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", "#ifdef UVE_SOMETHING\nvoid main() {}\n", {});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", "#ifdef AE_SOMETHING\nvoid main() {}\n", {});
     static_cast<void>(result);
     SUCCEED();
 }
 
 TEST(ShaderPreprocessorTest, MacroSubstitution_IsTokenBoundaryAware) {
     FakeFileSystem fileSystem;
-    // UVE_VAL must substitute inside "x = UVE_VAL;" but the definition must NOT bleed into the
-    // longer identifier "UVE_VALUE" elsewhere in the source.
-    constexpr std::string_view source = "int x = UVE_VAL;\nint UVE_VALUE = 2;\n";
+    // AE_VAL must substitute inside "x = AE_VAL;" but the definition must NOT bleed into the
+    // longer identifier "AE_VALUE" elsewhere in the source.
+    constexpr std::string_view source = "int x = AE_VAL;\nint AE_VALUE = 2;\n";
 
     const PreprocessResult result =
-        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"UVE_VAL", "42"}});
+        PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {{"AE_VAL", "42"}});
 
     ASSERT_TRUE(result.success);
     EXPECT_NE(result.resolvedSource.find("int x = 42;"), std::string::npos);
-    EXPECT_NE(result.resolvedSource.find("int UVE_VALUE = 2;"), std::string::npos);
+    EXPECT_NE(result.resolvedSource.find("int AE_VALUE = 2;"), std::string::npos);
 }
 
 TEST(ShaderPreprocessorTest, DefineThenUndef_MacroNoLongerSubstitutedAfterUndef) {
     FakeFileSystem fileSystem;
-    constexpr std::string_view source = "#define UVE_LOCAL 1\nfirst = UVE_LOCAL;\n#undef UVE_LOCAL\nsecond = UVE_LOCAL;\n";
+    constexpr std::string_view source = "#define AE_LOCAL 1\nfirst = AE_LOCAL;\n#undef AE_LOCAL\nsecond = AE_LOCAL;\n";
 
     const PreprocessResult result = PreprocessShaderSource(fileSystem, "shaders/x.glsl", std::string(source), {});
 
     ASSERT_TRUE(result.success);
     EXPECT_NE(result.resolvedSource.find("first = 1;"), std::string::npos);
-    EXPECT_NE(result.resolvedSource.find("second = UVE_LOCAL;"), std::string::npos);
+    EXPECT_NE(result.resolvedSource.find("second = AE_LOCAL;"), std::string::npos);
 }
 
 TEST(ShaderPreprocessorTest, EmbeddedFallback_FileIndexTableHasSingleEntry) {
@@ -334,7 +334,7 @@ TEST(ShaderPreprocessorTest, EmbeddedFallback_FileIndexTableHasSingleEntry) {
 // NOTE: the FNV-1a primitive these tests pinned (Detail::ComputeFnv1aHash) was deleted by the
 // 1.7 hashing migration — ShaderManager now calls Utilities::HashString directly, and the
 // determinism/difference/empty properties are pinned with known-answer vectors in
-// Test/Core/Utilities/hash_uve_tests.cpp instead.
+// Test/Core/Utilities/hash_ae_tests.cpp instead.
 
 } // namespace
-} // namespace UVE::Render::Shader::Detail::Tests
+} // namespace AE::Render::Shader::Detail::Tests

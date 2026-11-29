@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "hitbox_strike.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 enum class Hitbox3DStrikeTransitionKind : std::uint8_t {
     Entered = 0,
@@ -70,4 +70,4 @@ private:
     std::vector<Hitbox3DStrikePair> m_activeStrikes;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

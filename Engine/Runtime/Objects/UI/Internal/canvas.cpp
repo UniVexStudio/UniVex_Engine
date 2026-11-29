@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "canvas.h"
 
 #include "visibility_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsCanvasObjectDefinitionValid(const CanvasObjectDefinition& value) noexcept {
     return IsCanvasComponentValid(value.canvas);
@@ -46,4 +46,4 @@ bool Canvas::RendersBefore(
     return EffectiveSortOrder(lhs) < EffectiveSortOrder(rhs);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

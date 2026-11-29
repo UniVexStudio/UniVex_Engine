@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Containers {
+namespace AE::Containers {
 
 /// `BitSet<NumBits>` is a fixed-width bit set over `uint64_t` words: layer masks, archetype
 /// signatures, feature flags. Every operation is word-parallel; spare bits in the last word are
@@ -29,7 +29,7 @@ public:
 
     /// Sets bit `bit`.
     void Set(const std::size_t bit) {
-        UVE_ASSERT(bit < NumBits);
+        AE_ASSERT(bit < NumBits);
         m_words[bit / 64U] |= (1ULL << (bit % 64U));
     }
 
@@ -44,19 +44,19 @@ public:
 
     /// Clears bit `bit`.
     void Reset(const std::size_t bit) {
-        UVE_ASSERT(bit < NumBits);
+        AE_ASSERT(bit < NumBits);
         m_words[bit / 64U] &= ~(1ULL << (bit % 64U));
     }
 
     /// Flips bit `bit`.
     void Flip(const std::size_t bit) {
-        UVE_ASSERT(bit < NumBits);
+        AE_ASSERT(bit < NumBits);
         m_words[bit / 64U] ^= (1ULL << (bit % 64U));
     }
 
     /// True iff bit `bit` is set.
     [[nodiscard]] bool Test(const std::size_t bit) const {
-        UVE_ASSERT(bit < NumBits);
+        AE_ASSERT(bit < NumBits);
         return (m_words[bit / 64U] & (1ULL << (bit % 64U))) != 0U;
     }
 
@@ -167,4 +167,4 @@ private:
     std::array<std::uint64_t, kWordCount> m_words{};
 };
 
-} // namespace UVE::Containers
+} // namespace AE::Containers

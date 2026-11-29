@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <limits>
 
@@ -14,7 +14,7 @@
 #include "memory_manager.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class BlueprintNodeStateTest : public ::testing::Test {
@@ -135,4 +135,4 @@ TEST_F(BlueprintNodeStateTest, Fov_RoundTripsAndRejectsInvalid) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

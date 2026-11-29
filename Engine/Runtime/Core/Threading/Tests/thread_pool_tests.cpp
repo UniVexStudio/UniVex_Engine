@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "thread_pool.h"
@@ -19,7 +19,7 @@
 #include "logger.h"
 #include "job_counter.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(ThreadPoolTest, ExplicitWorkerCount_IsHonored) {
@@ -319,4 +319,4 @@ TEST(ThreadPoolTest, IdleWorkerStealsJobsQueuedBehindBlockedWorkers) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

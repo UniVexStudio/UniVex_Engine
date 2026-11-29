@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 // removed once it was confirmed nothing in the codebase actually used the alias names: every real
 // consumer already reaches for the component/type name directly (LightComponent, not
 // Light3DObject). Keeping this single aggregate header instead - it documents which real type
-// backs every UVE::Scene::Objects::SceneObjectKind, matching scene_object_registry_uve.cpp's own
+// backs every AE::Scene::Objects::SceneObjectKind, matching scene_object_registry_ae.cpp's own
 // runtimeOwner field, without inventing a second name for anything.
 #include "character_controller.h"
 #include "animation_graph_component.h"

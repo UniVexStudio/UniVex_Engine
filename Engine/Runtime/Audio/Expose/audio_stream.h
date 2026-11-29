@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Bounded window of interleaved normalized PCM a streaming voice keeps in memory. 8192 frames is
 /// a little under a fifth of a second at 48 kHz - deep enough that a 60 Hz pump never underruns it,
@@ -22,7 +22,7 @@ inline constexpr std::size_t kMaximumAudioStreamRingFrames = 1U << 20U;
 /// clip, and stereo is played straight, because the device's output is two channels by definition.
 inline constexpr std::uint32_t kMaximumAudioStreamChannels = 2U;
 /// Channels a SOURCE may carry. Wider than a voice on purpose: a decoder can sit between the two,
-/// and the first-order ambisonic adapter (ambisonic_stream_source_uve.h) is exactly that case -
+/// and the first-order ambisonic adapter (ambisonic_stream_source_ae.h) is exactly that case -
 /// four AmbiX channels in, two decoded channels out. A source this wide cannot be handed to a device
 /// directly; CreateStreamingSource() refuses its format with the same predicates a backend uses.
 inline constexpr std::uint32_t kMaximumAudioStreamSourceChannels = 4U;
@@ -126,7 +126,7 @@ public:
     [[nodiscard]] virtual bool SeekToFrame(std::size_t frame) = 0;
 };
 
-/// A `.uvaudio` envelope read straight off disk, one bounded window at a time. Carries up to
+/// A `.aeaudio` envelope read straight off disk, one bounded window at a time. Carries up to
 /// kMaximumAudioStreamSourceChannels channels, which is what lets a four-channel ambisonic bed
 /// be read as windows instead of being decoded whole.
 ///
@@ -163,4 +163,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

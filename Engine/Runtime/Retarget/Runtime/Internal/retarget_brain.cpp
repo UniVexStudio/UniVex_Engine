@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_brain.h"
 
@@ -25,7 +25,7 @@
 #include "retarget_names.h"
 #include "retarget_pose.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 // ------------------------------------------------------------------------------------ random
@@ -905,7 +905,7 @@ std::vector<BonePrediction> RigBrain::Predict(const RetargetSkeleton& rig, const
 
 std::string RigBrain::Write() const {
     nlohmann::ordered_json doc;
-    doc["format"] = "uve-rigbrain-v1";
+    doc["format"] = "ae-rigbrain-v1";
     doc["referenceBones"] = m_referenceBones;
     doc["features"] = kFeatures;
     nlohmann::ordered_json layers = nlohmann::ordered_json::array();
@@ -924,7 +924,7 @@ std::string RigBrain::Write() const {
 bool RigBrain::Read(const std::string_view text, const HumanoidReference& reference) {
     try {
         const nlohmann::json doc = nlohmann::json::parse(text);
-        if (doc.value("format", std::string{}) != "uve-rigbrain-v1" || doc.value("features", std::size_t{0}) != kFeatures ||
+        if (doc.value("format", std::string{}) != "ae-rigbrain-v1" || doc.value("features", std::size_t{0}) != kFeatures ||
             doc.value("referenceBones", std::size_t{0}) != reference.skeleton.bones.size()) {
             return false;
         }
@@ -1098,7 +1098,7 @@ HumanoidMatch MatchHumanoidWithBrain(const RetargetSkeleton& rig, const Humanoid
 
 std::string WriteRigBrainSamples(const std::vector<RigBrainSample>& samples) {
     nlohmann::ordered_json doc;
-    doc["format"] = "uve-rigbrain-samples-v1";
+    doc["format"] = "ae-rigbrain-samples-v1";
     nlohmann::ordered_json rigs = nlohmann::ordered_json::array();
     for (const RigBrainSample& sample : samples) {
         nlohmann::ordered_json bones = nlohmann::ordered_json::array();
@@ -1121,7 +1121,7 @@ std::vector<RigBrainSample> ReadRigBrainSamples(const std::string_view text) {
     std::vector<RigBrainSample> samples;
     try {
         const nlohmann::json doc = nlohmann::json::parse(text);
-        if (doc.value("format", std::string{}) != "uve-rigbrain-samples-v1") {
+        if (doc.value("format", std::string{}) != "ae-rigbrain-samples-v1") {
             return samples;
         }
         for (const nlohmann::json& rig : doc.at("rigs")) {
@@ -1175,4 +1175,4 @@ bool IsDefaultRigBrainReady() noexcept {
     return gDefaultBrainReady.load();
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

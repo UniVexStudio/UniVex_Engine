@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// What a clip does when it reaches its end.
 enum class AnimationLoopMode : std::uint8_t {
@@ -32,7 +32,7 @@ enum class AnimationFinishAction : std::uint8_t {
     ReturnToStart,
 };
 
-/// AnimationSequencer's own state: plays a `.uvanim` clip on a target object's transform. What it moves,
+/// AnimationSequencer's own state: plays a `.aeanim` clip on a target object's transform. What it moves,
 /// which channels and on which clock live in its AnimationDriver base (AnimationDriverComponent).
 ///
 /// Authored settings first; the runtime state the player writes back each step comes last and is
@@ -43,7 +43,7 @@ struct AnimationSequencerComponent final {
     /// Every animation this player has, in the order the Timeline lists them; `clip` is the one it
     /// plays. A clip missing from here still plays; the list is what the editor offers.
     std::vector<Asset::AssetGuid> library;
-    /// A `.uvanimlib` this player is linked to: the Timeline offers the file's clips alongside the
+    /// A `.aeanimlib` this player is linked to: the Timeline offers the file's clips alongside the
     /// owned list, live. Invalid means unlinked. The runtime plays `clip` either way.
     Asset::AssetGuid libraryRef{};
     /// Starts playing as soon as the scene runs.
@@ -123,4 +123,4 @@ void ResetAnimationSequencerRuntimeState(AnimationSequencerComponent& component)
 [[nodiscard]] AnimationSequencerComponent SanitizeAnimationSequencerComponent(
     const AnimationSequencerComponent& component);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

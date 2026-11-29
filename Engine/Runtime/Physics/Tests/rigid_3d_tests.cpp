@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <limits>
 
@@ -8,7 +8,7 @@
 #include "vector3.h"
 #include "rigid_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kDeltaTime = 0.1F;
@@ -74,4 +74,4 @@ TEST(Rigid3DTest, DeflectVelocity_RejectsIntoTheSurfaceAndLeavesSeparating) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

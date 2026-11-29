@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,10 +8,10 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// IConfigManager is the engine's JSON-backed key-value settings store
-/// interface (the `.uvsettings` file — engine/editor settings such as
+/// interface (the `.aesettings` file — engine/editor settings such as
 /// keybinds, theme, layout, and platform preferences). Keys are addressed
 /// by dot-separated path (e.g. "editor.theme") into a nested JSON
 /// document; the JSON library itself never appears in this interface or
@@ -86,4 +86,4 @@ public:
     virtual bool RemoveKey(std::string_view keyPath) = 0;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

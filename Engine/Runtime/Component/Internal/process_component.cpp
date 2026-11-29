@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "process_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsProcessComponentValid(const ProcessComponent&) noexcept {
     // Every field is an enumerator or an ordering key, and no combination of them is contradictory:
@@ -43,4 +43,4 @@ bool IsTicking(const TickMode resolvedMode, const bool simulationPaused) noexcep
     return false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

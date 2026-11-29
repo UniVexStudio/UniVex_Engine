@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - accessibility tree. A pruned, semantic mirror of the widget tree: only widgets that have a role,
 // a name or are focusable appear. Platform bridges (UIA / NSAccessibility / AT-SPI) read this structure;
 // `dumpAccessTree` renders it as text for tests and screen-reader debugging.

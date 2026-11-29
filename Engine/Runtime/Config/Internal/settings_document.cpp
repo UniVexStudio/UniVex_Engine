@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "settings_document.h"
 
@@ -10,7 +10,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 namespace {
 
 [[nodiscard]] SettingValue NormalizeForDocument(const SettingDescriptor& descriptor,
@@ -76,11 +76,11 @@ bool SettingsDocument::Load(const std::filesystem::path& path) {
         constexpr std::int64_t kInvalidVersion = -1;
         const std::int64_t storedVersion = candidate.GetInt(kSettingsDocumentVersionKey, kInvalidVersion);
         if (storedVersion < 0) {
-            UVE_ERROR("SettingsDocument: \"{}\" has invalid version metadata", path.string());
+            AE_ERROR("SettingsDocument: \"{}\" has invalid version metadata", path.string());
             return false;
         }
         if (static_cast<std::uint64_t>(storedVersion) > static_cast<std::uint64_t>(m_currentVersion)) {
-            UVE_WARNING("SettingsDocument: \"{}\" uses newer version {} (this engine supports {})",
+            AE_WARNING("SettingsDocument: \"{}\" uses newer version {} (this engine supports {})",
                         path.string(), storedVersion, m_currentVersion);
             return false;
         }
@@ -95,16 +95,16 @@ bool SettingsDocument::Load(const std::filesystem::path& path) {
             try {
                 migrationSucceeded = migration->second(candidate);
             } catch (const std::exception& exception) {
-                UVE_ERROR("SettingsDocument: migration from version {} for \"{}\" threw: {}", version,
+                AE_ERROR("SettingsDocument: migration from version {} for \"{}\" threw: {}", version,
                           path.string(), exception.what());
                 return false;
             } catch (...) {
-                UVE_ERROR("SettingsDocument: migration from version {} for \"{}\" threw an unknown exception",
+                AE_ERROR("SettingsDocument: migration from version {} for \"{}\" threw an unknown exception",
                           version, path.string());
                 return false;
             }
             if (!migrationSucceeded) {
-                UVE_ERROR("SettingsDocument: migration from version {} failed for \"{}\"", version,
+                AE_ERROR("SettingsDocument: migration from version {} failed for \"{}\"", version,
                           path.string());
                 return false;
             }
@@ -221,4 +221,4 @@ bool SettingsDocument::Unsubscribe(const SettingsObserverSubscription subscripti
     return m_observers.Unsubscribe(subscription);
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

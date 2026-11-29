@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 inline constexpr std::string_view kMoveHorizontalAction = "MoveHorizontal";
 inline constexpr std::string_view kMoveForwardAction = "MoveForward";
@@ -36,4 +36,4 @@ void RegisterDefaultGameplayActions(Input::IInputSystem& inputSystem);
 
 [[nodiscard]] GameplayInput CollectGameplayInput(const Input::IInputSystem& inputSystem);
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

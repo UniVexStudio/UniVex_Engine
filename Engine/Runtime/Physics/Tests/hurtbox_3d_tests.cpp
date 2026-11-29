@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <limits>
@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "hurtbox_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr Entity kHurtbox{1U, 1U};
@@ -129,4 +129,4 @@ TEST(Hurtbox3DTest, CommitHits_DropsInvalidIncoming) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

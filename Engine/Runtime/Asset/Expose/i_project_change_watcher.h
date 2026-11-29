@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "asset_guid.h"
 #include "i_project_file_index.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetDatabase;
 class IDerivedArtifactCache;
@@ -87,4 +87,4 @@ public:
     virtual void AcknowledgeRescan() = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

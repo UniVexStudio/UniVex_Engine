@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_data_type.h"
 
 #include "engine_assert.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 std::size_t GetShaderDataTypeSizeBytes(ShaderDataType type) noexcept {
     switch (type) {
@@ -28,8 +28,8 @@ std::size_t GetShaderDataTypeSizeBytes(ShaderDataType type) noexcept {
         case ShaderDataType::Unsupported:
             return 0U;
     }
-    UVE_ASSERT(false && "Unhandled ShaderDataType");
+    AE_ASSERT(false && "Unhandled ShaderDataType");
     return 0U;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

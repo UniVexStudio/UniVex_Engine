@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "character_controller.h"
 #include "shape_cast_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Read-only and caller-command physics query boundary above the existing bounded algorithms.
 /// This interface owns no ECS, collider, controller, or backend state; implementations only route
@@ -36,4 +36,4 @@ public:
         const CharacterControllerInput& input) const = 0;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

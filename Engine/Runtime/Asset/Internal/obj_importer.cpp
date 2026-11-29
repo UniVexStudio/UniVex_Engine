@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "obj_importer.h"
@@ -16,18 +16,18 @@
 #include "obj_mesh_converter.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kObjImporterName = "ObjImporter";
-constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
+constexpr std::string_view kObjTemporarySuffix = ".ae_obj_tmp";
 
 [[nodiscard]] bool ImportObjSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       IAssetDatabase& assetDatabase,
                                       const AssetImportSettings& /*settings*/) {
-    if (destinationPath.extension() != ".uvmodel") {
-        UVE_ERROR("ObjImporter: destination \"{}\" must use the .uvmodel extension",
+    if (destinationPath.extension() != ".aemodel") {
+        AE_ERROR("ObjImporter: destination \"{}\" must use the .aemodel extension",
                   destinationPath.string());
         return false;
     }
@@ -44,11 +44,11 @@ constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
     // into the surfaces its author named rather than arriving as one buffer with one material.
     std::vector<ObjSurfaceRange> surfaceRanges;
     if (!ConvertObjMesh(source, mesh, &surfaceRanges)) {
-        UVE_ERROR("ObjImporter: source \"{}\" failed bounded OBJ mesh conversion", sourcePath.string());
+        AE_ERROR("ObjImporter: source \"{}\" failed bounded OBJ mesh conversion", sourcePath.string());
         return false;
     }
     // Materials and their textures are published BEFORE the mesh so a failure never leaves a
-    // .uvmodel pointing at materials that do not exist. Recoverable material problems leave the
+    // .aemodel pointing at materials that do not exist. Recoverable material problems leave the
     // geometry intact; only the asset database refusing a published file aborts.
     if (!Detail::ImportObjMaterials(source, sourcePath, destinationPath, assetDatabase, mesh,
                                        surfaceRanges)) {
@@ -63,8 +63,8 @@ constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
 
 void RegisterObjImporter(IAssetImporter& importer) {
     // Database-aware: the importer publishes the OBJ's MTL materials and textures beside the model
-    // and needs their GUIDs before it writes the .uvmodel that references them.
+    // and needs their GUIDs before it writes the .aemodel that references them.
     importer.RegisterDatabaseAwareImporter("obj", &ImportObjSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

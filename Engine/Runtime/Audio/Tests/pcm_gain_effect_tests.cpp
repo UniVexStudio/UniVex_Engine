@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "pcm_gain_effect.h"
 #include <gtest/gtest.h>
 #include <limits>
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 TEST(PcmGainEffectTest, PcmGainEffectSchedule_AppliesQueuedWindowsAndConsumesOnSuccess) {
     PcmGainEffectSchedule schedule;
@@ -117,4 +117,4 @@ TEST(PcmGainEffectTest, SampleCountCapFailsClosed) {
     EXPECT_EQ(output, std::vector<float>{0.5F});
 }
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

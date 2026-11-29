@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // The question the Viewport panel asks before it supplies a light of its own: does the document
 // light itself? It is answered by the light system's own extraction, never by a second opinion -
@@ -17,23 +17,23 @@
 #include "light_3d.h"
 #include "light_system.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
-bool HasContributingSceneLight(UVE::Scene::IEntityManager& entityManager) {
+bool HasContributingSceneLight(AE::Scene::IEntityManager& entityManager) {
     // The light system's own extraction, not a second opinion about what a light is: whatever it
     // drops here is exactly what the renderer will drop, so the panel cannot go dark on account of
     // a light that lights nothing.
-    const UVE::Render::LightSystem lightSystem;
-    const UVE::Render::LightList lights = lightSystem.ExtractActiveLights(entityManager);
+    const AE::Render::LightSystem lightSystem;
+    const AE::Render::LightList lights = lightSystem.ExtractActiveLights(entityManager);
     for (std::size_t index = 0U; index < lights.Size(); ++index) {
-        const UVE::Render::LightData& light = lights[index];
+        const AE::Render::LightData& light = lights[index];
         if (light.isEditorInternal) {
             continue;
         }
         // Intensity alone is not enough: a light whose colour is black adds nothing however loud
         // its energy setting is.
         if (light.intensity <= 0.0F ||
-            UVE::Scene::Light3D::ComputeRec709Luminance(light.color) <= 0.0F) {
+            AE::Scene::Light3D::ComputeRec709Luminance(light.color) <= 0.0F) {
             continue;
         }
         return true;
@@ -41,21 +41,21 @@ bool HasContributingSceneLight(UVE::Scene::IEntityManager& entityManager) {
     return false;
 }
 
-bool HasContributingDirectionalLight(UVE::Scene::IEntityManager& entityManager) {
+bool HasContributingDirectionalLight(AE::Scene::IEntityManager& entityManager) {
     bool contributing = false;
-    entityManager.ForEach<UVE::Scene::WorldTransformComponent,
-                             UVE::Scene::DirectionalLight3DComponent,
-                             UVE::Scene::LightEmitterComponent>(
-        [&contributing, &entityManager](const UVE::Scene::Entity entity,
-                                        const UVE::Scene::WorldTransformComponent&,
-                                        const UVE::Scene::DirectionalLight3DComponent& directional,
-                                        const UVE::Scene::LightEmitterComponent& emitter) {
+    entityManager.ForEach<AE::Scene::WorldTransformComponent,
+                             AE::Scene::DirectionalLight3DComponent,
+                             AE::Scene::LightEmitterComponent>(
+        [&contributing, &entityManager](const AE::Scene::Entity entity,
+                                        const AE::Scene::WorldTransformComponent&,
+                                        const AE::Scene::DirectionalLight3DComponent& directional,
+                                        const AE::Scene::LightEmitterComponent& emitter) {
             if (contributing) {
                 return;
             }
-            if (entityManager.HasComponent<UVE::Scene::VisibilityComponent>(entity)) {
-                const UVE::Scene::VisibilityComponent& visibility =
-                    entityManager.GetComponent<UVE::Scene::VisibilityComponent>(entity);
+            if (entityManager.HasComponent<AE::Scene::VisibilityComponent>(entity)) {
+                const AE::Scene::VisibilityComponent& visibility =
+                    entityManager.GetComponent<AE::Scene::VisibilityComponent>(entity);
                 if (!visibility.visible || !visibility.visibleInHierarchy) {
                     return;
                 }
@@ -63,11 +63,11 @@ bool HasContributingDirectionalLight(UVE::Scene::IEntityManager& entityManager) 
             // The light system's own conditions, in its order: everything it would reject here is
             // a sun that lights nothing, and a sun that lights nothing must not silence the
             // preview sun in its favour.
-            if (entityManager.HasComponent<UVE::Scene::EditorInternalEntityComponent>(entity) ||
-                !UVE::Scene::IsDirectionalLight3DComponentValid(directional) ||
-                !UVE::Scene::IsLightEmitterComponentValid(emitter) || emitter.cullMask == 0U ||
+            if (entityManager.HasComponent<AE::Scene::EditorInternalEntityComponent>(entity) ||
+                !AE::Scene::IsDirectionalLight3DComponentValid(directional) ||
+                !AE::Scene::IsLightEmitterComponentValid(emitter) || emitter.cullMask == 0U ||
                 emitter.energy <= 0.0F ||
-                UVE::Scene::Light3D::ComputeRec709Luminance(emitter.color) <= 0.0F) {
+                AE::Scene::Light3D::ComputeRec709Luminance(emitter.color) <= 0.0F) {
                 return;
             }
             contributing = true;
@@ -75,21 +75,21 @@ bool HasContributingDirectionalLight(UVE::Scene::IEntityManager& entityManager) 
     return contributing;
 }
 
-bool HasAuthoredDirectionalLightNode(UVE::Scene::IEntityManager& entityManager) {
+bool HasAuthoredDirectionalLightNode(AE::Scene::IEntityManager& entityManager) {
     bool authored = false;
-    entityManager.ForEach<UVE::Scene::WorldTransformComponent,
-                             UVE::Scene::DirectionalLight3DComponent,
-                             UVE::Scene::LightEmitterComponent>(
-        [&authored, &entityManager](const UVE::Scene::Entity entity,
-                                    const UVE::Scene::WorldTransformComponent&,
-                                    const UVE::Scene::DirectionalLight3DComponent& directional,
-                                    const UVE::Scene::LightEmitterComponent& emitter) {
+    entityManager.ForEach<AE::Scene::WorldTransformComponent,
+                             AE::Scene::DirectionalLight3DComponent,
+                             AE::Scene::LightEmitterComponent>(
+        [&authored, &entityManager](const AE::Scene::Entity entity,
+                                    const AE::Scene::WorldTransformComponent&,
+                                    const AE::Scene::DirectionalLight3DComponent& directional,
+                                    const AE::Scene::LightEmitterComponent& emitter) {
             if (authored) {
                 return;
             }
-            if (entityManager.HasComponent<UVE::Scene::EditorInternalEntityComponent>(entity) ||
-                !UVE::Scene::IsDirectionalLight3DComponentValid(directional) ||
-                !UVE::Scene::IsLightEmitterComponentValid(emitter)) {
+            if (entityManager.HasComponent<AE::Scene::EditorInternalEntityComponent>(entity) ||
+                !AE::Scene::IsDirectionalLight3DComponentValid(directional) ||
+                !AE::Scene::IsLightEmitterComponentValid(emitter)) {
                 return;
             }
             authored = true;
@@ -97,4 +97,4 @@ bool HasAuthoredDirectionalLightNode(UVE::Scene::IEntityManager& entityManager) 
     return authored;
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

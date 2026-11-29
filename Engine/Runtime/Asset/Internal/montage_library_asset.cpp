@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "montage_library_asset.h"
 
@@ -10,14 +10,14 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kMontageLibrarySchema = "uve-montage-library-v1";
+constexpr std::string_view kMontageLibrarySchema = "ae-montage-library-v1";
 
 } // namespace
 
@@ -46,7 +46,7 @@ bool IsMontageLibraryAssetValid(const MontageLibraryAsset& library) noexcept {
 bool SaveMontageLibraryAsset(const MontageLibraryAsset& library,
                                   const std::filesystem::path& path) {
     if (!IsMontageLibraryAssetValid(library)) {
-        UVE_ERROR("MontageLibraryAsset: refusing to save invalid library to {}", path.string());
+        AE_ERROR("MontageLibraryAsset: refusing to save invalid library to {}", path.string());
         return false;
     }
     Json document{{"schema", kMontageLibrarySchema},
@@ -57,20 +57,20 @@ bool SaveMontageLibraryAsset(const MontageLibraryAsset& library,
     }
     const std::string serialized = document.dump();
     if (serialized.empty() || serialized.size() > kMaximumMontageLibraryPayloadBytes) {
-        UVE_ERROR("MontageLibraryAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("MontageLibraryAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
     const auto* const bytes = reinterpret_cast<const std::byte*>(serialized.data());
-    return WriteUveFile(path, AssetKind::MontageLibrary,
+    return WriteAeFile(path, AssetKind::MontageLibrary,
                             std::vector<std::byte>(bytes, bytes + serialized.size()));
 }
 
 bool LoadMontageLibraryAsset(const std::filesystem::path& path,
                                   MontageLibraryAsset& outLibrary) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::MontageLibrary || file->second.empty() ||
         file->second.size() > kMaximumMontageLibraryPayloadBytes) {
-        UVE_ERROR("MontageLibraryAsset: invalid library envelope {}", path.string());
+        AE_ERROR("MontageLibraryAsset: invalid library envelope {}", path.string());
         return false;
     }
     try {
@@ -103,12 +103,12 @@ bool LoadMontageLibraryAsset(const std::filesystem::path& path,
         outLibrary = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("MontageLibraryAsset: failed to parse {}: {}", path.string(), exception.what());
+        AE_ERROR("MontageLibraryAsset: failed to parse {}: {}", path.string(), exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("MontageLibraryAsset: failed to parse {} with an unknown exception", path.string());
+        AE_ERROR("MontageLibraryAsset: failed to parse {} with an unknown exception", path.string());
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

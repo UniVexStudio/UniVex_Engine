@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -17,11 +17,11 @@
 #include "data_table_asset_registration.h"
 #include "data_table_asset.h"
 #include "data_table.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] bool WaitForTerminalState(const AssetHandle<DataTable>& handle,
@@ -44,8 +44,8 @@ namespace {
 
 class TemporaryDataTableAsset final {
 public:
-    TemporaryDataTableAsset() : m_valid("uve_data_table_manager_valid.uvtable"),
-                                   m_wrongKind("uve_data_table_manager_wrong_kind.uvtable") {
+    TemporaryDataTableAsset() : m_valid("ae_data_table_manager_valid.aetable"),
+                                   m_wrongKind("ae_data_table_manager_wrong_kind.aetable") {
         static_cast<void>(std::filesystem::remove(m_valid));
         static_cast<void>(std::filesystem::remove(m_wrongKind));
     }
@@ -86,7 +86,7 @@ TEST(DataTableAssetManager, RegisteredLoaderLoadsTypedTableThroughAsyncHandle) {
 
 TEST(DataTableAssetManager, RegisteredLoaderFailsWrongEnvelopeKind) {
     const TemporaryDataTableAsset files;
-    ASSERT_TRUE(WriteUveFile(files.WrongKind(), AssetKind::Blob,
+    ASSERT_TRUE(WriteAeFile(files.WrongKind(), AssetKind::Blob,
                                 std::vector<std::byte>{std::byte{'x'}}));
 
     Threading::ThreadPool threadPool(2);
@@ -103,4 +103,4 @@ TEST(DataTableAssetManager, RegisteredLoaderFailsWrongEnvelopeKind) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

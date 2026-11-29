@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "fog_volume_3d.h"
 
@@ -16,7 +16,7 @@
 #include "visibility_region_3d.h"
 #include "world_partition_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kMinimumScaleAxis = 1.0e-6F;
@@ -402,4 +402,4 @@ void CollectFogVolume3DGizmos(IEntityManager& entityManager, std::vector<FogVolu
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

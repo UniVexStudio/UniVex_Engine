@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// A voice's playback state as NullAudioDevice (or a future real backend) reports it.
 /// Deliberately two-valued this increment: no real decoded audio exists to know a one-shot's
@@ -16,4 +16,4 @@ namespace UVE::Audio {
 /// it would otherwise finish.
 enum class VoicePlaybackState : std::uint8_t { Stopped, Playing };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

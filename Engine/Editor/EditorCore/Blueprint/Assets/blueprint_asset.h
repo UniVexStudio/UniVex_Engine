@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumBlueprintNodes = 4096U;
 inline constexpr std::size_t kMaximumBlueprintVariables = 256U;
@@ -92,7 +92,7 @@ struct BlueprintComment final {
     [[nodiscard]] bool operator==(const BlueprintComment&) const = default;
 };
 
-/// A Blueprint Class (`.uvbp`): the gameplay of one kind of object, as a graph of the engine's own
+/// A Blueprint Class (`.aebp`): the gameplay of one kind of object, as a graph of the engine's own
 /// nodes. It runs as Blueprint: the engine translates it (TranslateBlueprintToBlueprint) and
 /// compiles the result, so a blueprint has every event, call and check a script has.
 struct BlueprintAsset final {
@@ -109,9 +109,9 @@ struct BlueprintAsset final {
 /// The payload as JSON text, and back (what the file holds inside its envelope).
 [[nodiscard]] std::string SerializeBlueprintAsset(const BlueprintAsset& blueprint);
 [[nodiscard]] std::optional<BlueprintAsset> ParseBlueprintAsset(const std::string& payload);
-/// A whole `.uvbp` file's bytes (envelope and payload), as read through a virtual file system.
+/// A whole `.aebp` file's bytes (envelope and payload), as read through a virtual file system.
 [[nodiscard]] std::optional<BlueprintAsset> DecodeBlueprintAsset(const std::vector<std::byte>& file);
 [[nodiscard]] bool SaveBlueprintAsset(const BlueprintAsset& blueprint, const std::filesystem::path& path);
 [[nodiscard]] bool LoadBlueprintAsset(const std::filesystem::path& path, BlueprintAsset& outBlueprint);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

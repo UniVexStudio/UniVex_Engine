@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumHurtbox3DHits = 16U;
 inline constexpr std::size_t kMaximumHurtbox3DReceived = 64U;
@@ -63,4 +63,4 @@ public:
     [[nodiscard]] static bool HasReceived(const Hurtbox3DComponent& hurtbox, Entity hitbox) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

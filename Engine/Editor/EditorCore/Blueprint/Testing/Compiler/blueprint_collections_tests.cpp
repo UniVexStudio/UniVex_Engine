@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <string>
@@ -11,7 +11,7 @@
 #include "blueprint_instance.h"
 #include "blueprint_parser.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 /// A host with no properties and three tuple-shaped functions: `triple` and `notuple` lie about
@@ -591,4 +591,4 @@ TEST(BlueprintCollectionsTest, NativeCodegenCoversCollectionsAndStrLength) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

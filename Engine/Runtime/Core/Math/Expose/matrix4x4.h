@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A row-major 4x4 single-precision matrix (`m[row][col]`), used for world/view/projection
 /// transforms. Column-vector convention: a point is transformed via `M * [x, y, z, 1]^T`, and
@@ -105,4 +105,4 @@ struct Matrix4x4 {
 /// and stays reusable for future non-affine cases.
 [[nodiscard]] bool TryInverse(const Matrix4x4& matrix, Matrix4x4& outInverse) noexcept;
 
-} // namespace UVE::Math
+} // namespace AE::Math

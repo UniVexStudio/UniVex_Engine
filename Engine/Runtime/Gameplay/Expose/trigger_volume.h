@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "area_overlap_lifecycle_tracker.h"
 #include "area_overlap_system.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Trigger volumes ---------------------------------------------------------------
 //
@@ -82,4 +82,4 @@ struct TriggerFiredResult final {
 /// carries no trigger volume.
 [[nodiscard]] bool DisarmTriggerVolume(IEntityManager& entityManager, Entity trigger);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

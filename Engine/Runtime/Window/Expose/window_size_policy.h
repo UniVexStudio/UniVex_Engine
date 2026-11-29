@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 struct WindowSizeLimits final {
     int minimumWidth = 0;
@@ -30,4 +30,4 @@ struct WindowSizeLimits final {
     };
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

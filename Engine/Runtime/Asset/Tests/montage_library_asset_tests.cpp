@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include <filesystem>
 
 #include <gtest/gtest.h>
@@ -6,10 +6,10 @@
 #include "animation_library_asset.h"
 #include "montage_library_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 TEST(MontageLibraryAssetTest, SaveThenLoadRoundTrips) {
-    const std::filesystem::path path = "uve_montage_library_round_trip.uvmontagelib";
+    const std::filesystem::path path = "ae_montage_library_round_trip.aemontagelib";
     std::filesystem::remove(path);
     MontageLibraryAsset library;
     library.libraryId = "Combat";
@@ -34,4 +34,4 @@ TEST(MontageLibraryAssetTest, RefusesDuplicatesAndBlankNames) {
     EXPECT_TRUE(IsMontageLibraryAssetValid(library)) << "an empty library is a new one";
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

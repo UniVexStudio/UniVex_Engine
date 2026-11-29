@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_project_settings.h"
 
@@ -18,7 +18,7 @@
 #include "shader_cache_path_policy.h"
 #include "logging_macros.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 using Config::SettingDescriptor;
@@ -1327,7 +1327,7 @@ void PopulateEngineCommandLineSettingsInternal(const Config::SettingsRegistry& r
         const std::optional<Config::SettingValue> value =
             ParseCommandLineSettingValue(*descriptor, commandLine.GetOptionalValue(descriptor->id));
         if (!value.has_value() || !registry.SetValue(store, descriptor->id, *value)) {
-            UVE_WARNING("EngineSettings: ignoring invalid command-line setting override '--{}'", descriptor->id);
+            AE_WARNING("EngineSettings: ignoring invalid command-line setting override '--{}'", descriptor->id);
         }
     }
 }
@@ -1372,7 +1372,7 @@ bool RegisterEngineProjectSettings(Config::SettingsRegistry& registry) {
     allRegistered = registry.Register(Config::MakeFilePathSetting(
                         std::string(EngineProjectSettingId::kDefaultPlayerEntity), "",
                         kMaximumContentPathBytes, "Default Player", "Game/Player",
-                        "The entity asset (.uventity, relative to Content) the player is spawned from. Set it "
+                        "The entity asset (.aeentity, relative to Content) the player is spawned from. Set it "
                         "from the Content panel: right-click an entity, Set as Default Player.")) &&
                     allRegistered;
     // Layer names, 1 to 32 as a person counts them; bit 0 is layer 1.
@@ -1463,7 +1463,7 @@ void ApplyEngineSettings(const Config::SettingsStack& settings, EngineConfig& co
                 break;
             }
             if (ignoredUnsafeOverride) {
-                UVE_WARNING("EngineSettings: ignored unsafe override for setting '{}'", setting.descriptor.id);
+                AE_WARNING("EngineSettings: ignored unsafe override for setting '{}'", setting.descriptor.id);
             }
             continue;
         }
@@ -1482,4 +1482,4 @@ void ApplyEngineProjectSettings(const Config::SettingsDocument& document, Engine
     }
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

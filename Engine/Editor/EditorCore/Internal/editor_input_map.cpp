@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_input_map.h"
 
@@ -7,7 +7,7 @@
 
 #include "input_names.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// How far a stick or trigger must travel, from rest, to count as chosen.
@@ -136,4 +136,4 @@ std::vector<Input::InputAction> FilterActionsBySetPrefix(
     return filtered;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

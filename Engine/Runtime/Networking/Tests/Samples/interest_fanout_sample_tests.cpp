@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <cstdint>
@@ -9,7 +9,7 @@
 
 #include "interest_fanout_sample.h"
 
-namespace UVE::Samples::Tests {
+namespace AE::Samples::Tests {
 namespace {
 
 using CountArray = std::array<std::uint64_t, kInterestFanoutEntities>;
@@ -95,4 +95,4 @@ TEST(InterestFanoutSample, LogSinkSeesTheStory) {
 }
 
 } // namespace
-} // namespace UVE::Samples::Tests
+} // namespace AE::Samples::Tests

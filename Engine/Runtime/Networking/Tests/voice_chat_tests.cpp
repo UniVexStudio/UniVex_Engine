@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 
 #include "voice_chat.h"
 
-namespace UVE::Networking {
+namespace AE::Networking {
 namespace {
 
 TEST(VoiceChatTest, ImaAdpcmRoundTripPreservesWaveformAndCompresses4To1) {
@@ -76,4 +76,4 @@ TEST(VoiceChatTest, VadPttJitterBufferReorderingAndSessionRoundTrip) {
 }
 
 } // namespace
-} // namespace UVE::Networking
+} // namespace AE::Networking

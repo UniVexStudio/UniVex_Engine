@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumBoneModifierInfluence = 0.0F;
 inline constexpr float kMaximumBoneModifierInfluence = 1.0F;
@@ -50,4 +50,4 @@ struct BoneModifierComponent final {
     const BoneModifierComponent& component, const Math::Quaternion& baseRotation,
     const Math::Quaternion& targetRotation) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_vfx_editor.h"
 #include "editor_layout_store.h"
 
@@ -44,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kVfxWindowWidth = 1440;
@@ -417,7 +417,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildTitleBar() {
     }});
     desc.menus.push_back({"Help", [] {
         return std::vector<prism::MenuItem>{
-            prism::MenuItem::Item("Spawn from Blueprint: vfx.spawn(\"assets/VFX_Effect.uvfx\", pos)", {}).disabled(),
+            prism::MenuItem::Item("Spawn from Blueprint: vfx.spawn(\"assets/VFX_Effect.aefx\", pos)", {}).disabled(),
             prism::MenuItem::Item("Right-click the Particle Graph canvas to add modules", {}).disabled(),
             prism::MenuItem::Item("Press Space to Play/Pause preview; scrub the timeline below the viewport", {}).disabled(),
         };
@@ -441,7 +441,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildToolbar() {
     auto row = prism::hbox(3.0F);
     row->setPadding(prism::Margin(5.0F, 1.0F, 5.0F, 1.0F));
 
-    auto save = ToolButton(prism::Icon::Save, "Save Particle System (.uvfx) (Ctrl+S)", "Save");
+    auto save = ToolButton(prism::Icon::Save, "Save Particle System (.aefx) (Ctrl+S)", "Save");
     save->onClick = [this] { static_cast<void>(m_editor.SaveVfxEditor()); };
     row->add(save, CentreSlot());
 
@@ -1522,4 +1522,4 @@ void EditorVfxEditor::Render() {
     m_host.RenderWindow(m_window, views);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

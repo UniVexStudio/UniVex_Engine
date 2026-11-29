@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "engine_assert.h"
 #include "i_allocator.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `StdAllocator<T>` adapts any `IAllocator` to the C++ allocator interface, so
 /// `std::vector`, `std::string` and friends can allocate through the engine's allocators
@@ -20,7 +20,7 @@ namespace UVE::Memory {
 /// The adaptor is deliberately thin and honest: one `allocate(n)` call is exactly one
 /// `Allocate(n * sizeof(T), alignof(T), ...)` call on the backing allocator. There is no
 /// fallback — a request that exceeds a pool's block size, or arrives at an exhausted pool,
-/// surfaces the backing allocator's own contract (debug `UVE_ASSERT`, release throw), never a
+/// surfaces the backing allocator's own contract (debug `AE_ASSERT`, release throw), never a
 /// silent heap allocation. Size your pools for the containers they serve (`reserve()` what the
 /// vector will hold), the same way `FixedArray` callers check `Full()`.
 ///
@@ -75,7 +75,7 @@ public:
           m_sourceLine(other.m_sourceLine) {}
 
     [[nodiscard]] T* allocate(std::size_t count) {
-        UVE_ASSERT(m_allocator != nullptr);
+        AE_ASSERT(m_allocator != nullptr);
         if (count > max_size()) {
             throw std::bad_array_new_length();
         }
@@ -85,7 +85,7 @@ public:
     }
 
     void deallocate(T* pointer, std::size_t /*count*/) noexcept {
-        UVE_ASSERT(m_allocator != nullptr);
+        AE_ASSERT(m_allocator != nullptr);
         m_allocator->Deallocate(pointer);
     }
 
@@ -117,4 +117,4 @@ template <typename A, typename B>
     return !(lhs == rhs);
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

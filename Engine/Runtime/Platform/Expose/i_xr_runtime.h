@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 enum class XrEye : std::uint8_t { Left = 0, Right = 1 };
 enum class XrHand : std::uint8_t { Left = 0, Right = 1 };
@@ -82,4 +82,4 @@ private:
     XrPlayArea m_playArea{};
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

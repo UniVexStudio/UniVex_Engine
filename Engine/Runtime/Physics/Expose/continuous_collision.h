@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,7 +10,7 @@
 #include "aabb.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Opt-in continuous collision settings, carried inside PhysicsSimulationSettings.
 ///
@@ -96,4 +96,4 @@ struct ContinuousMotionResult final {
     const SweptSphere& mover, std::span<const Math::Aabb> targets,
     const ContinuousCollisionSettings& settings) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

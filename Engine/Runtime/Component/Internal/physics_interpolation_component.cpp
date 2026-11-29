@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "physics_interpolation_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPhysicsInterpolationComponentValid(const PhysicsInterpolationComponent& component) noexcept {
     // Only the authored setting is persisted. Runtime pose validation belongs at the read/write
@@ -52,4 +52,4 @@ bool TryGetInterpolatedPose(const PhysicsInterpolationComponent& component, cons
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

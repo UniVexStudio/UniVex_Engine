@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "texture_mipmap.h"
@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsTextureMipmapFilterValid(const TextureMipmapFilter filter) noexcept {
@@ -183,4 +183,4 @@ bool GenerateTextureMipmaps(TextureAsset& texture, const TextureMipmapFilter fil
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

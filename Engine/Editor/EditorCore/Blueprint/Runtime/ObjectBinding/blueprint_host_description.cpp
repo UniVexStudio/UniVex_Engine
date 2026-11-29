@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_host_description.h"
 
@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 [[nodiscard]] std::string_view Trim(std::string_view text) noexcept {
@@ -156,4 +156,4 @@ void DescribedHost::CallMethod(ObjectRef /*target*/, std::string_view /*method*/
                                      std::span<const Value> /*args*/) {}
 void DescribedHost::Print(std::string_view /*text*/) {}
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdio>
 #include <string>
@@ -6,10 +6,10 @@
 #include "interest_fanout_sample.h"
 
 int main() {
-    UVE::Samples::InterestFanoutSampleConfig config;
+    AE::Samples::InterestFanoutSampleConfig config;
     config.log = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
-    const UVE::Samples::InterestFanoutSampleResult result =
-        UVE::Samples::RunInterestFanoutSample(config);
+    const AE::Samples::InterestFanoutSampleResult result =
+        AE::Samples::RunInterestFanoutSample(config);
     if (!result.success) {
         std::printf("SAMPLE FAIL (%zu violation%s):\n", result.failures.size(),
                     result.failures.size() == 1U ? "" : "s");

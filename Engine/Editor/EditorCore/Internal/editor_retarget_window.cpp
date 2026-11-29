@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Retarget window: pick a character (or a folder / multi-selection of animations), see how
 // its bones answer the humanoid (green: found and fine, yellow: found but look, red: broken, grey:
@@ -35,7 +35,7 @@
 #include "retarget_humanoid.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::size_t kAsyncPlanThreshold = 8U;
@@ -109,7 +109,7 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
                     continue;
                 }
                 const std::filesystem::path candidate = entry.path();
-                if (Lower(candidate.extension().string()) != ".uvanim") {
+                if (Lower(candidate.extension().string()) != ".aeanim") {
                     continue;
                 }
                 const std::string candidateStem = candidate.stem().string();
@@ -153,14 +153,14 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
     }
     const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
 
-    // Index existing .uvanim files by directory once (O(N)) so checking whether an animation-only
-    // FBX already has extracted .uvanim clips never rescans the filesystem per file.
+    // Index existing .aeanim files by directory once (O(N)) so checking whether an animation-only
+    // FBX already has extracted .aeanim clips never rescans the filesystem per file.
     std::unordered_map<std::string, std::vector<std::filesystem::path>> dirUvanims;
     std::unordered_set<std::string> directoryEntries;
     for (const Asset::ProjectFileEntry& entry : project.entries) {
         if (entry.kind == Asset::ProjectFileEntryKind::Directory) {
             directoryEntries.insert(entry.relativePath.generic_string());
-        } else if (Lower(entry.relativePath.extension().string()) == ".uvanim") {
+        } else if (Lower(entry.relativePath.extension().string()) == ".aeanim") {
             dirUvanims[entry.relativePath.parent_path().generic_string()].push_back(project.contentRoot / entry.relativePath);
         }
     }
@@ -208,11 +208,11 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
     const auto processFile = [&](const std::filesystem::path& relPath) {
         const std::string ext = Lower(relPath.extension().string());
         const std::filesystem::path absPath = project.contentRoot / relPath;
-        if (ext == ".uvanim") {
+        if (ext == ".aeanim") {
             addAnimation(absPath);
             return;
         }
-        if (ext == ".uvmodel") {
+        if (ext == ".aemodel") {
             addCharacter(relPath);
             for (const Asset::ModelAnimationEntry& take : Asset::ListModelAnimations(absPath)) {
                 addAnimation(Asset::MakeEmbeddedClipPath(absPath, take.name));
@@ -240,7 +240,7 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
             static_cast<void>(collectLooseForSource(relPath));
             return;
         }
-        // Animation-only model source (or unknown/not-yet-indexed .fbx/.glb): collect its .uvanim clips,
+        // Animation-only model source (or unknown/not-yet-indexed .fbx/.glb): collect its .aeanim clips,
         // or queue it for frame-budgeted extraction if none exist on disk yet.
         const std::size_t existingLoose = collectLooseForSource(relPath);
         if (existingLoose == 0U && (info == nullptr || info->animationCount > 0U || info->animationOnly || info->hasSkeleton)) {
@@ -315,7 +315,7 @@ std::filesystem::path Editor::ResolveRetargetModelFile(const std::filesystem::pa
         return {};
     }
     const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
-    if (Lower(target.extension().string()) == ".uvmodel") {
+    if (Lower(target.extension().string()) == ".aemodel") {
         return target.is_absolute() ? target.lexically_normal() : (project.contentRoot / target).lexically_normal();
     }
     if (const EditorModelSourceInfo* const info = FindModelSourceInfo(target);
@@ -342,7 +342,7 @@ std::size_t Editor::RefreshSkeletonsForRetargetedModel(const std::filesystem::pa
         std::filesystem::path resolved;
         if (IsModelSourcePath(source)) {
             resolved = GetImportedModelPath(source);
-        } else if (Lower(source.extension().string()) == ".uvmodel") {
+        } else if (Lower(source.extension().string()) == ".aemodel") {
             resolved = source.is_absolute() ? source.lexically_normal() : (project.contentRoot / source).lexically_normal();
         } else {
             return false;
@@ -434,7 +434,7 @@ void Editor::ReloadRetargetedFiles(const std::vector<std::filesystem::path>& fil
         }
         wanted.insert(identity(file));
         const std::string ext = Lower(file.extension().string());
-        if (ext == ".uvmodel" || ext == ".uvskel") {
+        if (ext == ".aemodel" || ext == ".aeskel") {
             static_cast<void>(database.Register(file));
         }
     }
@@ -606,7 +606,7 @@ std::vector<std::filesystem::path> Editor::RetargetCandidates() const {
     }
     const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
     for (const Asset::ProjectFileEntry& entry : project.entries) {
-        if (entry.kind != Asset::ProjectFileEntryKind::Directory && Lower(entry.relativePath.extension().string()) == ".uvmodel") {
+        if (entry.kind != Asset::ProjectFileEntryKind::Directory && Lower(entry.relativePath.extension().string()) == ".aemodel") {
             candidates.push_back(entry.relativePath);
         }
     }
@@ -689,7 +689,7 @@ bool Editor::UndoLastRetarget() {
         for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(modelFile.parent_path(), dirErr)) {
             const std::string name = entry.path().filename().string();
             const std::string extension = Lower(entry.path().extension().string());
-            if (entry.path() != modelFile && name.starts_with(prefix) && (extension == ".uvmodel" || extension == ".uvskel")) {
+            if (entry.path() != modelFile && name.starts_with(prefix) && (extension == ".aemodel" || extension == ".aeskel")) {
                 files.push_back(entry.path());
             }
         }
@@ -717,4 +717,4 @@ bool Editor::UndoLastRetarget() {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

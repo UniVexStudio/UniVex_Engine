@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "terrain_3d.h"
 
@@ -10,7 +10,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(Terrain3DTest, DefaultComponent_IsValid) {
@@ -165,4 +165,4 @@ TEST(Terrain3DTest, LocalBounds_EnclosesHeightScale) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

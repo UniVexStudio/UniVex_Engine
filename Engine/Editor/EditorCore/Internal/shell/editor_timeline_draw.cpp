@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_timeline_draw.h"
 
 #include "editor_timeline_tracks.h"
@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 prism::Color TimelineChannelColor(const int channel) noexcept {
     switch (channel) {
@@ -126,4 +126,4 @@ void DrawTimelineKey(prism::Canvas& c, const prism::Vec2 centre, const float hal
     c.fillPolygon(top, cap);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

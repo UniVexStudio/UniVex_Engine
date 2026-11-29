@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "render_system.h"
@@ -10,7 +10,7 @@
 #include "platform.h"
 #include "null_render_device.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 TEST(RenderSystemTest, FrameIndex_StartsAtZero) {
@@ -63,7 +63,7 @@ TEST(RenderSystemTest, EndFrame_SubmitsTheSameCommandBufferThatWasRecordedInto) 
     EXPECT_FALSE(device.GetLastSubmittedCommands().empty());
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(RenderSystemDeathTest, GetFrameCommandBuffer_WithoutActiveFrame_Asserts) {
     NullRenderDevice device;
     RenderSystem renderSystem(device);
@@ -87,7 +87,7 @@ TEST(RenderSystemDeathTest, BeginFrame_WhileFrameAlreadyActive_Asserts) {
 }
 #endif
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST(RenderSystemTest, Release_GetFrameCommandBuffer_WithoutActiveFrameIsSafe) {
     NullRenderDevice device;
     RenderSystem renderSystem(device);
@@ -126,4 +126,4 @@ TEST(RenderSystemTest, Release_BeginFrame_WhileActivePreservesCurrentFrame) {
 #endif
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

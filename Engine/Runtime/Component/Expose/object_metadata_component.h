@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "core_variant.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// One authored, typed key/value pair on an entity.
 struct ObjectMetadataEntry final {
@@ -75,4 +75,4 @@ enum class ObjectMetadataKeyIssue : std::uint8_t {
 [[nodiscard]] const Core::Variant* FindObjectMetadata(const ObjectMetadataComponent& component,
                                                           std::string_view key) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

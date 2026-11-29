@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_font_atlas.h"
 
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 TEST(UIFontAtlasTest, ConstructionBakesAValidNonEmptyBitmap) {
@@ -119,4 +119,4 @@ TEST(UIFontAtlasTest, BytesConstructor_UnparseableBytesFailClosed) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

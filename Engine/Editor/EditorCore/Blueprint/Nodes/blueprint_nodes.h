@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A pin of a blueprint node: its label, its type, and the value an unwired input starts with.
 struct BlueprintPinSpec final {
@@ -86,4 +86,4 @@ struct BlueprintNodePins final {
 /// The written name of a pin type ("float", "vec3", "Object3D" ...).
 [[nodiscard]] std::string_view BlueprintPinTypeScriptName(BlueprintPinType type) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

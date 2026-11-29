@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_resources.h"
 
 #include <array>
 
-namespace UVE::Blueprint::Resources {
+namespace AE::Blueprint::Resources {
 namespace {
 
 constexpr std::array<BlueprintIconDescriptor, 12> kIcons{{
@@ -217,4 +217,4 @@ Asset::BlueprintAsset InstantiateBlueprintTemplate(const BlueprintTemplateKind k
     return bp;
 }
 
-} // namespace UVE::Blueprint::Resources
+} // namespace AE::Blueprint::Resources

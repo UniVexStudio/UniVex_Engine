@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include "entity.h"
 #include "ui_button_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -62,4 +62,4 @@ public:
         const UIButtonComponent& button, bool keyboardFocused, bool pressActive) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

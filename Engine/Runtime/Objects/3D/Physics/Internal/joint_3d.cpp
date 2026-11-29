@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "joint_3d.h"
 
@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsJoint3DComponentValid(const Joint3DComponent& value) noexcept {
     if (static_cast<std::uint8_t>(value.kind) >
@@ -207,4 +207,4 @@ std::size_t UpdateJoint3DObjects(IEntityManager& entityManager, ISceneGraph& sce
     return activeJoints.size();
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

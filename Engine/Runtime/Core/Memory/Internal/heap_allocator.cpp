@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "heap_allocator.h"
@@ -8,14 +8,14 @@
 #include "engine_assert.h"
 #include "alignment_utils.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 HeapAllocator::HeapAllocator(IMemoryTracker* tracker, std::string_view allocatorTag)
     : m_tracker(tracker), m_allocatorTag(allocatorTag) {}
 
 void* HeapAllocator::Allocate(std::size_t sizeBytes, std::size_t alignment,
                                      const char* sourceFile, int sourceLine) {
-    UVE_ASSERT(IsValidAlignment(alignment));
+    AE_ASSERT(IsValidAlignment(alignment));
 
     void* const pointer = ::operator new(sizeBytes, std::align_val_t{alignment});
     m_outstandingAllocations.emplace(pointer, OutstandingAllocation{sizeBytes, alignment});
@@ -34,9 +34,9 @@ void HeapAllocator::Deallocate(void* pointer) {
     }
 
     const auto outstandingIt = m_outstandingAllocations.find(pointer);
-    UVE_ASSERT(outstandingIt != m_outstandingAllocations.end());
+    AE_ASSERT(outstandingIt != m_outstandingAllocations.end());
     if (outstandingIt == m_outstandingAllocations.end()) {
-        UVE_ERROR("HeapAllocator: Deallocate called with a pointer this allocator never allocated "
+        AE_ERROR("HeapAllocator: Deallocate called with a pointer this allocator never allocated "
                    "(double-free or wrong-allocator bug)");
         return;
     }
@@ -60,4 +60,4 @@ std::size_t HeapAllocator::GetAllocatedBytes() const {
     return m_allocatedBytes;
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

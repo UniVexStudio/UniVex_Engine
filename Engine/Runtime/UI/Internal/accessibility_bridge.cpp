@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "accessibility_bridge.h"
 
 #include <algorithm>
 
-namespace UVE::UI {
+namespace AE::UI {
 
 Math::Vector3 ApplyColorblindDaltonizationCpu(const Math::Vector3& rgb,
                                                    const ColorblindMode mode,
@@ -50,4 +50,4 @@ Math::Vector3 ApplyColorblindDaltonizationCpu(const Math::Vector3& rgb,
     };
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

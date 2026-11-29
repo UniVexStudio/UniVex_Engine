@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_emitter_component.h"
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -67,4 +67,4 @@ std::uint32_t ConsumeParticleEmitterAutoEmitCount(float& remainder,
     return count;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

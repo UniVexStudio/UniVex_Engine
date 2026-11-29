@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_registry.h"
 
@@ -14,7 +14,7 @@
 #include "application_runtime.h"
 #include "pack_json.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 using Json = nlohmann::json;
@@ -250,4 +250,4 @@ ProjectRegistryResult RecordProjectOpened(const std::filesystem::path& file,
     return registry.Save(file);
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

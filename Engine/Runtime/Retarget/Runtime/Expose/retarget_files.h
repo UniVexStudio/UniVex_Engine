@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,14 +13,14 @@
 #include "retarget_brain.h"
 #include "retarget_humanoid.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// What to conform: one character and the animations to play on it. Everything is changed where
 /// it is (no copies), after the originals are saved under `backupRoot`.
 struct RetargetFilesRequest final {
-    /// The character, a `.uvmodel` with a skin.
+    /// The character, a `.aemodel` with a skin.
     std::filesystem::path model;
-    /// The animations, `.uvanim` clips that carry their rest skeleton (imported from an FBX).
+    /// The animations, `.aeanim` clips that carry their rest skeleton (imported from an FBX).
     std::vector<std::filesystem::path> animations;
     /// Where backups go; each run makes a folder of its own inside it (for example
     /// `<content>/.retarget-backup`).
@@ -94,4 +94,4 @@ using RetargetProgress = std::function<void(std::size_t done, std::size_t total,
 /// manifest is missing or a file cannot be restored (the files that could be are restored).
 [[nodiscard]] bool RestoreRetargetBackup(const std::filesystem::path& backupDir, std::string* error = nullptr);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

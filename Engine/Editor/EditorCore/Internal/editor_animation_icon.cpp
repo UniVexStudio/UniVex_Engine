@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // An animation clip's icon: the skeleton the clip moves, caught half-way through, drawn from the
 // front as one connected figure (the editor's bone look, flat); a clip that moves an object and
 // no skeleton shows the path it takes. Drawn on the CPU with PRISM's canvas, kept per file and
@@ -34,7 +34,7 @@
 #include <condition_variable>
 #include <deque>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// Wide, the shape of a Asset Table tile's picture, so the figure fills it edge to edge.
@@ -261,7 +261,7 @@ namespace {
     return icon;
 }
 
-// ---- the disk cache: <project>/.uvcache/animicons/<hash of the path>.bin
+// ---- the disk cache: <project>/.aecache/animicons/<hash of the path>.bin
 constexpr std::uint32_t kCacheMagic = 0x55564149U;   // "UVAI"
 constexpr std::uint32_t kCacheVersion = 4U;
 
@@ -482,7 +482,7 @@ const Editor::AnimationIcon* Editor::GetAnimationIcon(const std::filesystem::pat
         m_animationIconWorker = std::make_shared<AnimationIconWorker>();
     }
     if (m_animationIconCacheDir.empty()) {
-        m_animationIconCacheDir = m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() / ".uvcache" / "animicons";
+        m_animationIconCacheDir = m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() / ".aecache" / "animicons";
     }
     // What the worker finished since last asked.
     {
@@ -560,9 +560,9 @@ const Editor::AnimationIcon* Editor::GetAnimationIconNow(const std::filesystem::
     return refreshed != m_animationIcons.end() && !refreshed->second.pixels.empty() ? &refreshed->second : nullptr;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 std::size_t Editor::PendingAnimationIconCount() const {
     if (m_animationIconWorker == nullptr) {
@@ -572,4 +572,4 @@ std::size_t Editor::PendingAnimationIconCount() const {
     return m_animationIconWorker->pending.size();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

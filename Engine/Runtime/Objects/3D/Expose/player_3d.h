@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -16,7 +16,7 @@
 #include "character_3d.h"
 #include "health.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -109,4 +109,4 @@ void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
 
 [[nodiscard]] Entity FindFocusedInteractionArea(IEntityManager& entityManager);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_driver_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsAnimationProcessCallbackValid(const AnimationProcessCallback callback) noexcept {
     return callback <= AnimationProcessCallback::Physics;
@@ -68,4 +68,4 @@ AnimationDriverComponent SanitizeAnimationDriverComponent(
     return out;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

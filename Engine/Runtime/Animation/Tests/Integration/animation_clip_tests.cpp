@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip.h"
 
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 AnimationClip MakeClip() {
@@ -93,4 +93,4 @@ TEST(AnimationClipTest, ValidateAnimationClip_RejectsUnsortedOrInvalidData) {
     EXPECT_EQ(ValidateAnimationClip(clip).code, AnimationClipValidationCode::InvalidPose);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "jpeg_metadata.h"
 #include <cstddef>
 #include <cstdio>
@@ -10,7 +10,7 @@
 #include <utility>
 
 #include <jpeglib.h>
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 [[nodiscard]] bool IsSofMarker(const std::uint8_t marker) noexcept {
     return (marker >= 0xC0U && marker <= 0xC3U) || (marker >= 0xC5U && marker <= 0xC7U) ||
@@ -196,4 +196,4 @@ bool DecodeJpegRgba8Image(const std::vector<std::byte>& bytes, JpegRgba8Image& o
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

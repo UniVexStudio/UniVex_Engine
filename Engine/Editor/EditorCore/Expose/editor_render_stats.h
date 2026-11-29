@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "i_renderer_3d.h"
 #include "profiler_diagnostics.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Turns a frame's renderer diagnostics into rows a panel can print.
 ///
@@ -53,4 +53,4 @@ struct EditorRenderStatRow final {
 
 [[nodiscard]] float ComputeEditorStatPercentage(std::size_t part, std::size_t total) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

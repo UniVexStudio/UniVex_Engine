@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "morph_target_component.h"
 
@@ -8,7 +8,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsMorphTargetComponentValid(const MorphTargetComponent& component) noexcept {
     if (component.weights.size() > kMaximumMorphTargetWeights) {
@@ -36,13 +36,13 @@ bool TryResolveMorphTargetWeights(const MorphTargetComponent& component,
                                      const std::span<const float> defaults,
                                      std::vector<float>& outWeights) {
     if (!IsMorphTargetComponentValid(component)) {
-        UVE_ERROR("MorphTargetComponent: {} weights is structurally invalid (empty or duplicate "
+        AE_ERROR("MorphTargetComponent: {} weights is structurally invalid (empty or duplicate "
                   "names, non-finite values, or past the {} cap)",
                   component.weights.size(), kMaximumMorphTargetWeights);
         return false;
     }
     if (!defaults.empty() && defaults.size() != targets.size()) {
-        UVE_ERROR("MorphTargetComponent: {} default weights for {} morph targets",
+        AE_ERROR("MorphTargetComponent: {} default weights for {} morph targets",
                   defaults.size(), targets.size());
         return false;
     }
@@ -50,7 +50,7 @@ bool TryResolveMorphTargetWeights(const MorphTargetComponent& component,
     if (!defaults.empty()) {
         for (std::size_t index = 0U; index < defaults.size(); ++index) {
             if (!std::isfinite(defaults[index])) {
-                UVE_ERROR("MorphTargetComponent: default weight {} is non-finite", index);
+                AE_ERROR("MorphTargetComponent: default weight {} is non-finite", index);
                 return false;
             }
             resolved[index] = defaults[index];
@@ -62,7 +62,7 @@ bool TryResolveMorphTargetWeights(const MorphTargetComponent& component,
                                             return target.name == entry.target;
                                         });
         if (match == targets.end()) {
-            UVE_ERROR("MorphTargetComponent: no morph target named \"{}\" on this mesh",
+            AE_ERROR("MorphTargetComponent: no morph target named \"{}\" on this mesh",
                       entry.target);
             return false;
         }
@@ -94,4 +94,4 @@ bool EvaluateMorphTargets(const MorphTargetComponent& component,
     return Asset::AccumulateMorphTargets(bindVertices, mesh.morphTargets, weights, outVertices);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

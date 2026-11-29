@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "area_overlap_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Queued when an area/collider pair first appears in a complete overlap snapshot.
 /// The pair is copied into the event; delivery is owned by IEventSystem.
@@ -22,4 +22,4 @@ struct AreaOverlapExitedEvent final {
     [[nodiscard]] bool operator==(const AreaOverlapExitedEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

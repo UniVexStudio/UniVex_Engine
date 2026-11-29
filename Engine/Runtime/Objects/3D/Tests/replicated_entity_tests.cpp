@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "replicated_entity.h"
 
@@ -30,7 +30,7 @@
 #include "character_prediction.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class ReplicatedEntityTest : public ::testing::Test {
@@ -445,4 +445,4 @@ TEST_F(ReplicatedEntityTest, PredictedPawnRidesReplicationAsOwner) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

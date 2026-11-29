@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "script.h"
 
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsScriptObjectDefinitionValid(const ScriptObjectDefinition& value) noexcept {
     return IsScriptComponentValid(value.script);
@@ -22,7 +22,7 @@ bool Script::HasScriptPath(const ScriptComponent& script) noexcept {
 }
 
 bool Script::IsBlueprintPath(const std::string_view scriptAssetPath) noexcept {
-    return scriptAssetPath.ends_with(".uvbp") || scriptAssetPath.ends_with(".uvwbp");
+    return scriptAssetPath.ends_with(".aebp") || scriptAssetPath.ends_with(".aewbp");
 }
 
 bool Script::IsRunnableBlueprint(const ScriptComponent& script) noexcept {
@@ -64,4 +64,4 @@ bool Script::RemoveExportedProperty(
     return script.exportValues.erase(std::string{name}) > 0U;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

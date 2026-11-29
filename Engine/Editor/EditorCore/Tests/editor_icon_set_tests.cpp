@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_icon_set.h"
 
@@ -12,7 +12,7 @@
 
 #include "scene_object_registry.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorIconSetTest, EveryObjectTypeHasItsOwnIcon) {
@@ -35,7 +35,7 @@ TEST(EditorIconSetTest, EveryPaletteCategoryHasAnIconByItsDisplayName) {
 }
 
 TEST(EditorIconSetTest, AnOpenFolderHasItsOwnIcon) {
-    // Every asset table type's icon is checked in editor_uve_tests.cpp, which can see the
+    // Every asset table type's icon is checked in editor_ae_tests.cpp, which can see the
     // editor's private type list; the open folder is the one icon no type names.
     EXPECT_NE(FindEditorIconSource(EditorIconGroup::ContentType, "folder_open"), nullptr);
     EXPECT_NE(FindEditorIconSource(EditorIconGroup::ContentType, "folder_open"),
@@ -119,4 +119,4 @@ TEST(EditorIconSetTest, BytesThatAreNotAnIconPngDecodeToNothing) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

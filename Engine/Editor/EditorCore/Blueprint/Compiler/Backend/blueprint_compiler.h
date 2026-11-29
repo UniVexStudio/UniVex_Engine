@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "blueprint_host.h"
 #include "blueprint_value.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// A compiled script: bytecode for every handler and function, and the field layout. Immutable and
 /// shareable - every object running the same script uses one program.
@@ -50,4 +50,4 @@ struct CompileResult final {
 /// same value however they were written down (text lines or graph node ids).
 [[nodiscard]] std::uint64_t GetProgramShapeFingerprint(const Program& program);
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

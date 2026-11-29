@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Animation Graph side panel while a State Machine or a Blend Space is open: everything about
 // the picked transition (its conditions, exit phase, start, fade and curve, interruptible, on,
@@ -27,7 +27,7 @@
 #include <functional>
 #include <optional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -563,4 +563,4 @@ void EditorAnimGraphPanel::BuildBlendSpaceSide(prism::PropertyGrid& grid, const 
     return;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

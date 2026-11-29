@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 #include "asset_guid.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The source-kind vocabulary is intentionally explicit; format-specific importers extend this
 /// classification rather than hiding parser authority inside generic copy behavior.
@@ -93,10 +93,10 @@ struct ModelImportSettings final : AssetImportSettings {
 /// IAssetImporter is the spec's "import pipeline with settings per asset type" (Part 7.4):
 /// register an import function per source file extension, then Import() any source file
 /// through whichever one matches. Built-in registrations include the bounded text parser for `.txt`,
-/// deterministic generic envelope copying for UVE-owned formats, including `.uvanim`, and bounded PNG/BMP/TGA-to-`.uvtex`,
-/// OBJ-to-`.uvmodel` (publishing the MTL materials and textures the OBJ uses), MTL-to-`.uvmat`,
-/// glTF/GLB-to-`.uvmodel` (publishing the primitive's material and every texture it samples), and
-/// JPEG-to-`.uvtex` bridges. FBX conversion, raw animation decoding, multi-primitive glTF scenes and
+/// deterministic generic envelope copying for AE-owned formats, including `.aeanim`, and bounded PNG/BMP/TGA-to-`.aetex`,
+/// OBJ-to-`.aemodel` (publishing the MTL materials and textures the OBJ uses), MTL-to-`.aemat`,
+/// glTF/GLB-to-`.aemodel` (publishing the primitive's material and every texture it samples), and
+/// JPEG-to-`.aetex` bridges. FBX conversion, raw animation decoding, multi-primitive glTF scenes and
 /// dynamic material variants remain independently registered through RegisterImporter().
 
 /// Thread-safety: thread-safe. Every method is guarded by an internal mutex, matching
@@ -117,8 +117,8 @@ public:
             importFunc) = 0;
 
     /// Importer callback that also receives the asset database (Foundation WP7). Importers that
-    /// publish MORE than the destination file - the FBX importer writes one `.uvmat` per material
-    /// and must know those GUIDs before it writes the `.uvmodel` that references them - register
+    /// publish MORE than the destination file - the FBX importer writes one `.aemat` per material
+    /// and must know those GUIDs before it writes the `.aemodel` that references them - register
     /// through this overload; `Import` hands them the same database it registers the
     /// destination in afterwards. Everything else about the contract matches `RegisterImporter`.
     using DatabaseAwareImportFunc =
@@ -135,7 +135,7 @@ public:
     }
 
     /// Classifies a source path without touching the filesystem. Raw model/texture/material/shader/audio kinds
-    /// explicitly report that a format-specific parser is required; current built-in UVE envelope
+    /// explicitly report that a format-specific parser is required; current built-in AE envelope
     /// kinds report deterministic generic copy authority, while PlainText reports the
     /// bounded text parser authority.
     [[nodiscard]] virtual AssetImportSourceClassification ClassifySource(
@@ -154,4 +154,4 @@ public:
                                                   const AssetImportSettings& settings = {}) = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

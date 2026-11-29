@@ -1,18 +1,18 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
 
 #include "editor.h"
-#include "univex/camera/orbit_camera.h"
+#include "ae/camera/orbit_camera.h"
 #include "vector2.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Details `Camera3D` corner picture-in-picture viewport (`camera_preview_viewport`).
 ///
@@ -38,7 +38,7 @@ public:
 private:
     Editor::Editor& m_editor;
     ViewportSurface m_surface;
-    univex::camera::OrbitCamera m_fallbackCamera;
+    ae::camera::OrbitCamera m_fallbackCamera;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

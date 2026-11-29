@@ -6,7 +6,7 @@
 #include "logging_macros.h"
 #include "window_events.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 /// One candidate for the surface and context, most specific first.
@@ -82,14 +82,14 @@ AndroidWindowManager::AndroidWindowManager(Events::IEventSystem& events, void* n
     for (const EglConfigAttempt& attempt : kEglConfigAttempts) {
         m_impl->m_config = ChooseEglConfig(m_impl->m_display, attempt);
         if (m_impl->m_config != nullptr) {
-            UVE_INFO("AndroidWindowManager: EGL config {}", attempt.label);
+            AE_INFO("AndroidWindowManager: EGL config {}", attempt.label);
             break;
         }
-        UVE_WARNING("AndroidWindowManager: no EGL config for {}", attempt.label);
+        AE_WARNING("AndroidWindowManager: no EGL config for {}", attempt.label);
     }
     if (m_impl->m_config == nullptr) {
         // Nothing matched: say so, because the only other symptom is a black window.
-        UVE_ERROR("AndroidWindowManager: no usable EGL config (EGL error 0x{:X}); the window will "
+        AE_ERROR("AndroidWindowManager: no usable EGL config (EGL error 0x{:X}); the window will "
                   "stay black", static_cast<unsigned>(eglGetError()));
         return;
     }
@@ -189,7 +189,7 @@ std::uint32_t AndroidWindowManager::GetHeight() const noexcept {
 }
 }
 
-namespace UVE::Window {
+namespace AE::Window {
 bool AndroidWindowManager::IsValid() const noexcept {
     return m_impl->m_context != EGL_NO_CONTEXT && !m_impl->m_contextLost;
 }
@@ -200,7 +200,7 @@ void* AndroidWindowManager::GetNativeWindowHandle() const noexcept {
 }
 }
 
-namespace UVE::Window {
+namespace AE::Window {
 std::uint64_t AndroidWindowManager::GetPresentationCount() const noexcept {
     return m_impl->m_presentations;
 }

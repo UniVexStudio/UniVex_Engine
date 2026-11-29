@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "i_mobile_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 enum class MobileGestureType : std::uint8_t {
     Tap,
@@ -105,4 +105,4 @@ private:
     std::uint64_t m_lastFrameNumber = 0U;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

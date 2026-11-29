@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_instance.h"
 #include "vfx_templates.h"
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 using namespace Asset;
@@ -349,4 +349,4 @@ TEST(VfxInstanceTest, EachTemplateCompilesAndRunsTenSeconds) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "world_transform_component.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -71,4 +71,4 @@ public:
         ResolvedAudioListener3DPose& outPose);
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

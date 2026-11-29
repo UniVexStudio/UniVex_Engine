@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: the multi-client fan-out - N server-role sessions under one pump, forwarding every
@@ -18,7 +18,7 @@
 
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Identifies one relay peer; 0 is invalid. Assigned monotonically, never reused, so a
 /// removed id stays removed even if the count wraps the map.
@@ -107,4 +107,4 @@ private:
     RelayStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

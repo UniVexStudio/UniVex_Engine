@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <limits>
 
@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "projectile_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kDeltaTime = 1.0F / 60.0F;
@@ -118,4 +118,4 @@ TEST(Projectile3DTest, RecordHit_WritesTheStickyContact) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

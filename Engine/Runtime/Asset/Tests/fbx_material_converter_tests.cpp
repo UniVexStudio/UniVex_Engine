@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // FBX material conversion tests. The fixtures are ASCII FBX 7.4 files written the way the mesh
 // converter's own tests write them, so the reader is exercised through the vendored ufbx parser
@@ -17,7 +17,7 @@
 
 #include "Support/test_image_fixtures.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::string MakeFbx(const std::string_view objects, const std::string_view connections) {
@@ -278,8 +278,8 @@ TEST(FbxMaterialConverterTest, AnImageEmbeddedInTheFileComesOutAsTheBytesItCarri
     // The bytes are a real PNG and the assertion is byte-for-byte: the importer is going to decode
     // exactly these, so anything that re-encodes, truncates or reinterprets them would publish a
     // texture that is not the one the model was made with.
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
-    const auto materials = ReadFbxMaterials(Bytes(MakeEmbeddedTextureFbx(UVE::Tests::Base64Encode(png))));
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
+    const auto materials = ReadFbxMaterials(Bytes(MakeEmbeddedTextureFbx(AE::Tests::Base64Encode(png))));
     ASSERT_TRUE(materials.has_value());
     ASSERT_EQ(materials->size(), 1U);
     const FbxMaterial& material = materials->front();
@@ -333,4 +333,4 @@ TEST(FbxMaterialConverterTest, ExplicitlyAuthoredUntexturedBlackAlbedoIsPreserve
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "save_payload_compression.h"
 #include "binary_buffer.h"
 #include "hash.h"
 #include <cstring>
 #include <iterator>
 #include <utility>
-namespace UVE::Save {
+namespace AE::Save {
 namespace {
 constexpr std::byte kLegacyMagic[] = {std::byte{'U'}, std::byte{'V'}, std::byte{'S'}, std::byte{'C'}};
 constexpr std::byte kChecksummedMagic[] = {std::byte{'U'}, std::byte{'V'}, std::byte{'S'}, std::byte{'2'}};
@@ -95,4 +95,4 @@ bool DecompressSavePayload(const std::vector<std::byte>& payload,
     outPayload = std::move(expanded);
     return true;
 }
-} // namespace UVE::Save
+} // namespace AE::Save

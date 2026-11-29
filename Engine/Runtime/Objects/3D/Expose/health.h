@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -39,4 +39,4 @@ struct HealthDamageResult final {
     IEntityManager& entityManager, Entity hurtbox,
     float amount = kDefaultHitboxStrikeDamage);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

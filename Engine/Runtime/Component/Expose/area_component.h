@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class AreaSpaceOverrideMode : std::uint8_t {
     Disabled = 0,
@@ -78,4 +78,4 @@ struct AreaComponent final {
 /// Clears runtime overlap buffers (`overlappingBodyCount`, `overlappingAreaCount`, and truncation flags).
 void ClearAreaRuntimeOverlaps(AreaComponent& area) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

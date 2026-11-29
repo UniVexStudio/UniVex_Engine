@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Containers {
+namespace AE::Containers {
 
 /// `SparseSet<T>` is the canonical ECS storage structure: a sparse index (id → dense slot)
 /// plus dense id/value arrays, giving O(1) insert/remove/lookup with contiguous iteration over
@@ -28,7 +28,7 @@ namespace UVE::Containers {
 /// not a substitute for checking `Contains` first.
 ///
 /// Naming: `begin`/`end` stay lowercase for range-based-for STL interop; every other member
-/// carries the `UVE` suffix per engine convention.
+/// carries the `AE` suffix per engine convention.
 template <typename T>
 class SparseSet final {
 public:
@@ -40,7 +40,7 @@ public:
     /// Inserts `value` under `id`. Returns false (leaving the set untouched) when `id` is
     /// already present.
     bool Insert(const Index id, T value) {
-        UVE_ASSERT(id != kInvalidIndex); // The tombstone is not a usable id.
+        AE_ASSERT(id != kInvalidIndex); // The tombstone is not a usable id.
         if (id >= m_sparse.size()) {
             m_sparse.resize(static_cast<std::size_t>(id) + 1U, kInvalidIndex);
         }
@@ -78,13 +78,13 @@ public:
 
     /// The value under `id`. Asserts presence.
     [[nodiscard]] T& Get(const Index id) {
-        UVE_ASSERT(Contains(id));
+        AE_ASSERT(Contains(id));
         return m_denseValues[m_sparse[id]];
     }
 
     /// Const overload of `Get`.
     [[nodiscard]] const T& Get(const Index id) const {
-        UVE_ASSERT(Contains(id));
+        AE_ASSERT(Contains(id));
         return m_denseValues[m_sparse[id]];
     }
 
@@ -118,4 +118,4 @@ private:
     std::vector<T> m_denseValues;
 };
 
-} // namespace UVE::Containers
+} // namespace AE::Containers

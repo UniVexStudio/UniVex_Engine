@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Code & Shader Editor.
 // Multi-line code editor with line numbers, syntax highlighting (C++/GLSL/HLSL/JSON), and scrolling.
 #pragma once

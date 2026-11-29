@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "static_3d.h"
 
@@ -8,7 +8,7 @@
 #include "object_3d.h"
 #include "rigid_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsStatic3DObjectDefinitionValid(const Static3DObjectDefinition& value) noexcept {
     return IsColliderComponentValid(value.collider);
@@ -78,4 +78,4 @@ std::optional<Math::RayHit> Static3D::IntersectWorldRay(
                                           maxDistance);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

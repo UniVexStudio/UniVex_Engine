@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "bone_attachment_pass.h"
@@ -19,7 +19,7 @@
 #include "skeleton_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -35,7 +35,7 @@ protected:
     [[nodiscard]] Entity MakeSkeleton(const Entity parent) {
         const Entity skeleton = entityManager.CreateEntity();
         Skeleton3DComponent component;
-        component.skeletonAssetPath = "assets/character.uvskel";
+        component.skeletonAssetPath = "assets/character.aeskel";
         component.bones = {SkeletonBone{"root", -1, {}, {}, {1.0F, 1.0F, 1.0F}},
                            SkeletonBone{"hand", 0, {0.5F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
         entityManager.AddComponent<Skeleton3DComponent>(skeleton, component);
@@ -250,4 +250,4 @@ TEST_F(BoneAttachmentPassTest, DoesNothingInASceneWithNoAttachments) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

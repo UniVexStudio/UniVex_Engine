@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_render_bridge.h"
 #include "render_queue.h"
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 TEST(ParticleRenderBridgeTest, ValidateParticleRenderSnapshot_AcceptsValidAndTruncatedBatches) {
     ParticleRenderSnapshot valid;
@@ -123,5 +123,5 @@ TEST(ParticleRenderBridgeTest, RenderQueue_AppendsCopiesAndSortsParticleItemsDet
     EXPECT_EQ(queue.particleItems[2].entity, (Scene::Entity{9U, 1U}));
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests
 

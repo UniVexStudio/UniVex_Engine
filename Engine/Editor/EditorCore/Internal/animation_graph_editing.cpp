@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph_editing.h"
 
@@ -11,7 +11,7 @@
 
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -782,4 +782,4 @@ std::string AnimationStateName(const std::vector<AnimationGraphNode>& nodes, con
     return "State " + std::to_string(slot + 1U);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

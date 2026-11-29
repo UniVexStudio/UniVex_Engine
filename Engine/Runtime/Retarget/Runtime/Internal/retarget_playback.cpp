@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_playback.h"
 
@@ -9,7 +9,7 @@
 
 #include "retarget_humanoid.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 [[nodiscard]] const std::unordered_set<std::string>& DrivingBones() {
@@ -112,4 +112,4 @@ ConformedPlayback PlanConformedPlayback(const Asset::AnimationClipAsset& clip,
     return plan;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

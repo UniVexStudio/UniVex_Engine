@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-/// The UniVex editor on Android: a shared library the Hub loads and runs on its activity (see
+/// The AfterlightEngine editor on Android: a shared library the Hub loads and runs on its activity (see
 /// engine_install.h, kEditorAndroidEntryPoint). Built only for Android.
 public class EditorAndroidModule : ModuleRules
 {

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include <cmath>
 #include <string>
 #include <vector>
@@ -10,7 +10,7 @@
 #include "animation_graph_component.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = AnimationGraphNodeKind;
@@ -250,4 +250,4 @@ TEST(AnimationGraphCharacterParametersTest, TheCharacterFeedsSpeedDirectionAndAi
     EXPECT_EQ(graph.parameters[3].value, 0.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

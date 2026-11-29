@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // One implementation TU. Vendor includes use the existing SYSTEM include directory; engine
 // code retains -Werror. Decoding is enabled for FLAC/MP3 and miniaudio's bundled stb_vorbis.

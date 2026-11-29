@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 /// File-name suffix of an executable on the platform this build targets.
 #if defined(_WIN32)
@@ -39,4 +39,4 @@ struct ProcessLaunchResult final {
 /// Shows `directory` in the platform's file manager.
 [[nodiscard]] ProcessLaunchResult RevealInFileManager(const std::filesystem::path& directory);
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

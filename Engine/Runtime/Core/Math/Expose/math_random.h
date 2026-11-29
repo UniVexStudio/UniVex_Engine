@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// PCG32 (XSH-RR, 64-bit state): the engine-owned deterministic random source. Two generators
 /// built from the same seed produce the same sequence on every platform — replays, particle
@@ -80,4 +80,4 @@ private:
     std::uint64_t m_increment;
 };
 
-} // namespace UVE::Math
+} // namespace AE::Math

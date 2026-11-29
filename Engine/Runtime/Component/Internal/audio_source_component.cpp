@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_source_component.h"
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] std::string SanitizeBoundedString(const std::string_view input,
@@ -115,4 +115,4 @@ namespace {
     return safeVolume * ComputeAudioSourceDistanceAttenuation(source, distance) * safeBus;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

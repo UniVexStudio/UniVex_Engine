@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,11 +7,11 @@
 #include <memory>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct MeshAsset;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 struct MaterialThumbnailImage;
 
@@ -52,7 +52,7 @@ struct MeshThumbnailBone final {
 ///
 /// Mirrors EditorUiAssets's precedent of talking to raw OpenGL directly from the editor module
 /// rather than going through IRenderDevice: Render::TextureHandle is fully opaque with no
-/// accessor to its backing GLuint (by design - see gl_render_device_uve.h's header comment on
+/// accessor to its backing GLuint (by design - see gl_render_device_ae.h's header comment on
 /// confining GL types to engine/render/src/), and the ECS mesh-rendering path
 /// (Scene::MeshComponent/Render::MeshRenderer) requires a valid material reference with no
 /// "no material" fallback, so neither can be reused for an isolated single-mesh, no-material
@@ -98,12 +98,12 @@ public:
                                                     const std::vector<MeshThumbnailBone>& bones = {},
                                                     const float* viewDirection = nullptr);
 
-    /// Opaque - defined only in mesh_thumbnail_renderer_uve.cpp, which is the sole translation
+    /// Opaque - defined only in mesh_thumbnail_renderer_ae.cpp, which is the sole translation
     /// unit allowed to name its members. Public (rather than private) purely so that file's own
     /// free helper functions can take a `GlState&` parameter; nothing outside that .cpp can
     /// form more than a pointer/reference to this incomplete type. Keeps every GL type
     /// (function-pointer typedefs, GLuint) out of this public header, matching this codebase's
-    /// established GL-header-confinement discipline (see uve/rhi_opengl/gl_functions_uve.h, the
+    /// established GL-header-confinement discipline (see ae/rhi_opengl/gl_functions_ae.h, the
     /// shared loader contract this renderer draws through).
     struct GlState;
 
@@ -111,4 +111,4 @@ private:
     std::unique_ptr<GlState> m_gl;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

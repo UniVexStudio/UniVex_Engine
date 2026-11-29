@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_asset.h"
@@ -16,13 +16,13 @@
 #include "asset_database.h"
 #include "asset_handle.h"
 #include "asset_manager.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "log_sink.h"
 #include "logger.h"
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] ShaderAsset MakeTestShader() {
@@ -34,7 +34,7 @@ namespace {
 }
 
 TEST(ShaderAssetTest, SaveThenLoad_RoundTripsFieldExact) {
-    const std::filesystem::path path = "uve_shader_asset_tests_round_trip.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_round_trip.aeshader";
     std::filesystem::remove(path);
     const ShaderAsset original = MakeTestShader();
     ASSERT_TRUE(SaveShaderAsset(original, path));
@@ -50,9 +50,9 @@ TEST(ShaderAssetTest, SaveThenLoad_RoundTripsFieldExact) {
 }
 
 TEST(ShaderAssetTest, LoadShaderAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
-    const std::filesystem::path path = "uve_shader_asset_tests_wrong_kind.uvblob";
+    const std::filesystem::path path = "ae_shader_asset_tests_wrong_kind.aeblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 
     Debug::Logger logger;
     logger.Init(Debug::LogLevel::Trace);
@@ -76,7 +76,7 @@ TEST(ShaderAssetTest, LoadShaderAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
 }
 
 TEST(ShaderAssetTest, LoadShaderAsset_MissingFile_ReturnsFalse) {
-    const std::filesystem::path path = "uve_shader_asset_tests_nonexistent.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_nonexistent.aeshader";
     std::filesystem::remove(path);
 
     ShaderAsset shader;
@@ -84,7 +84,7 @@ TEST(ShaderAssetTest, LoadShaderAsset_MissingFile_ReturnsFalse) {
 }
 
 TEST(ShaderAssetTest, LoadShaderAsset_EmptySourceCode_FailsAndLogsError) {
-    const std::filesystem::path path = "uve_shader_asset_tests_empty_source.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_empty_source.aeshader";
     std::filesystem::remove(path);
 
     ShaderAsset invalidShader = MakeTestShader();
@@ -113,12 +113,12 @@ TEST(ShaderAssetTest, LoadShaderAsset_EmptySourceCode_FailsAndLogsError) {
 }
 
 TEST(ShaderAssetTest, LoadShaderAsset_UnknownStageFailsBeforePublication) {
-    const std::filesystem::path path = "uve_shader_asset_tests_unknown_stage.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_unknown_stage.aeshader";
     std::filesystem::remove(path);
     const std::string invalidPayload =
         R"({"stage":255,"sourceCode":"void main() { }","entryPointName":"main"})";
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(invalidPayload.data());
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Shader,
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Shader,
                                 std::vector<std::byte>(payloadBytes, payloadBytes + invalidPayload.size())));
 
     ShaderAsset loaded = MakeTestShader();
@@ -131,7 +131,7 @@ TEST(ShaderAssetTest, LoadShaderAsset_UnknownStageFailsBeforePublication) {
 }
 
 TEST(ShaderAssetTest, SaveShaderAsset_UnknownStagePreservesExistingEnvelope) {
-    const std::filesystem::path path = "uve_shader_asset_tests_unknown_stage_save.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_unknown_stage_save.aeshader";
     std::filesystem::remove(path);
     const ShaderAsset original = MakeTestShader();
     ASSERT_TRUE(SaveShaderAsset(original, path));
@@ -149,12 +149,12 @@ TEST(ShaderAssetTest, SaveShaderAsset_UnknownStagePreservesExistingEnvelope) {
 }
 
 TEST(ShaderAssetTest, LoadShaderAsset_MalformedJson_FailsAndLogsError) {
-    const std::filesystem::path path = "uve_shader_asset_tests_malformed_json.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_malformed_json.aeshader";
     std::filesystem::remove(path);
     const std::string garbage = "{ not valid json";
     const auto* const garbageBytes = reinterpret_cast<const std::byte*>(garbage.data());
     ASSERT_TRUE(
-        WriteUveFile(path, AssetKind::Shader, std::vector<std::byte>(garbageBytes, garbageBytes + garbage.size())));
+        WriteAeFile(path, AssetKind::Shader, std::vector<std::byte>(garbageBytes, garbageBytes + garbage.size())));
 
     Debug::Logger logger;
     logger.Init(Debug::LogLevel::Trace);
@@ -177,7 +177,7 @@ TEST(ShaderAssetTest, LoadShaderAsset_MalformedJson_FailsAndLogsError) {
 }
 
 TEST(ShaderAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchingData) {
-    const std::filesystem::path path = "uve_shader_asset_tests_end_to_end.uvshader";
+    const std::filesystem::path path = "ae_shader_asset_tests_end_to_end.aeshader";
     std::filesystem::remove(path);
     const ShaderAsset original = MakeTestShader();
     ASSERT_TRUE(SaveShaderAsset(original, path));
@@ -208,4 +208,4 @@ TEST(ShaderAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchingD
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

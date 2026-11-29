@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <limits>
@@ -16,7 +16,7 @@
 #include "rigid_3d.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class BlueprintPhysicsForcesTest : public ::testing::Test {
@@ -171,4 +171,4 @@ TEST_F(BlueprintPhysicsForcesTest, Host_VelocityProperty_RoundTripsWithCharacter
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

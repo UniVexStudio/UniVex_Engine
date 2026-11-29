@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "collision_pair.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 inline constexpr std::size_t kMaximumCollisionLifecycleResults = 4096U;
 
@@ -59,4 +59,4 @@ private:
     std::vector<CollisionPair> m_activePairs;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

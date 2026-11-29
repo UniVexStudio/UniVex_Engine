@@ -7,7 +7,7 @@
 
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Owns the exact-preservation raster assets used only by the native editor chrome.
 /// The OpenGL texture implementation remains private to this editor-owned service.
@@ -32,7 +32,7 @@ public:
     [[nodiscard]] std::uintptr_t GetObjectCardIconTextureId(Scene::Objects::SceneObjectKind kind) const noexcept;
     /// The icon of an object palette category, by its display name ("Physics"). 0 when unknown.
     [[nodiscard]] std::uintptr_t GetObjectCategoryIconTextureId(std::string_view category) const noexcept;
-    /// The icon of a Asset Table type, by its AssetTableItemType label (editor_uve.h),
+    /// The icon of a Asset Table type, by its AssetTableItemType label (editor_ae.h),
     /// e.g. "Mesh" or "Folder", or "folder_open" for an expanded folder. 0 when unknown.
     [[nodiscard]] std::uintptr_t GetContentTypeIconTextureId(std::string_view typeId) const noexcept;
     /// The studio card icon of a Asset Table type (used in thumbnails and +Add).
@@ -53,10 +53,10 @@ public:
 private:
     std::uintptr_t m_logoTextureId = 0U;
     std::array<std::uintptr_t, 2U> m_generalIconTextureIds{};
-    // One per GetEditorIconSources() entry (editor_icon_set_uve.h), in the same order.
+    // One per GetEditorIconSources() entry (editor_icon_set_ae.h), in the same order.
     std::vector<std::uintptr_t> m_iconTextureIds;
     // The same textures again, indexed by object kind: the hierarchy asks once per row per frame.
     std::array<std::uintptr_t, Scene::Objects::kMaximumSceneObjectDescriptors> m_objectIconTextureIds{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

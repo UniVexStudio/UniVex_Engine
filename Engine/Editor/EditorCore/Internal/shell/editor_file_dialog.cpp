@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_file_dialog.h"
 #include "editor_layout_store.h"
 
@@ -27,7 +27,7 @@
 #include <cstddef>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWidth = 940;
@@ -94,19 +94,19 @@ constexpr int kHeight = 600;
             places.emplace_back(label, path);
         }
     };
-    const char* const pubStorage = std::getenv("UNIVEX_ANDROID_PUBLIC_STORAGE");
+    const char* const pubStorage = std::getenv("AE_ANDROID_PUBLIC_STORAGE");
     const std::filesystem::path storageRoot =
         (pubStorage != nullptr && *pubStorage != '\0') ? std::filesystem::path{pubStorage}
                                                        : std::filesystem::path{"/storage/emulated/0"};
     addPlace("Storage", storageRoot);
-    if (const char* const pubDocs = std::getenv("UNIVEX_ANDROID_PUBLIC_DOCS"); pubDocs != nullptr && *pubDocs != '\0') {
+    if (const char* const pubDocs = std::getenv("AE_ANDROID_PUBLIC_DOCS"); pubDocs != nullptr && *pubDocs != '\0') {
         addPlace("Documents", std::filesystem::path{pubDocs});
     } else {
         addPlace("Documents", storageRoot / "Documents");
     }
     addPlace("Downloads", storageRoot / "Download");
     addPlace("Pictures", storageRoot / "Pictures");
-    if (const char* const appDocs = std::getenv("UNIVEX_ANDROID_APP_EXT_DOCS"); appDocs != nullptr && *appDocs != '\0') {
+    if (const char* const appDocs = std::getenv("AE_ANDROID_APP_EXT_DOCS"); appDocs != nullptr && *appDocs != '\0') {
         addPlace("App Files", std::filesystem::path{appDocs});
     }
     std::filesystem::directory_iterator storageIt(
@@ -718,4 +718,4 @@ void EditorFileDialog::Confirm() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

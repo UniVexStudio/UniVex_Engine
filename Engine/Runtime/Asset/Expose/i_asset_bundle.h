@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumAssetBundleEntries = 4096U;
 inline constexpr std::size_t kMaximumAssetBundleEntryNameBytes = 256U;
@@ -27,7 +27,7 @@ struct AssetBundleEntry {
     std::string virtualName;
 };
 
-/// IAssetBundle packs multiple assets' raw file bytes into a single `.uvbundle` file (the
+/// IAssetBundle packs multiple assets' raw file bytes into a single `.aebundle` file (the
 /// spec's "pack assets for builds - streaming, DLC", Part 7.4) and unpacks one back into loose
 /// files, or reads a single entry's bytes directly without unpacking. `Pack`/`Unpack` are
 /// the whole-bundle operations; `HasEntry`/`ReadEntry` are the on-demand, no-temp-files
@@ -39,7 +39,7 @@ class IAssetBundle {
 public:
     virtual ~IAssetBundle() = default;
 
-    /// Packs every entry's file bytes into `bundlePath` as a single `.uve*` envelope
+    /// Packs every entry's file bytes into `bundlePath` as a single `.ae*` envelope
     /// (`AssetKind::Bundle`). Returns false (logging the reason) if any source file can't be
     /// opened, or if the bundle file itself can't be written — never partially writes a corrupt
     /// bundle (the whole payload is built in memory first).
@@ -66,4 +66,4 @@ public:
     ReadEntry(const std::filesystem::path& bundlePath, std::string_view entryName) const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

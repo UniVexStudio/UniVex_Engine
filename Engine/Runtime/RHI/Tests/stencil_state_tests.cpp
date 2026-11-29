@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "null_render_device.h"
 
@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 PipelineDesc MakePipeline(NullRenderDevice &device) {
@@ -124,4 +124,4 @@ TEST(StencilStateTest, NullRecordsDepthStencilAttachmentClearAndPipeline) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

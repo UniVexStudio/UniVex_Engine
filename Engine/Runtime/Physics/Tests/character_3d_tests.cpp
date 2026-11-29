@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the Character3D runtime: the node-layer mover (Character3D) against a fake world it
 // can be reasoned about exactly, and then the same mover against the engine's real collision world
@@ -40,7 +40,7 @@
 #include "collision_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Character3D;
@@ -2043,4 +2043,4 @@ TEST_F(Character3DStepTest, APushPolicyThatIsOffOrNonsenseLeavesEveryBodyAlone) 
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

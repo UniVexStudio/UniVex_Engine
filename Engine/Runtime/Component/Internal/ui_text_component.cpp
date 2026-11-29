@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_text_component.h"
 
@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUITextComponentValid(const UITextComponent& component) noexcept {
     return component.text.size() <= kMaximumUITextBytes &&
@@ -126,4 +126,4 @@ Math::Vector2 EstimateUITextBoundsSizePixels(const UITextComponent& component,
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

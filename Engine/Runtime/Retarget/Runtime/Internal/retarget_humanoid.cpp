@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_humanoid.h"
 
@@ -18,12 +18,12 @@
 #include "retarget_pose.h"
 #include "retarget_names.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 #include "humanoid_reference_json.inc"
 
-constexpr const char* kFormat = "uve-humanoid-v1";
+constexpr const char* kFormat = "ae-humanoid-v1";
 /// A-pose: how far below level the arms hang.
 constexpr float kArmDropRadians = 0.7853982F;
 
@@ -335,7 +335,7 @@ std::string WriteHumanoidReference(const HumanoidReference& reference) {
     }
     nlohmann::ordered_json root;
     root["format"] = kFormat;
-    root["name"] = "UniVex Humanoid";
+    root["name"] = "AfterlightEngine Humanoid";
     root["units"] = "metres, +Y up, facing +Z, left toward +X, A-pose";
     root["hipsHeight"] = reference.hipsHeight;
     root["bones"] = std::move(bones);
@@ -346,7 +346,7 @@ std::optional<HumanoidReference> ParseHumanoidReference(const std::string_view t
     try {
         const nlohmann::json root = nlohmann::json::parse(text);
         if (root.value("format", std::string{}) != kFormat) {
-            SetError(error, "not a uve-humanoid-v1 file");
+            SetError(error, "not a ae-humanoid-v1 file");
             return std::nullopt;
         }
         HumanoidReference reference;
@@ -400,12 +400,12 @@ std::optional<HumanoidReference> ParseHumanoidReference(const std::string_view t
 
 const HumanoidReference& GetHumanoidReference() {
     static const HumanoidReference reference = [] {
-        const std::string_view text{reinterpret_cast<const char*>(uve_retarget_humanoid_json.data()),
-                                    uve_retarget_humanoid_json.size()};
+        const std::string_view text{reinterpret_cast<const char*>(ae_retarget_humanoid_json.data()),
+                                    ae_retarget_humanoid_json.size()};
         std::optional<HumanoidReference> parsed = ParseHumanoidReference(text);
         return parsed.has_value() ? std::move(*parsed) : HumanoidReference{};
     }();
     return reference;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

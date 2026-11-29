@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "input_binding.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 // Stable names for every key, button, axis and device a binding can name - what an input map file
 // stores and what a person reads, so a file says "Space" rather than 36. Each Get returns an empty
@@ -32,4 +32,4 @@ namespace UVE::Input {
 /// actions fighting over one key.
 [[nodiscard]] bool IsSameInput(const InputBinding& lhs, const InputBinding& rhs) noexcept;
 
-} // namespace UVE::Input
+} // namespace AE::Input

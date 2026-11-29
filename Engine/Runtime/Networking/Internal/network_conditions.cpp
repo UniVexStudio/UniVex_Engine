@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_conditions.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 SimulatedTransport::SimulatedTransport(std::unique_ptr<ITransportEndpoint> inner,
                                              TransportClock clock,
@@ -86,4 +86,4 @@ void SimulatedTransport::ReleaseDueOutbound(const std::uint64_t nowMs) {
     }
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

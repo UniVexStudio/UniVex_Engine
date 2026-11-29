@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,31 +14,31 @@
 #include "entity.h"
 #include "blueprint_host.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 class IInputSystem;
-} // namespace UVE::Input
+} // namespace AE::Input
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::Audio {
+namespace AE::Audio {
 class IAudioSourceSystem;
 class IAudioSystem;
 } // namespace Audio
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 class BlueprintInstance;
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint
 
-namespace UVE::Network {
+namespace AE::Network {
 class NetworkRpc;
 class NetworkLobbyClient;
 class NetworkRelay;
 class NetworkSession;
-} // namespace UVE::Network
+} // namespace AE::Network
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Fired from the RPC peer's response callback when one of this host's script-initiated
 /// calls completes: the call id plus whether it succeeded. The game installs it to raise
@@ -216,7 +216,7 @@ public:
                        std::span<const Blueprint::Value> args) override;
     void Print(std::string_view text) override;
 
-    /// Makes a Widget Blueprint's widgets (its `.uvwbp` path) in the world, hidden until
+    /// Makes a Widget Blueprint's widgets (its `.aewbp` path) in the world, hidden until
     /// `ui.add_to_viewport` shows them: the root Canvas, or none when the file cannot be made.
     using WidgetFactory = std::function<Scene::Entity(const std::string& path)>;
     /// Without one, `ui.create` answers no object.
@@ -314,4 +314,4 @@ private:
     ScriptServices::TraceHit m_lastTrace;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

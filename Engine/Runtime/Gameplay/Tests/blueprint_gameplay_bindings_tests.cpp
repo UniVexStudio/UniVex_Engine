@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <limits>
@@ -17,7 +17,7 @@
 #include "blueprint_instance.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class BlueprintGameplayBindingsTest : public ::testing::Test {
@@ -202,4 +202,4 @@ TEST_F(BlueprintGameplayBindingsTest, Host_FailsClosedOnMissingIdsAndBadAmounts)
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

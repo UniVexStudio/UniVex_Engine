@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vehicle_3d.h"
 
@@ -14,7 +14,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsVehicleBody3DComponentValid(const VehicleBody3DComponent& value) noexcept {
     return std::isfinite(value.mass) && value.mass > 0.0F && std::isfinite(value.engineForce) &&
@@ -376,4 +376,4 @@ std::size_t UpdateVehicle3DObjects(IEntityManager& entityManager,
     return steppedVehicles;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "path_3d.h"
 
@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] Math::Quaternion BuildRotationFromForwardAndUp(
@@ -209,4 +209,4 @@ Path3DSampledPose Path3D::SampleWorldPoseAtDistance(
     return worldSample;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@
 #include "i_compute_system.h"
 #include "i_render_device.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One vertex as the skinning kernel sees it, matching its std430 SkinVertex exactly. Ten scalars,
 /// no vec3s - a vec3 in std430 is 16-byte aligned and would introduce padding the host struct does
@@ -72,7 +72,7 @@ struct MeshSkinComputeDiagnostics final {
 /// the tests assert that with no tolerance. That is only possible because CS9's CPU path
 /// accumulates in float rather than through Math::TransformPoint's double - GLSL has no
 /// portable float64, and a double CPU path would have left a permanent ~1 ULP disagreement on
-/// roughly one vertex in six. See TransformPointFloat in mesh_skinning_uve.cpp.
+/// roughly one vertex in six. See TransformPointFloat in mesh_skinning_ae.cpp.
 ///
 /// Scope, chosen deliberately: POSE RESOLUTION STAYS ON THE CPU. Walking a parent chain over a
 /// handful of joints is serial work a dispatch cannot accelerate, and keeping
@@ -142,4 +142,4 @@ private:
     MeshSkinComputeDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

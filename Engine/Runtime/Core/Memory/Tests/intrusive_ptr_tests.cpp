@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <utility>
 
@@ -6,7 +6,7 @@
 
 #include "intrusive_ptr.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 struct Tracked final : public RefCounted {
@@ -59,4 +59,4 @@ TEST(IntrusivePtrTest, Null_StaysEmptyAndComparesByIdentity) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

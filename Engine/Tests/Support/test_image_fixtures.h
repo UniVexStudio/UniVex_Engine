@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Raster fixtures for tests that need real image bytes rather than a mocked decoder: a model
 // importer is only proved to carry a texture if the texture it published decodes back to the
@@ -16,7 +16,7 @@
 
 #include <zlib.h>
 
-namespace UVE::Tests {
+namespace AE::Tests {
 
 inline void AppendU32BigEndian(std::vector<std::byte>& bytes, const std::uint32_t value) {
     for (unsigned int shift = 24U;; shift -= 8U) {
@@ -105,4 +105,4 @@ inline void AppendPngChunk(std::vector<std::byte>& png, const std::vector<std::b
     return Base64Encode(std::span<const std::byte>(bytes));
 }
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

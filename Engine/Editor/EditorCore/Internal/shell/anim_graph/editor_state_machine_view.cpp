@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_state_machine_view.h"
 
 #include "editor.h"
@@ -23,7 +23,7 @@
 #include <optional>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -795,4 +795,4 @@ void StateMachineView::ShowMenu(const prism::Vec2 at, const int box, const int t
     invalidate();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

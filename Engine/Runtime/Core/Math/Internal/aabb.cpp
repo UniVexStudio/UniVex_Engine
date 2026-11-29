@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "aabb.h"
@@ -8,7 +8,7 @@
 #include <array>
 #include <cmath>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 Aabb Aabb::Transform(const Matrix4x4& matrix) const noexcept {
     const std::array<Vector3, 8> corners = {
@@ -195,4 +195,4 @@ std::optional<RayHit> IntersectRay(const Ray& ray, const Aabb& aabb, float maxDi
     return RayHit{tmin, normal};
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "compute_system.h"
@@ -10,7 +10,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 ComputeSystem::ComputeSystem(IRenderDevice& renderDevice) noexcept : m_device(renderDevice) {}
 
@@ -28,7 +28,7 @@ PipelineHandle ComputeSystem::CreateProgram(const ComputeProgramDesc& desc,
                                                      std::string* outInfoLog) {
     if (desc.sourceCode.empty()) {
         ++m_diagnostics.programCreationsFailed;
-        UVE_WARNING("ComputeSystem: CreateProgram rejected \"{}\" - empty compute source",
+        AE_WARNING("ComputeSystem: CreateProgram rejected \"{}\" - empty compute source",
                     desc.debugName);
         if (outInfoLog != nullptr) {
             *outInfoLog = "empty compute source";
@@ -44,7 +44,7 @@ PipelineHandle ComputeSystem::CreateProgram(const ComputeProgramDesc& desc,
     const ShaderHandle shader = m_device.CreateShader(shaderDesc, &compileLog);
     if (shader == kInvalidShaderHandle) {
         ++m_diagnostics.programCreationsFailed;
-        UVE_WARNING("ComputeSystem: compute shader compile failed for \"{}\": {}",
+        AE_WARNING("ComputeSystem: compute shader compile failed for \"{}\": {}",
                     desc.debugName, compileLog);
         if (outInfoLog != nullptr) {
             *outInfoLog = compileLog;
@@ -63,7 +63,7 @@ PipelineHandle ComputeSystem::CreateProgram(const ComputeProgramDesc& desc,
     m_device.DestroyShader(shader);
     if (program == kInvalidPipelineHandle) {
         ++m_diagnostics.programCreationsFailed;
-        UVE_WARNING("ComputeSystem: compute pipeline link failed for \"{}\": {}",
+        AE_WARNING("ComputeSystem: compute pipeline link failed for \"{}\": {}",
                     desc.debugName, linkLog);
         if (outInfoLog != nullptr) {
             *outInfoLog = linkLog;
@@ -80,7 +80,7 @@ PipelineHandle ComputeSystem::CreateProgram(const ComputeProgramDesc& desc,
 void ComputeSystem::DestroyProgram(PipelineHandle program) {
     const auto found = m_programs.find(program);
     if (found == m_programs.end()) {
-        UVE_WARNING("ComputeSystem: DestroyProgram ignored - handle {} was not created by "
+        AE_WARNING("ComputeSystem: DestroyProgram ignored - handle {} was not created by "
                     "this system (or was already destroyed)",
                     program.value);
         return;
@@ -97,7 +97,7 @@ bool ComputeSystem::IsProgramLive(PipelineHandle program) const noexcept {
 bool ComputeSystem::EnqueueDispatch(const ComputeDispatchDesc& desc) {
     const auto reject = [this, &desc](const char* reason) {
         ++m_diagnostics.dispatchesRejected;
-        UVE_WARNING("ComputeSystem: EnqueueDispatch rejected dispatch for program {}: {}",
+        AE_WARNING("ComputeSystem: EnqueueDispatch rejected dispatch for program {}: {}",
                     desc.program.value, reason);
         return false;
     };
@@ -135,7 +135,7 @@ std::size_t ComputeSystem::ExecuteQueuedDispatches(ICommandBuffer& commands) {
     for (const ComputeDispatchDesc& dispatch : m_queue) {
         if (!m_programs.contains(dispatch.program)) {
             ++m_diagnostics.dispatchesSkipped;
-            UVE_WARNING("ComputeSystem: skipping queued dispatch - its program {} died between "
+            AE_WARNING("ComputeSystem: skipping queued dispatch - its program {} died between "
                         "enqueue and execute",
                         dispatch.program.value);
             continue;
@@ -193,4 +193,4 @@ const ComputeSystemDiagnostics& ComputeSystem::GetDiagnostics() const noexcept {
     return m_diagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

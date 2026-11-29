@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <atomic>
 #include <cstddef>
@@ -9,7 +9,7 @@
 #include "parallel_for.h"
 #include "thread_pool.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(ParallelForTest, CoversEveryIndexExactlyOnce) {
@@ -61,4 +61,4 @@ TEST(ParallelForTest, NestedParallelFor_DoesNotDeadlock) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

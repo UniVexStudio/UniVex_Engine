@@ -1,7 +1,7 @@
-# uve_containers
+# ae_containers
 
-Fixed-capacity and small-buffer-optimized sequence containers (`UVE::Containers`, Tier 0
-foundation). Header-only — the types are class templates, so `uve_containers` is an INTERFACE
+Fixed-capacity and small-buffer-optimized sequence containers (`AE::Containers`, Tier 0
+foundation). Header-only — the types are class templates, so `ae_containers` is an INTERFACE
 target with no compiled sources.
 
 ## Types
@@ -17,7 +17,7 @@ Both track a live size, construct elements in place (no default-constructed fill
 
 ## Conventions (Tier 0, item 0.2)
 
-- **Bounds are asserted, not thrown.** Element access uses `UVE_ASSERT` (debug) and is unchecked
+- **Bounds are asserted, not thrown.** Element access uses `AE_ASSERT` (debug) and is unchecked
   in release — a violation is a programming error, never a runtime error code. Callers facing
   possibly-overflowing input check `Full()` and take their own fallible path (the exemplar is
   `FrameTaskGraph::AddTask` returning `CapacityExceeded`).
@@ -25,7 +25,7 @@ Both track a live size, construct elements in place (no default-constructed fill
   owning them accept a span (the exemplar is the scheduling module's `FindTaskIndex`); call
   sites pass `container.AsSpan()`. Spans decouple readers from the concrete container.
 - **`begin`/`end` are lowercase** (STL interop for range-based-for); every other member carries
-  the `UVE` suffix.
+  the `AE` suffix.
 - **No shrinking, no unchecked growth surprises.** `FixedArray` never grows;
   `SmallVector` doubles from its inline capacity and keeps a spilled buffer until destruction.
 - **Handles are a concept, not a type.** `HandleTable` is generic over any handle providing
@@ -35,11 +35,11 @@ Both track a live size, construct elements in place (no default-constructed fill
 
 ## Consumers
 
-- `uve_scheduling`: `FrameTaskGraph` stores its bounded task list in a
+- `ae_scheduling`: `FrameTaskGraph` stores its bounded task list in a
   `FixedArray<FrameTaskDefinition, kMaximumTasks>` and exposes it as a span.
-- `uve_render_systems`: `LightList` is a `FixedArray<LightData, kMaxLights>` — only
+- `ae_render_systems`: `LightList` is a `FixedArray<LightData, kMaxLights>` — only
   extracted lights occupy slots; the renderer zero-fills the unused fixed shader slots.
-- `uve_audio`: both audio devices keep their voices in a `HandleTable<..., VoiceHandle>`
+- `ae_audio`: both audio devices keep their voices in a `HandleTable<..., VoiceHandle>`
   — one table per device holding voice + playback state together, with slot reuse across
   create/destroy cycles.
 

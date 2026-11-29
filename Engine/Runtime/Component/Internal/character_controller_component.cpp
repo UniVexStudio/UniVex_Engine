@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "character_controller_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -39,4 +39,4 @@ bool IsCharacterControllerComponentValid(const CharacterControllerComponent& cha
            IsNonNegative(c.timeSinceOnFloor) && IsNonNegative(c.jumpBufferRemaining);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

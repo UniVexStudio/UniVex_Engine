@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 enum class CursorInputMode : std::uint8_t {
     Normal,
@@ -33,4 +33,4 @@ struct CursorInputResolution final {
     return {CursorInputMode::Normal, true, false};
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

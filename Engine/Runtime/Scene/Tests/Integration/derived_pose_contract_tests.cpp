@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "scene_graph.h"
 #include <limits>
 #include <type_traits>
@@ -15,7 +15,7 @@
 #include "scene_serializer.h"
 #include "world.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 using WorldPose = WorldTransformComponent;
 static_assert(std::is_same_v<decltype(std::declval<IEntityManager &>().GetComponent<WorldPose>({})),
@@ -231,4 +231,4 @@ TEST(PhysicsInterpolationBoundaryTest, LargeFiniteEndpointsDoNotOverflowTheBlend
     EXPECT_EQ(scale, Math::Vector3{});
 }
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

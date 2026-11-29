@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Profiler: frame-time history, per-frame timeline (flame graph over CPU / Render / GPU tracks)
 // and a hot-scope table. Feed it with pushFrame(); it owns no timers and no engine hooks.
 #pragma once

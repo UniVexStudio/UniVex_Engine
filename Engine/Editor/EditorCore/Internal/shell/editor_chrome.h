@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 // The window chrome every editor window shares (the editor design sheet's #1, #2 and #15): the
@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 // Slimmed AAA window chrome row heights (Desktop 2-row header, Android compact 2-row header with prominent logo).
 inline constexpr float kTitleRow = 20.0F;
@@ -151,4 +151,4 @@ struct EditorHeaderDesc final {
 /// - Mobile (single-surface): hidden on mainWindow; sub-windows get a single Floating/Full toggle + Close (x).
 void AddWindowButtons(prism::Box& row, std::function<void()> onClose, bool mainWindow = false);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

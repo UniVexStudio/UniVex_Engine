@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@
 
 #include "mesh_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumObjMeshSourceBytes = 64U * 1024U * 1024U;
 inline constexpr std::uint32_t kMaximumObjMeshVertices = 1'000'000U;
@@ -41,4 +41,4 @@ struct ObjSurfaceRange final {
 [[nodiscard]] bool ConvertObjMesh(std::string_view source, MeshAsset& outMesh,
                                      std::vector<ObjSurfaceRange>* outSurfaces = nullptr);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

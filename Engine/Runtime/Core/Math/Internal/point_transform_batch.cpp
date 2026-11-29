@@ -1,16 +1,16 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "point_transform_batch.h"
 #include <array>
 #include <functional>
 #if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
-#define UVE_POINT_BATCH_SSE2 1
+#define AE_POINT_BATCH_SSE2 1
 #include <emmintrin.h>
 #else
-#define UVE_POINT_BATCH_SSE2 0
+#define AE_POINT_BATCH_SSE2 0
 #endif
-namespace UVE::Math {
+namespace AE::Math {
 namespace {
-#if UVE_POINT_BATCH_SSE2
+#if AE_POINT_BATCH_SSE2
 void Sse2(const Matrix4x4 &matrix, std::span<const Vector3> input,
              std::span<Vector3> output) noexcept {
     // Two output rows per lane pair; scalar field loads avoid overreading Vector3 or requiring alignment.
@@ -37,7 +37,7 @@ void Sse2(const Matrix4x4 &matrix, std::span<const Vector3> input,
 #endif
 } // namespace
 PointTransformBackend GetPointTransformBackend() noexcept {
-#if UVE_POINT_BATCH_SSE2
+#if AE_POINT_BATCH_SSE2
     return PointTransformBackend::Sse2;
 #else
     return PointTransformBackend::Scalar;
@@ -61,7 +61,7 @@ bool TryTransformPoints(const Matrix4x4 &matrix, std::span<const Vector3> input,
             less(output.data(), input.data() + input.size()))
             return false;
     }
-#if UVE_POINT_BATCH_SSE2
+#if AE_POINT_BATCH_SSE2
     if (path != PointTransformPath::Scalar) {
         Sse2(matrix, input, output);
         return true;
@@ -71,4 +71,4 @@ bool TryTransformPoints(const Matrix4x4 &matrix, std::span<const Vector3> input,
         output[i] = TransformPoint(matrix, input[i]);
     return true;
 }
-} // namespace UVE::Math
+} // namespace AE::Math

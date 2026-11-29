@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_list.h"
 
@@ -17,7 +17,7 @@
 #include "project_template.h"
 #include "process_launcher.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Core::Version kEngine{1U, 4U, 0U, 0U};
@@ -25,7 +25,7 @@ inline constexpr Core::Version kEngine{1U, 4U, 0U, 0U};
 [[nodiscard]] ProjectRegistryEntry Entry(const char* name, const std::int64_t opened,
                                                const Platform::EditorProjectVersion version, const bool favorite) {
     ProjectRegistryEntry entry;
-    entry.projectFile = std::filesystem::path("/projects") / name / (std::string(name) + ".uvproject");
+    entry.projectFile = std::filesystem::path("/projects") / name / (std::string(name) + ".aeproject");
     entry.displayName = name;
     entry.lastOpenedUnixSeconds = opened;
     entry.engineVersion = version;
@@ -84,7 +84,7 @@ TEST(ProjectListTest, StatusFollowsCompatibilityAndMissingFiles) {
 }
 
 TEST(LauncherSettingsTest, RoundTripsAndFallsBackToDefaults) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("launcher");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("launcher");
     const std::filesystem::path file = root / kLauncherSettingsFileName;
 
     const LauncherSettings defaults = LoadLauncherSettings(file);
@@ -101,7 +101,7 @@ TEST(LauncherSettingsTest, RoundTripsAndFallsBackToDefaults) {
 }
 
 TEST(EngineInstallTest, FindsEditorBesideTheLauncher) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("install");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("install");
     const Core::Version version{0U, 1U, 0U, 1U};
     EXPECT_FALSE(ResolveEngineInstall(root, version).IsFound());
 
@@ -117,16 +117,16 @@ TEST(EngineInstallTest, FindsEditorBesideTheLauncher) {
 }
 
 TEST(EngineInstallTest, EditorArgumentsOpenTheProject) {
-    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.uvproject"),
-              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.uvproject"}));
-    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.uvproject", "/r/projects.uvregistry"),
-              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.uvproject",
-                                        std::string(kEditorProjectRegistryOption), "/r/projects.uvregistry"}));
+    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.aeproject"),
+              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.aeproject"}));
+    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.aeproject", "/r/projects.aeregistry"),
+              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.aeproject",
+                                        std::string(kEditorProjectRegistryOption), "/r/projects.aeregistry"}));
 }
 
 #if !defined(_WIN32)
 TEST(ProcessLauncherTest, LaunchesAndReportsMissingPrograms) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("launch");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("launch");
     const std::filesystem::path marker = root / "ran";
     const Platform::ProcessLaunchResult launched =
         Platform::LaunchDetachedProcess({"touch", {marker.string()}, {}});
@@ -144,4 +144,4 @@ TEST(ProcessLauncherTest, LaunchesAndReportsMissingPrograms) {
 #endif
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

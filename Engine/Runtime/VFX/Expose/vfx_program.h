@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "particle_system_asset.h"
 #include "vfx_values.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 /// Bitmask indicating which per-particle SoA attribute arrays a compiled program reads or writes.
 enum class VfxAttributeBit : std::uint32_t {
@@ -152,7 +152,7 @@ struct ParticleProgram final {
     std::vector<VfxGradientTable> gradientTables;
 };
 
-/// Optional external filesystem context used to resolve relative `.uvtex`, `.uvmodel` and material paths.
+/// Optional external filesystem context used to resolve relative `.aetex`, `.aemodel` and material paths.
 struct VfxCompileContext final {
     std::filesystem::path projectRoot;
 };
@@ -171,4 +171,4 @@ struct VfxCompileContext final {
                                              ParticleProgram& outProgram,
                                              std::vector<ParticleCompileMessage>& messages);
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

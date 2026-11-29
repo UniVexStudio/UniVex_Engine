@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Declarative Construction Syntax & Widget Builders (PNew & fluent builder pattern).
 #pragma once
 #include "Widget.h"

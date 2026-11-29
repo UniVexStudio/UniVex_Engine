@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "file_system.h"
@@ -18,7 +18,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, std::string_view contents) {
@@ -48,7 +48,7 @@ protected:
 };
 
 TEST_F(FileSystemTest, ReadFile_DirectoryMount_ReturnsRealFileBytes) {
-    const std::filesystem::path dir = "uve_file_system_tests_basic";
+    const std::filesystem::path dir = "ae_file_system_tests_basic";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     WriteFixtureFile(dir / "hello.txt", "hello vfs");
@@ -63,8 +63,8 @@ TEST_F(FileSystemTest, ReadFile_DirectoryMount_ReturnsRealFileBytes) {
 }
 
 TEST_F(FileSystemTest, ReadFile_TwoDirectoryMountsSamePrefix_HigherPriorityWins) {
-    const std::filesystem::path lowDir = "uve_file_system_tests_low";
-    const std::filesystem::path highDir = "uve_file_system_tests_high";
+    const std::filesystem::path lowDir = "ae_file_system_tests_low";
+    const std::filesystem::path highDir = "ae_file_system_tests_high";
     std::filesystem::remove_all(lowDir);
     std::filesystem::remove_all(highDir);
     std::filesystem::create_directories(lowDir);
@@ -84,34 +84,34 @@ TEST_F(FileSystemTest, ReadFile_TwoDirectoryMountsSamePrefix_HigherPriorityWins)
 }
 
 TEST_F(FileSystemTest, HasFile_PrefixMatchesOnSegmentBoundaryOnly) {
-    const std::filesystem::path dir = "uve_file_system_tests_tex";
+    const std::filesystem::path dir = "ae_file_system_tests_tex";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
-    WriteFixtureFile(dir / "rock.uvtex", "data");
+    WriteFixtureFile(dir / "rock.aetex", "data");
 
     fileSystem.MountDirectory("tex", dir, 0);
 
-    EXPECT_FALSE(fileSystem.HasFile("textures/rock.uvtex")); // "tex" must not match "textures/..."
-    EXPECT_TRUE(fileSystem.HasFile("tex/rock.uvtex"));
+    EXPECT_FALSE(fileSystem.HasFile("textures/rock.aetex")); // "tex" must not match "textures/..."
+    EXPECT_TRUE(fileSystem.HasFile("tex/rock.aetex"));
 
     std::filesystem::remove_all(dir);
 }
 
 TEST_F(FileSystemTest, ReadFile_BundleMount_ReturnsBundledBytes) {
-    const std::filesystem::path source = "uve_file_system_tests_bundle_source.txt";
+    const std::filesystem::path source = "ae_file_system_tests_bundle_source.txt";
     WriteFixtureFile(source, "bundled content");
-    const std::filesystem::path bundlePath = "uve_file_system_tests_basic.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_basic.aebundle";
     std::filesystem::remove(bundlePath);
 
     AssetBundleEntry entry;
     entry.guid = AssetGuid{4001};
     entry.sourcePath = source;
-    entry.virtualName = "meshes/cube.uvmodel";
+    entry.virtualName = "meshes/cube.aemodel";
     ASSERT_TRUE(assetBundle.Pack({entry}, bundlePath));
 
     fileSystem.MountBundle("", bundlePath, 0);
 
-    const std::optional<std::vector<std::byte>> data = fileSystem.ReadFile("meshes/cube.uvmodel");
+    const std::optional<std::vector<std::byte>> data = fileSystem.ReadFile("meshes/cube.aemodel");
     ASSERT_TRUE(data.has_value());
     EXPECT_EQ(ToString(*data), "bundled content");
 
@@ -120,14 +120,14 @@ TEST_F(FileSystemTest, ReadFile_BundleMount_ReturnsBundledBytes) {
 }
 
 TEST_F(FileSystemTest, ReadFile_DirectoryMountOverridesBundleMount_WhenHigherPriority) {
-    const std::filesystem::path looseDir = "uve_file_system_tests_override_loose";
+    const std::filesystem::path looseDir = "ae_file_system_tests_override_loose";
     std::filesystem::remove_all(looseDir);
     std::filesystem::create_directories(looseDir);
     WriteFixtureFile(looseDir / "shared.txt", "loose override");
 
-    const std::filesystem::path bundleSource = "uve_file_system_tests_override_bundle_source.txt";
+    const std::filesystem::path bundleSource = "ae_file_system_tests_override_bundle_source.txt";
     WriteFixtureFile(bundleSource, "bundle content");
-    const std::filesystem::path bundlePath = "uve_file_system_tests_override.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_override.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{5001};
@@ -148,14 +148,14 @@ TEST_F(FileSystemTest, ReadFile_DirectoryMountOverridesBundleMount_WhenHigherPri
 }
 
 TEST_F(FileSystemTest, ReadFile_BundleMountOverridesDirectoryMount_WhenHigherPriority) {
-    const std::filesystem::path looseDir = "uve_file_system_tests_underride_loose";
+    const std::filesystem::path looseDir = "ae_file_system_tests_underride_loose";
     std::filesystem::remove_all(looseDir);
     std::filesystem::create_directories(looseDir);
     WriteFixtureFile(looseDir / "shared.txt", "loose content");
 
-    const std::filesystem::path bundleSource = "uve_file_system_tests_underride_bundle_source.txt";
+    const std::filesystem::path bundleSource = "ae_file_system_tests_underride_bundle_source.txt";
     WriteFixtureFile(bundleSource, "bundle wins content");
-    const std::filesystem::path bundlePath = "uve_file_system_tests_underride.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_underride.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{5002};
@@ -176,8 +176,8 @@ TEST_F(FileSystemTest, ReadFile_BundleMountOverridesDirectoryMount_WhenHigherPri
 }
 
 TEST_F(FileSystemTest, WriteFile_WritesIntoHighestPriorityDirectoryMount) {
-    const std::filesystem::path lowDir = "uve_file_system_tests_write_low";
-    const std::filesystem::path highDir = "uve_file_system_tests_write_high";
+    const std::filesystem::path lowDir = "ae_file_system_tests_write_low";
+    const std::filesystem::path highDir = "ae_file_system_tests_write_high";
     std::filesystem::remove_all(lowDir);
     std::filesystem::remove_all(highDir);
     std::filesystem::create_directories(lowDir);
@@ -197,24 +197,24 @@ TEST_F(FileSystemTest, WriteFile_WritesIntoHighestPriorityDirectoryMount) {
 }
 
 TEST_F(FileSystemTest, WriteFile_TraversalPath_ReturnsFalseWithoutEscapingMount) {
-    const std::filesystem::path directory = "uve_file_system_tests_traversal";
-    const std::filesystem::path escapedPath = "uve_file_system_tests_escaped.txt";
+    const std::filesystem::path directory = "ae_file_system_tests_traversal";
+    const std::filesystem::path escapedPath = "ae_file_system_tests_escaped.txt";
     std::filesystem::remove_all(directory);
     std::filesystem::remove(escapedPath);
     std::filesystem::create_directories(directory);
     fileSystem.MountDirectory("", directory, 0);
 
-    EXPECT_FALSE(fileSystem.WriteFile("../uve_file_system_tests_escaped.txt", ToBytes("blocked")));
-    EXPECT_FALSE(fileSystem.WriteFile("..\\\\uve_file_system_tests_escaped.txt", ToBytes("blocked")));
+    EXPECT_FALSE(fileSystem.WriteFile("../ae_file_system_tests_escaped.txt", ToBytes("blocked")));
+    EXPECT_FALSE(fileSystem.WriteFile("..\\\\ae_file_system_tests_escaped.txt", ToBytes("blocked")));
     EXPECT_FALSE(std::filesystem::exists(escapedPath));
 
     std::filesystem::remove_all(directory);
 }
 
 TEST_F(FileSystemTest, WriteFile_OnlyBundleMountMatches_ReturnsFalseAndLogsError) {
-    const std::filesystem::path source = "uve_file_system_tests_write_bundle_source.txt";
+    const std::filesystem::path source = "ae_file_system_tests_write_bundle_source.txt";
     WriteFixtureFile(source, "data");
-    const std::filesystem::path bundlePath = "uve_file_system_tests_write.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_write.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{6001};
@@ -245,7 +245,7 @@ TEST_F(FileSystemTest, WriteFile_OnlyBundleMountMatches_ReturnsFalseAndLogsError
 }
 
 TEST_F(FileSystemTest, Unmount_RemovesMount_SubsequentReadFails) {
-    const std::filesystem::path dir = "uve_file_system_tests_unmount";
+    const std::filesystem::path dir = "ae_file_system_tests_unmount";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     WriteFixtureFile(dir / "f.txt", "data");
@@ -260,7 +260,7 @@ TEST_F(FileSystemTest, Unmount_RemovesMount_SubsequentReadFails) {
 }
 
 TEST_F(FileSystemTest, ResolveRealPath_DirectoryMount_ReturnsRealPathAndEmptyWhenUnresolved) {
-    const std::filesystem::path dir = "uve_file_system_tests_resolve";
+    const std::filesystem::path dir = "ae_file_system_tests_resolve";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
     WriteFixtureFile(dir / "f.txt", "data");
@@ -273,9 +273,9 @@ TEST_F(FileSystemTest, ResolveRealPath_DirectoryMount_ReturnsRealPathAndEmptyWhe
 }
 
 TEST_F(FileSystemTest, ResolveRealPath_BundleBackedVirtualPath_ReturnsEmptyPath) {
-    const std::filesystem::path source = "uve_file_system_tests_resolve_bundle_source.txt";
+    const std::filesystem::path source = "ae_file_system_tests_resolve_bundle_source.txt";
     WriteFixtureFile(source, "data");
-    const std::filesystem::path bundlePath = "uve_file_system_tests_resolve.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_resolve.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{7001};
@@ -311,9 +311,9 @@ TEST_F(FileSystemTest, ReadFile_NoMountResolves_ReturnsNulloptAndLogsError) {
 }
 
 TEST_F(FileSystemTest, AssetBundleUnpack_CreatesNestedParentDirectories) {
-    const std::filesystem::path source = "uve_file_system_tests_unpack_nested_src.txt";
-    const std::filesystem::path bundlePath = "uve_file_system_tests_unpack_nested.uvbundle";
-    const std::filesystem::path outDir = "uve_file_system_tests_unpack_nested_out";
+    const std::filesystem::path source = "ae_file_system_tests_unpack_nested_src.txt";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_unpack_nested.aebundle";
+    const std::filesystem::path outDir = "ae_file_system_tests_unpack_nested_out";
     std::filesystem::remove_all(outDir);
     std::filesystem::remove(bundlePath);
     WriteFixtureFile(source, "nested bundle bytes");
@@ -335,4 +335,4 @@ TEST_F(FileSystemTest, AssetBundleUnpack_CreatesNestedParentDirectories) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

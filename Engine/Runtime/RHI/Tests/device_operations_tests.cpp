@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "device_operations.h"
 #include "render_surface.h"
 #include "null_render_device.h"
@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 using Result = RenderOperationResult;
 TEST(DeviceOperationsTest, NullCapabilitiesNeverClaimNativeTimingOrSurface) {
@@ -301,4 +301,4 @@ TEST(DeviceOperationsTest, NullRecordedQueriesNeverInventResults) {
     EXPECT_EQ(device.DestroyQuery(timestamp), Result::Recorded);
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

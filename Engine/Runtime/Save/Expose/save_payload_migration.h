@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 
 #include "game_state_metadata.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 inline constexpr std::size_t kMaximumSaveMigrationReasonBytes = 256U;
 inline constexpr std::size_t kMaximumSaveMigrationPayloadBytes = 64U * 1024U * 1024U;
@@ -82,7 +82,7 @@ private:
     std::vector<Entry> m_entries;
 };
 
-/// Bounded schema-dispatch seam for the fixed `.uvsave` payload. Current-version payloads pass
+/// Bounded schema-dispatch seam for the fixed `.aesave` payload. Current-version payloads pass
 /// through unchanged; registered transforms can be composed through a deterministic shortest path
 /// of at most the bounded registry capacity, with failure-atomic staging before scene deserialization.
 /// Compression, encryption, cloud sync, and gameplay-domain transforms remain outside this seam.
@@ -90,4 +90,4 @@ private:
                                                                std::uint32_t targetSchemaVersion,
                                                                std::vector<std::byte>& payload);
 
-} // namespace UVE::Save
+} // namespace AE::Save

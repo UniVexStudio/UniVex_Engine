@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Validates and converts a signed backend framebuffer-size report before it crosses the public
 /// uint32_t window-size boundary. Invalid or non-positive dimensions leave both outputs unchanged.
@@ -11,4 +11,4 @@ namespace UVE::Window {
 [[nodiscard]] bool ValidateFramebufferSize(int width, int height, std::uint32_t& outWidth,
                                                std::uint32_t& outHeight) noexcept;
 
-} // namespace UVE::Window
+} // namespace AE::Window

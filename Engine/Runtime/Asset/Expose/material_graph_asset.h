@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 enum class MaterialPinType : std::uint8_t {
     Float = 0,
@@ -54,7 +54,7 @@ struct MaterialGraphLink final {
     std::uint32_t toInputIndex = 0U;
 };
 
-/// Visual Material / Shader Graph asset (`.uvmatgraph`) storing nodes and typed links
+/// Visual Material / Shader Graph asset (`.aematgraph`) storing nodes and typed links
 /// compiled into a PBR surface shader.
 struct MaterialGraphAsset final {
     std::string name = "NewMaterialGraph";
@@ -78,10 +78,10 @@ struct MaterialGraphCompileResult final {
 [[nodiscard]] MaterialGraphCompileResult CompileMaterialGraphToGlsl(
     const MaterialGraphAsset& graph);
 
-/// Serializes / deserializes `.uvmatgraph` in a human-readable, VCS-diffable text format.
+/// Serializes / deserializes `.aematgraph` in a human-readable, VCS-diffable text format.
 [[nodiscard]] bool SaveMaterialGraphAsset(const MaterialGraphAsset& graph,
                                              const std::filesystem::path& path);
 [[nodiscard]] bool LoadMaterialGraphAsset(const std::filesystem::path& path,
                                              MaterialGraphAsset& outGraph);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "blueprint_compiler.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A graph lowered straight to the syntax tree the compiler takes: no text in between. Every statement and
 /// expression that came from a node carries that node's id as its `at.line` (and column 0); the header, the
@@ -38,4 +38,4 @@ struct BlueprintCompilation final {
                                                          std::string_view objectKind,
                                                          const Blueprint::BlueprintHost& host);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

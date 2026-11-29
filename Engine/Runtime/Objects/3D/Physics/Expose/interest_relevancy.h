@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -35,7 +35,7 @@
 #include "network_replication.h"
 #include "replicated_entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The relevancy check for one (viewer, net id) pair: the interest verdict, fail-open for
 /// unknown ids exactly like the core. Borrows the interest core: it must outlive the
@@ -68,4 +68,4 @@ bool SyncInterestViewer(const IEntityManager& entityManager,
                            Network::NetworkInterest& interest,
                            Network::InterestViewerId viewer, Entity entity);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

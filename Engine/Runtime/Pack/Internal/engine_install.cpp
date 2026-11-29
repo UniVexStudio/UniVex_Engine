@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_install.h"
 
@@ -7,7 +7,7 @@
 #include "process_launcher.h"
 #include "project_template.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 EngineInstallResult ResolveEngineInstall(const std::filesystem::path& installRoot,
                                                const Core::Version& version) {
@@ -39,4 +39,4 @@ std::vector<std::string> MakeEditorLaunchArguments(const std::filesystem::path& 
     return arguments;
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

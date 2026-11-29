@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_inspector.h"
 
@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 // Structural equality for values: plain == compares collections by shared-pointer identity,
@@ -1083,4 +1083,4 @@ TEST(NetworkInspectorTest, Prediction_MultiPawnWindowAndStateNamePawns) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

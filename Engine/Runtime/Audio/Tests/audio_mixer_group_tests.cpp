@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_mixer_group.h"
 
@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioMixerGroupTest, SaturatingAddAudioMixerSourceCount_ClampsAtSizeMaximum) {
@@ -425,4 +425,4 @@ TEST(AudioMixerBusGraphTest, DiagnosticsExposeTreeShapeAndEffectiveValues) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

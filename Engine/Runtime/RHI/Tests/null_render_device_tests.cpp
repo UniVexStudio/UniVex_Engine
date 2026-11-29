@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "null_render_device.h"
@@ -22,7 +22,7 @@
 #include "vector3.h"
 #include "platform.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 TEST(NullRenderDeviceTest, CreateBuffer_UnknownUsage_ReturnsInvalidBeforeAllocation) {
@@ -1739,7 +1739,7 @@ TEST(NullRenderDeviceTest, BeginRenderPass_RecordsSelectedLayers) {
     device.DestroyTexture(depth);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(NullRenderDeviceDeathTest, CommandBuffer_DispatchInsideRenderPass_Asserts) {
     NullRenderDevice device;
     std::unique_ptr<ICommandBuffer> commandBuffer = device.CreateCommandBuffer();
@@ -1778,7 +1778,7 @@ TEST(NullRenderDeviceDeathTest, CommandBuffer_EndRenderPassWithoutBegin_Asserts)
 }
 #endif
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST(NullCommandBufferRuntimeTest, CommandBufferLifecycleMisuseIsSafeNoOpInRelease) {
     NullRenderDevice device;
     std::unique_ptr<ICommandBuffer> commandBuffer = device.CreateCommandBuffer();
@@ -1972,4 +1972,4 @@ TEST(NullCommandBufferTest, BeginRenderPass_UnknownExtraStoreOp_DoesNotRecordOrE
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

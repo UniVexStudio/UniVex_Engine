@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_sequencer_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -108,4 +108,4 @@ AnimationSequencerComponent SanitizeAnimationSequencerComponent(
     return out;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

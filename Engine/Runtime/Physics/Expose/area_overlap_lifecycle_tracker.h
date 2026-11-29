@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "area_overlap_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 enum class AreaOverlapTransitionKind : std::uint8_t {
     Entered = 0,
@@ -52,4 +52,4 @@ private:
     std::vector<AreaOverlapPair> m_activePairs;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

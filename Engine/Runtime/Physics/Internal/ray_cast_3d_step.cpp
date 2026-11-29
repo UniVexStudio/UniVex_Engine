@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ray_cast_3d_step.h"
 
@@ -7,7 +7,7 @@
 #include "world_transform_component.h"
 #include "raycast_query.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] RayCast3DStepResult Cleared(Scene::RayCast3DComponent& rayCast,
@@ -71,4 +71,4 @@ RayCast3DStepResult StepRayCast3D(Scene::IEntityManager& entityManager,
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

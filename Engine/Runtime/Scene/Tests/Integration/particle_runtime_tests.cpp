@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_runtime.h"
 
@@ -9,7 +9,7 @@
 
 #include "thread_pool.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(ParticleRuntimeTest, Attach_RejectsInvalidDuplicateAndPreservesBudgetAtomicity) {
     ParticleRuntime runtime;
@@ -298,5 +298,5 @@ TEST(ParticleRuntimeTest, Detach_ReportsMissingInstancesAndRemovesOwnership) {
     EXPECT_EQ(runtime.GetTotalBudget(), 0U);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests
 

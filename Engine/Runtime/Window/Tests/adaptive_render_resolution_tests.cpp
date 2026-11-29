@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <limits>
@@ -7,7 +7,7 @@
 
 #include "adaptive_render_resolution.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 TEST(AdaptiveRenderResolutionTest, InvalidInputsReturnZeroSize) {
@@ -79,4 +79,4 @@ TEST(AdaptiveRenderResolutionTest, DesktopOversizedSurfaceScalesToPixelBudget) {
 }
 
 } // namespace
-} // namespace UVE::Window
+} // namespace AE::Window

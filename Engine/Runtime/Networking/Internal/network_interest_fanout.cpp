@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_interest_fanout.h"
 
 #include <algorithm>
 #include <set>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 void NetworkInterestFanout::SetViewerBudget(const InterestViewerId viewer,
                                                   const std::uint32_t maxEntities) noexcept {
@@ -87,4 +87,4 @@ std::vector<NetworkEntityId> NetworkInterestFanout::SelectedEntities(
     return selection->second;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

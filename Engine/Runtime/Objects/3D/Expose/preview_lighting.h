@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "vector3.h"
 #include "world_environment_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Editor-only preview lighting for an empty scene.
 ///
@@ -64,7 +64,7 @@ struct PreviewLightingFrame final {
     Math::Vector3 sunDirection{0.0F, 1.0F, 0.0F}; ///< Towards the sun, normalized.
     Math::Vector3 sunColor{1.0F, 1.0F, 1.0F};
     float sunEnergy = 0.0F;
-    /// Points local +Z at the sun, matching UVE's light convention (a light shines along -Z).
+    /// Points local +Z at the sun, matching AE's light convention (a light shines along -Z).
     Math::Quaternion sunRotation{};
 
     bool environmentActive = false;
@@ -94,4 +94,4 @@ struct PreviewLightingFrame final {
                                                                 bool sceneHasWorldEnvironment,
                                                                 const PreviewLightingSettings& settings) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

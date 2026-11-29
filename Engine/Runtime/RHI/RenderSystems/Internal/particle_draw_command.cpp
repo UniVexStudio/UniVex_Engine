@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_draw_command.h"
 
 #include <cmath>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 bool IsValidParticleDrawCommand(const ParticleDrawCommand& command) noexcept {
     return std::isfinite(command.position.x) && std::isfinite(command.position.y) &&
@@ -50,4 +50,4 @@ void ParticleDrawRecorder::RecordInto(const RenderQueue& queue, const std::size_
                              outRecording.commands.size() < outRecording.sourceItemCount;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

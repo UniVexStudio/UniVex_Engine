@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_scrollbar_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIScrollbarComponentValid(const UIScrollbarComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -89,4 +89,4 @@ void ResetUIScrollbarRuntimeState(UIScrollbarComponent& component) noexcept {
     component.wasChangedThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

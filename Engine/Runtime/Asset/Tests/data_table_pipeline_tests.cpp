@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -21,7 +21,7 @@
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] bool WaitForTerminalState(const AssetHandle<DataTable>& handle,
@@ -36,9 +36,9 @@ namespace {
 }
 
 TEST(DataTablePipeline, BootstrapComposesImportAndTypedLoadServices) {
-    const std::filesystem::path source = ::UVE::Tests::ScratchRoot() / "uve_data_table_pipeline.csv";
+    const std::filesystem::path source = ::AE::Tests::ScratchRoot() / "ae_data_table_pipeline.csv";
     const std::filesystem::path destination =
-        ::UVE::Tests::ScratchRoot() / "uve_data_table_pipeline.uvtable";
+        ::AE::Tests::ScratchRoot() / "ae_data_table_pipeline.aetable";
     static_cast<void>(std::filesystem::remove(source));
     static_cast<void>(std::filesystem::remove(destination));
     struct Cleanup final {
@@ -82,4 +82,4 @@ TEST(DataTablePipeline, BootstrapComposesImportAndTypedLoadServices) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

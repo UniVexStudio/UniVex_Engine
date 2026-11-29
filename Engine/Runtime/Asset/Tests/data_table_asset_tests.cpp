@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -11,13 +11,13 @@
 #include "Support/test_scratch.h"
 
 #include "data_table_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::filesystem::path TestPath(const std::string& suffix) {
-    return ::UVE::Tests::ScratchRoot() / ("uve_data_table_asset_" + suffix + ".uvtable");
+    return ::AE::Tests::ScratchRoot() / ("ae_data_table_asset_" + suffix + ".aetable");
 }
 
 [[nodiscard]] DataTable MakeTable(const std::string& name, const std::string& rowId,
@@ -49,7 +49,7 @@ TEST(DataTableAsset, SaveAndLoadRoundTripUsesUniversalDataTableAssetKind) {
     const DataTable source = MakeTable("weapons", "pistol", 25);
     ASSERT_TRUE(SaveDataTableAsset(source, path.Get()));
 
-    const auto file = ReadUveFile(path.Get());
+    const auto file = ReadAeFile(path.Get());
     ASSERT_TRUE(file.has_value());
     EXPECT_EQ(file->first.assetType, AssetKind::DataTable);
 
@@ -67,11 +67,11 @@ TEST(DataTableAsset, RejectsWrongKindAndMalformedPayloadWithoutChangingDestinati
     const DataTableSnapshot before = destination.GetSnapshot();
 
     const std::vector<std::byte> wrongKindPayload{std::byte{'x'}};
-    ASSERT_TRUE(WriteUveFile(wrongKindPath.Get(), AssetKind::Blob, wrongKindPayload));
+    ASSERT_TRUE(WriteAeFile(wrongKindPath.Get(), AssetKind::Blob, wrongKindPayload));
     EXPECT_FALSE(LoadDataTableAsset(wrongKindPath.Get(), destination));
     EXPECT_EQ(destination.GetSnapshot(), before);
 
-    ASSERT_TRUE(WriteUveFile(malformedPath.Get(), AssetKind::DataTable,
+    ASSERT_TRUE(WriteAeFile(malformedPath.Get(), AssetKind::DataTable,
                                 std::vector<std::byte>{std::byte{'n'}, std::byte{'o'}, std::byte{'t'}}));
     EXPECT_FALSE(LoadDataTableAsset(malformedPath.Get(), destination));
     EXPECT_EQ(destination.GetSnapshot(), before);
@@ -81,7 +81,7 @@ TEST(DataTableAsset, RejectsWrongKindAndMalformedPayloadWithoutChangingDestinati
 TEST(DataTableAsset, RejectsOversizedEnvelopeBeforeDocumentConstruction) {
     const TemporaryAssetPath path(TestPath("oversized_envelope"));
     std::vector<std::byte> oversizedPayload(DataTable::kMaximumDocumentBytes + 1U, std::byte{'x'});
-    ASSERT_TRUE(WriteUveFile(path.Get(), AssetKind::DataTable, oversizedPayload));
+    ASSERT_TRUE(WriteAeFile(path.Get(), AssetKind::DataTable, oversizedPayload));
 
     DataTable destination = MakeTable("destination", "keep", 7);
     const DataTableSnapshot before = destination.GetSnapshot();
@@ -104,4 +104,4 @@ TEST(DataTableAsset, RejectsInvalidSourceAndMissingFile) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

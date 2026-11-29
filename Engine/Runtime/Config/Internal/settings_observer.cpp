@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "settings_observer.h"
 
 #include <algorithm>
 #include <utility>
 
-namespace UVE::Config {
+namespace AE::Config {
 namespace {
 
 [[nodiscard]] bool IsWithinCategoryPrefix(const std::string_view category,
@@ -112,4 +112,4 @@ void SettingsObserverHub::NotifyChanged(const std::string_view id,
     }
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

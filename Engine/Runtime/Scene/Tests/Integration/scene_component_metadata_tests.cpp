@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_component_metadata.h"
 
@@ -43,7 +43,7 @@
 #include "full_body_ik_3d.h"
 #include "vector3.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Core::GetPropertyValue;
@@ -60,7 +60,7 @@ using Core::TypeMetadataProperty;
 }
 
 TEST(SceneComponentMetadataTest, EveryDeclarationRegistersAndCarriesItsNativeType) {
-    // A declaration in scene_component_metadata_uve.cpp is a compile-time literal, so a rejection
+    // A declaration in scene_component_metadata_ae.cpp is a compile-time literal, so a rejection
     // is a mistake in that file rather than a runtime condition. This is what catches it.
     const Core::TypeMetadataRegistry& registry = GetSceneComponentMetadataRegistry();
     ASSERT_GT(registry.GetTypeCount(), 0U);
@@ -179,7 +179,7 @@ TEST(SceneComponentMetadataTest, SurfaceOverridesArePersistedButDrawnByTheirOwnR
     EXPECT_FALSE(overrides->flags.Has(TypeMetadataPropertyFlags::RuntimeState));
 
     SurfaceInstanceComponent component;
-    const std::vector<std::string> paths{"", "materials/one.uvmaterial"};
+    const std::vector<std::string> paths{"", "materials/one.aematerial"};
     SetPropertyValue(*overrides, component, paths);
     EXPECT_EQ(component.surfaceMaterialOverridePaths, paths);
     EXPECT_EQ(GetPropertyValue<std::vector<std::string>>(*overrides, component), paths);
@@ -1583,4 +1583,4 @@ TEST(SceneComponentMetadataTest, EveryComponentEntryNamesItsCppType) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

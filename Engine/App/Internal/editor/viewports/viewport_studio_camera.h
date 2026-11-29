@@ -1,16 +1,16 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
 
 #include "editor.h"
-#include "univex/camera/orbit_camera.h"
+#include "ae/camera/orbit_camera.h"
 
-namespace univex::app {
+namespace ae::app {
 class ViewportRenderPass;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Lightweight studio framing camera and GL preview overlay uploader shared by preview viewports
 /// (`WidgetPreviewViewport`, `RetargetViewport`, `MontageViewport`, `VfxViewport`).
@@ -22,8 +22,8 @@ public:
     ViewportStudioCamera(const ViewportStudioCamera&) = delete;
     ViewportStudioCamera& operator=(const ViewportStudioCamera&) = delete;
 
-    [[nodiscard]] univex::camera::OrbitCamera& Camera() noexcept { return m_camera; }
-    [[nodiscard]] const univex::camera::OrbitCamera& Camera() const noexcept { return m_camera; }
+    [[nodiscard]] ae::camera::OrbitCamera& Camera() noexcept { return m_camera; }
+    [[nodiscard]] const ae::camera::OrbitCamera& Camera() const noexcept { return m_camera; }
 
     /// Applies front-facing perspective studio framing whenever `studioFramingSerial` advances.
     void ApplyStudioFraming(const Editor::Editor::ViewportOverlayState& overlayState);
@@ -32,11 +32,11 @@ public:
     void HandleWheelDolly(const Editor::EditorViewportInput& input);
 
     /// Uploads GL skeleton bone overlays from `overlayState.bones` into `renderPass`.
-    static void UploadBoneOverlays(univex::app::ViewportRenderPass& renderPass,
+    static void UploadBoneOverlays(ae::app::ViewportRenderPass& renderPass,
                                       const Editor::Editor::ViewportOverlayState& overlayState);
 
     /// Uploads GL collider / bounds wireframe lines from `overlayState.colliderLines` into `renderPass`.
-    static void UploadColliderLines(univex::app::ViewportRenderPass& renderPass,
+    static void UploadColliderLines(ae::app::ViewportRenderPass& renderPass,
                                        const Editor::Editor::ViewportOverlayState& overlayState);
 
     /// Exports camera state into `overlayState.viewCamera` and clears host-gizmo/mask/depth outputs.
@@ -45,8 +45,8 @@ public:
                                 int height) const;
 
 private:
-    univex::camera::OrbitCamera m_camera;
+    ae::camera::OrbitCamera m_camera;
     std::uint32_t m_appliedStudioFramingSerial = 0U;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

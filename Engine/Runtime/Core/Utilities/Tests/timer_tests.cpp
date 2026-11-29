@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "timer.h"
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(TimerTest, InitialState_ZeroTotalTime) {
@@ -134,4 +134,4 @@ TEST(TimerTest, DiscardFixedStepAccumulator_PreservesWallClockTimeAndDropsPendin
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

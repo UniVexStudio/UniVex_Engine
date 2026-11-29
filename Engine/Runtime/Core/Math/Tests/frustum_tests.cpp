@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "frustum.h"
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 // A 90-degree-vertical-FOV, square-aspect, near=1/far=100 frustum looking down -Z from the
@@ -76,4 +76,4 @@ TEST(FrustumTest, Intersects_BoxCloserThanNearPlane_IsNotVisible) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

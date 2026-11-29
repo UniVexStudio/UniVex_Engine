@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -15,7 +15,7 @@
 #include "pipeline_handle.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One shader-storage-buffer binding for a queued compute dispatch. `slot` is the binding index
 /// the kernel itself declares (GLSL `layout(std430, binding = N) buffer ...`, SPIR-V
@@ -42,7 +42,7 @@ struct ComputeTextureBinding {
 /// dispatch itself. The alternative set is exactly the five uniform types ICommandBuffer can
 /// set (float, int32, bool, Vector3, Matrix4x4) - unsigned ints and doubles are not expressible
 /// anywhere in this RHI, so they are not expressible here either. Build these through the
-/// MakeComputeUniform*UVE() factories below: initializing the variant directly from a literal is
+/// MakeComputeUniform*AE() factories below: initializing the variant directly from a literal is
 /// ambiguous between the float/int32/bool alternatives, and the factories make the chosen type
 /// explicit at every call site.
 struct ComputeUniformWrite {
@@ -110,4 +110,4 @@ struct ComputeDispatchDesc {
     std::vector<ComputeUniformWrite> uniforms;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "skeleton_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 std::vector<SkeletonBonePose> GetSkeletonCurrentPose(const Skeleton3DComponent& skeleton) {
     if (skeleton.pose.size() == skeleton.bones.size()) {
@@ -229,4 +229,4 @@ bool TryResolveSkeletonBoneWorldFrame(const Skeleton3DComponent& skeleton, const
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

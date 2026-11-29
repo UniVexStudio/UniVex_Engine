@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gltf_metadata.h"
 
@@ -10,7 +10,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 constexpr std::uint32_t kMaximumCount = 1'000'000U;
 [[nodiscard]] std::uint32_t ReadU32LE(const std::vector<std::byte>& bytes, const std::size_t offset) noexcept {
@@ -298,4 +298,4 @@ std::optional<GltfMetadata> ParseGlbMetadata(const std::vector<std::byte>& bytes
     }
     return ParseJson(json, GltfContainerKind::Binary, hasBinaryChunk);
 }
-} // namespace UVE::Asset
+} // namespace AE::Asset

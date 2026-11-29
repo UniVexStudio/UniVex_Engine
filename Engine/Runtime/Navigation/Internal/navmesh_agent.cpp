@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "navmesh_agent.h"
 
@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <span>
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -307,4 +307,4 @@ void NavAgent::Follow(const std::span<const NavAgentObstacle> neighbours,
     m_status = NavAgentStatus::Following;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

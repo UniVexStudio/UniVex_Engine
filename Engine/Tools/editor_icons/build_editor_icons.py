@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Regenerates the editor's built-in icons from icons.py.
 
 For every registered icon this writes:
@@ -70,8 +70,8 @@ def assert_monochrome_svg(svg_text, label):
 def find_chromium(explicit):
     if explicit:
         return explicit
-    if os.environ.get("UVE_CHROMIUM"):
-        return os.environ["UVE_CHROMIUM"]
+    if os.environ.get("AE_CHROMIUM"):
+        return os.environ["AE_CHROMIUM"]
     for name in CHROMIUM_CANDIDATES:
         if os.path.isfile(name):
             return name

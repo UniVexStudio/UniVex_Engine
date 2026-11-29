@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "cinematic.h"
 
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 namespace {
 
@@ -328,14 +328,14 @@ TEST(CinematicTest, Play_FiresTimeZeroAnimationAndAudioCues) {
     CinematicComponent cinematic = MakeCinematic();
     ASSERT_TRUE(AddCinematicAnimationKey(cinematic, 0.0, MakeCamera(5U), Asset::AssetGuid{77U}));
     ASSERT_TRUE(AddCinematicAnimationKey(cinematic, 5.0, MakeCamera(6U), Asset::AssetGuid{}));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 0.0, "sfx/open.uvaudio", 0.5F));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 5.0, "sfx/later.uvaudio", 1.0F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 0.0, "sfx/open.aeaudio", 0.5F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 5.0, "sfx/later.aeaudio", 1.0F));
     const CinematicPlayResult opened = PlayCinematic(cinematic);
     ASSERT_EQ(opened.animationCues.size(), 1U);
     EXPECT_EQ(opened.animationCues.front().target, MakeCamera(5U));
     EXPECT_EQ(opened.animationCues.front().clip, Asset::AssetGuid{77U});
     ASSERT_EQ(opened.audioCues.size(), 1U);
-    EXPECT_EQ(opened.audioCues.front().audioAssetPath, "sfx/open.uvaudio");
+    EXPECT_EQ(opened.audioCues.front().audioAssetPath, "sfx/open.aeaudio");
     EXPECT_FLOAT_EQ(opened.audioCues.front().volume, 0.5F);
 }
 
@@ -343,14 +343,14 @@ TEST(CinematicTest, Step_CollectsAnimationAndAudioCuesInOrder) {
     CinematicComponent cinematic = MakeCinematic();
     ASSERT_TRUE(AddCinematicAnimationKey(cinematic, 3.0, MakeCamera(3U), Asset::AssetGuid{}));
     ASSERT_TRUE(AddCinematicAnimationKey(cinematic, 1.0, MakeCamera(1U), Asset::AssetGuid{9U}));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 2.0, "sfx/mid.uvaudio", 0.75F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 2.0, "sfx/mid.aeaudio", 0.75F));
     static_cast<void>(PlayCinematic(cinematic));
     const CinematicStepResult result = StepCinematic(cinematic, 2.5F);
     ASSERT_EQ(result.firedAnimationCues.size(), 1U);
     EXPECT_EQ(result.firedAnimationCues.front().target, MakeCamera(1U));
     EXPECT_EQ(result.firedAnimationCues.front().clip, Asset::AssetGuid{9U});
     ASSERT_EQ(result.firedAudioCues.size(), 1U);
-    EXPECT_EQ(result.firedAudioCues.front().audioAssetPath, "sfx/mid.uvaudio");
+    EXPECT_EQ(result.firedAudioCues.front().audioAssetPath, "sfx/mid.aeaudio");
 }
 
 TEST(CinematicTest, Add_RejectsBadAnimationAndAudioKeys) {
@@ -360,20 +360,20 @@ TEST(CinematicTest, Add_RejectsBadAnimationAndAudioKeys) {
         AddCinematicAnimationKey(cinematic, 11.0, MakeCamera(1U), Asset::AssetGuid{}));
     EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, "", 1.0F));
     EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, std::string(257U, 'x'), 1.0F));
-    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, "sfx/x.uvaudio", -1.0F));
-    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, "sfx/x.uvaudio",
+    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, "sfx/x.aeaudio", -1.0F));
+    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 1.0, "sfx/x.aeaudio",
                                          std::numeric_limits<float>::quiet_NaN()));
-    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 11.0, "sfx/x.uvaudio", 1.0F));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 5.0, "sfx/b.uvaudio", 1.0F));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 1.0, "sfx/a.uvaudio", 1.0F));
-    EXPECT_EQ(cinematic.audioKeys.front().audioAssetPath, "sfx/a.uvaudio");
+    EXPECT_FALSE(AddCinematicAudioKey(cinematic, 11.0, "sfx/x.aeaudio", 1.0F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 5.0, "sfx/b.aeaudio", 1.0F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 1.0, "sfx/a.aeaudio", 1.0F));
+    EXPECT_EQ(cinematic.audioKeys.front().audioAssetPath, "sfx/a.aeaudio");
 }
 
 TEST(CinematicTest, RemoveAnimationAndAudioKey_RespectsBounds) {
     CinematicComponent cinematic = MakeCinematic();
     ASSERT_TRUE(
         AddCinematicAnimationKey(cinematic, 1.0, MakeCamera(1U), Asset::AssetGuid{}));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 1.0, "sfx/a.uvaudio", 1.0F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 1.0, "sfx/a.aeaudio", 1.0F));
     EXPECT_FALSE(RemoveCinematicAnimationKey(cinematic, 1U));
     EXPECT_TRUE(RemoveCinematicAnimationKey(cinematic, 0U));
     EXPECT_FALSE(RemoveCinematicAudioKey(cinematic, 1U));
@@ -390,12 +390,12 @@ TEST(CinematicTest, Validity_RejectsBrokenCueTracks) {
     EXPECT_FALSE(IsCinematicComponentValid(badPath));
 
     CinematicComponent badVolume = MakeCinematic();
-    badVolume.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.uvaudio", -0.5F});
+    badVolume.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.aeaudio", -0.5F});
     EXPECT_FALSE(IsCinematicComponentValid(badVolume));
 
     CinematicComponent unsorted = MakeCinematic();
-    ASSERT_TRUE(AddCinematicAudioKey(unsorted, 5.0, "sfx/a.uvaudio", 1.0F));
-    unsorted.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/b.uvaudio", 1.0F});
+    ASSERT_TRUE(AddCinematicAudioKey(unsorted, 5.0, "sfx/a.aeaudio", 1.0F));
+    unsorted.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/b.aeaudio", 1.0F});
     EXPECT_FALSE(IsCinematicComponentValid(unsorted));
 }
 
@@ -404,7 +404,7 @@ TEST(CinematicTest, Add_SpatialFormValidatesDistancesAndPosition) {
     CinematicComponent cinematic = MakeCinematic();
     CinematicAudioKey spatial;
     spatial.timeSeconds = 2.0;
-    spatial.audioAssetPath = "sfx/door.uvaudio";
+    spatial.audioAssetPath = "sfx/door.aeaudio";
     spatial.volume = 0.8F;
     spatial.spatial = true;
     spatial.position = Math::Vector3{1.0F, 2.0F, 3.0F};
@@ -426,7 +426,7 @@ TEST(CinematicTest, Add_SpatialFormValidatesDistancesAndPosition) {
     EXPECT_FALSE(AddCinematicAudioKey(cinematic, lost));
 
     // The short form stays 2D with the default band.
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 4.0, "sfx/ui.uvaudio", 1.0F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 4.0, "sfx/ui.aeaudio", 1.0F));
     EXPECT_FALSE(cinematic.audioKeys.back().spatial);
     EXPECT_FLOAT_EQ(cinematic.audioKeys.back().maxDistance, 25.0F);
 }
@@ -435,7 +435,7 @@ TEST(CinematicTest, Step_CarriesSpatialCueFields) {
     CinematicComponent cinematic = MakeCinematic();
     CinematicAudioKey spatial;
     spatial.timeSeconds = 2.0;
-    spatial.audioAssetPath = "sfx/door.uvaudio";
+    spatial.audioAssetPath = "sfx/door.aeaudio";
     spatial.volume = 0.8F;
     spatial.spatial = true;
     spatial.position = Math::Vector3{1.0F, 2.0F, 3.0F};
@@ -454,14 +454,14 @@ TEST(CinematicTest, Step_CarriesSpatialCueFields) {
 
 TEST(CinematicTest, Validity_RejectsBadDistanceBands) {
     CinematicComponent badMin = MakeCinematic();
-    badMin.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.uvaudio", 1.0F, true,
+    badMin.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.aeaudio", 1.0F, true,
                                                     Math::Vector3{}, 0.0F, 25.0F});
     EXPECT_FALSE(IsCinematicComponentValid(badMin));
 
     CinematicComponent inverted = MakeCinematic();
-    inverted.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.uvaudio", 1.0F, true,
+    inverted.audioKeys.push_back(CinematicAudioKey{1.0, "sfx/a.aeaudio", 1.0F, true,
                                                       Math::Vector3{}, 10.0F, 10.0F});
     EXPECT_FALSE(IsCinematicComponentValid(inverted));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

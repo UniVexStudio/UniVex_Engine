@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <optional>
@@ -7,7 +7,7 @@
 
 #include "animation_graph_editing.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -276,4 +276,4 @@ TEST(AnimationGraphEditingTest, ANodeGetsAParameterNamedAfterItAndARenameFollows
     EXPECT_EQ(ParameterNameForNode("Blend Space 2D"), "BlendSpace2D");
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

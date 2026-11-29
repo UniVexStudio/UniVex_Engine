@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "level_streamer_3d.h"
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsLevelStreamer3DObjectComponentValid(const LevelStreamer3DComponent& value) noexcept {
     if (!IsBounded3DObjectString(value.levelPath) || !std::isfinite(value.loadDistance) ||
@@ -126,4 +126,4 @@ float LevelStreamer3D::HysteresisBandWidth(
     return streamer.unloadDistance - streamer.loadDistance;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

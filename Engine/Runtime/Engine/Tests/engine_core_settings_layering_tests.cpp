@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_core.h"
 
@@ -16,7 +16,7 @@
 #include "null_window_manager.h"
 #include "window_title_format.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 class SettingsTestDirectory final {
@@ -25,7 +25,7 @@ public:
         static std::atomic<std::uint64_t> sequence{0U};
         const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
         m_path = std::filesystem::temp_directory_path() /
-                 ("uve_engine_core_settings_" + std::to_string(timestamp) + "_" +
+                 ("ae_engine_core_settings_" + std::to_string(timestamp) + "_" +
                   std::to_string(sequence.fetch_add(1U, std::memory_order_relaxed)));
         std::filesystem::create_directories(m_path);
     }
@@ -55,11 +55,11 @@ private:
     config.enableConsoleLogging = false;
     config.logFilePath = directory / "engine.log";
     config.threadPoolWorkerCount = 1U;
-    config.projectSettingsFilePath = directory / "project.uvsettings";
-    config.settingsFilePath = directory / "user.uvsettings";
-    config.platformSettingsFilePath = directory / "platform.uvsettings";
-    config.inputMapFilePath = directory / "project.uvinput";
-    config.assetDatabaseFilePath = directory / "assets.uvassetdb";
+    config.projectSettingsFilePath = directory / "project.aesettings";
+    config.settingsFilePath = directory / "user.aesettings";
+    config.platformSettingsFilePath = directory / "platform.aesettings";
+    config.inputMapFilePath = directory / "project.aeinput";
+    config.assetDatabaseFilePath = directory / "assets.aeassetdb";
     config.headless = true;
     return config;
 }
@@ -98,7 +98,7 @@ TEST(EngineCoreSettingsLayeringTest, DisplaySleepPolicyIsForwardedToHeadlessWind
 
     EngineCore engine(config);
     engine.Init();
-    auto* const windowManager = dynamic_cast<UVE::Window::NullWindowManager*>(
+    auto* const windowManager = dynamic_cast<AE::Window::NullWindowManager*>(
         &engine.GetServices().GetWindowManager());
     ASSERT_NE(windowManager, nullptr);
     EXPECT_FALSE(windowManager->IsDisplaySleepAllowed());
@@ -108,14 +108,14 @@ TEST(EngineCoreSettingsLayeringTest, DisplaySleepPolicyIsForwardedToHeadlessWind
 TEST(EngineCoreSettingsLayeringTest, EditorPlaySceneNameUpdatesHeadlessWindowTitleAndClearsIt) {
     SettingsTestDirectory directory;
     EngineConfig config = MakeSettingsTestConfig(directory.GetPath());
-    config.windowTitle = "UniVex";
+    config.windowTitle = "AfterlightEngine";
     config.projectDisplayName = "Demo Project";
     config.windowTitleFormat = "{projectName}";
     config.appendSceneNameInEditorPlayMode = true;
 
     EngineCore engine(config);
     engine.Init();
-    auto* const windowManager = dynamic_cast<UVE::Window::NullWindowManager*>(
+    auto* const windowManager = dynamic_cast<AE::Window::NullWindowManager*>(
         &engine.GetServices().GetWindowManager());
     ASSERT_NE(windowManager, nullptr);
     EXPECT_EQ(windowManager->GetWindowTitle(), "Demo Project");
@@ -152,4 +152,4 @@ TEST(EngineCoreSettingsLayeringTest, InvalidCommandLineValueFallsThroughToLoaded
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

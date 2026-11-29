@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "decal_renderer.h"
@@ -35,7 +35,7 @@
 #include "scene_graph.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr int kMaxPollIterations = 200000;
@@ -54,7 +54,7 @@ protected:
     MeshVisibilitySet visibilitySet;
     DecalDrawList drawList;
 
-    static constexpr const char* kDecalMaterialPath = "materials/decal_renderer_tests_scorch.uvmat";
+    static constexpr const char* kDecalMaterialPath = "materials/decal_renderer_tests_scorch.aemat";
     static constexpr std::uint32_t kAllLayers = 0xFFFFFFFFU;
 
     /// The receiving mesh's local half extents, chosen per test: a flat wall is a thin slab rather
@@ -222,8 +222,8 @@ protected:
 
     WallAndDecal MakeWallAndDecal(const Math::Vector3& decalOffset = Math::Vector3{}) {
         meshHalfExtents = Math::Vector3{2.0F, 2.0F, 0.05F};
-        const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_wall.uvmodel");
-        const Asset::AssetGuid meshMaterialGuid = assetDatabase.Register("decal_renderer_tests_wall.uvmat");
+        const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_wall.aemodel");
+        const Asset::AssetGuid meshMaterialGuid = assetDatabase.Register("decal_renderer_tests_wall.aemat");
         const Asset::AssetGuid decalMaterialGuid = assetDatabase.Register(kDecalMaterialPath);
         RegisterImmediateLoaders();
         WallAndDecal result{};
@@ -444,8 +444,8 @@ TEST_F(DecalRendererTest, BuildDrawList_FrustumCullingFreezeDrawsAnOffScreenDeca
     // disagree with itself about what is on screen. Occlusion, layer, distance-fade and receiver
     // verdicts are separate systems and keep running in both modes.
     meshHalfExtents = Math::Vector3{2.0F, 2.0F, 0.05F};
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_freeze_wall.uvmodel");
-    const Asset::AssetGuid wallMaterialGuid = assetDatabase.Register("decal_renderer_tests_freeze_wall.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_freeze_wall.aemodel");
+    const Asset::AssetGuid wallMaterialGuid = assetDatabase.Register("decal_renderer_tests_freeze_wall.aemat");
     const Asset::AssetGuid decalMaterialGuid = assetDatabase.Register(kDecalMaterialPath);
     RegisterImmediateLoaders();
     // Both wall and decal sit at x=200 - far outside the origin, -Z, 90-degree test frustum - but
@@ -472,8 +472,8 @@ TEST_F(DecalRendererTest, BuildDrawList_FrustumCullingFreezeDrawsAnOffScreenDeca
 
 TEST_F(DecalRendererTest, BuildDrawList_AReceiverOnALayerTheDecalDoesNotProjectOntoIsSkipped) {
     meshHalfExtents = Math::Vector3{2.0F, 2.0F, 0.05F};
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_layer_wall.uvmodel");
-    const Asset::AssetGuid wallMaterialGuid = assetDatabase.Register("decal_renderer_tests_layer_wall.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("decal_renderer_tests_layer_wall.aemodel");
+    const Asset::AssetGuid wallMaterialGuid = assetDatabase.Register("decal_renderer_tests_layer_wall.aemat");
     const Asset::AssetGuid decalMaterialGuid = assetDatabase.Register(kDecalMaterialPath);
     RegisterImmediateLoaders();
     // The receiver sits on layer 2; the decal projects only onto layer 1. The view renders
@@ -577,7 +577,7 @@ TEST_F(DecalRendererTest, BuildDrawList_ADecalRotatedAQuarterTurnProjectsSideway
 TEST_F(DecalRendererTest, BuildDrawList_ADecalWhoseMaterialIsNotRegisteredPaintsNothing) {
     MakeWallAndDecal();
     Scene::Decal3DComponent missing = MakeScorchDecal();
-    missing.materialAssetPath = "materials/decal_renderer_tests_not_registered.uvmat";
+    missing.materialAssetPath = "materials/decal_renderer_tests_not_registered.aemat";
     MakeDecal(Math::Vector3{0.0F, 0.0F, -4.8F}, Math::Quaternion{}, missing);
     BuildFrame(Math::Vector3{});
 
@@ -815,4 +815,4 @@ TEST_F(DecalRendererTest, BuildDecalDrawPlan_RebuildingAFrameReplacesTheLastOne)
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

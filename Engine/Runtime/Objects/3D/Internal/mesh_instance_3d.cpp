@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mesh_instance_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsMeshInstance3DObjectDefinitionValid(const MeshInstance3DObjectDefinition& value) noexcept {
     return IsMeshComponentValid(value.mesh);
@@ -78,4 +78,4 @@ bool MeshInstance3D::ParticipatesInPass(
                       : SurfaceInstance3DDrawsInView(*surface);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "ui_text_component.h"
 #include "vector3.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// One styled span emitted by `ParseRichTextSpans`.
 struct UIRichTextSpan final {
@@ -63,4 +63,4 @@ private:
     std::vector<UIFontFallbackRange> m_entries;
 };
 
-} // namespace UVE::UI
+} // namespace AE::UI

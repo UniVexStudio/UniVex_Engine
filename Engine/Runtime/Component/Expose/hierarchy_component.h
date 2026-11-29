@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A sibling order that sorts after every one handed out before it. Thread-safe.
 [[nodiscard]] std::int64_t NextSiblingOrder() noexcept;
@@ -50,4 +50,4 @@ struct HierarchyComponent final {
 bool AssignParentAndAdvanceSiblingOrder(HierarchyComponent& component,
                                            Entity newParent) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "window_title_format.h"
 
 #include <cctype>
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 void ReplaceAll(std::string& value, const std::string_view token, const std::string_view replacement) {
@@ -90,7 +90,7 @@ void TruncateUtf8(std::string& value, const std::size_t maximumBytes) {
 std::string FormatWindowTitle(
     const std::string_view format, const std::string_view productName, const std::string_view projectName,
     const std::string_view sceneName, const bool editorPlayMode, const bool appendSceneNameInEditorPlayMode) {
-    const std::string_view safeProductName = productName.empty() ? std::string_view{"UniVex Engine"} : productName;
+    const std::string_view safeProductName = productName.empty() ? std::string_view{"AfterlightEngine"} : productName;
     const std::string_view safeProjectName = projectName.empty() ? safeProductName : projectName;
     std::string title{format.empty() ? std::string_view{"{productName}"} : format};
     const bool appendScene = editorPlayMode && appendSceneNameInEditorPlayMode && !sceneName.empty();
@@ -115,4 +115,4 @@ std::string FormatWindowTitle(
     return title;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 #include <limits>
@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "spring_arm_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(SpringArm3DNodeTest, IsCasting_FollowsEnabled) {
@@ -49,4 +49,4 @@ TEST(SpringArm3DNodeTest, ResolveLength_RetractionSnapsAndBadTimeHolds) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

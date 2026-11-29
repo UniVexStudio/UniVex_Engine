@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_inspector.h"
 #include "network_shot.h"
@@ -16,7 +16,7 @@
 #include "binary_buffer.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Every decoder below mirrors its feature's own framing rule for rule - strict sizes, exact
@@ -719,4 +719,4 @@ std::string DescribePacket(const InspectedPacket& packet) {
     return line + "] " + packet.summary;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

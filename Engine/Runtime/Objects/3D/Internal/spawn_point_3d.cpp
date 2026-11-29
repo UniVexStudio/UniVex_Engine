@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "spawn_point_3d.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -103,4 +103,4 @@ std::optional<SpawnPoint3DPose> ResolveSpawnPointPlayerLocal(
     return localPose;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

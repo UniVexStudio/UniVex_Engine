@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_folder.h"
 
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyFolderObjectDefinition(IEntityManager& entityManager, const Entity entity,
                                   const FolderObjectDefinition& value) {
@@ -25,4 +25,4 @@ void ApplyViewport3DObjectDefinition(IEntityManager& entityManager, const Entity
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

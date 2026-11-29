@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,12 +7,12 @@
 #include <new>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A type-erased descriptor of how to construct/move/destroy a specific component type `T`
 /// inside IEntityManager's archetype storage, generated once per `T` via
 /// MakeComponentTypeInfo<T>(). This is the type-erased analog of what
-/// Construct<T>()/Destroy<T>() (engine/memory/include/uve/memory/allocator_utils_uve.h) do
+/// Construct<T>()/Destroy<T>() (engine/memory/include/ae/memory/allocator_utils_ae.h) do
 /// for a single, compile-time-known `T` — necessary here because archetype storage is built
 /// generically across arbitrary component types identified only by std::type_index at runtime,
 /// which a templated Construct<T>() call site can't express. This struct carries no
@@ -45,4 +45,4 @@ template <typename T>
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

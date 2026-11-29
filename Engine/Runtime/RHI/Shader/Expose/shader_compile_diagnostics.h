@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,10 +7,10 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// One structured diagnostic recovered from a GL compile/link info log by
-/// Detail::ParseGlInfoLog() (engine/render/shader/src/shader_diagnostics_parser_uve.cpp,
+/// Detail::ParseGlInfoLog() (engine/render/shader/src/shader_diagnostics_parser_ae.cpp,
 /// module-private). `filePath` and `lineNumber` refer to the originally authored source file the
 /// #include-expansion's `#line` directives re-based the driver's own line numbers back to — see
 /// Detail::ExpandIncludes()'s doc comment. A diagnostic line the parser couldn't match against
@@ -32,4 +32,4 @@ struct ShaderCompileDiagnostics {
     std::string rawInfoLog;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

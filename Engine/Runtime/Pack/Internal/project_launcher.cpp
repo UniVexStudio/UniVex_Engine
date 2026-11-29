@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_launcher.h"
 
@@ -24,7 +24,7 @@
 #include "i_scene_graph.h"
 #include "scene_serializer.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 [[nodiscard]] ProjectLaunchResult MakeLaunchResult(const ProjectLaunchCode code, std::string message) {
@@ -161,7 +161,7 @@ namespace {
     return true;
 }
 
-/// What a `.uvproject` resolves to on disk, shared by the editor and runtime bootstraps.
+/// What a `.aeproject` resolves to on disk, shared by the editor and runtime bootstraps.
 struct ProjectLayout final {
     std::filesystem::path projectFile;
     std::filesystem::path projectRoot;
@@ -188,7 +188,7 @@ struct ProjectLayoutResult final {
     ProjectLayoutResult result;
     Platform::EditorProjectPackageLoadResult loaded = Platform::EditorProjectPackageCodec::Load(projectFile);
     if (!loaded.IsAccepted()) {
-        result.message = "Unable to load the .uvproject project file: " + loaded.result.message;
+        result.message = "Unable to load the .aeproject project file: " + loaded.result.message;
         return result;
     }
     result.package = std::move(loaded.package);
@@ -407,7 +407,7 @@ ProjectRuntimeSetupResult PrepareProjectRuntime(const std::filesystem::path& pro
     }
     candidateConfig.windowTitleFormat = windowSettings.windowTitleFormat;
     candidateConfig.appendSceneNameInEditorPlayMode = windowSettings.appendSceneNameInEditorPlayMode;
-    candidateConfig.settingsFilePath = dataDirectory.directory / ".uvsettings";
+    candidateConfig.settingsFilePath = dataDirectory.directory / ".aesettings";
     candidateConfig.platformSettingsFilePath.clear();
     ApplyProjectAuthoringPaths(candidateConfig, package, layout);
     if (std::filesystem::exists(projectRoot/"cooked.json")) {
@@ -425,7 +425,7 @@ ProjectRuntimeSetupResult PrepareProjectRuntime(const std::filesystem::path& pro
     candidateConfig.derivedArtifactCacheRoot = dataDirectory.directory / "DerivedData" / "Import";
     candidateConfig.saveDirectoryPath = dataDirectory.directory / "saves";
     candidateConfig.shaderCachePath = dataDirectory.directory / "shader_cache";
-    candidateConfig.logFilePath = dataDirectory.directory / "logs" / "uve_engine.log";
+    candidateConfig.logFilePath = dataDirectory.directory / "logs" / "ae_engine.log";
 
     error.clear();
     std::filesystem::create_directories(candidateConfig.logFilePath.parent_path(), error);
@@ -537,7 +537,7 @@ ProjectLaunchResult LoadAndActivateProjectScene(Core::EngineCore& engine,
         Platform::EditorProjectPackageCodec::Load(projectFile);
     if (!loaded.IsAccepted()) {
         return MakeLaunchResult(ProjectLaunchCode::InvalidProjectFile,
-                                   "Unable to load the .uvproject project file: " + loaded.result.message);
+                                   "Unable to load the .aeproject project file: " + loaded.result.message);
     }
     const std::filesystem::path projectRoot = projectFile.parent_path().empty()
                                                   ? std::filesystem::current_path()
@@ -550,4 +550,4 @@ ProjectLaunchResult LoadAndActivateProjectScene(Core::EngineCore& engine,
     return LoadAndActivateScene(engine, setup.package, setup.projectRoot);
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

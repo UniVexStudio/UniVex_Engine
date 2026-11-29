@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_vfx_graph.h"
 
@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using PT = prism::BlueprintPinType;
@@ -1061,4 +1061,4 @@ void ApplyVfxCompileMessagesToGraph(prism::BlueprintGraph& graph,
     graph.setCompileResult(std::move(report));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

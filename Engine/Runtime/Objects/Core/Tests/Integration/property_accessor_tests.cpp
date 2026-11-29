@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "type_metadata.h"
 
@@ -7,7 +7,7 @@
 #include "vector3.h"
 #include "transform_component.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 // Genuine gap this closes: TypeMetadataProperty could previously only *describe* a property
@@ -63,4 +63,4 @@ TEST(PropertyAccessorTest, DescribeOnlyProperty_HasNullAccessorsAndIsANoOp) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

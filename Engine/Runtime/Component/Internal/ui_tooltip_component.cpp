@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_tooltip_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUITooltipComponentValid(const UITooltipComponent& component) noexcept {
     return component.text.size() <= kMaximumUITextBytes && std::isfinite(component.delay) &&
@@ -70,4 +70,4 @@ Math::Rect ResolveUITooltipPopupRect(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

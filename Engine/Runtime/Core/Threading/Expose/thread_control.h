@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include <span>
 #include <thread>
 #include <vector>
-namespace UVE::Threading {
+namespace AE::Threading {
 enum class ThreadControlCode : std::uint8_t {
     Applied = 0,
     Unsupported,
@@ -51,4 +51,4 @@ SetCurrentThreadAffinity(std::span<const std::uint32_t> cpus) noexcept;
                                                           ThreadPriority priority) noexcept;
 [[nodiscard]] ThreadControlResult GetThreadPriority(std::thread &thread,
                                                           ThreadPriority &out) noexcept;
-} // namespace UVE::Threading
+} // namespace AE::Threading

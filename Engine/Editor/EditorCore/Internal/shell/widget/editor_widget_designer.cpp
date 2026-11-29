@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_widget_designer.h"
 
 #include "prism/Application.h"
@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The UI font at a pixel size (the game's text drawn as big as it will be on screen).
@@ -510,4 +510,4 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

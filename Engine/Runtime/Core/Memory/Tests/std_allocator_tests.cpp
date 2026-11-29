@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "std_allocator.h"
@@ -11,7 +11,7 @@
 #include "memory_manager.h"
 #include "pool_allocator.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(StdAllocatorTest, VectorAllocatesThroughPool_TrackerSeesAllocationAndRelease) {
@@ -88,7 +88,7 @@ TEST(StdAllocatorTest, AllocateBeyondMaxSize_ThrowsBeforeTouchingThePool) {
     EXPECT_EQ(pool.GetUsedBlocks(), 0U);
     // NOTE: a request that fits max_size() but exceeds the pool block (or arrives exhausted)
     // surfaces the pool's own assert/throw contract by design — no death test here for the same
-    // reason FixedArray has none (UVE_DEBUG_BREAK is a trap, not a portable exit).
+    // reason FixedArray has none (AE_DEBUG_BREAK is a trap, not a portable exit).
 }
 
 TEST(StdAllocatorTest, VectorCopy_SharesPoolAndFreesEachBufferIndependently) {
@@ -116,4 +116,4 @@ TEST(StdAllocatorTest, VectorCopy_SharesPoolAndFreesEachBufferIndependently) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

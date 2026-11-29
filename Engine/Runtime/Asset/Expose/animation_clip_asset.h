@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstddef>
@@ -11,7 +11,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A skeletal clip is one track per bone, so the payload bound is sized for a long take on a full
 /// humanoid (about 70 bones, 30 fps, a couple of minutes) rather than for one object's motion.
@@ -117,8 +117,8 @@ struct AnimationClipAsset final {
 /// Validates the bounded serialized animation payload without performing runtime sampling.
 [[nodiscard]] bool IsAnimationClipAssetValid(const AnimationClipAsset& clip) noexcept;
 
-/// Loads a `.uvanim` envelope: the `uve-animation-v3` JSON payload (v2 plus the rest skeleton and
-/// the conformed flag), the `uve-animation-v2` one, or the older `uve-animation-v1` (an object track
+/// Loads a `.aeanim` envelope: the `ae-animation-v3` JSON payload (v2 plus the rest skeleton and
+/// the conformed flag), the `ae-animation-v2` one, or the older `ae-animation-v1` (an object track
 /// with no bones). Saving writes v3 only when the clip has a rest skeleton or is conformed, so a
 /// clip with neither is byte-for-byte what it always was.
 /// Output is published only after envelope, schema, bounds, and finite-pose validation succeed.
@@ -140,12 +140,12 @@ struct AnimationClipSummary final {
 
 /// Inspects a serialized clip payload via streaming SAX without allocating DOM nodes or keyframe arrays.
 [[nodiscard]] AnimationClipSummary InspectAnimationClipSummary(std::span<const std::byte> payload);
-/// Inspects a `.uvanim` file or `<model>.uvmodel#<take>` path without parsing keyframe curves.
+/// Inspects a `.aeanim` file or `<model>.aemodel#<take>` path without parsing keyframe curves.
 [[nodiscard]] AnimationClipSummary InspectAnimationClipFileSummary(const std::filesystem::path& path);
 
-/// A clip's payload (the JSON a .uvanim file's envelope holds), in memory: what a model keeps
+/// A clip's payload (the JSON a .aeanim file's envelope holds), in memory: what a model keeps
 /// for each of its takes. False for an invalid or oversized clip.
 [[nodiscard]] bool SerializeAnimationClipPayload(const AnimationClipAsset& clip, std::vector<std::byte>& outPayload);
 [[nodiscard]] bool ParseAnimationClipPayload(const std::vector<std::byte>& payload, AnimationClipAsset& outClip);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

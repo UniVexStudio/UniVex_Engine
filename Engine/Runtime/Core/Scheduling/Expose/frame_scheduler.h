@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -29,7 +29,7 @@
 /// main-thread code, and the only live pool users are assets, particles and shaders. Making a
 /// system parallel is therefore a wiring problem (express its frame work as tasks and execute),
 /// not a missing-infrastructure problem.
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class FrameTaskDomain : std::uint8_t {
     Animation = 0,
@@ -161,4 +161,4 @@ private:
     Threading::IThreadPool& m_threadPool;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

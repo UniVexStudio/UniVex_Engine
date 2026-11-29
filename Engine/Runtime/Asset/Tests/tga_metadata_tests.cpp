@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "tga_metadata.h"
 
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void AppendU16LittleEndian(std::vector<std::byte>& bytes, const std::uint16_t value) {
@@ -726,4 +726,4 @@ TEST(TgaMetadataTest, DecodeTgaRgba8Image_RejectsMalformedInputAtomically) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

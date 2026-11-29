@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_commands.h"
@@ -13,7 +13,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// A shortcut slot: shows its shortcut ("Ctrl+S", or "-" when empty); a click starts listening
 /// ("Press keys..."), the next key with its modifiers becomes the shortcut, Escape cancels.
@@ -92,4 +92,4 @@ private:
     bool m_conflict = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

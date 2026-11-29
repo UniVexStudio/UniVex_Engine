@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "i_asset_importer.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// CPU filter used to build each generated texture mip level.
 enum class TextureMipmapFilter : std::uint8_t {
@@ -37,7 +37,7 @@ struct TextureImportSettings final : AssetImportSettings {
     TextureMipmapFilter mipFilter = TextureMipmapFilter::Box;
     std::uint32_t maxMipLevels = 0U;
     // Compression is opt-in until the editor exposes the quality/memory preview; opting in
-    // produces one portable Basis/KTX2 payload, not a platform-specific .uvtex variant.
+    // produces one portable Basis/KTX2 payload, not a platform-specific .aetex variant.
     TextureCompressionMode compressionMode = TextureCompressionMode::None;
     std::uint8_t compressionQuality = 85U; // Basis quality [0,100]
     std::uint8_t compressionEffort = 5U;   // Basis effort [0,10]
@@ -87,4 +87,4 @@ struct TextureImportSettings final : AssetImportSettings {
 [[nodiscard]] TextureImportSettings ResolveTextureImportSettings(
     const AssetImportSettings& settings) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

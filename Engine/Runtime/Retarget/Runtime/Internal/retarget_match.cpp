@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_match.h"
 
@@ -12,7 +12,7 @@
 #include "retarget_pose.h"
 #include "retarget_names.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 /// Chains whose length differs between rigs (three spine bones or five, one neck bone or two).
@@ -299,4 +299,4 @@ HumanoidMatch CheckHumanoidMatch(const RetargetSkeleton& rig, const HumanoidRefe
     return match;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

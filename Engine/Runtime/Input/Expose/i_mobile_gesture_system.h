@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "mobile_gesture_recognizer.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// EngineServices boundary for bounded mobile gesture classification. The service borrows the
 /// caller-owned mobile snapshot service, retains only the latest copied report and recognizer state,
@@ -19,4 +19,4 @@ public:
     virtual void Reset() noexcept = 0;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

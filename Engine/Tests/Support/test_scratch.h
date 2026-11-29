@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string_view>
 
-namespace UVE::Tests {
+namespace AE::Tests {
 
 /// The absolute scratch root owned by this test process, unique across every process on the
 /// machine. Registered as a GoogleTest global environment which creates the directory and makes
@@ -22,7 +22,7 @@ namespace UVE::Tests {
 /// An absolute path inside this process's scratch root.
 ///
 /// Prefer a plain relative path in tests - the working directory is already the scratch root, so
-/// "fixture.uvscene" is isolated without any help. Reach for this when a path must survive a
+/// "fixture.aescene" is isolated without any help. Reach for this when a path must survive a
 /// test changing the working directory, or when the value is handed to something that resolves it
 /// later against an unknown directory.
 [[nodiscard]] std::filesystem::path ScratchPath(std::string_view name);
@@ -36,10 +36,10 @@ namespace UVE::Tests {
 /// cases would then share a directory. Keying on the current test name covers that too.
 [[nodiscard]] std::filesystem::path MakeTestCaseDirectory(std::string_view label = {});
 
-/// The repository root, from the UVE_SOURCE_DIR compile definition that Test/CMakeLists.txt sets
+/// The repository root, from the AE_SOURCE_DIR compile definition that Test/CMakeLists.txt sets
 /// on all four test targets. Tests that read real files checked into the repository - built-in
 /// shader sources, for one - must go through this: the working directory is a scratch directory,
 /// and it was the build directory before that, so a repository-relative literal never resolved.
 [[nodiscard]] std::filesystem::path RepositoryRoot();
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_slider_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUISliderComponentValid(const UISliderComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -97,4 +97,4 @@ void ResetUISliderRuntimeState(UISliderComponent& component) noexcept {
     component.wasChangedThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

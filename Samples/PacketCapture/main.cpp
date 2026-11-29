@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdio>
 #include <string>
@@ -6,10 +6,10 @@
 #include "packet_capture_sample.h"
 
 int main() {
-    UVE::Samples::PacketCaptureSampleConfig config;
+    AE::Samples::PacketCaptureSampleConfig config;
     config.log = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
-    const UVE::Samples::PacketCaptureSampleResult result =
-        UVE::Samples::RunPacketCaptureSample(config);
+    const AE::Samples::PacketCaptureSampleResult result =
+        AE::Samples::RunPacketCaptureSample(config);
     if (!result.success) {
         std::printf("SAMPLE FAIL (%zu violation%s):\n", result.failures.size(),
                     result.failures.size() == 1U ? "" : "s");

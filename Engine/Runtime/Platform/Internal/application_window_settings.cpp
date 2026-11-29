@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "application_window_settings.h"
 
 #include <array>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 template <typename TEnum, std::size_t TCount>
@@ -129,4 +129,4 @@ std::optional<RendererProfile> ParseRendererProfile(const std::string_view name)
     return LookupValue(name, kRendererProfiles);
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

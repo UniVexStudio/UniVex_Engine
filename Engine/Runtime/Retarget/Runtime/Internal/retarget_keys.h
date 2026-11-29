@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// A bone key taken apart: its side and its words (see MakeBoneKey).
 struct BoneKeyParts final {
@@ -54,4 +54,4 @@ struct BoneKeyParts final {
     return parts;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

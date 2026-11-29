@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "jpeg_metadata.h"
 #include <cstdint>
 #include <cstdio>
@@ -7,7 +7,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 #include <jpeglib.h>
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 void AddSof(std::vector<std::byte>& bytes, const std::uint8_t marker, const std::uint16_t width,
               const std::uint16_t height, const std::uint8_t components) {

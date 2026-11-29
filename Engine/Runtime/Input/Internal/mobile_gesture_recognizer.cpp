@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mobile_gesture_recognizer.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Input {
+namespace AE::Input {
 namespace {
 
 constexpr MobileGestureRecognizerConfig kDefaultGestureConfig{};
@@ -278,4 +278,4 @@ void MobileGestureRecognizer::Reset() noexcept {
     m_lastFrameNumber = 0U;
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

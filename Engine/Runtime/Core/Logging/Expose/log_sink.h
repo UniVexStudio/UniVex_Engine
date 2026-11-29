@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,11 +13,11 @@
 
 #include "log_level.h"
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 /// A single formatted log record, passed to every ILogSink::Write() call.
 /// `sourceFile` points at a string literal (always the __FILE__ expansion
-/// at a UVE_LOG-family call site) and is therefore valid for the lifetime
+/// at a AE_LOG-family call site) and is therefore valid for the lifetime
 /// of the program without needing to be copied; `sourceLine` is 0 and
 /// `sourceFile` is nullptr for messages that did not originate from a
 /// source-location-aware macro.
@@ -53,9 +53,9 @@ public:
 /// (Trace/Debug/Info) or stderr (Warning/Error/Fatal).
 ///
 /// On Android there is no console to write to - a process's stdout does not reach logcat - so the
-/// same lines are written through __android_log_write under the tag "UniVex" instead, with the
+/// same lines are written through __android_log_write under the tag "AfterlightEngine" instead, with the
 /// message level mapped to the matching logcat priority. That is the only place a device's engine
-/// logs can be read, so it is not optional there: `adb logcat -s UniVex:V` is the whole diagnostic
+/// logs can be read, so it is not optional there: `adb logcat -s AfterlightEngine:V` is the whole diagnostic
 /// surface of a phone build.
 ///
 /// Thread-safety: thread-safe. Writes are serialized by an internal mutex
@@ -74,7 +74,7 @@ private:
 /// the last recorded line; other levels rely on normal stream buffering
 /// until an explicit Flush() call. If the file cannot be opened, the sink
 /// remains functional but silently discards writes (queryable only via
-/// UVE_ASSERT firing in debug builds at construction time) — a deliberate,
+/// AE_ASSERT firing in debug builds at construction time) — a deliberate,
 /// documented trade-off for this increment rather than introducing an
 /// exception-based failure path this early in the engine.
 /// Thread-safety: thread-safe. Writes are serialized by an internal mutex.
@@ -117,4 +117,4 @@ private:
     std::vector<LogMessage> m_messages;
 };
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

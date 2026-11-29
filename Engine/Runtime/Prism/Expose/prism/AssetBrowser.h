@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Asset Browser & Content Drawer.
 // Editor-grade Asset Table with Sources folder panel, breadcrumbs,
 // action toolbar (+ Add, Import, Save All), type filters, 3D PBR thumbnails,

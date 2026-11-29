@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,7 +10,7 @@
 
 #include "i_command_line.h"
 
-namespace UVE::CommandLine {
+namespace AE::CommandLine {
 
 /// CommandLine is the concrete, engine-standard implementation of
 /// ICommandLine. Parses a raw argument list, in a single left-to-right
@@ -51,4 +51,4 @@ private:
     std::unordered_map<std::string, std::optional<std::string>> m_flags;
 };
 
-} // namespace UVE::CommandLine
+} // namespace AE::CommandLine

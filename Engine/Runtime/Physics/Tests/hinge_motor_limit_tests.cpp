@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hinge_motor_limit.h"
 
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 TEST(HingeMotorLimitTest, Evaluate_MotorSpeedCorrectionIsCappedByTorqueAndInertia) {
@@ -86,4 +86,4 @@ TEST(HingeMotorLimitTest, Evaluate_RejectsInvalidInputsWithoutChangingOutput) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

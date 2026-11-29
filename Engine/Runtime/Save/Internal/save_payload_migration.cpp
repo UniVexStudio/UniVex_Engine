@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "save_payload_migration.h"
 
@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Save {
+namespace AE::Save {
 
 namespace {
 
@@ -182,4 +182,4 @@ SaveMigrationDiagnostics MigrateSavePayload(const std::uint32_t sourceSchemaVers
     return diagnostics;
 }
 
-} // namespace UVE::Save
+} // namespace AE::Save

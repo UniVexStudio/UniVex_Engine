@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "world_environment_3d.h"
 
@@ -11,7 +11,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class WorldEnvironmentTest : public ::testing::Test {
@@ -457,4 +457,4 @@ TEST(WorldEnvironmentSunTest, VolumeBlendingAndCameraDefaultPreviewPrecedenceWor
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

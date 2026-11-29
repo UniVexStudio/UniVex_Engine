@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <type_traits>
@@ -7,7 +7,7 @@
 
 #include "flags.h"
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 enum class NarrowFlags : std::uint8_t {
@@ -64,4 +64,4 @@ TEST(FlagsTest, SetClear_SingleBitsInPlace) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

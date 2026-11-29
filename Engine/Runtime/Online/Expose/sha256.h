@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// SHA-256 parameters (FIPS 180-4, sections 1 and 5.3.3): 32-bit words, a 512-bit message block,
 /// a 256-bit state of eight words, and 64 rounds per block.
@@ -45,4 +45,4 @@ private:
 /// The digest of a whole file, or nothing when it cannot be read.
 [[nodiscard]] std::optional<Sha256Digest> HashFileSha256(const std::filesystem::path& file);
 
-} // namespace UVE::Online
+} // namespace AE::Online

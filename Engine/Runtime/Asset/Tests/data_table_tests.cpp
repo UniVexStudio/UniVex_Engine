@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "data_table.h"
 
@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 
 TEST(DataTable, SchemaAndRowsExposeDeterministicTypedSnapshot) {
     DataTable table("weapons");
@@ -198,7 +198,7 @@ TEST(DataTable, AssetEnvelopeRejectsInvalidInputWithoutReplacingDestination) {
     const DataTableSnapshot before = table.GetSnapshot();
 
     EXPECT_FALSE(DataTableAssetSerializer::Deserialize(
-        R"({"format":"uve.data_table","version":2,"name":"new","columns":[],"rows":[]})", table));
+        R"({"format":"ae.data_table","version":2,"name":"new","columns":[],"rows":[]})", table));
     EXPECT_EQ(table.GetSnapshot().columns, before.columns);
     EXPECT_EQ(table.GetSnapshot().rows, before.rows);
 }
@@ -212,7 +212,7 @@ TEST(DataTable, DeserializeRejectsFiveKeyEnvelopeWithWrongKeyNamesInsteadOfThrow
     // Exactly 5 top-level keys (matching envelope.size() != 5U), but "name"/"columns"/"rows" are
     // absent - before the fix, envelope.at("name") throws nlohmann::json::out_of_range uncaught.
     EXPECT_FALSE(DataTableAssetSerializer::Deserialize(
-        R"({"format":"uve.data_table","version":1,"title":"x","cols":[],"data":[]})", table));
+        R"({"format":"ae.data_table","version":1,"title":"x","cols":[],"data":[]})", table));
     EXPECT_EQ(table.GetSnapshot().columns, before.columns);
     EXPECT_EQ(table.GetSnapshot().rows, before.rows);
 }
@@ -226,13 +226,13 @@ TEST(DataTable, DeserializeNeverThrowsOnMalformedOrTypeMismatchedDocuments) {
         "{",
         "[]",
         "null",
-        R"({"format":"uve.data_table","version":1,"name":123,"columns":[],"rows":[]})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":"nope","rows":[]})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":[],"rows":"nope"})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":[1,2,3],"rows":[]})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":[{"name":"a"}],"rows":[]})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":[{"name":"a","type":"integer"}],"rows":[{"id":1,"values":[]}]})",
-        R"({"format":"uve.data_table","version":1,"name":"n","columns":[{"name":"a","type":"integer"}],"rows":[{"id":"r","values":[{"type":42,"value":1}]}]})",
+        R"({"format":"ae.data_table","version":1,"name":123,"columns":[],"rows":[]})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":"nope","rows":[]})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":[],"rows":"nope"})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":[1,2,3],"rows":[]})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":[{"name":"a"}],"rows":[]})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":[{"name":"a","type":"integer"}],"rows":[{"id":1,"values":[]}]})",
+        R"({"format":"ae.data_table","version":1,"name":"n","columns":[{"name":"a","type":"integer"}],"rows":[{"id":"r","values":[{"type":42,"value":1}]}]})",
     };
     for (const std::string& document : malformedDocuments) {
         EXPECT_FALSE(DataTableAssetSerializer::Deserialize(document, table)) << "document: " << document;
@@ -263,4 +263,4 @@ TEST(DataTable, CatalogSnapshotIsSortedCopiedAndGenerationCounted) {
     EXPECT_FALSE(catalog.Remove("alpha"));
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

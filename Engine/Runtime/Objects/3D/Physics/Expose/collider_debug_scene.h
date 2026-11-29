@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "collider_debug_geometry.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -66,4 +66,4 @@ struct ColliderDebugSceneStats final {
     IEntityManager& entityManager, const ColliderDebugSceneSettings& settings,
     std::span<Physics::ColliderDebugLine> outLines);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

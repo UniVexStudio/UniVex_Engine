@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #if defined(_WIN32)
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -16,7 +16,7 @@
 #elif defined(_WIN32)
 #include <windows.h>
 #endif
-namespace UVE::Threading {
+namespace AE::Threading {
 namespace {
 bool ValidPriority(ThreadPriority p) noexcept {
     return p == ThreadPriority::Normal || p == ThreadPriority::Background ||
@@ -313,4 +313,4 @@ ThreadControlResult GetThreadPriority(std::thread &t, ThreadPriority &out) noexc
     return {};
 #endif
 }
-} // namespace UVE::Threading
+} // namespace AE::Threading

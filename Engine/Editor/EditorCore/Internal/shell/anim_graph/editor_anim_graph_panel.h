@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -30,7 +30,7 @@ class ScrollBox;
 class StackSwitcher;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Entity Editor dock's Animation Graph page: the entity's AnimationGraph (a pose tree, Godot style)
 /// as PRISM blueprint nodes, each node's settings inside it (Godot style, in the blueprint look):
@@ -183,4 +183,4 @@ private:
     std::size_t m_shownLogLines = static_cast<std::size_t>(-1);
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

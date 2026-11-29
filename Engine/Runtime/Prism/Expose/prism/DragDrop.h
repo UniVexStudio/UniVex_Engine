@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Drag-and-Drop Framework.
 // Coordinates drag sources, visual decorators, and drop targets.
 #pragma once

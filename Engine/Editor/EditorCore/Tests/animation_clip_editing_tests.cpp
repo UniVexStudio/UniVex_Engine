@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cmath>
 
@@ -6,7 +6,7 @@
 
 #include "animation_clip_editing.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// "Hips" with a key every 10 frames at 10 fps over one second, moving 1 m per key along Z.
@@ -159,4 +159,4 @@ TEST(AnimationClipEditingTest, MovesAllRootTrackSamplesWithoutNullDereference) {
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

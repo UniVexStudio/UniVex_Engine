@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "handle_table.h"
 #include <array>
 #include <cstdint>
@@ -8,8 +8,8 @@
 #include <vector>
 #include <gtest/gtest.h>
 namespace {
-using UVE::Containers::HandleTable;
-using UVE::Containers::SlotHandle;
+using AE::Containers::HandleTable;
+using AE::Containers::SlotHandle;
 static_assert(noexcept(std::declval<HandleTable<int> &>().Release({})));
 static_assert(noexcept(std::declval<HandleTable<int> &>().Clear()));
 struct TinyHandle {

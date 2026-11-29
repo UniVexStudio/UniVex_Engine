@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "cinematic.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidId(const std::string_view id) noexcept {
@@ -385,4 +385,4 @@ Entity ActiveCinematicCamera(const CinematicComponent& cinematic, const double t
     return CameraCutAt(cinematic.cuts, timeSeconds);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

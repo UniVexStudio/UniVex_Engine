@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include <string_view>
 
-namespace UVE::Render::Shader::BuiltIn {
+namespace AE::Render::Shader::BuiltIn {
 
 /// The built-in shaders (4 from Increment 21, plus shadow_depth from Increment 26), each a single
 /// physical `.glsl` file under
@@ -14,7 +14,7 @@ namespace UVE::Render::Shader::BuiltIn {
 /// source twice, injecting the matching macro each time). Every constant here is the embedded
 /// fallback ShaderManager transparently uses when the corresponding virtual path isn't
 /// reachable (see ShaderProgramDesc's doc comment) — kept byte-identical to its `.glsl` file
-/// by convention, enforced by tests/render/shader/built_in_shaders_parity_uve_tests.cpp.
+/// by convention, enforced by tests/render/shader/built_in_shaders_parity_ae_tests.cpp.
 
 inline constexpr std::string_view kBasic3DVirtualPath = "shaders/basic_3d.glsl";
 extern const std::string_view kBasic3DSource;
@@ -126,4 +126,4 @@ extern const std::string_view kRtTraceSource;
 inline constexpr std::string_view kHiZDownsampleVirtualPath = "shaders/hiz_downsample.glsl";
 extern const std::string_view kHiZDownsampleSource;
 
-} // namespace UVE::Render::Shader::BuiltIn
+} // namespace AE::Render::Shader::BuiltIn

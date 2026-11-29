@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "i_gamepad_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class GamepadInputSystem final : public IGamepadInputSystem {
 public:
@@ -47,4 +47,4 @@ private:
     std::uint64_t m_frameNumber = 0U;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

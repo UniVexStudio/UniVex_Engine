@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "Support/test_scratch.h"
@@ -17,11 +17,11 @@
 #include <unistd.h>
 #endif
 
-#ifndef UVE_SOURCE_DIR
-#error "UVE_SOURCE_DIR must be defined for every test target - see Test/CMakeLists.txt."
+#ifndef AE_SOURCE_DIR
+#error "AE_SOURCE_DIR must be defined for every test target - see Test/CMakeLists.txt."
 #endif
 
-namespace UVE::Tests {
+namespace AE::Tests {
 namespace {
 
 [[nodiscard]] unsigned long long CurrentProcessId() {
@@ -38,7 +38,7 @@ namespace {
 /// SetUp() below fails loudly rather than silently reusing the directory if they somehow do.
 [[nodiscard]] std::filesystem::path MakeScratchRoot() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    return std::filesystem::temp_directory_path() / "uve_tests" /
+    return std::filesystem::temp_directory_path() / "ae_tests" /
            (std::to_string(CurrentProcessId()) + "_" + std::to_string(stamp));
 }
 
@@ -71,7 +71,7 @@ public:
         // A failing run's scratch directory is evidence. Keeping it costs a little disk under
         // /tmp and saves reproducing the failure just to see what was on disk. A crashing process
         // never reaches this at all, which is the other reason every root lives under one
-        // "uve_tests" parent: orphans are removable in a single command.
+        // "ae_tests" parent: orphans are removable in a single command.
         if (::testing::UnitTest::GetInstance()->Failed()) {
             std::cerr << "[  SCRATCH ] kept for inspection: " << ScratchRoot() << '\n';
             return;
@@ -132,7 +132,7 @@ std::filesystem::path MakeTestCaseDirectory(const std::string_view label) {
 }
 
 std::filesystem::path RepositoryRoot() {
-    return std::filesystem::path(UVE_SOURCE_DIR);
+    return std::filesystem::path(AE_SOURCE_DIR);
 }
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

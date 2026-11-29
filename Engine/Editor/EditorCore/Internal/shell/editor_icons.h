@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "scene_object_registry.h"
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The editor's own icons (Engine/Editor/EditorCore/assets/icons, embedded at build time) decoded to
 /// PRISM's pixel format (0xAARRGGBB, straight alpha) at the size a widget draws them. PRISM only draws;
@@ -40,4 +40,4 @@ private:
     std::map<std::string, std::vector<std::uint32_t>> m_cache;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

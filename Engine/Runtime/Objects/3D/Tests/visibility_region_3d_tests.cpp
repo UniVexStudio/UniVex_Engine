@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "visibility_region_3d.h"
 
@@ -20,7 +20,7 @@
 #include "fog_volume_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class VisibilityRegion3DTest : public ::testing::Test {
@@ -134,4 +134,4 @@ TEST_F(VisibilityRegion3DTest, CollectGizmosWritesTheCenteredBoxAndSkipsEditorIn
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

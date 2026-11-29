@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_runtime.h"
 
@@ -35,7 +35,7 @@
 #include "ui_scroll.h"
 #include "ui_tween.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -1240,4 +1240,4 @@ void UIRuntime::Tick(Scene::IEntityManager& entityManager, const Input::IInputSy
     }
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

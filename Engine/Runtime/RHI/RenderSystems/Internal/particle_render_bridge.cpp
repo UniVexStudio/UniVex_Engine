@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_render_bridge.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 bool ValidateParticleRenderSnapshot(const ParticleRenderSnapshot& snapshot,
                                        const std::size_t maximumItems) noexcept {
@@ -228,5 +228,5 @@ void ParticleRenderBridge::ExtractVfx(
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 

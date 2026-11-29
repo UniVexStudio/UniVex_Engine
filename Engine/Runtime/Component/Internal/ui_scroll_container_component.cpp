@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_scroll_container_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIScrollContainerComponentValid(const UIScrollContainerComponent& component) noexcept {
     return Math::IsFinite(component.rect) && component.rect.size.x >= kMinimumUIScrollSizePixels &&
@@ -65,4 +65,4 @@ Math::Vector2 ApplyUIScrollWheelDelta(UIScrollContainerComponent& component,
     return component.scrollOffset;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

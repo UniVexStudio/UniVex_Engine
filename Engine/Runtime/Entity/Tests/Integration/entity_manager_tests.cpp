@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "entity_manager.h"
@@ -16,7 +16,7 @@
 #include "platform.h"
 #include "entity_lifecycle_events.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 struct PositionComponent {
@@ -51,7 +51,7 @@ TEST_F(EntityManagerTest, DestroyEntity_IsNoLongerAlive) {
     EXPECT_EQ(entityManager.GetEntityCount(), 0U);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(EntityManagerTest, DestroyEntity_StaleHandleAsserts) {
     const Entity entity = entityManager.CreateEntity();
     entityManager.DestroyEntity(entity);
@@ -92,7 +92,7 @@ TEST_F(EntityManagerTest, ReusedIndex_YieldsDifferentGeneration) {
     EXPECT_TRUE(entityManager.IsAlive(second));
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(EntityManagerTest, RemoveComponent_StaleHandleAsserts) {
     const Entity entity = entityManager.CreateEntity();
     entityManager.DestroyEntity(entity);
@@ -116,7 +116,7 @@ TEST_F(EntityManagerTest, RemoveComponent_InvalidRequestsFailClosed) {
 }
 #endif
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(EntityManagerTest, GetComponentPointer_InvalidRequestsAsserts) {
     const Entity stale = entityManager.CreateEntity();
     entityManager.DestroyEntity(stale);
@@ -519,4 +519,4 @@ TEST_F(EntityManagerTest, DestroyEntity_ReentrantDestroyAndCreateInListenerRemai
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

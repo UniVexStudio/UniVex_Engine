@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "shader_source_importer.h"
 
@@ -19,11 +19,11 @@
 #include "shader_asset.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kShaderSourceImporterName = "ShaderSourceImporter";
-constexpr std::string_view kShaderTemporarySuffix = ".uve_shader_tmp";
+constexpr std::string_view kShaderTemporarySuffix = ".ae_shader_tmp";
 
 [[nodiscard]] std::string NormalizeShaderExtension(std::string extension) {
     if (!extension.empty() && extension.front() == '.') {
@@ -40,24 +40,24 @@ constexpr std::string_view kShaderTemporarySuffix = ".uve_shader_tmp";
     const std::uintmax_t sourceSize = std::filesystem::file_size(sourcePath, sizeError);
     if (sizeError || sourceSize > kMaximumShaderSourceBytes ||
         sourceSize > std::numeric_limits<std::size_t>::max()) {
-        UVE_ERROR("ShaderSourceImporter: shader source exceeds the {}-byte cap or cannot be sized \"{}\"",
+        AE_ERROR("ShaderSourceImporter: shader source exceeds the {}-byte cap or cannot be sized \"{}\"",
                   kMaximumShaderSourceBytes, sourcePath.string());
         return false;
     }
 
     std::ifstream input(sourcePath, std::ios::binary);
     if (!input.is_open()) {
-        UVE_ERROR("ShaderSourceImporter: failed to open shader source \"{}\"", sourcePath.string());
+        AE_ERROR("ShaderSourceImporter: failed to open shader source \"{}\"", sourcePath.string());
         return false;
     }
     std::string source{std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
     if (!input || source.size() > kMaximumShaderSourceBytes) {
-        UVE_ERROR("ShaderSourceImporter: shader source \"{}\" could not be read completely or grew beyond the cap",
+        AE_ERROR("ShaderSourceImporter: shader source \"{}\" could not be read completely or grew beyond the cap",
                   sourcePath.string());
         return false;
     }
     if (source.empty() || source.contains('\0')) {
-        UVE_ERROR("ShaderSourceImporter: shader source \"{}\" is empty or contains a NUL byte",
+        AE_ERROR("ShaderSourceImporter: shader source \"{}\" is empty or contains a NUL byte",
                   sourcePath.string());
         return false;
     }
@@ -85,8 +85,8 @@ constexpr std::string_view kShaderTemporarySuffix = ".uve_shader_tmp";
 [[nodiscard]] bool ImportShaderSource(const std::filesystem::path& sourcePath,
                                          const std::filesystem::path& destinationPath,
                                          const AssetImportSettings& /*settings*/) {
-    if (NormalizeShaderExtension(destinationPath.extension().string()) != "uvshader") {
-        UVE_ERROR("ShaderSourceImporter: destination \"{}\" must use the .uvshader extension",
+    if (NormalizeShaderExtension(destinationPath.extension().string()) != "aeshader") {
+        AE_ERROR("ShaderSourceImporter: destination \"{}\" must use the .aeshader extension",
                   destinationPath.string());
         return false;
     }
@@ -94,7 +94,7 @@ constexpr std::string_view kShaderTemporarySuffix = ".uve_shader_tmp";
     ShaderStageKind stage = ShaderStageKind::Vertex;
     const std::string sourceExtension = NormalizeShaderExtension(sourcePath.extension().string());
     if (!ShaderStageForExtension(sourceExtension, stage)) {
-        UVE_ERROR("ShaderSourceImporter: source \"{}\" has no supported shader stage extension",
+        AE_ERROR("ShaderSourceImporter: source \"{}\" has no supported shader stage extension",
                   sourcePath.string());
         return false;
     }
@@ -123,4 +123,4 @@ void RegisterShaderSourceImporter(IAssetImporter& importer) {
     importer.RegisterImporter("comp", &ImportShaderSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

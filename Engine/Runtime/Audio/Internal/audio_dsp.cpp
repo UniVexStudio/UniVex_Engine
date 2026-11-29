@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_dsp.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 namespace {
 
@@ -399,4 +399,4 @@ void AudioBusInsertChain::ProcessInPlace(float* samples, const std::size_t frame
     }
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

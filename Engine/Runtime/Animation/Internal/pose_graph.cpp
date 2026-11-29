@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "pose_graph.h"
 
@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 constexpr std::size_t kMaximumIdentifierBytes = 128U;
@@ -255,4 +255,4 @@ PoseGraphEvaluationResult EvaluatePoseGraph(
     return result;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

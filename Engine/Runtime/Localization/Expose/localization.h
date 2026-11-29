@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Localization {
+namespace AE::Localization {
 
 /// A BCP-47-shaped locale tag: a language subtag, optionally followed by a region.
 ///
@@ -121,4 +121,4 @@ private:
     std::vector<StringTable> m_tables;
 };
 
-} // namespace UVE::Localization
+} // namespace AE::Localization

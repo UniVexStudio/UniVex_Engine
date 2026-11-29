@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "texture_asset.h"
@@ -24,11 +24,11 @@
 #include "png_metadata.h"
 #include "tga_metadata.h"
 #include "texture_mipmap.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // The original texture payload had no discriminator. Version 1 added import metadata, version 2
@@ -254,12 +254,12 @@ bool IsTextureAssetValid(const TextureAsset& texture) noexcept {
 }
 
 bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTexture) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
-        return false; // ReadUveFile already logged the specific reason.
+        return false; // ReadAeFile already logged the specific reason.
     }
     if (file->first.assetType != AssetKind::Texture) {
-        UVE_ERROR("TextureAsset: \"{}\" is not a texture file (asset type {})", path.string(),
+        AE_ERROR("TextureAsset: \"{}\" is not a texture file (asset type {})", path.string(),
                   static_cast<std::uint32_t>(file->first.assetType));
         return false;
     }
@@ -271,12 +271,12 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
     if (hasVersionedHeader) {
         offset += kTexturePayloadMagic.size();
         if (!Utilities::ReadUint32LeFromBuffer(payload, offset, payloadVersion)) {
-            UVE_ERROR("TextureAsset: \"{}\" has a truncated payload version", path.string());
+            AE_ERROR("TextureAsset: \"{}\" has a truncated payload version", path.string());
             return false;
         }
         if (payloadVersion != kTexturePayloadMetadataVersion &&
             payloadVersion != kTexturePayloadMipmapVersion && payloadVersion != kTexturePayloadVersion) {
-            UVE_ERROR("TextureAsset: \"{}\" has unsupported texture payload version {}", path.string(),
+            AE_ERROR("TextureAsset: \"{}\" has unsupported texture payload version {}", path.string(),
                       payloadVersion);
             return false;
         }
@@ -291,18 +291,18 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
     if (!Utilities::ReadUint32LeFromBuffer(payload, offset, width) ||
         !Utilities::ReadUint32LeFromBuffer(payload, offset, height) ||
         !Utilities::ReadUint32LeFromBuffer(payload, offset, formatValue)) {
-        UVE_ERROR("TextureAsset: \"{}\" has a truncated header", path.string());
+        AE_ERROR("TextureAsset: \"{}\" has a truncated header", path.string());
         return false;
     }
     if (payloadVersion >= kTexturePayloadMetadataVersion &&
         (!Utilities::ReadUint32LeFromBuffer(payload, offset, colorSpaceValue) ||
          !Utilities::ReadUint32LeFromBuffer(payload, offset, usageValue))) {
-        UVE_ERROR("TextureAsset: \"{}\" has truncated texture metadata", path.string());
+        AE_ERROR("TextureAsset: \"{}\" has truncated texture metadata", path.string());
         return false;
     }
     if (payloadVersion == kTexturePayloadVersion &&
         !Utilities::ReadUint32LeFromBuffer(payload, offset, encodingValue)) {
-        UVE_ERROR("TextureAsset: \"{}\" has a truncated texture storage encoding", path.string());
+        AE_ERROR("TextureAsset: \"{}\" has a truncated texture storage encoding", path.string());
         return false;
     }
 
@@ -312,12 +312,12 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
     const auto payloadEncoding = static_cast<TexturePayloadEncoding>(encodingValue);
     if (BytesPerPixel(format) == 0U || !IsTextureColorSpaceValid(colorSpace) ||
         !IsTextureUsageValid(usage) || !IsTexturePayloadEncodingValid(payloadEncoding)) {
-        UVE_ERROR("TextureAsset: \"{}\" has an unknown format, color space, usage, or storage encoding",
+        AE_ERROR("TextureAsset: \"{}\" has an unknown format, color space, usage, or storage encoding",
                   path.string());
         return false;
     }
     if (colorSpace == TextureAssetColorSpace::Srgb && format != TextureAssetFormat::RGBA8Unorm) {
-        UVE_ERROR("TextureAsset: \"{}\" uses sRGB color space with an unsupported pixel format", path.string());
+        AE_ERROR("TextureAsset: \"{}\" uses sRGB color space with an unsupported pixel format", path.string());
         return false;
     }
 
@@ -334,38 +334,38 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
         if (payloadVersion != kTexturePayloadVersion ||
             !Utilities::ReadUint64LeFromBuffer(payload, offset, byteCount) ||
             !ReadPixelBytes(payload, offset, byteCount, candidate.basisKtx2Data)) {
-            UVE_ERROR("TextureAsset: \"{}\" has a malformed or truncated Basis/KTX2 payload", path.string());
+            AE_ERROR("TextureAsset: \"{}\" has a malformed or truncated Basis/KTX2 payload", path.string());
             return false;
         }
     } else {
         if (!Utilities::ReadUint64LeFromBuffer(payload, offset, byteCount)) {
-            UVE_ERROR("TextureAsset: \"{}\" has a truncated level-0 byte count", path.string());
+            AE_ERROR("TextureAsset: \"{}\" has a truncated level-0 byte count", path.string());
             return false;
         }
         std::uint64_t expectedPixelByteCount = 0U;
         if (!CalculateExpectedPixelBytes(width, height, format, expectedPixelByteCount)) {
-            UVE_ERROR("TextureAsset: \"{}\" has zero or overflowing texture dimensions", path.string());
+            AE_ERROR("TextureAsset: \"{}\" has zero or overflowing texture dimensions", path.string());
             return false;
         }
         if (byteCount != expectedPixelByteCount) {
-            UVE_ERROR("TextureAsset: \"{}\" has {} pixel bytes, expected {} for a {}x{} texture",
+            AE_ERROR("TextureAsset: \"{}\" has {} pixel bytes, expected {} for a {}x{} texture",
                       path.string(), byteCount, expectedPixelByteCount, width, height);
             return false;
         }
         if (!ReadPixelBytes(payload, offset, byteCount, candidate.pixels)) {
-            UVE_ERROR("TextureAsset: \"{}\" has truncated level-0 pixel data", path.string());
+            AE_ERROR("TextureAsset: \"{}\" has truncated level-0 pixel data", path.string());
             return false;
         }
 
         if (payloadVersion == kTexturePayloadMipmapVersion || payloadVersion == kTexturePayloadVersion) {
             std::uint32_t mipLevelCount = 0U;
             if (!Utilities::ReadUint32LeFromBuffer(payload, offset, mipLevelCount)) {
-                UVE_ERROR("TextureAsset: \"{}\" has a truncated mip-level count", path.string());
+                AE_ERROR("TextureAsset: \"{}\" has a truncated mip-level count", path.string());
                 return false;
             }
             const std::uint32_t maximumMipCount = MaximumMipLevelCount(width, height);
             if (mipLevelCount > maximumMipCount - 1U) {
-                UVE_ERROR("TextureAsset: \"{}\" declares too many mip levels for {}x{}", path.string(),
+                AE_ERROR("TextureAsset: \"{}\" declares too many mip levels for {}x{}", path.string(),
                           width, height);
                 return false;
             }
@@ -379,20 +379,20 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
                 if (!Utilities::ReadUint32LeFromBuffer(payload, offset, levelWidth) ||
                     !Utilities::ReadUint32LeFromBuffer(payload, offset, levelHeight) ||
                     !Utilities::ReadUint64LeFromBuffer(payload, offset, levelByteCount)) {
-                    UVE_ERROR("TextureAsset: \"{}\" has a truncated mip-level header", path.string());
+                    AE_ERROR("TextureAsset: \"{}\" has a truncated mip-level header", path.string());
                     return false;
                 }
                 expectedWidth = std::max(1U, expectedWidth / 2U);
                 expectedHeight = std::max(1U, expectedHeight / 2U);
                 if (levelWidth != expectedWidth || levelHeight != expectedHeight) {
-                    UVE_ERROR("TextureAsset: \"{}\" mip level {} has invalid dimensions", path.string(),
+                    AE_ERROR("TextureAsset: \"{}\" mip level {} has invalid dimensions", path.string(),
                               levelIndex + 1U);
                     return false;
                 }
                 std::uint64_t expectedLevelByteCount = 0U;
                 if (!CalculateExpectedPixelBytes(levelWidth, levelHeight, format, expectedLevelByteCount) ||
                     levelByteCount != expectedLevelByteCount) {
-                    UVE_ERROR("TextureAsset: \"{}\" mip level {} has an invalid byte count", path.string(),
+                    AE_ERROR("TextureAsset: \"{}\" mip level {} has an invalid byte count", path.string(),
                               levelIndex + 1U);
                     return false;
                 }
@@ -400,7 +400,7 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
                 mipLevel.width = levelWidth;
                 mipLevel.height = levelHeight;
                 if (!ReadPixelBytes(payload, offset, levelByteCount, mipLevel.pixels)) {
-                    UVE_ERROR("TextureAsset: \"{}\" has truncated pixel data for mip level {}", path.string(),
+                    AE_ERROR("TextureAsset: \"{}\" has truncated pixel data for mip level {}", path.string(),
                               levelIndex + 1U);
                     return false;
                 }
@@ -412,11 +412,11 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
     // Versioned layouts are consumed exactly. Keep the original legacy tolerance for trailing
     // bytes because those files predate the payload discriminator and may be extended.
     if (hasVersionedHeader && offset != payload.size()) {
-        UVE_ERROR("TextureAsset: \"{}\" has unexpected trailing bytes after texture data", path.string());
+        AE_ERROR("TextureAsset: \"{}\" has unexpected trailing bytes after texture data", path.string());
         return false;
     }
     if (!IsTextureAssetValid(candidate)) {
-        UVE_ERROR("TextureAsset: \"{}\" failed final texture, mip-chain, or KTX2 validation", path.string());
+        AE_ERROR("TextureAsset: \"{}\" failed final texture, mip-chain, or KTX2 validation", path.string());
         return false;
     }
     outTexture = std::move(candidate);
@@ -425,7 +425,7 @@ bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTextur
 
 bool SaveTextureAsset(const TextureAsset& texture, const std::filesystem::path& path) {
     if (!IsTextureAssetValid(texture)) {
-        UVE_ERROR("TextureAsset: rejected invalid texture, mip chain, or KTX2 payload before writing {}",
+        AE_ERROR("TextureAsset: rejected invalid texture, mip chain, or KTX2 payload before writing {}",
                   path.string());
         return false;
     }
@@ -455,7 +455,7 @@ bool SaveTextureAsset(const TextureAsset& texture, const std::filesystem::path& 
             Utilities::AppendBytes(payload, mipLevel.pixels.data(), mipLevel.pixels.size());
         }
     }
-    return WriteUveFile(path, AssetKind::Texture, payload);
+    return WriteAeFile(path, AssetKind::Texture, payload);
 }
 
 namespace {
@@ -464,7 +464,7 @@ namespace {
 /// a way around the limit the import path holds.
 constexpr std::uint64_t kMaximumSourceImageBytes = 64ULL * 1024ULL * 1024ULL;
 
-/// The source images a texture reference may name instead of a published `.uvtex`: the same five
+/// The source images a texture reference may name instead of a published `.aetex`: the same five
 /// forms the four decoders below read and the Inspector's picker offers.
 [[nodiscard]] bool IsSourceImageExtension(const std::string_view extension) noexcept {
     return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||
@@ -522,7 +522,7 @@ bool LoadTextureAssetSource(const std::filesystem::path& path, TextureAsset& out
         decoded = DecodeTgaRgba8Image(sourceBytes, image) && AdoptDecodedSourceImage(image, texture);
     }
     if (!decoded) {
-        UVE_ERROR("TextureAsset: source image \"{}\" could not be decoded", path.string());
+        AE_ERROR("TextureAsset: source image \"{}\" could not be decoded", path.string());
         return false;
     }
 
@@ -530,7 +530,7 @@ bool LoadTextureAssetSource(const std::filesystem::path& path, TextureAsset& out
     // importer would have built one, and the importer's defaults are the ones taken above, so the
     // two paths produce the same picture.
     if (!GenerateTextureMipmaps(texture, TextureMipmapFilter::Box, 0U) || !IsTextureAssetValid(texture)) {
-        UVE_ERROR("TextureAsset: source image \"{}\" could not be completed into a texture", path.string());
+        AE_ERROR("TextureAsset: source image \"{}\" could not be completed into a texture", path.string());
         return false;
     }
     outTexture = std::move(texture);
@@ -602,7 +602,7 @@ bool DeriveNormalTexture(const TextureAsset& source, const float strength,
     // The chain the importer would have built, so a derived map is not the one asset in the
     // project that aliases when the surface turns away from the camera.
     if (!IsTextureAssetValid(normal) || !GenerateTextureMipmaps(normal, TextureMipmapFilter::Box, 0U)) {
-        UVE_ERROR("TextureAsset: could not complete a derived normal map of {}x{}", normal.width,
+        AE_ERROR("TextureAsset: could not complete a derived normal map of {}x{}", normal.width,
                   normal.height);
         return false;
     }
@@ -661,4 +661,4 @@ bool PackOrmTexture(const TextureAsset* occlusion, const TextureAsset* roughness
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

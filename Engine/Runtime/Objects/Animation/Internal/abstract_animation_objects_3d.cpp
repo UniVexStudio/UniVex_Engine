@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "abstract_animation_objects_3d.h"
 
@@ -11,7 +11,7 @@
 #include "abstract_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyBoneModifier3DBase(IEntityManager& entityManager, const Entity entity,
                                 const std::string_view nameFallback) {
@@ -93,4 +93,4 @@ Entity ResolveAnimationDriverTargetEntity(
     return kInvalidEntity;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

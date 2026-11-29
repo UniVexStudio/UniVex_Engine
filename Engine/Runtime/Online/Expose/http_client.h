@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// How long a transfer may go without receiving anything before it is abandoned.
 inline constexpr std::chrono::seconds kDefaultHttpStallTimeout{30};
@@ -74,4 +74,4 @@ public:
 void SetAndroidJavaVm(void* javaVm);
 #endif
 
-} // namespace UVE::Online
+} // namespace AE::Online

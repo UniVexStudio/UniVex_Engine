@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <optional>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::uint64_t kMaximumPngDecodedPixelBytes = 64ULL * 1024ULL * 1024ULL;
 inline constexpr std::size_t kMaximumPngRgba8ScanlineBytes = 4ULL * 1024ULL * 1024ULL;
@@ -61,4 +61,4 @@ struct PngRgba8Image final {
 [[nodiscard]] bool DecodePngRgba8Image(
     const std::vector<std::byte>& bytes, PngRgba8Image& outImage) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

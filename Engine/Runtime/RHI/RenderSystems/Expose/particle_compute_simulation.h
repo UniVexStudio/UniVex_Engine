@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@
 #include "i_particle_runtime.h"
 #include "particle_runtime.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One particle exactly as the GPU kernel sees it: eight consecutive floats, std430-packed
 /// with no padding surprises. Deliberately NOT built from Math::Vector3 - a `vec3` in an
@@ -159,4 +159,4 @@ private:
     ParticleComputeSimulationDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

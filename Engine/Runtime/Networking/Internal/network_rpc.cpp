@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_rpc.h"
 #include "network_value_codec.h"
@@ -15,7 +15,7 @@
 
 #include "binary_buffer.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Every RPC frame opens with these two bytes, so an RPC peer never mistakes foreign
@@ -382,4 +382,4 @@ RpcCallId NetworkRpc::NextCallId() noexcept {
     }
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

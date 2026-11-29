@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 inline constexpr std::uint32_t kMaximumFrameRateCap = 1000U;
 
@@ -49,4 +49,4 @@ struct FramePacingDecision final {
                                   sameCapHasFutureDeadline ? nextFrameDeadline : std::nullopt};
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

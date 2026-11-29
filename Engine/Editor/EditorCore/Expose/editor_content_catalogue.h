@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include "scene_object_registry.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One object of a catalogue template. `parent` indexes an earlier object of the same template; the
 /// first object is the root and has no parent (-1).
@@ -29,20 +29,20 @@ struct ContentCatalogueObject final {
 enum class ContentCatalogueAction : std::uint8_t {
     /// A real directory in the current Content folder.
     Folder = 0,
-    /// A `.uventity` asset holding `objects`.
+    /// A `.aeentity` asset holding `objects`.
     EntityAsset,
-    /// A `.uvscene` asset with a complete scene root and nodes beneath its Viewport.
+    /// A `.aescene` asset with a complete scene root and nodes beneath its Viewport.
     SceneAsset,
-    /// A `.uvanimlib` asset: an empty animation library. Like Folder, it makes a file and no
+    /// A `.aeanimlib` asset: an empty animation library. Like Folder, it makes a file and no
     /// entities, so its item carries no objects.
     LibraryAsset,
-    /// A `.uvmontage` Motion Montage, empty until clips are put on its slot track.
+    /// A `.aemontage` Motion Montage, empty until clips are put on its slot track.
     MontageAsset,
-    /// A `.uvmat` (`.uvmaterial` is still read) material file.
+    /// A `.aemat` (`.aematerial` is still read) material file.
     MaterialAsset,
-    /// A `.uvshader` custom shader file.
+    /// A `.aeshader` custom shader file.
     ShaderAsset,
-    /// A `.uvmontagelib` motion montage library: an empty list of montages MontageSequencers link to.
+    /// A `.aemontagelib` motion montage library: an empty list of montages MontageSequencers link to.
     MontageLibraryAsset,
 };
 
@@ -99,4 +99,4 @@ struct ContentCatalogueEntityClass final {
 [[nodiscard]] Scene::Objects::SceneObjectKind GetContentCatalogueIconKind(
     const ContentCatalogueItem& item) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

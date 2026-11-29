@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """
-UniVex Engine Actual Headless Frame Renderer
+AfterlightEngine Actual Headless Frame Renderer
 Renders an actual 3D viewport frame using OpenGL (via Mesa llvmpipe + EGL surfaceless),
 compiling the engine's GLSL shaders, rasterizing the 3D grid, 3D geometry,
 directional lighting, and 3D transform gizmo, and exporting a PNG screenshot.
@@ -82,8 +82,8 @@ glGetString.restype = ctypes.c_char_p
 glGetString.argtypes = [ctypes.c_uint]
 renderer_str = glGetString(GL_RENDERER).decode("utf-8", "ignore")
 version_str = glGetString(GL_VERSION).decode("utf-8", "ignore")
-print(f"[UniVex Render] Hardware/Driver: {renderer_str}")
-print(f"[UniVex Render] OpenGL Version : {version_str}")
+print(f"[AfterlightEngine Render] Hardware/Driver: {renderer_str}")
+print(f"[AfterlightEngine Render] OpenGL Version : {version_str}")
 
 # Set up FBO at 1280x720
 WIDTH, HEIGHT = 1280, 720
@@ -550,12 +550,12 @@ gl.glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixel_buffer)
 
 # Export image
 output_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
-output_path = output_dir / "univex_actual_render.png"
+output_path = output_dir / "ae_actual_render.png"
 
 raw_bytes = bytes(pixel_buffer)
 img = Image.frombytes("RGBA", (WIDTH, HEIGHT), raw_bytes)
 img = img.transpose(Image.FLIP_TOP_BOTTOM)
 img.save(str(output_path), "PNG")
 
-print(f"[UniVex Render] SUCCESS! Actual frame rendered to: {output_path}")
-print(f"[UniVex Render] Resolution: {WIDTH}x{HEIGHT}, Mode: RGBA8")
+print(f"[AfterlightEngine Render] SUCCESS! Actual frame rendered to: {output_path}")
+print(f"[AfterlightEngine Render] Resolution: {WIDTH}x{HEIGHT}, Mode: RGBA8")

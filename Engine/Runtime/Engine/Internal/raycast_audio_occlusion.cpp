@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "raycast_audio_occlusion.h"
 
@@ -13,7 +13,7 @@
 #include "raycast_hit.h"
 #include "raycast_query.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 namespace {
 
@@ -69,4 +69,4 @@ float RaycastAudioOcclusion::QueryOcclusion(const Audio::AudioOcclusionQuery& qu
     return static_cast<float>(blocked) / static_cast<float>(origins.size());
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

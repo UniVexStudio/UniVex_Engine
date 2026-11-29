@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vulkan_validation_policy.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Vulkan::Tests {
+namespace AE::Render::Vulkan::Tests {
 
 TEST(VulkanValidationPolicyTest, DoesNotRequestOptionalDebugToolingWhenDisabled) {
     EXPECT_EQ(ResolveValidationLayerPlan(false, true, true), (ValidationLayerPlan{}));
@@ -25,4 +25,4 @@ TEST(VulkanValidationPolicyTest, KeepsValidationLayerWhenDebugUtilsExtensionIsUn
               (ValidationLayerPlan{true, false, false, true}));
 }
 
-} // namespace UVE::Render::Vulkan::Tests
+} // namespace AE::Render::Vulkan::Tests

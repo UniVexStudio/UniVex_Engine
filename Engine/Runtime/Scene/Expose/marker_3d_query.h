@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "i_entity_manager.h"
 #include "marker_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Hard storage bound for one marker query. Fixed-size so a caller can hold the list without a
 /// heap allocation of its own, and overflow is reported rather than pretending extra markers do
@@ -66,4 +66,4 @@ struct Marker3DQueryResults final {
 [[nodiscard]] std::optional<Marker3DQueryResult> FindMarker3D(IEntityManager& entityManager,
                                                                     std::string_view name);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

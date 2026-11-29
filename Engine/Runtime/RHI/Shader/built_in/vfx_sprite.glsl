@@ -1,7 +1,7 @@
 #version 450 core
 
 #ifdef VERTEX_SHADER
-#ifdef UVE_VFX_VERTEX_FALLBACK
+#ifdef AE_VFX_VERTEX_FALLBACK
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec2 aTexCoord;
 layout(location = 2) in vec4 aColor;
@@ -35,7 +35,7 @@ out vec3 vWorldPosition;
 out float vFrame;
 
 void main() {
-#ifdef UVE_VFX_VERTEX_FALLBACK
+#ifdef AE_VFX_VERTEX_FALLBACK
     vWorldPosition = aPosition;
     vCornerUv = aTexCoord;
     vColor = aColor;
@@ -139,7 +139,7 @@ uniform float uCameraFadeNear;
 uniform float uCameraFadeFar;
 uniform float uEmissive;
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
 uniform sampler2D uSceneDepthTexture;
 uniform mat4 uInverseProjection;
 uniform vec2 uInvViewportSize;
@@ -161,7 +161,7 @@ vec2 ComputeFlipbookUv(vec2 cornerUv, int frameIndex, int rows, int cols) {
     return (vec2(float(col), float(row)) + clamp(cornerUv, vec2(0.0), vec2(1.0))) * cellScale;
 }
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
 float ReconstructLinearViewDepth(vec2 screenUv, float rawDepth) {
     float scale = uDepthNdcScale != 0.0 ? uDepthNdcScale : 2.0;
     float bias = uDepthNdcScale != 0.0 ? uDepthNdcBias : -1.0;
@@ -225,7 +225,7 @@ void main() {
         alpha *= camFade;
     }
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
     vec2 screenUv = clamp(gl_FragCoord.xy * uInvViewportSize, vec2(0.0005), vec2(0.9995));
     float rawSceneDepth = texture(uSceneDepthTexture, screenUv).r;
     if (rawSceneDepth < 0.999999 && gl_FragCoord.z > rawSceneDepth) {

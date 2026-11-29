@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_replication.h"
 
@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct ReplicationHarness final {
@@ -1321,4 +1321,4 @@ TEST(NetworkReplicationTest, Ownership_EarlierClockUpdateDoesNotUnderflowTimeout
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

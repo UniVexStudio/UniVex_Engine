@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "editor_bridge.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// EditorBridgeStdioServer exposes one EditorBridge through bounded length-prefixed UTF-8
 /// JSON-RPC frames on caller-owned streams. It is main-thread only and is used exclusively by the
@@ -27,4 +27,4 @@ private:
     EditorBridge* m_bridge = nullptr;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_serializer.h"
 
@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class AiSerializationTest : public ::testing::Test {
@@ -127,4 +127,4 @@ TEST_F(AiSerializationTest, Blackboard_RoundTripThroughCaptureRestore) {
     EXPECT_EQ(revived, board);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

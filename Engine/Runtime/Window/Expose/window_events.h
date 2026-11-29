@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Published through Events::IEventSystem when the user requests the window be closed (e.g.
 /// clicking the OS close button). IWindowManager::IsCloseRequested() is the direct-poll
@@ -29,4 +29,4 @@ struct WindowFocusChangedEvent {
     bool focused = false;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

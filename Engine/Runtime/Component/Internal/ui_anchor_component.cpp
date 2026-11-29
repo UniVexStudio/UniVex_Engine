@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_anchor_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIAnchorComponentValid(const UIAnchorComponent& value) noexcept {
     return std::isfinite(value.anchorMin.x) && std::isfinite(value.anchorMin.y) &&
@@ -65,4 +65,4 @@ Math::Vector2 ResolveUIAnchoredPosition(const UIAnchorComponent& value,
     return ResolveUIAnchoredRect(value, parentRect).position;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

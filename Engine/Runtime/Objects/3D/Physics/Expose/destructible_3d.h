@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -74,4 +74,4 @@ struct DestructibleDebrisComponent final {
 std::size_t UpdateDestructibleDebris(IEntityManager& entityManager,
                                         const Math::Vector3& gravity, float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

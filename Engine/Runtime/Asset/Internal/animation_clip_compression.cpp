@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip_compression.h"
 
@@ -9,7 +9,7 @@
 #include <limits>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -895,4 +895,4 @@ std::size_t GetCompressedAnimationClipByteSize(const CompressedAnimationClip& cl
     return total;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "full_body_ik_3d.h"
 #include "two_bone_ik_3d.h"
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -325,4 +325,4 @@ TEST(FullBodyIK3DTest, ResolvableNeedsARootAndAtLeastOneNamedEffector) {
     EXPECT_FALSE(IsFullBodyIK3DObjectComponentResolvable(component));
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

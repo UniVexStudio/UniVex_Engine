@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,11 +12,11 @@
 #include "editor_project_package.h"
 #include "project_compatibility.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 }
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 enum class ProjectLaunchCode : std::uint8_t {
     Loaded = 0,
@@ -121,7 +121,7 @@ struct ProjectEditorSetupResult final {
     const std::filesystem::path& projectFile, Core::EngineConfig& config,
     const std::filesystem::path& nativeUserDataRoot = {});
 
-/// Roadmap item #7's "played project" bridge: loads `projectFile` (a `.uvproject` package, see
+/// Roadmap item #7's "played project" bridge: loads `projectFile` (a `.aeproject` package, see
 /// Platform::EditorProjectPackageCodec), loads its configured startup scene into `engine`'s own
 /// live entity manager, refreshes the scene graph so authored WorldTransformComponent data is
 /// correct before the first render, and activates the first entity found with both
@@ -137,4 +137,4 @@ struct ProjectEditorSetupResult final {
 [[nodiscard]] ProjectLaunchResult LoadAndActivateProjectScene(Core::EngineCore& engine,
                                                                     const ProjectRuntimeSetup& setup);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

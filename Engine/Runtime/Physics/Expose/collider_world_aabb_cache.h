@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@
 #include "i_entity_manager.h"
 #include "physics_material.h"
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 
 /// One entity's world-space AABB and collision layer/mask, computed once and reused across every
 /// query against it. NOT a stable public contract — this is an internal implementation detail
@@ -108,4 +108,4 @@ private:
 [[nodiscard]] std::vector<ColliderWorldAabb> BuildColliderWorldAabbCache(
     Scene::IEntityManager& entityManager);
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail

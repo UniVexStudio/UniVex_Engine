@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "entity.h"
@@ -12,7 +12,7 @@ class TreeView;
 struct TreeNode;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -44,4 +44,4 @@ public:
     static void Show(Editor& editor, Scene::Entity entity, prism::TreeNode* node, prism::Vec2 at, const Hooks& hooks);
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

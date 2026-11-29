@@ -13,7 +13,7 @@ UI text font. Upstream project:
 > copy now lives at `Engine/Runtime/UI/assets/fonts/liberation-sans-subset.ttf`
 > (the lower-layer runtime module owns it, because `Engine/Runtime/UI` must not
 > depend on this editor module), and the editor's embedded
-> `uve_ui_font_bytes.inc` is **generated from that file at build time** by
+> `ae_ui_font_bytes.inc` is **generated from that file at build time** by
 > `Engine/Tools/embed_file.py` (see this module's `CMakeLists.txt`). This
 > notice remains the canonical provenance record for the font.
 
@@ -31,8 +31,8 @@ pyftsubset LiberationSans-Regular.ttf \
 ```
 
 This subset is what the editor actually links against: the build generates
-`uve_ui_font_bytes.inc` (a plain `std::uint8_t` byte array, matching the icon
-font's own `uve_icon_font_bytes.inc` convention below) from the canonical
+`ae_ui_font_bytes.inc` (a plain `std::uint8_t` byte array, matching the icon
+font's own `ae_icon_font_bytes.inc` convention below) from the canonical
 `.ttf` at `Engine/Runtime/UI/assets/fonts/` via `Engine/Tools/embed_file.py`.
 Before the 2026-09-17 audit resolution (see note above), the generated `.inc`
 and a second copy of the `.ttf` were both committed here instead.

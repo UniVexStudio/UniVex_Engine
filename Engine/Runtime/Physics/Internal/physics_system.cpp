@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "physics_system.h"
@@ -31,7 +31,7 @@
 #include "static_3d.h"
 #include "parallel_for.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -327,7 +327,7 @@ void PhysicsSystem::Step(Scene::IEntityManager& entityManager, Scene::ISceneGrap
             Scene::Entity entity, const Scene::TransformComponent& transform,
             Scene::Rigid3DComponent& rigidBody) {
             if (!Scene::IsRigid3DComponentValid(rigidBody)) {
-                UVE_ASSERT(Scene::IsRigid3DComponentValid(rigidBody));
+                AE_ASSERT(Scene::IsRigid3DComponentValid(rigidBody));
                 return;
             }
             if (!Scene::Rigid3D::IsDynamic(rigidBody)) {
@@ -538,4 +538,4 @@ void PhysicsSystem::Step(Scene::IEntityManager& entityManager, Scene::ISceneGrap
     }
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

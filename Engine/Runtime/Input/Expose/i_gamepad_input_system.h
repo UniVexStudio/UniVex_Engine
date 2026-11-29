@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr std::size_t kMaximumGamepadCount = 4U;
 inline constexpr std::size_t kGamepadAxisCount = 6U;
@@ -65,7 +65,7 @@ enum class GamepadConnectionTransition : std::uint8_t {
 /// Caller scope: the intended caller is a platform input adapter that polls gamepad devices and
 /// feeds this helper one previous/current snapshot pair. No such adapter exists in this tree, so
 /// this helper currently has no Engine/ caller - that is a scope boundary, not an unfinished
-/// integration. See the matching mobile helpers in i_mobile_input_system_uve.h.
+/// integration. See the matching mobile helpers in i_mobile_input_system_ae.h.
 [[nodiscard]] inline bool EvaluateGamepadConnectionTransition(
     const GamepadStateSnapshot& previous, const GamepadStateSnapshot& current,
     GamepadConnectionTransition& outTransition) noexcept {
@@ -118,4 +118,4 @@ public:
     virtual void SetDeadZone(float deadZone) noexcept { static_cast<void>(deadZone); }
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -39,4 +39,4 @@ struct SceneRootObjectDefinition final {
 void ApplySceneRootObjectDefinition(IEntityManager& entityManager, Entity entity,
                                      const SceneRootObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

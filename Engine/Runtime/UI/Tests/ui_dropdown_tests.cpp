@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -21,7 +21,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIDropdownTest : public ::testing::Test {
@@ -231,7 +231,7 @@ TEST_F(UIDropdownTest, SaveThenLoad_Dropdown_RoundTrip) {
     dropdown.wasSelectionChangedThisFrame = true;
     entityManager.AddComponent<Scene::UIDropdownComponent>(menu, dropdown);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_dropdown.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_dropdown.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {menu}, path, Scene::SceneAssetType::Scene));
 
@@ -254,4 +254,4 @@ TEST_F(UIDropdownTest, SaveThenLoad_Dropdown_RoundTrip) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

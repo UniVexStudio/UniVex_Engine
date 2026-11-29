@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include <string_view>
 #include <type_traits>
 
-namespace UVE::Strings {
+namespace AE::Strings {
 
 /// `StringId` is an interned name: a cheap-to-copy 32-bit id standing in for a string.
 /// Comparison and hashing are integer operations; the string itself lives exactly once in a
@@ -70,11 +70,11 @@ static_assert(std::is_trivially_copyable_v<StringId>,
 
 std::ostream& operator<<(std::ostream& stream, const StringId& id);
 
-}  // namespace UVE::Strings
+}  // namespace AE::Strings
 
 template <>
-struct std::hash<UVE::Strings::StringId> {
-    [[nodiscard]] std::size_t operator()(const UVE::Strings::StringId& id) const noexcept {
+struct std::hash<AE::Strings::StringId> {
+    [[nodiscard]] std::size_t operator()(const AE::Strings::StringId& id) const noexcept {
         return std::hash<std::uint32_t>{}(id.GetIndex());
     }
 };

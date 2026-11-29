@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 // # Algorithm summary
@@ -28,7 +28,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 namespace {
 
@@ -427,7 +427,7 @@ class ConditionExpressionParser {
 /// does not distinguish *which* desktop version was requested: every desktop-authored built-in
 /// and project shader in this engine sticks to GLSL syntax that is also valid under GLSL ES 3.00
 /// (no 4.x-only language features are actually used yet - see the Phase 2a capability-gating note
-/// on compute shaders in gl_render_device_uve.cpp), so any desktop `core` version line maps to the
+/// on compute shaders in gl_render_device_ae.cpp), so any desktop `core` version line maps to the
 /// same fixed "#version 300 es" target regardless of the specific number on it.
 [[nodiscard]] bool IsDesktopCoreVersion(std::string_view versionLine) noexcept {
     versionLine = Trim(RemoveUtf8Bom(versionLine));
@@ -731,7 +731,7 @@ PreprocessResult PreprocessShaderSource(Asset::IFileSystem& fileSystem, const st
     if (!ok || context.hadError) {
         result.success = false;
         result.errorMessage = context.errorMessage;
-        UVE_ERROR("ShaderManager: preprocessing \"{}\" failed: {}", rootIdentifier, result.errorMessage);
+        AE_ERROR("ShaderManager: preprocessing \"{}\" failed: {}", rootIdentifier, result.errorMessage);
         return result;
     }
 
@@ -740,4 +740,4 @@ PreprocessResult PreprocessShaderSource(Asset::IFileSystem& fileSystem, const st
     return result;
 }
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

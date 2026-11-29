@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "developer_console.h"
 
 #include <gtest/gtest.h>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 TEST(DeveloperConsole, BuiltInsAndRegisteredCVarAreDeterministic) {
     DeveloperConsole console;
@@ -531,4 +531,4 @@ TEST(DeveloperConsole, AuditSinkExceptionsDoNotChangeConsoleBehavior) {
     EXPECT_EQ(console.GetSnapshot().cvars.front().value, "1");
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -16,7 +16,7 @@
 #include "entity.h"
 #include "entity_view.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace Detail {
 
@@ -34,7 +34,7 @@ void InvokeForEachCallback(TFunc& callback, Entity entity, const std::vector<voi
 
 /// IEntityManager is the archetype ECS interface: entity lifecycle (create/destroy),
 /// component attachment, and multi-component queries. Mirrors IEventSystem's exact shape
-/// (engine/events/include/uve/events/i_event_system_uve.h) — public, non-virtual member
+/// (engine/events/include/ae/events/i_event_system_ae.h) — public, non-virtual member
 /// templates for compile-time type safety at call sites, routing through protected pure-virtual
 /// type-erased primitives a concrete implementation provides. Component types are identified by
 /// std::type_index(typeid(T)), the same mechanism IEventSystem already uses, rather than a
@@ -148,11 +148,11 @@ public:
     /// read every component of an entity whose types are only known at runtime.
     [[nodiscard]] void* GetComponentPointer(Entity entity, std::type_index componentType) {
         if (!IsAlive(entity)) {
-            UVE_ASSERT(IsAlive(entity));
+            AE_ASSERT(IsAlive(entity));
             return nullptr;
         }
         if (!HasComponentErased(entity, componentType)) {
-            UVE_ASSERT(HasComponentErased(entity, componentType));
+            AE_ASSERT(HasComponentErased(entity, componentType));
             return nullptr;
         }
         if (componentType == std::type_index(typeid(WorldTransformComponent))) return nullptr;
@@ -162,7 +162,7 @@ public:
     /// Const erased reads include derived caches; mutable erased access above rejects them.
     [[nodiscard]] const void* GetComponentPointer(Entity entity, std::type_index componentType) const {
         if (!IsAlive(entity) || !HasComponentErased(entity, componentType)) {
-            UVE_ASSERT(IsAlive(entity) && HasComponentErased(entity, componentType));
+            AE_ASSERT(IsAlive(entity) && HasComponentErased(entity, componentType));
             return nullptr;
         }
         return const_cast<IEntityManager*>(this)->GetComponentErased(entity, componentType);
@@ -219,4 +219,4 @@ protected:
         const std::function<void(Entity, const std::vector<void*>&)>& callback) = 0;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

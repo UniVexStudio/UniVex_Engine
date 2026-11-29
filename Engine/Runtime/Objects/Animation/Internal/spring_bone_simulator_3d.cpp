@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "spring_bone_simulator_3d.h"
 
@@ -12,7 +12,7 @@
 #include "abstract_animation_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// Below this a link is a point, not a segment: the direction to its tail is undefined and the
@@ -530,4 +530,4 @@ std::size_t UpdateSpringBoneSimulator3DObjects(IEntityManager& entityManager,
     return steppedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

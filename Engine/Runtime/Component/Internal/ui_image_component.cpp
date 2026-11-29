@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_image_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIImageComponentValid(const UIImageComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -110,4 +110,4 @@ Math::Rect ResolveUIImageNineSliceCenterRect(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -7,7 +7,7 @@
 
 #include "data_table.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class DataTableRegistry final {
 public:
@@ -36,4 +36,4 @@ private:
     std::uint64_t m_generation = 1U;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

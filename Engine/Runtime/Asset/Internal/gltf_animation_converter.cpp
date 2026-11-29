@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gltf_animation_converter.h"
 
@@ -24,7 +24,7 @@
 
 #include "gltf_document.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 /// How many nodes this parser will name. Node names exist only for weights channels, and naming
@@ -703,4 +703,4 @@ std::optional<GltfAnimationSource> ParseGltfAnimationSource(std::string_view jso
     return source;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

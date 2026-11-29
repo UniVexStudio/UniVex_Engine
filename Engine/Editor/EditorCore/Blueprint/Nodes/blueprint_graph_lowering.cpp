@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_graph_lowering.h"
 
@@ -14,7 +14,7 @@
 
 #include "blueprint_parser.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 namespace B = Blueprint;
@@ -894,4 +894,4 @@ BlueprintCompilation CompileBlueprintGraph(const BlueprintAsset& blueprint, cons
     return compilation;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

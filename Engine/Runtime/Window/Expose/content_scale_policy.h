@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 struct ContentScale final {
     float x = 1.0F;
@@ -38,4 +38,4 @@ struct ContentScale final {
     return {x, y};
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

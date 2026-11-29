@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 enum class CrashReporterCode {
     Installed,
@@ -48,4 +48,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

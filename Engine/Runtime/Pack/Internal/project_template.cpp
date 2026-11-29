@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_template.h"
 
@@ -18,7 +18,7 @@
 #include "engine_config.h"
 #include "pack_json.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 using Json = nlohmann::json;
@@ -487,4 +487,4 @@ bool RemoveProjectStarterScene(const std::filesystem::path& projectRoot) {
     return !error;
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

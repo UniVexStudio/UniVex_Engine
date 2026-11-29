@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // The Details panel's material section: a material file's settings, edited in place under the slot
 // that uses it - the same fields, presets and save path as the previous Inspector's inline material
 // editor (DrawMaterialPbrEditorInline).
@@ -40,7 +40,7 @@
 #include <vector>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Material = Asset::MaterialAsset;
@@ -68,7 +68,7 @@ using Material = Asset::MaterialAsset;
 } // namespace
 
 /// The separate Metallic and Roughness maps (and the Occlusion map) packed into the one ORM texture
-/// the lit shader samples, kept beside the material as <material>_ORM.uvtex. An ORM the author
+/// the lit shader samples, kept beside the material as <material>_ORM.aetex. An ORM the author
 /// picked themselves supplies any channel a separate map does not. Picking a first map sets its
 /// value to 1, since the shader multiplies the map by it (a 0 Metallic would hide the map).
 void EditorDetails::PackSeparateMaps(Asset::MaterialAsset& material, const std::filesystem::path& materialPath,
@@ -84,7 +84,7 @@ void EditorDetails::PackSeparateMaps(Asset::MaterialAsset& material, const std::
     if (roughnessPicked && material.roughnessTexture != Asset::AssetGuid{}) {
         material.roughness = 1.0F;
     }
-    const std::filesystem::path ormPath = materialPath.parent_path() / (materialPath.stem().string() + "_ORM.uvtex");
+    const std::filesystem::path ormPath = materialPath.parent_path() / (materialPath.stem().string() + "_ORM.aetex");
     const auto load = [&database](const Asset::AssetGuid guid, Asset::TextureAsset& out) {
         if (guid == Asset::AssetGuid{}) {
             return false;
@@ -224,7 +224,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         add(label, c, tip);
     };
     // A texture slot: the map's own preview and name beside its picker (any image of the project, a
-    // published .uvtex or a source image, which is published on use), a drop target for the Asset
+    // published .aetex or a source image, which is published on use), a drop target for the Asset
     // Library, and under it how the map is read (MaterialMapSettings) once it holds one.
     constexpr Asset::MaterialMap kNoMap = Asset::MaterialMap::Count;
     const auto texture = [&](const char* label, Asset::AssetGuid Material::*field, const Asset::MaterialMap map,
@@ -286,7 +286,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
                 actions.extras.emplace_back("Texture Settings...", [this, current] { ShowTextureSettings(PathOfGuid(current)); });
             }
             if (auto button = weak.lock()) {
-                ShowPicker(PickerSpecFor({".uvtex", ".png"}), std::move(actions), button->rect());
+                ShowPicker(PickerSpecFor({".aetex", ".png"}), std::move(actions), button->rect());
             }
         };
         auto slot = prism::hbox(6.0F);
@@ -307,7 +307,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         }
         const prism::Ref<prism::Widget> dropTarget =
             WithAssetDrop([this] { return m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot; }, slot,
-                             PickerSpecFor({".uvtex", ".png"}).loadable, useFile);
+                             PickerSpecFor({".aetex", ".png"}).loadable, useFile);
         m_grid->addRow(category, label, dropTarget, tip);
 
         // How the map is read, once the slot holds one.
@@ -451,7 +451,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         auto openGraphBtn = prism::make<prism::Button>("Open Visual Material Graph...");
         openGraphBtn->onClick = [this, materialPath = absolutePath, edit] {
             const std::filesystem::path graphPath =
-                materialPath.parent_path() / (materialPath.stem().string() + ".uvmatgraph");
+                materialPath.parent_path() / (materialPath.stem().string() + ".aematgraph");
             auto graphAsset = std::make_shared<Asset::MaterialGraphAsset>();
             if (!Asset::LoadMaterialGraphAsset(graphPath, *graphAsset)) {
                 *graphAsset = Asset::CreateDefaultPbrMaterialGraph();
@@ -514,14 +514,14 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The texture's import, edited and applied by importing its source image again: colour space and
 /// usage (a colour map, a normal map or a data mask), mipmaps and their filter, the largest size it
 /// is kept at, compression, and the per-image fixes (invert green for the other normal-map
-/// convention, premultiplied alpha). The choice is kept in the source's `.uvimport` sidecar, so a
+/// convention, premultiplied alpha). The choice is kept in the source's `.aeimport` sidecar, so a
 /// later re-import (or a fresh pick of the same image) imports it the same way.
 void EditorDetails::ShowTextureSettings(const std::filesystem::path& texturePath) {
     const std::filesystem::path source = Editor::FindTextureSource(texturePath);
@@ -643,4 +643,4 @@ void EditorDetails::ShowTextureSettings(const std::filesystem::path& texturePath
                       460.0F);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

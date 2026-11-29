@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "blueprint_asset_types.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Serialization {
+namespace AE::Blueprint::Serialization {
 
 // ---------------------------------------------------------------------------
 // Versioning
@@ -121,4 +121,4 @@ struct BlueprintImportResult final {
 [[nodiscard]] BlueprintImportResult ImportBlueprintFromJson(
     std::string_view jsonText, const BlueprintMigrationRegistry* customRegistry = nullptr);
 
-} // namespace UVE::Blueprint::Serialization
+} // namespace AE::Blueprint::Serialization

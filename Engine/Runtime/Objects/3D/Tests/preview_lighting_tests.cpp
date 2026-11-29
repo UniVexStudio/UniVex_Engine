@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "preview_lighting.h"
 
@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-4F;
@@ -198,4 +198,4 @@ TEST(PreviewLightingTest, SunsetWarmsTheSkyAmbientAndNightDarkensIt) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "retarget_files.h"
 #include "retarget_match.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One bone of the humanoid as the Retarget window lists it: where it stands in the humanoid's
 /// hierarchy and how the character's rig answers it.
@@ -92,7 +92,7 @@ struct RetargetPlan final {
 /// Optional progress callback while scanning a batch of animations: (done, total, label).
 using RetargetPlanProgress = std::function<void(std::size_t done, std::size_t total, const std::string& what)>;
 
-/// Reads the character (a `.uvmodel` with a skin) and the animations (plus any takes embedded in
+/// Reads the character (a `.aemodel` with a skin) and the animations (plus any takes embedded in
 /// `modelFile`) and works out the plan without touching a file.
 [[nodiscard]] RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
                                               std::span<const std::filesystem::path> animations,
@@ -106,4 +106,4 @@ using RetargetPlanProgress = std::function<void(std::size_t done, std::size_t to
 /// A joint colour's name for the window: "good", "check", "broken" or "missing" (grey).
 [[nodiscard]] const char* GetRetargetStatusLabel(Retarget::JointStatus status) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

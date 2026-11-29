@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 #include "i_audio_device.h"
 #include "i_audio_system.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// AudioSystem is the concrete, engine-standard implementation of IAudioSystem. Takes its
 /// IAudioDevice& by dependency injection (same shape as Render::RenderSystem's
@@ -91,4 +91,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

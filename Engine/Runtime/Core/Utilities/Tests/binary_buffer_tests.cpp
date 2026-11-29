@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "binary_buffer.h"
@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(BinaryBufferTest, LeIntegers_PinLittleEndianBytes) {
@@ -223,4 +223,4 @@ TEST(BinaryBufferTest, LeMatchesHostOrderOnLittleEndianHosts) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

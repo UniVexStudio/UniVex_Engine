@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "pose_graph.h"
 
@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 AnimationClip MakeClip(const std::string& id, const float start, const float end) {
@@ -111,4 +111,4 @@ TEST(PoseGraphTest, ValidatePoseGraph_RejectsUnknownClipAndCycle) {
     EXPECT_EQ(ValidatePoseGraph(cycle).code, PoseGraphValidationCode::CycleDetected);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

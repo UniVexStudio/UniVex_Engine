@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include <memory>
 #include "i_hot_reload.h"
 #include "i_event_system.h"
-namespace UVE::Asset {
+namespace AE::Asset {
 enum class HotReloadPreference : std::uint8_t { Automatic = 0, Polling };
 enum class HotReloadBackend : std::uint8_t { Polling = 0, Inotify };
 /// Explicitly tracked GUIDs only, not a second project scanner/importer. Automatic supplements
@@ -39,4 +39,4 @@ class HotReload final : public IHotReload {
     struct Impl;
     std::unique_ptr<Impl> m_impl;
 };
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "gameplay_attributes.h"
 
@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(GameplayAttributesTest, Add_StoresWithClampedInitial) {
     GameplayAttributesComponent attributes;
@@ -132,4 +132,4 @@ TEST(GameplayAttributesTest, Validity_RejectsDuplicatesReservedAndOverflow) {
     EXPECT_FALSE(IsGameplayAttributesComponentValid(overMax));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

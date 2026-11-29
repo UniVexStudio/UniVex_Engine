@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,20 +8,20 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumTextImportBytes = 16U * 1024U * 1024U;
 inline constexpr std::size_t kMaximumShaderSourceBytes = 16U * 1024U * 1024U;
 
 /// AssetImporter is the concrete, engine-standard implementation of IAssetImporter. Its
-/// constructor registers built-in importers for plain project documents, the existing typed UVE
-/// envelopes including `.uvanim`, and bounded raw BMP/PNG/TGA-to-`.uvtex`, OBJ-to-`.uvmodel`, MTL-to-`.uvmat`,
-/// glTF/GLB-to-`.uvmodel`, FBX-to-`.uvmodel` (static mesh), JPEG-to-`.uvtex`, and explicit `.vert`/`.frag`/`.comp` shader-source-
-/// to-`.uvshader` bridges.
+/// constructor registers built-in importers for plain project documents, the existing typed AE
+/// envelopes including `.aeanim`, and bounded raw BMP/PNG/TGA-to-`.aetex`, OBJ-to-`.aemodel`, MTL-to-`.aemat`,
+/// glTF/GLB-to-`.aemodel`, FBX-to-`.aemodel` (static mesh), JPEG-to-`.aetex`, and explicit `.vert`/`.frag`/`.comp` shader-source-
+/// to-`.aeshader` bridges.
 /// Envelope imports are deterministic reimport/copy contracts; the source importers decode/convert
 /// only their documented bounded forms, while raw audio, FBX skins/materials/animation, ambiguous combined `.glsl`, broader glTF
 /// scene/material/image conversion, raw animation decoding, MTL texture/shader resolution, and other audio conversion remains independently deferred;
-/// EngineCore composes the cycle-safe WAV-to-`.uvaudio` bridge after constructing this importer.
+/// EngineCore composes the cycle-safe WAV-to-`.aeaudio` bridge after constructing this importer.
 class AssetImporter final : public IAssetImporter {
 public:
     AssetImporter();
@@ -49,4 +49,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

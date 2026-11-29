@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "input_system.h"
@@ -14,7 +14,7 @@
 #include "gamepad_input_system.h"
 #include "input_action_triggered_event.h"
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -461,4 +461,4 @@ TEST_F(InputSystemTest, AxisActionGamepadCrossingThreshold_UsesPreviousAxisSnaps
 }
 
 } // namespace
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

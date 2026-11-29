@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "surface_instance_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -139,4 +139,4 @@ float ComputeSurfaceVisibilityRangeFadeFactor(const SurfaceInstanceComponent& co
     return factor;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

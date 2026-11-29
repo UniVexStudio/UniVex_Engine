@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 class ISceneGraph;
@@ -52,4 +52,4 @@ struct BoneAttachmentPassReport final {
 [[nodiscard]] BoneAttachmentPassReport SyncBoneAttachment3DObjects(IEntityManager& entityManager,
                                                                          const ISceneGraph& sceneGraph);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

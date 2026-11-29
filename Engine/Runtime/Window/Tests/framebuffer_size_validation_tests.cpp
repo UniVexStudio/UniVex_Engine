@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "framebuffer_size_validation.h"
 
 #include <limits>
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(FramebufferSizeValidationTest, AcceptsPositiveSignedDimensions) {
@@ -45,4 +45,4 @@ TEST(FramebufferSizeValidationTest, ConvertsMaximumSignedDimensionsWithoutOverfl
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

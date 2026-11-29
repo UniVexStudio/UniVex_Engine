@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - DrawList: a recorded, backend-independent description of one UI frame.
 //
 // Widgets paint through the Canvas interface. RecordingCanvas implements that interface by appending

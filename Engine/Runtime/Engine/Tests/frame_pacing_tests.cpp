@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "frame_pacing.h"
 
@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 using Clock = FramePacingDecision::Clock;
@@ -79,4 +79,4 @@ TEST(FramePacingTest, ZeroOrInvalidCapDisablesPacing) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

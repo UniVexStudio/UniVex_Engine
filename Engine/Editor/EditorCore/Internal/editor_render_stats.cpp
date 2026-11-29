@@ -1,17 +1,17 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_render_stats.h"
 
 #include <array>
 #include <cstdio>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// Formats a count with its percentage of a total, e.g. "1840 / 2000 (92%)".
 ///
 /// snprintf rather than std::format: this file is compiled in configurations where
-/// UVE_HAS_STD_FORMAT is 0, and a stat row is not worth a second formatting dependency.
+/// AE_HAS_STD_FORMAT is 0, and a stat row is not worth a second formatting dependency.
 [[nodiscard]] std::string FormatCountOfTotal(const std::size_t part, const std::size_t total) {
     std::array<char, 64U> buffer{};
     const int written = std::snprintf(buffer.data(), buffer.size(), "%zu / %zu (%.0f%%)", part, total,
@@ -142,4 +142,4 @@ std::string FormatProfilerRuntimeLine(const Core::DiagnosticRuntimeSnapshot& run
            std::to_string(runtime.renderPassCount);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 #include "i_window_manager.h"
 #include "window_desc.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// NullWindowManager is the headless IWindowManager backend: it never touches GLFW, X11, or
 /// any OS window/GL API — it bookkeeps the portable window state requested through WindowDesc,
@@ -60,4 +60,4 @@ private:
     std::string m_windowTitle;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Perception ------------------------------------------------------------------------------
 //
@@ -121,4 +121,4 @@ void DecayNoiseEmitter(NoiseEmitterComponent& emitter, float deltaSeconds) noexc
 void WritePerceptionResults(BlackboardComponent& board, std::string_view watchedTag,
                                const SightResult& sight, const HearingResult& hearing);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

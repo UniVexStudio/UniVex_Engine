@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -80,4 +80,4 @@ void ApplyLightmapProbe3DObjectDefinition(IEntityManager& entityManager, Entity 
 [[nodiscard]] Math::Color EvaluateIndirectGI3DIrradianceAtPoint(
     IEntityManager& entityManager, const Math::Vector3& worldPosition);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

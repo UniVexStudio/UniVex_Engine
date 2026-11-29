@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "motion_montage_asset.h"
 
 #include "logging_macros.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
 #include <nlohmann/json.hpp>
 
@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool Finite(const double value) noexcept {
@@ -98,12 +98,12 @@ bool IsMotionMontageAssetValid(const MotionMontageAsset& montage) noexcept {
 
 bool SaveMotionMontageAsset(const MotionMontageAsset& montage, const std::filesystem::path& path) {
     if (!IsMotionMontageAssetValid(montage)) {
-        UVE_ERROR("MotionMontageAsset: rejected an invalid montage before writing {}", path.string());
+        AE_ERROR("MotionMontageAsset: rejected an invalid montage before writing {}", path.string());
         return false;
     }
     const MotionMontageAsset defaults{};
     nlohmann::json payload;
-    payload["format"] = "uve-montage-v1";
+    payload["format"] = "ae-montage-v1";
     if (montage.slot != defaults.slot) {
         payload["slot"] = montage.slot;
     }
@@ -191,24 +191,24 @@ bool SaveMotionMontageAsset(const MotionMontageAsset& montage, const std::filesy
     }
     const std::string text = payload.dump();
     const auto* const bytes = reinterpret_cast<const std::byte*>(text.data());
-    return WriteUveFile(path, AssetKind::MotionMontage, std::vector<std::byte>(bytes, bytes + text.size()));
+    return WriteAeFile(path, AssetKind::MotionMontage, std::vector<std::byte>(bytes, bytes + text.size()));
 }
 
 bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsset& outMontage) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
         return false;
     }
     if (file->first.assetType != AssetKind::MotionMontage) {
-        UVE_ERROR("MotionMontageAsset: \"{}\" is not a montage file", path.string());
+        AE_ERROR("MotionMontageAsset: \"{}\" is not a montage file", path.string());
         return false;
     }
     const std::string text(reinterpret_cast<const char*>(file->second.data()), file->second.size());
     MotionMontageAsset montage;
     try {
         const nlohmann::json payload = nlohmann::json::parse(text);
-        if (payload.value("format", std::string{}) != "uve-montage-v1") {
-            UVE_ERROR("MotionMontageAsset: \"{}\" has an unknown format", path.string());
+        if (payload.value("format", std::string{}) != "ae-montage-v1") {
+            AE_ERROR("MotionMontageAsset: \"{}\" has an unknown format", path.string());
             return false;
         }
         montage.slot = payload.value("slot", montage.slot);
@@ -257,15 +257,15 @@ bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsse
         montage.rateScale = payload.value("rateScale", montage.rateScale);
         montage.rootMotion = static_cast<MontageRootMotion>(payload.value("rootMotion", std::uint8_t{0}));
     } catch (const nlohmann::json::exception& error) {
-        UVE_ERROR("MotionMontageAsset: failed to read \"{}\": {}", path.string(), error.what());
+        AE_ERROR("MotionMontageAsset: failed to read \"{}\": {}", path.string(), error.what());
         return false;
     }
     if (!IsMotionMontageAssetValid(montage)) {
-        UVE_ERROR("MotionMontageAsset: \"{}\" holds out-of-range values", path.string());
+        AE_ERROR("MotionMontageAsset: \"{}\" holds out-of-range values", path.string());
         return false;
     }
     outMontage = std::move(montage);
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

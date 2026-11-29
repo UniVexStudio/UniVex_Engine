@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Feeds a ragdoll's collider fit with the model it belongs to: the skinned mesh under the model, its joints matched to
 // the skeleton's bones by name, in metres. The fit itself (Scene::FitRagdollBonesToMesh) and the per-joint regions
@@ -18,7 +18,7 @@
 #include "ragdoll_3d.h"
 #include "world_transform_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 std::string Editor::FitRagdollToModel(const Scene::Entity ragdollEntity) {
     Scene::IEntityManager& entities = m_services->GetEntityManager();
@@ -80,4 +80,4 @@ std::string Editor::FitRagdollToModel(const Scene::Entity ragdollEntity) {
                         : "Fitted " + std::to_string(fitted) + " capsules to the mesh.";
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,11 +7,11 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::UI {
+namespace AE::UI {
 
 inline constexpr std::size_t kMaximumCanvasAncestorWalk = 64U;
 
@@ -33,4 +33,4 @@ struct CanvasAncestry final {
 /// on this, and share it rather than each carrying a private walk.
 [[nodiscard]] std::size_t UIHierarchyDepth(Scene::IEntityManager& entityManager, Scene::Entity entity);
 
-} // namespace UVE::UI
+} // namespace AE::UI

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_packager.h"
 
@@ -12,20 +12,20 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 class ProjectPackagerTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        projectRoot = ::UVE::Tests::MakeTestCaseDirectory("root");
+        projectRoot = ::AE::Tests::MakeTestCaseDirectory("root");
         // Deliberately NOT created: Pack itself must create its output directory.
-        outputDirectory = ::UVE::Tests::ScratchPath("packager_output");
+        outputDirectory = ::AE::Tests::ScratchPath("packager_output");
 
         std::filesystem::create_directories(projectRoot / "content" / "scenes");
         std::filesystem::create_directories(projectRoot / "content" / "icons");
         {
-            std::ofstream scene(projectRoot / "content" / "scenes" / "main.uvscene");
+            std::ofstream scene(projectRoot / "content" / "scenes" / "main.aescene");
             scene << "{}";
         }
         {
@@ -33,11 +33,11 @@ protected:
             icon << "fake-icon-bytes";
         }
         {
-            std::ofstream texture(projectRoot / "content" / "hero.uvtex", std::ios::binary);
+            std::ofstream texture(projectRoot / "content" / "hero.aetex", std::ios::binary);
             texture << "fake-texture-bytes";
         }
 
-        runtimeExecutablePath = projectRoot / "fake_uve_runtime";
+        runtimeExecutablePath = projectRoot / "fake_ae_runtime";
         {
             std::ofstream runtime(runtimeExecutablePath, std::ios::binary);
             runtime << "#!/bin/sh\necho fake runtime\n";
@@ -61,9 +61,9 @@ protected:
         package.applicationSettings.applicationIdentifiersByTarget["linux"] = "com.example.skyrunner";
         package.applicationSettings.iconPathsByTarget["linux"] = {{64U, "icons/linux-64.png"}};
         package.contentRoot = "content";
-        package.assetDatabasePath = ".uvassetdb";
-        package.settingsPath = ".uvsettings";
-        package.startupScenePath = "scenes/main.uvscene";
+        package.assetDatabasePath = ".aeassetdb";
+        package.settingsPath = ".aesettings";
+        package.startupScenePath = "scenes/main.aescene";
     }
 
     void TearDown() override {
@@ -71,7 +71,7 @@ protected:
         std::filesystem::remove_all(outputDirectory);
     }
 
-    [[nodiscard]] std::filesystem::path projectFile() const { return projectRoot / "project.uvproject"; }
+    [[nodiscard]] std::filesystem::path projectFile() const { return projectRoot / "project.aeproject"; }
 
     [[nodiscard]] ProjectPackOptions MakeOptions() const {
         ProjectPackOptions options;
@@ -97,15 +97,15 @@ TEST_F(ProjectPackagerTest, Pack_CopiesRuntimeManifestAndContentIntoOneFolder) {
     EXPECT_NE(result.message.find("v2.4.1-beta (build 17)"), std::string::npos);
     EXPECT_NE(result.message.find("publisher: Studio Labs"), std::string::npos);
     EXPECT_NE(result.message.find("Copyright (c) 2026 Studio Labs."), std::string::npos);
-    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "fake_uve_runtime"));
-    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "project.uvproject"));
-    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "content" / "scenes" / "main.uvscene"));
-    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "content" / "hero.uvtex"));
+    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "fake_ae_runtime"));
+    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "project.aeproject"));
+    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "content" / "scenes" / "main.aescene"));
+    EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "content" / "hero.aetex"));
     EXPECT_TRUE(std::filesystem::is_regular_file(outputDirectory / "content" / "icons" / "linux-64.png"));
 
-    // The copied .uvproject's relative paths must still resolve unchanged against the copy.
+    // The copied .aeproject's relative paths must still resolve unchanged against the copy.
     const Platform::EditorProjectPackageLoadResult reloaded =
-        Platform::EditorProjectPackageCodec::Load(outputDirectory / "project.uvproject");
+        Platform::EditorProjectPackageCodec::Load(outputDirectory / "project.aeproject");
     ASSERT_TRUE(reloaded.IsAccepted());
     EXPECT_EQ(reloaded.package->productMetadata, package.productMetadata);
     EXPECT_EQ(reloaded.package->applicationSettings, package.applicationSettings);
@@ -133,7 +133,7 @@ TEST_F(ProjectPackagerTest, Pack_PreservesRuntimeExecutablePermissionBits) {
     ASSERT_TRUE(ProjectPackager::Pack(MakeOptions()).IsSuccess());
 
     const std::filesystem::perms copiedPermissions =
-        std::filesystem::status(outputDirectory / "fake_uve_runtime").permissions();
+        std::filesystem::status(outputDirectory / "fake_ae_runtime").permissions();
     EXPECT_NE((copiedPermissions & std::filesystem::perms::owner_exec), std::filesystem::perms::none);
 #endif
 }
@@ -172,4 +172,4 @@ TEST_F(ProjectPackagerTest, Pack_RejectsNonEmptyExistingOutputDirectory) {
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

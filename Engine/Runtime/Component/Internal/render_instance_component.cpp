@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "render_instance_component.h"
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsRenderInstanceComponentValid(const RenderInstanceComponent& component) noexcept {
     return std::isfinite(component.sortingOffset);
@@ -58,4 +58,4 @@ float ComputeRenderInstanceSortDepth(const RenderInstanceComponent& component,
     return safeDistance + safeOffset;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

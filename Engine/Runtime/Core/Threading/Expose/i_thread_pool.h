@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 
 #include "job_counter.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// Job is the engine's one callable-job type: a zero-argument, no-return unit of work
 /// submitted to an IThreadPool. Used consistently across the public API and internal queue
@@ -61,4 +61,4 @@ public:
     [[nodiscard]] virtual bool IsWorkerThread() const noexcept = 0;
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -6,9 +6,9 @@
 #include <cstdint>
 #include <functional>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
-/// AssetGuid identifies an asset (a .uvprefab, and in the future any other .uve* asset)
+/// AssetGuid identifies an asset (a .aeprefab, and in the future any other .ae* asset)
 /// independent of its file path — the mechanism the master spec requires scenes/prefabs to use
 /// instead of embedding file-path dependencies. Deliberately an engine-custom 64-bit id, not a
 /// full 128-bit UUID: a real GUID scheme (with generation/collision guarantees suitable for a
@@ -36,11 +36,11 @@ inline constexpr AssetGuid kInvalidAssetGuid{};
 /// single project's asset count).
 [[nodiscard]] AssetGuid GenerateAssetGuid();
 
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
 template <>
-struct std::hash<UVE::Asset::AssetGuid> {
-    [[nodiscard]] std::size_t operator()(const UVE::Asset::AssetGuid& guid) const noexcept {
+struct std::hash<AE::Asset::AssetGuid> {
+    [[nodiscard]] std::size_t operator()(const AE::Asset::AssetGuid& guid) const noexcept {
         return std::hash<std::uint64_t>{}(guid.value);
     }
 };

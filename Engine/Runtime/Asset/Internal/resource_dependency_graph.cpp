@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "resource_dependency_graph.h"
 
@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsValidHandle(const ResourceDependencyHandle handle) noexcept {
@@ -245,4 +245,4 @@ void ResourceDependencyGraph::BumpGeneration() noexcept {
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

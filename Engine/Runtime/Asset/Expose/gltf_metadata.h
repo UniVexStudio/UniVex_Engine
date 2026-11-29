@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 enum class GltfContainerKind : std::uint8_t { Json, Binary };
 
@@ -64,4 +64,4 @@ struct GltfMetadata final {
 /// bounds, and rejects duplicate BIN chunks before publishing copied metadata counts.
 [[nodiscard]] std::optional<GltfMetadata> ParseGlbMetadata(const std::vector<std::byte>& bytes);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

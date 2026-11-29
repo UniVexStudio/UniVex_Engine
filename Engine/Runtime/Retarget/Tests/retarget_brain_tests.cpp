@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <cstdint>
@@ -14,7 +14,7 @@
 #include "retarget_match.h"
 #include "retarget_test_rig.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 /// A brain small enough to train in a test, the same way the engine's is trained.
@@ -226,4 +226,4 @@ TEST(RetargetBrainTest, AProjectsSamplesRoundTrip) {
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace UVE::Ai {
+namespace AE::Ai {
 
 /// Queued when a brain's selection changes: which brain, which action, at what score.
 struct AiActionSelected final {
@@ -17,4 +17,4 @@ struct AiActionSelected final {
     [[nodiscard]] bool operator==(const AiActionSelected&) const = default;
 };
 
-} // namespace UVE::Ai
+} // namespace AE::Ai

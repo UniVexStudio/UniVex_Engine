@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "model_animations.h"
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include <span>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // Layout, at the end of a mesh payload:
@@ -100,7 +100,7 @@ struct Take final {
 }
 
 [[nodiscard]] std::optional<std::vector<std::byte>> ReadMeshPayload(const std::filesystem::path& model) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(model);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(model);
     if (!file.has_value() || file->first.assetType != AssetKind::Mesh) {
         return std::nullopt;
     }
@@ -247,7 +247,7 @@ bool SaveModelAnimations(const std::filesystem::path& model, const std::vector<A
         Append(*payload, static_cast<std::uint64_t>(sectionAt));
         Append(*payload, kModelAnimationSectionTag);
     }
-    return WriteUveFile(model, AssetKind::Mesh, *payload);
+    return WriteAeFile(model, AssetKind::Mesh, *payload);
 }
 
 bool SplitEmbeddedClipPath(const std::filesystem::path& path, std::filesystem::path& outModel, std::string& outTake) {
@@ -258,7 +258,7 @@ bool SplitEmbeddedClipPath(const std::filesystem::path& path, std::filesystem::p
         return false;
     }
     const std::string file = text.substr(0U, hash);
-    if (file.size() < 8U || file.compare(file.size() - 8U, 8U, ".uvmodel") != 0) {
+    if (file.size() < 8U || file.compare(file.size() - 8U, 8U, ".aemodel") != 0) {
         return false;
     }
     outModel = std::filesystem::path{std::u8string_view{reinterpret_cast<const char8_t*>(file.data()), file.size()}};
@@ -276,7 +276,7 @@ std::string AssetDisplayName(const std::filesystem::path& path) {
     if (!SplitEmbeddedClipPath(path, model, take)) {
         return utf8Of(path.stem());
     }
-    // "Hero.fbx.uvmodel" reads as "Hero".
+    // "Hero.fbx.aemodel" reads as "Hero".
     std::filesystem::path owner = model.stem();
     while (owner.has_extension()) {
         owner = owner.stem();
@@ -293,4 +293,4 @@ std::filesystem::path MakeEmbeddedClipPath(const std::filesystem::path& model, c
     return std::filesystem::path{std::u8string_view{reinterpret_cast<const char8_t*>(combined.data()), combined.size()}};
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

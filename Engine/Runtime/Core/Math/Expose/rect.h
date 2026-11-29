@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -7,7 +7,7 @@
 
 #include "vector2.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A float rectangle as a top-left `position` plus a `size` extent — the shape every UI widget
 /// already carried as two Vector2s, now one value with shared geometry instead of per-callsite
@@ -96,4 +96,4 @@ struct Rect {
 /// Formats `rect` as `"((x, y), (w, h))"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Rect& rect);
 
-} // namespace UVE::Math
+} // namespace AE::Math

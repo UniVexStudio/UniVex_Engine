@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "debug_renderer.h"
 
@@ -17,7 +17,7 @@
 #include "built_in_shaders.h"
 #include "shader_program_desc.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 static_assert(sizeof(DebugLineVertex) == 24U, "position + color, tightly packed for one upload");
@@ -34,14 +34,14 @@ DebugRenderer::~DebugRenderer() {
     // The program is RAII (its deleter destroys the pipeline on the device), but the vertex
     // buffer is a raw handle: a renderer that submitted and never shut down leaks it, which is
     // a programming error worth aborting a debug build over rather than hiding.
-    UVE_ASSERT(m_lineResources.vertexBuffer == kInvalidBufferHandle);
-    UVE_ASSERT(m_pointResources.vertexBuffer == kInvalidBufferHandle);
+    AE_ASSERT(m_lineResources.vertexBuffer == kInvalidBufferHandle);
+    AE_ASSERT(m_pointResources.vertexBuffer == kInvalidBufferHandle);
 }
 
 void DebugRenderer::DrawLine3D(const Math::Vector3& from, const Math::Vector3& to,
                                   const Math::Vector3& color) {
     if (!IsValidLine(from, to, color)) {
-        UVE_WARNING("DebugRenderer: ignoring a line with a non-finite endpoint or color");
+        AE_WARNING("DebugRenderer: ignoring a line with a non-finite endpoint or color");
         return;
     }
     PushLine(from, to, color);
@@ -50,7 +50,7 @@ void DebugRenderer::DrawLine3D(const Math::Vector3& from, const Math::Vector3& t
 void DebugRenderer::DrawBox3D(const Math::Aabb& bounds, const Math::Vector3& color) {
     if (!Math::IsFinite(bounds.min) || !Math::IsFinite(bounds.max) ||
         !Math::IsFinite(color)) {
-        UVE_WARNING("DebugRenderer: ignoring a box with non-finite bounds or color");
+        AE_WARNING("DebugRenderer: ignoring a box with non-finite bounds or color");
         return;
     }
     const float x0 = bounds.min.x;
@@ -77,7 +77,7 @@ void DebugRenderer::DrawSphere3D(const Math::Vector3& center, const float radius
                                     const Math::Vector3& color) {
     if (!Math::IsFinite(center) || !std::isfinite(radius) || radius <= 0.0F ||
         !Math::IsFinite(color)) {
-        UVE_WARNING("DebugRenderer: ignoring a sphere with a bad center, radius, or color");
+        AE_WARNING("DebugRenderer: ignoring a sphere with a bad center, radius, or color");
         return;
     }
     std::array<float, kDebugSphereSegments + 1U> cosTable{};
@@ -108,7 +108,7 @@ void DebugRenderer::DrawSphere3D(const Math::Vector3& center, const float radius
 void DebugRenderer::DrawRect2D(const Math::Vector2& min, const Math::Vector2& max,
                                   const Math::Vector3& color) {
     if (!Math::IsFinite(min) || !Math::IsFinite(max) || !Math::IsFinite(color)) {
-        UVE_WARNING("DebugRenderer: ignoring a rect with non-finite corners or color");
+        AE_WARNING("DebugRenderer: ignoring a rect with non-finite corners or color");
         return;
     }
     PushLine(Math::Vector3{min.x, min.y, 0.0F}, Math::Vector3{max.x, min.y, 0.0F}, color);
@@ -119,7 +119,7 @@ void DebugRenderer::DrawRect2D(const Math::Vector2& min, const Math::Vector2& ma
 
 void DebugRenderer::DrawPoint3D(const Math::Vector3& position, const Math::Vector3& color) {
     if (!Math::IsFinite(position) || !Math::IsFinite(color)) {
-        UVE_WARNING("DebugRenderer: ignoring a point with a non-finite position or color");
+        AE_WARNING("DebugRenderer: ignoring a point with a non-finite position or color");
         return;
     }
     if (m_points.size() + 1U > kMaximumDebugPointVertices) {
@@ -131,7 +131,7 @@ void DebugRenderer::DrawPoint3D(const Math::Vector3& position, const Math::Vecto
 
 void DebugRenderer::SetPointSize(const float pixels) {
     if (!std::isfinite(pixels)) {
-        UVE_WARNING("DebugRenderer: ignoring a non-finite point size");
+        AE_WARNING("DebugRenderer: ignoring a non-finite point size");
         return;
     }
     m_pointSizePixels = std::clamp(pixels, kMinimumDebugPointSize, kMaximumDebugPointSize);
@@ -272,4 +272,4 @@ void DebugRenderer::PushLine(const Math::Vector3& from, const Math::Vector3& to,
     m_lines.push_back(DebugLineVertex{to, color});
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

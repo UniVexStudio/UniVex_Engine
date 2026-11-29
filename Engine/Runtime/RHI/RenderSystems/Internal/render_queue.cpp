@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "render_queue.h"
 
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -115,4 +115,4 @@ void RenderQueue::AppendParticleSnapshot(const ParticleRenderSnapshot& snapshot)
     particleItemsTruncated = particleItemsTruncated || snapshot.truncated;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

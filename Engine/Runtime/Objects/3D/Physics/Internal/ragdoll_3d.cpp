@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ragdoll_3d.h"
 
@@ -28,7 +28,7 @@
 #include "retarget_humanoid.h"
 #include "retarget_match.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kDirectionEpsilon = 1.0e-6F;
@@ -2690,4 +2690,4 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, const float de
     return advancedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

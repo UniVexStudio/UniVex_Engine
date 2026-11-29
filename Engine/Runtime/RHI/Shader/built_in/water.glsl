@@ -1,6 +1,6 @@
 #version 450 core
 
-// Built-in Water Surface Shader for UVE.
+// Built-in Water Surface Shader for AE.
 // Implements Gerstner wave displacement in the vertex stage, screen-space refraction,
 // depth-based Beer-Lambert water absorption, Shoreline foam, Schlick Fresnel, and
 // directional sun specular highlights.

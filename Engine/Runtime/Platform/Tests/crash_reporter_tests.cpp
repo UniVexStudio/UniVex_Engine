@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "crash_reporter.h"
 
@@ -17,11 +17,11 @@
 #include <unistd.h>
 #endif
 
-namespace UVE::Platform::Tests {
+namespace AE::Platform::Tests {
 namespace {
 
 TEST(CrashReporterTest, InstallAndRelease_RemovesTheUnusedReservedReport) {
-    const std::filesystem::path dumpDirectory = ::UVE::Tests::MakeTestCaseDirectory("crash-reports");
+    const std::filesystem::path dumpDirectory = ::AE::Tests::MakeTestCaseDirectory("crash-reports");
     std::filesystem::path reportPath;
     {
         CrashReporter reporter;
@@ -43,7 +43,7 @@ TEST(CrashReporterTest, InstallAndRelease_RemovesTheUnusedReservedReport) {
 
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 TEST(CrashReporterTest, FatalSignalInChild_LeavesAnAsyncSafeReport) {
-    const std::filesystem::path dumpDirectory = ::UVE::Tests::MakeTestCaseDirectory("fatal-signal");
+    const std::filesystem::path dumpDirectory = ::AE::Tests::MakeTestCaseDirectory("fatal-signal");
     const pid_t child = fork();
     ASSERT_NE(child, static_cast<pid_t>(-1));
     if (child == 0) {
@@ -78,4 +78,4 @@ TEST(CrashReporterTest, FatalSignalInChild_LeavesAnAsyncSafeReport) {
 #endif
 
 } // namespace
-} // namespace UVE::Platform::Tests
+} // namespace AE::Platform::Tests

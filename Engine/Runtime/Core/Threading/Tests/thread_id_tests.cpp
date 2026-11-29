@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <thread>
 #include <unordered_map>
@@ -7,7 +7,7 @@
 
 #include "thread_id.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(ThreadIdTest, Current_IsStableWithinAThreadAndDistinctAcrossThreads) {
@@ -33,4 +33,4 @@ TEST(ThreadIdTest, Hash_SupportsUnorderedMaps) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

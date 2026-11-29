@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "input_map_document.h"
 
@@ -15,7 +15,7 @@
 #include "event_system.h"
 #include "input_system.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 using Input::GamepadAxisBinding;
@@ -52,7 +52,7 @@ class InputMapDocumentTest : public ::testing::Test {
 protected:
     void SetUp() override { std::filesystem::remove(path); }
     void TearDown() override { std::filesystem::remove(path); }
-    const std::filesystem::path path = "uve_input_map_document_tests.uvinput";
+    const std::filesystem::path path = "ae_input_map_document_tests.aeinput";
 };
 
 TEST_F(InputMapDocumentTest, AMissingFileIsAnEmptyMap) {
@@ -163,10 +163,10 @@ TEST_F(InputMapDocumentTest, TheEngineRegistersTheProjectsActionsAtStartup) {
     EngineConfig config{};
     config.headless = true;
     config.enableConsoleLogging = false;
-    config.logFilePath = "uve_input_map_document_tests.log";
-    config.settingsFilePath = "uve_input_map_document_tests.uvsettings";
-    config.projectSettingsFilePath = "uve_input_map_document_tests.project.uvsettings";
-    config.assetDatabaseFilePath = "uve_input_map_document_tests.uvassetdb";
+    config.logFilePath = "ae_input_map_document_tests.log";
+    config.settingsFilePath = "ae_input_map_document_tests.aesettings";
+    config.projectSettingsFilePath = "ae_input_map_document_tests.project.aesettings";
+    config.assetDatabaseFilePath = "ae_input_map_document_tests.aeassetdb";
     config.inputMapFilePath = path;
     EngineCore engine(config);
     engine.Init();
@@ -176,4 +176,4 @@ TEST_F(InputMapDocumentTest, TheEngineRegistersTheProjectsActionsAtStartup) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

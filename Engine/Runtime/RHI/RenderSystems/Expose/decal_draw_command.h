@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,7 +12,7 @@
 #include "vector3.h"
 #include "decal_draw_data.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The most decals one frame submits. A projection pass is bounded by the receivers it walks, not
 /// by a scene's lifetime, so a pathological frame (hundreds of overlapping decals on a dense mesh)
@@ -118,4 +118,4 @@ void BuildDecalDrawPlan(const DecalDrawList& drawList, DecalDrawPlan& outPlan,
                            std::size_t maximumCommands = kMaximumDecalDrawCommands,
                            std::size_t maximumVertices = kMaximumDecalVertices);
 
-} // namespace UVE::Render
+} // namespace AE::Render

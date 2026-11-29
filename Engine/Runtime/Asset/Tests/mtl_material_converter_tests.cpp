@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mtl_material_converter.h"
@@ -9,7 +9,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 TEST(MtlMaterialConverterTest, ConvertMtlMaterial_MapsBoundedPbrProperties) {
@@ -136,4 +136,4 @@ TEST(MtlMaterialConverterTest, ConvertMtlLibrary_RejectsUnreadableSources) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

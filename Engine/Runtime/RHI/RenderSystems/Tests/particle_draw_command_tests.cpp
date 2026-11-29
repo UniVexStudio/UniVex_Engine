@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_draw_command.h"
 
@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 TEST(ParticleDrawRecorderTest, Record_CopiesSortedQueueItemsWithoutMutatingQueue) {
     RenderQueue queue;
@@ -154,4 +154,4 @@ TEST(ParticleDrawRecorderTest, RecordInto_MatchesWrapperAndReusesCommandCapacity
     EXPECT_EQ(recording.commands.capacity(), retainedCapacity);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -9,9 +9,9 @@
 
 #include <cstdint>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 // Which way the datagram traveled from the watched endpoint's point of view.
 enum class PacketDirection : std::uint8_t { Outbound, Inbound };
 
-} // namespace UVE::Network
+} // namespace AE::Network

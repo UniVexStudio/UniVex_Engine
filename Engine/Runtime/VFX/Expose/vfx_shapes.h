@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include "math_random.h"
 #include "vector3.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 /// Result of sampling a spawn shape in emitter-local space: position plus outward unit normal.
 struct VfxShapeSample final {
@@ -39,4 +39,4 @@ struct VfxShapeSample final {
 [[nodiscard]] VfxShapeSample SampleShapeTorus(Math::Random& rng, float majorRadius, float minorRadius,
                                                     bool surface) noexcept;
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

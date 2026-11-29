@@ -1,4 +1,4 @@
-// univex/integration/EditorMeshLayer.h (private to this module - not under include/)
+// ae/integration/EditorMeshLayer.h (private to this module - not under include/)
 // -----------------------------------------------------------------------
 // Bridges the real, already-tested Renderer3D mesh/material/lit-shader pipeline into the
 // editor Viewport panel, so what the panel shows is the engine's own render of the live scene.
@@ -21,15 +21,15 @@
 #include "entity.h"
 #include "preview_lighting.h"
 
-namespace univex::camera {
+namespace ae::camera {
 class OrbitCamera;
 }
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace univex::integration {
+namespace ae::integration {
 
 /// Native GL texture names of one EditorMeshLayer::Render() call's output. The colour
 /// image carries per-pixel coverage in its alpha (1 where the renderer drew, 0 where it did not),
@@ -49,22 +49,22 @@ struct EditorMeshLayerResult final {
 /// as "the scene has lighting" to a naive check, and the headlight then switches itself off for a
 /// scene nothing lights: a black mesh with nothing on screen to explain it. Asking the light
 /// system what it would actually light closes that gap at its source.
-[[nodiscard]] bool HasContributingSceneLight(UVE::Scene::IEntityManager& entityManager);
+[[nodiscard]] bool HasContributingSceneLight(AE::Scene::IEntityManager& entityManager);
 
 /// True when the document's own DirectionalLight3D lights the scene: the same question as
 /// HasContributingSceneLight(), narrowed to a sun, and asked for the same reason. The editor's
 /// preview sun stands down for an authored sun - so it must not stand down for one the renderer
 /// refuses, or the scene loses both lights at once.
-[[nodiscard]] bool HasContributingDirectionalLight(UVE::Scene::IEntityManager& entityManager);
+[[nodiscard]] bool HasContributingDirectionalLight(AE::Scene::IEntityManager& entityManager);
 
 /// True when the document carries a valid authored DirectionalLight3D entity (even if currently
 /// hidden via VisibilityComponent or with energy set to 0), so deliberately turning an authored
 /// DirectionalLight3D off leaves the scene dark rather than re-enabling the editor preview sun.
-[[nodiscard]] bool HasAuthoredDirectionalLightNode(UVE::Scene::IEntityManager& entityManager);
+[[nodiscard]] bool HasAuthoredDirectionalLightNode(AE::Scene::IEntityManager& entityManager);
 
 class EditorMeshLayer final {
 public:
-    explicit EditorMeshLayer(UVE::Core::EngineServices& services);
+    explicit EditorMeshLayer(AE::Core::EngineServices& services);
     ~EditorMeshLayer();
 
     EditorMeshLayer(const EditorMeshLayer&) = delete;
@@ -88,8 +88,8 @@ public:
     /// than failing the frame - a scene camera an author just deleted mid-Play shouldn't blank the
     /// panel.
     [[nodiscard]] EditorMeshLayerResult Render(
-        const univex::camera::OrbitCamera& camera, std::uint32_t width, std::uint32_t height,
-        std::optional<UVE::Scene::Entity> gameCameraOverride = std::nullopt);
+        const ae::camera::OrbitCamera& camera, std::uint32_t width, std::uint32_t height,
+        std::optional<AE::Scene::Entity> gameCameraOverride = std::nullopt);
 
     /// Editor preview lighting for this frame (see Scene::PreviewLightingFrame).
     ///
@@ -99,27 +99,27 @@ public:
     /// sun is fully authoritative: its own colour, energy and world direction, and switching it off
     /// (or the scene gaining a real DirectionalLight3D) leaves the scene unlit exactly as Godot's
     /// preview does, instead of quietly substituting a different light.
-    void SetPreviewLighting(const UVE::Scene::PreviewLightingFrame& frame);
+    void SetPreviewLighting(const AE::Scene::PreviewLightingFrame& frame);
 
 private:
-    [[nodiscard]] UVE::Scene::Entity CreateCameraProxyEntity();
-    [[nodiscard]] UVE::Scene::Entity CreateHeadlightEntity();
-    void SyncCameraFromOrbit(const univex::camera::OrbitCamera& camera, float aspectRatio);
+    [[nodiscard]] AE::Scene::Entity CreateCameraProxyEntity();
+    [[nodiscard]] AE::Scene::Entity CreateHeadlightEntity();
+    void SyncCameraFromOrbit(const ae::camera::OrbitCamera& camera, float aspectRatio);
     /// Returns whether it wrote a transform this frame (so the caller knows the scene graph
     /// needs updating when the camera-sync path that normally does it is skipped).
-    [[nodiscard]] bool SyncHeadlight(const univex::camera::OrbitCamera& camera);
+    [[nodiscard]] bool SyncHeadlight(const ae::camera::OrbitCamera& camera);
     [[nodiscard]] bool EnsureTargets(std::uint32_t width, std::uint32_t height);
     void DestroyTargets();
 
-    UVE::Core::EngineServices& services_;
-    UVE::Scene::Entity cameraEntity_ = UVE::Scene::kInvalidEntity;
-    UVE::Scene::Entity headlightEntity_ = UVE::Scene::kInvalidEntity;
-    UVE::Render::TextureHandle colorTarget_ = UVE::Render::kInvalidTextureHandle;
-    UVE::Render::TextureHandle depthTarget_ = UVE::Render::kInvalidTextureHandle;
+    AE::Core::EngineServices& services_;
+    AE::Scene::Entity cameraEntity_ = AE::Scene::kInvalidEntity;
+    AE::Scene::Entity headlightEntity_ = AE::Scene::kInvalidEntity;
+    AE::Render::TextureHandle colorTarget_ = AE::Render::kInvalidTextureHandle;
+    AE::Render::TextureHandle depthTarget_ = AE::Render::kInvalidTextureHandle;
     std::uint32_t targetWidth_ = 0U;
     std::uint32_t targetHeight_ = 0U;
-    UVE::Scene::PreviewLightingFrame previewLighting_{};
+    AE::Scene::PreviewLightingFrame previewLighting_{};
     bool previewLightingSet_ = false;
 };
 
-} // namespace univex::integration
+} // namespace ae::integration

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Skeleton3D in the Inspector: where its bones come from, and what they are.
 //
@@ -50,7 +50,7 @@
 #include "scene_object_type.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 // The skeleton in a model source, whichever format it is: a glTF skin, or an FBX's bones.
@@ -125,10 +125,10 @@ std::optional<Asset::GltfSkeleton> Editor::ReadSkeletonForModelFile(
         }
         meshPtr = &loadedMesh;
     }
-    // First, prefer the sibling .uvskel rig authored directly for this model (including Retarget's
+    // First, prefer the sibling .aeskel rig authored directly for this model (including Retarget's
     // A-pose humanoid skeleton), with matching joint hierarchy, binds, and scale.
     std::filesystem::path skelPath = importedPath;
-    skelPath.replace_extension(".uvskel");
+    skelPath.replace_extension(".aeskel");
     Asset::SkeletonAsset skelAsset;
     const auto sameJoints = [&] {
         if (meshPtr == nullptr || meshPtr->joints.size() != skelAsset.joints.size()) {
@@ -181,12 +181,12 @@ std::optional<Asset::GltfSkeleton> Editor::ReadSkeletonForModelFile(
 
 std::optional<Asset::GltfSkeleton> Editor::ReadSkeletonForSource(const std::filesystem::path& relativeSource,
                                                                           const std::size_t maximumBones) const {
-    // Use the imported .uvmodel (+ sibling .uvskel) directly whenever available so we never re-parse
+    // Use the imported .aemodel (+ sibling .aeskel) directly whenever available so we never re-parse
     // the raw multi-megabyte .fbx on the UI thread, and so characters conformed by Retarget retain
-    // their humanoid A-pose rig whether referenced by source (.fbx/.glb) or directly by .uvmodel.
+    // their humanoid A-pose rig whether referenced by source (.fbx/.glb) or directly by .aemodel.
     std::string ext = relativeSource.extension().string();
     std::ranges::transform(ext, ext.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    if (ext == ".uvmodel") {
+    if (ext == ".aemodel") {
         const std::filesystem::path modelPath =
             relativeSource.is_absolute()
                 ? relativeSource
@@ -209,7 +209,7 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
                                                 const std::filesystem::path& relativeClip) {
     std::string sourceExt = relativeSource.extension().string();
     std::ranges::transform(sourceExt, sourceExt.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const bool isDirectUvModel = sourceExt == ".uvmodel";
+    const bool isDirectUvModel = sourceExt == ".aemodel";
     if (!IsAuthoringCommandAllowed() || (!IsModelSourcePath(relativeSource) && !isDirectUvModel)) {
         return Scene::kInvalidEntity;
     }
@@ -255,7 +255,7 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
         m_contentStatusMessage = relativeSource.filename().string() + " has no baked motion to place.";
         return Scene::kInvalidEntity;
     }
-    // The file's takes, imported beside it as <file>_<take>.uvanim (importing them now if needed).
+    // The file's takes, imported beside it as <file>_<take>.aeanim (importing them now if needed).
     std::vector<std::filesystem::path> clips;
     if (skeleton.has_value()) {
         if (!isDirectUvModel && sourceInfo.animationCount > 0U) {
@@ -271,11 +271,11 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
         for (const std::filesystem::directory_entry& entry :
              std::filesystem::directory_iterator(source.parent_path(), error)) {
             const std::string name = entry.path().filename().string();
-            // "<FBX>.uvanim" (one take) or "<FBX>_<take>.uvanim" (several).
+            // "<FBX>.aeanim" (one take) or "<FBX>_<take>.aeanim" (several).
             if (!clips.empty() && Asset::SplitEmbeddedClipPath(clips.front(), fragmentModel, fragmentTake)) {
                 break;   // the takes are in the model: no loose files to gather
             }
-            if (entry.path().extension() == ".uvanim" &&
+            if (entry.path().extension() == ".aeanim" &&
                 (name.starts_with(prefix) || entry.path().stem() == source.stem())) {
                 clips.push_back(entry.path());
             }
@@ -349,11 +349,11 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
             skeletonDefinition.skeleton.bones.push_back(
                 Scene::SkeletonBone{joint.name, joint.parentIndex, joint.translation, joint.rotation, joint.scale});
         }
-        // A file with several mesh nodes was imported as a model per node (`<model>.part-<node>.uvmodel`):
+        // A file with several mesh nodes was imported as a model per node (`<model>.part-<node>.aemodel`):
         // placed the way another engine places it, one MeshInstance3D per node under the model, each with
         // its own mesh and materials, and ONE Skeleton3D beside them that they all bind to by name. The
         // renderer finds a skeleton that shares the mesh's parent.
-        // The importer wrote the file's own object hierarchy beside the model (`<model>.uvhierarchy`: Geo > Soldier_head,
+        // The importer wrote the file's own object hierarchy beside the model (`<model>.aehierarchy`: Geo > Soldier_head,
         // Soldier_body). When it is there the scene mirrors it - the model decides the hierarchy, the engine does
         // not invent one. A hierarchy that names a part file that is not there is not used.
         struct ModelObject final {
@@ -364,7 +364,7 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
         };
         std::vector<ModelObject> modelObjects;
         if (hasMesh) {
-            std::ifstream hierarchyFile(importedModel.parent_path() / (importedModel.stem().string() + ".uvhierarchy"));
+            std::ifstream hierarchyFile(importedModel.parent_path() / (importedModel.stem().string() + ".aehierarchy"));
             const nlohmann::json document = nlohmann::json::parse(hierarchyFile, nullptr, false);
             if (document.is_object() && document.contains("objects") && document["objects"].is_array()) {
                 bool usable = true;
@@ -375,7 +375,7 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
                     obj.mesh = entry.value("mesh", false);
                     const std::string part = entry.value("part", std::string{});
                     if (!part.empty()) {
-                        obj.partPath = importedModel.parent_path() / (importedModel.stem().string() + ".part-" + part + ".uvmodel");
+                        obj.partPath = importedModel.parent_path() / (importedModel.stem().string() + ".part-" + part + ".aemodel");
                         usable = usable && std::filesystem::is_regular_file(obj.partPath, error);
                     }
                     usable = usable && !obj.name.empty() && obj.parent < static_cast<std::int32_t>(modelObjects.size());
@@ -393,7 +393,7 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
             for (const std::filesystem::directory_entry& entry :
                  std::filesystem::directory_iterator(importedModel.parent_path(), listError)) {
                 const std::string name = entry.path().filename().string();
-                if (entry.is_regular_file(listError) && entry.path().extension() == ".uvmodel" &&
+                if (entry.is_regular_file(listError) && entry.path().extension() == ".aemodel" &&
                     name.rfind(partPrefix, 0U) == 0U) {
                     const std::string partName = entry.path().stem().string().substr(partPrefix.size());
                     if (!partName.empty()) {
@@ -677,4 +677,4 @@ void Editor::BuildSkeletonOverlay(std::vector<ViewportBone>& outBones) const {
         });
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_parser.h"
 
@@ -11,7 +11,7 @@
 #include <system_error>
 #include <utility>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 // ---------------------------------------------------------------- lexer
@@ -921,4 +921,4 @@ ParseResult ParseBlueprintNotation(const std::string_view source) {
     return result;
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

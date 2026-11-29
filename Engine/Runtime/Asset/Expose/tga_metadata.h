@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumTgaDecodedPixelBytes = 64U * 1024U * 1024U;
 
@@ -27,4 +27,4 @@ struct TgaRgba8Image final {
 [[nodiscard]] bool DecodeTgaRgba8Image(const std::vector<std::byte>& bytes,
                                           TgaRgba8Image& outImage) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

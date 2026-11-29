@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// File name extension of a gzip-compressed tar archive.
 inline constexpr std::string_view kTarGzFileExtension = ".tar.gz";
@@ -44,4 +44,4 @@ struct ArchiveExtractResult final {
                                                       const std::filesystem::path& destination,
                                                       const ArchiveLimits& limits = {});
 
-} // namespace UVE::Online
+} // namespace AE::Online

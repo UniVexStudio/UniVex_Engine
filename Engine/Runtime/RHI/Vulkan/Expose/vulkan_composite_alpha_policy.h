@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <cstdint>
 #include <optional>
 
-namespace UVE::Render::Vulkan {
+namespace AE::Render::Vulkan {
 
 enum class CompositeAlphaMode : std::uint8_t {
     Opaque,
@@ -70,4 +70,4 @@ struct CompositeAlphaResolution final {
     return {std::nullopt, CompositeAlphaFallback::NoSupportedMode};
 }
 
-} // namespace UVE::Render::Vulkan
+} // namespace AE::Render::Vulkan

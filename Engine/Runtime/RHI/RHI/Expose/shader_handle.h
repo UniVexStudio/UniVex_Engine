@@ -1,14 +1,14 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "resource_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Opaque handle to a shader resource created via IRenderDevice::CreateShader().
-/// Instantiation of the shared ResourceHandle template - see resource_handle_uve.h for the
+/// Instantiation of the shared ResourceHandle template - see resource_handle_ae.h for the
 /// shared wrapper/equality/hash semantics.
 struct ShaderTag {};
 using ShaderHandle = ResourceHandle<ShaderTag>;
@@ -16,4 +16,4 @@ using ShaderHandle = ResourceHandle<ShaderTag>;
 /// The sentinel "no shader" value. Never returned by a successful CreateShader() call.
 inline constexpr ShaderHandle kInvalidShaderHandle{};
 
-} // namespace UVE::Render
+} // namespace AE::Render

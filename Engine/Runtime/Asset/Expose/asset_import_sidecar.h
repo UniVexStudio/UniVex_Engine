@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,9 +11,9 @@
 #include "i_asset_importer.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
-/// Sidecar import settings document persisted next to a source asset (`<source>.uvimport`, Part 5.1).
+/// Sidecar import settings document persisted next to a source asset (`<source>.aeimport`, Part 5.1).
 struct AssetImportSidecar final {
     std::string importerVersion = "v1";
     std::string presetName;
@@ -22,14 +22,14 @@ struct AssetImportSidecar final {
     std::map<std::string, std::string> options;
 };
 
-/// Returns `<sourcePath>.uvimport` next to the source file (Part 5.1).
+/// Returns `<sourcePath>.aeimport` next to the source file (Part 5.1).
 [[nodiscard]] std::filesystem::path GetImportSidecarPath(const std::filesystem::path& sourcePath);
 
-/// Saves `sidecar` as a JSON `.uvimport` sidecar file (Part 5.1).
+/// Saves `sidecar` as a JSON `.aeimport` sidecar file (Part 5.1).
 [[nodiscard]] bool SaveImportSidecar(const AssetImportSidecar& sidecar,
                                         const std::filesystem::path& sidecarPath);
 
-/// Loads `outSidecar` from a JSON `.uvimport` sidecar file (Part 5.1).
+/// Loads `outSidecar` from a JSON `.aeimport` sidecar file (Part 5.1).
 [[nodiscard]] bool LoadImportSidecar(const std::filesystem::path& sidecarPath,
                                         AssetImportSidecar& outSidecar);
 
@@ -248,4 +248,4 @@ struct FontImportSettings final : AssetImportSettings {
     [[nodiscard]] std::string GetCacheVersion() const override;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

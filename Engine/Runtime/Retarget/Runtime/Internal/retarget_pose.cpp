@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_pose.h"
 
@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 /// sin(10 degrees): an elbow bent less than this says too little about which way it bends.
@@ -212,4 +212,4 @@ void Lift(const RetargetSkeleton& skeleton, std::vector<WorldTransform>& world, 
     }
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

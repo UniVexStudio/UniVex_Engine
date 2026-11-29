@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -17,7 +17,7 @@
 #include "ragdoll_solver.h"
 #include "ragdoll_world.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -476,4 +476,4 @@ std::size_t UpdateRagdoll3DObjects(IEntityManager& entityManager, float deltaTim
                                       bool editorPreviewOnly = false,
                                       std::optional<float> fallbackFloorPlaneY = std::nullopt);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <type_traits>
 
@@ -6,7 +6,7 @@
 
 #include "non_copyable.h"
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 struct Widget : public NonCopyable {
@@ -27,4 +27,4 @@ TEST(NonCopyableTest, Derived_IsConstructibleButNotCopyableOrMovable) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "alignment_utils.h"
@@ -12,7 +12,7 @@
 #include "pool_allocator.h"
 #include "stack_allocator.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 class AlignmentTest : public ::testing::TestWithParam<std::size_t> {};
@@ -58,4 +58,4 @@ TEST(IsValidAlignmentTest, ZeroAndNonPowersOfTwo_AreInvalid) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

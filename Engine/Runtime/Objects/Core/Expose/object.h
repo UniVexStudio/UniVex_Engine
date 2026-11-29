@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include <memory>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace Detail {
 struct ObjectRegistryState;
 }
@@ -38,4 +38,4 @@ class Object {
     ObjectHandle m_handle;
     std::weak_ptr<Detail::ObjectRegistryState> m_registry;
 };
-} // namespace UVE::Core
+} // namespace AE::Core

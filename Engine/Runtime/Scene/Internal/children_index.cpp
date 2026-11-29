@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "children_index.h"
 
@@ -10,7 +10,7 @@
 #include "hierarchy_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ChildrenIndex::Rebuild(IEntityManager& entityManager) {
     m_children.clear();
@@ -51,4 +51,4 @@ void ChildrenIndex::Clear() {
     m_children.clear();
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

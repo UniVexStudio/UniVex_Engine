@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 #include "vector3.h"
 #include "area_overlap_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 struct Area3DOccupancySyncResult final {
     std::size_t areaCount = 0U;
@@ -43,4 +43,4 @@ struct Area3DBodySpace final {
 [[nodiscard]] const Area3DBodySpace* FindArea3DBodySpace(
     std::span<const Area3DBodySpace> spaces, Scene::Entity body) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

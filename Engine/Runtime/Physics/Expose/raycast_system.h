@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
 #include "i_raycast_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// RaycastSystem is the concrete, engine-standard implementation of IRaycastSystem.
 /// Deliberately stateless (no members) — matches CollisionSystem's precedent exactly.
@@ -15,4 +15,4 @@ public:
                                                              const RaycastQuery& query) const override;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

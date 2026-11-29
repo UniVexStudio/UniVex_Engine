@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Event Routing: Preview (Tunnel) & Bubble phases, Reply, WidgetPath.
 #pragma once
 #include "Core.h"

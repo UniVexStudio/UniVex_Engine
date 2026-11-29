@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_manager.h"
@@ -27,11 +27,11 @@
 #include "job_counter.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Shader::Tests {
+namespace AE::Render::Shader::Tests {
 namespace {
 
 // Bounded busy-poll (never a fixed sleep), matching this codebase's established
-// WaitForTerminalState pattern (see tests/asset/asset_manager_uve_tests.cpp). Readiness only
+// WaitForTerminalState pattern (see tests/asset/asset_manager_ae_tests.cpp). Readiness only
 // advances when Update() is called (the background job just does file I/O/preprocessing; the
 // real "compile" and the ready-flag flip both happen inside Update(), on the calling thread).
 template <typename T>
@@ -120,8 +120,8 @@ protected:
     std::unique_ptr<Events::IEventSystem> eventSystem;
     std::unique_ptr<IRenderDevice> renderDevice;
 
-    const std::filesystem::path tempDirectory = "uve_shader_manager_tests_shaders";
-    const std::filesystem::path tempCacheDirectory = "uve_shader_manager_tests_cache";
+    const std::filesystem::path tempDirectory = "ae_shader_manager_tests_shaders";
+    const std::filesystem::path tempCacheDirectory = "ae_shader_manager_tests_cache";
 };
 
 TEST_F(ShaderManagerTest, CreateSource_EmbeddedFallback_BecomesReadyAndValid) {
@@ -338,7 +338,7 @@ TEST_F(ShaderManagerTest, CreateSource_IncludeDirectiveOnRealDisk_ResolvesThroug
     std::filesystem::create_directories(tempDirectory / "inc");
     {
         std::ofstream includeFile(tempDirectory / "inc" / "common.glsl");
-        includeFile << "vec3 uveTestHelper() { return vec3(1.0); }\n";
+        includeFile << "vec3 aeTestHelper() { return vec3(1.0); }\n";
     }
     {
         std::ofstream mainFile(tempDirectory / "main.glsl");
@@ -354,7 +354,7 @@ TEST_F(ShaderManagerTest, CreateSource_IncludeDirectiveOnRealDisk_ResolvesThroug
 
     const std::shared_ptr<ShaderSource> source = shaderManager->CreateSource(desc);
     ASSERT_TRUE(WaitUntilReady(*shaderManager, *source));
-    EXPECT_NE(source->GetResolvedSource().find("uveTestHelper"), std::string::npos);
+    EXPECT_NE(source->GetResolvedSource().find("aeTestHelper"), std::string::npos);
 }
 
 TEST_F(ShaderManagerTest, HotReload_FileChangeOnDisk_TriggersRecompileWithNewResolvedSource) {
@@ -432,7 +432,7 @@ TEST_F(ShaderManagerTest, NullRenderDeviceBackend_NeverReportsBinaryCacheHit) {
 }
 
 // Guards against the built-in .glsl files under Engine/Runtime/RHI/Shader/built_in/ ever
-// drifting from their embedded C++ string fallback counterparts (see built_in_shaders_uve.cpp's
+// drifting from their embedded C++ string fallback counterparts (see built_in_shaders_ae.cpp's
 // generation note) - both must be used by the engine at different times (real file when
 // reachable, embedded string otherwise) and are expected to be byte-identical. Assumes the
 // process's current working directory is the repository root, matching every other relative
@@ -451,12 +451,12 @@ class BuiltInShaderParityTest : public ::testing::TestWithParam<std::pair<std::s
 TEST_P(BuiltInShaderParityTest, EmbeddedSource_IsByteIdenticalToPhysicalFile) {
     const auto& [relativePath, embeddedSource] = GetParam();
     const std::filesystem::path fullPath =
-        ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in" / relativePath;
+        ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in" / relativePath;
     const std::optional<std::string> fileContent = ReadFileToString(fullPath);
     if (!fileContent.has_value()) {
         GTEST_SKIP() << "Could not read " << fullPath
                      << " - this parity test assumes the process's working directory is the "
-                        "repository root (run ctest/uve_tests from there to exercise it).";
+                        "repository root (run ctest/ae_tests from there to exercise it).";
     }
     EXPECT_EQ(*fileContent, embeddedSource);
 }
@@ -521,7 +521,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 // ---------------------------------------------------------------------------
 // The instanced lit variant. lit_shadowed_3d.glsl carries both variants behind
-// UVE_INSTANCED rather than existing as two files, specifically so the ~240
+// AE_INSTANCED rather than existing as two files, specifically so the ~240
 // lines of lighting cannot drift between an instanced object and a
 // non-instanced one. These tests guard the properties that arrangement depends
 // on - source-level, because a shading difference between two variants of one
@@ -535,9 +535,9 @@ TEST(InstancedLitVariantTest, TheFragmentStageIsSharedVerbatimBetweenBothVariant
     ASSERT_NE(fragmentStart, std::string_view::npos);
     const std::string_view fragmentStage = source.substr(fragmentStart);
 
-    // If UVE_INSTANCED ever appears in the fragment stage, the two variants have begun to shade
+    // If AE_INSTANCED ever appears in the fragment stage, the two variants have begun to shade
     // differently and the single-file arrangement has stopped buying what it was meant to buy.
-    EXPECT_EQ(fragmentStage.find("UVE_INSTANCED"), std::string_view::npos)
+    EXPECT_EQ(fragmentStage.find("AE_INSTANCED"), std::string_view::npos)
         << "the instancing define must stay confined to the vertex stage";
 }
 
@@ -571,4 +571,4 @@ TEST(InstancedLitVariantTest, TheInstancedPathIndexesByBaseIndexPlusInstanceId) 
 }
 
 } // namespace
-} // namespace UVE::Render::Shader::Tests
+} // namespace AE::Render::Shader::Tests

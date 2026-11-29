@@ -24,7 +24,7 @@
 // which GLSL has no portable equivalent for (float64 is an optional Vulkan feature absent from
 // whole classes of hardware). Rather than accept a permanent ~1 ULP disagreement on roughly one
 // vertex in six, the CPU skinning path uses a float-accumulating transform of its own - see
-// TransformPointFloat in mesh_skinning_uve.cpp. That is what makes an exact comparison possible
+// TransformPointFloat in mesh_skinning_ae.cpp. That is what makes an exact comparison possible
 // here at all.
 
 layout(local_size_x = 64) in;

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "renderer_3d.h"
@@ -70,7 +70,7 @@
 #include "thread_pool.h"
 #include "ui_runtime.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr int kMaxPollIterations = 200000;
@@ -99,7 +99,7 @@ protected:
 
     // Real (not fake) ShaderManager (Increment 26) — Renderer3D compiles its built-in
     // shadow-depth program through this, matching the exact fixture shape
-    // tests/render/shader/shader_manager_uve_tests.cpp already establishes for exercising
+    // tests/render/shader/shader_manager_ae_tests.cpp already establishes for exercising
     // ShaderManager against NullRenderDevice. assetBundle/fileSystem exist only so
     // ShaderManager has a real IFileSystem to (fail to) find a virtual shader file on —
     // every program in these tests resolves through its embedded fallback source instead.
@@ -119,8 +119,8 @@ protected:
     std::unique_ptr<Renderer3D> renderer3D;
 
     Renderer3DTest() {
-        vertexShaderGuid = assetDatabase.Register("renderer3d_tests_vertex.uvshader");
-        fragmentShaderGuid = assetDatabase.Register("renderer3d_tests_fragment.uvshader");
+        vertexShaderGuid = assetDatabase.Register("renderer3d_tests_vertex.aeshader");
+        fragmentShaderGuid = assetDatabase.Register("renderer3d_tests_fragment.aeshader");
 
         assetManager.RegisterLoader<Asset::ShaderAsset>(
             [](const std::filesystem::path&, Asset::ShaderAsset& shader) {
@@ -433,8 +433,8 @@ TEST_F(Renderer3DTest, RenderFrame_ADecalOnAMeshIsProjectedAndReportedInTheFrame
     // same material by PATH (which is what a Decal3D stores), and the numbers below are read from
     // the frame diagnostics the renderer publishes rather than from the pass directly. If the pass
     // were not wired into RenderFrame(), every one of these would be zero.
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_decal_wall.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_decal_scorch.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_decal_wall.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_decal_scorch.aemat");
     const Scene::Entity camera = MakeCameraEntity();
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, meshGuid, materialGuid);
 
@@ -444,7 +444,7 @@ TEST_F(Renderer3DTest, RenderFrame_ADecalOnAMeshIsProjectedAndReportedInTheFrame
     decalLocal.localPosition = Math::Vector3{0.0F, 0.0F, -4.4F};
     sceneGraph.AttachTransform(entityManager, decalEntity, decalLocal);
     Scene::Decal3DComponent decal;
-    decal.materialAssetPath = "renderer3d_tests_decal_scorch.uvmat";
+    decal.materialAssetPath = "renderer3d_tests_decal_scorch.aemat";
     decal.size = Math::Vector3{1.0F, 1.0F, 1.0F};
     entityManager.AddComponent<Scene::Decal3DComponent>(decalEntity, decal);
     sceneGraph.Update(entityManager);
@@ -465,8 +465,8 @@ TEST_F(Renderer3DTest, RenderFrame_ADecalIsHandedToTheGpuRatherThanOnlyCounted) 
     // the item: that the geometry reaches the GPU - a bind of the decal's own vertex and index
     // buffers, the volume's units matrix as a uniform, and one indexed draw of the patch's two
     // triangles. Until this existed a decal was extracted, counted, and never seen.
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_decal_wall.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_decal_scorch.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_decal_wall.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_decal_scorch.aemat");
     const Scene::Entity camera = MakeCameraEntity();
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, meshGuid, materialGuid);
 
@@ -475,7 +475,7 @@ TEST_F(Renderer3DTest, RenderFrame_ADecalIsHandedToTheGpuRatherThanOnlyCounted) 
     decalLocal.localPosition = Math::Vector3{0.0F, 0.0F, -4.4F};
     sceneGraph.AttachTransform(entityManager, decalEntity, decalLocal);
     Scene::Decal3DComponent decal;
-    decal.materialAssetPath = "renderer3d_tests_decal_scorch.uvmat";
+    decal.materialAssetPath = "renderer3d_tests_decal_scorch.aemat";
     decal.size = Math::Vector3{1.0F, 1.0F, 1.0F};
     entityManager.AddComponent<Scene::Decal3DComponent>(decalEntity, decal);
     sceneGraph.Update(entityManager);
@@ -1348,9 +1348,9 @@ TEST_F(Renderer3DTest, RenderFrame_VisiblePrimitive_RecordsGeometryAndAuthorsCol
 
 TEST_F(Renderer3DTest, RenderFrame_MeshWithExplicitSurfaces_DrawsOneRangePerSurfaceMaterial) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_two_surface_mesh.uvmodel");
-    const Asset::AssetGuid redMaterialGuid = assetDatabase.Register("renderer3d_surface_red.uvmat");
-    const Asset::AssetGuid blueMaterialGuid = assetDatabase.Register("renderer3d_surface_blue.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_two_surface_mesh.aemodel");
+    const Asset::AssetGuid redMaterialGuid = assetDatabase.Register("renderer3d_surface_red.aemat");
+    const Asset::AssetGuid blueMaterialGuid = assetDatabase.Register("renderer3d_surface_blue.aemat");
 
     // Two triangles, one material slot each, and a surface per triangle - a quad whose halves are
     // different materials, which is what a two-material glTF mesh imports as.
@@ -1469,8 +1469,8 @@ TEST_F(Renderer3DTest, RenderFrame_MeshWithExplicitSurfaces_DrawsOneRangePerSurf
 TEST_F(Renderer3DTest, RenderFrame_PrimitiveWithAssignedMaterial_ShadesThroughThatMaterialsValues) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     // The fixture's material loader produces albedo (0.2, 0.4, 0.6), metallic 0.25, roughness 0.75.
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_material_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_material.uvmat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_material_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_material.aemat");
     Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube,
                                                Math::Vector3{0.9F, 0.9F, 0.9F}};
     component.materialGuid = materialGuid;
@@ -1520,15 +1520,15 @@ TEST_F(Renderer3DTest, RenderFrame_PrimitiveWithAssignedMaterial_ShadesThroughTh
     EXPECT_FLOAT_EQ(*floatUniform("uRoughness"), 0.75F);
 }
 
-// A primitive's material is its whole look, and an author editing that .uvmat expects the object
+// A primitive's material is its whole look, and an author editing that .aemat expects the object
 // in the viewport to change without being reassigned. The mesh path rebuilds its GPU resources
 // from the asset every frame; the primitive path keeps a handle so the payload stays alive between
 // extraction and the colour pass, so this is the path where a reload could quietly leave the old
 // values on screen.
 TEST_F(Renderer3DTest, AssetReloadedEvent_ForAPrimitiveMaterial_RedrawsWithTheReloadedValues) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_reload_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_reload.uvmat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_reload_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_reload.aemat");
     Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube,
                                                Math::Vector3{0.9F, 0.9F, 0.9F}};
     component.materialGuid = materialGuid;
@@ -1575,11 +1575,11 @@ TEST_F(Renderer3DTest, AssetReloadedEvent_ForAPrimitiveMaterial_RedrawsWithTheRe
 // the completion event is what makes the primitive pick up what the reload installed.
 TEST_F(Renderer3DTest, AssetLoadCompletedEvent_ForAPrimitiveMaterial_RebuildsAfterTheSwap) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_reload_mesh.uvmodel");
-    const Asset::AssetGuid originalVertexGuid = assetDatabase.Register("renderer3d_reload_vertex.uvshader");
-    const Asset::AssetGuid originalFragmentGuid = assetDatabase.Register("renderer3d_reload_fragment.uvshader");
-    const Asset::AssetGuid replacedVertexGuid = assetDatabase.Register("renderer3d_reload_vertex_alt.uvshader");
-    const Asset::AssetGuid replacedFragmentGuid = assetDatabase.Register("renderer3d_reload_fragment_alt.uvshader");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_primitive_reload_mesh.aemodel");
+    const Asset::AssetGuid originalVertexGuid = assetDatabase.Register("renderer3d_reload_vertex.aeshader");
+    const Asset::AssetGuid originalFragmentGuid = assetDatabase.Register("renderer3d_reload_fragment.aeshader");
+    const Asset::AssetGuid replacedVertexGuid = assetDatabase.Register("renderer3d_reload_vertex_alt.aeshader");
+    const Asset::AssetGuid replacedFragmentGuid = assetDatabase.Register("renderer3d_reload_fragment_alt.aeshader");
     // The two shader pairs differ only in their source text, so "the reload was picked up" shows up
     // as a newly linked program - the one piece of a material's resolved state that is not uploaded
     // again every frame from the payload.
@@ -1598,7 +1598,7 @@ TEST_F(Renderer3DTest, AssetLoadCompletedEvent_ForAPrimitiveMaterial_RebuildsAft
             material.albedoColor = Math::Color{0.2F, 0.4F, 0.6F};
             return true;
         });
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_reload.uvmat");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_primitive_reload.aemat");
     Scene::PrimitiveMeshComponent cube{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
     cube.materialGuid = materialGuid;
     MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, cube);
@@ -1697,8 +1697,8 @@ TEST_F(Renderer3DTest, RenderFrame_PushesTheMaterialsAlphaAndPremultiplyFlag) {
             material.albedoAlpha = 0.35F;
             return true;
         });
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_alpha_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_alpha.uvmat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_alpha_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_alpha.aemat");
     Scene::PrimitiveMeshComponent cube{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
     cube.materialGuid = materialGuid;
     MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, cube);
@@ -1758,8 +1758,8 @@ TEST_F(Renderer3DTest, RenderFrame_AnOpaqueCutoutDrawEmitsNoMaterialAlpha) {
             material.alphaCutoff = 0.5F;
             return true;
         });
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_cutout_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_cutout.uvmat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_cutout_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_cutout.aemat");
     Scene::PrimitiveMeshComponent cube{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
     cube.materialGuid = materialGuid;
     MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, cube);
@@ -1797,8 +1797,8 @@ TEST_F(Renderer3DTest, RenderFrame_StraightAlphaMaterialDoesNotPremultiply) {
             material.albedoAlpha = 0.5F;
             return true;
         });
-    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_alpha_mesh2.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_alpha2.uvmat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_alpha_mesh2.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_alpha2.aemat");
     Scene::PrimitiveMeshComponent cube{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
     cube.materialGuid = materialGuid;
     MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, cube);
@@ -2005,8 +2005,8 @@ TEST_F(Renderer3DTest, RenderFrame_SurfaceInstanceTransparencyPushesPrimitiveOpa
 
 TEST_F(Renderer3DTest, RenderFrame_SurfaceInstanceTransparencyBindsABlendedMeshPipeline) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_si_blend_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_si_blend_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_si_blend_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_si_blend_material.aemat");
     MakeMeshEntity(Math::Vector3{-1.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity faded =
         MakeMeshEntity(Math::Vector3{1.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -2107,8 +2107,8 @@ TEST_F(Renderer3DTest, RenderFrame_VisiblePrimitive_ReportsEvidenceSpecificDiagn
 
 TEST_F(Renderer3DTest, RenderFrame_VisibleMesh_RecordsExpectedCommandSequence) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2166,8 +2166,8 @@ TEST_F(Renderer3DTest, RenderFrame_VisibleMesh_RecordsExpectedCommandSequence) {
 
 TEST_F(Renderer3DTest, RenderFrame_ManagedMaterialProgram_SkipsUntilReadyThenDraws) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_managed_program_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_managed_program_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_managed_program_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_managed_program_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
 
@@ -2196,8 +2196,8 @@ TEST_F(Renderer3DTest, RenderFrame_ManagedMaterialProgram_SkipsUntilReadyThenDra
 
 TEST_F(Renderer3DTest, RenderFrame_ShadowPcfKernelRadiusAboveTwo_ClampsToTwo) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_pcf_clamp_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_pcf_clamp_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_pcf_clamp_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_pcf_clamp_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
 
@@ -2223,8 +2223,8 @@ TEST_F(Renderer3DTest, RenderFrame_ShadowPcfKernelRadiusAboveTwo_ClampsToTwo) {
 
 TEST_F(Renderer3DTest, RenderFrame_ShadowCascadeBlendRatioAboveQuarter_ClampsToQuarter) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_blend_clamp_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_blend_clamp_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_blend_clamp_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_blend_clamp_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
 
@@ -2250,8 +2250,8 @@ TEST_F(Renderer3DTest, RenderFrame_ShadowCascadeBlendRatioAboveQuarter_ClampsToQ
 
 TEST_F(Renderer3DTest, RenderFrame_ActiveLightEntity_PushesComputedLightUniformsInSlotZero) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_lit_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_lit_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_lit_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_lit_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     // Identity rotation, so LightSystem derives direction {0,0,-1} (see
     // LightSystemTest's own RotateVector-based coverage for the rotated case). A Point
@@ -2276,8 +2276,8 @@ TEST_F(Renderer3DTest, RenderFrame_ActiveLightEntity_PushesComputedLightUniforms
 
 TEST_F(Renderer3DTest, RenderFrame_TwoLightsOfDifferentTypes_PopulateSlotsZeroAndOneOthersStaySentinel) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_multilight_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_multilight_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_multilight_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_multilight_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::LightComponent directionalLight{Math::Color{1.0F, 0.0F, 0.0F}, 2.0F};
     Scene::LightComponent spotLight{Math::Color{0.0F, 1.0F, 0.0F}, 3.0F};
@@ -2307,8 +2307,8 @@ TEST_F(Renderer3DTest, RenderFrame_TwoLightsOfDifferentTypes_PopulateSlotsZeroAn
 
 TEST_F(Renderer3DTest, RenderFrame_AmbientColorFromConstructor_AlwaysPushedRegardlessOfLight) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_ambient_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_ambient_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_ambient_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_ambient_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2405,8 +2405,8 @@ TEST_F(Renderer3DTest, RenderFrame_CameraAtKnownPosition_PushesMatchingViewPosit
     // no recorded item to assert uniforms on.
     const Math::Vector3 cameraPosition{0.0F, 0.0F, 5.0F};
     const Scene::Entity cameraEntity = MakeCameraEntity(cameraPosition);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_viewpos_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_viewpos_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_viewpos_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_viewpos_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2423,9 +2423,9 @@ TEST_F(Renderer3DTest, RenderFrame_CameraAtKnownPosition_PushesMatchingViewPosit
 
 TEST_F(Renderer3DTest, RenderFrame_MaterialWithoutTextures_UsesFallbackTexturesForAllThreeSlots) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_fallback_mesh.uvmodel");
-    const Asset::AssetGuid materialAGuid = assetDatabase.Register("renderer3d_tests_fallback_material_a.uvmat");
-    const Asset::AssetGuid materialBGuid = assetDatabase.Register("renderer3d_tests_fallback_material_b.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_fallback_mesh.aemodel");
+    const Asset::AssetGuid materialAGuid = assetDatabase.Register("renderer3d_tests_fallback_material_a.aemat");
+    const Asset::AssetGuid materialBGuid = assetDatabase.Register("renderer3d_tests_fallback_material_b.aemat");
     // Both materials resolve through the same default (no-texture) loader from the fixture, but
     // are registered under two distinct AssetGuids, so each gets its own materialCache entry
     // and independently resolves its fallback texture handles.
@@ -2487,9 +2487,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialSettings_PushUvEmissiveNormalAoUnshad
         });
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_material_settings_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_material_settings_mesh.aemodel");
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("renderer3d_tests_material_settings.uvmat");
+        assetDatabase.Register("renderer3d_tests_material_settings.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2592,8 +2592,8 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialSamplersAndPbrProperties_BindRepeatSa
         });
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_sampler_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_sampler.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_sampler_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_sampler.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2680,8 +2680,8 @@ TEST_F(Renderer3DTest, RenderFrame_ReadyEmptyMeshSkipsInvalidGpuBuffers) {
         });
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_empty_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_empty_mesh.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_empty_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_empty_mesh.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -2.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2696,7 +2696,7 @@ TEST_F(Renderer3DTest, RenderFrame_ReadyEmptyMeshSkipsInvalidGpuBuffers) {
     EXPECT_EQ(secondDiagnostics.meshDrawCallsRecorded, 0U);
 }
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST_F(Renderer3DTest, RenderFrame_InvalidReadyMaterialPayloadSkipsGpuDrawInRelease) {
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [vertexGuid = vertexShaderGuid, fragmentGuid = fragmentShaderGuid](const std::filesystem::path&,
@@ -2708,9 +2708,9 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidReadyMaterialPayloadSkipsGpuDrawInRele
         });
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_material_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_material_mesh.aemodel");
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("renderer3d_tests_invalid_material_payload.uvmat");
+        assetDatabase.Register("renderer3d_tests_invalid_material_payload.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -2.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2722,10 +2722,10 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidReadyMaterialPayloadSkipsGpuDrawInRele
 
 TEST_F(Renderer3DTest, RenderFrame_InvalidReadyTexturePayloadUsesFallbackInRelease) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_mesh.aemodel");
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("renderer3d_tests_invalid_texture_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_invalid_texture.uvtex");
+        assetDatabase.Register("renderer3d_tests_invalid_texture_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_invalid_texture.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
     assetManager.RegisterLoader<Asset::TextureAsset>(
         [](const std::filesystem::path&, Asset::TextureAsset& texture) {
@@ -2756,9 +2756,9 @@ TEST_F(Renderer3DTest, RenderFrame_OverflowedCascadeSplitsDisableShadowPassInRel
     Scene::CameraComponent& camera = entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
     camera.nearPlane = std::numeric_limits<float>::min();
     camera.farPlane = std::numeric_limits<float>::max();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_overflowed_cascade_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_overflowed_cascade_mesh.aemodel");
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("renderer3d_overflowed_cascade_material.uvmat");
+        assetDatabase.Register("renderer3d_overflowed_cascade_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 2.0F});
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -2818,7 +2818,7 @@ TEST_F(Renderer3DTest, RenderFrame_UIImages_BindTheirResolvedTextureInsteadOfSol
         slotZeroTextures(renderDevice.GetLastSubmittedCommands());
 
     static_cast<void>(entityManager.DestroyEntity(solidImageEntity));
-    const Asset::AssetGuid splashTextureGuid = assetDatabase.Register("renderer3d_tests_ui_splash.uvtex");
+    const Asset::AssetGuid splashTextureGuid = assetDatabase.Register("renderer3d_tests_ui_splash.aetex");
     const Scene::Entity imageEntity = entityManager.CreateEntity();
     Scene::UIImageComponent texturedImage;
     texturedImage.textureAssetGuid = splashTextureGuid;
@@ -2849,7 +2849,7 @@ TEST_F(Renderer3DTest, RenderFrame_UIOverlay_PreservesCanvasOrderAcrossGlyphAndI
         ~ResetUIRuntimeBinding() { renderer.SetUIRuntime(nullptr); }
     } resetUIRuntimeBinding{*renderer3D};
 
-    const Asset::AssetGuid splashTextureGuid = assetDatabase.Register("renderer3d_tests_ui_canvas_order.uvtex");
+    const Asset::AssetGuid splashTextureGuid = assetDatabase.Register("renderer3d_tests_ui_canvas_order.aetex");
     const Scene::Entity imageCanvasEntity = entityManager.CreateEntity();
     Scene::CanvasComponent imageCanvas;
     imageCanvas.sortOrder = 1;
@@ -2905,9 +2905,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialWithAlbedoTexture_UploadsAndBindsReal
     const std::size_t baselineLiveResources = renderDevice.GetLiveResourceCount();
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_textured_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_textured_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_textured_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_textured_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
 
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -2927,9 +2927,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialWithAlbedoTexture_UploadsAndBindsReal
 
 TEST_F(Renderer3DTest, RenderFrame_SrgbAlbedoMetadataReachesRhiDescriptor) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_srgb_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_srgb_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_srgb_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_srgb_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_srgb_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_srgb_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
     assetManager.RegisterLoader<Asset::TextureAsset>(
         [](const std::filesystem::path&, Asset::TextureAsset& texture) {
@@ -2957,12 +2957,12 @@ TEST_F(Renderer3DTest, RenderFrame_SrgbAlbedoMetadataReachesRhiDescriptor) {
     }));
 }
 
-#if defined(UVE_HAS_BASIS_ENCODER) && UVE_HAS_BASIS_ENCODER
+#if defined(AE_HAS_BASIS_ENCODER) && AE_HAS_BASIS_ENCODER
 TEST_F(Renderer3DTest, RenderFrame_BasisTextureFallsBackToRgbaOnNullDevice) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_basis_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_basis_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_basis_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_basis_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_basis_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_basis_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
 
     Asset::TextureAsset basisTexture;
@@ -2999,9 +2999,9 @@ TEST_F(Renderer3DTest, RenderFrame_Rgba16FloatAlbedoTexture_UploadsSuccessfully)
     const std::size_t baselineLiveResources = renderDevice.GetLiveResourceCount();
 
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_f16_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_f16_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_f16_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_f16_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_f16_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_f16_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
     assetManager.RegisterLoader<Asset::TextureAsset>(
         [](const std::filesystem::path&, Asset::TextureAsset& texture) {
@@ -3028,9 +3028,9 @@ TEST_F(Renderer3DTest, RenderFrame_Rgba16FloatAlbedoTexture_UploadsSuccessfully)
 
 TEST_F(Renderer3DTest, RenderFrame_FailedTextureUsesFallbackAndReportsDiagnostic) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_failed_texture_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_failed_texture_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_failed_texture.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_failed_texture_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_failed_texture_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_failed_texture.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
     assetManager.RegisterLoader<Asset::TextureAsset>(
         [](const std::filesystem::path&, Asset::TextureAsset&) { return false; });
@@ -3062,9 +3062,9 @@ TEST_F(Renderer3DTest, RenderFrame_FailedTextureUsesFallbackAndReportsDiagnostic
 
 TEST_F(Renderer3DTest, RenderFrame_InvalidTexturePayloadIsRejectedAndMemoizedUntilReload) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_invalid_texture.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_invalid_texture_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_invalid_texture.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
     assetManager.RegisterLoader<Asset::TextureAsset>(
         [](const std::filesystem::path&, Asset::TextureAsset& texture) {
@@ -3101,9 +3101,9 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidTexturePayloadIsRejectedAndMemoizedUnt
 
 TEST_F(Renderer3DTest, RenderFrame_TextureAssetNotYetReady_SkipsItemUntilLoaded) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_pending_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_pending_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_pending_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_pending_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_pending_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_pending_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
 
     std::atomic<bool> textureLoadGate{false};
@@ -3153,8 +3153,8 @@ TEST_F(Renderer3DTest, RenderFrame_TextureAssetNotYetReady_SkipsItemUntilLoaded)
 
 TEST_F(Renderer3DTest, RenderFrame_CalledTwiceWithSameScene_ReusesGpuResourceCache) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_reuse_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_reuse_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_reuse_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_reuse_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -3169,8 +3169,8 @@ TEST_F(Renderer3DTest, RenderFrame_CalledTwiceWithSameScene_ReusesGpuResourceCac
 
 TEST_F(Renderer3DTest, AssetReloadedEvent_ForCachedMesh_EvictsAndRecreatesGpuResources) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_reload_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_reload_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_reload_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_reload_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -3190,9 +3190,9 @@ TEST_F(Renderer3DTest, AssetReloadedEvent_ForCachedMesh_EvictsAndRecreatesGpuRes
 
 TEST_F(Renderer3DTest, AssetReloadedEvent_ForCachedTexture_EvictsTextureAndInvalidatesMaterialCache) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_texreload_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_texreload_material.uvmat");
-    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_texreload_albedo.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_texreload_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_texreload_material.aemat");
+    const Asset::AssetGuid textureGuid = assetDatabase.Register("renderer3d_tests_texreload_albedo.aetex");
     UseAlbedoTextureInMaterial(textureGuid);
 
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -3217,10 +3217,10 @@ TEST_F(Renderer3DTest, AssetReloadedEvent_ForCachedTexture_EvictsTextureAndInval
 
 TEST_F(Renderer3DTest, AssetReloadedEvent_ForMaterialTextureSwap_EvictsOldTextureCacheEntry) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_material_swap_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_material_swap_material.uvmat");
-    const Asset::AssetGuid textureAGuid = assetDatabase.Register("renderer3d_tests_material_swap_a.uvtex");
-    const Asset::AssetGuid textureBGuid = assetDatabase.Register("renderer3d_tests_material_swap_b.uvtex");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_material_swap_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_material_swap_material.aemat");
+    const Asset::AssetGuid textureAGuid = assetDatabase.Register("renderer3d_tests_material_swap_a.aetex");
+    const Asset::AssetGuid textureBGuid = assetDatabase.Register("renderer3d_tests_material_swap_b.aetex");
     UseAlbedoTextureInMaterial(textureAGuid);
 
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -3301,8 +3301,8 @@ TEST_F(Renderer3DTest, RenderFrame_ActiveCameraPath_MatchesEngineCoreIntegration
     // been called: RenderFrame(*entityManager, activeCamera) against a scene with both a
     // camera and a visible mesh, driven end-to-end through real (not fake) collaborators.
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_active_camera_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_active_camera_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_active_camera_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_active_camera_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
 
@@ -3315,8 +3315,8 @@ TEST_F(Renderer3DTest, RenderFrame_ActiveCameraPath_MatchesEngineCoreIntegration
 
 TEST_F(Renderer3DTest, DirectionalLightInheritShadowBiasUsesProjectDefaultsAndHonorsOverrides) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_bias_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_bias_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_bias_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_bias_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
 
     const Scene::Entity sun = entityManager.CreateEntity();
@@ -3366,8 +3366,8 @@ TEST_F(Renderer3DTest, DirectionalLightInheritShadowBiasUsesProjectDefaultsAndHo
 
 TEST_F(Renderer3DTest, DirectionalLightDistanceFadeRangeReachesShaderAndZeroDisablesIt) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_fade_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_fade_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_fade_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_fade_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
 
     const Scene::Entity sun = entityManager.CreateEntity();
@@ -3411,8 +3411,8 @@ TEST_F(Renderer3DTest, DirectionalLightDistanceFadeRangeReachesShaderAndZeroDisa
 
 TEST_F(Renderer3DTest, DirectionalLightInheritSplitBlendUsesRendererDefault) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_split_blend_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_split_blend_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_split_blend_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_split_blend_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity sun = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, sun, Scene::TransformComponent{});
@@ -3455,8 +3455,8 @@ TEST_F(Renderer3DTest, DirectionalLightInheritSplitBlendUsesRendererDefault) {
 
 TEST_F(Renderer3DTest, RenderFrame_DirectionalLight_PushesThreeOrderedCascadeSplits) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_cascade_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_cascade_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_cascade_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_cascade_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 2.0F});
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -3504,8 +3504,8 @@ TEST_F(Renderer3DTest, RenderFrame_DirectionalLight_PushesThreeOrderedCascadeSpl
 }
 
 TEST_F(Renderer3DTest, RenderFrame_DirectionalCascadeMatrices_SnapToShadowTexelGrid) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_stabilization_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_stabilization_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_stabilization_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_stabilization_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 2.0F});
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -3560,8 +3560,8 @@ TEST_F(Renderer3DTest, RenderFrame_NoDirectionalLight_SkipsShadowPassEvenWithVis
     // become valid (polled to readiness below) - but with no Directional light entity at all,
     // FindShadowCaster() finds no caster, so no shadow pass is recorded.
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_noshadow_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_noshadow_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_noshadow_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_noshadow_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
@@ -3581,8 +3581,8 @@ TEST_F(Renderer3DTest, RenderFrame_NoDirectionalLight_SkipsShadowPassEvenWithVis
 TEST_F(Renderer3DTest, RenderFrame_InvalidShadowTargetsSkipShadowPassSafely) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 2.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_invalid_shadow_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_invalid_shadow_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_invalid_shadow_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_invalid_shadow_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -3642,10 +3642,10 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidMainTargetsSkipFrameSafely) {
 
 TEST_F(Renderer3DTest, RenderFrame_FittedLightFrustum_CastsOffCameraOccluderWithoutMainPassDraw) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid visibleMeshGuid = assetDatabase.Register("renderer3d_fitted_visible.uvmodel");
-    const Asset::AssetGuid visibleMaterialGuid = assetDatabase.Register("renderer3d_fitted_visible.uvmat");
-    const Asset::AssetGuid offCameraMeshGuid = assetDatabase.Register("renderer3d_fitted_offcamera.uvmodel");
-    const Asset::AssetGuid offCameraMaterialGuid = assetDatabase.Register("renderer3d_fitted_offcamera.uvmat");
+    const Asset::AssetGuid visibleMeshGuid = assetDatabase.Register("renderer3d_fitted_visible.aemodel");
+    const Asset::AssetGuid visibleMaterialGuid = assetDatabase.Register("renderer3d_fitted_visible.aemat");
+    const Asset::AssetGuid offCameraMeshGuid = assetDatabase.Register("renderer3d_fitted_offcamera.aemodel");
+    const Asset::AssetGuid offCameraMaterialGuid = assetDatabase.Register("renderer3d_fitted_offcamera.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, visibleMeshGuid, visibleMaterialGuid);
     // At z=-10 the default camera's 60-degree view only reaches roughly +/-5.8 on X, while the
     // fitted directional-light frustum includes this potential caster across its far-range width.
@@ -3677,9 +3677,9 @@ TEST_F(Renderer3DTest, RenderFrame_FittedLightFrustum_CastsOffCameraOccluderWith
 
 TEST_F(Renderer3DTest, FrustumCullingFreezeDrawsOffCameraMeshesAndLeavesShadowCascadesCulled) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid visibleMeshGuid = assetDatabase.Register("renderer3d_freeze_visible.uvmodel");
-    const Asset::AssetGuid visibleMaterialGuid = assetDatabase.Register("renderer3d_freeze_visible.uvmat");
-    const Asset::AssetGuid offCameraMeshGuid = assetDatabase.Register("renderer3d_freeze_offcamera.uvmodel");
+    const Asset::AssetGuid visibleMeshGuid = assetDatabase.Register("renderer3d_freeze_visible.aemodel");
+    const Asset::AssetGuid visibleMaterialGuid = assetDatabase.Register("renderer3d_freeze_visible.aemat");
+    const Asset::AssetGuid offCameraMeshGuid = assetDatabase.Register("renderer3d_freeze_offcamera.aemodel");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, visibleMeshGuid, visibleMaterialGuid);
     // Far outside the default camera's 60-degree view at z=-10 (which reaches roughly +/-5.8 on X),
     // but inside the fitted directional-light frustum. It shares the visible mesh's material so
@@ -3744,8 +3744,8 @@ TEST_F(Renderer3DTest, GpuOcclusionCullingRecordsProxyBracketsAfterOpaqueDrawsAn
     // item from the colour view. The "skip" half of the contract is a real-GPU concern and lives
     // with the GL/Vulkan bracket tests; here the point is that no verdict means no skip.
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_occlusion_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_occlusion_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_occlusion_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_occlusion_material.aemat");
     MakeMeshEntity(Math::Vector3{-1.5F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{1.5F, 0.0F, -12.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -3881,8 +3881,8 @@ TEST_F(Renderer3DTest, FrustumCullingFreezeDrawsOffCameraPrimitives) {
 
 TEST_F(Renderer3DTest, RenderFrame_DirectionalLightAndReadyShadowProgram_ShadowPassDrawsOpaqueItem) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_shadowdraw_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_shadowdraw_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_shadowdraw_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_shadowdraw_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 3.0F});
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -3944,7 +3944,7 @@ TEST_F(Renderer3DTest, RenderFrame_DirectionalLightAndReadyShadowProgram_ShadowP
     EXPECT_TRUE(std::holds_alternative<BeginRenderPassCommand>(*std::next(shadowPassEnd)));
 }
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST_F(Renderer3DTest, RenderFrame_InvalidCameraParametersAreSafeNoOpInRelease) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     Scene::CameraComponent& camera =
@@ -3974,9 +3974,9 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidCameraWorldTransformIsSafeNoOpInReleas
 TEST_F(Renderer3DTest, RenderFrame_NonFiniteShadowTuningUsesFiniteReleaseDefaults) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(Scene::LightComponent{Math::Color{1.0F, 1.0F, 1.0F}, 2.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_nonfinite_shadow_tuning_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_nonfinite_shadow_tuning_mesh.aemodel");
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("renderer3d_nonfinite_shadow_tuning_material.uvmat");
+        assetDatabase.Register("renderer3d_nonfinite_shadow_tuning_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -4105,8 +4105,8 @@ void UseInstancingAwareShader(Asset::AssetManager& assetManager) {
 TEST_F(Renderer3DTest, RenderFrame_LegacyMaterial_StaysOnThePerObjectPath) {
     // The regression case, stated explicitly rather than left implicit in the other tests: a
     // material that predates the instancing contract must still get one draw call per object.
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_legacy.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_legacy.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_legacy.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_legacy.aemat");
     const Scene::Entity cameraEntity = MakeCameraEntity();
     for (int index = 0; index < 3; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -5.0F}, meshGuid, materialGuid);
@@ -4124,8 +4124,8 @@ TEST_F(Renderer3DTest, RenderFrame_LegacyMaterial_StaysOnThePerObjectPath) {
 
 TEST_F(Renderer3DTest, RenderFrame_InstancingAwareMaterial_CollapsesRepeatsIntoOneDraw) {
     UseInstancingAwareShader(assetManager);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_shared.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_shared.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_shared.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_shared.aemat");
     const Scene::Entity cameraEntity = MakeCameraEntity();
     // Same mesh, same material, laid out along a line so they sort into one contiguous run.
     for (int index = 0; index < 4; ++index) {
@@ -4149,8 +4149,8 @@ TEST_F(Renderer3DTest, RenderFrame_InstancedDiagnosticsResetBetweenFrames) {
     // The counters are frame-local. If they accumulated, a long-running session would report a
     // growing instanced count for a static scene - a diagnostic that lies slowly.
     UseInstancingAwareShader(assetManager);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_reset.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_reset.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_reset.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_reset.aemat");
     const Scene::Entity cameraEntity = MakeCameraEntity();
     for (int index = 0; index < 3; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index) * 0.1F, 0.0F, -5.0F}, meshGuid,
@@ -4173,8 +4173,8 @@ TEST_F(Renderer3DTest, RenderFrame_SingleInstancingAwareObject_StillDrawsExactly
     // separate leftover path. Correct either way; this pins which one, so the consumer stays a
     // single loop.
     UseInstancingAwareShader(assetManager);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_single.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_single.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_instancing_single.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_instancing_single.aemat");
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
@@ -4247,8 +4247,8 @@ TEST_F(Renderer3DTest, ResizeTargets_AfterEviction_StillRendersCorrectly) {
     // Eviction clears sets that a later resize may ask for again. The rebuilt set must be just as
     // usable as the original - an evicted-then-recreated size that renders nothing would be a
     // pane that goes black after the user resizes a window enough times.
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_evict.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_evict.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_evict.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_evict.aemat");
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid, false);
@@ -4293,8 +4293,8 @@ TEST_F(Renderer3DTest, RenderFrame_StaticSceneSecondFrame_ServesPlacementsFromCa
     // through MeshRenderer directly - the renderer owns the set across frames, and a set
     // rebuilt or reset per frame would silently never hit while every unit test still passed.
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_cache_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_cache_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_cache_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_cache_material.aemat");
     const Scene::Entity movingEntity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -4509,7 +4509,7 @@ TEST_F(Renderer3DTest, RenderFrame_ASkinnedMeshUnderASkeletonIsDrawnInTheSkeleto
         return true;
     });
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_skinned_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_skinned_mesh.aemodel");
     const Scene::Entity skeletonEntity = entityManager.CreateEntity();
     Scene::TransformComponent skeletonTransform;
     skeletonTransform.localPosition = Math::Vector3{0.0F, 0.0F, -10.0F};
@@ -4604,7 +4604,7 @@ TEST_F(Renderer3DTest, RenderFrame_AJointTheSkeletonDoesNotNameStaysAtItsRestPos
         return true;
     });
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_partial_rig.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_partial_rig.aemodel");
     const Scene::Entity skeletonEntity = entityManager.CreateEntity();
     Scene::TransformComponent skeletonTransform;
     skeletonTransform.localPosition = Math::Vector3{0.0F, 0.0F, -10.0F};
@@ -4665,7 +4665,7 @@ TEST_F(Renderer3DTest, RenderFrame_ASkinnedMeshInsideAGroupBindsToTheSkeletonBes
         return true;
     });
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_grouped_mesh.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_grouped_mesh.aemodel");
     const Scene::Entity characterEntity = entityManager.CreateEntity();
     Scene::TransformComponent characterTransform;
     characterTransform.localPosition = Math::Vector3{0.0F, 0.0F, -10.0F};
@@ -4839,8 +4839,8 @@ TEST_F(Renderer3DTest, RenderFrame_MissingSkyAssetFallsBackForSkyAndAmbientLight
 TEST_F(Renderer3DTest, RenderFrame_SpotLightCasterRecordsAtlasPassesAndUploadsTheContract) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(MakeSpotLightComponent(), Math::Vector3{0.0F, 0.0F, -5.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -4925,8 +4925,8 @@ TEST_F(Renderer3DTest, RenderFrame_SpotLightWithNoCasterSkipsTheAtlasPass) {
     // A half turn about +Y: the light's forward is -Z, so this points it at +Z, away from the mesh.
     MakeLightEntity(MakeSpotLightComponent(2.0F, 10.0F), Math::Vector3{0.0F, 0.0F, -1.0F},
                         Math::Quaternion{0.0F, 1.0F, 0.0F, 0.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_empty_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_empty_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_empty_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_empty_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -4963,8 +4963,8 @@ TEST_F(Renderer3DTest, RenderFrame_DirectionalOnlySceneNeverCreatesAnAtlas) {
     sun.type = Scene::LightType::Directional;
     sun.intensity = 1.0F;
     MakeLightEntity(sun);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_directional_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_directional_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_directional_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_directional_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -4987,8 +4987,8 @@ TEST_F(Renderer3DTest, RenderFrame_DirectionalOnlySceneNeverCreatesAnAtlas) {
 TEST_F(Renderer3DTest, RenderFrame_SpotShadowTileResolutionFollowsTheConfiguredSetting) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(MakeSpotLightComponent(), Math::Vector3{0.0F, 0.0F, -5.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_resolution_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_resolution_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("spot_shadow_resolution_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("spot_shadow_resolution_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -5019,8 +5019,8 @@ TEST_F(Renderer3DTest, RenderFrame_SpotShadowTileResolutionFollowsTheConfiguredS
 TEST_F(Renderer3DTest, RenderFrame_PointLightCasterRecordsSixAtlasPasses) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(MakePointLightComponent(), Math::Vector3{0.0F, 0.0F, -5.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("point_shadow_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("point_shadow_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("point_shadow_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("point_shadow_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -5094,8 +5094,8 @@ TEST_F(Renderer3DTest, RenderFrame_PointLightBehindTheCasterStillRendersTheWhole
     // the caster must follow the geometry, proving the six matrices are not all copies of one face.
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(MakePointLightComponent(40.0F), Math::Vector3{0.0F, 0.0F, -14.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("point_shadow_flip_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("point_shadow_flip_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("point_shadow_flip_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("point_shadow_flip_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -5133,8 +5133,8 @@ TEST_F(Renderer3DTest, RenderFrame_PointLightShadowSharesTheBudgetWithSpotLights
     const Scene::Entity cameraEntity = MakeCameraEntity();
     MakeLightEntity(MakeSpotLightComponent(), Math::Vector3{-2.0F, 0.0F, -5.0F});
     MakeLightEntity(MakePointLightComponent(), Math::Vector3{2.0F, 0.0F, -5.0F});
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mixed_shadow_mesh.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mixed_shadow_material.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mixed_shadow_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mixed_shadow_material.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilShadowProgramReady();
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -5183,7 +5183,7 @@ TEST_F(Renderer3DTest, RenderFrame_AMeshWhoseOwnMaterialCannotBeResolved_IsStill
             return true;
         });
     const Scene::Entity cameraEntity = MakeCameraEntity();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_unresolvable_material.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_unresolvable_material.aemodel");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid,
                                                           Asset::kInvalidAssetGuid);
     Asset::AssetHandle<Asset::MeshAsset> meshHandle = assetManager.Load<Asset::MeshAsset>(meshGuid, assetDatabase);
@@ -5322,4 +5322,4 @@ TEST_F(Renderer3DTest, SetRendererProfile_SwitchesProfilesAndDisablesHeavyPasses
     EXPECT_TRUE(renderer3D->GetLastFrameDiagnostics().toneMappingPassRecorded);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

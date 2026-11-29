@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "asset_content_fingerprint.h"
 
@@ -9,7 +9,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 std::optional<AssetContentFingerprint>
 ComputeAssetContentFingerprint(const std::filesystem::path& path) {
@@ -47,4 +47,4 @@ ComputeAssetContentFingerprint(const std::filesystem::path& path) {
     return fingerprint;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

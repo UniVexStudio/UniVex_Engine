@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_serialization.h"
 
@@ -9,7 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Blueprint::Serialization {
+namespace AE::Blueprint::Serialization {
 namespace {
 
 using Json = nlohmann::json;
@@ -91,13 +91,13 @@ using Json = nlohmann::json;
 
 std::string FormatBlueprintSchemaVersion(const BlueprintSchemaVersion version) {
     if (version.minor == 0U) {
-        return "uve-blueprint-v" + std::to_string(version.major);
+        return "ae-blueprint-v" + std::to_string(version.major);
     }
-    return "uve-blueprint-v" + std::to_string(version.major) + "." + std::to_string(version.minor);
+    return "ae-blueprint-v" + std::to_string(version.major) + "." + std::to_string(version.minor);
 }
 
 std::optional<BlueprintSchemaVersion> ParseBlueprintSchemaVersion(const std::string_view schemaText) {
-    constexpr std::string_view prefix = "uve-blueprint-v";
+    constexpr std::string_view prefix = "ae-blueprint-v";
     if (!schemaText.starts_with(prefix)) {
         return std::nullopt;
     }
@@ -239,7 +239,7 @@ std::string SerializeFunctionLibraryAsset(const Assets::BlueprintFunctionLibrary
                              {"outputs", PinsArrayToJson(fn.outputs)},
                              {"bodyGraph", Asset::SerializeBlueprintAsset(fn.bodyGraph)}});
     }
-    const Json doc{{"schema", "uve-blueprint-function-library-v1"},
+    const Json doc{{"schema", "ae-blueprint-function-library-v1"},
                       {"libraryName", library.libraryName},
                       {"description", library.description},
                       {"functions", std::move(functions)}};
@@ -249,7 +249,7 @@ std::string SerializeFunctionLibraryAsset(const Assets::BlueprintFunctionLibrary
 std::optional<Assets::BlueprintFunctionLibraryAsset> ParseFunctionLibraryAsset(const std::string_view jsonText) {
     try {
         const Json doc = Json::parse(jsonText);
-        if (!doc.is_object() || doc.value("schema", std::string{}) != "uve-blueprint-function-library-v1") {
+        if (!doc.is_object() || doc.value("schema", std::string{}) != "ae-blueprint-function-library-v1") {
             return std::nullopt;
         }
         Assets::BlueprintFunctionLibraryAsset library;
@@ -295,7 +295,7 @@ std::string SerializeMacroLibraryAsset(const Assets::BlueprintMacroLibraryAsset&
                           {"outputs", PinsArrayToJson(macro.outputs)},
                           {"subgraph", Asset::SerializeBlueprintAsset(macro.subgraph)}});
     }
-    const Json doc{{"schema", "uve-blueprint-macro-library-v1"},
+    const Json doc{{"schema", "ae-blueprint-macro-library-v1"},
                       {"libraryName", library.libraryName},
                       {"targetParentKind", library.targetParentKind},
                       {"description", library.description},
@@ -306,7 +306,7 @@ std::string SerializeMacroLibraryAsset(const Assets::BlueprintMacroLibraryAsset&
 std::optional<Assets::BlueprintMacroLibraryAsset> ParseMacroLibraryAsset(const std::string_view jsonText) {
     try {
         const Json doc = Json::parse(jsonText);
-        if (!doc.is_object() || doc.value("schema", std::string{}) != "uve-blueprint-macro-library-v1") {
+        if (!doc.is_object() || doc.value("schema", std::string{}) != "ae-blueprint-macro-library-v1") {
             return std::nullopt;
         }
         Assets::BlueprintMacroLibraryAsset library;
@@ -350,7 +350,7 @@ std::string SerializeInterfaceAsset(const Assets::BlueprintInterfaceAsset& iface
                            {"inputs", PinsArrayToJson(method.inputs)},
                            {"outputs", PinsArrayToJson(method.outputs)}});
     }
-    const Json doc{{"schema", "uve-blueprint-interface-v1"},
+    const Json doc{{"schema", "ae-blueprint-interface-v1"},
                       {"interfaceName", iface.interfaceName},
                       {"description", iface.description},
                       {"methods", std::move(methods)}};
@@ -360,7 +360,7 @@ std::string SerializeInterfaceAsset(const Assets::BlueprintInterfaceAsset& iface
 std::optional<Assets::BlueprintInterfaceAsset> ParseInterfaceAsset(const std::string_view jsonText) {
     try {
         const Json doc = Json::parse(jsonText);
-        if (!doc.is_object() || doc.value("schema", std::string{}) != "uve-blueprint-interface-v1") {
+        if (!doc.is_object() || doc.value("schema", std::string{}) != "ae-blueprint-interface-v1") {
             return std::nullopt;
         }
         Assets::BlueprintInterfaceAsset iface;
@@ -395,18 +395,18 @@ std::optional<Assets::BlueprintInterfaceAsset> ParseInterfaceAsset(const std::st
 
 BlueprintMigrationRegistry BlueprintMigrationRegistry::CreateDefault() {
     BlueprintMigrationRegistry registry;
-    // Upgrade legacy v0 documents (missing "schema" or "uve-blueprint-v0", optional "parentClass" key).
+    // Upgrade legacy v0 documents (missing "schema" or "ae-blueprint-v0", optional "parentClass" key).
     registry.RegisterStep(BlueprintMigrationStep{
         BlueprintSchemaVersion{0U, 0U},
         BlueprintSchemaVersion{1U, 0U},
-        "Upgrade legacy v0 Blueprint schema to uve-blueprint-v1",
+        "Upgrade legacy v0 Blueprint schema to ae-blueprint-v1",
         [](const std::string_view text) -> std::optional<std::string> {
             try {
                 Json doc = Json::parse(text);
                 if (!doc.is_object()) {
                     return std::nullopt;
                 }
-                doc["schema"] = "uve-blueprint-v1";
+                doc["schema"] = "ae-blueprint-v1";
                 if (!doc.contains("parentKind")) {
                     doc["parentKind"] = doc.value("parentClass", std::string{"Object3D"});
                     doc.erase("parentClass");
@@ -535,4 +535,4 @@ BlueprintImportResult ImportBlueprintFromJson(const std::string_view jsonText,
     return result;
 }
 
-} // namespace UVE::Blueprint::Serialization
+} // namespace AE::Blueprint::Serialization

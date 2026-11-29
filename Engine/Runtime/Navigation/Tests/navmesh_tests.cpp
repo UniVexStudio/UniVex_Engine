@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the baked navmesh itself: what a polygon means, which side is which, and what the
 // queries answer for a point that is on the mesh, beside it, or above it.
@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -158,4 +158,4 @@ TEST(NavmeshTest, WalkableAreaAndClear_DescribeTheMeshAndResetIt) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

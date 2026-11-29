@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Blueprint::Core {
+namespace AE::Blueprint::Core {
 
 // ---------------------------------------------------------------------------
 // Identifiers
@@ -358,4 +358,4 @@ struct BlueprintGraphBounds final {
 void AutoLayoutBlueprintGraph(BlueprintCoreGraph& graph, float horizontalSpacing = 280.0F,
                                  float verticalSpacing = 140.0F);
 
-} // namespace UVE::Blueprint::Core
+} // namespace AE::Blueprint::Core

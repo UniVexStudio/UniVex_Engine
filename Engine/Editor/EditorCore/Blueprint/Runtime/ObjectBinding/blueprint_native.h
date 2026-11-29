@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -17,7 +17,7 @@
 #include "blueprint_host.h"
 #include "blueprint_value.h"
 
-namespace UVE::Blueprint::Native {
+namespace AE::Blueprint::Native {
 
 /// Stops the running handler or function with a message ("division by zero").
 struct Error final {
@@ -146,4 +146,4 @@ void Unpack(std::vector<Value>& stack, std::size_t count);
 /// A built-in (`sqrt`, `print`, ...) by its compiler id.
 [[nodiscard]] Value CallBuiltin(BlueprintHost& host, int builtin, std::span<const Value> args);
 
-} // namespace UVE::Blueprint::Native
+} // namespace AE::Blueprint::Native

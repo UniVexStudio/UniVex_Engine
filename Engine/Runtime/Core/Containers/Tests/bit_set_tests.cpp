@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
 #include "bit_set.h"
 
-namespace UVE::Containers::Tests {
+namespace AE::Containers::Tests {
 namespace {
 
 TEST(BitSetTest, SetTestResetFlip_RoundTrip) {
@@ -61,4 +61,4 @@ TEST(BitSetTest, WordOperators_CombineLiveBits) {
 }
 
 } // namespace
-} // namespace UVE::Containers::Tests
+} // namespace AE::Containers::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -6,30 +6,30 @@
 #include "logging_macros.h"
 #include "platform.h"
 
-/// UVE_ASSERT(cond) checks a debug-time invariant — a condition that
+/// AE_ASSERT(cond) checks a debug-time invariant — a condition that
 /// indicates a programming error if false, never an expected runtime
-/// condition from external input (use UVE_ERROR + a real error-handling
+/// condition from external input (use AE_ERROR + a real error-handling
 /// path for those instead).
 ///
-/// Debug builds (UVE_DEBUG == 1): if `cond` is false, logs a Fatal message
-/// naming the failed expression and call site via UVE_FATAL (which is
+/// Debug builds (AE_DEBUG == 1): if `cond` is false, logs a Fatal message
+/// naming the failed expression and call site via AE_FATAL (which is
 /// guaranteed to flush every sink before returning), then calls
-/// UVE_DEBUG_BREAK() to halt execution at the failure point.
+/// AE_DEBUG_BREAK() to halt execution at the failure point.
 ///
-/// Release builds (UVE_DEBUG == 0): expands to a warning-clean no-op that
+/// Release builds (AE_DEBUG == 0): expands to a warning-clean no-op that
 /// evaluates only the *type* of `cond` (via sizeof), never its value, so
 /// asserted expressions are never executed in release builds and call sites
-/// never need `#if UVE_DEBUG` guards to avoid an unused-value warning.
-#if UVE_DEBUG
-#define UVE_ASSERT(cond)                                  \
+/// never need `#if AE_DEBUG` guards to avoid an unused-value warning.
+#if AE_DEBUG
+#define AE_ASSERT(cond)                                  \
     do {                                                  \
         if (!(cond)) {                                    \
-            UVE_FATAL("Assertion failed: {}", #cond);      \
-            UVE_DEBUG_BREAK();                             \
+            AE_FATAL("Assertion failed: {}", #cond);      \
+            AE_DEBUG_BREAK();                             \
         }                                                  \
     } while (false)
 #else
-#define UVE_ASSERT(cond) \
+#define AE_ASSERT(cond) \
     do {                 \
         (void)sizeof(cond); \
     } while (false)

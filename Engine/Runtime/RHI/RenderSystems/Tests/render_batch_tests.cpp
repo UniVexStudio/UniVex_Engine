@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "render_batch.h"
@@ -20,7 +20,7 @@
 #include "render_queue.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -53,10 +53,10 @@ protected:
     /// items that genuinely SHOULD batch together - the fixture in render_queue's tests
     /// deliberately makes every item unique, which is the opposite of what is needed here.
     [[nodiscard]] Asset::AssetGuid MeshGuid(const std::string& name) {
-        return assetDatabase.Register("render_batch_tests_" + name + ".uvmodel");
+        return assetDatabase.Register("render_batch_tests_" + name + ".aemodel");
     }
     [[nodiscard]] Asset::AssetGuid MaterialGuid(const std::string& name) {
-        return assetDatabase.Register("render_batch_tests_" + name + ".uvmat");
+        return assetDatabase.Register("render_batch_tests_" + name + ".aemat");
     }
 
     [[nodiscard]] RenderItem MakeItem(const std::string& meshName,
@@ -496,4 +496,4 @@ TEST_F(RenderBatchTest, BuildShadowBatches_FirstItemIndexesBothTheQueueAndTheMat
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

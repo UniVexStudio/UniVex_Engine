@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cctype>
 
@@ -6,7 +6,7 @@
 
 #include "uuid.h"
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(UuidTest, Nil_IsAllZero) {
@@ -49,4 +49,4 @@ TEST(UuidTest, Parse_RejectsMalformedText) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

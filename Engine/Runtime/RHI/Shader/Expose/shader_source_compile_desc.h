@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@
 
 #include "render_resource_descs.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Describes one shader stage to compile via IShaderManager::CreateSource().
 /// `virtualFilePath` and `embeddedFallbackSourceCode` are both always provided (not an
@@ -22,7 +22,7 @@ struct ShaderSourceCompileDesc {
     std::string embeddedFallbackSourceCode;
 
     /// Extra `#define NAME VALUE` pairs injected after the engine's own baseline block
-    /// (UVE_DEBUG/UVE_MOBILE/UVE_BACKEND_GL) — see Detail::ApplyPreprocessor()'s doc comment.
+    /// (AE_DEBUG/AE_MOBILE/AE_BACKEND_GL) — see Detail::ApplyPreprocessor()'s doc comment.
     std::vector<std::pair<std::string, std::string>> extraDefines;
 
     std::string entryPointName = "main";
@@ -36,4 +36,4 @@ struct ShaderSourceCompileDesc {
     std::string debugName;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

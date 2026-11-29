@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 // focus loss and surface destruction. The Evaluate* helpers remain reusable policy functions;
 // the NativeActivity host owns the concrete platform lifecycle and frame gating.
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr std::size_t kMaximumTouchCount = 10U;
 
@@ -177,4 +177,4 @@ public:
     [[nodiscard]] virtual MobileInputSnapshot GetPreviousSnapshot() const = 0;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

@@ -1,6 +1,6 @@
 {
-	"format": "uve-humanoid-v1",
-	"name": "UniVex Humanoid",
+	"format": "ae-humanoid-v1",
+	"name": "AfterlightEngine Humanoid",
 	"units": "metres, +Y up, facing +Z, left toward +X, A-pose (measured)",
 	"hipsHeight": 0.9515768205791753,
 	"bones": [

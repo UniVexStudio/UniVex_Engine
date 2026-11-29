@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <utility>
@@ -8,7 +8,7 @@
 
 #include "retarget_match.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Vector3;
@@ -177,4 +177,4 @@ TEST(RetargetMatchTest, AreHumanoidNames_RecognisesAConformedRigAndNotOneFromAno
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

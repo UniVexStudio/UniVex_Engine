@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_stream.h"
 
@@ -14,15 +14,15 @@
 #include <vector>
 
 #include "audio_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 namespace {
 
-/// Payload header of a `.uvaudio` asset: `uint32` schema version, `uint16` channels, `uint32`
+/// Payload header of a `.aeaudio` asset: `uint32` schema version, `uint16` channels, `uint32`
 /// sampleRate, `uint64` sampleCount, all little-endian, immediately followed by the samples.
 constexpr std::size_t kAudioPayloadHeaderBytes =
     sizeof(std::uint32_t) + sizeof(std::uint16_t) + sizeof(std::uint32_t) + sizeof(std::uint64_t);
@@ -144,23 +144,23 @@ bool AudioFileStreamSource::Open() {
     Impl& impl = *m_impl;
     impl.file.open(impl.path, std::ios::binary);
     if (!impl.file.is_open()) {
-        UVE_ERROR("AudioFileStreamSource: failed to open \"{}\" for streaming", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: failed to open \"{}\" for streaming", impl.path.string());
         return false;
     }
 
-    std::vector<std::byte> header(Asset::kUveFileEnvelopeHeaderBytes + kAudioPayloadHeaderBytes);
+    std::vector<std::byte> header(Asset::kAeFileEnvelopeHeaderBytes + kAudioPayloadHeaderBytes);
     impl.file.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
     if (static_cast<std::size_t>(impl.file.gcount()) != header.size()) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" is too short to hold an audio header", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: \"{}\" is too short to hold an audio header", impl.path.string());
         Close();
         return false;
     }
 
     // The four magic bytes are checked here rather than by ReadUint32LeFromBuffer, which would
     // happily read them as the version field and shift every field after it by four bytes.
-    constexpr std::array<char, 4> kMagic{'U', 'V', 'E', '\0'};
+    constexpr std::array<char, 4> kMagic{'A', 'E', '\0', '\0'};
     if (std::memcmp(header.data(), kMagic.data(), kMagic.size()) != 0) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" is not a .uve file", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: \"{}\" is not a .aee file", impl.path.string());
         Close();
         return false;
     }
@@ -176,7 +176,7 @@ bool AudioFileStreamSource::Open() {
         !Utilities::ReadUint64LeFromBuffer(header, offset, payloadLength) ||
         envelopeVersion != 1U || static_cast<std::uint32_t>(Asset::AssetKind::Audio) != assetType ||
         compressionMethod != 0U) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" is not an uncompressed audio asset", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: \"{}\" is not an uncompressed audio asset", impl.path.string());
         Close();
         return false;
     }
@@ -189,7 +189,7 @@ bool AudioFileStreamSource::Open() {
         !Utilities::ReadUint32LeFromBuffer(header, offset, sampleRate) ||
         !Utilities::ReadUint64LeFromBuffer(header, offset, sampleCount) ||
         version != Asset::kAudioAssetPayloadVersion || sampleCount == 0U) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" has an unsupported or empty audio payload", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: \"{}\" has an unsupported or empty audio payload", impl.path.string());
         Close();
         return false;
     }
@@ -199,7 +199,7 @@ bool AudioFileStreamSource::Open() {
                                           sampleCount * sizeof(float);
     if (!IsAudioStreamSourceFormatValid(format) || sampleCount % format.channels != 0U ||
         sampleCount > std::numeric_limits<std::size_t>::max() || payloadLength != expectedPayload) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" declares an unusable format or a truncated body",
+        AE_ERROR("AudioFileStreamSource: \"{}\" declares an unusable format or a truncated body",
                   impl.path.string());
         Close();
         return false;
@@ -211,7 +211,7 @@ bool AudioFileStreamSource::Open() {
     const std::uintmax_t fileSize = std::filesystem::file_size(impl.path, sizeError);
     const std::uint64_t declaredSize = static_cast<std::uint64_t>(offset) + sampleCount * sizeof(float);
     if (sizeError || static_cast<std::uint64_t>(fileSize) != declaredSize) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" declares {} bytes but the file does not hold them",
+        AE_ERROR("AudioFileStreamSource: \"{}\" declares {} bytes but the file does not hold them",
                   impl.path.string(), declaredSize);
         Close();
         return false;
@@ -267,14 +267,14 @@ std::size_t AudioFileStreamSource::ReadFrames(const std::size_t requestedFrames,
     impl.file.clear();
     impl.file.seekg(sampleOffset, std::ios::beg);
     if (!impl.file) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" could not seek to frame {}", impl.path.string(),
+        AE_ERROR("AudioFileStreamSource: \"{}\" could not seek to frame {}", impl.path.string(),
                   impl.nextFrame);
         return 0U;
     }
     impl.file.read(reinterpret_cast<char*>(impl.scratch.data()),
                    static_cast<std::streamsize>(impl.scratch.size()));
     if (static_cast<std::size_t>(impl.file.gcount()) != impl.scratch.size()) {
-        UVE_ERROR("AudioFileStreamSource: \"{}\" ended inside a sample window at frame {}", impl.path.string(),
+        AE_ERROR("AudioFileStreamSource: \"{}\" ended inside a sample window at frame {}", impl.path.string(),
                   impl.nextFrame);
         return 0U;
     }
@@ -284,7 +284,7 @@ std::size_t AudioFileStreamSource::ReadFrames(const std::size_t requestedFrames,
         const float sample = DecodeFloatLe(impl.scratch.data() + index * sizeof(float));
         if (!std::isfinite(sample) || sample < -1.0F || sample > 1.0F) {
             // A corrupt payload must not reach the mixer; the caller sees end of stream.
-            UVE_ERROR("AudioFileStreamSource: \"{}\" holds a non-finite or out-of-range sample", impl.path.string());
+            AE_ERROR("AudioFileStreamSource: \"{}\" holds a non-finite or out-of-range sample", impl.path.string());
             outFrames.clear();
             return 0U;
         }
@@ -302,4 +302,4 @@ bool AudioFileStreamSource::SeekToFrame(const std::size_t frame) {
     return true;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

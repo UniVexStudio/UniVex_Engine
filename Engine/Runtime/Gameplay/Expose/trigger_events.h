@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 struct TriggerFiredEvent final {
     Scene::Entity trigger = Scene::kInvalidEntity;
@@ -16,4 +16,4 @@ struct TriggerFiredEvent final {
     [[nodiscard]] bool operator==(const TriggerFiredEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

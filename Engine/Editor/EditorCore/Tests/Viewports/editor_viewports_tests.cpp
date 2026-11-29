@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <cstddef>
@@ -13,20 +13,20 @@
 #include "engine_core.h"
 #include "vector2.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeViewportTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_editor_viewports_tests.log";
-    config.settingsFilePath = "uve_editor_viewports_tests_settings.json";
-    config.projectSettingsFilePath = "uve_editor_viewports_tests_project_settings.json";
-    config.inputMapFilePath = "uve_editor_viewports_tests_input_map.json";
-    config.assetDatabaseFilePath = "uve_editor_viewports_tests_assets.json";
-    config.saveDirectoryPath = "uve_editor_viewports_tests_saves";
-    config.shaderCachePath = "uve_editor_viewports_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_editor_viewports_tests.log";
+    config.settingsFilePath = "ae_editor_viewports_tests_settings.json";
+    config.projectSettingsFilePath = "ae_editor_viewports_tests_project_settings.json";
+    config.inputMapFilePath = "ae_editor_viewports_tests_input_map.json";
+    config.assetDatabaseFilePath = "ae_editor_viewports_tests_assets.json";
+    config.saveDirectoryPath = "ae_editor_viewports_tests_saves";
+    config.shaderCachePath = "ae_editor_viewports_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -37,7 +37,7 @@ TEST(EditorViewportsTest, DefaultEditorStartsWithAllSevenViewportSlotsUnbound) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_viewports_default.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_viewports_default.aescene");
         editor.Init();
 
         const Editor::EditorViewports& viewports = editor.GetEditorViewports();
@@ -61,7 +61,7 @@ TEST(EditorViewportsTest, IndividualViewportSettersIsolateEachWindowSlot) {
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_viewports_isolated.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_viewports_isolated.aescene");
         editor.Init();
 
         std::array<int, 7> callCounts{};
@@ -125,7 +125,7 @@ TEST(EditorViewportsTest, BulkSetAndClearManageAllSevenViewportCallbacksCleanly)
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_editor_viewports_bulk.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_viewports_bulk.aescene");
         editor.Init();
 
         Editor::EditorViewports batch{};
@@ -166,7 +166,7 @@ TEST(EditorViewportsTest, BulkSetAndClearManageAllSevenViewportCallbacksCleanly)
 
         const EditorViewportInput input{};
         Editor::WidgetPreviewRequest widgetRequest{};
-        widgetRequest.assetPath = "assets/NonExistent.uventity";
+        widgetRequest.assetPath = "assets/NonExistent.aeentity";
         EXPECT_EQ(editor.RenderWidgetPreview(widgetRequest, Math::Vector2{256.0F, 256.0F}, used), 0U);
         EXPECT_EQ(editor.RenderMontagePreview(Math::Vector2{256.0F, 256.0F}, used, input), 0U);
         EXPECT_EQ(editor.RenderVfxPreview(Math::Vector2{256.0F, 256.0F}, used, input), 0U);
@@ -178,4 +178,4 @@ TEST(EditorViewportsTest, BulkSetAndClearManageAllSevenViewportCallbacksCleanly)
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

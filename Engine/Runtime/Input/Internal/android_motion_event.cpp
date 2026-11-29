@@ -1,7 +1,7 @@
 #include "android_motion_event.h"
 #include <android/input.h>
 
-namespace UVE::Input {
+namespace AE::Input {
 bool RouteAndroidMotionEvent(AndroidTouchRouter& router, const AInputEvent* event,
                                 IMobileGestureSystem* gestures) {
     if (event == nullptr || AInputEvent_getType(event) != AINPUT_EVENT_TYPE_MOTION ||

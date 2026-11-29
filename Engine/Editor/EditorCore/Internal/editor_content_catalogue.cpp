@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_content_catalogue.h"
 
@@ -6,7 +6,7 @@
 #include <array>
 #include <cctype>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::Objects::SceneObjectKind;
@@ -269,4 +269,4 @@ Scene::Objects::SceneObjectKind GetContentCatalogueIconKind(const ContentCatalog
     return item.objects.front().kind;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

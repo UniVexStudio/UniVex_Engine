@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph.h"
 
@@ -24,7 +24,7 @@
 #include "skeleton_3d.h"
 #include "two_bone_ik_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = AnimationGraphNodeKind;
@@ -1659,4 +1659,4 @@ std::vector<float> AnimationBlendSpace1DWeights(const std::vector<float>& points
     return weights;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

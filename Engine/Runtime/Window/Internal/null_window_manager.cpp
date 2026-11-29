@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "null_window_manager.h"
@@ -6,7 +6,7 @@
 
 #include "window_title_format.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 NullWindowManager::NullWindowManager(const WindowDesc& desc)
     : m_width(desc.width), m_height(desc.height),
@@ -126,4 +126,4 @@ std::string_view NullWindowManager::GetBackendName() const noexcept {
     return "Null";
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

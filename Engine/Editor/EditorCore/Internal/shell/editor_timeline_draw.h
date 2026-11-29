@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "prism/Canvas.h"
@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The look every timeline in the editor shares - the Animation Sequencer's dope sheet and the
 /// Motion Montage Editor's tracks: the ruler with its ticks and grid, the playhead with its frame tag, the
@@ -45,4 +45,4 @@ void DrawTimelineRowHeader(prism::Canvas& c, prism::Rect header, const std::stri
 /// A key: a diamond of half-size `half`, outlined in white when selected.
 void DrawTimelineKey(prism::Canvas& c, prism::Vec2 centre, float half, prism::Color color, bool selected);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

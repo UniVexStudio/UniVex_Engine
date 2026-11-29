@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "visible_on_screen_notifier_3d.h"
 
@@ -6,7 +6,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsVisibleOnScreenNotifier3DComponentValid(
     const VisibleOnScreenNotifier3DComponent& value) noexcept {
@@ -92,4 +92,4 @@ std::size_t UpdateVisibleOnScreenNotifier3DObjects(
     return visibleCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

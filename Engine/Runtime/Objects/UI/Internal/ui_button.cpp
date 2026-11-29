@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_button.h"
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIButtonObjectDefinitionValid(const UIButtonObjectDefinition& value) noexcept {
     return IsUIButtonComponentValid(value.button);
@@ -41,4 +41,4 @@ Math::Vector3 UIButton::ResolveVisualColor(
     return button.normalColor;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

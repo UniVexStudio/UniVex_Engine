@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@
 #include "material_asset.h"
 #include "mesh_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumFbxMeshSourceBytes = 256U * 1024U * 1024U;
 inline constexpr std::uint32_t kMaximumFbxMeshVertices = 1'000'000U;
@@ -240,4 +240,4 @@ struct FbxSceneImportBundle final {
                                              FbxSceneImportBundle& outBundle,
                                              std::size_t maximumJoints = kMaximumAnimationAssetBones);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

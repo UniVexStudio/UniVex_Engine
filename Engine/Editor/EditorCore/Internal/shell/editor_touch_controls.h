@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "prism/Widget.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// A toolbar button for touch screens that opens the floating Controls panel: Undo, Redo, the
 /// Ctrl/Shift/Alt latches, Delete, Duplicate, Save, Copy and Paste - the keys a phone has no keyboard
@@ -11,4 +11,4 @@ namespace UVE::Editor {
 /// mouse or keyboard is attached.
 [[nodiscard]] prism::Ref<prism::Widget> MakeTouchControlsButton();
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

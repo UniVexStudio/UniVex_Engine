@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_library.h"
 
@@ -16,7 +16,7 @@
 #include "pack_json.h"
 #include "tar_gz_archive.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 using Json = nlohmann::json;
@@ -383,4 +383,4 @@ void EngineDownload::Run() {
     Finish(outcome.installed ? State::Installed : State::Failed, outcome.message);
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Property Reflection & Multi-Object Details System.
 // Enables type-safe property registration, multi-object editing, and automatic UI binding.
 #pragma once

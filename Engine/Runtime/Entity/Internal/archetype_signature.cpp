@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "archetype_signature.h"
@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 ArchetypeSignature::ArchetypeSignature(std::vector<std::type_index> componentTypes)
     : m_sortedTypes(std::move(componentTypes)) {
@@ -47,4 +47,4 @@ const std::vector<std::type_index>& ArchetypeSignature::GetTypes() const noexcep
     return m_sortedTypes;
 }
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail

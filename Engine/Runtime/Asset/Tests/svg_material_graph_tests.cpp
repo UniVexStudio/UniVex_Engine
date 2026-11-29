@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -7,7 +7,7 @@
 #include "material_graph_asset.h"
 #include "svg_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 TEST(SvgImporterTest, RasterizesRectCircleAndPathIntoRgba8Texture) {
@@ -49,7 +49,7 @@ TEST(MaterialGraphCompilerTest, CompilesGraphDetectsCyclesAndRoundTripsFile) {
 
     // Save and reload round-trip.
     const std::filesystem::path tmp =
-        std::filesystem::temp_directory_path() / "uve_test_matgraph.uvmatgraph";
+        std::filesystem::temp_directory_path() / "ae_test_matgraph.aematgraph";
     ASSERT_TRUE(SaveMaterialGraphAsset(graph, tmp));
     MaterialGraphAsset reloaded{};
     ASSERT_TRUE(LoadMaterialGraphAsset(tmp, reloaded));
@@ -77,4 +77,4 @@ TEST(MaterialGraphCompilerTest, CompilesGraphDetectsCyclesAndRoundTripsFile) {
 }
 
 } // namespace
-} // namespace UVE::Asset
+} // namespace AE::Asset

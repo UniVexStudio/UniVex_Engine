@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "fbx_mesh_converter.h"
 
@@ -27,7 +27,7 @@
 #include "vector3.h"
 #include "hash.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -73,7 +73,7 @@ using ScenePtr = std::unique_ptr<ufbx_scene, SceneDeleter>;
     if (!scene) {
         std::array<char, 512> message{};
         static_cast<void>(ufbx_format_error(message.data(), message.size(), &error));
-        UVE_ERROR("FbxMeshConverter: {}", message.data());
+        AE_ERROR("FbxMeshConverter: {}", message.data());
     }
     return scene;
 }
@@ -188,7 +188,7 @@ struct FbxBoneObject final {
         }
         if (bones.size() >= maximumBones) {
             if (overflow == FbxBoneOverflow::Fail) {
-                UVE_ERROR("FbxMeshConverter: more than {} bones", maximumBones);
+                AE_ERROR("FbxMeshConverter: more than {} bones", maximumBones);
                 if (outDropped != nullptr) {
                     *outDropped = 0U;
                 }
@@ -314,7 +314,7 @@ static bool ConvertFbxMeshFromScene(const ufbx_scene* const scene, MeshAsset& ou
         const bool skinned = bones.has_value() && !bones->empty();
         if (skinned) {
             if (droppedBones > 0U) {
-                UVE_WARNING("FbxMeshConverter: the rig holds {} bones, over the {} bone limit; the mesh keeps "
+                AE_WARNING("FbxMeshConverter: the rig holds {} bones, over the {} bone limit; the mesh keeps "
                             "the first {} and drops {}, whose weights are renormalized onto the bones that remain",
                             maximumJoints + droppedBones, maximumJoints, bones->size(), droppedBones);
             }
@@ -531,7 +531,7 @@ static bool ConvertFbxMeshFromScene(const ufbx_scene* const scene, MeshAsset& ou
                             MakeCornerKey(vertex, influence), static_cast<std::uint32_t>(candidate.vertices.size()));
                         if (inserted) {
                             if (candidate.vertices.size() >= kMaximumFbxMeshVertices) {
-                                UVE_ERROR("FbxMeshConverter: more than {} vertices", kMaximumFbxMeshVertices);
+                                AE_ERROR("FbxMeshConverter: more than {} vertices", kMaximumFbxMeshVertices);
                                 return false;
                             }
                             candidate.vertices.push_back(vertex);
@@ -591,20 +591,20 @@ static bool ConvertFbxMeshFromScene(const ufbx_scene* const scene, MeshAsset& ou
         }
 
         if (candidate.vertices.empty() || candidate.indices.empty() || candidate.indices.size() % 3U != 0U) {
-            UVE_ERROR("FbxMeshConverter: the file holds no triangles");
+            AE_ERROR("FbxMeshConverter: the file holds no triangles");
             return false;
         }
         if (!TryGenerateMeshTangents(candidate.vertices, candidate.indices)) {
             return false;
         }
         if (skinned && !IsMeshSkinningDataValid(candidate)) {
-            UVE_ERROR("FbxMeshConverter: the skin did not convert into valid skinning data");
+            AE_ERROR("FbxMeshConverter: the skin did not convert into valid skinning data");
             return false;
         }
         outMesh = std::move(candidate);
         return true;
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("FbxMeshConverter: out of memory");
+        AE_ERROR("FbxMeshConverter: out of memory");
         return false;
     }
 }
@@ -651,13 +651,13 @@ static bool ConvertFbxMeshPartsFromScene(const ufbx_scene* const scene, std::vec
             parts.push_back(std::move(part));
         }
         if (parts.empty()) {
-            UVE_ERROR("FbxMeshConverter: the file holds no triangles");
+            AE_ERROR("FbxMeshConverter: the file holds no triangles");
             return false;
         }
         outParts = std::move(parts);
         return true;
     } catch (const std::exception& error) {
-        UVE_ERROR("FbxMeshConverter: {}", error.what());
+        AE_ERROR("FbxMeshConverter: {}", error.what());
         outParts.clear();
         return false;
     }
@@ -755,7 +755,7 @@ static bool ReadFbxHierarchyFromScene(const ufbx_scene* const scene,
         outHierarchy = std::move(entries);
         return true;
     } catch (const std::exception& error) {
-        UVE_ERROR("FbxMeshConverter: {}", error.what());
+        AE_ERROR("FbxMeshConverter: {}", error.what());
         outHierarchy.clear();
         return false;
     }
@@ -946,7 +946,7 @@ std::vector<AnimationClipAsset> ReadFbxAnimations(const std::span<const std::byt
             if (valid && IsAnimationClipAssetValid(clip)) {
                 clips.push_back(std::move(clip));
             } else {
-                UVE_WARNING("FbxMeshConverter: take \"{}\" produced a non-finite or oversized clip; skipped", stem);
+                AE_WARNING("FbxMeshConverter: take \"{}\" produced a non-finite or oversized clip; skipped", stem);
             }
         }
         if (clips.empty() && !rest.empty()) {
@@ -967,7 +967,7 @@ std::vector<AnimationClipAsset> ReadFbxAnimations(const std::span<const std::byt
             }
         }
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("FbxMeshConverter: out of memory while reading animation");
+        AE_ERROR("FbxMeshConverter: out of memory while reading animation");
         clips.clear();
     }
     return clips;
@@ -1000,7 +1000,7 @@ namespace {
     }
     if (const ufbx_blob& content = texture->content; content.data != nullptr && content.size > 0U) {
         if (content.size > kMaximumFbxEmbeddedTextureBytes) {
-            UVE_WARNING("FbxMeshConverter: embedded texture \\\"{}\\\" is {} bytes, over the {} byte ceiling; it is "
+            AE_WARNING("FbxMeshConverter: embedded texture \\\"{}\\\" is {} bytes, over the {} byte ceiling; it is "
                         "dropped and its slot stays empty",
                         source.file.empty() ? source.embeddedName : source.file, content.size,
                         kMaximumFbxEmbeddedTextureBytes);
@@ -1158,7 +1158,7 @@ static std::optional<std::vector<FbxMaterial>> ReadFbxMaterialsFromScene(const u
             }
 
             if (!IsMaterialAssetValid(converted.material)) {
-                UVE_WARNING("FbxMeshConverter: material \"{}\" produced an invalid PBR descriptor; skipped",
+                AE_WARNING("FbxMeshConverter: material \"{}\" produced an invalid PBR descriptor; skipped",
                             converted.name);
                 continue;
             }
@@ -1166,7 +1166,7 @@ static std::optional<std::vector<FbxMaterial>> ReadFbxMaterialsFromScene(const u
         }
         return materials;
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("FbxMeshConverter: out of memory while reading materials");
+        AE_ERROR("FbxMeshConverter: out of memory while reading materials");
         return std::nullopt;
     }
 }
@@ -1220,4 +1220,4 @@ bool ExtractFbxImportBundle(const std::span<const std::byte> source, FbxSceneImp
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

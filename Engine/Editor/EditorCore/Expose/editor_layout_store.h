@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <filesystem>
@@ -12,7 +12,7 @@ namespace prism {
 class Splitter;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 struct SavedWindowBounds final {
     int width = 0;
@@ -72,4 +72,4 @@ private:
     mutable std::unordered_map<std::string, SavedWindowBounds> m_windows;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

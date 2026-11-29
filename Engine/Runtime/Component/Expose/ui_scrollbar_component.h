@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIScrollbarSizePixels = 1.0F;
 inline constexpr float kMaximumUIScrollbarSizePixels = 8192.0F;
@@ -67,4 +67,4 @@ struct UIScrollbarComponent final {
 /// Resets runtime flags (`isHovered = false`, `isDragging = false`, `wasChangedThisFrame = false`).
 void ResetUIScrollbarRuntimeState(UIScrollbarComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

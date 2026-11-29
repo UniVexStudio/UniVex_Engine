@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_world_frame.h"
 
@@ -8,7 +8,7 @@
 #include "transform_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -53,4 +53,4 @@ ObjectWorldFrame ComposeSceneObjectWorldFrame(IEntityManager& entityManager,
     return frame;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

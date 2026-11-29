@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "thread_group_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsThreadGroupModeValid(const ThreadGroupMode mode) noexcept {
     switch (mode) {
@@ -86,4 +86,4 @@ ThreadGroupComponent SanitizeThreadGroupComponent(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

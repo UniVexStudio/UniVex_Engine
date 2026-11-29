@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <cmath>
@@ -14,7 +14,7 @@
 #include "mesh_skinning.h"
 #include "retarget_conform.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Quaternion;
@@ -557,4 +557,4 @@ TEST(RetargetConformTest, ConformMesh_KeepingTheRestPoseMovesNoVertex) {
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

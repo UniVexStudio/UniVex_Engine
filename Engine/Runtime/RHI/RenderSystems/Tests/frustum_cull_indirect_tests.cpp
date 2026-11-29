@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "frustum_cull_indirect.h"
@@ -34,7 +34,7 @@
 #include "gl_render_device.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -60,7 +60,7 @@ namespace {
 
 /// The same periodic spread CS5's tests use, and for the same reason: it contains both visible and
 /// culled boxes at EVERY length, so even a three-box case cannot be satisfied by a kernel that
-/// answers a constant. See frustum_cull_compute_uve_tests.cpp for the monotonic version this
+/// answers a constant. See frustum_cull_compute_ae_tests.cpp for the monotonic version this
 /// replaced and why it was a trap.
 [[nodiscard]] std::vector<Math::Aabb> MakeBoxSpread(const std::size_t count) {
     std::vector<Math::Aabb> boxes;
@@ -102,7 +102,7 @@ void ExpectBothAnswersPresent(const std::size_t visibleCount, const std::size_t 
 
 [[nodiscard]] Window::WindowDesc MakeIndirectCullTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_frustum_cull_indirect_uve_tests";
+    desc.title = "ae_frustum_cull_indirect_ae_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -410,4 +410,4 @@ TEST_F(FrustumCullIndirectGlTest, Prepare_AgreesWithTheCpuAcrossPartialWorkgroup
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -51,4 +51,4 @@ void ApplyRemoteTransform3DObjectDefinition(IEntityManager& entityManager, Entit
 /// entity order and returns the number of targets updated.
 std::size_t UpdateRemoteTransform3DObjects(IEntityManager& entityManager);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

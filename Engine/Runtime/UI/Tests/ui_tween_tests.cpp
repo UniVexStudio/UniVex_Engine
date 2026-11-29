@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_tween.h"
 
@@ -21,7 +21,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UITweenTest : public ::testing::Test {
@@ -227,7 +227,7 @@ TEST_F(UITweenTest, SaveThenLoad_Tween_RestartsFromAuthoredValues) {
     tween.currentAlpha = 0.3F;
     entityManager.AddComponent<Scene::UITweenComponent>(entity, tween);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_tween.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_tween.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 
@@ -256,4 +256,4 @@ TEST_F(UITweenTest, SaveThenLoad_Tween_RestartsFromAuthoredValues) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

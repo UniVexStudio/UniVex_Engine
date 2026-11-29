@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Containers {
+namespace AE::Containers {
 
 /// `RingBuffer<T, Capacity>` is a fixed-capacity, stack-allocated bounded FIFO: the recent-
 /// message ring, the last-N-frames sample window, the capture that must not grow. Storage never
@@ -25,7 +25,7 @@ namespace UVE::Containers {
 /// unchecked in release, matching the module's convention.
 ///
 /// Naming: `begin`/`end` stay lowercase for range-based-for STL interop (oldest → newest);
-/// every other member carries the `UVE` suffix per engine convention.
+/// every other member carries the `AE` suffix per engine convention.
 template <typename T, std::size_t Capacity>
 class RingBuffer final {
 public:
@@ -48,7 +48,7 @@ public:
 
     /// Removes the oldest element. Asserts non-empty.
     void PopFront() {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         m_slots[m_head].reset();
         m_head = (m_head + 1U) % Capacity;
         --m_count;
@@ -56,37 +56,37 @@ public:
 
     /// The oldest element. Asserts non-empty.
     [[nodiscard]] T& Front() {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return *m_slots[m_head];
     }
 
     /// Const overload of `Front`.
     [[nodiscard]] const T& Front() const {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return *m_slots[m_head];
     }
 
     /// The newest element. Asserts non-empty.
     [[nodiscard]] T& Back() {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return *m_slots[(m_head + m_count - 1U) % Capacity];
     }
 
     /// Const overload of `Back`.
     [[nodiscard]] const T& Back() const {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return *m_slots[(m_head + m_count - 1U) % Capacity];
     }
 
     /// The i-th oldest element (0 == Front). Asserts `index < Size()`.
     [[nodiscard]] T& At(const std::size_t index) {
-        UVE_ASSERT(index < m_count);
+        AE_ASSERT(index < m_count);
         return *m_slots[(m_head + index) % Capacity];
     }
 
     /// Const overload of `At`.
     [[nodiscard]] const T& At(const std::size_t index) const {
-        UVE_ASSERT(index < m_count);
+        AE_ASSERT(index < m_count);
         return *m_slots[(m_head + index) % Capacity];
     }
 
@@ -166,4 +166,4 @@ private:
     std::size_t m_dropped = 0U;
 };
 
-} // namespace UVE::Containers
+} // namespace AE::Containers

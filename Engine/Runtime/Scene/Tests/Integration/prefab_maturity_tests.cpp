@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 
@@ -16,7 +16,7 @@
 #include "prefab_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class PrefabMaturityTest : public ::testing::Test {
@@ -33,7 +33,7 @@ TEST_F(PrefabMaturityTest, SourceRevision_ChangesWhenPrefabEnvelopeChanges) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source,
                                                      MeshComponent{Asset::AssetGuid{11U}, Asset::AssetGuid{12U}});
-    const std::filesystem::path path = "uve_prefab_maturity_revision.uvprefab";
+    const std::filesystem::path path = "ae_prefab_maturity_revision.aeprefab";
     std::filesystem::remove(path);
 
     ASSERT_NE(prefabSystem.SavePrefab(entityManager, assetDatabase, source, path), Asset::kInvalidAssetGuid);
@@ -53,7 +53,7 @@ TEST_F(PrefabMaturityTest, RefreshInstance_ReplacesCleanInstanceAfterSourceMutat
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source,
                                                      MeshComponent{Asset::AssetGuid{21U}, Asset::AssetGuid{22U}});
-    const std::filesystem::path path = "uve_prefab_maturity_refresh.uvprefab";
+    const std::filesystem::path path = "ae_prefab_maturity_refresh.aeprefab";
     std::filesystem::remove(path);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, path);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -80,7 +80,7 @@ TEST_F(PrefabMaturityTest, RefreshInstance_RejectsLocalOverridesWithMergeRequire
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source,
                                                      MeshComponent{Asset::AssetGuid{31U}, Asset::AssetGuid{32U}});
-    const std::filesystem::path path = "uve_prefab_maturity_merge_required.uvprefab";
+    const std::filesystem::path path = "ae_prefab_maturity_merge_required.aeprefab";
     std::filesystem::remove(path);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, path);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -107,7 +107,7 @@ TEST_F(PrefabMaturityTest, RefreshInstance_ForceRefreshExplicitlyDiscardsOverrid
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source,
                                                      MeshComponent{Asset::AssetGuid{41U}, Asset::AssetGuid{42U}});
-    const std::filesystem::path path = "uve_prefab_maturity_force_refresh.uvprefab";
+    const std::filesystem::path path = "ae_prefab_maturity_force_refresh.aeprefab";
     std::filesystem::remove(path);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, path);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -132,4 +132,4 @@ TEST_F(PrefabMaturityTest, RefreshInstance_ForceRefreshExplicitlyDiscardsOverrid
 
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

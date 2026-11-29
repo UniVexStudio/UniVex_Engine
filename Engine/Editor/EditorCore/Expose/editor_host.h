@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_viewport_input.h"
@@ -24,7 +24,7 @@ namespace prism {
 class GlBackend;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Hosts PRISM inside the editor's GLFW windows: the engine owns the main window and the loop,
 /// PRISM owns the UI trees.
@@ -187,4 +187,4 @@ private:
     std::chrono::steady_clock::time_point m_mainPaintedAt{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

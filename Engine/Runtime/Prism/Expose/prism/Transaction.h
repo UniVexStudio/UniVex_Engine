@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Transaction and Undo/Redo Service.
 // Supports atomic compound transactions, command stacks, and change notifications.
 #pragma once

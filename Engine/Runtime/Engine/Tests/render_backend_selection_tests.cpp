@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
 #include <render_backend_selection.h>
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(RenderBackendSelectionTest, AutoAndOpenGlPreferencesKeepOpenGlAsTheDefault) {
@@ -48,4 +48,4 @@ TEST(RenderBackendSelectionTest, InvalidPreferenceUsesSafeOpenGlFallbackOrder) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

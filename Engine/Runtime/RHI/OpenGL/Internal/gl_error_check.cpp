@@ -1,13 +1,13 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gl_error_check.h"
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 namespace {
 
-#if UVE_DEBUG
+#if AE_DEBUG
 [[nodiscard]] const char* GlDebugSourceName(const GLenum source) noexcept {
     switch (source) {
         case GL_DEBUG_SOURCE_API:
@@ -64,16 +64,16 @@ void APIENTRY GlDebugMessageCallback(const GLenum source, const GLenum type, con
     switch (severity) {
         case GL_DEBUG_SEVERITY_HIGH:
         case GL_DEBUG_SEVERITY_MEDIUM:
-            UVE_ERROR("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
+            AE_ERROR("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
                       GlDebugTypeName(type), id, message);
             break;
         case GL_DEBUG_SEVERITY_LOW:
-            UVE_WARNING("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
+            AE_WARNING("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
                         GlDebugTypeName(type), id, message);
             break;
         case GL_DEBUG_SEVERITY_NOTIFICATION:
         default:
-            UVE_INFO("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
+            AE_INFO("GlRenderDevice: [{}/{}] GL debug message {}: {}", GlDebugSourceName(source),
                      GlDebugTypeName(type), id, message);
             break;
     }
@@ -83,19 +83,19 @@ void APIENTRY GlDebugMessageCallback(const GLenum source, const GLenum type, con
 } // namespace
 
 void RegisterGlDebugCallback(const GlFunctions& functions) noexcept {
-#if UVE_DEBUG
+#if AE_DEBUG
     if (functions.glDebugMessageCallback == nullptr) {
-        UVE_INFO("GlRenderDevice: GL_KHR_debug unavailable on this context; relying on "
-                 "UVE_GL_CHECK_ERROR_UVE()'s manual glGetError() polling instead");
+        AE_INFO("GlRenderDevice: GL_KHR_debug unavailable on this context; relying on "
+                 "AE_GL_CHECK_ERROR_AE()'s manual glGetError() polling instead");
         return;
     }
     glEnable(GL_DEBUG_OUTPUT);
     glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS);
     functions.glDebugMessageCallback(GlDebugMessageCallback, nullptr);
-    UVE_INFO("GlRenderDevice: GL_KHR_debug callback registered");
+    AE_INFO("GlRenderDevice: GL_KHR_debug callback registered");
 #else
     static_cast<void>(functions);
 #endif
 }
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "resource_dependency_graph.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 ResourceDependencyHandle Handle(const std::uint64_t guid, const std::uint64_t generation = 1U) {
@@ -124,4 +124,4 @@ TEST(ResourceDependencyGraphTest, GetDependentClosure_BoundsResultAndClassifiesR
               ResourceDependencyCode::InvalidHandle);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

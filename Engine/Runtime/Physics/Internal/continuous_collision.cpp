@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "continuous_collision.h"
@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -245,4 +245,4 @@ ContinuousMotionResult ResolveContinuousMotion(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

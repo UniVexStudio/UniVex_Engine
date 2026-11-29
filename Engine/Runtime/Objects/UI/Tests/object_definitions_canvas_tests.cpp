@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <type_traits>
 #include <concepts>
@@ -28,7 +28,7 @@
 #include "all_objects_canvas.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 static_assert(std::equality_comparable<CanvasObjectDefinition>);
 static_assert(std::equality_comparable<UIButtonObjectDefinition>);
@@ -307,4 +307,4 @@ TEST_F(CanvasObjectDefinitionsTest, UIComponentDomainHelpersCoverAnchorLayoutScr
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

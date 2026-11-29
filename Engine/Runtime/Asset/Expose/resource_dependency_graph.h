@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 struct ResourceDependencyHandle final {
     AssetGuid guid;
@@ -113,4 +113,4 @@ private:
     std::uint64_t m_graphGeneration = 0U;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

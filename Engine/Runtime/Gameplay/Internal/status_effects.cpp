@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "status_effects.h"
 
@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidId(const std::string_view id) noexcept {
@@ -230,4 +230,4 @@ std::vector<GameplayAttributeTickResult> TickGameplayAttributes(GameplayAttribut
     return results;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

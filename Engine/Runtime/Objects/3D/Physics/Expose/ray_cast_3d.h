@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -10,7 +10,7 @@
 #include "object_3d_common.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumRayCastExclusions = 8U;
 
@@ -76,4 +76,4 @@ public:
                              const Math::Vector3& hitPosition, const Math::Vector3& hitNormal) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

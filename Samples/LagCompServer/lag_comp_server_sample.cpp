@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "lag_comp_server_sample.h"
 
@@ -29,7 +29,7 @@
 #include "hitbox_strike.h"
 #include "scene_graph.h"
 
-namespace UVE::Samples {
+namespace AE::Samples {
 namespace {
 
 constexpr float kVictimStartX = -12.0F;
@@ -357,4 +357,4 @@ LagCompServerSampleResult RunLagCompServerSample(
     return result;
 }
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

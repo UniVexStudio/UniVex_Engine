@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "physics_object_component.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPhysicsObjectDisableModeValid(const PhysicsObjectDisableMode mode) noexcept {
     switch (mode) {
@@ -77,4 +77,4 @@ float ResolvePairDepenetrationShare(const PhysicsObjectComponent& self,
     return std::clamp(otherPriority / total, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

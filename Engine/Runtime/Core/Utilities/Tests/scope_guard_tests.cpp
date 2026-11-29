@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <utility>
 
@@ -6,7 +6,7 @@
 
 #include "scope_guard.h"
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(ScopeGuardTest, FiresAtScopeExit) {
@@ -40,11 +40,11 @@ TEST(ScopeGuardTest, Move_TransfersTheFiringToTheTarget) {
 TEST(ScopeGuardTest, DeferMacro_RunsAtScopeExit) {
     int calls = 0;
     {
-        UVE_DEFER(++calls);
+        AE_DEFER(++calls);
         EXPECT_EQ(calls, 0);
     }
     EXPECT_EQ(calls, 1);
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

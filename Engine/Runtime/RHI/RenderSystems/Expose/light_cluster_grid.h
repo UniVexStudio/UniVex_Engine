@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 #include "matrix4x4.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::uint32_t kLightClusterCountX = 16U;
 inline constexpr std::uint32_t kLightClusterCountY = 9U;
@@ -75,4 +75,4 @@ void BuildLightClusterGrid(std::span<const LightData> lights, const LightShadowP
                               const Math::Matrix4x4& viewMatrix, const Math::Matrix4x4& projectionMatrix,
                               float nearPlane, float farPlane, LightClusterGridData& outGrid);
 
-} // namespace UVE::Render
+} // namespace AE::Render

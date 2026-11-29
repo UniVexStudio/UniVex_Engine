@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <array>
 #include <cstddef>
 #include <vector>
-namespace UVE::Audio {
+namespace AE::Audio {
 inline constexpr std::size_t kMaximumWavPcm16Samples = 1U << 20U;
 inline constexpr std::size_t kMaximumPcm16StreamRefillWindows = 8U;
 
@@ -88,4 +88,4 @@ private:
 [[nodiscard]] bool DecodeWavPcm16SampleWindow(
     const std::vector<std::byte>& wavBytes, std::size_t startSample, std::size_t requestedSamples,
     std::vector<float>& outSamples, std::size_t maximumSamples = kMaximumWavPcm16Samples);
-} // namespace UVE::Audio
+} // namespace AE::Audio

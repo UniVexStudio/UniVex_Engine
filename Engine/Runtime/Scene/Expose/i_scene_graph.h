@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The three inherited object modes as resolved for one entity by the most recent Update().
 /// Always fully resolved - never Inherit - so a consumer uses the value as-is.
@@ -110,4 +110,4 @@ protected:
     [[nodiscard]] static SceneGraphWriteAccess GetCacheWriteAccess() noexcept { return {}; }
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

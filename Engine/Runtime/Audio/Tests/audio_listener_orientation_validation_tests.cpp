@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "audio_listener_orientation_validation.h"
 
 #include <limits>
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioListenerOrientationValidationTest, AcceptsFiniteNonZeroBasisVectors) {
@@ -32,4 +32,4 @@ TEST(AudioListenerOrientationValidationTest, RejectsFiniteVectorsWhoseSquaredLen
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <atomic>
 #include <thread>
@@ -8,7 +8,7 @@
 
 #include "threading_semaphore.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(SemaphoreTest, TryAcquire_TracksPermitsWithoutBlocking) {
@@ -40,4 +40,4 @@ TEST(SemaphoreTest, Gate_ReleasesEveryWaiter) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

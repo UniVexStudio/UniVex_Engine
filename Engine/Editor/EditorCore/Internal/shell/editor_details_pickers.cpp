@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // The Details panel's asset pickers: one menu for every slot that names a file - a mesh, a
 // material, a texture, an animation, a sound - in the same order everywhere:
 //
@@ -30,7 +30,7 @@
 #include <vector>
 #include <functional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Lower(std::string text) {
@@ -59,33 +59,33 @@ EditorDetails::PickerSpec EditorDetails::PickerSpecFor(const std::vector<std::st
     const auto has = [&](const char* kind) {
         return std::find(extensions.begin(), extensions.end(), std::string(kind)) != extensions.end();
     };
-    if (has(".uvmodel")) {
+    if (has(".aemodel")) {
         spec.title = "Mesh";
-        // Content holds the model sources (.fbx, ...); their .uvmodel is in DerivedData, so list both.
-        spec.listed = {".uvmodel", ".glb", ".gltf", ".fbx", ".obj"};
-        spec.loadable = {".uvmodel", ".glb", ".gltf", ".fbx", ".obj"};
-    } else if (has(".uvmat") || has(".uvmaterial")) {
+        // Content holds the model sources (.fbx, ...); their .aemodel is in DerivedData, so list both.
+        spec.listed = {".aemodel", ".glb", ".gltf", ".fbx", ".obj"};
+        spec.loadable = {".aemodel", ".glb", ".gltf", ".fbx", ".obj"};
+    } else if (has(".aemat") || has(".aematerial")) {
         spec.title = "Material";
-        spec.listed = {".uvmat", ".uvmaterial"};
-        spec.loadable = {".uvmat", ".uvmaterial"};
+        spec.listed = {".aemat", ".aematerial"};
+        spec.loadable = {".aemat", ".aematerial"};
         spec.newMaterial = true;
-    } else if (has(".uvtex") || has(".png")) {
+    } else if (has(".aetex") || has(".png")) {
         spec.title = "Texture";
         // The project's images whether published or not: a source image is published when picked.
-        spec.listed = {".uvtex", ".png", ".jpg", ".jpeg", ".bmp", ".tga"};
-        spec.loadable = {".uvtex", ".png", ".jpg", ".jpeg", ".bmp", ".tga"};
-    } else if (has(".uvmontagelib")) {
+        spec.listed = {".aetex", ".png", ".jpg", ".jpeg", ".bmp", ".tga"};
+        spec.loadable = {".aetex", ".png", ".jpg", ".jpeg", ".bmp", ".tga"};
+    } else if (has(".aemontagelib")) {
         spec.title = "Motion Montage Library";
-        spec.listed = {".uvmontagelib"};
-        spec.loadable = {".uvmontagelib"};
-    } else if (has(".uvmontage")) {
+        spec.listed = {".aemontagelib"};
+        spec.loadable = {".aemontagelib"};
+    } else if (has(".aemontage")) {
         spec.title = "Motion Montage";
-        spec.listed = {".uvmontage"};
-        spec.loadable = {".uvmontage"};
-    } else if (has(".uvaudio") || has(".wav")) {
+        spec.listed = {".aemontage"};
+        spec.loadable = {".aemontage"};
+    } else if (has(".aeaudio") || has(".wav")) {
         spec.title = "Sound";
-        spec.listed = {".uvaudio", ".wav"};
-        spec.loadable = {".uvaudio", ".wav"};
+        spec.listed = {".aeaudio", ".wav"};
+        spec.loadable = {".aeaudio", ".wav"};
     } else {
         spec.title = extensions.empty() ? std::string("File") : extensions.front().substr(1);
         spec.listed = extensions;
@@ -95,9 +95,9 @@ EditorDetails::PickerSpec EditorDetails::PickerSpecFor(const std::vector<std::st
 }
 
 Asset::AssetGuid EditorDetails::PublishPicked(const std::filesystem::path& absolute) {
-    // What a slot holds is always the asset the runtime reads: a model source becomes a .uvmodel,
-    // an image a .uvtex, anything else is registered as it is.
-    if (HasExtension(kModelSources, absolute) || Lower(absolute.extension().string()) == ".uvmodel") {
+    // What a slot holds is always the asset the runtime reads: a model source becomes a .aemodel,
+    // an image a .aetex, anything else is registered as it is.
+    if (HasExtension(kModelSources, absolute) || Lower(absolute.extension().string()) == ".aemodel") {
         return m_editor.PublishModelSource(absolute);
     }
     if (HasExtension(kImageSources, absolute)) {
@@ -154,7 +154,7 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
                 const std::filesystem::path folder = now.contentRoot / m_editor.m_assetTableDirectory;
                 std::error_code error;
                 std::filesystem::create_directories(folder, error);
-                const std::filesystem::path path = Editor::MakeUniqueContentPath(folder, kind.stem, ".uvmat");
+                const std::filesystem::path path = Editor::MakeUniqueContentPath(folder, kind.stem, ".aemat");
                 Asset::MaterialAsset material{};
                 material.kind = kind.kind;
                 if (kind.kind == Asset::MaterialKind::Orm) {
@@ -176,10 +176,10 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
     }
 
     // The project's files of this kind. A source image already published beside itself is listed once,
-    // as its .uvtex.
+    // as its .aetex.
     std::set<std::string> published;
     for (const Asset::ProjectFileEntry& file : snapshot.entries) {
-        if (HasExtension({".uvtex"}, file.relativePath)) {
+        if (HasExtension({".aetex"}, file.relativePath)) {
             published.insert((file.relativePath.parent_path() / file.relativePath.stem()).generic_string());
         }
     }
@@ -188,7 +188,7 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
         if (file.kind == Asset::ProjectFileEntryKind::Directory || !HasExtension(spec.listed, file.relativePath)) {
             continue;
         }
-        if (!HasExtension({".uvtex"}, file.relativePath) && HasExtension({".png", ".jpg", ".jpeg", ".bmp", ".tga"}, file.relativePath) &&
+        if (!HasExtension({".aetex"}, file.relativePath) && HasExtension({".png", ".jpg", ".jpeg", ".bmp", ".tga"}, file.relativePath) &&
             published.contains(Utf8Generic(file.relativePath.parent_path() / file.relativePath.stem()))) {
             continue;
         }
@@ -297,4 +297,4 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
     prism::showMenu(std::move(items), anchor, prism::PopupPlacement::Below);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

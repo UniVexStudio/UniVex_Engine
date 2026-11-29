@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include <vector>
 #include "engine_assert.h"
 
-namespace UVE::Containers {
+namespace AE::Containers {
 struct SlotHandle {
     std::uint32_t index = 0U;
     std::uint32_t generation = 0U;
@@ -32,16 +32,16 @@ struct SlotHandle {
 [[nodiscard]] constexpr bool operator!=(const SlotHandle &a, const SlotHandle &b) noexcept {
     return !(a == b);
 }
-} // namespace UVE::Containers
+} // namespace AE::Containers
 
-template <> struct std::hash<UVE::Containers::SlotHandle> {
-    [[nodiscard]] std::size_t operator()(const UVE::Containers::SlotHandle &handle) const noexcept {
+template <> struct std::hash<AE::Containers::SlotHandle> {
+    [[nodiscard]] std::size_t operator()(const AE::Containers::SlotHandle &handle) const noexcept {
         return std::hash<std::uint64_t>{}((static_cast<std::uint64_t>(handle.index) << 32U) |
                                           handle.generation);
     }
 };
 
-namespace UVE::Containers {
+namespace AE::Containers {
 /// Owning generational slot map. Clear preserves generation history; exhausted slots retire
 /// permanently instead of reviving stale handles. Generation zero is never minted.
 /// Handle supplies FromIndexAndGeneration, Index, Generation, NextGeneration;
@@ -100,7 +100,7 @@ template <typename T, typename Handle = SlotHandle> class HandleTable final {
         const auto index = static_cast<std::uint32_t>(m_slots.size());
         Slot slot;
         slot.generation = Handle::NextGeneration(0U);
-        UVE_ASSERT(slot.generation != 0U);
+        AE_ASSERT(slot.generation != 0U);
         const auto handle = Handle::FromIndexAndGeneration(index, slot.generation);
         slot.occupant.emplace(std::forward<Args>(args)...);
         m_slots.push_back(std::move(slot));
@@ -193,4 +193,4 @@ template <typename T, typename Handle = SlotHandle> class HandleTable final {
     std::uint32_t m_freeHead = kNoSlot;
     std::size_t m_liveCount = 0U;
 };
-} // namespace UVE::Containers
+} // namespace AE::Containers

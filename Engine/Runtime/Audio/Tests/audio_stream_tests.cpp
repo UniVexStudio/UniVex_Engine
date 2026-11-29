@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_stream.h"
 
@@ -13,9 +13,9 @@
 
 #include "Support/test_scratch.h"
 #include "audio_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 [[nodiscard]] std::vector<float> Ramp(const std::size_t sampleCount, const std::size_t channels) {
@@ -165,13 +165,13 @@ TEST(AudioStreamRingBufferTest, MonoFramesStayOneSampleWide) {
     EXPECT_FLOAT_EQ(frame[0], -0.5F);
 }
 
-// --- The file-backed source: a `.uvaudio` streamed window by window. ---
+// --- The file-backed source: a `.aeaudio` streamed window by window. ---
 
 class AudioFileStreamSourceTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        directory = UVE::Tests::MakeTestCaseDirectory("audio_stream");
-        path = directory / "tone.uvaudio";
+        directory = AE::Tests::MakeTestCaseDirectory("audio_stream");
+        path = directory / "tone.aeaudio";
     }
 
     void WriteAsset(const std::uint16_t channels, const std::uint32_t sampleRate,
@@ -236,7 +236,7 @@ TEST_F(AudioFileStreamSourceTest, SeeksAnywhereInsideTheClipAndRefusesPastTheEnd
 }
 
 TEST_F(AudioFileStreamSourceTest, RefusesAMissingFileWithoutThrowing) {
-    AudioFileStreamSource source{directory / "absent.uvaudio"};
+    AudioFileStreamSource source{directory / "absent.aeaudio"};
     EXPECT_FALSE(source.Open());
     EXPECT_FALSE(source.IsOpen());
     std::vector<float> window;
@@ -246,7 +246,7 @@ TEST_F(AudioFileStreamSourceTest, RefusesAMissingFileWithoutThrowing) {
 
 TEST_F(AudioFileStreamSourceTest, RefusesADifferentAssetKind) {
     const std::vector<std::byte> payload{std::byte{1}, std::byte{2}};
-    ASSERT_TRUE(Asset::WriteUveFile(path, Asset::AssetKind::Blob, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(path, Asset::AssetKind::Blob, payload));
     AudioFileStreamSource source{path};
     EXPECT_FALSE(source.Open());
 }
@@ -272,7 +272,7 @@ TEST_F(AudioFileStreamSourceTest, RefusesAnUnsupportedPayloadVersion) {
         stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
     // The payload's own version is the first four bytes after the universal envelope header.
-    const std::size_t versionOffset = Asset::kUveFileEnvelopeHeaderBytes;
+    const std::size_t versionOffset = Asset::kAeFileEnvelopeHeaderBytes;
     ASSERT_LT(versionOffset + sizeof(std::uint32_t), bytes.size());
     bytes[versionOffset] = std::byte{2};
     bytes[versionOffset + 1U] = std::byte{0};
@@ -289,4 +289,4 @@ TEST_F(AudioFileStreamSourceTest, RefusesAnUnsupportedPayloadVersion) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

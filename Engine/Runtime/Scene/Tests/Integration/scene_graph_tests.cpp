@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_graph.h"
@@ -22,7 +22,7 @@
 #include "entity_manager.h"
 #include "platform.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -69,7 +69,7 @@ TEST(TransformComponentTest, IsTransformComponentValid_RejectsNonFiniteAndNonUni
     EXPECT_TRUE(IsTransformComponentValid(transform));
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(SceneGraphTest, InvalidMutationInputsAssertBeforePublication) {
     const Entity unattached = entityManager.CreateEntity();
     TransformComponent invalidTransform{};
@@ -224,7 +224,7 @@ TEST_F(SceneGraphTest, MovingParent_RecomputesChildEvenWhenChildNotDirty) {
     EXPECT_NEAR(entityManager.GetComponent<WorldTransformComponent>(child).worldPosition.x, 101.0F, kEpsilon);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(SceneGraphTest, SetParentDeathTest_CycleRejected) {
     const Entity a = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, a, TransformComponent{});
@@ -1237,7 +1237,7 @@ TEST_F(SceneGraphTest, Update_RedirectsFollowAChainOfRedirects) {
 }
 
 TEST_F(SceneGraphTest, Update_ARedirectCycleFallsBackInsteadOfHanging) {
-    // Nothing prevents an author pointing two objects at each other, and a .uvscene can be
+    // Nothing prevents an author pointing two objects at each other, and a .aescene can be
     // hand-edited into one. The resolver must terminate and must not pick an arbitrary winner:
     // falling back to the transform-parent answer leaves the entities visible and predictable.
     const Entity first = entityManager.CreateEntity();
@@ -1559,4 +1559,4 @@ TEST_F(SceneGraphTest, SetSiblingIndex_MovesOneAndKeepsTheRestInOrder) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

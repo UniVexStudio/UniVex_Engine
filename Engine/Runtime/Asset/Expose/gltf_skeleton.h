@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -13,7 +13,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// One bone of a glTF skin, in its rest pose relative to its parent bone.
 struct GltfJoint final {
@@ -49,4 +49,4 @@ struct GltfSkeleton final {
 [[nodiscard]] std::optional<GltfSkeleton> ReadGltfSkeleton(const std::filesystem::path& path,
                                                                  std::size_t maximumJoints);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

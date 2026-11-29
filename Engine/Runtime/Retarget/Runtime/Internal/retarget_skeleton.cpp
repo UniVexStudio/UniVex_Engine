@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_skeleton.h"
 
 #include <cmath>
 #include <unordered_set>
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 [[nodiscard]] Math::Quaternion Normalized(const Math::Quaternion& value) noexcept {
@@ -148,4 +148,4 @@ void RotateSubtree(const RetargetSkeleton& skeleton, std::vector<WorldTransform>
     }
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

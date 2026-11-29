@@ -117,7 +117,7 @@ Tools (public domain / MIT dual-licensed), unmodified in API from the upstream
 file (only compiler-warning fixes). Upstream project:
 <https://github.com/nothings/stb>.
 
-Used by `UIFontAtlas` (`Internal/ui_font_atlas_uve.cpp`) to bake the embedded
+Used by `UIFontAtlas` (`Internal/ui_font_atlas_ae.cpp`) to bake the embedded
 Liberation Sans subset above into a fixed-size ASCII glyph bitmap once at
 startup via `stbtt_BakeFontBitmap()`/`stbtt_GetBakedQuad()` - the standard,
 documented usage pattern this header's own sample code demonstrates.

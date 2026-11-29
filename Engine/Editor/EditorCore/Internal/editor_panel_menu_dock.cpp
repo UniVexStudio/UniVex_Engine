@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // What is left of the previous menu bar and bottom dock once the PRISM level editor replaced them:
 // the preview sun / sky to scene actions, the plugin tools window, the packet capture section, and
@@ -35,7 +35,7 @@
 #include "i_scene_graph.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 Scene::Entity Editor::AddPreviewSunToScene() {
     // The scene's sun, made from (or updated to) the preview sun: direction, colour, energy, and
@@ -169,4 +169,4 @@ void Editor::EndProfilerCapture() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

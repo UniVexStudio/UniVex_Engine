@@ -36,7 +36,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -164,7 +164,7 @@ struct AssetPairKeyHash final {
 
 /// Lookup table for `materialOverridePath` / `materialOverlayPath` strings, built once per walk.
 ///
-/// An override is authored relative to the project's content root ("Materials/M_Steel.uvmaterial",
+/// An override is authored relative to the project's content root ("Materials/M_Steel.aematerial",
 /// what the Inspector writes), while the asset database stores whatever path it was registered
 /// with - commonly the same file with the content root already prefixed ("assets/Materials/...").
 /// Comparing those two strings directly never matches, so the index also holds every suffix that
@@ -571,7 +571,7 @@ void MeshRenderer::BuildCandidatesFromSurvivingEntities(
 
         const auto& worldTransform = entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
         const auto& meshComponent = entityManager.GetComponent<Scene::MeshComponent>(entity);
-        UVE_ASSERT(Scene::IsMeshComponentValid(meshComponent));
+        AE_ASSERT(Scene::IsMeshComponentValid(meshComponent));
 
         // Hidden first, before anything is resolved or counted. A hidden mesh must cost as
         // close to nothing as the walk allows, so this sits ahead of the asset resolution and
@@ -887,7 +887,7 @@ void MeshRenderer::BuildCandidatesFromSurvivingEntities(
                 // The instance's word about THIS surface comes first: that is the whole point of
                 // overriding one. An override that no longer resolves drops the surface instead of
                 // falling back - the author asked for a specific material, and quietly drawing the
-                // authored one makes a moved or deleted .uvmaterial look like it still applies.
+                // authored one makes a moved or deleted .aematerial look like it still applies.
                 Asset::AssetGuid surfaceMaterialGuid = Asset::kInvalidAssetGuid;
                 if (perSurfaceOverrides && surface != nullptr) {
                     const std::string_view overridePath =
@@ -1169,4 +1169,4 @@ void MeshRenderer::ExtractRenderQueueInto(Scene::IEntityManager& entityManager,
     CullVisibilitySetInto(visibilitySet, cullFrustum, outQueue);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

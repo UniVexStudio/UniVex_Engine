@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // What counts as "the scene lights itself".
 //
@@ -29,7 +29,7 @@
 
 namespace {
 
-using namespace UVE;
+using namespace AE;
 
 class SceneLightTest : public ::testing::Test {
 protected:
@@ -63,7 +63,7 @@ protected:
     }
 
     [[nodiscard]] bool LightsItself() {
-        return univex::integration::HasContributingSceneLight(entityManager);
+        return ae::integration::HasContributingSceneLight(entityManager);
     }
 
     [[nodiscard]] Scene::LightEmitterComponent& Emitter(const Scene::Entity sun) {
@@ -124,7 +124,7 @@ TEST_F(SceneLightTest, TheViewportsOwnLightIsNotTheScenes) {
 // scene loses both suns at once and goes black.
 TEST_F(SceneLightTest, ThePreviewSunOnlyYieldsToASunThatLights) {
     const auto authoredSun = [this] {
-        return univex::integration::HasContributingDirectionalLight(entityManager);
+        return ae::integration::HasContributingDirectionalLight(entityManager);
     };
     EXPECT_FALSE(authoredSun());
     const Scene::Entity sun = AddSun();
@@ -147,7 +147,7 @@ TEST_F(SceneLightTest, APlainLight3DIsNotASun) {
     Scene::ApplyLight3DObjectDefinition(entityManager, light, Scene::Light3DObjectDefinition{});
     sceneGraph.Update(entityManager);
     EXPECT_TRUE(LightsItself());
-    EXPECT_FALSE(univex::integration::HasContributingDirectionalLight(entityManager))
+    EXPECT_FALSE(ae::integration::HasContributingDirectionalLight(entityManager))
         << "it lights, but it carries no sun: no disc, no cascades, nothing to stand down for";
 }
 
@@ -163,22 +163,22 @@ TEST_F(SceneLightTest, AFixedSceneStopsCountingTheMomentItCanLight) {
 }
 
 TEST_F(SceneLightTest, TurningOffOrHidingAuthoredSunKeepsAuthoredNodePresentWithoutContributingLight) {
-    EXPECT_FALSE(univex::integration::HasAuthoredDirectionalLightNode(entityManager));
+    EXPECT_FALSE(ae::integration::HasAuthoredDirectionalLightNode(entityManager));
     const Scene::Entity sun = AddSun();
-    EXPECT_TRUE(univex::integration::HasAuthoredDirectionalLightNode(entityManager));
-    EXPECT_TRUE(univex::integration::HasContributingDirectionalLight(entityManager));
+    EXPECT_TRUE(ae::integration::HasAuthoredDirectionalLightNode(entityManager));
+    EXPECT_TRUE(ae::integration::HasContributingDirectionalLight(entityManager));
 
     Emitter(sun).energy = 0.0F;
-    EXPECT_TRUE(univex::integration::HasAuthoredDirectionalLightNode(entityManager))
+    EXPECT_TRUE(ae::integration::HasAuthoredDirectionalLightNode(entityManager))
         << "the authored DirectionalLight3D node still exists, so the preview sun must not take over";
-    EXPECT_FALSE(univex::integration::HasContributingDirectionalLight(entityManager));
+    EXPECT_FALSE(ae::integration::HasContributingDirectionalLight(entityManager));
 
     Emitter(sun).energy = 1.0F;
     auto& visibility = entityManager.GetComponent<Scene::VisibilityComponent>(sun);
     visibility.visible = false;
     sceneGraph.Update(entityManager);
-    EXPECT_TRUE(univex::integration::HasAuthoredDirectionalLightNode(entityManager));
-    EXPECT_FALSE(univex::integration::HasContributingDirectionalLight(entityManager));
+    EXPECT_TRUE(ae::integration::HasAuthoredDirectionalLightNode(entityManager));
+    EXPECT_FALSE(ae::integration::HasContributingDirectionalLight(entityManager));
     EXPECT_FALSE(LightsItself());
 }
 

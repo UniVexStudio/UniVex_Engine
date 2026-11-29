@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Blueprint compiler + virtual machine. Turns the node graph an artist edits into a program the engine runs.
 //
 //   BpProgram prog = compileBlueprint(nodes, wires, variables);     // or graph.program()

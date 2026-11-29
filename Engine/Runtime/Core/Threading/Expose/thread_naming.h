@@ -1,14 +1,14 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
 #include <string>
 #include <string_view>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// Names the calling thread for external profilers and debuggers — worker threads anonymous in
-/// a profiler are unactionable stacks. The pool names its workers `UVEWorkerN` through this;
+/// a profiler are unactionable stacks. The pool names its workers `AEWorkerN` through this;
 /// any long-lived thread (streaming, audio, network) should do the same at startup.
 ///
 /// Only the CURRENT thread can be named: that is the portable subset (macOS offers no
@@ -23,4 +23,4 @@ namespace UVE::Threading {
 /// the name — not for logic, since a name is not an identity (see `ThreadId`).
 bool TryGetCurrentThreadName(std::string& outName);
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

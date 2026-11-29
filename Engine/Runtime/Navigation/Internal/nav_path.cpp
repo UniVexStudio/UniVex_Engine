@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "nav_path.h"
 
@@ -11,7 +11,7 @@
 #include <queue>
 #include <vector>
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -630,4 +630,4 @@ NavPath FindNavPath(const Navmesh& mesh, const NavPathRequest& request) {
     return path;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

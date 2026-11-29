@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "logger.h"
@@ -7,7 +7,7 @@
 #include <thread>
 #include <utility>
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 std::atomic<Logger*> Logger::s_activeInstance{nullptr};
 
@@ -81,4 +81,4 @@ Logger* Logger::GetActiveInstance() noexcept {
     return s_activeInstance.load(std::memory_order_acquire);
 }
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

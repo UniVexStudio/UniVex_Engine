@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_touch_controls.h"
 
 #if defined(__ANDROID__)
@@ -18,7 +18,7 @@
 #include <utility>
 #endif
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 #if defined(__ANDROID__)
 namespace {
@@ -224,4 +224,4 @@ prism::Ref<prism::Widget> MakeTouchControlsButton() {
 
 #endif
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

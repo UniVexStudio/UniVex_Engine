@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "texture_compression.h"
 
@@ -12,7 +12,7 @@
 #include "basisu_transcoder.h"
 #include "texture_compression_basis_init.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::uint32_t MaximumMipLevelCount(std::uint32_t width, std::uint32_t height) noexcept {
@@ -222,4 +222,4 @@ bool TranscodeTextureAsset(const TextureAsset& texture, const TextureTranscodeTa
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

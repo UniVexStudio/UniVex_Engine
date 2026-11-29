@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -15,7 +15,7 @@
 #include "vfx_templates.h"
 #include "vfx_world.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr float kEpsilon = 1.0e-4F;
@@ -194,4 +194,4 @@ TEST(VfxSpriteRendererTest, ExtractVfx_ExtractsLiveParticlesFromWorldIntoBatches
 }
 
 } // namespace
-} // namespace UVE::Render
+} // namespace AE::Render

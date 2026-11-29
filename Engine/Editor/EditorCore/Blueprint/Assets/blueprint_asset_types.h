@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,9 +11,9 @@
 #include "blueprint_asset.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Assets {
+namespace AE::Blueprint::Assets {
 
-/// High-level kind of Blueprint asset stored in a UniVex project.
+/// High-level kind of Blueprint asset stored in a AfterlightEngine project.
 enum class BlueprintAssetKind : std::uint8_t {
     BlueprintClass = 0,
     WidgetBlueprint,
@@ -82,4 +82,4 @@ struct BlueprintInterfaceAsset final {
 [[nodiscard]] bool IsMacroLibraryAssetValid(const BlueprintMacroLibraryAsset& library) noexcept;
 [[nodiscard]] bool IsInterfaceAssetValid(const BlueprintInterfaceAsset& iface) noexcept;
 
-} // namespace UVE::Blueprint::Assets
+} // namespace AE::Blueprint::Assets

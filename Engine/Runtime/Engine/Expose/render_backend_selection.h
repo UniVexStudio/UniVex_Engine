@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 #include "engine_config.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class RenderBackendKind : std::uint8_t {
     OpenGL,
@@ -48,4 +48,4 @@ struct RenderBackendAttemptOrder final {
     }
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

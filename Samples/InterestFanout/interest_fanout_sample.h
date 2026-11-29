@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Samples {
+namespace AE::Samples {
 
 /// Walker count (net ids 20-25, slot = net id - 20).
 inline constexpr std::uint64_t kInterestFanoutEntities = 6U;
@@ -76,4 +76,4 @@ struct InterestFanoutSampleResult final {
 [[nodiscard]] InterestFanoutSampleResult RunInterestFanoutSample(
     const InterestFanoutSampleConfig& config = InterestFanoutSampleConfig{});
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

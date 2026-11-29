@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class AnimationInterruptionPolicy : std::uint8_t {
     None = 0,
@@ -121,4 +121,4 @@ private:
     AnimationStateMachineDebugSnapshot m_debug;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

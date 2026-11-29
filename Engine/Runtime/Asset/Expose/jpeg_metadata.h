@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstdint>
 #include <optional>
 #include <vector>
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::uint64_t kMaximumJpegDecodedPixelBytes = 64ULL * 1024ULL * 1024ULL;
 struct JpegMetadata final {
@@ -33,4 +33,4 @@ struct JpegRgba8Image final {
 /// It rejects unsupported/unsafe input atomically and owns no filesystem or GPU resources.
 [[nodiscard]] bool DecodeJpegRgba8Image(
     const std::vector<std::byte>& bytes, JpegRgba8Image& outImage) noexcept;
-} // namespace UVE::Asset
+} // namespace AE::Asset

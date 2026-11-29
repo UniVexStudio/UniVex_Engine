@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "abstract_physics_objects_3d.h"
 
@@ -10,7 +10,7 @@
 
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename BaseComponentT>
@@ -113,4 +113,4 @@ float GetPhysicsObjectYieldWeight(const IEntityManager& entityManager, const Ent
     return priority <= 0.0F ? 0.0F : inverseMass / priority;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

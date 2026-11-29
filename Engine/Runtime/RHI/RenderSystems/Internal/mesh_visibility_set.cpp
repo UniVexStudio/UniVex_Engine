@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_visibility_set.h"
@@ -8,7 +8,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 /// Exact equality, on purpose. See MeshPlacementKey's doc comment: this is an identity test,
@@ -226,4 +226,4 @@ void MeshVisibilitySet::PruneUnseenPlacements() {
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "svg_importer.h"
 
@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct SvgColor final {
@@ -507,4 +507,4 @@ bool RasterizeSvgToTextureAsset(const std::string_view svgSource,
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

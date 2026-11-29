@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "vector3i.h"
@@ -6,7 +6,7 @@
 #include <cmath>
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 float Length(const Vector3i& v) noexcept {
     // std::hypot takes at most 3 arguments via the 2-arg/3-arg overloads; the 3-arg form keeps
@@ -20,4 +20,4 @@ std::string ToString(const Vector3i& vector) {
            std::to_string(vector.z) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

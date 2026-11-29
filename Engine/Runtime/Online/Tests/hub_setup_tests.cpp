@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hub_setup.h"
 
@@ -19,7 +19,7 @@
 
 #include "process_launcher.h"
 
-namespace UVE::Online::Tests {
+namespace AE::Online::Tests {
 namespace {
 
 /// A gzip-compressed tar holding `files` (name -> contents), for setup payloads.
@@ -65,7 +65,7 @@ void WriteSetupProgram(const std::filesystem::path& setup, const std::string& pr
 
 class HubSetupTest : public ::testing::Test {
 protected:
-    void SetUp() override { root = ::UVE::Tests::MakeTestCaseDirectory("setup"); }
+    void SetUp() override { root = ::AE::Tests::MakeTestCaseDirectory("setup"); }
     void TearDown() override { std::filesystem::remove_all(root); }
     std::filesystem::path root;
 };
@@ -128,7 +128,7 @@ TEST_F(HubSetupTest, InstallsUpgradesRegistersAndUninstalls) {
 #if !defined(_WIN32)
     // Desktop entry, media type for project files, and the two icons.
     EXPECT_EQ(countFiles(), 4U);
-    std::ifstream desktop(entries / "applications" / "univex-hub.desktop");
+    std::ifstream desktop(entries / "applications" / "ae-hub.desktop");
     const std::string entryText{std::istreambuf_iterator<char>(desktop), std::istreambuf_iterator<char>()};
     EXPECT_NE(entryText.find(std::string("MimeType=") + std::string(kProjectMediaType)), std::string::npos);
     EXPECT_NE(entryText.find(" %f"), std::string::npos);
@@ -154,4 +154,4 @@ TEST_F(HubSetupTest, RefusesPayloadWithoutTheHubAndKeepsTheOldInstall) {
 }
 
 } // namespace
-} // namespace UVE::Online::Tests
+} // namespace AE::Online::Tests

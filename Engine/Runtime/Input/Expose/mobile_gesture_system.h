@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "i_mobile_gesture_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class MobileGestureSystem final : public IMobileGestureSystem {
 public:
@@ -20,4 +20,4 @@ private:
     MobileGestureReport m_lastReport{};
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

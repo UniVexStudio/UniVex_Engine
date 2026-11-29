@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "grid_map_3d.h"
 
@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsGridMap3DComponentValid(const GridMap3DComponent& value) noexcept {
     if (!IsFinite3DObjectVector(value.cellSize) || value.cellSize.x <= 0.0F ||
@@ -112,4 +112,4 @@ std::int32_t GridMap3D::GetCellItem(const GridMap3DComponent& gridMap,
     return kGridMapInvalidItem;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

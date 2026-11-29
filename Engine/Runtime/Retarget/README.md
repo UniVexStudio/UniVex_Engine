@@ -1,28 +1,28 @@
 # Retarget
 
 Makes characters and animations from different rigs work together. The engine has one humanoid
-skeleton of its own, the **UniVex Humanoid**. A character (`.uvmodel`) or an animation (`.uvanim`)
+skeleton of its own, the **AfterlightEngine Humanoid**. A character (`.aemodel`) or an animation (`.aeanim`)
 is *conformed* to it: its bones are renamed to the humanoid's names, the character stands in the
 humanoid's A-pose, and any bones it lacks are added. After that, every conformed animation plays
 on every conformed character.
 
 ```
 Retarget/
-  Runtime/   uve_retarget: the humanoid, bone-name matching, joint checks, conforming
-    Expose/    public headers (uve/retarget/...)
+  Runtime/   ae_retarget: the humanoid, bone-name matching, joint checks, conforming
+    Expose/    public headers (ae/retarget/...)
     Internal/  implementation
     Data/      humanoid_reference.json, embedded into the library at build time
-    Tools/     uve_retarget_make_reference, which rebuilds the JSON from a source rig
+    Tools/     ae_retarget_make_reference, which rebuilds the JSON from a source rig
   Editor/    the Retarget window (its code lives in Engine/Editor/EditorCore: editor_retarget_*)
 ```
 
 **Why a module of its own.** Retargeting sits between assets and animation, and the editor needs
 it but a shipped game only needs its results. Keeping it out of `Animation/` keeps that module
-free of rig knowledge. The editor part will be its own target, so `uve_retarget` never depends on
+free of rig knowledge. The editor part will be its own target, so `ae_retarget` never depends on
 the editor.
 
-**Depends on:** `uve_math`, `uve_asset` (public), and `nlohmann_json` (private: only
-`retarget_humanoid_uve.cpp` sees JSON).
+**Depends on:** `ae_math`, `ae_asset` (public), and `nlohmann_json` (private: only
+`retarget_humanoid_ae.cpp` sees JSON).
 
 ## The humanoid
 
@@ -50,7 +50,7 @@ The rest pose is an A-pose, defined exactly, so every conformed rig means the sa
 | Feet | As they stood on the ground: flat, toes ahead and turned out a little. |
 | IK bones | Exactly on the bones they follow. |
 
-`Test/Retarget/retarget_humanoid_uve_tests.cpp` checks all of this against the shipped JSON:
+`Test/Retarget/retarget_humanoid_ae_tests.cpp` checks all of this against the shipped JSON:
 
 - directions to 1e-4;
 - palms;
@@ -67,7 +67,7 @@ own helper placement, not from the pose.
 The JSON is generated, not hand-written. The source rig (an FBX) is kept outside the repository:
 
 ```
-build/Engine/Runtime/Retarget/Runtime/uve_retarget_make_reference <source.fbx> \
+build/Engine/Runtime/Retarget/Runtime/ae_retarget_make_reference <source.fbx> \
     Engine/Runtime/Retarget/Runtime/Data/humanoid_reference.json --report > report.tsv
 ```
 
@@ -165,7 +165,7 @@ Rig bones the humanoid has no place for (such as a head-top end bone) are kept a
   ground under the hips.
 - `moveOfRigBone` records how each original bone moved, which is what carries a skin along.
 
-`RigFromMesh` + `ConformMesh` re-skin a `.uvmodel`: vertices, normals and tangents move with
+`RigFromMesh` + `ConformMesh` re-skin a `.aemodel`: vertices, normals and tangents move with
 their joints into the A-pose, and the joints become the conformed skeleton's, with new inverse
 binds and remeasured bounds. At the new rest every skinning matrix is the identity.
 
@@ -175,8 +175,8 @@ IK targets follow what they follow.
 
 ## Files: in place, with a backup
 
-`RetargetFiles(request, reference, progress)` conforms a character (`.uvmodel`) and any number
-of animations (`.uvanim`) where they are; it makes no new files.
+`RetargetFiles(request, reference, progress)` conforms a character (`.aemodel`) and any number
+of animations (`.aeanim`) where they are; it makes no new files.
 
 1. Everything is read and conformed in memory first. A character that cannot be conformed (missing,
    static, no hips) stops the run before any file is touched. An animation that cannot be (no
@@ -187,7 +187,7 @@ of animations (`.uvanim`) where they are; it makes no new files.
 
 `RestoreRetargetBackup(backupDir)` undoes a run byte for byte.
 
-An animation can only be retargeted if it knows the skeleton it was made for. `.uvanim` v3 carries
+An animation can only be retargeted if it knows the skeleton it was made for. `.aeanim` v3 carries
 that (`rest`: bones, parents and rest pose) plus a `conformed` flag; FBX takes are imported with it.
 Clips saved before v3 have no skeleton and are asked to be imported again from their FBX. A clip
 with neither a skeleton nor the flag still saves as v2, so nothing existing changes.
@@ -198,10 +198,10 @@ In Content, click an animation, then Ctrl+click or Shift+click others: the items
 lit, and a **Retarget N animations** button floats at the bottom of the item area. It opens the
 window:
 
-- **Character.** Pick a rigged model (or a `.uvmodel`). Picking one in Content along with the
+- **Character.** Pick a rigged model (or a `.aemodel`). Picking one in Content along with the
   animations chooses it for you.
 - **Viewport.** Its own world in the middle of the window, a studio: sky over a ground colour, a
-  light floor with metre lines that fades into fog at its edge, the UniVex humanoid and the
+  light floor with metre lines that fades into fog at its edge, the AfterlightEngine humanoid and the
   character side by side. The bones are drawn in the four colours on both figures: the
   character's bones take the colour of the humanoid bone they answer. The camera faces them from
   the front and does not turn; the wheel zooms. No grid, axes, toolbar or corner gizmo.
@@ -232,7 +232,7 @@ again.
 | R1a: humanoid reference, names, JSON, builder tool | Done |
 | R1b: matcher and joint statuses | Done |
 | R1c: conform skeleton, mesh and clip | Done |
-| R2a: `.uvanim` v3 carries its skeleton; files conformed in place with backup and undo | Done |
+| R2a: `.aeanim` v3 carries its skeleton; files conformed in place with backup and undo | Done |
 | R2b: playback rule: a conformed clip drives translation only for Root, Hips and IK, scaled by height | Done |
 | R3a: multi-select in Content, floating button, Retarget window (colours, Generate, Undo, Skeleton3D refresh) | Done |
 | R3b: the window's own viewport (floor, sun, sky, joint colours on the bones) | Done |

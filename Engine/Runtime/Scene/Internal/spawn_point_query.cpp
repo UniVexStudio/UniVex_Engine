@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "spawn_point_query.h"
 
@@ -8,7 +8,7 @@
 
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -99,4 +99,4 @@ bool ConsumeSpawnPoint(IEntityManager& entityManager, const Entity entity) {
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

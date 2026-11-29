@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_binary_cache.h"
@@ -10,11 +10,11 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 namespace {
 
-constexpr std::array<char, 8> kMagic = {'U', 'V', 'E', 'P', 'B', 'C', '0', '1'};
+constexpr std::array<char, 8> kMagic = {'A', 'E', 'P', 'B', 'C', '0', '1', '\0'};
 constexpr std::uint32_t kCacheFormatVersion = 1;
 
 #if defined(_WIN32)
@@ -41,7 +41,7 @@ template <typename TValue>
 std::filesystem::path GetCacheFilePath(const std::filesystem::path& cachePath, std::uint64_t contentHash) {
     std::array<char, 17> hexDigits{};
     std::snprintf(hexDigits.data(), hexDigits.size(), "%016llx", static_cast<unsigned long long>(contentHash));
-    return cachePath / kPlatformDirectory / (std::string(hexDigits.data()) + ".uvshadercache");
+    return cachePath / kPlatformDirectory / (std::string(hexDigits.data()) + ".aeshadercache");
 }
 
 std::optional<CacheEntry> ReadCacheEntry(const std::filesystem::path& filePath) {
@@ -87,14 +87,14 @@ bool WriteCacheEntry(const std::filesystem::path& filePath, std::uint32_t glBina
     std::error_code errorCode;
     std::filesystem::create_directories(filePath.parent_path(), errorCode);
     if (errorCode) {
-        UVE_WARNING("ShaderManager: failed to create shader cache directory \"{}\": {}",
+        AE_WARNING("ShaderManager: failed to create shader cache directory \"{}\": {}",
                      filePath.parent_path().string(), errorCode.message());
         return false;
     }
 
     std::ofstream stream(filePath, std::ios::binary | std::ios::trunc);
     if (!stream.is_open()) {
-        UVE_WARNING("ShaderManager: failed to open shader cache file \"{}\" for writing", filePath.string());
+        AE_WARNING("ShaderManager: failed to open shader cache file \"{}\" for writing", filePath.string());
         return false;
     }
 
@@ -107,10 +107,10 @@ bool WriteCacheEntry(const std::filesystem::path& filePath, std::uint32_t glBina
     }
 
     if (!stream.good()) {
-        UVE_WARNING("ShaderManager: failed writing shader cache file \"{}\"", filePath.string());
+        AE_WARNING("ShaderManager: failed writing shader cache file \"{}\"", filePath.string());
         return false;
     }
     return true;
 }
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

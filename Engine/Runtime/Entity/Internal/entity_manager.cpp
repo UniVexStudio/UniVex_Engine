@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "entity_manager.h"
@@ -13,7 +13,7 @@
 #include "engine_assert.h"
 #include "entity_lifecycle_events.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -83,7 +83,7 @@ Entity EntityManager::CreateEntity() {
 
 void EntityManager::DestroyEntity(Entity entity) {
     if (!IsAlive(entity)) {
-        UVE_ASSERT(IsAlive(entity));
+        AE_ASSERT(IsAlive(entity));
         return;
     }
     if (m_impl->records[entity.index].destroying) {
@@ -130,7 +130,7 @@ std::size_t EntityManager::GetEntityCount() const noexcept {
 
 std::vector<std::type_index> EntityManager::GetComponentTypes(Entity entity) const {
     if (!IsAlive(entity)) {
-        UVE_ASSERT(IsAlive(entity));
+        AE_ASSERT(IsAlive(entity));
         return {};
     }
     return m_impl->records[entity.index].archetype->GetSignature().GetTypes();
@@ -138,10 +138,10 @@ std::vector<std::type_index> EntityManager::GetComponentTypes(Entity entity) con
 
 void* EntityManager::AddComponentErased(Entity entity, std::type_index componentType,
                                             const ComponentTypeInfo& typeInfo) {
-    UVE_ASSERT(IsAlive(entity));
+    AE_ASSERT(IsAlive(entity));
     EntityRecord& record = m_impl->records[entity.index];
     Detail::Archetype& oldArchetype = *record.archetype;
-    UVE_ASSERT(!oldArchetype.GetSignature().Contains(componentType));
+    AE_ASSERT(!oldArchetype.GetSignature().Contains(componentType));
 
     m_impl->typeInfos.emplace(componentType, typeInfo);
 
@@ -171,13 +171,13 @@ void* EntityManager::AddComponentErased(Entity entity, std::type_index component
 
 void EntityManager::RemoveComponentErased(Entity entity, std::type_index componentType) {
     if (!IsAlive(entity)) {
-        UVE_ASSERT(IsAlive(entity));
+        AE_ASSERT(IsAlive(entity));
         return;
     }
     EntityRecord& record = m_impl->records[entity.index];
     Detail::Archetype& oldArchetype = *record.archetype;
     if (!oldArchetype.GetSignature().Contains(componentType)) {
-        UVE_ASSERT(oldArchetype.GetSignature().Contains(componentType));
+        AE_ASSERT(oldArchetype.GetSignature().Contains(componentType));
         return;
     }
 
@@ -206,16 +206,16 @@ void EntityManager::RemoveComponentErased(Entity entity, std::type_index compone
 
 bool EntityManager::HasComponentErased(Entity entity, std::type_index componentType) const {
     if (!IsAlive(entity)) {
-        UVE_ASSERT(IsAlive(entity));
+        AE_ASSERT(IsAlive(entity));
         return false;
     }
     return m_impl->records[entity.index].archetype->GetSignature().Contains(componentType);
 }
 
 void* EntityManager::GetComponentErased(Entity entity, std::type_index componentType) {
-    UVE_ASSERT(IsAlive(entity));
+    AE_ASSERT(IsAlive(entity));
     const EntityRecord& record = m_impl->records[entity.index];
-    UVE_ASSERT(record.archetype->GetSignature().Contains(componentType));
+    AE_ASSERT(record.archetype->GetSignature().Contains(componentType));
     return record.archetype->GetChunk(record.chunkIndex).GetComponentPointer(componentType, record.row);
 }
 
@@ -262,4 +262,4 @@ void EntityManager::ForEachErased(
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

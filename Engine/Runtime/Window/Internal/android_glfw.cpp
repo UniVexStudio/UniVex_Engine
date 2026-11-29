@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The part of the GLFW API the editor host and the launchers use, answered on Android by the one
 // activity surface. The EGL context and buffer swaps belong to AndroidWindowManager; this file
@@ -56,7 +56,7 @@ std::string g_clipboard;
 bool g_hardwareInputActive = false;
 int g_heldMods = 0;
 int g_stickyMods = 0;
-std::vector<UVE::Window::AndroidTouchContact> g_touchContacts;
+std::vector<AE::Window::AndroidTouchContact> g_touchContacts;
 std::function<bool(float, float)> g_touchClaimHook;
 const auto g_start = std::chrono::steady_clock::now();
 /// The GLES library, for entry points eglGetProcAddress does not return.
@@ -74,7 +74,7 @@ inline constexpr int kTrue = GLFW_TRUE;
 
 } // namespace
 
-namespace UVE::Window {
+namespace AE::Window {
 
 GLFWwindow* AndroidGlfwWindow() {
     return &g_window;
@@ -257,7 +257,7 @@ void ResetAndroidGlfwWindow() {
     g_touchClaimHook = nullptr;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window
 
 // --- The GLFW API -------------------------------------------------------------------------------
 
@@ -357,10 +357,10 @@ void glfwSetCursor(GLFWwindow*, GLFWcursor*) {}
 
 void glfwSetClipboardString(GLFWwindow*, const char* const text) {
     g_clipboard = text != nullptr ? text : "";
-    UVE::Window::WriteAndroidClipboard(g_activity, g_clipboard.c_str());
+    AE::Window::WriteAndroidClipboard(g_activity, g_clipboard.c_str());
 }
 const char* glfwGetClipboardString(GLFWwindow*) {
-    if (std::optional<std::string> systemText = UVE::Window::ReadAndroidClipboard(g_activity);
+    if (std::optional<std::string> systemText = AE::Window::ReadAndroidClipboard(g_activity);
         systemText.has_value()) {
         g_clipboard = std::move(*systemText);
     }

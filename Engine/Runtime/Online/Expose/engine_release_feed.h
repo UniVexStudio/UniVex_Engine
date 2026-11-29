@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -12,20 +12,20 @@
 #include "engine_version.h"
 #include "http_client.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// Where a launcher looks for engine releases. Shipped beside the launcher as
 /// kEngineFeedFileName, so the source is configuration, not code.
 inline constexpr std::string_view kEngineFeedFileName = "engine_feed.json";
-inline constexpr std::string_view kEngineFeedFormat = "uvenginefeed";
+inline constexpr std::string_view kEngineFeedFormat = "aeenginefeed";
 inline constexpr std::uint32_t kCurrentEngineFeedSchemaVersion = 1U;
 inline constexpr std::string_view kDefaultFeedApiRoot = "https://api.github.com";
 
 /// Release assets are named <prefix><version>-<target><extension>, with a checksum file beside
 /// each package named <package><checksum suffix> holding its SHA-256 in hexadecimal.
-inline constexpr std::string_view kEnginePackagePrefix = "univex-engine-";
+inline constexpr std::string_view kEnginePackagePrefix = "afterlight-engine-";
 /// A gzip-compressed tar archive under the engine's own extension, so it is recognisable as an engine.
-inline constexpr std::string_view kEnginePackageExtension = ".uvpackage";
+inline constexpr std::string_view kEnginePackageExtension = ".aepackage";
 inline constexpr std::string_view kEngineChecksumSuffix = ".sha256";
 
 enum class EngineChannel : std::uint8_t {
@@ -108,4 +108,4 @@ struct EngineFeedResult final {
 [[nodiscard]] EngineFeedResult FetchEngineReleases(IHttpClient& client, const EngineFeedSource& source,
                                                          std::string_view target);
 
-} // namespace UVE::Online
+} // namespace AE::Online

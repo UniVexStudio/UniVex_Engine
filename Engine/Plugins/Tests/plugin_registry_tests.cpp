@@ -1,13 +1,13 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "plugin_manifest_validation.h"
 #include "plugin_registry.h"
 
 #include <gtest/gtest.h>
 
-namespace UVE::Plugins::Tests {
+namespace AE::Plugins::Tests {
 
 TEST(NativePluginManifestValidationTest, ValidateNativePluginManifest_ReportsBoundedStructuredDiagnostics) {
-    NativePluginManifest valid{"uve.valid", "Valid", {1U, 0U, 0U},
+    NativePluginManifest valid{"ae.valid", "Valid", {1U, 0U, 0U},
                                  kNativePluginProtocolVersion, {"object.types", "editor.window"}};
     EXPECT_TRUE(ValidateNativePluginManifest(valid).IsValid());
 
@@ -39,7 +39,7 @@ TEST(NativePluginManifestValidationTest, ValidateNativePluginManifest_ReportsBou
 }
 
 TEST(NativePluginManifestValidationTest, NegotiateNativePluginAbi_ReportsCompatibilityAndProtocolFailures) {
-    const NativePluginManifest compatible{"uve.compatible", "Compatible", {1U, 0U, 0U}, 7U, {}};
+    const NativePluginManifest compatible{"ae.compatible", "Compatible", {1U, 0U, 0U}, 7U, {}};
     const NativePluginAbiNegotiationResult accepted = NegotiateNativePluginAbi(compatible, 7U);
     EXPECT_TRUE(accepted.IsCompatible());
     EXPECT_EQ(accepted.engineProtocol, 7U);
@@ -49,14 +49,14 @@ TEST(NativePluginManifestValidationTest, NegotiateNativePluginAbi_ReportsCompati
     EXPECT_EQ(invalidEngine.code, NativePluginAbiNegotiationCode::InvalidEngineProtocol);
     EXPECT_FALSE(invalidEngine.IsCompatible());
 
-    const NativePluginManifest incompatible{"uve.incompatible", "Incompatible", {1U, 0U, 0U}, 8U, {}};
+    const NativePluginManifest incompatible{"ae.incompatible", "Incompatible", {1U, 0U, 0U}, 8U, {}};
     const NativePluginAbiNegotiationResult rejected = NegotiateNativePluginAbi(incompatible, 7U);
     EXPECT_EQ(rejected.code, NativePluginAbiNegotiationCode::UnsupportedPluginProtocol);
     EXPECT_FALSE(rejected.IsCompatible());
 }
 
 TEST(NativePluginManifestValidationTest, ValidateNativePluginManifest_AppliesExplicitCapabilityPolicy) {
-    const NativePluginManifest manifest{"uve.policy", "Policy", {1U, 0U, 0U},
+    const NativePluginManifest manifest{"ae.policy", "Policy", {1U, 0U, 0U},
                                            kNativePluginProtocolVersion, {"object.types", "editor.window"}};
     const NativePluginCapabilityPolicy allowPolicy{false, {"object.types", "editor.window"}};
     EXPECT_TRUE(ValidateNativePluginManifest(manifest, allowPolicy).IsValid());
@@ -86,68 +86,68 @@ TEST(NativePluginManifestValidationTest, ValidateNativePluginManifest_AppliesExp
 
 TEST(NativePluginRegistryTest, RegisterManifest_ExplicitPolicyRejectsBeforeMutation) {
     NativePluginRegistry registry;
-    const NativePluginManifest manifest{"uve.restricted", "Restricted", {1U, 0U, 0U},
+    const NativePluginManifest manifest{"ae.restricted", "Restricted", {1U, 0U, 0U},
                                            kNativePluginProtocolVersion, {"object.types", "filesystem.read"}};
     const NativePluginCapabilityPolicy policy{false, {"object.types"}};
     const NativePluginRegistryResult rejected = registry.RegisterManifest(manifest, policy);
     EXPECT_FALSE(rejected.IsAccepted());
     EXPECT_EQ(registry.GetManifestCount(), 0U);
     EXPECT_EQ(registry.GetOpenScopeCount(), 0U);
-    EXPECT_EQ(registry.FindManifest("uve.restricted"), nullptr);
+    EXPECT_EQ(registry.FindManifest("ae.restricted"), nullptr);
 
     const NativePluginCapabilityPolicy allowPolicy{false, {"object.types", "filesystem.read"}};
     const NativePluginRegistryResult accepted = registry.RegisterManifest(manifest, allowPolicy);
     ASSERT_TRUE(accepted.IsAccepted()) << accepted.message;
     EXPECT_EQ(registry.GetManifestCount(), 1U);
-    ASSERT_TRUE(registry.OpenScope("uve.restricted").has_value());
+    ASSERT_TRUE(registry.OpenScope("ae.restricted").has_value());
 }
 
 TEST(NativePluginRegistryTest, RegisterManifest_ValidatesIdentityProtocolAndCapabilities) {
     NativePluginRegistry registry;
-    NativePluginManifest manifest{"uve.terrain", "Terrain", {1U, 2U, 0U},
+    NativePluginManifest manifest{"ae.terrain", "Terrain", {1U, 2U, 0U},
                                      kNativePluginProtocolVersion, {"object.types", "editor.window"}};
     const NativePluginRegistryResult registered = registry.RegisterManifest(manifest);
     ASSERT_TRUE(registered.IsAccepted()) << registered.message;
     EXPECT_EQ(registry.GetManifestCount(), 1U);
-    ASSERT_NE(registry.FindManifest("uve.terrain"), nullptr);
-    EXPECT_EQ(registry.FindManifest("uve.terrain")->displayName, "Terrain");
+    ASSERT_NE(registry.FindManifest("ae.terrain"), nullptr);
+    EXPECT_EQ(registry.FindManifest("ae.terrain")->displayName, "Terrain");
     EXPECT_FALSE(registry.RegisterManifest(manifest).IsAccepted());
     EXPECT_FALSE(registry.RegisterManifest({"bad id", "Bad", {}, 1U, {}}).IsAccepted());
-    EXPECT_FALSE(registry.RegisterManifest({"uve.future", "Future", {}, 99U, {}}).IsAccepted());
+    EXPECT_FALSE(registry.RegisterManifest({"ae.future", "Future", {}, 99U, {}}).IsAccepted());
 }
 
 TEST(NativePluginRegistryTest, ScopesAreGenerationCheckedAndExplicitlyClosed) {
     NativePluginRegistry registry;
-    const NativePluginRegistryResult registered = registry.RegisterManifest({"uve.test", "Test", {}, 1U, {}});
+    const NativePluginRegistryResult registered = registry.RegisterManifest({"ae.test", "Test", {}, 1U, {}});
     ASSERT_TRUE(registered.IsAccepted()) << registered.message;
-    const auto scope = registry.OpenScope("uve.test");
+    const auto scope = registry.OpenScope("ae.test");
     ASSERT_TRUE(scope.has_value());
     EXPECT_TRUE(scope->IsValid());
-    EXPECT_TRUE(registry.IsScopeOpen("uve.test"));
-    EXPECT_FALSE(registry.OpenScope("uve.test").has_value());
+    EXPECT_TRUE(registry.IsScopeOpen("ae.test"));
+    EXPECT_FALSE(registry.OpenScope("ae.test").has_value());
     ASSERT_TRUE(registry.CloseScope(*scope).IsAccepted());
-    EXPECT_FALSE(registry.IsScopeOpen("uve.test"));
+    EXPECT_FALSE(registry.IsScopeOpen("ae.test"));
     EXPECT_EQ(registry.CloseScope(*scope).code, NativePluginRegistryCode::InvalidScope);
     EXPECT_EQ(registry.GetOpenScopeCount(), 0U);
 }
 
 TEST(NativePluginRegistryTest, UnregisterManifest_RejectsOpenScopeAndRemovesAfterClose) {
     NativePluginRegistry registry;
-    ASSERT_TRUE(registry.RegisterManifest({"uve.unload", "Unload", {}, 1U, {}}).IsAccepted());
-    const auto scope = registry.OpenScope("uve.unload");
+    ASSERT_TRUE(registry.RegisterManifest({"ae.unload", "Unload", {}, 1U, {}}).IsAccepted());
+    const auto scope = registry.OpenScope("ae.unload");
     ASSERT_TRUE(scope.has_value());
 
-    const NativePluginRegistryResult busy = registry.UnregisterManifest("uve.unload");
+    const NativePluginRegistryResult busy = registry.UnregisterManifest("ae.unload");
     EXPECT_EQ(busy.code, NativePluginRegistryCode::Busy);
-    EXPECT_NE(registry.FindManifest("uve.unload"), nullptr);
+    EXPECT_NE(registry.FindManifest("ae.unload"), nullptr);
     EXPECT_EQ(registry.GetManifestCount(), 1U);
 
     ASSERT_TRUE(registry.CloseScope(*scope).IsAccepted());
-    const NativePluginRegistryResult removed = registry.UnregisterManifest("uve.unload");
+    const NativePluginRegistryResult removed = registry.UnregisterManifest("ae.unload");
     EXPECT_TRUE(removed.IsAccepted());
-    EXPECT_EQ(registry.FindManifest("uve.unload"), nullptr);
+    EXPECT_EQ(registry.FindManifest("ae.unload"), nullptr);
     EXPECT_EQ(registry.GetManifestCount(), 0U);
-    EXPECT_EQ(registry.UnregisterManifest("uve.unload").code, NativePluginRegistryCode::NotFound);
+    EXPECT_EQ(registry.UnregisterManifest("ae.unload").code, NativePluginRegistryCode::NotFound);
 }
 
 TEST(NativePluginRegistryTest, InvalidAndUnknownScopesAreRejectedWithoutMutation) {
@@ -158,4 +158,4 @@ TEST(NativePluginRegistryTest, InvalidAndUnknownScopesAreRejectedWithoutMutation
     EXPECT_EQ(registry.GetManifestCount(), 0U);
 }
 
-} // namespace UVE::Plugins::Tests
+} // namespace AE::Plugins::Tests

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: one client-server session over any transport endpoint (the loopback or UDP sockets
@@ -23,7 +23,7 @@
 #include "network_transport.h"
 #include "network_packet_tap.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Wire protocol version the Hello carries. A server answers a foreign version with Bye rather
 /// than ignoring it, so the mismatch surfaces as a remote disconnect instead of a bare timeout.
@@ -223,4 +223,4 @@ private:
     std::uint64_t m_lastPumpMs = 0U;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

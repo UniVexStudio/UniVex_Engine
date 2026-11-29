@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_object_menu.h"
 
 #include "editor.h"
@@ -20,7 +20,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void EditorObjectMenu::Show(Editor& editor, const Scene::Entity entity, prism::TreeNode* const node,
                                        const prism::Vec2 at, const Hooks& hooks) {
@@ -200,7 +200,7 @@ void EditorObjectMenu::Show(Editor& editor, const Scene::Entity entity, prism::T
                                  std::error_code error;
                                  std::filesystem::create_directories(folder, error);
                                  const std::filesystem::path path =
-                                     Editor::MakeUniqueContentPath(folder, name.empty() ? "Entity" : name, ".uventity");
+                                     Editor::MakeUniqueContentPath(folder, name.empty() ? "Entity" : name, ".aeentity");
                                  if (editor.SaveSelectedPrefab(path)) {
                                      editor.RefreshProjectFileIndex();
                                      editor.m_contentStatusMessage = "Saved " + path.filename().string() + ".";
@@ -213,4 +213,4 @@ void EditorObjectMenu::Show(Editor& editor, const Scene::Entity entity, prism::T
     prism::showContextMenu(std::move(items), at);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "prefab_instance_component.h"
 
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Applies the instance's sorted override records with rollback if any target write fails. The
 /// instance record and source prefab remain unchanged; only the caller-owned live target mutates.
@@ -245,4 +245,4 @@ namespace UVE::Scene {
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

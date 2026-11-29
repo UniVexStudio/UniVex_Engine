@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "marker_3d_query.h"
 
@@ -8,7 +8,7 @@
 
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -84,4 +84,4 @@ std::optional<Marker3DQueryResult> FindMarker3D(IEntityManager& entityManager,
     return *first;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -13,12 +13,12 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 inline constexpr std::uint32_t kCurrentEditorProjectSchemaVersion = 1U;
 inline constexpr std::size_t kMaximumEditorProjectIdBytes = 128U;
 /// File extension of a project manifest.
-inline constexpr std::string_view kEditorProjectFileExtension = ".uvproject";
+inline constexpr std::string_view kEditorProjectFileExtension = ".aeproject";
 inline constexpr std::size_t kMaximumEditorProjectNameBytes = 256U;
 inline constexpr std::size_t kMaximumEditorProjectPathBytes = 256U;
 inline constexpr std::size_t kMaximumEditorProductNameBytes = 256U;
@@ -145,12 +145,12 @@ struct EditorProjectPackage final {
     /// should load and play first (roadmap item #7's own "manifest naming the startup scene").
     /// Empty means "not configured yet" - a project with no startup scene can still be authored
     /// and saved, it just cannot be packaged/launched standalone until one is set (see
-    /// `ProjectPackager`/`LoadAndActivateProjectScene`). Absent from older `.uvproject` files
+    /// `ProjectPackager`/`LoadAndActivateProjectScene`). Absent from older `.aeproject` files
     /// written before this field existed; the codec defaults it to empty on load for those.
     std::filesystem::path startupScenePath;
 
-    /// Project rendering profile chosen in UniVex Hub (`Compatibility`, `Mobile`, or `Forward+`).
-    /// Absent in older `.uvproject` files; defaults to the host's recommended profile on load.
+    /// Project rendering profile chosen in Afterlight Hub (`Compatibility`, `Mobile`, or `Forward+`).
+    /// Absent in older `.aeproject` files; defaults to the host's recommended profile on load.
     RendererProfile rendererProfile = DefaultRendererProfileForHost();
 
     [[nodiscard]] bool operator==(const EditorProjectPackage&) const = default;
@@ -186,7 +186,7 @@ struct EditorProjectPackageLoadResult final {
     }
 };
 
-/// Stateless `.uvproject` project descriptor authority. The format is intentionally a portable
+/// Stateless `.aeproject` project descriptor authority. The format is intentionally a portable
 /// project/content manifest: it references existing relative content, asset-database, and settings
 /// authorities but does not embed scene/assets, own credentials, or generate platform binaries.
 /// Thread-safety: stateless and safe to call concurrently; each operation owns its local file data.
@@ -211,4 +211,4 @@ public:
         const EditorProjectPackage& replacement);
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

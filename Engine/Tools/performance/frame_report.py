@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Frame-time percentiles from the engine's UVE_FRAME_TRACE CSV.
+"""Frame-time percentiles from the engine's AE_FRAME_TRACE CSV.
 
-The engine writes one row per frame when UVE_FRAME_TRACE names a path (see
+The engine writes one row per frame when AE_FRAME_TRACE names a path (see
 Engine/Runtime/Engine/Internal/frame_trace.cpp). This tool runs a command a number of times,
 collects those rows and reports p50/p95/p99, 1% low FPS and hitches, optionally against a
 baseline so a regression fails the run.
@@ -101,8 +101,8 @@ def summarize(rows):
 
 def run_once(command, timeout, trace_path, maximum_frames, warmup_frames):
     environment = dict(os.environ)
-    environment['UVE_FRAME_TRACE'] = str(trace_path)
-    environment['UVE_FRAME_TRACE_MAX'] = str(maximum_frames)
+    environment['AE_FRAME_TRACE'] = str(trace_path)
+    environment['AE_FRAME_TRACE_MAX'] = str(maximum_frames)
     started = time.monotonic()
     timed_out = False
     with tempfile.TemporaryFile() as output:
@@ -169,7 +169,7 @@ def main():
     failed = False
     runs = []
     rows = []
-    with tempfile.TemporaryDirectory(prefix='uve-frame-trace-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='ae-frame-trace-') as temporary:
         for index in range(args.runs):
             trace_path = Path(temporary) / f'run-{index}.csv'
             result = run_once(command, args.timeout, trace_path, args.maximum_frames,

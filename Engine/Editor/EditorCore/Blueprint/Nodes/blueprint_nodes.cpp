@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_nodes.h"
 
@@ -30,7 +30,7 @@
 #include "blueprint_variables_nodes.h"
 #include "blueprint_world_nodes.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 /// Where each node belongs: an object's graph or a widget's, and the component it needs.
@@ -166,4 +166,4 @@ const BlueprintNodeType* FindBlueprintNodeType(const std::string_view key) {
     return found != byKey.end() ? found->second : nullptr;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

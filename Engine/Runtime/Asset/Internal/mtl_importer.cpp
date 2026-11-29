@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mtl_importer.h"
@@ -14,17 +14,17 @@
 #include "mtl_material_converter.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kMtlImporterName = "MtlImporter";
-constexpr std::string_view kMtlTemporarySuffix = ".uve_mtl_tmp";
+constexpr std::string_view kMtlTemporarySuffix = ".ae_mtl_tmp";
 
 [[nodiscard]] bool ImportMtlSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& /*settings*/) {
-    if (destinationPath.extension() != ".uvmat") {
-        UVE_ERROR("MtlImporter: destination \"{}\" must use the .uvmat extension",
+    if (destinationPath.extension() != ".aemat") {
+        AE_ERROR("MtlImporter: destination \"{}\" must use the .aemat extension",
                   destinationPath.string());
         return false;
     }
@@ -38,7 +38,7 @@ constexpr std::string_view kMtlTemporarySuffix = ".uve_mtl_tmp";
     const std::string_view source(reinterpret_cast<const char*>(sourceBytes.data()), sourceBytes.size());
     MaterialAsset material;
     if (!ConvertMtlMaterial(source, material)) {
-        UVE_ERROR("MtlImporter: source \"{}\" failed bounded MTL material conversion", sourcePath.string());
+        AE_ERROR("MtlImporter: source \"{}\" failed bounded MTL material conversion", sourcePath.string());
         return false;
     }
     return Detail::PublishAssetAtomically(
@@ -52,4 +52,4 @@ void RegisterMtlImporter(IAssetImporter& importer) {
     importer.RegisterImporter("mtl", &ImportMtlSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

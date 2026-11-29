@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_audio_mixer.h"
 
@@ -10,7 +10,7 @@
 
 #include "editor_audio_mixer.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -109,4 +109,4 @@ EditorAudioAttenuationMarkers ComputeEditorAudioAttenuationMarkers(
     return markers;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

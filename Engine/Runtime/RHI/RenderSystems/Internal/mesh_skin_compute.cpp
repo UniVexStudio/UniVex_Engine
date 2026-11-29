@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_skin_compute.h"
@@ -14,7 +14,7 @@
 #include "built_in_compute_spirv.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr std::size_t kMatrixFloats = 16U;
@@ -71,7 +71,7 @@ bool MeshSkinCompute::Initialize(std::string* const outInfoLog) {
     desc.debugName = "MeshSkin";
     m_program = m_computeSystem.CreateProgram(desc, outInfoLog);
     if (m_program == kInvalidPipelineHandle) {
-        UVE_WARNING("MeshSkinCompute could not create its skinning kernel; callers must keep "
+        AE_WARNING("MeshSkinCompute could not create its skinning kernel; callers must keep "
                     "using Asset::TrySkinMesh.");
         return false;
     }
@@ -82,7 +82,7 @@ bool MeshSkinCompute::Initialize(std::string* const outInfoLog) {
     paramDesc.updateFrequency = BufferUpdateFrequency::Dynamic; // rewritten every pass
     m_paramBuffer = m_device.CreateBuffer(paramDesc);
     if (m_paramBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("MeshSkinCompute could not allocate its parameter buffer.");
+        AE_WARNING("MeshSkinCompute could not allocate its parameter buffer.");
         m_computeSystem.DestroyProgram(m_program);
         m_program = kInvalidPipelineHandle;
         return false;
@@ -135,7 +135,7 @@ bool MeshSkinCompute::EnsureBufferCapacity(const std::size_t vertexCount,
         if (m_inputVertexBuffer == kInvalidBufferHandle ||
             m_outputVertexBuffer == kInvalidBufferHandle ||
             m_influenceBuffer == kInvalidBufferHandle) {
-            UVE_WARNING("MeshSkinCompute failed to allocate its per-vertex buffers.");
+            AE_WARNING("MeshSkinCompute failed to allocate its per-vertex buffers.");
             return false;
         }
         m_bufferCapacityVertices = vertexCount;
@@ -155,7 +155,7 @@ bool MeshSkinCompute::EnsureBufferCapacity(const std::size_t vertexCount,
         matrixDesc.updateFrequency = BufferUpdateFrequency::Dynamic; // CPU uploads, every pass
         m_matrixBuffer = m_device.CreateBuffer(matrixDesc);
         if (m_matrixBuffer == kInvalidBufferHandle) {
-            UVE_WARNING("MeshSkinCompute failed to allocate its skinning-matrix buffer.");
+            AE_WARNING("MeshSkinCompute failed to allocate its skinning-matrix buffer.");
             return false;
         }
         m_bufferCapacityJoints = jointCount;
@@ -175,14 +175,14 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
 
     if (!IsReady()) {
         ++m_diagnostics.skinsRejected;
-        UVE_WARNING("MeshSkinCompute was asked to skin before its kernel was ready.");
+        AE_WARNING("MeshSkinCompute was asked to skin before its kernel was ready.");
         return false;
     }
     // The same refusal set as the CPU path, deliberately, so a caller can switch between them
     // without changing its error handling.
     if (!mesh.IsSkinned()) {
         ++m_diagnostics.skinsRejected;
-        UVE_WARNING("MeshSkinCompute was given a static mesh.");
+        AE_WARNING("MeshSkinCompute was given a static mesh.");
         return false;
     }
     if (!Asset::IsMeshSkinningDataValid(mesh)) {
@@ -191,7 +191,7 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
     }
     if (skinningMatrices.size() != mesh.joints.size()) {
         ++m_diagnostics.skinsRejected;
-        UVE_WARNING("MeshSkinCompute: {} skinning matrices for {} joints",
+        AE_WARNING("MeshSkinCompute: {} skinning matrices for {} joints",
                     skinningMatrices.size(), mesh.joints.size());
         return false;
     }
@@ -205,7 +205,7 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
         if (!Math::IsFinite(source.position) || !Math::IsFinite(source.normal) ||
             !Math::IsFinite(source.tangent) || !std::isfinite(source.tangentHandedness)) {
             ++m_diagnostics.skinsRejected;
-            UVE_WARNING("MeshSkinCompute refuses a non-finite source vertex at index {}", index);
+            AE_WARNING("MeshSkinCompute refuses a non-finite source vertex at index {}", index);
             return false;
         }
         MeshSkinVertexGpu& packed = m_vertexScratch[index];
@@ -241,7 +241,7 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
                 const float value = skinningMatrices[jointIndex].m[row][column];
                 if (!std::isfinite(value)) {
                     ++m_diagnostics.skinsRejected;
-                    UVE_WARNING("MeshSkinCompute refuses a non-finite skinning matrix at joint {}",
+                    AE_WARNING("MeshSkinCompute refuses a non-finite skinning matrix at joint {}",
                                 jointIndex);
                     return false;
                 }
@@ -275,7 +275,7 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
         !m_device.UpdateBuffer(m_matrixBuffer, matrixUpload) ||
         !m_device.UpdateBuffer(m_paramBuffer, paramUpload)) {
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("MeshSkinCompute could not upload its skinning inputs.");
+        AE_WARNING("MeshSkinCompute could not upload its skinning inputs.");
         return false;
     }
 
@@ -297,13 +297,13 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
     if (commands == nullptr) {
         m_computeSystem.ClearQueue();
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("MeshSkinCompute could not create a command buffer for its dispatch.");
+        AE_WARNING("MeshSkinCompute could not create a command buffer for its dispatch.");
         return false;
     }
     const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
     if (recorded == 0U) {
         ++m_diagnostics.skinsRejected;
-        UVE_WARNING("MeshSkinCompute recorded no dispatch; no vertices were skinned.");
+        AE_WARNING("MeshSkinCompute recorded no dispatch; no vertices were skinned.");
         return false;
     }
     m_device.Submit(std::move(commands));
@@ -314,7 +314,7 @@ bool MeshSkinCompute::Skin(const Asset::MeshAsset& mesh,
                                             readback.size() * sizeof(MeshSkinVertexGpu)};
     if (!m_device.ReadbackBuffer(m_outputVertexBuffer, readbackSpan)) {
         ++m_diagnostics.readbackFailures;
-        UVE_WARNING("MeshSkinCompute could not read its skinned vertices back.");
+        AE_WARNING("MeshSkinCompute could not read its skinned vertices back.");
         return false;
     }
 
@@ -343,4 +343,4 @@ const MeshSkinComputeDiagnostics& MeshSkinCompute::GetDiagnostics() const noexce
     return m_diagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

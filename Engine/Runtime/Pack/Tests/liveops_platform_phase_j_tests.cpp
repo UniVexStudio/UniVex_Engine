@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -12,12 +12,12 @@
 #include "store_packaging.h"
 #include "telemetry_service.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 TEST(LiveOpsPhaseJTest, TelemetryConsentGateAndJsonlExport) {
     const std::filesystem::path logFile =
-        std::filesystem::temp_directory_path() / "uve_test_telemetry.jsonl";
+        std::filesystem::temp_directory_path() / "ae_test_telemetry.jsonl";
     std::filesystem::remove(logFile);
 
     Core::TelemetryService telemetry("sess-42");
@@ -44,7 +44,7 @@ TEST(LiveOpsPhaseJTest, TelemetryConsentGateAndJsonlExport) {
 
 TEST(LiveOpsPhaseJTest, PatchManagerPriorityIntegrityCheckAndRollback) {
     const std::filesystem::path root =
-        std::filesystem::temp_directory_path() / "uve_test_patch_mgr";
+        std::filesystem::temp_directory_path() / "ae_test_patch_mgr";
     std::filesystem::remove_all(root);
     const std::filesystem::path baseDir = root / "base";
     const std::filesystem::path patch1Dir = root / "patch1";
@@ -53,35 +53,35 @@ TEST(LiveOpsPhaseJTest, PatchManagerPriorityIntegrityCheckAndRollback) {
     std::filesystem::create_directories(patch1Dir / "Materials");
     std::filesystem::create_directories(patch2Dir / "Materials");
     {
-        std::ofstream(baseDir / "Materials/Hero.uvmaterial") << "BASE";
-        std::ofstream(patch1Dir / "Materials/Hero.uvmaterial") << "PATCH1";
+        std::ofstream(baseDir / "Materials/Hero.aematerial") << "BASE";
+        std::ofstream(patch1Dir / "Materials/Hero.aematerial") << "PATCH1";
         std::ofstream(patch1Dir / "patch.manifest") << "v1.0.1";
-        std::ofstream(patch2Dir / "Materials/Hero.uvmaterial") << "PATCH2";
+        std::ofstream(patch2Dir / "Materials/Hero.aematerial") << "PATCH2";
     }
 
     std::string p1Hash;
     ASSERT_TRUE(ComputeFileIntegrityHashHex(patch1Dir / "patch.manifest", p1Hash));
 
     PatchManager mgr(baseDir);
-    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.uvmaterial"),
-              baseDir / "Materials/Hero.uvmaterial");
+    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
+              baseDir / "Materials/Hero.aematerial");
 
     // Wrong digest rejected.
     EXPECT_FALSE(mgr.MountPatch({"hotfix-1", "1.0.1", 10, patch1Dir, "0000000000000000"}));
     // Valid digest accepted.
     ASSERT_TRUE(mgr.MountPatch({"hotfix-1", "1.0.1", 10, patch1Dir, p1Hash}));
-    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.uvmaterial"),
-              patch1Dir / "Materials/Hero.uvmaterial");
+    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
+              patch1Dir / "Materials/Hero.aematerial");
 
     // Higher-priority patch wins.
     ASSERT_TRUE(mgr.MountPatch({"dlc-2", "1.1.0", 20, patch2Dir, ""}));
-    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.uvmaterial"),
-              patch2Dir / "Materials/Hero.uvmaterial");
+    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
+              patch2Dir / "Materials/Hero.aematerial");
 
     // Rollback restores priority 10 patch cleanly.
     ASSERT_TRUE(mgr.RollbackPatch("dlc-2"));
-    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.uvmaterial"),
-              patch1Dir / "Materials/Hero.uvmaterial");
+    EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
+              patch1Dir / "Materials/Hero.aematerial");
 
     std::filesystem::remove_all(root);
 }
@@ -108,7 +108,7 @@ TEST(LiveOpsPhaseJTest, StorefrontPackagingAndMockXrRuntimeWork) {
     winSpec.appName = "DemoGame";
     winSpec.appVersion = "1.2.0";
     winSpec.executableName = "DemoGame.exe";
-    winSpec.codeSigningIdentity = "UniVex Studio Cert";
+    winSpec.codeSigningIdentity = "Westward Studio Cert";
     winSpec.stagedDirectory = "Build/Staged";
     winSpec.targetOs = StorePackageTargetOs::Windows;
     const std::string iss = GenerateWindowsInstallerScript(winSpec);
@@ -127,4 +127,4 @@ TEST(LiveOpsPhaseJTest, StorefrontPackagingAndMockXrRuntimeWork) {
 }
 
 } // namespace
-} // namespace UVE::Pack
+} // namespace AE::Pack

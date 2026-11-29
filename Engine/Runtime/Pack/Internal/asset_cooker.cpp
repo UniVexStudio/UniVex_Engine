@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "model_animations.h"
 #include "motion_montage_asset.h"
 #include "asset_cooker.h"
@@ -24,9 +24,9 @@
 #include "asset_resident_size.h"
 #include "texture_mipmap.h"
 #include "texture_compression.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "editor_project_package.h"
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 using Json = nlohmann::ordered_json;
 bool Relative(const std::filesystem::path& p) {
@@ -43,13 +43,13 @@ std::string Extension(const std::filesystem::path& path) {
     std::transform(value.begin(),value.end(),value.begin(),[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return value;
 }
-/// A take kept inside a model ("Hero.uvmodel#Walk") is runtime content of its model.
+/// A take kept inside a model ("Hero.aemodel#Walk") is runtime content of its model.
 bool EmbeddedClip(const std::filesystem::path& path, std::filesystem::path& model) {
     std::string take;
     return Asset::SplitEmbeddedClipPath(path, model, take);
 }
 bool RuntimePath(const std::filesystem::path& path) {
-    if (std::filesystem::path model; EmbeddedClip(path, model)) return Extension(model) == ".uvmodel";
+    if (std::filesystem::path model; EmbeddedClip(path, model)) return Extension(model) == ".aemodel";
     return Asset::IsCookableRuntimeExtension(Extension(path));
 }
 void CheckGuid(Asset::AssetGuid guid, const Asset::AssetDatabase& db) {
@@ -117,7 +117,7 @@ bool Validate(const std::filesystem::path& path, Asset::AssetDatabase& db, const
         const std::string content{std::istreambuf_iterator<char>(input),{}};
         return !input.bad() && content.find('\0') == std::string::npos;
     }
-    auto envelope = Asset::ReadUveFile(path);
+    auto envelope = Asset::ReadAeFile(path);
     if (!envelope) return false;
     const auto expectedKind = Asset::ExpectedAssetKindForExtension(extension);
     if (!expectedKind.has_value() || !Asset::IsCookableNativeEnvelopeExtension(extension) ||
@@ -218,7 +218,7 @@ void CookTexture(const std::filesystem::path& source, const std::filesystem::pat
             texture.width = it->width; texture.height = it->height; texture.pixels = std::move(it->pixels);
             texture.mipLevels.erase(texture.mipLevels.begin(),it+1);
         }
-#if UVE_HAS_BASIS_ENCODER
+#if AE_HAS_BASIS_ENCODER
         if (texture.format == Asset::TextureAssetFormat::RGBA8Unorm &&
             !Asset::CompressTextureAssetWithBasis(texture,Asset::TextureCompressionMode::BasisUASTC,75U,1U))
             throw std::runtime_error("Texture compression failed");
@@ -335,7 +335,7 @@ AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
             std::filesystem::create_directories(dest.parent_path());
             const auto extension = Extension(source);
             if (Asset::IsCookableRuntimeExtension(extension) && !Validate(source,db,contentPrefix)) throw std::runtime_error("Corrupt native content: " + source.string());
-            if (extension == ".uvtex") CookTexture(source,dest,textureSizeLimit);
+            if (extension == ".aetex") CookTexture(source,dest,textureSizeLimit);
             else std::filesystem::copy_file(source,dest);
             result.sourceBytes += std::filesystem::file_size(source);
             result.cookedBytes += std::filesystem::file_size(dest);
@@ -347,7 +347,7 @@ AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
         runtimeFiles.push_back(projectFile.filename().generic_string());
         runtimeFiles.push_back(package.assetDatabasePath.generic_string());
         runtimeFiles.push_back("cooked.json");
-        for (const auto& p : {package.settingsPath,std::filesystem::path("project.uvinput")}) {
+        for (const auto& p : {package.settingsPath,std::filesystem::path("project.aeinput")}) {
             if (!Relative(p)) throw std::runtime_error("Invalid settings path");
             if (std::filesystem::is_regular_file(root/p)) {
                 const auto source = Contained(root,root/p);
@@ -368,4 +368,4 @@ AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
     }
     return result;
 }
-} // namespace UVE::Pack
+} // namespace AE::Pack

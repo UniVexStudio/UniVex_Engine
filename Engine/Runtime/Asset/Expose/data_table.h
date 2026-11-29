@@ -7,7 +7,7 @@
 #include <variant>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 enum class DataTableColumnType : std::uint8_t {
     Boolean = 0,
@@ -164,4 +164,4 @@ private:
     std::uint64_t m_generation = 1U;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

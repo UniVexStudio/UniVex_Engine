@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_retarget_plan.h"
 
@@ -14,7 +14,7 @@
 #include "retarget_conform.h"
 #include "retarget_humanoid.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] Retarget::RetargetAnimationCheck CheckFromSummary(const Asset::AnimationClipSummary& summary) {
@@ -65,7 +65,7 @@ RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
         return cancel != nullptr && cancel->load(std::memory_order_relaxed);
     };
 
-    // Single-read metadata cache per backing .uvmodel so planning 50+ embedded takes reads disk once.
+    // Single-read metadata cache per backing .aemodel so planning 50+ embedded takes reads disk once.
     std::unordered_map<std::string, std::unordered_map<std::string, Asset::AnimationClipSummary>> modelSummaryCache;
     const auto loadModelSummaries = [&](const std::filesystem::path& model)
         -> const std::unordered_map<std::string, Asset::AnimationClipSummary>& {
@@ -252,4 +252,4 @@ RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
     return plan;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

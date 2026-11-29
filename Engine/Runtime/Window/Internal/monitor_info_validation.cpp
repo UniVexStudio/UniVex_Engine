@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 bool ValidateMonitorDimensions(const int width, const int height, std::uint32_t& outWidth,
                                   std::uint32_t& outHeight) noexcept {
@@ -39,4 +39,4 @@ bool ValidateMonitorSnapshot(const std::vector<MonitorInfo>& monitors) noexcept 
     return true;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window
