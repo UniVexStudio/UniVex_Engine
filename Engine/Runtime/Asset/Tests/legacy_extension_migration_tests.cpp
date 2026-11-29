@@ -26,7 +26,7 @@ void Write(const std::filesystem::path& path, const std::string& text) {
 
 TEST(LegacyExtensionMigrationTest, MapsEveryOldNameToItsNewOne) {
     EXPECT_EQ(GetRenamedExtension(".uvescene"), ".uvscene");
-    EXPECT_EQ(GetRenamedExtension(".AEMODEL"), ".uvmodel");
+    EXPECT_EQ(GetRenamedExtension(".UVEMODEL"), ".uvmodel");
     EXPECT_EQ(GetRenamedExtension(".uveentity"), ".uventity");
     EXPECT_EQ(GetRenamedExtension(".uveshadercache"), ".uvshadercache");
     EXPECT_EQ(GetRenamedExtension(".uveditor"), ".uvproject");
@@ -66,7 +66,7 @@ TEST(LegacyExtensionMigrationTest, RenamesASingleFileOnlyWhenTheNewOneIsMissing)
 TEST(LegacyExtensionMigrationTest, RewritesPathsInsideTheRegistry) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("registry");
     const std::filesystem::path registry = root / ".uvassetdb";
-    Write(registry, R"({"a":"assets/Hero.uveentity","b":"x.AESHADERCACHE","c":"keep.uvescenery","d":"y.uvscene"})");
+    Write(registry, R"({"a":"assets/Hero.uveentity","b":"x.UVESHADERCACHE","c":"keep.uvescenery","d":"y.uvscene"})");
     EXPECT_TRUE(RewriteLegacyExtensionsInTextFile(registry));
     EXPECT_EQ(Read(registry),
               R"({"a":"assets/Hero.uventity","b":"x.uvshadercache","c":"keep.uvescenery","d":"y.uvscene"})");

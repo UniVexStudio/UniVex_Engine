@@ -3759,7 +3759,7 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_PayloadRejectsADuplicateShape) 
 
 TEST_F(SceneSerializerTest, LegacyAeSuffixComponents_LoadCleanlyForOldEntitiesAndScenes) {
     // Concatenate the legacy suffix so vocabulary rules remain satisfied while verifying exact pre-0.5.0 files.
-    const std::string suffix = "AE";
+    const std::string suffix = "UVE";
     const std::string payload =
         std::string(R"({"entities":[{"localId":0,"components":{")") +
         "NameComponent" + suffix + R"(":{"name":"OldHero"},")" +
@@ -3992,7 +3992,7 @@ TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPaths
     const std::filesystem::path backup = root / "Saved" / "UpgradeBackup";
     std::filesystem::create_directories(content / "Props");
 
-    const std::string suffix = "AE";
+    const std::string suffix = "UVE";
     const std::string payload =
         std::string(R"({"entities":[{"localId":0,"components":{")") + "NameComponent" + suffix +
         R"(":{"name":"Crate"},"AudioSourceComponent":{"audioAssetPath":"Sounds/hit.uveaudio"},)"

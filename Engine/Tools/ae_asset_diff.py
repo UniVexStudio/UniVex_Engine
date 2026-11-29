@@ -31,7 +31,7 @@ def inspect_asset_file(path: Path) -> Dict[str, Any]:
         pass
 
     # Check binary AfterlightEngine envelope header (`AE` magic).
-    if len(raw) >= 12 and raw[:3] == b"AE":
+    if len(raw) >= 12 and raw[:3] == b"UVE":
         magic = raw[:4].decode("ascii", errors="replace")
         version, kind = struct.unpack_from("<II", raw, 4)
         return {

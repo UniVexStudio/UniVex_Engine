@@ -2243,9 +2243,9 @@ template <typename T, typename FromJsonFunc, typename ValidateFunc>
         // marker component followed. A document written before this carries the left-hand name.
         {"OutlinerViewportComponent", "OutlinerViewport3DComponent"},
     };
-    // Files saved before the suffix-removal pass store component names ending in "AE".
+    // Files saved before the suffix-removal pass store component names ending in "UVE".
     std::string_view base = name;
-    if (base.size() > 3U && base.ends_with("AE")) {
+    if (base.size() > 3U && base.ends_with("UVE")) {
         base.remove_suffix(3U);
     }
     const auto it = kLegacyNames.find(base);

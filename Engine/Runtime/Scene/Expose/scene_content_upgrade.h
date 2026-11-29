@@ -27,12 +27,12 @@ struct SceneContentUpgradeReport final {
 };
 
 /// The component name an older document's `name` means today: retired names map to their
-/// replacements, and the old "AE" suffix is dropped. Names already current come back unchanged.
+/// replacements, and the old "UVE" suffix is dropped. Names already current come back unchanged.
 [[nodiscard]] std::string_view CanonicalSceneComponentName(std::string_view name) noexcept;
 
 /// Brings every `.uvscene`, `.uvprefab` and `.uventity` under `contentRoot` to the current document
 /// form, so assets authored with an older engine keep working after an engine update:
-///   * component keys written under a retired name (or with the old "AE" suffix) are renamed to
+///   * component keys written under a retired name (or with the old "UVE" suffix) are renamed to
 ///     the current name;
 ///   * asset paths inside the document that still use a legacy `.uve*` extension are rewritten to
 ///     the `.uv*` name the content migration renamed those files to.

@@ -695,7 +695,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
             if (components.is_object()) {
                 if (const auto h = components.find("HierarchyComponent"); h != components.end() && h->is_object()) {
                     hierarchyJson = &(*h);
-                } else if (const auto hl = components.find("HierarchyComponentAE"); hl != components.end() && hl->is_object()) {
+                } else if (const auto hl = components.find("HierarchyComponentUVE"); hl != components.end() && hl->is_object()) {
                     hierarchyJson = &(*hl);
                 }
             }
@@ -705,7 +705,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
             }
             for (auto c = components.begin(); c != components.end(); ++c) {
                 std::string component = c.key();
-                if (component.size() > 3U && component.ends_with("AE")) {
+                if (component.size() > 3U && component.ends_with("UVE")) {
                     component.resize(component.size() - 3U);
                 }
                 if (component == "HierarchyComponent" || component == "NameComponent") {

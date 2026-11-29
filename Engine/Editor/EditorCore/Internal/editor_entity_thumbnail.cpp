@@ -118,7 +118,7 @@ bool BuildEntityThumbnailScene(const std::filesystem::path& entityFile, Asset::I
         if (const auto it = components.find(name); it != components.end() && it->is_object()) {
             return &(*it);
         }
-        const std::string legacy = std::string(name) + "AE";
+        const std::string legacy = std::string(name) + "UVE";
         if (const auto it = components.find(legacy); it != components.end() && it->is_object()) {
             return &(*it);
         }

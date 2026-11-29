@@ -49,7 +49,7 @@ class AeAssetDiffTest(unittest.TestCase):
     def test_binary_envelope_textconv(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             p = Path(td) / "mesh.uvmodel"
-            p.write_bytes(b"AEA" + struct.pack("<II", 2, 1) + b"\x00\x01\x02\x03")
+            p.write_bytes(b"UVEA" + struct.pack("<II", 2, 1) + b"\x00\x01\x02\x03")
             info = ae_asset_diff.inspect_asset_file(p)
             self.assertEqual(info["format"], "uve_binary_envelope")
             self.assertEqual(info["version"], 2)

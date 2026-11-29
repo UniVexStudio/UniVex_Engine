@@ -280,7 +280,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                     if (entityObj.contains("components") && entityObj["components"].is_object()) {
                         const auto& comps = entityObj["components"];
                         const auto hIt = comps.contains("HierarchyComponent") ? comps.find("HierarchyComponent")
-                                                                              : comps.find("HierarchyComponentAE");
+                                                                              : comps.find("HierarchyComponentUVE");
                         if (hIt != comps.end() && hIt->is_object() && hIt->contains("parentLocalId") &&
                             (*hIt)["parentLocalId"].get<std::int64_t>() >= 0) {
                             isRoot = false;
@@ -290,9 +290,9 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                         if (!entityObj.contains("components") || !entityObj["components"].is_object()) {
                             entityObj["components"] = nlohmann::json::object();
                         }
-                        const char* nameKey = entityObj["components"].contains("NameComponentAE") &&
+                        const char* nameKey = entityObj["components"].contains("NameComponentUVE") &&
                                                       !entityObj["components"].contains("NameComponent")
-                                                  ? "NameComponentAE"
+                                                  ? "NameComponentUVE"
                                                   : "NameComponent";
                         if (!entityObj["components"].contains(nameKey) || !entityObj["components"][nameKey].is_object()) {
                             entityObj["components"][nameKey] = nlohmann::json::object();

@@ -1791,7 +1791,7 @@ struct EntityFileObject {
         node.id = entity.value("localId", std::int64_t{-1});
         const auto findComp = [&components](const char* key) -> const nlohmann::json* {
             if (const auto it = components.find(key); it != components.end() && it->is_object()) return &(*it);
-            if (const auto it = components.find(std::string(key) + "AE"); it != components.end() && it->is_object()) return &(*it);
+            if (const auto it = components.find(std::string(key) + "UVE"); it != components.end() && it->is_object()) return &(*it);
             return nullptr;
         };
         if (const nlohmann::json* const h = findComp("HierarchyComponent")) {
