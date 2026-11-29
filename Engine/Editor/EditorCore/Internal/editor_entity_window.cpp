@@ -702,7 +702,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
                 continue;
             }
             for (auto c = components.begin(); c != components.end(); ++c) {
-                const std::string component = c.key();
+                std::string component = c.key();
                 if (component == "HierarchyComponent" || component == "NameComponent") {
                     continue;
                 }
