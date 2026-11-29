@@ -551,6 +551,7 @@ void Application::dispatchMouseDown(MouseEvent e) {
   m_mouse = e.pos;
   e.mods = m_mods;
   m_dismissedThisEvent = false;
+  m_focusVisible = false;
   hideTooltip();
   bool inPopup = false;
   Widget* t = hitTestAll(e.pos, &inPopup);
@@ -668,6 +669,7 @@ void Application::dispatchWheel(MouseEvent e) {
 
 void Application::dispatchKey(KeyEvent e) {
   e.mods = m_mods;
+  if (e.key != Key::Unknown) m_focusVisible = true;
   Widget* pf = focus();
   // A floating popup takes keys only through its own focus; otherwise they go on to the window beneath it.
   auto top = std::find_if(m_popups.rbegin(), m_popups.rend(), [pf](const Popup& p) {

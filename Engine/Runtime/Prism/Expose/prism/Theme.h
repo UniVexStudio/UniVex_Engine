@@ -1,11 +1,16 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
-// PRISM - design tokens: colours, metrics and fonts. One dark theme ships by default.
+// PRISM - design tokens: colours, metrics, spacing and fonts. One dark neutral theme ships by default; every size an
+// editor window uses comes from here, in one of two densities (a pointer, or a finger).
 #pragma once
 #include "Core.h"
 #include "Font.h"
 #include <vector>
 
 namespace prism {
+
+// How large the controls are. Compact is for a mouse or a pen; Touch is for a finger: the same layout with bigger
+// rows, bars and hit areas (nothing pressable is smaller than Theme::minTarget).
+enum class Density { Compact, Touch };
 
 struct Theme {
   // Surfaces (darkest to lightest)
@@ -28,18 +33,25 @@ struct Theme {
   // The surface of a card (one item of a list that has a body of its own, such as a plugin): a step above `panel`.
   Color card;
 
-  // Metrics
+  // Metrics (set by setDensity; the values below are Compact)
   float controlH = 22;     // standard control height
-  float rowH = 22;         // list / tree row
-  float menuBarH = 28;
-  float toolbarH = 36;
-  float tabH = 28;
-  float statusH = 22;
-  float pad = 8;           // panel padding
+  float rowH = 20;         // list / tree row
+  float menuBarH = 20;
+  float toolbarH = 28;     // a bar that holds toolbar buttons (26 high) with a pixel of air above and below
+  float tabH = 22;
+  float statusH = 20;
+  float pad = 6;           // panel padding
   float gap = 4;           // gap between related controls
-  float radius = 3;
+  float radius = 3;        // controls and fields
+  float radiusCard = 6;    // cards, popups, thumbnails
   float splitter = 4;      // gap between docked panels
+  float minTarget = 0;     // the smallest width or height of anything that is pressed (0: no minimum)
   float gloss = 0.3f;      // 0 = matte, flat chrome ... 1 = glossy highlights / sheens / specular (thumbnails, node headers)
+  // The spacing scale: use these for padding and gaps instead of loose numbers.
+  float space1 = 2, space2 = 4, space3 = 8, space4 = 12, space5 = 16, space6 = 24;
+  Density density = Density::Compact;
+  // Switches the metrics above to a density (colours, fonts and the spacing scale stay).
+  void setDensity(Density d);
 
   // Fonts
   Ref<Font> ui, medium, semibold, small, mono, monoLarge;

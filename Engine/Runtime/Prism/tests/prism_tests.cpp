@@ -833,6 +833,127 @@ static void testCards(Application& app) {
   CHECK(!(Theme::dark().tint(0) == Theme::dark().tint(1)) && Theme::dark().tint(0) == Theme::dark().tint(6));
 }
 
+// Relative luminance and WCAG contrast of two colours.
+static double lumOf(Color c) {
+  auto f = [](uint8_t v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+}
+static double contrastOf(Color a, Color b) {
+  double la = lumOf(a), lb = lumOf(b);
+  if (la < lb) std::swap(la, lb);
+  return (la + 0.05) / (lb + 0.05);
+}
+
+static void testDesignTokens(Application& app) {
+  SECTION("design_tokens");
+  const Theme t = Theme::dark();
+  // Surfaces separate by themselves: each step of the ramp is at least 1.15:1.
+  CHECK(contrastOf(t.panel, t.window) >= 1.15);
+  CHECK(contrastOf(t.header, t.panel) >= 1.15);
+  CHECK(contrastOf(t.control, t.header) >= 1.15);
+  CHECK(contrastOf(t.controlHover, t.control) >= 1.15);
+  CHECK(contrastOf(t.card, t.panel) >= 1.15);
+  CHECK(contrastOf(t.popup, t.panel) >= 1.15);
+  // Text reads on every surface; what must be seen (a field's edge, a focus ring) reaches 3:1.
+  for (Color s : {t.window, t.panel, t.header, t.field, t.card}) {
+    CHECK(contrastOf(t.text, s) >= 4.5);
+    CHECK(contrastOf(t.textDim, s) >= 4.5);
+    CHECK(contrastOf(t.textDisabled, s) >= 3.0);
+  }
+  CHECK(contrastOf(t.borderStrong, t.panel) >= 3.0 && contrastOf(t.borderStrong, t.field) >= 3.0);
+  CHECK(contrastOf(t.highlight, t.panel) >= 3.0);
+  CHECK(contrastOf(Theme::light().text, Theme::light().panel) >= 4.5);
+  // A line that has to exist is the colour of the gap, so it reads as part of it.
+  CHECK(t.border == t.window);
+
+  // Density: one set of metrics for a pointer, one for a finger; nothing pressable below the minimum there.
+  Theme d = Theme::dark();
+  CHECK(d.density == Density::Compact && near(d.minTarget, 0));
+  CHECK(d.controlH <= d.toolbarH - 2 + 0.01f);                            // a 26 px toolbar button fits its bar
+  d.setDensity(Density::Touch);
+  CHECK(d.density == Density::Touch && near(d.minTarget, 40));
+  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32 && d.toolbarH >= d.minTarget);
+  d.setDensity(Density::Compact);
+  CHECK(near(d.controlH, 22) && near(d.rowH, 20) && near(d.minTarget, 0));
+  Theme a = Theme::dark();
+  a.adoptStyle(d);
+  CHECK(a.density == Density::Compact);
+  // The spacing scale and the radii are tokens a JSON theme can set.
+  Theme j = Theme::dark();
+  std::string err;
+  CHECK(j.applyJson(R"({"space3":10,"radiusCard":8})", &err) && err.empty() && near(j.space3, 10) && near(j.radiusCard, 8));
+
+  // Focus: the ring shows after the keyboard moved focus, not after a click.
+  app.hostResize(400, 100);
+  auto b1 = make<Button>("One");
+  auto b2 = make<Button>("Two");
+  auto row = hbox(8);
+  row->add(b1);
+  row->add(b2);
+  app.setRoot(row);
+  app.tick();
+  const Vec2 p1{b1->rect().x + 4, b1->rect().y + 4};
+  app.injectMouseMove(p1);
+  app.injectMouseButton(p1, MouseButton::Left, true);
+  app.injectMouseButton(p1, MouseButton::Left, false);
+  CHECK(b1->focused() && !app.focusVisible());
+  app.injectKey(Key::Tab, 0);
+  CHECK(b2->focused() && app.focusVisible());
+  auto ringPixel = [&](Button& b) {
+    Canvas cv; cv.resize(400, 100);
+    cv.clear(Color(30, 32, 36));
+    b.paint(cv);
+    const Rect r = b.rect();
+    return cv.pixels()[size_t(int(r.y + r.h * 0.5f)) * 400 + size_t(int(r.x) - 1)];
+  };
+  CHECK(ringPixel(*b2) == Theme::dark().highlight.argb() || (ringPixel(*b2) & 0xFFFFFF) == Theme::dark().highlight.rgb());
+  CHECK(ringPixel(*b1) != Theme::dark().highlight.argb());                 // not focused: no ring
+  app.injectMouseButton({b1->rect().x + 4, b1->rect().y + 4}, MouseButton::Left, true);
+  app.injectMouseButton({b1->rect().x + 4, b1->rect().y + 4}, MouseButton::Left, false);
+  CHECK(!app.focusVisible());                                              // a click hides it again
+
+  // Segmented, Slider and ComboBox are focus stops and answer the keyboard.
+  auto seg = make<Segmented>();
+  seg->add("A").add("B").add("C");
+  int picked = -1;
+  seg->onSelect = [&](int i) { picked = i; };
+  auto slider = make<Slider>(0.f, 10.f, 5.f, 1.f);
+  float val = -1;
+  slider->onChange = [&](float v) { val = v; };
+  auto combo = make<ComboBox>(std::vector<std::string>{"x", "y", "z"}, 0);
+  combo->setDisabledItems({false, true, false});
+  int comboPick = -1;
+  combo->onChange = [&](int i) { comboPick = i; };
+  auto col = vbox(6);
+  col->add(seg);
+  col->add(slider);
+  col->add(combo);
+  app.setRoot(col);
+  app.tick();
+  CHECK(seg->focusable() && slider->focusable() && combo->focusable());
+  app.setFocus(seg.get());
+  app.injectKey(Key::Right, 0);
+  CHECK(picked == 1 && seg->selected() == 1);
+  app.injectKey(Key::End, 0);
+  CHECK(seg->selected() == 2);
+  app.injectKey(Key::Right, 0);
+  CHECK(seg->selected() == 2);                                             // no wrapping
+  app.injectKey(Key::Home, 0);
+  CHECK(seg->selected() == 0);
+  app.setFocus(slider.get());
+  app.injectKey(Key::Right, 0);
+  CHECK(near(val, 6) && near(slider->value(), 6));
+  app.injectKey(Key::Home, 0);
+  CHECK(near(slider->value(), 0));
+  app.injectKey(Key::PageUp, 0);
+  CHECK(near(slider->value(), 1));
+  app.setFocus(combo.get());
+  app.injectKey(Key::Down, 0);
+  CHECK(comboPick == 2 && combo->selected() == 2);                         // skips the disabled item
+  app.injectKey(Key::Up, 0);
+  CHECK(combo->selected() == 0);
+}
+
 static void testLayoutContainers(Application& app) {
   SECTION("layout_containers");
 
@@ -3503,6 +3624,30 @@ static void testRetinaGpuBatchAndFlingScroll(Application& app, TestPlatform& pla
   }
   CHECK(foundScaledScissor);
 
+  // 1b. A one-unit line is one device pixel at fractional scales, in every place it is drawn.
+  for (float sc : {1.25f, 1.5f, 1.75f}) {
+    RecordingCanvas hair;
+    hair.resize(200, 100);
+    hair.beginFrame();
+    hair.clear(Color(18, 20, 24));
+    for (int i = 0; i < 6; i++) hair.fillRect({10.f + 7.3f * float(i), 5, 1, 60}, Color(255, 255, 255));    // vertical lines
+    for (int i = 0; i < 6; i++) hair.fillRect({10, 70.f + 3.7f * float(i), 150, 1}, Color(255, 255, 255));  // horizontal lines
+    GlyphAtlas at;
+    GpuFrame fr;
+    buildGpuFrame(hair.list(), at, fr, sc);
+    // Every white quad (after the clear) is exactly 1 px across its thin side.
+    int thin = 0, bad = 0;
+    for (size_t i = 0; i + 3 < fr.vertices.size(); i += 4) {
+      const GpuVertex& a = fr.vertices[i];
+      const GpuVertex& c2 = fr.vertices[i + 2];
+      const float w = c2.x - a.x, h = c2.y - a.y;
+      if (w > 0 && h > 0 && (w < 1.5f || h < 1.5f) && (w >= 50 || h >= 50 || w < 1.5f)) {
+        if (w < 1.5f || h < 1.5f) { thin++; if (std::min(w, h) != 1.0f) bad++; }
+      }
+    }
+    CHECK(thin >= 12 && bad == 0);
+  }
+
   // 2. Inertial fling scrolling coasts after finger release and decays smoothly.
   plat.single = true;
   plat.ms = 1000;
@@ -3723,6 +3868,7 @@ int main(int argc, char** argv) {
   testTheme();
   testLayout(app);
   testCards(app);
+  testDesignTokens(app);
   testHitAndRouting(app);
   testFloatingPopupKeys(app);
   testDialogButtonsReadFields(app);

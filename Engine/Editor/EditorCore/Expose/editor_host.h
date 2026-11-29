@@ -49,6 +49,9 @@ inline constexpr int kExtraCaptionId = 100;
 /// hands it over with --ui-scale.
 void SetUserInterfaceScale(float scale);
 
+/// Whether the interface follows the display's own scale (on by default; the UI Scale Mode preference). Applied live.
+void SetAutoDisplayScale(bool on);
+
 class EditorHost final {
 public:
     /// Files dragged from the system's file manager and dropped on the main window (desktop).

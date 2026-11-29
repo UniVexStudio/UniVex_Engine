@@ -115,6 +115,9 @@ public:
   void setFocus(Widget* w);
   void focusNext(bool reverse = false);   // Tab / Shift+Tab traversal in reading order
   Widget* focus() const { return m_focus.lock().get(); }
+  // True while the keyboard is what moved focus (Tab, arrows, Space ...): a focus ring is drawn then, and not after a
+  // click, so pressing a button with the mouse does not leave a ring on it.
+  bool focusVisible() const { return m_focusVisible; }
   void captureMouse(Widget* w);
   void releaseMouse();
   void onWidgetHidden(const Widget* w);
@@ -286,6 +289,7 @@ private:
   float m_uiScale = 1.0f;
   std::vector<std::weak_ptr<Widget>> m_hoverChain;
   std::weak_ptr<Widget> m_focus, m_capture;
+  bool m_focusVisible = false;
   std::string m_tooltipText;
   Rect m_tooltipRect;
   int m_tooltipTimer = 0;

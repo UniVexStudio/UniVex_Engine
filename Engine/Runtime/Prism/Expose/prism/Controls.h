@@ -9,6 +9,10 @@ namespace prism {
 enum class FontRole { Regular, Medium, Semibold, Small, Mono };
 const Font& fontFor(FontRole r);
 
+// The ring drawn around a widget that has keyboard focus (a 2 px neutral outline just outside `r`). Draws nothing
+// unless `w` is focused and the keyboard moved the focus there (Application::focusVisible).
+void drawFocusRing(Canvas& c, const Widget& w, Rect r, float radius = -1);
+
 class Label : public Widget {
 public:
   explicit Label(std::string text = "", FontRole f = FontRole::Regular);
@@ -100,6 +104,8 @@ public:
   Vec2 measure(Vec2 avail) override;
   void paint(Canvas& c) override;
   bool onMouseDown(const MouseEvent& e) override;
+  bool onKeyDown(const KeyEvent& e) override;
+  bool focusable() const override { return true; }
   bool onMouseMove(const MouseEvent& e) override { int h = indexAt(e.pos); if (h != m_hot) { m_hot = h; invalidate(); } return false; }
   void onMouseLeave() override { if (m_hot != -1) { m_hot = -1; invalidate(); } }
   const std::string& tooltipAt(Vec2 p) const override;
@@ -128,6 +134,8 @@ public:
   bool onMouseDown(const MouseEvent& e) override;
   bool onMouseMove(const MouseEvent& e) override;
   bool onMouseUp(const MouseEvent& e) override;
+  bool onKeyDown(const KeyEvent& e) override;
+  bool focusable() const override { return true; }
   Cursor cursor() const override { return Cursor::SizeWE; }
 private:
   void setFromX(float x);
@@ -155,6 +163,8 @@ public:
   Vec2 measure(Vec2) override;
   void paint(Canvas& c) override;
   bool onMouseDown(const MouseEvent& e) override;
+  bool onKeyDown(const KeyEvent& e) override;
+  bool focusable() const override { return enabled(); }
   void onMouseLeave() override { m_suppress = false; }
 private:
   std::vector<std::string> m_items;

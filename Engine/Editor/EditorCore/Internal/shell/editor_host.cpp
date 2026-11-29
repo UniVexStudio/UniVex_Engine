@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_host.h"
+#include "editor_ui_scale.h"
 #include "editor_layout_store.h"
 
 #include "prism/Canvas.h"
@@ -165,23 +166,19 @@ void AppendUtf8(std::string& out, const char32_t cp) {
     return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
 
-/// Logical UI scale: 1.0 on desktop (pixel-exact), or the display density scale on single-surface
-/// mobile screens, clamped so the shorter logical edge stays at least 360 layout units wide.
+/// The user's zoom (--ui-scale, the launcher) and whether the display's own scale is followed (Preferences >
+/// Interface > UI Scale Mode "Auto from DPI", the default).
 std::atomic<float> g_userInterfaceScale{1.0F};
+std::atomic<bool> g_autoDisplayScale{true};
 
 [[nodiscard]] float ComputeUiScale(GLFWwindow* const window, const int fbWidth, const int fbHeight,
                                       const bool singleSurface) {
-    const float user = g_userInterfaceScale.load();
-    if (!singleSurface || window == nullptr || fbWidth <= 0 || fbHeight <= 0) {
-        return user;
-    }
     float sx = 1.0F;
     float sy = 1.0F;
-    glfwGetWindowContentScale(window, &sx, &sy);
-    const float rawScale = std::isfinite(sx) && sx > 0.0F ? sx : 1.0F;
-    constexpr float kMinLogicalShortEdge = 500.0F;
-    const float maxScale = std::max(1.0F, static_cast<float>(std::min(fbWidth, fbHeight)) / kMinLogicalShortEdge);
-    return std::clamp(std::clamp(rawScale, 1.0F, maxScale) * user, 0.4F, 4.0F);
+    if (window != nullptr) {
+        glfwGetWindowContentScale(window, &sx, &sy);
+    }
+    return ResolveUiScale(sx, g_userInterfaceScale.load(), fbWidth, fbHeight, g_autoDisplayScale.load(), singleSurface);
 }
 
 } // namespace
@@ -984,19 +981,6 @@ bool EditorHost::Initialize(GLFWwindow* const window, const std::filesystem::pat
         m_app.reset();
         m_main.reset();
         return false;
-    }
-
-    {
-        // Desktop and mobile share the same PC visual metrics; touch ergonomics remain active underneath.
-        prism::Theme& t = prism::themeMutable();
-        t.controlH = 22.0F;
-        t.rowH = 20.0F;
-        t.menuBarH = 20.0F;
-        t.toolbarH = 24.0F;
-        t.tabH = 22.0F;
-        t.statusH = 20.0F;
-        t.pad = 6.0F;
-        t.gap = 4.0F;
     }
 
     LoadBrandMark(assetDir / kBrandMarkFile);
@@ -2176,6 +2160,10 @@ bool EditorHost::IsAnyWindowFocused() const {
         }
     }
     return false;
+}
+
+void SetAutoDisplayScale(const bool on) {
+    g_autoDisplayScale.store(on);
 }
 
 void SetUserInterfaceScale(const float scale) {

@@ -420,10 +420,20 @@ struct Builder {
           else { clip = stackOverflow.back(); stackOverflow.pop_back(); }
         }
         break;
-      case DrawOp::FillRect: fillRect(sc(d.r), d.c); break;
+      case DrawOp::FillRect: {
+        // A line one layout unit thick stays one device pixel thick at 1.25x, 1.5x ... (rounding its two edges
+        // separately gives 1 px in one place and 2 px in another); from 2x it is as many pixels as whole units.
+        Rect r = sc(d.r);
+        const float hair = std::max(1.0f, std::floor(scale + 0.001f));
+        if (d.r.w > 0.0f && d.r.w <= 1.001f) r = Rect(std::round(r.x), r.y, hair, r.h);
+        if (d.r.h > 0.0f && d.r.h <= 1.001f) r = Rect(r.x, std::round(r.y), r.w, hair);
+        fillRect(r, d.c);
+        break;
+      }
       case DrawOp::FillRoundRect: roundRect(sc(d.r), d.f0 * scale, d.c, 0); break;
       case DrawOp::StrokeRoundRect:
-        roundRect(sc(d.r), d.f0 * scale, d.c, std::max(1, int(std::lround(float(d.i0) * scale))));
+        roundRect(sc(d.r), d.f0 * scale, d.c,
+                  d.i0 <= 1 ? std::max(1, int(std::floor(scale + 0.001f))) : std::max(1, int(std::lround(float(d.i0) * scale))));
         break;
       case DrawOp::FillCircle: circle(sc(d.a), d.f0 * scale, d.c); break;
       case DrawOp::StrokeCircle: ring(sc(d.a), d.f0 * scale, d.c, d.r.w * scale); break;

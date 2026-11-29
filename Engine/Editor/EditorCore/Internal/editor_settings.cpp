@@ -16,6 +16,7 @@
 #include "editor_settings_binding.h"
 #include "editor_color.h"
 #include "editor.h"
+#include "editor_host.h"
 
 namespace AE::Editor {
 namespace {
@@ -614,6 +615,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.uiScaleMode; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.uiScaleMode = std::get<std::int64_t>(value);
+             SetAutoDisplayScale(editor.m_extendedPreferences.uiScaleMode == 0);
              return true;
          }},
         {Config::MakeFloatSetting(SettingKey(Id::kUiScaleFactor), 1.0, 0.5, 3.0, "UI Scale Factor",

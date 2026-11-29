@@ -63,6 +63,9 @@ struct GlBackend::Impl {
 #undef X
   PFNGLBUFFERSUBDATAPROC glBufferSubData = nullptr;
   PFNGLTEXSUBIMAGE2DPROC glTexSubImage2D = nullptr;
+  // Pictures drawn smaller than they are (a logo, a thumbnail) are sampled from a mip chain, not from one 4-texel
+  // neighbourhood of the full-size image, which aliases when it is shrunk several times over.
+  PFNGLGENERATEMIPMAPPROC glGenerateMipmap = nullptr;
   struct ImageUploadCache {
     const uint32_t* argb = nullptr;
     int width = 0;
@@ -106,6 +109,7 @@ struct GlBackend::Impl {
 #undef X
     glBufferSubData = reinterpret_cast<PFNGLBUFFERSUBDATAPROC>(ld("glBufferSubData"));
     glTexSubImage2D = reinterpret_cast<PFNGLTEXSUBIMAGE2DPROC>(ld("glTexSubImage2D"));
+    glGenerateMipmap = reinterpret_cast<PFNGLGENERATEMIPMAPPROC>(ld("glGenerateMipmap"));
     return true;
   }
   GLuint compile(GLenum type, const char* src, std::string* err) {
@@ -239,6 +243,10 @@ void GlBackend::submit(const DrawList& list) {
   }
   while (g.imageTex.size() < f.images.size()) {
     g.imageTex.push_back(g.tex2d(GL_LINEAR));
+    if (g.glGenerateMipmap) {
+      g.glBindTexture(GL_TEXTURE_2D, g.imageTex.back());
+      g.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    }
     g.imageCache.push_back({});
   }
   for (size_t i = 0; i < f.images.size(); i++) {
@@ -256,6 +264,7 @@ void GlBackend::submit(const DrawList& list) {
     } else {
       g.glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, img.width, img.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.argb);
     }
+    if (g.glGenerateMipmap) g.glGenerateMipmap(GL_TEXTURE_2D);
     cached = {img.argb, img.width, img.height, hash};
   }
 

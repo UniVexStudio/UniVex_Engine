@@ -43,7 +43,7 @@ void LinkButton::paint(Canvas& c) {
   const float w = std::min(m_rect.w, f.width(m_text));
   const float y = std::floor(m_rect.y + (m_rect.h + f.lineHeight()) * 0.5f);
   if (hot) c.hline(m_rect.x, m_rect.x + w, y, col);
-  if (m_focused) c.strokeRoundRect(m_rect.inflated(1), 2, t.highlight);
+  drawFocusRing(c, *this, m_rect, 2);
 }
 
 bool LinkButton::onMouseDown(const MouseEvent& e) {
@@ -118,7 +118,7 @@ void Card::paint(Canvas& c) {
   c.fillRoundRect({m_rect.x + 1.f, m_rect.y + 6.f, 3.f, std::max(0.f, m_rect.h - 12.f)}, 1.5f, m_rail.get());
   paintChildren(c);
   if (m_dimmed) c.fillRoundRect(m_rect, r, Color(t.panel.r, t.panel.g, t.panel.b, 90));
-  if (m_focused) c.strokeRoundRect(m_rect, r, t.highlight, 2);
+  drawFocusRing(c, *this, m_rect, r);
 }
 
 bool Card::onMouseDown(const MouseEvent& e) {
