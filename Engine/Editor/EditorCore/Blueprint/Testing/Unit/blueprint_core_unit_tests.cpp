@@ -293,7 +293,7 @@ TEST(BlueprintNodesUnitTest, PerCategoryNodeModulesRegisterUniqueCompleteCatalog
         {"Ragdoll", &Nodes::RegisterRagdollBlueprintNodes, 21U},
         {"Input", &Nodes::RegisterInputBlueprintNodes, 6U},
         {"Character", &Nodes::RegisterCharacterBlueprintNodes, 8U},
-        {"Rendering", &Nodes::RegisterRenderingBlueprintNodes, 13U},
+        {"Rendering", &Nodes::RegisterRenderingBlueprintNodes, 21U},
         {"Audio", &Nodes::RegisterAudioBlueprintNodes, 7U},
         {"Animation", &Nodes::RegisterAnimationBlueprintNodes, 18U},
         {"World", &Nodes::RegisterWorldBlueprintNodes, 28U},
@@ -312,7 +312,7 @@ TEST(BlueprintNodesUnitTest, PerCategoryNodeModulesRegisterUniqueCompleteCatalog
         EXPECT_EQ(local.size(), mod.expectedCount) << mod.label;
         categorySum += local.size();
     }
-    EXPECT_EQ(categorySum, 355U);
+    EXPECT_EQ(categorySum, 363U);
 
     const auto& all = Asset::GetBlueprintNodeTypes();
     EXPECT_GT(all.size(), categorySum);
