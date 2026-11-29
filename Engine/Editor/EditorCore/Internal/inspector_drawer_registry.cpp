@@ -6,7 +6,7 @@
 #include <cctype>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -106,4 +106,4 @@ bool InspectorDrawerRegistry::HasDrawer(const std::string_view id) const noexcep
     });
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

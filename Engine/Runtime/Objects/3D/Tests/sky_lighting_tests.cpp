@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-4F;
@@ -325,4 +325,4 @@ TEST(SkyLightingLinkTest, OutOfRangeStrengthsAreRejected) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -13,7 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 using Json = nlohmann::json;
@@ -679,4 +679,4 @@ EditorProjectPackageResult EditorProjectPackageCodec::ApplyUpdate(
     return WriteJsonAtomically(packagePath, EncodePackage(replacement));
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

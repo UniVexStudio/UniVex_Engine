@@ -6,7 +6,7 @@
 #include "ui_rich_text.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 namespace {
 
 TEST(RichTextTest, ParsesNestedColorBoldItalicAndSizeSpans) {
@@ -86,4 +86,4 @@ TEST(AccessibilityTest, DaltonizationScalingAndScreenReaderBridgeWork) {
 }
 
 } // namespace
-} // namespace UVE::UI
+} // namespace AE::UI

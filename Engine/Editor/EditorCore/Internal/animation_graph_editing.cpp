@@ -11,7 +11,7 @@
 
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -782,4 +782,4 @@ std::string AnimationStateName(const std::vector<AnimationGraphNode>& nodes, con
     return "State " + std::to_string(slot + 1U);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

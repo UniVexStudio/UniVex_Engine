@@ -26,7 +26,7 @@
 #include "blueprint_object_host.h"
 #include "widget_blueprint_asset.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Asset::BlueprintAsset;
@@ -249,7 +249,7 @@ TEST(UIView3DTest, AViewIsValidOnlyWithASaneCameraAndEachStageStandsApartFarBelo
 
 TEST_F(WidgetBlueprintTest, TheFileKeepsItsWidgetsAndItsGraph) {
     const Entity root = MakeWidget();
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "uve_widget_blueprint_test.uvwbp";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_widget_blueprint_test.uvwbp";
     SceneSerializer serializer;
     ASSERT_TRUE(serializer.Save(entityManager, {root}, file, SceneAssetType::Prefab));
 
@@ -276,4 +276,4 @@ TEST_F(WidgetBlueprintTest, TheFileKeepsItsWidgetsAndItsGraph) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

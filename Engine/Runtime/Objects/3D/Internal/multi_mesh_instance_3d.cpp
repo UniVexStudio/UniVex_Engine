@@ -7,7 +7,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsInstanceTransformValid(
@@ -135,4 +135,4 @@ Math::Aabb MultiMeshInstance3D::ComputeCombinedWorldBounds(
     return combined;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 TEST(ObjMetadataTest, ResolveObjIndex_MapsPositiveAndNegativeObjIndices) {
@@ -125,4 +125,4 @@ TEST(ObjMetadataTest, ParseObjMetadata_RejectsMalformedDeclarationsAndFaces) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

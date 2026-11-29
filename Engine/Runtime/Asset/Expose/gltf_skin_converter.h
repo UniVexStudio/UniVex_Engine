@@ -14,7 +14,7 @@
 #include "mesh_asset.h"
 #include "skeleton_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Caller-owned inputs for converting one glTF skin: the joint hierarchy plus the accessors the
 /// skin and its skinned primitive reference. The hierarchy arrives parents-first (as produced by
@@ -66,4 +66,4 @@ struct GltfSkinResult final {
 [[nodiscard]] std::optional<GltfSkinSource> ParseGltfSkinSource(
     std::string_view json, const std::vector<std::byte>& buffer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

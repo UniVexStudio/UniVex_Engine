@@ -10,7 +10,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumUITextBytes = 4096U;
 inline constexpr float kMinimumUIFontSize = 1.0F;
@@ -80,4 +80,4 @@ struct UITextComponent final {
     const UITextComponent& component, float glyphAdvanceFactor = 0.6F,
     float lineHeightFactor = 1.25F) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

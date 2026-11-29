@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioMeterTest, SilenceIsTheFloorNotNegativeInfinity) {
@@ -136,4 +136,4 @@ TEST(AudioMeterTest, OnlyAPeakPastFullScaleCountsAsClipping) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

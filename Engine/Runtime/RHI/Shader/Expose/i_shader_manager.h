@@ -11,7 +11,7 @@
 #include "shader_source_compile_desc.h"
 #include "shader_source.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// IShaderManager is the backend-agnostic interface for runtime shader loading, `#include`
 /// resolution, conditional-compilation preprocessing, hot-reload, uniform reflection, and
@@ -54,4 +54,4 @@ public:
     virtual void Update(double deltaTimeSeconds) = 0;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

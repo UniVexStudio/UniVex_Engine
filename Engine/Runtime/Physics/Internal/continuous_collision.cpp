@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -245,4 +245,4 @@ ContinuousMotionResult ResolveContinuousMotion(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

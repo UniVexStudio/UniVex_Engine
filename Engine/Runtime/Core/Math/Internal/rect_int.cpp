@@ -5,10 +5,10 @@
 
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 std::string ToString(const RectInt& rect) {
     return "(" + ToString(rect.position) + ", " + ToString(rect.size) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

@@ -16,7 +16,7 @@
 #include "engine_core.h"
 #include "editor.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeEditorSettingsObserverTestConfig() {
@@ -29,7 +29,7 @@ namespace {
     config.assetDatabaseFilePath = "uve_editor_settings_observer_assets.json";
     config.saveDirectoryPath = "uve_editor_settings_observer_saves";
     config.shaderCachePath = "uve_editor_settings_observer_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -403,4 +403,4 @@ TEST(EditorSettingsTest, ExtendedPreferences_SetAndPropagateThroughEditor) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

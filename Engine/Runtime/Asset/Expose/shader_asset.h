@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <string>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Which programmable stage a ShaderAsset belongs to. Deliberately a separate type from
 /// `Render::ShaderStage` (engine/render, Increment 10) — see `Asset::TextureAssetFormat`'s doc
@@ -38,4 +38,4 @@ struct ShaderAsset {
 /// (logging the reason) for an unknown `ShaderStageKind` value or if the file can't be written.
 [[nodiscard]] bool SaveShaderAsset(const ShaderAsset& shader, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

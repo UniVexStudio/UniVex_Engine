@@ -12,7 +12,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyXROrigin3DObjectDefinition(IEntityManager& entityManager, const Entity entity,
                                         const XROrigin3DObjectDefinition& value) {
@@ -94,4 +94,4 @@ std::size_t UpdateXRObjects3D(IEntityManager& entityManager) {
     return syncedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -13,7 +13,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIDropdownSizePixels = 1.0F;
 inline constexpr float kMaximumUIDropdownSizePixels = 8192.0F;
@@ -77,4 +77,4 @@ bool SelectUIDropdownOption(UIDropdownComponent& component,
 /// Resets runtime popup state (`open = false`, `isHovered = false`, `hoveredIndex = -1`, `wasSelectionChangedThisFrame = false`).
 void ResetUIDropdownRuntimeState(UIDropdownComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

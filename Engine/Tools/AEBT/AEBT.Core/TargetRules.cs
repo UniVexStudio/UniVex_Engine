@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniVexBuildTool
+namespace AEBuildTool
 {
     public enum TargetType
     {
@@ -55,7 +55,7 @@ namespace UniVexBuildTool
     }
 
     /// <summary>
-    /// Base class for all UniVex engine target descriptors ([Target].Target.cs).
+    /// Base class for all AfterlightEngine engine target descriptors ([Target].Target.cs).
     /// Modeled on established engine build tools' TargetRules.
     /// </summary>
     public abstract class TargetRules

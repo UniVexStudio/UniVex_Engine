@@ -9,7 +9,7 @@
 #include "particle_render_bridge.h"
 #include "render_item.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// A sorted, bucketed set of draw items for one frame — the spec's `RenderQueue` ("sortable
 /// render command buffer", Part 7.2). Opaque items are sorted front-to-back (ascending
@@ -64,4 +64,4 @@ struct RenderQueue {
     void AppendParticleSnapshot(const ParticleRenderSnapshot& snapshot);
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

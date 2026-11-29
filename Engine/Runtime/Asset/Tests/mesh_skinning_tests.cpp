@@ -15,12 +15,12 @@
 #include "Support/test_scratch.h"
 
 #include "mesh_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "matrix4x4.h"
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-5F;
@@ -346,7 +346,7 @@ TEST(MeshSkinningTest, TrySkinMesh_RefusesStaticMeshesAndMismatchedMatrixCounts)
 TEST(MeshSkinningTest, SaveAndLoad_RoundTripSkinningData) {
     const MeshAsset original = MakeSkinnedMesh();
     const std::filesystem::path path =
-        ::UVE::Tests::ScratchRoot() / "uve_skinned_roundtrip.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_skinned_roundtrip.uvmodel";
     ASSERT_TRUE(SaveMeshAsset(original, path));
 
     MeshAsset loaded;
@@ -399,14 +399,14 @@ TEST(MeshSkinningTest, StaticMeshBytes_AreUnchangedByTheSkinningSection) {
                                              6U * sizeof(float);
 
     const std::filesystem::path path =
-        ::UVE::Tests::ScratchRoot() / "uve_static_compat.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_static_compat.uvmodel";
     ASSERT_TRUE(SaveMeshAsset(staticMesh, path));
     const std::uintmax_t fileBytes = std::filesystem::file_size(path);
 
     // The header size is internal to the envelope, so it is measured rather than restated here:
     // an empty-payload envelope IS the header. Restating the layout would make this test fail for
     // an unrelated envelope change instead of for the thing it is guarding.
-    const std::size_t headerBytes = EncodeUveFileEnvelope(AssetKind::Mesh, {}).size();
+    const std::size_t headerBytes = EncodeAeFileEnvelope(AssetKind::Mesh, {}).size();
     EXPECT_EQ(fileBytes, headerBytes + expectedPayloadBytes)
         << "a static mesh grew on disk - the skinning section must be written only when skinned";
 
@@ -424,7 +424,7 @@ TEST(MeshSkinningTest, Load_RejectsStructurallyInvalidSkinningDataWithoutTouchin
     bad.skinningInfluences[0].joints[0] = 7U; // no such joint
 
     const std::filesystem::path path =
-        ::UVE::Tests::ScratchRoot() / "uve_bad_skinning.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_bad_skinning.uvmodel";
     ASSERT_TRUE(SaveMeshAsset(bad, path));
 
     MeshAsset loaded;
@@ -436,4 +436,4 @@ TEST(MeshSkinningTest, Load_RejectsStructurallyInvalidSkinningDataWithoutTouchin
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

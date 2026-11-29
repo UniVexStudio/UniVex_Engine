@@ -50,7 +50,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using SceneObjectKind = Scene::Objects::SceneObjectKind;
@@ -518,7 +518,7 @@ prism::Ref<prism::Widget> EditorShell::BuildTitleBar() {
     }});
     desc.menus.push_back({"Help", [] {
         return std::vector<prism::MenuItem>{
-            prism::MenuItem::Item("UVE Editor Reference", {}).disabled(),
+            prism::MenuItem::Item("AE Editor Reference", {}).disabled(),
             prism::MenuItem::Item("About UNIVEX Engine", {}).disabled(),
         };
     }});
@@ -1313,7 +1313,7 @@ void EditorShell::RefreshToolbar() {
         const std::string versionTag = std::to_string(version.major) + "." + std::to_string(version.minor) + "." +
                                        std::to_string(version.patch) + "." + std::to_string(version.build);
         if (!m_host.App().platform().singleSurface()) {
-            text += "    UVE Editor " + versionTag;
+            text += "    AE Editor " + versionTag;
         } else {
             text += " | v" + versionTag;
         }
@@ -1425,7 +1425,7 @@ void EditorShell::Frame() {
             }
             if (end - shell.m_frameReportAt >= std::chrono::seconds(5) && shell.m_frameCount > 0U) {
                 const double seconds = std::chrono::duration<double>(end - shell.m_frameReportAt).count();
-                UVE_INFO("Editor: {:.1f} frames/s, {:.2f} ms of editor work per frame", static_cast<double>(shell.m_frameCount) / seconds,
+                AE_INFO("Editor: {:.1f} frames/s, {:.2f} ms of editor work per frame", static_cast<double>(shell.m_frameCount) / seconds,
                          shell.m_frameWorkSeconds * 1000.0 / static_cast<double>(shell.m_frameCount));
                 shell.m_frameReportAt = end;
                 shell.m_frameWorkSeconds = 0.0;
@@ -1641,4 +1641,4 @@ void EditorShell::Frame() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

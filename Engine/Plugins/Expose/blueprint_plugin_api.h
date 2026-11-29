@@ -16,7 +16,7 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Plugins {
+namespace AE::Blueprint::Plugins {
 
 // ---------------------------------------------------------------------------
 // API Version & Compatibility
@@ -148,4 +148,4 @@ private:
     std::vector<Asset::BlueprintNodeType> m_registeredNodes;
 };
 
-} // namespace UVE::Blueprint::Plugins
+} // namespace AE::Blueprint::Plugins

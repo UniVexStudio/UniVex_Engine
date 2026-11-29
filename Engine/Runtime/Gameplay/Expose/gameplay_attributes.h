@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Gameplay attributes -----------------------------------------------------------
 //
@@ -80,4 +80,4 @@ struct GameplayAttributeDamageResult final {
 /// Resets the ceiling, pulling `current` down when it pokes over. False for negative/non-finite.
 [[nodiscard]] bool SetGameplayAttributeMaximum(GameplayAttribute& attribute, float maximum) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

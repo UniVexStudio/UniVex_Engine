@@ -38,7 +38,7 @@
 #include "world_partition_3d.h"
 #include "world_transform_component.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 namespace {
 
 void AppendMesh(univex::gizmo::GizmoMesh& target, const univex::gizmo::GizmoMesh& source) {
@@ -51,12 +51,12 @@ void AppendLightDirectionGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::Ligh
     using univex::math::Dot;
     using univex::math::Normalize;
     using univex::math::Vec3;
-    const Vec3 origin = univex::integration::FromUveVector3(gizmo.origin);
-    const Vec3 direction = Normalize(univex::integration::FromUveVector3(gizmo.direction));
+    const Vec3 origin = univex::integration::FromAeVector3(gizmo.origin);
+    const Vec3 direction = Normalize(univex::integration::FromAeVector3(gizmo.direction));
     if (Dot(direction, direction) < 1.0e-8F) {
         return;
     }
-    const Vec3 color = univex::integration::FromUveVector3(gizmo.color);
+    const Vec3 color = univex::integration::FromAeVector3(gizmo.color);
     constexpr float kLength = 2.4F;
     constexpr float kHead = 0.45F;
     constexpr float kRay = 0.9F;
@@ -85,10 +85,10 @@ void AppendLightDirectionGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::Ligh
                                                         const float x,
                                                         const float y,
                                                         const float z) {
-    const univex::math::Vec3 origin = univex::integration::FromUveVector3(gizmo.origin);
-    const univex::math::Vec3 axisX = univex::integration::FromUveVector3(gizmo.axisX);
-    const univex::math::Vec3 axisY = univex::integration::FromUveVector3(gizmo.axisY);
-    const univex::math::Vec3 axisZ = univex::integration::FromUveVector3(gizmo.axisZ);
+    const univex::math::Vec3 origin = univex::integration::FromAeVector3(gizmo.origin);
+    const univex::math::Vec3 axisX = univex::integration::FromAeVector3(gizmo.axisX);
+    const univex::math::Vec3 axisY = univex::integration::FromAeVector3(gizmo.axisY);
+    const univex::math::Vec3 axisZ = univex::integration::FromAeVector3(gizmo.axisZ);
     return origin + axisX * x + axisY * y + axisZ * z;
 }
 
@@ -123,7 +123,7 @@ void AppendFogVolumeRing(univex::gizmo::GizmoMesh& mesh,
 
 void AppendFogVolumeGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::FogVolume3DGizmo& gizmo) {
     using univex::math::Vec3;
-    const Vec3 color = univex::integration::FromUveVector3(gizmo.color);
+    const Vec3 color = univex::integration::FromAeVector3(gizmo.color);
     const float hx = gizmo.halfExtents.x;
     const float hy = gizmo.halfExtents.y;
     const float hz = gizmo.halfExtents.z;
@@ -173,16 +173,16 @@ void AppendFogVolumeGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::FogVolume
                                                               const float x,
                                                               const float y,
                                                               const float z) {
-    const univex::math::Vec3 origin = univex::integration::FromUveVector3(gizmo.origin);
-    const univex::math::Vec3 axisX = univex::integration::FromUveVector3(gizmo.axisX);
-    const univex::math::Vec3 axisY = univex::integration::FromUveVector3(gizmo.axisY);
-    const univex::math::Vec3 axisZ = univex::integration::FromUveVector3(gizmo.axisZ);
+    const univex::math::Vec3 origin = univex::integration::FromAeVector3(gizmo.origin);
+    const univex::math::Vec3 axisX = univex::integration::FromAeVector3(gizmo.axisX);
+    const univex::math::Vec3 axisY = univex::integration::FromAeVector3(gizmo.axisY);
+    const univex::math::Vec3 axisZ = univex::integration::FromAeVector3(gizmo.axisZ);
     return origin + axisX * x + axisY * y + axisZ * z;
 }
 
 void AppendReflectionProbeGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::ReflectionProbe3DGizmo& gizmo) {
     using univex::math::Vec3;
-    const Vec3 color = univex::integration::FromUveVector3(gizmo.color);
+    const Vec3 color = univex::integration::FromAeVector3(gizmo.color);
     const float hx = gizmo.halfExtents.x;
     const float hy = gizmo.halfExtents.y;
     const float hz = gizmo.halfExtents.z;
@@ -210,9 +210,9 @@ void AppendReflectionProbeGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::Ref
 
 void AppendWorldPartitionGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::WorldPartition3DGizmo& gizmo) {
     using univex::math::Vec3;
-    const Vec3 origin = univex::integration::FromUveVector3(gizmo.origin);
-    const Vec3 size = univex::integration::FromUveVector3(gizmo.size);
-    const Vec3 color = univex::integration::FromUveVector3(gizmo.color);
+    const Vec3 origin = univex::integration::FromAeVector3(gizmo.origin);
+    const Vec3 size = univex::integration::FromAeVector3(gizmo.size);
+    const Vec3 color = univex::integration::FromAeVector3(gizmo.color);
     const auto add = [&](const Vec3& a, const Vec3& b, const float width) {
         mesh.lines.push_back(univex::gizmo::GizmoLine{a, b, color, width});
     };
@@ -262,15 +262,15 @@ void AppendWorldPartitionGizmo(univex::gizmo::GizmoMesh& mesh, const Scene::Worl
 }
 
 void AppendAxisAlignedBoxGizmo(univex::gizmo::GizmoMesh& mesh,
-                                  const Math::Vector3& originUve,
-                                  const Math::Vector3& halfExtentsUve,
-                                  const Math::Vector3& colorUve) {
+                                  const Math::Vector3& originAe,
+                                  const Math::Vector3& halfExtentsAe,
+                                  const Math::Vector3& colorAe) {
     using univex::math::Vec3;
-    const Vec3 origin = univex::integration::FromUveVector3(originUve);
-    const Vec3 color = univex::integration::FromUveVector3(colorUve);
-    const float hx = halfExtentsUve.x;
-    const float hy = halfExtentsUve.y;
-    const float hz = halfExtentsUve.z;
+    const Vec3 origin = univex::integration::FromAeVector3(originAe);
+    const Vec3 color = univex::integration::FromAeVector3(colorAe);
+    const float hx = halfExtentsAe.x;
+    const float hy = halfExtentsAe.y;
+    const float hz = halfExtentsAe.z;
     const auto add = [&](const float ax, const float ay, const float az, const float bx, const float by,
                          const float bz) {
         mesh.lines.push_back(univex::gizmo::GizmoLine{origin + Vec3{ax, ay, az}, origin + Vec3{bx, by, bz},
@@ -563,7 +563,7 @@ univex::gizmo::GizmoMesh ViewportObjectGizmos::BuildColliderMesh(Scene::IEntityM
 
             const auto toWorld = [&](const float lx, const float ly, const float lz) -> univex::math::Vec3 {
                 const Math::Vector3 w = Scene::TransformWorldPoint(worldTransform, {lx, ly, lz});
-                return univex::integration::FromUveVector3(w);
+                return univex::integration::FromAeVector3(w);
             };
             const auto addEdge = [&](const univex::math::Vec3& p1, const univex::math::Vec3& p2) {
                 mesh.lines.push_back(univex::gizmo::GizmoLine{p1, p2, color, kLineWidth});
@@ -912,4 +912,4 @@ ViewportObjectGizmoBuildResult ViewportObjectGizmos::BuildAllObjectGizmos(
     return result;
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

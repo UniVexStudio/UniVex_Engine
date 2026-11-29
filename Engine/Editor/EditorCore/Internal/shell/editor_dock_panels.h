@@ -24,7 +24,7 @@ class TableView;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The dock's Output Log, Console and Profiler pages drawn with PRISM widgets, over the engine's own
 /// data:
@@ -115,4 +115,4 @@ private:
     std::chrono::steady_clock::time_point m_lastProfilerRefresh{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

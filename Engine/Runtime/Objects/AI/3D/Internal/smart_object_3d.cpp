@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsSmartObject3DComponentValid(const SmartObject3DComponent& value) noexcept {
     return !value.interactionTag.empty() && IsBounded3DObjectString(value.interactionTag) &&
@@ -191,4 +191,4 @@ std::size_t UpdateSmartObjectAndWorldQuery3D(IEntityManager& entityManager,
     return matchedQueries;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

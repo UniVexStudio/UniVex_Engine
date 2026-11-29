@@ -11,7 +11,7 @@
 
 #include "blueprint_compiler.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 enum class Op : std::uint8_t {
     PushConst,    // a = constant index
@@ -116,4 +116,4 @@ struct Program final {
 
 [[nodiscard]] std::uint64_t ComputeProgramFingerprint(const Program& program);
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

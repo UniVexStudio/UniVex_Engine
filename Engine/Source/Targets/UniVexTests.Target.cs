@@ -1,13 +1,13 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-public class UniVexTestsTarget : TargetRules
+public class AETestsTarget : TargetRules
 {
-    public UniVexTestsTarget(TargetInfo Target) : base(Target)
+    public AETestsTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Test;
-        OutputName = "UniVexTests";
+        OutputName = "AETests";
 
         ExtraModuleNames.AddRange(new string[] {
             "CoreTests"

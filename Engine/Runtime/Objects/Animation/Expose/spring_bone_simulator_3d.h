@@ -13,7 +13,7 @@
 #include "object_3d_common.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -183,4 +183,4 @@ void ApplySpringBoneSimulator3DObjectDefinition(
 std::size_t UpdateSpringBoneSimulator3DObjects(IEntityManager& entityManager,
                                                   float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

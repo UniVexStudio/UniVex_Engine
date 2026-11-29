@@ -2,7 +2,7 @@
 
 #pragma once
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Disables an entity's simulation. Presence is the whole state: an entity carrying this tag is
 /// skipped by gameplay, physics, AI and particle systems, while an entity without it simulates
@@ -46,4 +46,4 @@ struct DisabledComponent final {
 [[nodiscard]] bool ShouldPropagateTransformWhenDisabled(
     const DisabledComponent* component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -21,7 +21,7 @@
 #include "vector3.h"
 #include "world_transform_component.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 namespace {
 
 using VpInput = Editor::EditorViewportInput;
@@ -300,7 +300,7 @@ bool LevelViewport::EnsureUIOverlayResources() {
     m_uiOverlayProgram =
         univex::render::ShaderProgram::Build(kUIOverlayVertexShader, kUIOverlayFragmentShader, error);
     if (!m_uiOverlayProgram.has_value()) {
-        UVE_ERROR("uve_editor_app: game UI overlay shader build failed: {}", error);
+        AE_ERROR("uve_editor_app: game UI overlay shader build failed: {}", error);
         return false;
     }
     glGenVertexArrays(1, &m_uiOverlayVao);
@@ -378,4 +378,4 @@ void LevelViewport::DrawUIOverlay(const int width, const int height, const float
     glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

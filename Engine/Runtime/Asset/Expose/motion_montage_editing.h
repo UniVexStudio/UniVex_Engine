@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// How long a montage with no clip yet lets notifies, states, sections and keys be laid out.
 inline constexpr double kMontageEmptyTimelineSeconds = 1.0;
@@ -71,4 +71,4 @@ void SetMontageCurveKey(MotionMontageAsset& montage, std::string_view curve, dou
 [[nodiscard]] float EvaluateMontageCurve(const MotionMontageAsset& montage, std::string_view curve,
                                             double time) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -4,7 +4,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -39,4 +39,4 @@ struct HealthDamageResult final {
     IEntityManager& entityManager, Entity hurtbox,
     float amount = kDefaultHitboxStrikeDamage);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

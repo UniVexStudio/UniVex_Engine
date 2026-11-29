@@ -6,11 +6,11 @@
 #include "data_table.h"
 #include "i_asset_manager.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 void RegisterDataTableAssetLoader(IAssetManager& assetManager) {
     assetManager.RegisterLoader<DataTable>(LoadDataTableAsset,
         [](const DataTable& table) { return table.GetResidentBytes(); });
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 namespace {
 
@@ -253,4 +253,4 @@ std::string ToString(const Matrix4x4& matrix) {
     return result;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

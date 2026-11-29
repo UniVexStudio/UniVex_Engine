@@ -4,7 +4,7 @@
 #include <vector>
 #include <gtest/gtest.h>
 namespace {
-using namespace UVE::Core;
+using namespace AE::Core;
 TEST(FrameSerialTest, StableTopologyUsesInsertionOrderAmongReadyTasks) {
     std::vector<int> calls;
     FrameTaskGraph graph;

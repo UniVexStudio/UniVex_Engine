@@ -23,7 +23,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] prism::Color ToPrismColor(const float r, const float g, const float b) {
@@ -371,4 +371,4 @@ void EditorViewToolbar::Refresh() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

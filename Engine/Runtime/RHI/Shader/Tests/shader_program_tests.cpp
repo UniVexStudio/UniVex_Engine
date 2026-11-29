@@ -21,7 +21,7 @@
 #include "shader_manager.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Shader::Tests {
+namespace AE::Render::Shader::Tests {
 namespace {
 
 // Bounded busy-poll (never a fixed sleep), matching this codebase's established
@@ -257,4 +257,4 @@ TEST_F(ShaderProgramTest, ApplyTo_RetainingBufferFlushesOnlyDirtyUniformsOnSubse
 }
 
 } // namespace
-} // namespace UVE::Render::Shader::Tests
+} // namespace AE::Render::Shader::Tests

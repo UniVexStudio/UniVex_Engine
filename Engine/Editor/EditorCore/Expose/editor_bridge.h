@@ -15,7 +15,7 @@
 #include "editor.h"
 #include "developer_console.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 inline constexpr std::uint32_t kEditorBridgeProtocolVersion = 1U;
 
@@ -449,4 +449,4 @@ private:
     std::uint64_t m_revision = 0U;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

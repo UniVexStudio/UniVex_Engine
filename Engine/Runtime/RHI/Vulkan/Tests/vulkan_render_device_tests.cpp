@@ -40,12 +40,12 @@
 #include "null_window_manager.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 [[nodiscard]] Window::WindowDesc MakeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_vulkan_render_device_uve_tests";
+    desc.title = "ae_vulkan_render_device_uve_tests";
     desc.width = 64;
     desc.height = 64;
     // Vulkan ignores the GL hint fields entirely — WindowManager only uses them for the
@@ -284,7 +284,7 @@ TEST_F(VulkanRenderDeviceTest, ReadbackBeforeAnyPresentFailsCleanly) {
     EXPECT_FALSE(device->ReadbackLatestPresentedImage(pixels, width, height));
 }
 
-TEST_F(VulkanRenderDeviceTest, PresentUveAdvancesMultipleFramesWithoutCrash) {
+TEST_F(VulkanRenderDeviceTest, PresentAeAdvancesMultipleFramesWithoutCrash) {
     // FIFO present + 1 frame in flight: this loop double-checks the fence invariants by
     // performing more frames than there are swapchain images (recreate and acquire both spin).
     for (int frame = 0; frame < 8; ++frame) {
@@ -6778,4 +6778,4 @@ TEST_F(VulkanRenderDeviceTest,
     device->DestroyShader(vs);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

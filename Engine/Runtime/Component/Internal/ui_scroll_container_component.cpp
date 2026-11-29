@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIScrollContainerComponentValid(const UIScrollContainerComponent& component) noexcept {
     return Math::IsFinite(component.rect) && component.rect.size.x >= kMinimumUIScrollSizePixels &&
@@ -65,4 +65,4 @@ Math::Vector2 ApplyUIScrollWheelDelta(UIScrollContainerComponent& component,
     return component.scrollOffset;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -59,7 +59,7 @@ class ComboBox;
 class Widget;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -237,4 +237,4 @@ private:
     bool m_dockVisible = true;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

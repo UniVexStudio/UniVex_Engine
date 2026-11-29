@@ -14,7 +14,7 @@
 #include "heap_allocator.h"
 #include "i_memory_manager.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// MemoryManager is the concrete, engine-standard implementation of IMemoryManager. Owns
 /// its own tracked HeapAllocator (returned by GetDefaultAllocator()) and maintains a
@@ -54,4 +54,4 @@ private:
     HeapAllocator m_defaultAllocator;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

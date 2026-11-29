@@ -2,7 +2,7 @@
 
 #pragma once
 
-// The activity side of a UniVex app on Android (the Hub, and the editor the Hub starts): it owns the
+// The activity side of a AfterlightEngine app on Android (the Hub, and the editor the Hub starts): it owns the
 // activity's callbacks while attached, feeds touches and the surface to the GLFW stand-in
 // (android_glfw.h), and pumps the activity's events between frames.
 
@@ -17,17 +17,17 @@
 struct android_app;
 struct AAssetManager;
 
-namespace UVE::Window {
+namespace AE::Window {
 class AndroidWindowManager;
 }
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 }
 
-namespace UVE::AndroidHost {
+namespace AE::AndroidHost {
 
-/// Log tag every UniVex app on Android writes under (logcat -s UniVex).
-inline constexpr const char* kLogTag = "UniVex";
+/// Log tag every AfterlightEngine app on Android writes under (logcat -s AfterlightEngine).
+inline constexpr const char* kLogTag = "AfterlightEngine";
 /// Written by build_apk.py: every file under the APK's assets/, one relative path per line.
 inline constexpr const char* kAssetIndex = "asset-index.txt";
 
@@ -137,4 +137,4 @@ void EnterDataDirectory(const android_app* app);
 /// Keeps the activity alive until Android destroys it (after ANativeActivity_finish).
 void DrainUntilDestroyed(android_app* app);
 
-} // namespace UVE::AndroidHost
+} // namespace AE::AndroidHost

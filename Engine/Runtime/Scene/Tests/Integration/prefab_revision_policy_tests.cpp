@@ -2,7 +2,7 @@
 #include "prefab_revision_policy.h"
 #include "prefab_instance_component.h"
 #include <gtest/gtest.h>
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 TEST(PrefabRevisionPolicyTest, EqualNonzeroRevisionsAreCurrent) {
     EXPECT_EQ(EvaluatePrefabRevision(7U, 7U), PrefabRevisionStatus::Current);
@@ -52,4 +52,4 @@ TEST(PrefabRevisionPolicyTest, EvaluatePrefabRevisionRefreshDecision_RejectsInva
               PrefabRevisionRefreshDecision::Invalid);
 }
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

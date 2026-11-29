@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Widget Editor's Designer: a Widget Blueprint's screen at its design resolution, scaled to
 /// fit, every widget drawn the way the game draws it (text, buttons, images, bars, sliders, check
@@ -102,4 +102,4 @@ private:
     prism::Vec2 m_dragAccum{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

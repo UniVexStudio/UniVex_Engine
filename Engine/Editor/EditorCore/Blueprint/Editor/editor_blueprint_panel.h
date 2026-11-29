@@ -25,7 +25,7 @@ class PropertyGrid;
 class ScrollBox;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Entity Editor's Blueprint page: one object's Blueprint Class (.uvbp) as a PRISM blueprint
 /// graph - the full PRISM design: toolbar (Compile, Save, Find, Variables, Simulate, Undo ...),
@@ -109,4 +109,4 @@ private:
     bool m_shownTargetAlive = false;   // whether Details last showed the target alive
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

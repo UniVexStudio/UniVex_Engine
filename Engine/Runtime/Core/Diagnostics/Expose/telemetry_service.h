@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 struct TelemetryEvent final {
     std::string eventName;
@@ -59,4 +59,4 @@ private:
     std::vector<std::shared_ptr<ITelemetrySink>> m_sinks;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

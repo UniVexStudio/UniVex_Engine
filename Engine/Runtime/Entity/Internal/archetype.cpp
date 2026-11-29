@@ -7,7 +7,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 Archetype::Archetype(ArchetypeSignature signature, Memory::IAllocator& allocator,
                             const std::unordered_map<std::type_index, ComponentTypeInfo>& typeInfos)
@@ -40,9 +40,9 @@ Archetype::Location Archetype::ReserveEntity(Entity entity) {
 }
 
 Entity Archetype::DestroyEntityAt(Location location) {
-    UVE_ASSERT(location.chunkIndex < m_chunks.size());
+    AE_ASSERT(location.chunkIndex < m_chunks.size());
     if (location.chunkIndex >= m_chunks.size()) {
-        UVE_ERROR("Archetype: DestroyEntityAt received an out-of-range chunkIndex ({} >= {})",
+        AE_ERROR("Archetype: DestroyEntityAt received an out-of-range chunkIndex ({} >= {})",
                    location.chunkIndex, m_chunks.size());
         return kInvalidEntity;
     }
@@ -56,9 +56,9 @@ Entity Archetype::DestroyEntityAt(Location location) {
 }
 
 Entity Archetype::VacateWithoutDestroy(Location location) {
-    UVE_ASSERT(location.chunkIndex < m_chunks.size());
+    AE_ASSERT(location.chunkIndex < m_chunks.size());
     if (location.chunkIndex >= m_chunks.size()) {
-        UVE_ERROR("Archetype: VacateWithoutDestroy received an out-of-range chunkIndex ({} >= {})",
+        AE_ERROR("Archetype: VacateWithoutDestroy received an out-of-range chunkIndex ({} >= {})",
                    location.chunkIndex, m_chunks.size());
         return kInvalidEntity;
     }
@@ -70,13 +70,13 @@ Entity Archetype::VacateWithoutDestroy(Location location) {
 }
 
 ArchetypeChunk& Archetype::GetChunk(std::size_t chunkIndex) {
-    UVE_ASSERT(chunkIndex < m_chunks.size());
+    AE_ASSERT(chunkIndex < m_chunks.size());
     return *m_chunks.at(chunkIndex); // throws std::out_of_range in Release if chunkIndex is invalid
 }
 
 const ArchetypeChunk& Archetype::GetChunk(std::size_t chunkIndex) const {
-    UVE_ASSERT(chunkIndex < m_chunks.size());
+    AE_ASSERT(chunkIndex < m_chunks.size());
     return *m_chunks.at(chunkIndex); // throws std::out_of_range in Release if chunkIndex is invalid
 }
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail

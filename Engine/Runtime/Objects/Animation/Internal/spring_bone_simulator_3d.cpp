@@ -12,7 +12,7 @@
 #include "abstract_animation_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// Below this a link is a point, not a segment: the direction to its tail is undefined and the
@@ -530,4 +530,4 @@ std::size_t UpdateSpringBoneSimulator3DObjects(IEntityManager& entityManager,
     return steppedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

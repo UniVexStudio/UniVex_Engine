@@ -8,7 +8,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -56,4 +56,4 @@ private:
     std::unordered_map<Entity, std::vector<Entity>> m_children;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

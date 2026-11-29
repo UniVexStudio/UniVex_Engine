@@ -8,7 +8,7 @@
 
 #include "editor_asset_table_model.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] Asset::ProjectFileEntry Folder(const std::string& path) {
@@ -364,4 +364,4 @@ TEST(ContentSelectionTest, KeepOnlyDropsItemsThatAreGoneAndClearForgetsTheAnchor
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

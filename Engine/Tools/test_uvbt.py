@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""Unit tests for the platform rules in Engine/Tools/UVBT/uvbt.py."""
+"""Unit tests for the platform rules in Engine/Tools/AEBT/aebt.py."""
 
 import io
 import os
@@ -12,25 +12,25 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "UVBT"))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "AEBT"))
 
-import uvbt  # noqa: E402
+import aebt  # noqa: E402
 
 
 class SelectForPlatformTest(unittest.TestCase):
-    ENTRIES = ["z", "linux:X11", "win:ole32", "android:log", "desktop:UVE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"]
+    ENTRIES = ["z", "linux:X11", "win:ole32", "android:log", "desktop:AE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"]
 
     def test_each_platform_keeps_its_own_entries(self) -> None:
-        self.assertEqual(uvbt.select_for_platform(self.ENTRIES, "Linux"),
-                         ["z", "X11", "UVE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"])
-        self.assertEqual(uvbt.select_for_platform(self.ENTRIES, "Windows"),
-                         ["z", "ole32", "UVE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"])
-        self.assertEqual(uvbt.select_for_platform(self.ENTRIES, "Android"), ["z", "log", "Internal/a:b.cpp"])
+        self.assertEqual(aebt.select_for_platform(self.ENTRIES, "Linux"),
+                         ["z", "X11", "AE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"])
+        self.assertEqual(aebt.select_for_platform(self.ENTRIES, "Windows"),
+                         ["z", "ole32", "AE_HAS_DESKTOP_GL=1", "Internal/a:b.cpp"])
+        self.assertEqual(aebt.select_for_platform(self.ENTRIES, "Android"), ["z", "log", "Internal/a:b.cpp"])
 
     def test_build_cs_reads_platform_rules(self) -> None:
         window = Path(__file__).resolve().parents[1] / "Runtime" / "Window" / "Window.Build.cs"
-        linux = {p.name for p in uvbt.CSharpParser.parse_build_cs(window, "Linux").source_files}
-        android = {p.name for p in uvbt.CSharpParser.parse_build_cs(window, "Android").source_files}
+        linux = {p.name for p in aebt.CSharpParser.parse_build_cs(window, "Linux").source_files}
+        android = {p.name for p in aebt.CSharpParser.parse_build_cs(window, "Android").source_files}
         self.assertIn("window_manager.cpp", linux)
         self.assertNotIn("android_window_manager.cpp", linux)
         self.assertIn("android_window_manager.cpp", android)
@@ -48,16 +48,16 @@ class FindNdkTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             other = self.make_ndk(Path(scratch) / "other", "27.3.13750724")
             sdk = Path(scratch) / "sdk"
-            pinned = self.make_ndk(sdk / "ndk", uvbt.ANDROID_NDK_VERSION)
+            pinned = self.make_ndk(sdk / "ndk", aebt.ANDROID_NDK_VERSION)
             saved = dict(os.environ)
             try:
                 os.environ.update(ANDROID_NDK_HOME=str(other), ANDROID_HOME=str(sdk))
                 os.environ.pop("ANDROID_NDK_ROOT", None)
                 os.environ.pop("ANDROID_SDK_ROOT", None)
-                self.assertEqual(uvbt.Toolchain._find_ndk(), pinned)
+                self.assertEqual(aebt.Toolchain._find_ndk(), pinned)
                 os.environ["ANDROID_HOME"] = str(Path(scratch) / "empty")
                 with self.assertRaises(RuntimeError):
-                    uvbt.Toolchain._find_ndk()
+                    aebt.Toolchain._find_ndk()
             finally:
                 os.environ.clear()
                 os.environ.update(saved)
@@ -66,11 +66,11 @@ class FindNdkTest(unittest.TestCase):
 class GuiAppTargetTest(unittest.TestCase):
     def test_gui_targets_opt_into_windows_subsystem(self) -> None:
         targets_dir = Path(__file__).resolve().parents[1] / "Source" / "Targets"
-        for gui_target in ("UniVexEditor", "UniVexRuntime"):
-            info = uvbt.CSharpParser.parse_target_cs(targets_dir / f"{gui_target}.Target.cs")
+        for gui_target in ("AEEditor", "AERuntime"):
+            info = aebt.CSharpParser.parse_target_cs(targets_dir / f"{gui_target}.Target.cs")
             self.assertTrue(info.is_gui_app, f"{gui_target}.Target.cs should set IsGuiApp = true")
-        for cli_target in ("UniVexPack", "UniVexAssetWorkload"):
-            info = uvbt.CSharpParser.parse_target_cs(targets_dir / f"{cli_target}.Target.cs")
+        for cli_target in ("AEPack", "AEAssetWorkload"):
+            info = aebt.CSharpParser.parse_target_cs(targets_dir / f"{cli_target}.Target.cs")
             self.assertFalse(info.is_gui_app, f"{cli_target}.Target.cs must stay a console tool")
 
 
@@ -78,8 +78,8 @@ class GitClonePublicTest(unittest.TestCase):
     def test_clears_github_extraheader_and_runs_in_tempdir(self) -> None:
         with tempfile.TemporaryDirectory() as scratch:
             dest = Path(scratch) / "googletest"
-            with mock.patch.object(uvbt.subprocess, "run") as run_mock:
-                uvbt.git_clone_public("https://github.com/google/googletest.git", "v1.15.2", dest)
+            with mock.patch.object(aebt.subprocess, "run") as run_mock:
+                aebt.git_clone_public("https://github.com/google/googletest.git", "v1.15.2", dest)
             run_mock.assert_called_once()
             args, kwargs = run_mock.call_args
             cmd = args[0]
@@ -107,9 +107,9 @@ class GitClonePublicTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             dest = Path(scratch) / "googletest"
             err = subprocess.CalledProcessError(128, ["git", "clone"])
-            with mock.patch.object(uvbt.subprocess, "run", side_effect=err), \
-                 mock.patch.object(uvbt.urllib.request, "urlopen", return_value=FakeResponse(tar_bytes)) as open_mock:
-                uvbt.git_clone_public("https://github.com/google/googletest.git", "v1.15.2", dest, retries=2)
+            with mock.patch.object(aebt.subprocess, "run", side_effect=err), \
+                 mock.patch.object(aebt.urllib.request, "urlopen", return_value=FakeResponse(tar_bytes)) as open_mock:
+                aebt.git_clone_public("https://github.com/google/googletest.git", "v1.15.2", dest, retries=2)
             req = open_mock.call_args[0][0]
             self.assertEqual(req.full_url, "https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz")
             self.assertTrue((dest / "googletest" / "include" / "gtest" / "gtest.h").is_file())

@@ -15,7 +15,7 @@
 #include "entity_manager.h"
 #include "localization.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIRuntimeTest : public ::testing::Test {
@@ -258,4 +258,4 @@ TEST_F(UIRuntimeTest, Tick_ClearsPreviousBatchEachCall) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

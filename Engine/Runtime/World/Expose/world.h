@@ -8,7 +8,7 @@
 #include <string_view>
 #include "world_system.h"
 
-namespace UVE::World {
+namespace AE::World {
 /// Owns a persistent primary scene plus independently unloadable scenes. Each uses the existing
 /// ECS/SceneGraph; there is no new serialization format. The primary uses the constructor's
 /// event bus, preserving old callers; secondary scenes isolate entity events on their own buses.
@@ -53,8 +53,8 @@ class World final {
     [[nodiscard]] std::size_t GetSceneCount() const noexcept;
     [[nodiscard]] WorldState GetState() const noexcept;
     /// Persistent primary storage, retained (empty) after Shutdown for legacy reference stability.
-    [[nodiscard]] UVE::Scene::IEntityManager &GetEntityManager() noexcept;
-    [[nodiscard]] const UVE::Scene::IEntityManager &GetEntityManager() const noexcept;
+    [[nodiscard]] AE::Scene::IEntityManager &GetEntityManager() noexcept;
+    [[nodiscard]] const AE::Scene::IEntityManager &GetEntityManager() const noexcept;
     [[nodiscard]] std::uint64_t GetFrameCount() const noexcept;
     [[nodiscard]] float GetTotalTimeSeconds() const noexcept;
 
@@ -62,4 +62,4 @@ class World final {
     struct Impl;
     std::unique_ptr<Impl> m_impl;
 };
-} // namespace UVE::World
+} // namespace AE::World

@@ -16,7 +16,7 @@
 #include "pack_json.h"
 #include "tar_gz_archive.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 using Json = nlohmann::json;
@@ -383,4 +383,4 @@ void EngineDownload::Run() {
     Finish(outcome.installed ? State::Installed : State::Failed, outcome.message);
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

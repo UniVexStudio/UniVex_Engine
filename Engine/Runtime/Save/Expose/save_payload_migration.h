@@ -10,7 +10,7 @@
 
 #include "game_state_metadata.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 inline constexpr std::size_t kMaximumSaveMigrationReasonBytes = 256U;
 inline constexpr std::size_t kMaximumSaveMigrationPayloadBytes = 64U * 1024U * 1024U;
@@ -90,4 +90,4 @@ private:
                                                                std::uint32_t targetSchemaVersion,
                                                                std::vector<std::byte>& payload);
 
-} // namespace UVE::Save
+} // namespace AE::Save

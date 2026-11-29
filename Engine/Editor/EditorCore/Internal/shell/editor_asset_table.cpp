@@ -57,7 +57,7 @@
 #include <optional>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 void Hash(std::uint64_t& h, const std::uint64_t v) {
@@ -1791,7 +1791,7 @@ struct EntityFileObject {
         node.id = entity.value("localId", std::int64_t{-1});
         const auto findComp = [&components](const char* key) -> const nlohmann::json* {
             if (const auto it = components.find(key); it != components.end() && it->is_object()) return &(*it);
-            if (const auto it = components.find(std::string(key) + "UVE"); it != components.end() && it->is_object()) return &(*it);
+            if (const auto it = components.find(std::string(key) + "AE"); it != components.end() && it->is_object()) return &(*it);
             return nullptr;
         };
         if (const nlohmann::json* const h = findComp("HierarchyComponent")) {
@@ -2874,4 +2874,4 @@ void EditorAssetTable::ShowMontageLibrary(const std::filesystem::path& libraryPa
     prism::showDialog("Motion Montage Library - " + libraryPath.stem().string(), list, {prism::DialogButton{"Close", true, {}}}, 480.0F);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

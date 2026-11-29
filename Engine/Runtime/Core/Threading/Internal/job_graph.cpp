@@ -10,11 +10,11 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 JobGraphObjectHandle JobGraph::AddJob(Job job) {
     if (m_executed) {
-        UVE_ERROR("JobGraph: AddJob() called after Execute() - ignored");
+        AE_ERROR("JobGraph: AddJob() called after Execute() - ignored");
         return kInvalidJobGraphObjectHandle;
     }
     const auto handle = static_cast<JobGraphObjectHandle>(m_objects.size());
@@ -45,17 +45,17 @@ bool JobGraph::CanReach(const JobGraphObjectHandle from, const JobGraphObjectHan
 
 bool JobGraph::AddDependency(const JobGraphObjectHandle dependent, const JobGraphObjectHandle dependency) {
     if (m_executed) {
-        UVE_ERROR("JobGraph: AddDependency() called after Execute() - ignored");
+        AE_ERROR("JobGraph: AddDependency() called after Execute() - ignored");
         return false;
     }
     if (dependent == dependency || dependent >= m_objects.size() || dependency >= m_objects.size()) {
-        UVE_ERROR("JobGraph: AddDependency() received an invalid or self-referential handle pair");
+        AE_ERROR("JobGraph: AddDependency() received an invalid or self-referential handle pair");
         return false;
     }
     // The graph edge runs dependency -> dependent (dependency's completion unblocks dependent),
     // so a cycle exists iff dependent can already reach dependency along existing edges.
     if (CanReach(dependent, dependency)) {
-        UVE_ERROR("JobGraph: AddDependency() rejected - would create a cycle");
+        AE_ERROR("JobGraph: AddDependency() rejected - would create a cycle");
         return false;
     }
     m_objects[dependency]->successors.push_back(dependent);
@@ -64,7 +64,7 @@ bool JobGraph::AddDependency(const JobGraphObjectHandle dependent, const JobGrap
 
 void JobGraph::Execute(IThreadPool& pool) {
     if (m_executed) {
-        UVE_ERROR("JobGraph: Execute() called more than once - ignored");
+        AE_ERROR("JobGraph: Execute() called more than once - ignored");
         return;
     }
     m_executed = true;
@@ -112,9 +112,9 @@ void JobGraph::SubmitObject(IThreadPool& pool, const JobGraphObjectHandle index)
                 object.job();
             }
         } catch (const std::exception& exception) {
-            UVE_ERROR("JobGraph: job {} threw an exception: {}", index, exception.what());
+            AE_ERROR("JobGraph: job {} threw an exception: {}", index, exception.what());
         } catch (...) {
-            UVE_ERROR("JobGraph: job {} threw an unknown, non-std::exception value", index);
+            AE_ERROR("JobGraph: job {} threw an unknown, non-std::exception value", index);
         }
 
         for (const JobGraphObjectHandle successor : object.successors) {
@@ -134,4 +134,4 @@ void JobGraph::Wait() {
     m_completionCounter.Wait();
 }
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

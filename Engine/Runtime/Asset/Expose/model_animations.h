@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A model's own animations: the takes its source carried, kept inside its .uvmodel (a tagged
 /// section after the mesh data, found from a small footer at the end of the payload), so a model
@@ -61,4 +61,4 @@ struct ModelAnimationEntry final {
 /// static mesh followed by takes is not misread.
 inline constexpr std::uint32_t kModelAnimationSectionTag = 0x4E415655U;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

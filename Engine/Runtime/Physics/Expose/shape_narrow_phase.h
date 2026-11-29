@@ -9,7 +9,7 @@
 #include "quaternion.h"
 #include "sphere.h"
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 
 /// Computes the first bounded hit of a moving sphere against a stationary sphere along `ray`.
 /// The combined radius is used for exact quadratic time-of-impact; an origin already inside or
@@ -101,6 +101,6 @@ namespace UVE::Physics::Detail {
     Math::Vector3 secondCenter, Math::Vector3 secondHalfExtents,
     Math::Quaternion secondRotation) noexcept;
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail
 
 // EOF

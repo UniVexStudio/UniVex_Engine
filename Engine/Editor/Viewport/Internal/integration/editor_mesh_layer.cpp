@@ -24,42 +24,42 @@
 
 namespace univex::integration {
 
-// univex::math <-> UVE::Math conversions come from integration/MathConversions.h - the single,
+// univex::math <-> AE::Math conversions come from integration/MathConversions.h - the single,
 // documented boundary between this module's own OpenGL-facing math kit and the engine-wide
-// UVE::Math library (see that header for what may and may not cross the wall).
+// AE::Math library (see that header for what may and may not cross the wall).
 
-EditorMeshLayer::EditorMeshLayer(UVE::Core::EngineServices& services) : services_(services) {
+EditorMeshLayer::EditorMeshLayer(AE::Core::EngineServices& services) : services_(services) {
     cameraEntity_ = CreateCameraProxyEntity();
     headlightEntity_ = CreateHeadlightEntity();
 }
 
-UVE::Scene::Entity EditorMeshLayer::CreateCameraProxyEntity() {
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
-    const UVE::Scene::Entity entity = entityManager.CreateEntity();
+AE::Scene::Entity EditorMeshLayer::CreateCameraProxyEntity() {
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    const AE::Scene::Entity entity = entityManager.CreateEntity();
     // Identity placeholder - SyncCameraFromOrbit() overwrites this every Render() call
     // before it is ever read by the renderer. AttachTransform() also wires up this entity's
     // WorldTransformComponent/HierarchyComponent, which SetLocalTransform() needs later.
-    services_.GetSceneGraph().AttachTransform(entityManager, entity, UVE::Scene::TransformComponent{});
-    entityManager.AddComponent<UVE::Scene::CameraComponent>(entity);
+    services_.GetSceneGraph().AttachTransform(entityManager, entity, AE::Scene::TransformComponent{});
+    entityManager.AddComponent<AE::Scene::CameraComponent>(entity);
     // Marks this as internal tooling infrastructure, not real document content - see the component's
     // own header comment for why (Editor::GetDocumentRoots() excludes it, so Play-mode's
     // snapshot capture/restore never touches it, and it never shows up in the Scene Hierarchy).
-    entityManager.AddComponent<UVE::Scene::EditorInternalEntityComponent>(entity);
+    entityManager.AddComponent<AE::Scene::EditorInternalEntityComponent>(entity);
     return entity;
 }
 
-UVE::Scene::Entity EditorMeshLayer::CreateHeadlightEntity() {
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
-    const UVE::Scene::Entity entity = entityManager.CreateEntity();
-    services_.GetSceneGraph().AttachTransform(entityManager, entity, UVE::Scene::TransformComponent{});
+AE::Scene::Entity EditorMeshLayer::CreateHeadlightEntity() {
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    const AE::Scene::Entity entity = entityManager.CreateEntity();
+    services_.GetSceneGraph().AttachTransform(entityManager, entity, AE::Scene::TransformComponent{});
     // Starts dark: SyncHeadlight() decides every frame whether the scene needs it.
-    UVE::Scene::LightComponent light{};
+    AE::Scene::LightComponent light{};
     light.intensity = 0.0F;
-    entityManager.AddComponent<UVE::Scene::LightComponent>(entity, light);
-    UVE::Scene::LightEmitterComponent emitter{};
+    entityManager.AddComponent<AE::Scene::LightComponent>(entity, light);
+    AE::Scene::LightEmitterComponent emitter{};
     emitter.shadowEnabled = false;
-    entityManager.AddComponent<UVE::Scene::LightEmitterComponent>(entity, emitter);
-    entityManager.AddComponent<UVE::Scene::EditorInternalEntityComponent>(entity);
+    entityManager.AddComponent<AE::Scene::LightEmitterComponent>(entity, emitter);
+    entityManager.AddComponent<AE::Scene::EditorInternalEntityComponent>(entity);
     return entity;
 }
 
@@ -71,13 +71,13 @@ UVE::Scene::Entity EditorMeshLayer::CreateHeadlightEntity() {
 // It follows the camera rather than the world, so whatever is being looked at is lit, and it is
 // deliberately offset up and to the right of the view direction: a light exactly along the view
 // axis lights every visible face equally and flattens the shape it is meant to reveal.
-void EditorMeshLayer::SetPreviewLighting(const UVE::Scene::PreviewLightingFrame& frame) {
+void EditorMeshLayer::SetPreviewLighting(const AE::Scene::PreviewLightingFrame& frame) {
     previewLighting_ = frame;
     previewLightingSet_ = true;
 }
 
 bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
     if (!entityManager.IsAlive(headlightEntity_)) {
         headlightEntity_ = CreateHeadlightEntity();
     }
@@ -86,14 +86,14 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
     // any reason must not take the panel's only light down with it.
     const bool sceneHasItsOwnLight = HasContributingSceneLight(entityManager);
 
-    UVE::Scene::LightComponent& headlight =
-        entityManager.GetComponent<UVE::Scene::LightComponent>(headlightEntity_);
-    headlight.type = UVE::Scene::LightType::Directional;
-    if (!entityManager.HasComponent<UVE::Scene::LightEmitterComponent>(headlightEntity_)) {
-        entityManager.AddComponent<UVE::Scene::LightEmitterComponent>(headlightEntity_);
+    AE::Scene::LightComponent& headlight =
+        entityManager.GetComponent<AE::Scene::LightComponent>(headlightEntity_);
+    headlight.type = AE::Scene::LightType::Directional;
+    if (!entityManager.HasComponent<AE::Scene::LightEmitterComponent>(headlightEntity_)) {
+        entityManager.AddComponent<AE::Scene::LightEmitterComponent>(headlightEntity_);
     }
-    UVE::Scene::LightEmitterComponent& headlightEmitter =
-        entityManager.GetComponent<UVE::Scene::LightEmitterComponent>(headlightEntity_);
+    AE::Scene::LightEmitterComponent& headlightEmitter =
+        entityManager.GetComponent<AE::Scene::LightEmitterComponent>(headlightEntity_);
 
     // The editor's preview sun (Godot's "Preview Sun"), when the host supplies one. Authored
     // lighting still wins here even though the resolver already accounted for it: this layer runs
@@ -109,9 +109,9 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
         }
         // Display-authored colour, converted on the way into linear storage - the same rule the
         // legacy headlight below follows.
-        headlight.color = UVE::Math::ColorFromDisplay(previewLighting_.sunColor);
-        UVE::Scene::TransformComponent previewTransform;
-        previewTransform.localPosition = ToUveVector3(camera.Eye());
+        headlight.color = AE::Math::ColorFromDisplay(previewLighting_.sunColor);
+        AE::Scene::TransformComponent previewTransform;
+        previewTransform.localPosition = ToAeVector3(camera.Eye());
         previewTransform.localRotation = previewLighting_.sunRotation;
         services_.GetSceneGraph().SetLocalTransform(entityManager, headlightEntity_, previewTransform);
         return true;
@@ -120,7 +120,7 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
     headlightEmitter.shadowEnabled = false;
     // Warm-white display tint, converted: the headlight is authored, not measured, so what the
     // author picked is a display shade and linear storage must hold its conversion.
-    headlight.color = UVE::Math::ColorFromDisplay(UVE::Math::Vector3{1.0F, 0.98F, 0.94F});
+    headlight.color = AE::Math::ColorFromDisplay(AE::Math::Vector3{1.0F, 0.98F, 0.94F});
     headlight.intensity = sceneHasItsOwnLight ? 0.0F : 1.25F;
     if (sceneHasItsOwnLight) {
         return false; // no point orienting a light that contributes nothing
@@ -133,13 +133,13 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
     const univex::math::Vec3 offsetBackward =
         univex::math::Normalize(backward + right * 0.40F + cameraUp * 0.55F);
 
-    UVE::Math::Quaternion rotation{};
-    if (!UVE::Math::TryMakeLookAt(ToUveVector3(offsetBackward), ToUveVector3(cameraUp),
+    AE::Math::Quaternion rotation{};
+    if (!AE::Math::TryMakeLookAt(ToAeVector3(offsetBackward), ToAeVector3(cameraUp),
                                      rotation)) {
-        rotation = UVE::Math::Quaternion{};
+        rotation = AE::Math::Quaternion{};
     }
-    UVE::Scene::TransformComponent localTransform;
-    localTransform.localPosition = ToUveVector3(camera.Eye());
+    AE::Scene::TransformComponent localTransform;
+    localTransform.localPosition = ToAeVector3(camera.Eye());
     localTransform.localRotation = rotation;
     services_.GetSceneGraph().SetLocalTransform(entityManager, headlightEntity_, localTransform);
     return true;
@@ -147,11 +147,11 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
 
 EditorMeshLayer::~EditorMeshLayer() {
     DestroyTargets();
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
-    if (cameraEntity_ != UVE::Scene::kInvalidEntity) {
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    if (cameraEntity_ != AE::Scene::kInvalidEntity) {
         entityManager.DestroyEntity(cameraEntity_);
     }
-    if (headlightEntity_ != UVE::Scene::kInvalidEntity) {
+    if (headlightEntity_ != AE::Scene::kInvalidEntity) {
         entityManager.DestroyEntity(headlightEntity_);
     }
 }
@@ -159,7 +159,7 @@ EditorMeshLayer::~EditorMeshLayer() {
 void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& camera,
                                                 const float aspectRatio) {
     static_cast<void>(aspectRatio); // CameraSystem derives aspect from the render target itself.
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
     // Defensive self-heal: cameraEntity_ is a member cached across frames, so if something ever
     // destroys it out from under this layer (the EditorInternalEntityComponent tag above is the
     // real fix for the one known way that happened - see that component's own doc comment - but a
@@ -168,12 +168,12 @@ void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& cam
         cameraEntity_ = CreateCameraProxyEntity();
     }
 
-    UVE::Scene::CameraComponent& cameraComponent =
-        entityManager.GetComponent<UVE::Scene::CameraComponent>(cameraEntity_);
+    AE::Scene::CameraComponent& cameraComponent =
+        entityManager.GetComponent<AE::Scene::CameraComponent>(cameraEntity_);
     const bool ortho = camera.IsOrthographic();
-    const float fovDegrees = UVE::Math::RadToDeg(camera.Settings().fovYRadians);
-    cameraComponent.projection = ortho ? UVE::Scene::CameraProjectionMode::Orthographic
-                                       : UVE::Scene::CameraProjectionMode::Perspective;
+    const float fovDegrees = AE::Math::RadToDeg(camera.Settings().fovYRadians);
+    cameraComponent.projection = ortho ? AE::Scene::CameraProjectionMode::Orthographic
+                                       : AE::Scene::CameraProjectionMode::Perspective;
     cameraComponent.fieldOfViewDegrees = fovDegrees;
     cameraComponent.orthographicSize = camera.OrthographicHalfHeight();
     cameraComponent.current = false;
@@ -200,13 +200,13 @@ void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& cam
         cameraComponent.farPlane = camera.FarPlane();
     }
     const univex::math::Vec3 cameraUp = camera.Up();
-    UVE::Math::Quaternion rotation{};
-    if (!UVE::Math::TryMakeLookAt(ToUveVector3(backward), ToUveVector3(cameraUp), rotation)) {
-        rotation = UVE::Math::Quaternion{};
+    AE::Math::Quaternion rotation{};
+    if (!AE::Math::TryMakeLookAt(ToAeVector3(backward), ToAeVector3(cameraUp), rotation)) {
+        rotation = AE::Math::Quaternion{};
     }
 
-    UVE::Scene::TransformComponent localTransform;
-    localTransform.localPosition = ToUveVector3(eye);
+    AE::Scene::TransformComponent localTransform;
+    localTransform.localPosition = ToAeVector3(eye);
     localTransform.localRotation = rotation;
     services_.GetSceneGraph().SetLocalTransform(entityManager, cameraEntity_, localTransform);
     services_.GetSceneGraph().Update(entityManager);
@@ -216,22 +216,22 @@ bool EditorMeshLayer::EnsureTargets(const std::uint32_t width, const std::uint32
     if (width == 0U || height == 0U) {
         return false;
     }
-    if (width == targetWidth_ && height == targetHeight_ && colorTarget_ != UVE::Render::kInvalidTextureHandle) {
+    if (width == targetWidth_ && height == targetHeight_ && colorTarget_ != AE::Render::kInvalidTextureHandle) {
         return true;
     }
     DestroyTargets();
 
-    UVE::Render::IRenderDevice& renderDevice = services_.GetRenderDevice();
-    const UVE::Render::TextureHandle newColorTarget = renderDevice.CreateTexture(
-        UVE::Render::TextureDesc{width, height, UVE::Render::TextureFormat::RGBA8Unorm, 1});
-    const UVE::Render::TextureHandle newDepthTarget = renderDevice.CreateTexture(
-        UVE::Render::TextureDesc{width, height, UVE::Render::TextureFormat::Depth32Float, 1});
-    if (newColorTarget == UVE::Render::kInvalidTextureHandle ||
-        newDepthTarget == UVE::Render::kInvalidTextureHandle) {
-        if (newColorTarget != UVE::Render::kInvalidTextureHandle) {
+    AE::Render::IRenderDevice& renderDevice = services_.GetRenderDevice();
+    const AE::Render::TextureHandle newColorTarget = renderDevice.CreateTexture(
+        AE::Render::TextureDesc{width, height, AE::Render::TextureFormat::RGBA8Unorm, 1});
+    const AE::Render::TextureHandle newDepthTarget = renderDevice.CreateTexture(
+        AE::Render::TextureDesc{width, height, AE::Render::TextureFormat::Depth32Float, 1});
+    if (newColorTarget == AE::Render::kInvalidTextureHandle ||
+        newDepthTarget == AE::Render::kInvalidTextureHandle) {
+        if (newColorTarget != AE::Render::kInvalidTextureHandle) {
             renderDevice.DestroyTexture(newColorTarget);
         }
-        if (newDepthTarget != UVE::Render::kInvalidTextureHandle) {
+        if (newDepthTarget != AE::Render::kInvalidTextureHandle) {
             renderDevice.DestroyTexture(newDepthTarget);
         }
         return false;
@@ -244,14 +244,14 @@ bool EditorMeshLayer::EnsureTargets(const std::uint32_t width, const std::uint32
 }
 
 void EditorMeshLayer::DestroyTargets() {
-    UVE::Render::IRenderDevice& renderDevice = services_.GetRenderDevice();
-    if (colorTarget_ != UVE::Render::kInvalidTextureHandle) {
+    AE::Render::IRenderDevice& renderDevice = services_.GetRenderDevice();
+    if (colorTarget_ != AE::Render::kInvalidTextureHandle) {
         renderDevice.DestroyTexture(colorTarget_);
-        colorTarget_ = UVE::Render::kInvalidTextureHandle;
+        colorTarget_ = AE::Render::kInvalidTextureHandle;
     }
-    if (depthTarget_ != UVE::Render::kInvalidTextureHandle) {
+    if (depthTarget_ != AE::Render::kInvalidTextureHandle) {
         renderDevice.DestroyTexture(depthTarget_);
-        depthTarget_ = UVE::Render::kInvalidTextureHandle;
+        depthTarget_ = AE::Render::kInvalidTextureHandle;
     }
     targetWidth_ = 0U;
     targetHeight_ = 0U;
@@ -259,17 +259,17 @@ void EditorMeshLayer::DestroyTargets() {
 
 EditorMeshLayerResult EditorMeshLayer::Render(const univex::camera::OrbitCamera& camera,
                                                        const std::uint32_t width, const std::uint32_t height,
-                                                       const std::optional<UVE::Scene::Entity> gameCameraOverride) {
+                                                       const std::optional<AE::Scene::Entity> gameCameraOverride) {
     if (width == 0U || height == 0U || !EnsureTargets(width, height)) {
         return {};
     }
 
-    UVE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
+    AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
     const bool overrideUsable =
-        gameCameraOverride.has_value() && *gameCameraOverride != UVE::Scene::kInvalidEntity &&
-        entityManager.HasComponent<UVE::Scene::WorldTransformComponent>(*gameCameraOverride) &&
-        entityManager.HasComponent<UVE::Scene::CameraComponent>(*gameCameraOverride);
-    const UVE::Scene::Entity renderCameraEntity = overrideUsable ? *gameCameraOverride : cameraEntity_;
+        gameCameraOverride.has_value() && *gameCameraOverride != AE::Scene::kInvalidEntity &&
+        entityManager.HasComponent<AE::Scene::WorldTransformComponent>(*gameCameraOverride) &&
+        entityManager.HasComponent<AE::Scene::CameraComponent>(*gameCameraOverride);
+    const AE::Scene::Entity renderCameraEntity = overrideUsable ? *gameCameraOverride : cameraEntity_;
     // Ordered before the camera sync so that sync's own SceneGraph update also propagates the
     // headlight's transform. The game-camera path skips that sync, so it updates explicitly -
     // otherwise the light would keep a stale world transform for as long as the override lasts.
@@ -281,15 +281,15 @@ EditorMeshLayerResult EditorMeshLayer::Render(const univex::camera::OrbitCamera&
         services_.GetSceneGraph().Update(entityManager);
     }
 
-    UVE::Render::IRenderer3D& renderer = services_.GetRenderer3D();
+    AE::Render::IRenderer3D& renderer = services_.GetRenderer3D();
     const auto resetHeadlight = [&]() {
         if (entityManager.IsAlive(headlightEntity_) &&
-            entityManager.HasComponent<UVE::Scene::LightComponent>(headlightEntity_)) {
-            entityManager.GetComponent<UVE::Scene::LightComponent>(headlightEntity_).intensity = 0.0F;
+            entityManager.HasComponent<AE::Scene::LightComponent>(headlightEntity_)) {
+            entityManager.GetComponent<AE::Scene::LightComponent>(headlightEntity_).intensity = 0.0F;
         }
         if (entityManager.IsAlive(headlightEntity_) &&
-            entityManager.HasComponent<UVE::Scene::LightEmitterComponent>(headlightEntity_)) {
-            entityManager.GetComponent<UVE::Scene::LightEmitterComponent>(headlightEntity_).shadowEnabled = false;
+            entityManager.HasComponent<AE::Scene::LightEmitterComponent>(headlightEntity_)) {
+            entityManager.GetComponent<AE::Scene::LightEmitterComponent>(headlightEntity_).shadowEnabled = false;
         }
     };
     // Keeps this call's own output correctly sized regardless of EngineCore's own, unrelated
@@ -304,7 +304,7 @@ EditorMeshLayerResult EditorMeshLayer::Render(const univex::camera::OrbitCamera&
     renderer.RenderFrameToTarget(entityManager, renderCameraEntity, colorTarget_, depthTarget_, width, height);
     resetHeadlight();
 
-    auto* const glRenderDevice = dynamic_cast<UVE::Render::GlRenderDevice*>(&services_.GetRenderDevice());
+    auto* const glRenderDevice = dynamic_cast<AE::Render::GlRenderDevice*>(&services_.GetRenderDevice());
     if (glRenderDevice == nullptr) {
         return {};
     }

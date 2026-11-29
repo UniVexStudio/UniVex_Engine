@@ -17,11 +17,11 @@
 #include <unistd.h>
 #endif
 
-#ifndef UVE_SOURCE_DIR
-#error "UVE_SOURCE_DIR must be defined for every test target - see Test/CMakeLists.txt."
+#ifndef AE_SOURCE_DIR
+#error "AE_SOURCE_DIR must be defined for every test target - see Test/CMakeLists.txt."
 #endif
 
-namespace UVE::Tests {
+namespace AE::Tests {
 namespace {
 
 [[nodiscard]] unsigned long long CurrentProcessId() {
@@ -132,7 +132,7 @@ std::filesystem::path MakeTestCaseDirectory(const std::string_view label) {
 }
 
 std::filesystem::path RepositoryRoot() {
-    return std::filesystem::path(UVE_SOURCE_DIR);
+    return std::filesystem::path(AE_SOURCE_DIR);
 }
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

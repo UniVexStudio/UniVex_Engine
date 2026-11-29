@@ -4,7 +4,7 @@
 
 #include "noise.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(NoiseTest, ValueNoise_IsDeterministicPerSeed) {
@@ -57,4 +57,4 @@ TEST(NoiseTest, DifferentSeeds_ProduceDifferentFields) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

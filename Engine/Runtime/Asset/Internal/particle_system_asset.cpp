@@ -17,9 +17,9 @@
 #include <nlohmann/json.hpp>
 
 #include "logging_macros.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
@@ -1415,7 +1415,7 @@ bool IsParticleSystemAssetValid(const ParticleSystemAsset& system) noexcept {
 
 bool SaveParticleSystemAsset(const ParticleSystemAsset& system, const std::filesystem::path& path) {
     if (!IsParticleSystemAssetValid(system)) {
-        UVE_ERROR("ParticleSystemAsset: refused to save invalid particle system to {}", path.string());
+        AE_ERROR("ParticleSystemAsset: refused to save invalid particle system to {}", path.string());
         return false;
     }
 
@@ -1550,19 +1550,19 @@ bool SaveParticleSystemAsset(const ParticleSystemAsset& system, const std::files
 
     const std::string serialized = document.dump();
     if (serialized.empty() || serialized.size() > kMaximumParticleSystemPayloadBytes) {
-        UVE_ERROR("ParticleSystemAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("ParticleSystemAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
     const auto* const bytes = reinterpret_cast<const std::byte*>(serialized.data());
-    return WriteUveFile(path, AssetKind::ParticleSystem,
+    return WriteAeFile(path, AssetKind::ParticleSystem,
                            std::vector<std::byte>(bytes, bytes + serialized.size()));
 }
 
 bool LoadParticleSystemAsset(const std::filesystem::path& path, ParticleSystemAsset& outSystem) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::ParticleSystem || file->second.empty() ||
         file->second.size() > kMaximumParticleSystemPayloadBytes) {
-        UVE_ERROR("ParticleSystemAsset: invalid particle system envelope {}", path.string());
+        AE_ERROR("ParticleSystemAsset: invalid particle system envelope {}", path.string());
         return false;
     }
 
@@ -1571,7 +1571,7 @@ bool LoadParticleSystemAsset(const std::filesystem::path& path, ParticleSystemAs
         const Json document = Json::parse(serialized);
         if (!document.is_object() || document.value("schema", std::string{}) != kParticleSystemSchema ||
             !document.contains("emitters") || !document.at("emitters").is_array()) {
-            UVE_ERROR("ParticleSystemAsset: invalid schema or emitters in {}", path.string());
+            AE_ERROR("ParticleSystemAsset: invalid schema or emitters in {}", path.string());
             return false;
         }
 
@@ -1745,18 +1745,18 @@ bool LoadParticleSystemAsset(const std::filesystem::path& path, ParticleSystemAs
         }
 
         if (!IsParticleSystemAssetValid(candidate)) {
-            UVE_ERROR("ParticleSystemAsset: loaded system failed validation in {}", path.string());
+            AE_ERROR("ParticleSystemAsset: loaded system failed validation in {}", path.string());
             return false;
         }
         outSystem = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("ParticleSystemAsset: failed to parse {}: {}", path.string(), exception.what());
+        AE_ERROR("ParticleSystemAsset: failed to parse {}: {}", path.string(), exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("ParticleSystemAsset: failed to parse {} with an unknown exception", path.string());
+        AE_ERROR("ParticleSystemAsset: failed to parse {} with an unknown exception", path.string());
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

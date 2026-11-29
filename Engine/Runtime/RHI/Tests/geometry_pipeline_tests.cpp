@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 PipelineDesc MakeGeometryPipeline(NullRenderDevice& device) {
@@ -129,4 +129,4 @@ TEST(GeometryPipelineTest, PipelineSurvivesShaderDeletionButNewPipelineRejectsSt
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

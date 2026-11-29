@@ -28,7 +28,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 constexpr float kToolRow = 22.0F;
 
@@ -435,4 +435,4 @@ void EditorAudioMixerWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

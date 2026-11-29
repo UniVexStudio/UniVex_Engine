@@ -7,23 +7,23 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
 [[nodiscard]] bool RequireInsideRenderPass(bool insideRenderPass, std::string_view operation) noexcept {
-    UVE_ASSERT(insideRenderPass);
+    AE_ASSERT(insideRenderPass);
     if (!insideRenderPass) {
-        UVE_ERROR("NullCommandBuffer: {} must be called inside a render pass", operation);
+        AE_ERROR("NullCommandBuffer: {} must be called inside a render pass", operation);
         return false;
     }
     return true;
 }
 
 [[nodiscard]] bool RequireOutsideRenderPass(bool insideRenderPass) noexcept {
-    UVE_ASSERT(!insideRenderPass);
+    AE_ASSERT(!insideRenderPass);
     if (insideRenderPass) {
-        UVE_ERROR("NullCommandBuffer: BeginRenderPass does not support nested render passes");
+        AE_ERROR("NullCommandBuffer: BeginRenderPass does not support nested render passes");
         return false;
     }
     return true;
@@ -36,13 +36,13 @@ void NullCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
         return;
     }
     if (!IsLoadOpValid(renderPassDesc.colorLoadOp) || !IsLoadOpValid(renderPassDesc.depthLoadOp)) {
-        UVE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown load operation");
+        AE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown load operation");
         return;
     }
     // Tier 2.5: store ops validate like load ops (Null records opaquely, but a garbage enum is
     // still a malformed pass on every backend).
     if (!IsStoreOpValid(renderPassDesc.colorStoreOp) || !IsStoreOpValid(renderPassDesc.depthStoreOp)) {
-        UVE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown store operation");
+        AE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown store operation");
         return;
     }
     // Tier 2.4: the extras prefix rule is structural (no handle lookups — Null never resolves
@@ -55,12 +55,12 @@ void NullCommandBuffer::BeginRenderPass(const RenderPassDesc& renderPassDesc) {
                 continue;
             }
             if (gapSeen) {
-                UVE_ERROR("NullCommandBuffer: extra color attachments must be a contiguous "
+                AE_ERROR("NullCommandBuffer: extra color attachments must be a contiguous "
                           "prefix (a gap is malformed)");
                 return;
             }
             if (!IsLoadOpValid(slot.loadOp) || !IsStoreOpValid(slot.storeOp)) {
-                UVE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown extra "
+                AE_ERROR("NullCommandBuffer: BeginRenderPass received an unknown extra "
                           "attachment load or store operation");
                 return;
             }
@@ -78,7 +78,7 @@ void NullCommandBuffer::EndRenderPass() {
     if (m_activeQuery != 0U) {
         // A bracket may not span the pass boundary: close it here (loudly) so the recorded
         // sequence stays valid, and let the caller's late EndQuery report InvalidState.
-        UVE_ERROR("NullCommandBuffer: EndRenderPass closed an occlusion query that was still open");
+        AE_ERROR("NullCommandBuffer: EndRenderPass closed an occlusion query that was still open");
         m_commands.emplace_back(EndQueryCommand{QueryHandle{m_activeQuery}});
         m_activeQuery = 0U;
     }
@@ -211,9 +211,9 @@ void NullCommandBuffer::Dispatch(std::uint32_t groupCountX, std::uint32_t groupC
                                        std::uint32_t groupCountZ) {
     // M5a: dispatch belongs OUTSIDE render-pass markers — the mirror image of Draw's
     // inside-pass gate (Vulkan compute is illegal inside a render-pass instance).
-    UVE_ASSERT(!m_insideRenderPass);
+    AE_ASSERT(!m_insideRenderPass);
     if (m_insideRenderPass) {
-        UVE_ERROR("NullCommandBuffer: Dispatch must be called outside a render pass");
+        AE_ERROR("NullCommandBuffer: Dispatch must be called outside a render pass");
         return;
     }
     m_commands.emplace_back(DispatchCommand{groupCountX, groupCountY, groupCountZ});
@@ -223,9 +223,9 @@ const std::vector<RecordedCommand>& NullCommandBuffer::GetRecordedCommands() con
     return m_commands;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 RenderOperationResult NullCommandBuffer::MemoryBarrier(MemoryBarrierMask mask) {
     if (!IsMemoryBarrierMaskValid(mask))
         return RenderOperationResult::InvalidArgument;
@@ -286,4 +286,4 @@ RenderOperationResult NullCommandBuffer::WriteTimestamp(const QueryHandle query)
     m_commands.emplace_back(WriteTimestampCommand{query});
     return RenderOperationResult::Recorded;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

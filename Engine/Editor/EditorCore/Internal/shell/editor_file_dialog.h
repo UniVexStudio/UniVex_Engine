@@ -18,7 +18,7 @@ class TableView;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class EditorHost;
 
@@ -88,4 +88,4 @@ private:
     std::shared_ptr<prism::Label> m_status;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -1,9 +1,9 @@
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 #
-# Everything UniVex Engine checks and releases, in one file:
+# Everything AfterlightEngine checks and releases, in one file:
 #
 #   Ubuntu / GCC         Debug. The source checkers in Engine/Tools, engine targets, a cooked-project
-#                        smoke test, UniVexTests (against real software GL and Vulkan drivers) and
+#                        smoke test, AETests (against real software GL and Vulkan drivers) and
 #                        PRISM's own test harness.
 #   Release / Linux      The engine (editor, runtime, packer), Release.
 #   Release / Windows    The same on Windows; the staged editor is started once so its DLLs are proven.
@@ -34,7 +34,7 @@
 # Publishing needs the RELEASES_TOKEN secret: a fine-grained access token with Contents: write on
 # those two repositories only.
 #
-# Every build compiles through ccache (UVBT_COMPILER_LAUNCHER) with the cache kept between runs, so a
+# Every build compiles through ccache (AEBT_COMPILER_LAUNCHER) with the cache kept between runs, so a
 # run recompiles only what changed since the last one instead of the whole tree.
 #
 # CI hands out no builds of its own: the only uploads are the release hand-over between jobs (deleted
@@ -77,7 +77,7 @@ jobs:
             sanitizers: 'OFF'
     env:
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
-      UVBT_COMPILER_LAUNCHER: ccache
+      AEBT_COMPILER_LAUNCHER: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -128,16 +128,16 @@ jobs:
         # violations deep; triaged and clean, so it is enforced now.
         run: bash Engine/Tools/check_panel_includes.sh
 
-      - name: Build with UVBT
+      - name: Build with AEBT
         run: |
           set -o pipefail
           ccache -z
-          ./uvbt build UniVexTests Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee build-output.log
-          ./uvbt build UniVexRuntime Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
-          ./uvbt build UniVexPack Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
-          ./uvbt build UniVexAssetWorkload Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
-          ./uvbt build UniVexEditor Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
-          ./uvbt build UniVexPrismTests Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AETests Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee build-output.log
+          ./aebt build AERuntime Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AEPack Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AEAssetWorkload Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AEEditor Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AEPrismTests Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
           ccache -s
 
       - name: Save the compiler cache
@@ -149,10 +149,10 @@ jobs:
 
       - name: Cooked project smoke test & RSS budget gate
         run: |
-          ./.uvbt/bin/Linux/${{ matrix.mode }}/uve_asset_workload --create-fixture /tmp/uve-ci-cook-source
-          ./.uvbt/bin/Linux/${{ matrix.mode }}/uve_pack --project /tmp/uve-ci-cook-source/sample.uvproject --runtime ./.uvbt/bin/Linux/${{ matrix.mode }}/uve_runtime --output /tmp/uve-ci-cooked --cook android
+          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_asset_workload --create-fixture /tmp/uve-ci-cook-source
+          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_pack --project /tmp/uve-ci-cook-source/sample.uvproject --runtime ./.aebt/bin/Linux/${{ matrix.mode }}/uve_runtime --output /tmp/uve-ci-cooked --cook android
           mv /tmp/uve-ci-cook-source /tmp/uve-ci-cook-source-unavailable
-          ./.uvbt/bin/Linux/${{ matrix.mode }}/uve_asset_workload /tmp/uve-ci-cooked/.uvassetdb /tmp/uve-ci-cooked /tmp/uve-ci-asset-load.json
+          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_asset_workload /tmp/uve-ci-cooked/.uvassetdb /tmp/uve-ci-cooked /tmp/uve-ci-asset-load.json
           cd /tmp/uve-ci-cooked
           ./uve_runtime --headless --project sample.uvproject --frames 3
           cd "${{ github.workspace }}"
@@ -184,7 +184,7 @@ jobs:
         run: |
           set -o pipefail
           status=0
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.uvbt/bin/Linux/${{ matrix.mode }}/UniVexTests 2>&1 | tee test-output.txt || status=$?
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.aebt/bin/Linux/${{ matrix.mode }}/AETests 2>&1 | tee test-output.txt || status=$?
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
@@ -193,11 +193,11 @@ jobs:
 
       - name: PRISM UI tests
         # PRISM's own harness: unit checks, fuzzing and golden visual regression (tests/golden).
-        run: ./.uvbt/bin/Linux/${{ matrix.mode }}/uve_prism_tests Engine/Runtime/Prism/assets
+        run: ./.aebt/bin/Linux/${{ matrix.mode }}/uve_prism_tests Engine/Runtime/Prism/assets
 
       - name: Verify the Vulkan device tests actually ran
         run: |
-          ./.uvbt/bin/Linux/${{ matrix.mode }}/UniVexTests --gtest_filter='VulkanRenderDeviceTest.*' | tee /tmp/vulkan.log
+          ./.aebt/bin/Linux/${{ matrix.mode }}/AETests --gtest_filter='VulkanRenderDeviceTest.*' | tee /tmp/vulkan.log
           executed=$(grep -c '^\[       OK \] VulkanRenderDeviceTest' /tmp/vulkan.log)
           echo "Vulkan device cases executed: $executed"
           if [ "$executed" -lt 17 ]; then
@@ -208,7 +208,7 @@ jobs:
       - name: Verify software OpenGL device tests actually ran
         run: |
           set -o pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.uvbt/bin/Linux/${{ matrix.mode }}/UniVexTests --gtest_filter='GlRenderDeviceTest.*' | tee /tmp/opengl.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.aebt/bin/Linux/${{ matrix.mode }}/AETests --gtest_filter='GlRenderDeviceTest.*' | tee /tmp/opengl.log
           executed=$(grep -c '^\[       OK \] GlRenderDeviceTest' /tmp/opengl.log)
           echo "OpenGL device cases executed: $executed"
           if [ "$executed" -lt 1 ]; then
@@ -239,7 +239,7 @@ jobs:
         run: |
           python3 -m unittest discover -s Engine/Tools -p 'test_package_engine.py'
           python3 -m unittest discover -s Engine/Tools -p 'test_shared_names.py'
-          python3 -m unittest discover -s Engine/Tools -p 'test_uvbt.py'
+          python3 -m unittest discover -s Engine/Tools -p 'test_aebt.py'
 
   # ---------------------------------------------------------------------------------------------
   # Release / <platform>: the engine (editor, runtime, packer) in Release. Built on every push;
@@ -252,7 +252,7 @@ jobs:
     outputs:
       release-tag: ${{ steps.package.outputs.release-tag }}
     env:
-      UVBT_COMPILER_LAUNCHER: ccache
+      AEBT_COMPILER_LAUNCHER: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -274,8 +274,8 @@ jobs:
         run: |
           set -euo pipefail
           ccache -z
-          for target in UniVexEditor UniVexRuntime UniVexPack UniVexAssetWorkload; do
-            ./uvbt build "$target" Linux Release -j"$(nproc)"
+          for target in AEEditor AERuntime AEPack AEAssetWorkload; do
+            ./aebt build "$target" Linux Release -j"$(nproc)"
           done
           ccache -s
       - name: Save the compiler cache
@@ -288,7 +288,7 @@ jobs:
         id: package
         run: |
           set -euo pipefail
-          bin=.uvbt/bin/Linux/Release
+          bin=.aebt/bin/Linux/Release
           # A tag names its version; a master or PR build uses the built engine version.
           tag="${GITHUB_REF_NAME}"
           [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/uve_editor" --version)-beta"
@@ -311,7 +311,7 @@ jobs:
           test -d "${extract}/shaders"
           test -d "${extract}/prism_assets"
           "${extract}/uve_editor" --bridge-stdio < /dev/null
-          .uvbt/bin/Linux/Release/uve_asset_workload --create-fixture "${RUNNER_TEMP}/cook-src"
+          .aebt/bin/Linux/Release/uve_asset_workload --create-fixture "${RUNNER_TEMP}/cook-src"
           "${extract}/uve_pack" --project "${RUNNER_TEMP}/cook-src/sample.uvproject" \
             --runtime "${extract}/uve_runtime" --output "${RUNNER_TEMP}/cooked"
           rm -rf "${RUNNER_TEMP}/cook-src"
@@ -360,7 +360,7 @@ jobs:
       - name: Build
         shell: msys2 {0}
         env:
-          UVBT_COMPILER_LAUNCHER: ccache
+          AEBT_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/.ccache
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_COMPILERCHECK: content
@@ -368,8 +368,8 @@ jobs:
         run: |
           set -euo pipefail
           ccache -z
-          for target in UniVexEditor UniVexRuntime UniVexPack UniVexAssetWorkload UniVexPrismTests; do
-            ./uvbt build "$target" Windows Release -j4
+          for target in AEEditor AERuntime AEPack AEAssetWorkload AEPrismTests; do
+            ./aebt build "$target" Windows Release -j4
           done
           ccache -s
       - name: Save the compiler cache
@@ -382,19 +382,19 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euo pipefail
-          mkdir -p package/UniVex-Editor/Content/Viewport
-          cp .uvbt/bin/Windows/Release/uve_editor.exe package/UniVex-Editor/
-          cp .uvbt/bin/Windows/Release/uve_runtime.exe package/UniVex-Editor/
-          cp .uvbt/bin/Windows/Release/uve_pack.exe package/UniVex-Editor/
-          cp .uvbt/bin/Windows/Release/uve_asset_workload.exe package/UniVex-Editor/
-          cp -r .uvbt/bin/Windows/Release/prism_assets package/UniVex-Editor/
-          cp -r Engine/Runtime/RHI/Shader/built_in package/UniVex-Editor/shaders
+          mkdir -p package/AfterlightEngine-Editor/Content/Viewport
+          cp .aebt/bin/Windows/Release/uve_editor.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/uve_runtime.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/uve_pack.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/uve_asset_workload.exe package/AfterlightEngine-Editor/
+          cp -r .aebt/bin/Windows/Release/prism_assets package/AfterlightEngine-Editor/
+          cp -r Engine/Runtime/RHI/Shader/built_in package/AfterlightEngine-Editor/shaders
           python - <<'PY'
           import pathlib
           import re
           import shutil
           import subprocess
-          destination = pathlib.Path('package/UniVex-Editor')
+          destination = pathlib.Path('package/AfterlightEngine-Editor')
           pending = list(destination.glob('*.exe'))
           copied = set()
           while pending:
@@ -410,14 +410,14 @@ jobs:
                   shutil.copy2(source, target)
                   pending.append(target)
           PY
-          printf '@echo off\r\nstart "" /D "%%~dp0" "%%~dp0uve_editor.exe"\r\n' > package/UniVex-Editor/Start-Editor.bat
+          printf '@echo off\r\nstart "" /D "%%~dp0" "%%~dp0uve_editor.exe"\r\n' > package/AfterlightEngine-Editor/Start-Editor.bat
       - name: PRISM UI tests
         shell: msys2 {0}
-        run: ./.uvbt/bin/Windows/Release/uve_prism_tests.exe Engine/Runtime/Prism/assets
+        run: ./.aebt/bin/Windows/Release/uve_prism_tests.exe Engine/Runtime/Prism/assets
       - name: Verify executable starts
         shell: msys2 {0}
         run: |
-          cd package/UniVex-Editor
+          cd package/AfterlightEngine-Editor
           objdump -p ./uve_editor.exe > /tmp/editor-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/editor-pe.txt
           objdump -p ./uve_runtime.exe > /tmp/runtime-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/runtime-pe.txt
           objdump -p ./uve_pack.exe > /tmp/pack-pe.txt && grep -q 'Subsystem.*Windows CUI' /tmp/pack-pe.txt
@@ -431,7 +431,7 @@ jobs:
         shell: msys2 {0}
         run: |
           set -euo pipefail
-          bin=.uvbt/bin/Windows/Release
+          bin=.aebt/bin/Windows/Release
           tag="${GITHUB_REF_NAME}"
           [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/uve_editor.exe" --version | tr -d '\r')-beta"
           python Engine/Tools/package_engine.py --bin "$bin" --target windows --tag "${tag}" --output dist
@@ -452,7 +452,7 @@ jobs:
     # Runs on pull requests, master, version tags, and manual dispatch so breakage never reaches master.
     timeout-minutes: 120
     env:
-      UVBT_COMPILER_LAUNCHER: ccache
+      AEBT_COMPILER_LAUNCHER: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
       CCACHE_COMPILERCHECK: content
@@ -464,10 +464,10 @@ jobs:
         with:
           path: |
             .ccache
-            .uvbt/tp_lib/Android
+            .aebt/tp_lib/Android
             ThirdParty/android
-          key: android-engine-${{ hashFiles('Engine/Tools/UVBT/uvbt.py') }}-${{ github.sha }}
-          restore-keys: android-engine-${{ hashFiles('Engine/Tools/UVBT/uvbt.py') }}-
+          key: android-engine-${{ hashFiles('Engine/Tools/AEBT/aebt.py') }}-${{ github.sha }}
+          restore-keys: android-engine-${{ hashFiles('Engine/Tools/AEBT/aebt.py') }}-
       - name: Install the Android SDK pieces
         run: |
           set -euo pipefail
@@ -477,7 +477,7 @@ jobs:
           import sys
           sys.path.insert(0, "Engine/Tools/android")
           import build_apk
-          print(f"ndk;{build_apk.uvbt.ANDROID_NDK_VERSION} build-tools;{build_apk.ANDROID_BUILD_TOOLS} "
+          print(f"ndk;{build_apk.aebt.ANDROID_NDK_VERSION} build-tools;{build_apk.ANDROID_BUILD_TOOLS} "
                 f"platforms;{build_apk.ANDROID_PLATFORM}")
           PY
           )
@@ -489,8 +489,8 @@ jobs:
           set -euo pipefail
           ccache -z
           for abi in arm64-v8a x86_64; do
-            UVBT_ANDROID_ABI="${abi}" ./uvbt build UniVexAndroid Android Release -j"$(nproc)"
-            UVBT_ANDROID_ABI="${abi}" ./uvbt build UniVexEditorAndroid Android Release -j"$(nproc)"
+            AEBT_ANDROID_ABI="${abi}" ./aebt build AEAndroid Android Release -j"$(nproc)"
+            AEBT_ANDROID_ABI="${abi}" ./aebt build AEEditorAndroid Android Release -j"$(nproc)"
           done
           ccache -s
       - name: Save the compiler cache
@@ -499,17 +499,17 @@ jobs:
         with:
           path: |
             .ccache
-            .uvbt/tp_lib/Android
+            .aebt/tp_lib/Android
             ThirdParty/android
-          key: android-engine-${{ hashFiles('Engine/Tools/UVBT/uvbt.py') }}-${{ github.sha }}
+          key: android-engine-${{ hashFiles('Engine/Tools/AEBT/aebt.py') }}-${{ github.sha }}
       - name: Verify Android ELF symbol isolation and stage ABI builds
         run: |
           set -euo pipefail
-          read -r ndk host <<< "$(python3 -c "import sys; sys.path.insert(0, 'Engine/Tools/UVBT'); import uvbt; print(uvbt.ANDROID_NDK_VERSION, uvbt.ANDROID_NDK_HOST_TAG)")"
+          read -r ndk host <<< "$(python3 -c "import sys; sys.path.insert(0, 'Engine/Tools/AEBT'); import aebt; print(aebt.ANDROID_NDK_VERSION, aebt.ANDROID_NDK_HOST_TAG)")"
           ndk_bin="${ANDROID_HOME}/ndk/${ndk}/toolchains/llvm/prebuilt/${host}/bin"
           read -r editor_lib runtime_lib <<< "$(python3 -c "import sys; sys.path.insert(0, 'Engine/Tools'); import package_engine; print(package_engine.ANDROID_EDITOR_LIBRARY, package_engine.ANDROID_RUNTIME_LIBRARY)")"
           for abi in arm64-v8a x86_64; do
-            bin=".uvbt/bin/Android/${abi}/Release"
+            bin=".aebt/bin/Android/${abi}/Release"
             stage="build/android-editor/${abi}"
             mkdir -p "${stage}"
             cp "${bin}/${editor_lib}" "${bin}/${runtime_lib}" "${stage}/"
@@ -641,7 +641,7 @@ jobs:
             echo "::error::The RELEASES_TOKEN secret is not set; it needs Contents: write on ${RELEASES_REPOSITORY}."
             exit 1
           fi
-          title="UniVex ${RELEASE_TAG#v}"
+          title="AfterlightEngine ${RELEASE_TAG#v}"
           # Running a release again replaces its files instead of failing on the existing tag.
           if gh release view "${RELEASE_TAG}" --repo "${RELEASES_REPOSITORY}" > /dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" dist/* --repo "${RELEASES_REPOSITORY}" --clobber

@@ -12,7 +12,7 @@
 #include "rect.h"
 #include "vector2.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -112,4 +112,4 @@ public:
                                    std::uint32_t toPort);
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

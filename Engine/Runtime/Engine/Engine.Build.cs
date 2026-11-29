@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 public class EngineModule : ModuleRules
 {
@@ -41,7 +41,7 @@ public class EngineModule : ModuleRules
 
         PublicDefinitions.AddRange(new string[] {
             // Windowed rendering: GLFW and desktop OpenGL, or the activity surface and OpenGL ES on Android.
-            "UVE_HAS_DESKTOP_GL=1"
+            "AE_HAS_DESKTOP_GL=1"
         });
     }
 }

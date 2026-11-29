@@ -9,7 +9,7 @@
 #include <limits>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -895,4 +895,4 @@ std::size_t GetCompressedAnimationClipByteSize(const CompressedAnimationClip& cl
     return total;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

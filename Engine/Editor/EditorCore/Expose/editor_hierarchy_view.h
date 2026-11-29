@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// When the hierarchy draws a row's visibility eye.
 enum class HierarchyVisibilityColumn {
@@ -48,4 +48,4 @@ struct HierarchyViewSettings final {
 inline constexpr float kMinimumHierarchyIndent = 12.0F;
 inline constexpr float kMaximumHierarchyIndent = 40.0F;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

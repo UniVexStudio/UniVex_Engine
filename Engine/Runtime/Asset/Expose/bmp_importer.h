@@ -4,7 +4,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers the bounded raw BMP source importer. It decodes supported 24/32-bit uncompressed BMP
 /// forms into copied RGBA8 pixels, persists one validated TextureAsset as a `.uvtex` destination,
@@ -12,4 +12,4 @@ namespace UVE::Asset {
 /// background work, or asset-manager state.
 void RegisterBmpImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

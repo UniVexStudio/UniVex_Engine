@@ -13,7 +13,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Every viewport gizmo, drawn by PRISM over the engine's image of the scene (stacked on the
 /// viewport's EngineView). The data and the actions are the engine's:
@@ -152,4 +152,4 @@ private:
     std::uint64_t m_drawnHash = 0U;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

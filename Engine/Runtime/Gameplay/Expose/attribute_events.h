@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 /// Queued whenever a gameplay attribute loses value: who, which pool, how much, what is left.
 struct AttributeDamagedEvent final {
@@ -26,4 +26,4 @@ struct AttributeDepletedEvent final {
     [[nodiscard]] bool operator==(const AttributeDepletedEvent&) const = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

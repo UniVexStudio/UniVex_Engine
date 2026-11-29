@@ -1,10 +1,10 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-public class UniVexPrismTestsTarget : TargetRules
+public class AEPrismTestsTarget : TargetRules
 {
-    public UniVexPrismTestsTarget(TargetInfo Target) : base(Target)
+    public AEPrismTestsTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Program;
         OutputName = "uve_prism_tests";

@@ -5,7 +5,7 @@
 #include "i_collision_system.h"
 #include "i_physics_query_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Engine-composed implementation of IPhysicsQuerySystem. It is stateless apart from a
 /// non-owning collision-system dependency used by CharacterController movement commands.
@@ -34,4 +34,4 @@ private:
     ICollisionSystem* m_collisionSystem;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

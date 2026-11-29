@@ -6,7 +6,7 @@
 
 #include "editor.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// A source the project refresh read: a rigged character (geometry and motion).
@@ -91,4 +91,4 @@ TEST(ModelSourcePlacementTest, EveryPlacementIsReachedAndNoneFallsThrough) {
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

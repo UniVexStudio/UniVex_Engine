@@ -8,7 +8,7 @@
 #include "canvas_component.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -59,4 +59,4 @@ public:
         const CanvasComponent& lhs, const CanvasComponent& rhs) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -8,7 +8,7 @@
 #include <limits>
 #include <vector>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -133,4 +133,4 @@ void CanonicalizeCollisionPairs(std::vector<CollisionPair>& pairs) noexcept {
               });
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

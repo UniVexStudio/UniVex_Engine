@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class EditorAnimGraphPanel;
 
@@ -84,4 +84,4 @@ private:
     bool m_linkPending = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

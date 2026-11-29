@@ -12,7 +12,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUITextObjectDefinitionValid(const UITextObjectDefinition& value) noexcept {
     return IsUITextComponentValid(value.text);
@@ -111,4 +111,4 @@ std::vector<UIText::Line> UIText::LayoutLines(const UITextComponent& text, const
     return lines;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

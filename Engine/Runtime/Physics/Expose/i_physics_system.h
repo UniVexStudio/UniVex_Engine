@@ -13,7 +13,7 @@
 #include "continuous_collision.h"
 #include "deterministic_physics.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Whether the step resolves collision pairs island-by-island on a worker pool.
 ///
@@ -106,4 +106,4 @@ public:
     }
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

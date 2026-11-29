@@ -12,7 +12,7 @@
 #include "blueprint_core_types.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Assets {
+namespace AE::Blueprint::Assets {
 
 // ---------------------------------------------------------------------------
 // BlueprintAssetRegistry
@@ -304,4 +304,4 @@ BlueprintAssetValidationReport ValidateInterfaceAsset(const BlueprintInterfaceAs
     return report;
 }
 
-} // namespace UVE::Blueprint::Assets
+} // namespace AE::Blueprint::Assets

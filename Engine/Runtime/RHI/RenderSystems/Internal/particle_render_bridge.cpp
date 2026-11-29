@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 bool ValidateParticleRenderSnapshot(const ParticleRenderSnapshot& snapshot,
                                        const std::size_t maximumItems) noexcept {
@@ -228,5 +228,5 @@ void ParticleRenderBridge::ExtractVfx(
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 

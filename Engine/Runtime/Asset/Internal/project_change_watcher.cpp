@@ -19,7 +19,7 @@
 
 #include "project_tree_helpers.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct BaselineEntry final {
@@ -289,4 +289,4 @@ void ProjectChangeWatcher::AcknowledgeRescan() {
     m_impl->snapshot.changes.clear();
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

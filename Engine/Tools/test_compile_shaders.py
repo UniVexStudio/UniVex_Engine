@@ -20,7 +20,7 @@ class CompileShadersTest(unittest.TestCase):
     def test_rewrite_for_dialects(self) -> None:
         src = "#version 330 core\nvoid main() {}\n"
         vk = compile_shaders.rewrite_for_dialect(src, "frag", "spirv")
-        self.assertTrue(vk.startswith("#version 450\n#define UVE_VULKAN 1\n#define FRAGMENT_SHADER 1\n"))
+        self.assertTrue(vk.startswith("#version 450\n#define AE_VULKAN 1\n#define FRAGMENT_SHADER 1\n"))
         es = compile_shaders.rewrite_for_dialect(src, "vert", "gles3")
         self.assertIn("#version 300 es", es)
         self.assertIn("precision highp float;", es)

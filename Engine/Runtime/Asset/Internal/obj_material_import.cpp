@@ -22,11 +22,11 @@
 #include "mtl_material_converter.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 namespace {
 
 constexpr const char* kObjImporterName = "ObjImporter";
-constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
+constexpr std::string_view kObjTemporarySuffix = ".ae_obj_tmp";
 
 /// Most `usemtl` switches the importer will record per file. A mesh that names more materials than
 /// this is not a shape anyone can look at in one viewport, and the bound keeps the scan linear.
@@ -122,7 +122,7 @@ void ApplyObjSurfaceRanges(const std::vector<std::string>& publishedNames,
     if (!IsMeshSurfaceDataValid(mesh)) {
         // The ranges come from the same index buffer the mesh holds, so this cannot happen unless
         // one of the two readers changed; refusing them keeps a broken table out of the .uvmodel.
-        UVE_WARNING("{}: the {} converted surface ranges do not describe the index buffer; the mesh "
+        AE_WARNING("{}: the {} converted surface ranges do not describe the index buffer; the mesh "
                     "publishes without them",
                     kObjImporterName, mesh.surfaces.size());
         mesh.surfaces.clear();
@@ -180,13 +180,13 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
             // would need the face-by-face material ranges this increment does not have, and
             // silently taking the last one would make the choice depend on line order in a file
             // the author never sees.
-            UVE_WARNING("{}: source \"{}\" names {} material libraries; only \"{}\" is read",
+            AE_WARNING("{}: source \"{}\" names {} material libraries; only \"{}\" is read",
                         kObjImporterName, sourcePath.string(), libraryCount, libraryFile);
         }
 
         const std::filesystem::path relativeLibrary = std::filesystem::path(NormalisedRelative(libraryFile));
         if (!IsTraversalSafe(relativeLibrary)) {
-            UVE_WARNING("{}: source \"{}\" names material library \"{}\" outside its own directory; the mesh "
+            AE_WARNING("{}: source \"{}\" names material library \"{}\" outside its own directory; the mesh "
                         "publishes without materials",
                         kObjImporterName, sourcePath.string(), libraryFile);
             return true;
@@ -195,7 +195,7 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
         std::vector<std::byte> libraryBytes;
         if (!ReadBoundedSourceBytes(libraryPath, kObjImporterName, kMaximumMtlLibrarySourceBytes,
                                        libraryBytes)) {
-            UVE_WARNING("{}: source \"{}\" names material library \"{}\" but it could not be read; the mesh "
+            AE_WARNING("{}: source \"{}\" names material library \"{}\" but it could not be read; the mesh "
                         "publishes without materials",
                         kObjImporterName, sourcePath.string(), libraryPath.string());
             return true;
@@ -205,18 +205,18 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
         const std::string_view librarySource(reinterpret_cast<const char*>(libraryBytes.data()),
                                              libraryBytes.size());
         if (!ConvertMtlLibrary(librarySource, library)) {
-            UVE_WARNING("{}: material library \"{}\" failed bounded MTL conversion; the mesh publishes without "
+            AE_WARNING("{}: material library \"{}\" failed bounded MTL conversion; the mesh publishes without "
                         "materials",
                         kObjImporterName, libraryPath.string());
             return true;
         }
         if (library.skippedMaterials > 0U) {
-            UVE_WARNING("{}: material library \"{}\" declared {} material(s) whose directives did not convert; "
+            AE_WARNING("{}: material library \"{}\" declared {} material(s) whose directives did not convert; "
                         "they are left out",
                         kObjImporterName, libraryPath.string(), library.skippedMaterials);
         }
         if (library.truncated) {
-            UVE_WARNING("{}: material library \"{}\" declares more than {} materials; the ones past the "
+            AE_WARNING("{}: material library \"{}\" declares more than {} materials; the ones past the "
                         "bound are left out",
                         kObjImporterName, libraryPath.string(), kMaximumMtlLibraryMaterials);
         }
@@ -235,7 +235,7 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
         for (const std::string& name : usedNames) {
             const auto found = indexByName.find(name);
             if (found == indexByName.end()) {
-                UVE_WARNING("{}: source \"{}\" switches to material \"{}\" which \"{}\" does not declare; that "
+                AE_WARNING("{}: source \"{}\" switches to material \"{}\" which \"{}\" does not declare; that "
                             "material is left out",
                             kObjImporterName, sourcePath.string(), name, libraryPath.string());
                 continue;
@@ -281,7 +281,7 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
                                  material.aoTexture);
 
             if (!IsMaterialAssetValid(material)) {
-                UVE_WARNING("{}: material \"{}\" describes values the material validator rejects; it is left out",
+                AE_WARNING("{}: material \"{}\" describes values the material validator rejects; it is left out",
                             kObjImporterName, source.name);
                 continue;
             }
@@ -293,13 +293,13 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
                     [&material](const std::filesystem::path& temporaryPath) {
                         return SaveMaterialAsset(material, temporaryPath);
                     })) {
-                UVE_ERROR("{}: failed to publish imported material \"{}\"", kObjImporterName,
+                AE_ERROR("{}: failed to publish imported material \"{}\"", kObjImporterName,
                           materialPath.string());
                 return false;
             }
             const AssetGuid guid = assetDatabase.Register(materialPath);
             if (guid == kInvalidAssetGuid) {
-                UVE_ERROR("{}: asset database rejected imported material \"{}\"", kObjImporterName,
+                AE_ERROR("{}: asset database rejected imported material \"{}\"", kObjImporterName,
                           materialPath.string());
                 return false;
             }
@@ -310,9 +310,9 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
         ApplyObjSurfaceRanges(publishedNames, surfaceRanges, inOutMesh);
         return true;
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("{}: out of memory while importing OBJ materials", kObjImporterName);
+        AE_ERROR("{}: out of memory while importing OBJ materials", kObjImporterName);
         return false;
     }
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

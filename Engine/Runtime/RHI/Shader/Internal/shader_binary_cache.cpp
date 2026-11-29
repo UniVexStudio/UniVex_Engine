@@ -10,7 +10,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 namespace {
 
@@ -87,14 +87,14 @@ bool WriteCacheEntry(const std::filesystem::path& filePath, std::uint32_t glBina
     std::error_code errorCode;
     std::filesystem::create_directories(filePath.parent_path(), errorCode);
     if (errorCode) {
-        UVE_WARNING("ShaderManager: failed to create shader cache directory \"{}\": {}",
+        AE_WARNING("ShaderManager: failed to create shader cache directory \"{}\": {}",
                      filePath.parent_path().string(), errorCode.message());
         return false;
     }
 
     std::ofstream stream(filePath, std::ios::binary | std::ios::trunc);
     if (!stream.is_open()) {
-        UVE_WARNING("ShaderManager: failed to open shader cache file \"{}\" for writing", filePath.string());
+        AE_WARNING("ShaderManager: failed to open shader cache file \"{}\" for writing", filePath.string());
         return false;
     }
 
@@ -107,10 +107,10 @@ bool WriteCacheEntry(const std::filesystem::path& filePath, std::uint32_t glBina
     }
 
     if (!stream.good()) {
-        UVE_WARNING("ShaderManager: failed writing shader cache file \"{}\"", filePath.string());
+        AE_WARNING("ShaderManager: failed writing shader cache file \"{}\"", filePath.string());
         return false;
     }
     return true;
 }
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

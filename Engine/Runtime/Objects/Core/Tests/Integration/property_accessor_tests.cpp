@@ -7,7 +7,7 @@
 #include "vector3.h"
 #include "transform_component.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 // Genuine gap this closes: TypeMetadataProperty could previously only *describe* a property
@@ -63,4 +63,4 @@ TEST(PropertyAccessorTest, DescribeOnlyProperty_HasNullAccessorsAndIsANoOp) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

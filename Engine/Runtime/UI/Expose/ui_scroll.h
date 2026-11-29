@@ -5,15 +5,15 @@
 #include <optional>
 #include "vector2.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 class IInputSystem;
-} // namespace UVE::Input
+} // namespace AE::Input
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::UI {
+namespace AE::UI {
 
 class UIFontAtlas;
 
@@ -27,4 +27,4 @@ void LayoutUIScrollContainers(Scene::IEntityManager& entityManager, const Input:
                                  const UIFontAtlas& fontAtlas,
                                  std::optional<Math::Vector2> pointerPositionInAuthoredSpace = std::nullopt);
 
-} // namespace UVE::UI
+} // namespace AE::UI

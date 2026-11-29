@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// BlobAsset is the reference "loadable" asset type for AssetManager: a `.uve*` file's raw
 /// payload bytes, with no format-specific parsing applied. It exists so this increment can prove
@@ -15,4 +15,4 @@ namespace UVE::Asset {
 /// texture, audio) will start from exactly these bytes before its own format-specific parse step.
 using BlobAsset = std::vector<std::byte>;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

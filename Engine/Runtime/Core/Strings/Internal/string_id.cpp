@@ -10,7 +10,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Strings {
+namespace AE::Strings {
 namespace {
 
 /// The process-wide intern table. Index 0 is pre-registered to "" so the default-constructed
@@ -37,7 +37,7 @@ public:
 
     const std::string& Lookup(std::uint32_t index) const {
         std::lock_guard<std::mutex> lock(m_mutex);
-        UVE_ASSERT(index < m_strings.size());
+        AE_ASSERT(index < m_strings.size());
         return m_strings[index];
     }
 
@@ -74,4 +74,4 @@ std::ostream& operator<<(std::ostream& stream, const StringId& id) {
     return stream << id.ToString();
 }
 
-}  // namespace UVE::Strings
+}  // namespace AE::Strings

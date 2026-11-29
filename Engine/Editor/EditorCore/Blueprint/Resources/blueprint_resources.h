@@ -11,7 +11,7 @@
 #include "blueprint_asset.h"
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Resources {
+namespace AE::Blueprint::Resources {
 
 // ---------------------------------------------------------------------------
 // Colors, Styles & Themes
@@ -115,4 +115,4 @@ struct BlueprintTemplateDescriptor final {
 [[nodiscard]] Asset::BlueprintAsset InstantiateBlueprintTemplate(BlueprintTemplateKind kind,
                                                                        std::string_view parentKindOverride = {});
 
-} // namespace UVE::Blueprint::Resources
+} // namespace AE::Blueprint::Resources

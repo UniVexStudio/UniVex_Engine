@@ -3,7 +3,7 @@
 #include "vector2.h"
 #include <cmath>
 #include <cstdint>
-namespace UVE::Input {
+namespace AE::Input {
 enum class TouchOrientation : std::uint8_t { Deg0, Deg90, Deg180, Deg270 };
 /// Safe-area fields are non-negative inset margins from the corresponding viewport edges.
 struct TouchCoordinateViewport final {
@@ -38,4 +38,4 @@ struct TouchCoordinateViewport final {
 [[nodiscard]] bool NormalizeTouchCoordinate(Math::Vector2 pixelPosition,
                                                const TouchCoordinateViewport& viewport,
                                                Math::Vector2& outNormalized) noexcept;
-} // namespace UVE::Input
+} // namespace AE::Input

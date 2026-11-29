@@ -1,6 +1,6 @@
 build/
 build-*/
-.uvbt/
+.aebt/
 .ccache/
 .venv/
 ThirdParty/
@@ -11,14 +11,14 @@ shader_cache/
 *.uveassetdb
 *.uvesettings
 # ...except a project's own settings, which belong to the project and are committed with it. The
-# test suites write theirs under uve_*_tests* names, which the line above still ignores.
+# test suites write theirs under ae_*_tests* names, which the line above still ignores.
 !project.uvesettings
 # Scene/prefab files the test suites write into the working directory. They clean up after
 # themselves on success, so one only survives a crash or an interrupted run - and a committed
 # one is a stale fixture nobody is maintaining. Authored project scenes live under a project
 # directory, never at the repository root, so this pattern cannot swallow real content.
-uve_*_tests*.uvescene
-uve_*_tests*.uveprefab
+ae_*_tests*.uvescene
+ae_*_tests*.uveprefab
 *.log
 imgui.ini
 uve_editor_layout.ini
@@ -42,7 +42,7 @@ obj/
 
 # Python bytecode from the repo tools
 __pycache__/
-refactor_strip_uve_suffixes.bundle
+refactor_strip_ae_suffixes.bundle
 Engine/Editor/EditorCore/Blueprint/Testing/Compiler/native/generated/
 
 # Screenshots the VFX tests write into the repository root; the folder itself was removed on purpose

@@ -1,7 +1,7 @@
 #include "android_touch_router.h"
 #include "i_mobile_gesture_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 bool AndroidTouchRouter::Down(const std::int32_t pointerId,
                                     const Math::Vector2 position, const float pressure) {
     if (pointerId < 0) return false;
@@ -49,4 +49,4 @@ void CancelAndroidInput(AndroidTouchRouter& router, IMobileGestureSystem& gestur
     router.Cancel();
     gestures.Reset();
 }
-} // namespace UVE::Input
+} // namespace AE::Input

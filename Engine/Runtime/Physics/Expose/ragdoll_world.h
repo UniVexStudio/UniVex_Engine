@@ -12,7 +12,7 @@
 #include "collider_world_aabb_cache.h"
 #include "ragdoll_solver.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Which world geometry a ragdoll is allowed to hit, and what it must ignore.
 struct RagdollCollisionFilter final {
@@ -75,4 +75,4 @@ void BuildRagdollBroadphaseCandidates(const RagdollSolver& solver,
     std::span<const std::size_t> candidateIndices = {},
     std::optional<float> floorPlaneY = std::nullopt) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

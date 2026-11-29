@@ -10,7 +10,7 @@
 #include <cstdio>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 prism::Color TimelineChannelColor(const int channel) noexcept {
     switch (channel) {
@@ -126,4 +126,4 @@ void DrawTimelineKey(prism::Canvas& c, const prism::Vec2 centre, const float hal
     c.fillPolygon(top, cap);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

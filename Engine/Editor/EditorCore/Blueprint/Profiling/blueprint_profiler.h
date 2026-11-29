@@ -12,7 +12,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Blueprint::Profiling {
+namespace AE::Blueprint::Profiling {
 
 // ---------------------------------------------------------------------------
 // Execution Profiling
@@ -114,4 +114,4 @@ struct BlueprintPerformanceReport final {
 
 [[nodiscard]] std::string FormatBlueprintPerformanceReport(const BlueprintPerformanceReport& report);
 
-} // namespace UVE::Blueprint::Profiling
+} // namespace AE::Blueprint::Profiling

@@ -10,7 +10,7 @@
 #include "rigid_3d_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -77,4 +77,4 @@ public:
                                                              float friction, float restitution) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterAudioBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -26,4 +26,4 @@ void RegisterAudioBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
              "audio.play_2d({1}, {2})", "sfx one shot ui music", "A sound file heard everywhere, once (menus, music stings)");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

@@ -9,10 +9,10 @@
 #include <functional>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The editor's loading screen. While the editor starts it covers the window with the branded
-/// UniVex Engine intro (`univex_logo.png`, version, project name, live step, sleek progress bar)
+/// AfterlightEngine intro (`univex_logo.png`, version, project name, live step, sleek progress bar)
 /// and fades out smoothly once ready. After startup, background asset work (batch file copies,
 /// model conversions, animation extraction) appears as a non-blocking bottom-right card with a
 /// clickable Cancel button while the rest of the editor stays 100% interactive.
@@ -64,4 +64,4 @@ private:
     bool m_cancelHovered = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

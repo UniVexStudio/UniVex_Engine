@@ -8,7 +8,7 @@
 #include "rect.h"
 #include "vector2.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class UITweenTarget : std::uint8_t {
     Rect = 0,
@@ -87,4 +87,4 @@ struct UITweenComponent final {
 /// Resets runtime tween playback (`elapsed = 0`, `playing = startPlaying`, `completedThisFrame = false`, `currentAlpha = 1`).
 void ResetUITweenRuntimeState(UITweenComponent& value, bool startPlaying = true) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

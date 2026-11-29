@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <limits>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// Advances an input snapshot frame number while preserving the documented monotonic contract at
 /// uint64_t saturation. The counter is value-only; it owns no device state or frame scheduling.
@@ -14,6 +14,6 @@ inline void AdvanceInputFrameNumber(std::uint64_t& frameNumber) noexcept {
     }
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input
 
 // EOF

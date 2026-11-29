@@ -23,7 +23,7 @@
 extern char** environ;
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 /// The program each platform opens a directory with.
@@ -191,4 +191,4 @@ ProcessLaunchResult RevealInFileManager(const std::filesystem::path& directory) 
     return LaunchDetachedProcess({std::filesystem::path(kFileManagerProgram), {directory.string()}, {}});
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

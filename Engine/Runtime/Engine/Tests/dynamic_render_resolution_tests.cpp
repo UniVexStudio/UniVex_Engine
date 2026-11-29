@@ -8,7 +8,7 @@
 
 #include "dynamic_render_resolution.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 TEST(DynamicRenderResolutionControllerTest, ConfiguresAtMaximumAndIgnoresInvalidSamples) {
@@ -70,4 +70,4 @@ TEST(DynamicRenderResolutionControllerTest, HysteresisKeepsScaleStableNearTarget
 }
 
 } // namespace
-} // namespace UVE::Core
+} // namespace AE::Core

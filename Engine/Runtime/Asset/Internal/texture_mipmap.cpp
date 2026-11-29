@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsTextureMipmapFilterValid(const TextureMipmapFilter filter) noexcept {
@@ -183,4 +183,4 @@ bool GenerateTextureMipmaps(TextureAsset& texture, const TextureMipmapFilter fil
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -8,7 +8,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 /// Exact equality, on purpose. See MeshPlacementKey's doc comment: this is an identity test,
@@ -226,4 +226,4 @@ void MeshVisibilitySet::PruneUnseenPlacements() {
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

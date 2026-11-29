@@ -13,7 +13,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 inline constexpr std::uint32_t kCurrentEditorProjectSchemaVersion = 1U;
 inline constexpr std::size_t kMaximumEditorProjectIdBytes = 128U;
@@ -211,4 +211,4 @@ public:
         const EditorProjectPackage& replacement);
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

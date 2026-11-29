@@ -15,16 +15,16 @@
 
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::uint64_t kMaximumPrimitiveIndices = kMaximumGltfAccessorElements * 3U;
 constexpr float kMinimumNormalLengthSquared = 1.0e-12F;
 
-[[nodiscard]] UVE::Math::Vector3 ReadVector3(const GltfAccessorView& accessor,
+[[nodiscard]] AE::Math::Vector3 ReadVector3(const GltfAccessorView& accessor,
                                                    const std::size_t index) noexcept {
     const std::byte* const bytes = Detail::GltfAccessorElement(accessor, index, 12U);
-    return UVE::Math::Vector3{Detail::ReadGltfFloatLE(bytes), Detail::ReadGltfFloatLE(bytes + 4U),
+    return AE::Math::Vector3{Detail::ReadGltfFloatLE(bytes), Detail::ReadGltfFloatLE(bytes + 4U),
                                  Detail::ReadGltfFloatLE(bytes + 8U)};
 }
 
@@ -45,16 +45,16 @@ constexpr float kMinimumNormalLengthSquared = 1.0e-12F;
     return 0U;
 }
 
-[[nodiscard]] bool HasUsableNormalLength(const UVE::Math::Vector3& value) noexcept {
-    const float lengthSquared = UVE::Math::LengthSquared(value);
+[[nodiscard]] bool HasUsableNormalLength(const AE::Math::Vector3& value) noexcept {
+    const float lengthSquared = AE::Math::LengthSquared(value);
     return std::isfinite(lengthSquared) && lengthSquared > kMinimumNormalLengthSquared;
 }
 
-[[nodiscard]] UVE::Math::Vector3 NormalizeOrFallback(const UVE::Math::Vector3& value) noexcept {
+[[nodiscard]] AE::Math::Vector3 NormalizeOrFallback(const AE::Math::Vector3& value) noexcept {
     if (!HasUsableNormalLength(value)) {
-        return UVE::Math::Vector3{0.0F, 1.0F, 0.0F};
+        return AE::Math::Vector3{0.0F, 1.0F, 0.0F};
     }
-    return UVE::Math::Normalize(value);
+    return AE::Math::Normalize(value);
 }
 
 /// Every displacement stream of one morph target shares the base mesh's vertex count; glTF says so
@@ -66,7 +66,7 @@ constexpr float kMinimumNormalLengthSquared = 1.0e-12F;
            Detail::ValidateGltfAccessorView(stream, elementSize, kMaximumGltfAccessorElements);
 }
 
-[[nodiscard]] bool IsZeroVector(const UVE::Math::Vector3& value) noexcept {
+[[nodiscard]] bool IsZeroVector(const AE::Math::Vector3& value) noexcept {
     return value.x == 0.0F && value.y == 0.0F && value.z == 0.0F;
 }
 
@@ -129,17 +129,17 @@ namespace {
     candidate.indices.resize(static_cast<std::size_t>(indexCount));
     bool hasBounds = false;
     for (std::size_t vertexIndex = 0U; vertexIndex < vertexCount; ++vertexIndex) {
-        const UVE::Math::Vector3 position = ReadVector3(source.positions, vertexIndex);
+        const AE::Math::Vector3 position = ReadVector3(source.positions, vertexIndex);
         if (!Math::IsFinite(position)) {
             return false;
         }
         candidate.vertices[vertexIndex].position = position;
         if (source.normals.has_value()) {
-            const UVE::Math::Vector3 normal = ReadVector3(*source.normals, vertexIndex);
+            const AE::Math::Vector3 normal = ReadVector3(*source.normals, vertexIndex);
             if (!Math::IsFinite(normal) || !HasUsableNormalLength(normal)) {
                 return false;
             }
-            candidate.vertices[vertexIndex].normal = UVE::Math::Normalize(normal);
+            candidate.vertices[vertexIndex].normal = AE::Math::Normalize(normal);
         }
         if (source.texcoords0.has_value()) {
             const std::byte* const bytes = Detail::GltfAccessorElement(*source.texcoords0, vertexIndex, 8U);
@@ -174,14 +174,14 @@ namespace {
         candidate.indices[index] = value;
     }
 
-    std::vector<UVE::Math::Vector3> normalAccumulation;
+    std::vector<AE::Math::Vector3> normalAccumulation;
     if (!source.normals.has_value()) {
         normalAccumulation.resize(vertexCount);
         for (std::size_t triangle = 0U; triangle < candidate.indices.size(); triangle += 3U) {
             const auto& a = candidate.vertices[candidate.indices[triangle]].position;
             const auto& b = candidate.vertices[candidate.indices[triangle + 1U]].position;
             const auto& c = candidate.vertices[candidate.indices[triangle + 2U]].position;
-            const UVE::Math::Vector3 faceNormal = UVE::Math::Cross(b - a, c - a);
+            const AE::Math::Vector3 faceNormal = AE::Math::Cross(b - a, c - a);
             if (!Math::IsFinite(faceNormal) || !HasUsableNormalLength(faceNormal)) {
                 return false;
             }
@@ -230,13 +230,13 @@ namespace {
         // sparse representation pay for itself: it is lossless because a missing delta IS a zero
         // delta, and the accumulator skips zeroes anyway.
         for (std::size_t vertexIndex = 0U; vertexIndex < vertexCount; ++vertexIndex) {
-            const UVE::Math::Vector3 positionDelta = ReadVector3(targetSource.positions, vertexIndex);
-            const UVE::Math::Vector3 normalDelta =
+            const AE::Math::Vector3 positionDelta = ReadVector3(targetSource.positions, vertexIndex);
+            const AE::Math::Vector3 normalDelta =
                 targetSource.normals.has_value() ? ReadVector3(*targetSource.normals, vertexIndex)
-                                                 : UVE::Math::Vector3{};
-            const UVE::Math::Vector3 tangentDelta =
+                                                 : AE::Math::Vector3{};
+            const AE::Math::Vector3 tangentDelta =
                 targetSource.tangents.has_value() ? ReadVector3(*targetSource.tangents, vertexIndex)
-                                                  : UVE::Math::Vector3{};
+                                                  : AE::Math::Vector3{};
             if (!Math::IsFinite(positionDelta) || !Math::IsFinite(normalDelta) ||
                 !Math::IsFinite(tangentDelta)) {
                 return false;
@@ -285,4 +285,4 @@ bool ConvertGltfPrimitive(const GltfPrimitiveSource& source, const GltfMorphTarg
     return ConvertGltfPrimitiveInto(source, &morphTargets, outMesh);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

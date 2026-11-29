@@ -7,7 +7,7 @@
 
 #include "gltf_skeleton.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // A Blender-style export: an Armature object that is not a bone, holding Hips > Spine > Head, with
@@ -68,4 +68,4 @@ TEST(GltfSkeletonTest, ParseGltfSkeleton_RejectsWhatItCannotRepresent) {
 }
 
 } // namespace
-} // namespace UVE::Asset
+} // namespace AE::Asset

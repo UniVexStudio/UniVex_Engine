@@ -13,13 +13,13 @@
 #include "Support/test_scratch.h"
 
 #include "animation_clip_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 std::filesystem::path TestPath(const char* const name) {
-    return ::UVE::Tests::ScratchRoot() / name;
+    return ::AE::Tests::ScratchRoot() / name;
 }
 
 SkeletonAsset MakeValidSkeleton() {
@@ -94,7 +94,7 @@ TEST(SkeletonAssetTest, AModelSkeletonBecomesAStandaloneSkeletonUnchanged) {
 }
 
 TEST(SkeletonAssetTest, SaveThenLoad_RoundTripsJointsVerbatim) {
-    const std::filesystem::path path = TestPath("uve_skeleton_asset_round_trip.uvskel");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_round_trip.uvskel");
     std::filesystem::remove(path);
     const SkeletonAsset original = MakeValidSkeleton();
     ASSERT_TRUE(SaveSkeletonAsset(original, path));
@@ -113,7 +113,7 @@ TEST(SkeletonAssetTest, SaveThenLoad_RoundTripsJointsVerbatim) {
 }
 
 TEST(SkeletonAssetTest, SaveRejectsInvalidSkeletonWithoutPublishingDestination) {
-    const std::filesystem::path path = TestPath("uve_skeleton_asset_invalid.uvskel");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_invalid.uvskel");
     std::filesystem::remove(path);
     SkeletonAsset skeleton = MakeValidSkeleton();
     skeleton.skeletonId.clear();
@@ -191,7 +191,7 @@ TEST(SkeletonAssetTest, ValidationRejects_BadPoses) {
 TEST(SkeletonAssetTest, LoadRejects_WrongKindEnvelope) {
     // A clip envelope is structurally a valid .uve file but the wrong kind — and saving it
     // proves the Animation path is undisturbed by the new Skeleton kind beside it.
-    const std::filesystem::path path = TestPath("uve_skeleton_asset_wrong_kind.uvanim");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_wrong_kind.uvanim");
     std::filesystem::remove(path);
     AnimationClipAsset clip;
     clip.clipId = "walk";
@@ -205,7 +205,7 @@ TEST(SkeletonAssetTest, LoadRejects_WrongKindEnvelope) {
 }
 
 TEST(SkeletonAssetTest, LoadRejects_MalformedPayload) {
-    const std::filesystem::path garbage = TestPath("uve_skeleton_asset_garbage.uvskel");
+    const std::filesystem::path garbage = TestPath("ae_skeleton_asset_garbage.uvskel");
     std::filesystem::remove(garbage);
     {
         std::ofstream stream(garbage, std::ios::binary);
@@ -216,16 +216,16 @@ TEST(SkeletonAssetTest, LoadRejects_MalformedPayload) {
 
     // Right kind, wrong bytes: proves Skeleton flows through the envelope bound (a stale
     // Animation-capped bound would reject the kind before the payload is even inspected).
-    const std::filesystem::path badJson = TestPath("uve_skeleton_asset_bad_json.uvskel");
+    const std::filesystem::path badJson = TestPath("ae_skeleton_asset_bad_json.uvskel");
     std::filesystem::remove(badJson);
     const std::string payload = "{\"schema\":\"uve-skeleton-v1\"}"; // no skeletonId/joints
     const auto* const bytes = reinterpret_cast<const std::byte*>(payload.data());
     ASSERT_TRUE(
-        WriteUveFile(badJson, AssetKind::Skeleton, std::vector<std::byte>(bytes, bytes + payload.size())));
+        WriteAeFile(badJson, AssetKind::Skeleton, std::vector<std::byte>(bytes, bytes + payload.size())));
     EXPECT_FALSE(LoadSkeletonAsset(badJson, skeleton));
 
     std::filesystem::remove(garbage);
     std::filesystem::remove(badJson);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -121,4 +121,4 @@ void DecalDrawList::SortBackToFront(const Math::Vector3& cameraWorldPosition) {
                      });
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -28,7 +28,7 @@
 #include "raycast_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 using Scene::NavMeshVolume3DComponent;
@@ -326,4 +326,4 @@ TEST_F(NavigationRuntimeTest, Clear_ForgetsEveryMeshAndAgent) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

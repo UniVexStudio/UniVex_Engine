@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 /// Number of numbered player save slots (spec: "Up to 99 save slots per user"). Valid numbered
 /// slotIndex values for every ISaveGameSystem method below are [0, kSaveSlotCount).
@@ -44,7 +44,7 @@ public:
     /// Serializes every entity reachable from `rootEntities` (via SceneSerializer, exactly
     /// like ISceneSerializer::Save()'s own reachability rule) plus `metadata` to the file
     /// backing `slotIndex`, overwriting any existing save in that slot. `slotIndex` must be
-    /// kAutoSaveSlotIndex, kManualCheckpointSlotIndex, or in [0, kSaveSlotCount) — any other value logs a UVE_ERROR and
+    /// kAutoSaveSlotIndex, kManualCheckpointSlotIndex, or in [0, kSaveSlotCount) — any other value logs a AE_ERROR and
     /// returns false without touching disk. `metadata.savedAtUnixSeconds`/`slotIndex`/
     /// `payloadSchemaVersion` are overwritten internally; every other field is taken verbatim
     /// from the caller. Returns false (logging the reason) on an out-of-range slot, an
@@ -96,4 +96,4 @@ public:
     [[nodiscard]] virtual SaveMigrationDiagnostics GetLastMigrationDiagnostics() const = 0;
 };
 
-} // namespace UVE::Save
+} // namespace AE::Save

@@ -8,7 +8,7 @@
 #include "heap_allocator.h"
 #include "thread_safe_allocator.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(ThreadSafeAllocatorTest, ConcurrentAllocFree_BalancesExactly) {
@@ -34,4 +34,4 @@ TEST(ThreadSafeAllocatorTest, ConcurrentAllocFree_BalancesExactly) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

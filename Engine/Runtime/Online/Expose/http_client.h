@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// How long a transfer may go without receiving anything before it is abandoned.
 inline constexpr std::chrono::seconds kDefaultHttpStallTimeout{30};
@@ -74,4 +74,4 @@ public:
 void SetAndroidJavaVm(void* javaVm);
 #endif
 
-} // namespace UVE::Online
+} // namespace AE::Online

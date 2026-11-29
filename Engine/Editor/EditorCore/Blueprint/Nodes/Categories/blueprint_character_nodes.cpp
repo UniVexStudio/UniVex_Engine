@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterCharacterBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -24,4 +24,4 @@ void RegisterCharacterBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out)
     b.Action("set_jump_height", "Set Jump Height", "Character", {Pin{"Height", T::Float, "1.5"}}, "jump_height = {1}");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

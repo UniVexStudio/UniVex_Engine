@@ -52,7 +52,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using TypeFlags = Core::TypeMetadataPropertyFlags;
@@ -1625,4 +1625,4 @@ void EditorDetails::AddObjectMetadata(const int category, const void* const inst
     m_grid->addRow(category, "", add);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

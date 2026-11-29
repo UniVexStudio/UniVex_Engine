@@ -11,7 +11,7 @@ the archive's digest. The names and the manifest match what the Hub reads (Engin
 
 Only regular files and directories are archived, because the Hub refuses anything else.
 
-    python3 Engine/Tools/package_engine.py --bin .uvbt/bin/Linux/Release --target linux \\
+    python3 Engine/Tools/package_engine.py --bin .aebt/bin/Linux/Release --target linux \\
         --tag v0.2.0 --output dist
 """
 
@@ -52,7 +52,7 @@ EXECUTABLE_SUFFIX = {
 }
 # Android: an app runs no second program, so the package carries the editor as a shared library
 # loaded via dlopen (engine_install.h, kEditorAndroidEntryPoint), plus the runtime library when
-# built alongside it. UVBT names it lib<name>.so; the package keeps the editor's own name so
+# built alongside it. AEBT names it lib<name>.so; the package keeps the editor's own name so
 # installs resolve the same way on every platform.
 ANDROID_TARGET = "android"
 ANDROID_ABI_TARGETS = {
@@ -407,7 +407,7 @@ def build_package(bin_dir: Path, target: str, tag: str, output: Path, check_vers
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--bin", required=True, type=Path, help="UVBT output directory of the release build")
+    parser.add_argument("--bin", required=True, type=Path, help="AEBT output directory of the release build")
     parser.add_argument("--target", required=True, choices=sorted(EXECUTABLE_SUFFIX), help="platform of the build")
     parser.add_argument("--tag", required=True, help="release tag, e.g. v0.2.0 or v0.2.0-beta")
     parser.add_argument("--output", required=True, type=Path, help="directory for the package and checksum")

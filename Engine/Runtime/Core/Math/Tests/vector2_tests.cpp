@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(Vector2Test, DefaultConstruction_IsZero) {
@@ -86,4 +86,4 @@ TEST(Vector2Test, IsFinite_RejectsNonFiniteComponents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

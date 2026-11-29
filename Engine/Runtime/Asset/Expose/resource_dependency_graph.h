@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 struct ResourceDependencyHandle final {
     AssetGuid guid;
@@ -113,4 +113,4 @@ private:
     std::uint64_t m_graphGeneration = 0U;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

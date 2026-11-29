@@ -21,7 +21,7 @@
 #include <system_error>
 #include <unordered_map>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 struct EntityNode final {
@@ -118,7 +118,7 @@ bool BuildEntityThumbnailScene(const std::filesystem::path& entityFile, Asset::I
         if (const auto it = components.find(name); it != components.end() && it->is_object()) {
             return &(*it);
         }
-        const std::string legacy = std::string(name) + "UVE";
+        const std::string legacy = std::string(name) + "AE";
         if (const auto it = components.find(legacy); it != components.end() && it->is_object()) {
             return &(*it);
         }
@@ -291,4 +291,4 @@ bool BuildEntityThumbnailScene(const std::filesystem::path& entityFile, Asset::I
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

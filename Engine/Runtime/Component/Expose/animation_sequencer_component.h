@@ -12,7 +12,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// What a clip does when it reaches its end.
 enum class AnimationLoopMode : std::uint8_t {
@@ -123,4 +123,4 @@ void ResetAnimationSequencerRuntimeState(AnimationSequencerComponent& component)
 [[nodiscard]] AnimationSequencerComponent SanitizeAnimationSequencerComponent(
     const AnimationSequencerComponent& component);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -7,7 +7,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// How a Character3D reads the world around it.
 enum class CharacterMotionMode : std::uint8_t {
@@ -169,4 +169,4 @@ struct CharacterControllerComponent final {
 [[nodiscard]] bool IsCharacterControllerComponentValid(
     const CharacterControllerComponent& characterController) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -17,7 +17,7 @@
 #include "project_template.h"
 #include "process_launcher.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Core::Version kEngine{1U, 4U, 0U, 0U};
@@ -84,7 +84,7 @@ TEST(ProjectListTest, StatusFollowsCompatibilityAndMissingFiles) {
 }
 
 TEST(LauncherSettingsTest, RoundTripsAndFallsBackToDefaults) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("launcher");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("launcher");
     const std::filesystem::path file = root / kLauncherSettingsFileName;
 
     const LauncherSettings defaults = LoadLauncherSettings(file);
@@ -101,7 +101,7 @@ TEST(LauncherSettingsTest, RoundTripsAndFallsBackToDefaults) {
 }
 
 TEST(EngineInstallTest, FindsEditorBesideTheLauncher) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("install");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("install");
     const Core::Version version{0U, 1U, 0U, 1U};
     EXPECT_FALSE(ResolveEngineInstall(root, version).IsFound());
 
@@ -126,7 +126,7 @@ TEST(EngineInstallTest, EditorArgumentsOpenTheProject) {
 
 #if !defined(_WIN32)
 TEST(ProcessLauncherTest, LaunchesAndReportsMissingPrograms) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("launch");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("launch");
     const std::filesystem::path marker = root / "ran";
     const Platform::ProcessLaunchResult launched =
         Platform::LaunchDetachedProcess({"touch", {marker.string()}, {}});
@@ -144,4 +144,4 @@ TEST(ProcessLauncherTest, LaunchesAndReportsMissingPrograms) {
 #endif
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

@@ -10,7 +10,7 @@
 #include <sys/inotify.h>
 #include <unistd.h>
 #endif
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 NativeFileWatcher::NativeFileWatcher(bool enabled) {
 #if defined(__linux__)
     if (enabled)
@@ -123,4 +123,4 @@ NativeFileChanges NativeFileWatcher::Poll() {
 #endif
     return changes;
 }
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

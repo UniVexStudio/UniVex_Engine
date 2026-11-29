@@ -5,7 +5,7 @@
 #include <cstring>
 #include <iterator>
 #include <utility>
-namespace UVE::Save {
+namespace AE::Save {
 namespace {
 constexpr std::byte kLegacyMagic[] = {std::byte{'U'}, std::byte{'V'}, std::byte{'S'}, std::byte{'C'}};
 constexpr std::byte kChecksummedMagic[] = {std::byte{'U'}, std::byte{'V'}, std::byte{'S'}, std::byte{'2'}};
@@ -95,4 +95,4 @@ bool DecompressSavePayload(const std::vector<std::byte>& payload,
     outPayload = std::move(expanded);
     return true;
 }
-} // namespace UVE::Save
+} // namespace AE::Save

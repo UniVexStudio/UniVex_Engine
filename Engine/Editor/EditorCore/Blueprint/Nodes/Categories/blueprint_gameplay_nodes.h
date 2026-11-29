@@ -6,9 +6,9 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Registers Gameplay Attributes and Gameplay Tags Blueprint nodes.
 void RegisterGameplayBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out);
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

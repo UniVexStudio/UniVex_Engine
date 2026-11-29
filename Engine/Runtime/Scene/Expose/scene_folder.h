@@ -7,7 +7,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -48,4 +48,4 @@ struct Viewport3DObjectDefinition final {
 void ApplyViewport3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                     const Viewport3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

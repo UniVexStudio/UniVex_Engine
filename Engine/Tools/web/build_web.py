@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""Emscripten / WebAssembly browser export scaffold for UniVex Engine.
+"""Emscripten / WebAssembly browser export scaffold for AfterlightEngine.
 
 Generates a WebGL2/WASM HTML shell and invokes `em++` when Emscripten SDK (`emsdk`) is active.
 """
@@ -18,7 +18,7 @@ HTML_SHELL = """<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{title} — UniVex Web Runtime</title>
+  <title>{title} — AfterlightEngine Web Runtime</title>
   <style>
     html, body {{ margin: 0; padding: 0; width: 100%; height: 100%; background: #101216; overflow: hidden; }}
     canvas {{ width: 100vw; height: 100vh; display: block; }}
@@ -36,8 +36,8 @@ HTML_SHELL = """<!doctype html>
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="UniVex Web/WASM browser export scaffold")
-    parser.add_argument("--title", default="UniVexApp")
+    parser = argparse.ArgumentParser(description="AfterlightEngine Web/WASM browser export scaffold")
+    parser.add_argument("--title", default="AEApp")
     parser.add_argument("--out-dir", type=Path, required=True)
     parser.add_argument("--scaffold-only", action="store_true")
     args = parser.parse_args(argv)

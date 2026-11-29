@@ -33,7 +33,7 @@
 #include "spring_arm.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::SpringArm3DComponent;
@@ -481,4 +481,4 @@ TEST_F(SpringArm3DTest, TheReportSaysWhatTheCastFoundAndWhatItCost) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

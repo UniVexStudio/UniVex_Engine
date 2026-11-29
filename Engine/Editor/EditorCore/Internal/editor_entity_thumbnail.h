@@ -11,11 +11,11 @@
 #include <optional>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 class IAssetDatabase;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// What an entity file looks like, as one mesh for the thumbnail renderer: every MeshInstance3D
 /// (its model, posed by `poseMesh`) and every primitive (Cube, Sphere, Plane, Capsule, Cylinder) in
@@ -35,4 +35,4 @@ struct EntityThumbnailScene final {
                                                 const std::function<void(Asset::MeshAsset& mesh, const std::filesystem::path& file)>& poseMesh,
                                                 EntityThumbnailScene& out);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

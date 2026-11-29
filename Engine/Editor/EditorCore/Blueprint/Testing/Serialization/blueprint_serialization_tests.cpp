@@ -9,7 +9,7 @@
 #include "blueprint_resources.h"
 #include "blueprint_serialization.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 TEST(BlueprintSerializationTest, SchemaVersionFormattingAndParsing) {
@@ -116,4 +116,4 @@ TEST(BlueprintSerializationTest, LegacyV0MigrationAndExportImport) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

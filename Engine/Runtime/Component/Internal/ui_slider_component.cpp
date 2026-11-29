@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUISliderComponentValid(const UISliderComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -97,4 +97,4 @@ void ResetUISliderRuntimeState(UISliderComponent& component) noexcept {
     component.wasChangedThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

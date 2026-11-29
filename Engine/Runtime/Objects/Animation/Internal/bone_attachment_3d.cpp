@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsBoneAttachment3DObjectComponentValid(const BoneAttachment3DComponent& value) noexcept {
     return IsBounded3DObjectString(value.boneName) && IsFinite3DObjectVector(value.localPosition) &&
@@ -79,4 +79,4 @@ bool TryMakeBoneAttachmentLocalTransform(const ObjectWorldFrame& attachmentWorld
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

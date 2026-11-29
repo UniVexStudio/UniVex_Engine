@@ -6,7 +6,7 @@
 #include <string_view>
 #include <utility>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 
 NativePluginRegistryResult NativePluginRegistry::RegisterManifest(NativePluginManifest manifest) {
     return RegisterManifest(std::move(manifest), NativePluginCapabilityPolicy{});
@@ -93,4 +93,4 @@ std::size_t NativePluginRegistry::GetOpenScopeCount() const noexcept {
     }));
 }
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 GamepadInputSystem::GamepadInputSystem(const float deadZone) noexcept
     : m_deadZone(std::isfinite(deadZone) && deadZone >= 0.0F && deadZone < 1.0F ? deadZone : 0.15F) {}
@@ -150,4 +150,4 @@ bool GamepadInputSystem::WasButtonReleasedThisFrame(const std::size_t gamepadInd
     return !m_currentState[gamepadIndex].buttons[buttonIndex] && m_previousState[gamepadIndex].buttons[buttonIndex];
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

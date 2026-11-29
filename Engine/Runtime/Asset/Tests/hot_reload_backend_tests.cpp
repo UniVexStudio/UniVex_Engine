@@ -19,23 +19,23 @@
 #include "asset_manager.h"
 #include "asset_reloaded_event.h"
 #include "blob_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "event_system.h"
 #include "job_counter.h"
 #include "thread_pool.h"
 #include "scope_guard.h"
 namespace {
-using namespace UVE;
-using namespace UVE::Asset;
+using namespace AE;
+using namespace AE::Asset;
 bool ReadBlob(const std::filesystem::path &path, BlobAsset &value) {
-    auto result = ReadUveFile(path);
+    auto result = ReadAeFile(path);
     if (!result)
         return false;
     value = std::move(result->second);
     return true;
 }
 bool WriteBlob(const std::filesystem::path &path, std::byte value) {
-    return WriteUveFile(path, AssetKind::Blob, std::vector<std::byte>{value});
+    return WriteAeFile(path, AssetKind::Blob, std::vector<std::byte>{value});
 }
 class HotReloadBackendTest : public ::testing::Test {
   protected:
@@ -48,7 +48,7 @@ class HotReloadBackendTest : public ::testing::Test {
     std::vector<AssetGuid> reloaded;
     std::filesystem::path root;
     void SetUp() override {
-        root = UVE::Tests::MakeTestCaseDirectory();
+        root = AE::Tests::MakeTestCaseDirectory();
         events.Subscribe<AssetReloadedEvent>(
             [this](const auto &event) { reloaded.push_back(event.guid); });
     }

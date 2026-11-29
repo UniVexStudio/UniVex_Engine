@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-5F;
@@ -267,4 +267,4 @@ TEST(AmbisonicStereoDecodeTest, GainIsFoldedInAndNonFiniteInputBecomesSilence) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

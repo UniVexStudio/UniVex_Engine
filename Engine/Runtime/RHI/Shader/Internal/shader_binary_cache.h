@@ -10,7 +10,7 @@
 #include <span>
 #include <vector>
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 /// One entry read back from the on-disk GL program-binary cache (Increment 21).
 struct CacheEntry {
@@ -40,4 +40,4 @@ struct CacheEntry {
 [[nodiscard]] bool WriteCacheEntry(const std::filesystem::path& filePath, std::uint32_t glBinaryFormat,
                                       std::span<const std::byte> payload);
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

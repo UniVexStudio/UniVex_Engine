@@ -7,7 +7,7 @@
 
 #include "engine_core.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(VersionTest, ToString_FormatsAllFourComponents) {
@@ -30,4 +30,4 @@ TEST(VersionTest, EngineCore_ReturnsExpectedVersionConstant) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

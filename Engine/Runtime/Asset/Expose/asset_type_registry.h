@@ -9,9 +9,9 @@
 #include <string_view>
 
 #include "i_asset_importer.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Strips an optional leading '.' and lowercases ASCII characters ("UVMaterial" / ".UVMaterial" -> "uvmaterial").
 [[nodiscard]] std::string NormalizeAssetExtension(std::string_view extension);
@@ -47,4 +47,4 @@ namespace UVE::Asset {
 /// Canonical camelCase protocol label for an `AssetImportSourceKind` (used by EditorBridge and diagnostics).
 [[nodiscard]] std::string_view AssetImportSourceKindLabel(AssetImportSourceKind kind) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

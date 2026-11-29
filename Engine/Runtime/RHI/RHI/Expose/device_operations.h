@@ -8,7 +8,7 @@
 #include "texture_handle.h"
 #include "render_resource_descs.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 /// Model means validation/recording, never GPU execution or invented timing/visibility data.
 enum class RenderFeatureSupport : std::uint8_t { Unsupported = 0, Model, Native };
 /// Success means the host call/native command was accepted, NOT that asynchronous GPU work
@@ -232,4 +232,4 @@ struct SubmitOperation {
 using RecordedDeviceOperation =
     std::variant<BufferCopyDesc, TextureBlitDesc, GenerateMipsOperation, FenceOperation,
                  QueryOperation, SignalSemaphoreOperation, WaitSemaphoreOperation, SubmitOperation>;
-} // namespace UVE::Render
+} // namespace AE::Render

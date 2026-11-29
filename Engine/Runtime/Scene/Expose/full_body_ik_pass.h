@@ -7,7 +7,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 class ISceneGraph;
@@ -50,4 +50,4 @@ struct FullBodyIKPassReport final {
                                                                  const ISceneGraph& sceneGraph,
                                                                  std::span<const Entity> posedSkeletons);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

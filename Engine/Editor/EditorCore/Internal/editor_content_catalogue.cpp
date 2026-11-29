@@ -6,7 +6,7 @@
 #include <array>
 #include <cctype>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::Objects::SceneObjectKind;
@@ -269,4 +269,4 @@ Scene::Objects::SceneObjectKind GetContentCatalogueIconKind(const ContentCatalog
     return item.objects.front().kind;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

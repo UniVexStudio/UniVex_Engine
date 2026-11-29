@@ -9,21 +9,21 @@
 
 #include "Support/test_scratch.h"
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "project_checker.h"
 
-namespace UVE::ProjectCheck::Tests {
+namespace AE::ProjectCheck::Tests {
 namespace {
 
 class ProjectCheckerTest : public ::testing::Test {
 protected:
-    void SetUp() override { m_root = ::UVE::Tests::MakeTestCaseDirectory(); }
+    void SetUp() override { m_root = ::AE::Tests::MakeTestCaseDirectory(); }
 
     void TearDown() override { std::filesystem::remove_all(m_root); }
 
     [[nodiscard]] std::filesystem::path WriteEnvelope(const std::string& name, const Asset::AssetKind kind) const {
         const std::filesystem::path path = m_root / name;
-        EXPECT_TRUE(Asset::WriteUveFile(path, kind, {}));
+        EXPECT_TRUE(Asset::WriteAeFile(path, kind, {}));
         return path;
     }
 
@@ -175,4 +175,4 @@ TEST_F(ProjectCheckerTest, Run_ValidatesAllRegisteredEnvelopeAssetKindsCaseInsen
 }
 
 } // namespace
-} // namespace UVE::ProjectCheck::Tests
+} // namespace AE::ProjectCheck::Tests

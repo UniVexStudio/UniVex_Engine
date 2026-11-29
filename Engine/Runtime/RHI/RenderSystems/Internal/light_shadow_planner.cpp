@@ -12,7 +12,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -269,4 +269,4 @@ LightShadowPlan BuildLightShadowPlan(const LightList& lights,
     return plan;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

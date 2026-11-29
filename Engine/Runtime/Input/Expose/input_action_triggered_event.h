@@ -7,7 +7,7 @@
 
 #include "input_action.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr float kInputActionAxisTriggerThreshold = 0.5F;
 
@@ -22,4 +22,4 @@ struct InputActionTriggeredEvent {
     float axisValue = 0.0F;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

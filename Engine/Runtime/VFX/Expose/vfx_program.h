@@ -12,7 +12,7 @@
 #include "particle_system_asset.h"
 #include "vfx_values.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 /// Bitmask indicating which per-particle SoA attribute arrays a compiled program reads or writes.
 enum class VfxAttributeBit : std::uint32_t {
@@ -171,4 +171,4 @@ struct VfxCompileContext final {
                                              ParticleProgram& outProgram,
                                              std::vector<ParticleCompileMessage>& messages);
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

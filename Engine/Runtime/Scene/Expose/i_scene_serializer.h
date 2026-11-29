@@ -9,17 +9,17 @@
 #include <optional>
 #include <vector>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The `assetType` field of the universal .uve* binary envelope (see ISceneSerializer),
 /// distinguishing a whole-scene save from a single-prefab-subtree save. The saved JSON payload
 /// shape is identical either way — this is purely a file-type marker for tooling. An alias for
 /// `Asset::AssetKind` rather than its own enum: every `.uve*` file shares one global asset-
-/// kind numbering (see `engine/asset/include/uve/asset/uve_file_envelope_uve.h`), so `Scene`/
+/// kind numbering (see `engine/asset/include/uve/asset/ae_file_envelope_uve.h`), so `Scene`/
 /// `Prefab` can never collide with a value some other asset kind (e.g. `AssetBundle`'s
 /// `Bundle`) also uses.
 using SceneAssetType = Asset::AssetKind;
@@ -80,4 +80,4 @@ public:
                                                           const std::filesystem::path& path) = 0;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

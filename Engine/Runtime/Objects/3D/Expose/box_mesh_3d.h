@@ -10,7 +10,7 @@
 #include "aabb.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -52,4 +52,4 @@ public:
     static void SyncColliderToBox(ColliderComponent& collider) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,7 +1,7 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -24,7 +24,7 @@
 #include "platform.h"
 #include "application_window_settings.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Render backend EngineCore::Init() should try first when a window is created. The engine
 /// always degrades gracefully through this fixed fallback chain — the requested backend is a
@@ -112,12 +112,12 @@ struct EngineConfig {
     double targetFps = 60.0;
 
     /// Frequency, in Hz, of the fixed-timestep simulation accumulator (see
-    /// UVE::Utilities::ITimer::SetFixedTimestep()). Converted to
+    /// AE::Utilities::ITimer::SetFixedTimestep()). Converted to
     /// seconds-per-step by EngineCore during Init().
     double fixedUpdateFps = 60.0;
 
     /// Maximum delta time, in seconds, a single frame may report (see
-    /// UVE::Utilities::ITimer::SetMaxDeltaTime()) — guards against a
+    /// AE::Utilities::ITimer::SetMaxDeltaTime()) — guards against a
     /// spiral of death after a debugger pause or long stall.
     double maxDeltaTimeSeconds = 0.10;
 
@@ -125,19 +125,19 @@ struct EngineConfig {
     /// time is dropped and the simulation slows down rather than falling ever further behind.
     int maxFixedStepsPerFrame = 4;
 
-    /// Minimum severity a log message must have to reach any sink. Named UVE
+    /// Minimum severity a log message must have to reach any sink. Named AE
     /// profiles provide Trace/Debug/Info/Warning defaults from the build
     /// configuration; integrations outside CMake retain the historical Trace
     /// default.
-#if defined(UVE_PROFILE_DEFAULT_LOG_LEVEL)
+#if defined(AE_PROFILE_DEFAULT_LOG_LEVEL)
     Debug::LogLevel minLogLevel =
-        static_cast<Debug::LogLevel>(UVE_PROFILE_DEFAULT_LOG_LEVEL);
+        static_cast<Debug::LogLevel>(AE_PROFILE_DEFAULT_LOG_LEVEL);
 #else
     Debug::LogLevel minLogLevel = Debug::LogLevel::Trace;
 #endif
 
     /// Path the FileSink attached during Init() will append to.
-    std::filesystem::path logFilePath = "uve_engine.log";
+    std::filesystem::path logFilePath = "ae_engine.log";
 
     /// Whether a ConsoleSink is attached during Init(), in addition to
     /// the FileSink (which is always attached regardless of this flag).
@@ -145,7 +145,7 @@ struct EngineConfig {
 
     /// Number of ThreadPool worker threads to spawn during Init(). `0`
     /// (the default) means "auto" — see
-    /// UVE::Threading::ThreadPool::ThreadPool() for the exact
+    /// AE::Threading::ThreadPool::ThreadPool() for the exact
     /// resolution policy.
     std::size_t threadPoolWorkerCount = 0;
 
@@ -336,7 +336,7 @@ struct EngineConfig {
 
     /// Product/project identity used by the window title formatter. `windowTitle` remains the
     /// product-name fallback and legacy caller-provided title.
-    std::string windowTitle = "UniVex Engine";
+    std::string windowTitle = "AfterlightEngine";
     std::string projectDisplayName;
     /// Supports {productName}, {projectName}, and {sceneName}; literal text is preserved.
     std::string windowTitleFormat = "{productName}";
@@ -409,7 +409,7 @@ struct EngineConfig {
 
     /// Request VK_LAYER_KHRONOS_validation when the Vulkan backend is selected. The layer is
     /// enabled only when installed; otherwise Vulkan logs a warning and continues without it.
-#if UVE_DEBUG
+#if AE_DEBUG
     bool vulkanValidationLayersEnabled = true;
 #else
     bool vulkanValidationLayersEnabled = false;
@@ -427,7 +427,7 @@ struct EngineConfig {
     /// #include closure) modification times each frame and hot-swaps a recompiled program when
     /// one changed. Debug builds default to on (iteration speed); Release defaults to off (no
     /// reason a shipped build ever re-reads shader source off disk).
-#if UVE_DEBUG
+#if AE_DEBUG
     bool shaderHotReloadEnabled = true;
 #else
     bool shaderHotReloadEnabled = false;
@@ -785,4 +785,4 @@ struct EngineConfig {
     bool skipAudio = false;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -16,7 +16,7 @@
 #include "light_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class DirectionalLight3DTest : public ::testing::Test {
@@ -107,4 +107,4 @@ TEST_F(DirectionalLight3DTest, EditorInternalLightsAreHiddenAndLight3DDirectiona
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

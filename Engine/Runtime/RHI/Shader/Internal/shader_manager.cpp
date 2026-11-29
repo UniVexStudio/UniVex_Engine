@@ -21,7 +21,7 @@
 #include "job_counter.h"
 #include "hash.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 struct ShaderManager::Impl {
     Threading::IThreadPool& threadPool;
@@ -121,13 +121,13 @@ namespace {
     ShaderStage stage, bool injectDebugDefine, const std::vector<std::pair<std::string, std::string>>& extraDefines) {
     std::vector<std::pair<std::string, std::string>> defines;
     defines.reserve(extraDefines.size() + 4);
-    defines.emplace_back("UVE_DEBUG", injectDebugDefine ? "1" : "0");
+    defines.emplace_back("AE_DEBUG", injectDebugDefine ? "1" : "0");
 #if defined(__ANDROID__)
-    defines.emplace_back("UVE_MOBILE", "1");
+    defines.emplace_back("AE_MOBILE", "1");
 #else
-    defines.emplace_back("UVE_MOBILE", "0");
+    defines.emplace_back("AE_MOBILE", "0");
 #endif
-    defines.emplace_back("UVE_BACKEND_GL", "1"); // Reserved for a future non-GL backend to define its own instead.
+    defines.emplace_back("AE_BACKEND_GL", "1"); // Reserved for a future non-GL backend to define its own instead.
     defines.emplace_back(ShaderStageDefineName(stage), "1");
     defines.insert(defines.end(), extraDefines.begin(), extraDefines.end());
     return defines;
@@ -664,4 +664,4 @@ bool ShaderManager::GetLastCompileUsedCache() const noexcept {
     return m_impl->lastCompileUsedCache;
 }
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

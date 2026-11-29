@@ -9,7 +9,7 @@
 #include "handle_table.h"
 #include "logging_macros.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 struct NullAudioDevice::Impl {
     /// One voice slot. A streaming voice additionally owns a bounded ring; a clip voice leaves it
@@ -51,7 +51,7 @@ VoiceHandle NullAudioDevice::CreateVoice(const AudioVoiceDesc& desc) {
 
 void NullAudioDevice::DestroyVoice(VoiceHandle voice) {
     if (!m_impl->voices.Release(voice)) {
-        UVE_ERROR("NullAudioDevice: DestroyVoice called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullAudioDevice: DestroyVoice called with an unknown or already-destroyed handle ({})",
                    voice.value);
     }
 }
@@ -59,7 +59,7 @@ void NullAudioDevice::DestroyVoice(VoiceHandle voice) {
 bool NullAudioDevice::Play(VoiceHandle voice) {
     Impl::Voice* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("NullAudioDevice: Play called with an unknown handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: Play called with an unknown handle ({})", voice.value);
         return false;
     }
     entry->state = VoicePlaybackState::Playing;
@@ -70,7 +70,7 @@ bool NullAudioDevice::Play(VoiceHandle voice) {
 bool NullAudioDevice::Stop(VoiceHandle voice) {
     Impl::Voice* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("NullAudioDevice: Stop called with an unknown handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: Stop called with an unknown handle ({})", voice.value);
         return false;
     }
     entry->state = VoicePlaybackState::Stopped;
@@ -80,11 +80,11 @@ bool NullAudioDevice::Stop(VoiceHandle voice) {
 
 bool NullAudioDevice::SetVoiceParams(VoiceHandle voice, const AudioVoiceParams& params) {
     if (!m_impl->voices.Contains(voice)) {
-        UVE_ERROR("NullAudioDevice: SetVoiceParams called with an unknown handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: SetVoiceParams called with an unknown handle ({})", voice.value);
         return false;
     }
     if (!ValidateAudioVoiceParams(params)) {
-        UVE_ERROR("NullAudioDevice: SetVoiceParams received invalid parameters for handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: SetVoiceParams received invalid parameters for handle ({})", voice.value);
         return false;
     }
     m_impl->recordedCalls.emplace_back(SetVoiceParamsCall{voice, params});
@@ -94,7 +94,7 @@ bool NullAudioDevice::SetVoiceParams(VoiceHandle voice, const AudioVoiceParams& 
 VoicePlaybackState NullAudioDevice::GetVoiceState(VoiceHandle voice) const {
     const Impl::Voice* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("NullAudioDevice: GetVoiceState called with an unknown handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: GetVoiceState called with an unknown handle ({})", voice.value);
         return VoicePlaybackState::Stopped;
     }
     return entry->state;
@@ -102,7 +102,7 @@ VoicePlaybackState NullAudioDevice::GetVoiceState(VoiceHandle voice) const {
 
 VoiceHandle NullAudioDevice::CreateStreamVoice(const AudioStreamFormat& format) {
     if (!IsAudioStreamFormatValid(format)) {
-        UVE_ERROR("NullAudioDevice: CreateStreamVoice rejected an invalid format ({} Hz, {} channels)",
+        AE_ERROR("NullAudioDevice: CreateStreamVoice rejected an invalid format ({} Hz, {} channels)",
                   format.sampleRate, format.channels);
         return kInvalidVoiceHandle;
     }
@@ -118,20 +118,20 @@ std::size_t NullAudioDevice::PushStreamFrames(const VoiceHandle voice,
                                                     const std::span<const float> interleavedFrames) {
     Impl::Voice* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr) {
-        UVE_ERROR("NullAudioDevice: PushStreamFrames called with an unknown handle ({})", voice.value);
+        AE_ERROR("NullAudioDevice: PushStreamFrames called with an unknown handle ({})", voice.value);
         return 0U;
     }
     if (!entry->IsStreaming()) {
-        UVE_ERROR("NullAudioDevice: PushStreamFrames called on a clip voice ({})", voice.value);
+        AE_ERROR("NullAudioDevice: PushStreamFrames called on a clip voice ({})", voice.value);
         return 0U;
     }
     if (entry->endRequested) {
-        UVE_ERROR("NullAudioDevice: PushStreamFrames called after EndStream ({})", voice.value);
+        AE_ERROR("NullAudioDevice: PushStreamFrames called after EndStream ({})", voice.value);
         return 0U;
     }
     const std::size_t channels = static_cast<std::size_t>(entry->stream.GetChannels());
     if (channels == 0U || interleavedFrames.size() % channels != 0U) {
-        UVE_ERROR("NullAudioDevice: PushStreamFrames received {} samples, not a whole number of frames",
+        AE_ERROR("NullAudioDevice: PushStreamFrames received {} samples, not a whole number of frames",
                   interleavedFrames.size());
         return 0U;
     }
@@ -141,7 +141,7 @@ std::size_t NullAudioDevice::PushStreamFrames(const VoiceHandle voice,
 bool NullAudioDevice::EndStream(const VoiceHandle voice) {
     Impl::Voice* const entry = m_impl->voices.Find(voice);
     if (entry == nullptr || !entry->IsStreaming()) {
-        UVE_ERROR("NullAudioDevice: EndStream called with an unknown handle or a clip voice ({})",
+        AE_ERROR("NullAudioDevice: EndStream called with an unknown handle or a clip voice ({})",
                   voice.value);
         return false;
     }
@@ -191,4 +191,4 @@ std::size_t NullAudioDevice::GetLiveVoiceCount() const noexcept {
     return m_impl->voices.GetLiveCount();
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

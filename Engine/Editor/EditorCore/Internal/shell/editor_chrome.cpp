@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child) {
     auto border = prism::make<prism::Border>();
@@ -514,4 +514,4 @@ prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
     return bar;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

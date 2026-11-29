@@ -2,7 +2,7 @@
 #include "reliable_packet_window.h"
 #include <limits>
 #include <gtest/gtest.h>
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 TEST(ReliablePacketWindowTest, BuildsReliablePayloadFragments_SplitsAndReassemblesPayload) {
     const std::vector<std::uint8_t> original{1U, 2U, 3U, 4U, 5U};
@@ -536,4 +536,4 @@ TEST(ReliablePacketWindowTest, SingleFragmentPublishesCopiedPayload) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

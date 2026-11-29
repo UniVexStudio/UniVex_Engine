@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kDegreesToRadians = 0.01745329251994329577F;
@@ -150,4 +150,4 @@ PreviewLightingFrame ResolvePreviewLighting(const bool sceneHasDirectionalLight,
     return frame;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -6,18 +6,18 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeConsoleBridgeConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_developer_console_bridge_tests.log";
-    config.settingsFilePath = "uve_developer_console_bridge_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_developer_console_bridge_tests_assets.json";
-    config.saveDirectoryPath = "uve_developer_console_bridge_tests_saves";
-    config.shaderCachePath = "uve_developer_console_bridge_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_developer_console_bridge_tests.log";
+    config.settingsFilePath = "ae_developer_console_bridge_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_developer_console_bridge_tests_assets.json";
+    config.saveDirectoryPath = "ae_developer_console_bridge_tests_saves";
+    config.shaderCachePath = "ae_developer_console_bridge_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -27,7 +27,7 @@ TEST(EditorDeveloperConsoleBridge, RoutesBoundedCommandsAndCopiesGeneration) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_developer_console_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_developer_console_bridge.uvscene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -83,7 +83,7 @@ TEST(EditorDeveloperConsoleBridge, CopiesReadOnlyDataTableCatalogAndAdvancesRevi
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_catalog_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_catalog_bridge.uvscene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -119,7 +119,7 @@ TEST(EditorDeveloperConsoleBridge, CopiesBoundedDataTablePreviewAsReadOnlyFacts)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_preview_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_preview_bridge.uvscene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -157,7 +157,7 @@ TEST(EditorDeveloperConsoleBridge, RoutesDiscoveryFilterAndHistoryThroughNamedRe
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_developer_console_discovery_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_developer_console_discovery_bridge.uvscene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeSnapshot snapshot = bridge.GetSnapshot();
@@ -220,4 +220,4 @@ TEST(EditorDeveloperConsoleBridge, RoutesDiscoveryFilterAndHistoryThroughNamedRe
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

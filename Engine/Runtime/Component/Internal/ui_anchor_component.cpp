@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIAnchorComponentValid(const UIAnchorComponent& value) noexcept {
     return std::isfinite(value.anchorMin.x) && std::isfinite(value.anchorMin.y) &&
@@ -65,4 +65,4 @@ Math::Vector2 ResolveUIAnchoredPosition(const UIAnchorComponent& value,
     return ResolveUIAnchoredRect(value, parentRect).position;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

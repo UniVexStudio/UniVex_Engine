@@ -13,7 +13,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::size_t kMaximumVfxSpriteInstancesPerFrame = 1'000'000U;
 inline constexpr std::size_t kVfxSpriteVerticesPerQuad = 6U;
@@ -38,7 +38,7 @@ struct alignas(16) VfxSpriteGpuInstance final {
 static_assert(sizeof(VfxSpriteGpuInstance) == 48U,
               "VfxSpriteGpuInstance must match GLSL std430 VfxSpriteInstanceData (3 x vec4 = 48 bytes)");
 
-/// CPU-expanded sprite vertex used by the vertex-attribute fallback path (`UVE_VFX_VERTEX_FALLBACK`).
+/// CPU-expanded sprite vertex used by the vertex-attribute fallback path (`AE_VFX_VERTEX_FALLBACK`).
 struct VfxSpriteFallbackVertex final {
     Math::Vector3 position{};
     Math::Vector2 uv{};
@@ -163,4 +163,4 @@ struct VfxDrawList final {
     [[nodiscard]] bool HasTranslucentBatches() const noexcept { return stats.translucentBatchesExtracted > 0U; }
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

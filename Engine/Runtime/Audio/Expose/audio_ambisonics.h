@@ -9,7 +9,7 @@
 #include "audio_spatialization.h"
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// First-order ambisonics in the AmbiX convention: four interleaved channels in ACN order
 /// (W, Y, Z, X) with SN3D normalisation. AmbiX is the interchange layout the 360/VR ecosystem
@@ -166,4 +166,4 @@ inline void RotateFirstOrderAmbisonicFrame(const AmbisonicRotation& rotation, co
     return AudioPanGains{gain * (w + y), gain * (w - y)};
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

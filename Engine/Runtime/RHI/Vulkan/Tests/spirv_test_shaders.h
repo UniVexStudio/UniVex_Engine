@@ -11,7 +11,7 @@
 
 #include <string>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 // Vertex shader (GLSL):
 //   #version 450
@@ -840,4 +840,4 @@ inline const char kVolumeSampleFragmentSpirvBytes[] =
 inline const std::string kVolumeSampleFragmentSpirv(kVolumeSampleFragmentSpirvBytes,
                                                        sizeof(kVolumeSampleFragmentSpirvBytes) - 1U);
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

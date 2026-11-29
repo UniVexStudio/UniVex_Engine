@@ -6,7 +6,7 @@
 
 #include "engine_services.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 RetargetViewport::RetargetViewport(Editor::Editor& editor, Core::EngineServices& services)
     : m_editor(editor), m_surface(services) {}
@@ -55,4 +55,4 @@ std::uint64_t RetargetViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

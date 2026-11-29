@@ -14,7 +14,7 @@
 #include "logging_macros.h"
 #include "hash.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 enum class DataTableSourceFormat : std::uint8_t {
@@ -44,20 +44,20 @@ enum class DataTableSourceFormat : std::uint8_t {
     const auto* const settings = dynamic_cast<const DataTableImportSettings*>(&baseSettings);
     if (settings == nullptr || settings->tableName.empty() || settings->columns.empty() ||
         destinationPath.extension() != ".uvtable") {
-        UVE_ERROR("DataTableImporter: missing schema settings or invalid .uvtable destination");
+        AE_ERROR("DataTableImporter: missing schema settings or invalid .uvtable destination");
         return false;
     }
 
     std::string document;
     if (!ReadSourceDocument(sourcePath, document)) {
-        UVE_ERROR("DataTableImporter: failed to read bounded source document {}", sourcePath.string());
+        AE_ERROR("DataTableImporter: failed to read bounded source document {}", sourcePath.string());
         return false;
     }
 
     DataTable table(settings->tableName);
     for (const DataTableColumn& column : settings->columns) {
         if (!table.DefineColumn(column.name, column.type)) {
-            UVE_ERROR("DataTableImporter: invalid schema settings for {}", sourcePath.string());
+            AE_ERROR("DataTableImporter: invalid schema settings for {}", sourcePath.string());
             return false;
         }
     }
@@ -122,4 +122,4 @@ void RegisterDataTableImporters(IAssetImporter& importer) {
     });
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

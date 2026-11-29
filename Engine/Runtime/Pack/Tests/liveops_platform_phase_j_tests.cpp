@@ -12,12 +12,12 @@
 #include "store_packaging.h"
 #include "telemetry_service.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 TEST(LiveOpsPhaseJTest, TelemetryConsentGateAndJsonlExport) {
     const std::filesystem::path logFile =
-        std::filesystem::temp_directory_path() / "uve_test_telemetry.jsonl";
+        std::filesystem::temp_directory_path() / "ae_test_telemetry.jsonl";
     std::filesystem::remove(logFile);
 
     Core::TelemetryService telemetry("sess-42");
@@ -44,7 +44,7 @@ TEST(LiveOpsPhaseJTest, TelemetryConsentGateAndJsonlExport) {
 
 TEST(LiveOpsPhaseJTest, PatchManagerPriorityIntegrityCheckAndRollback) {
     const std::filesystem::path root =
-        std::filesystem::temp_directory_path() / "uve_test_patch_mgr";
+        std::filesystem::temp_directory_path() / "ae_test_patch_mgr";
     std::filesystem::remove_all(root);
     const std::filesystem::path baseDir = root / "base";
     const std::filesystem::path patch1Dir = root / "patch1";
@@ -127,4 +127,4 @@ TEST(LiveOpsPhaseJTest, StorefrontPackagingAndMockXrRuntimeWork) {
 }
 
 } // namespace
-} // namespace UVE::Pack
+} // namespace AE::Pack

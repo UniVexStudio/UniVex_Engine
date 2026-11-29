@@ -4,17 +4,17 @@
 
 #include <mutex>
 
-#ifndef UVE_HAS_BASIS_ENCODER
-#define UVE_HAS_BASIS_ENCODER 0
+#ifndef AE_HAS_BASIS_ENCODER
+#define AE_HAS_BASIS_ENCODER 0
 #endif
 
-#if UVE_HAS_BASIS_ENCODER
+#if AE_HAS_BASIS_ENCODER
 #include "basisu_comp.h"
 #else
 #include "basisu_transcoder.h"
 #endif
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 bool EnsureBasisUniversalInitialized() noexcept {
     static std::once_flag initializationFlag;
@@ -22,7 +22,7 @@ bool EnsureBasisUniversalInitialized() noexcept {
 
     try {
         std::call_once(initializationFlag, [] {
-#if UVE_HAS_BASIS_ENCODER
+#if AE_HAS_BASIS_ENCODER
             // The Basis encoder initializer also initializes the transcoder. Using one shared
             // entry point avoids Basis's non-idempotent transcoder initializer being called
             // independently by the encode and decode paths.
@@ -39,4 +39,4 @@ bool EnsureBasisUniversalInitialized() noexcept {
     return initialized;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

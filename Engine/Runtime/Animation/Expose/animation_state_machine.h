@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class AnimationInterruptionPolicy : std::uint8_t {
     None = 0,
@@ -121,4 +121,4 @@ private:
     AnimationStateMachineDebugSnapshot m_debug;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

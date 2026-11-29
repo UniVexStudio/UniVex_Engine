@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(Vector3iTest, DefaultConstruction_IsZero) {
@@ -72,4 +72,4 @@ TEST(Vector3iTest, ToString_FormatsAllComponents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

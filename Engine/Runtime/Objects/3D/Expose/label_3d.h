@@ -12,7 +12,7 @@
 #include "object_3d_common.h"
 #include "sprite_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -56,4 +56,4 @@ public:
         const Label3DComponent& label) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -27,7 +27,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using View = Editor::ViewportView;
@@ -993,4 +993,4 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
     c.popClip();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

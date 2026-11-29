@@ -8,7 +8,7 @@
 #include "i_render_device.h"
 #include "i_render_system.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// RenderSystem is the concrete, engine-standard implementation of IRenderSystem. Takes its
 /// IRenderDevice& by dependency injection (same shape as
@@ -33,4 +33,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

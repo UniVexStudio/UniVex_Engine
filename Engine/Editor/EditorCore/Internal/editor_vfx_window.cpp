@@ -22,7 +22,7 @@
 #include <cstdint>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -672,4 +672,4 @@ void Editor::InvalidateVfxThumbnailCache(const std::filesystem::path& absolutePa
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

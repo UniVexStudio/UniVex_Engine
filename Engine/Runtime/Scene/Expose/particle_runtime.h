@@ -8,11 +8,11 @@
 
 #include "i_particle_runtime.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 class IThreadPool;
-} // namespace UVE::Threading
+} // namespace AE::Threading
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Bounded CPU particle state for authored emitters. This v1 owns only explicitly emitted particle
 /// values and deterministic integration; GPU resources, renderer registration, asset lifetime, and
@@ -97,5 +97,5 @@ private:
     std::uint64_t m_totalBudget = 0U;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene
 

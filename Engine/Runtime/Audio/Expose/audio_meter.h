@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstddef>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Metering is split the way the rest of the audio module is: this header owns the arithmetic and
 /// nothing else, so the numbers a mixer panel shows can be asserted without a sound card, an audio
@@ -124,4 +124,4 @@ inline constexpr AudioMeterReading kSilentAudioMeter{};
     return std::isfinite(reading.peak) && reading.peak > 1.0F;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

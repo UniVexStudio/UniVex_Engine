@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""Builds a UniVex Android app's native library with UVBT and packages a signed APK, without Gradle.
+"""Builds a AfterlightEngine Android app's native library with AEBT and packages a signed APK, without Gradle.
 
     python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir build/android
 
-Each app in APPS names its UVBT target, manifest and the data it ships; every app runs in the
+Each app in APPS names its AEBT target, manifest and the data it ships; every app runs in the
 UniVexActivity compiled from JAVA_SOURCES, with the resources (launcher icon) under RESOURCES. The APK is signed with a
 local debug key (created on first use) unless --keystore is given.
 """
@@ -20,9 +20,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "Engine" / "Tools" / "UVBT"))
+sys.path.insert(0, str(REPO_ROOT / "Engine" / "Tools" / "AEBT"))
 
-import uvbt  # noqa: E402  (shared Android toolchain settings)
+import aebt  # noqa: E402  (shared Android toolchain settings)
 
 # SDK pieces the APK is built against. The platform is the targetSdk in the manifests.
 ANDROID_PLATFORM = "android-35"
@@ -30,11 +30,11 @@ ANDROID_BUILD_TOOLS = "35.0.0"
 NATIVE_CONFIGURATION = "Release"
 # zipalign: 4-byte alignment for resources, and page alignment for uncompressed native libraries.
 ZIP_ALIGNMENT = "4"
-ZIP_PAGE_ALIGNMENT_KB = str(uvbt.ANDROID_PAGE_SIZE_BYTES // 1024)
+ZIP_PAGE_ALIGNMENT_KB = str(aebt.ANDROID_PAGE_SIZE_BYTES // 1024)
 DEBUG_KEYSTORE = "debug.keystore"
 DEBUG_KEY_ALIAS = "androiddebugkey"
 DEBUG_KEY_PASSWORD = "android"
-DEBUG_KEY_SUBJECT = "CN=Android Debug,O=UniVex,C=US"
+DEBUG_KEY_SUBJECT = "CN=Android Debug,O=AfterlightEngine,C=US"
 DEBUG_KEY_VALIDITY_DAYS = "10000"
 DEBUG_KEY_BITS = "2048"
 # Cooked content limits, matching the runtime's extraction bounds.
@@ -71,7 +71,7 @@ class AndroidApp:
 
 APPS = {
     "runtime": AndroidApp(
-        target="UniVexAndroid", library="univex_android", manifest=("Engine", "App", "Android", "AndroidManifest.xml"),
+        target="AEAndroid", library="univex_android", manifest=("Engine", "App", "Android", "AndroidManifest.xml"),
         apk_prefix="univex-runtime", assets=((BUILT_IN_SHADERS, "shaders"),), accepts_cooked_project=True),
 }
 
@@ -157,7 +157,7 @@ def compile_java(build: Path, tools: Path, platform_jar: Path) -> Path:
     if not sources:
         raise RuntimeError("No Java sources for the activity under " + "/".join(JAVA_SOURCES))
     run("javac", "--release", JAVA_RELEASE, "-Xlint:all", "-Werror", "-classpath", platform_jar, "-d", classes, *sources)
-    run(tools / "d8", "--release", "--min-api", uvbt.ANDROID_MIN_API_LEVEL, "--lib", platform_jar, "--output", dex_dir,
+    run(tools / "d8", "--release", "--min-api", aebt.ANDROID_MIN_API_LEVEL, "--lib", platform_jar, "--output", dex_dir,
         *sorted(classes.rglob("*.class")))
     return dex_dir / DEX_FILE
 
@@ -167,7 +167,7 @@ def main():
     parser.add_argument("--sdk", type=Path, default=os.environ.get("ANDROID_HOME"), help="Android SDK (default: $ANDROID_HOME)")
     parser.add_argument("--build-dir", type=Path, required=True)
     parser.add_argument("--app", choices=sorted(APPS), default="runtime")
-    parser.add_argument("--abi", choices=sorted(uvbt.ANDROID_ABI_TRIPLES), default=uvbt.ANDROID_DEFAULT_ABI)
+    parser.add_argument("--abi", choices=sorted(aebt.ANDROID_ABI_TRIPLES), default=aebt.ANDROID_DEFAULT_ABI)
     parser.add_argument("--native-lib", type=Path, help="Use this prebuilt native library instead of building it")
     parser.add_argument("--cooked-project", type=Path, help="Cooked .uvproject to ship (runtime app)")
     parser.add_argument("--version", help="Override APK version (MAJOR.MINOR.PATCH[+build.BUILD])")
@@ -193,7 +193,7 @@ def main():
     sdk = args.sdk.resolve()
     tools = sdk / "build-tools" / ANDROID_BUILD_TOOLS
     platform_jar = sdk / "platforms" / ANDROID_PLATFORM / "android.jar"
-    ndk_bin = sdk / "ndk" / uvbt.ANDROID_NDK_VERSION / "toolchains" / "llvm" / "prebuilt" / uvbt.ANDROID_NDK_HOST_TAG / "bin"
+    ndk_bin = sdk / "ndk" / aebt.ANDROID_NDK_VERSION / "toolchains" / "llvm" / "prebuilt" / aebt.ANDROID_NDK_HOST_TAG / "bin"
     for required in (tools / "aapt2", tools / "d8", platform_jar, ndk_bin / "llvm-strip"):
         if not required.is_file():
             parser.error(f"Missing Android tool: {required}")
@@ -205,10 +205,10 @@ def main():
         if not library.is_file():
             parser.error(f"Missing --native-lib: {library}")
     else:
-        env = dict(os.environ, ANDROID_HOME=str(sdk), UVBT_ANDROID_ABI=args.abi)
-        subprocess.run([sys.executable, str(REPO_ROOT / "Engine" / "Tools" / "UVBT" / "uvbt.py"), "build", app.target,
+        env = dict(os.environ, ANDROID_HOME=str(sdk), AEBT_ANDROID_ABI=args.abi)
+        subprocess.run([sys.executable, str(REPO_ROOT / "Engine" / "Tools" / "AEBT" / "aebt.py"), "build", app.target,
                         "Android", NATIVE_CONFIGURATION, f"-j{args.jobs}"], check=True, env=env)
-        library = (REPO_ROOT / ".uvbt" / "bin" / "Android" / args.abi / NATIVE_CONFIGURATION /
+        library = (REPO_ROOT / ".aebt" / "bin" / "Android" / args.abi / NATIVE_CONFIGURATION /
                    f"lib{app.library}.so")
 
     # Fresh assets every time, so nothing from an earlier build or project ships by accident.

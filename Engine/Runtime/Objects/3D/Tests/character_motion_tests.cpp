@@ -14,7 +14,7 @@
 #include "memory_manager.h"
 #include "player_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class CharacterMotionTest : public ::testing::Test {
@@ -158,4 +158,4 @@ TEST_F(CharacterMotionTest, DefinitionMakesBodiesPossessableWithAiKindByDefault)
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

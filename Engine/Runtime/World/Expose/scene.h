@@ -10,7 +10,7 @@
 #include "scene_graph.h"
 #include "event_system.h"
 
-namespace UVE::World {
+namespace AE::World {
 class World;
 using SceneHandle = Core::ObjectHandle;
 
@@ -23,9 +23,9 @@ using SceneHandle = Core::ObjectHandle;
 class Scene final : public Core::Object {
   public:
     [[nodiscard]] std::string_view GetName() const noexcept { return m_name; }
-    [[nodiscard]] UVE::Scene::IEntityManager &GetEntityManager() noexcept { return m_entities; }
-    [[nodiscard]] const UVE::Scene::IEntityManager &GetEntityManager() const noexcept { return m_entities; }
-    [[nodiscard]] UVE::Scene::SceneGraph &GetSceneGraph() noexcept { return m_graph; }
+    [[nodiscard]] AE::Scene::IEntityManager &GetEntityManager() noexcept { return m_entities; }
+    [[nodiscard]] const AE::Scene::IEntityManager &GetEntityManager() const noexcept { return m_entities; }
+    [[nodiscard]] AE::Scene::SceneGraph &GetSceneGraph() noexcept { return m_graph; }
     [[nodiscard]] Events::IEventSystem &GetEventSystem() noexcept { return m_events; }
     [[nodiscard]] bool IsEnabled() const noexcept { return m_enabled; }
     [[nodiscard]] std::uint64_t GetFrameCount() const noexcept { return m_frameCount; }
@@ -37,10 +37,10 @@ class Scene final : public Core::Object {
     std::string m_name;
     Events::EventSystem m_localEvents;
     Events::IEventSystem &m_events;
-    UVE::Scene::EntityManager m_entities;
-    UVE::Scene::SceneGraph m_graph;
+    AE::Scene::EntityManager m_entities;
+    AE::Scene::SceneGraph m_graph;
     bool m_enabled = true;
     std::uint64_t m_frameCount = 0U;
     std::size_t m_startedSystems = 0U;
 };
-} // namespace UVE::World
+} // namespace AE::World

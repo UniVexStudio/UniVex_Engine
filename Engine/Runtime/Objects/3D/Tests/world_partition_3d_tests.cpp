@@ -22,7 +22,7 @@
 #include "fog_volume_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class WorldPartition3DTest : public ::testing::Test {
@@ -177,4 +177,4 @@ TEST_F(WorldPartition3DTest, CollectGizmosWritesTheAxisAlignedVolumeAndSkipsEdit
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

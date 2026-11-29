@@ -17,7 +17,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 class ColliderShapeTest : public ::testing::Test {
@@ -575,4 +575,4 @@ TEST_F(ColliderShapeTest, DetectCollisions_SphereRejectsDiagonalExpandedAabbFals
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

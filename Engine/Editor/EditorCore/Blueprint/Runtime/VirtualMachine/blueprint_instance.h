@@ -14,7 +14,7 @@
 
 #include "blueprint_compiler.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// How an instance runs its program.
 enum class Execution : std::uint8_t {
@@ -109,4 +109,4 @@ private:
     std::unique_ptr<State> m_state;
 };
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

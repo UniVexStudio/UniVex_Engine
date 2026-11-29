@@ -6,7 +6,7 @@
 
 #include "color.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class LightBakeMode : std::uint8_t {
     /// Real-time only; ignored by baking.
@@ -72,4 +72,4 @@ struct LightEmitterComponent final {
 [[nodiscard]] float EvaluateLightEmitterDistanceFade(
     const LightEmitterComponent& component, float cameraDistanceMeters) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

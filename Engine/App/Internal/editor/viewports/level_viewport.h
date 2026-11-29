@@ -14,16 +14,16 @@
 #include "viewport_scene_interaction.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 class EngineServices;
 }
 
-namespace UVE::UI {
+namespace AE::UI {
 class UIFontAtlas;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Main Level Editor 3D viewport (`level_viewport`).
 ///
@@ -81,4 +81,4 @@ private:
     std::vector<float> m_uiOverlayVertices;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

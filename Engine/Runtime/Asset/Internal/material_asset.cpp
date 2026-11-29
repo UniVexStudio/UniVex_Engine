@@ -11,13 +11,13 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "vector2.h"
 #include "vector3.h"
 #include "color.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -123,12 +123,12 @@ bool TryMakeMaterialBillboardRotation(const MaterialBillboardMode mode,
 }
 
 bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMaterial) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
-        return false; // ReadUveFile already logged the specific reason.
+        return false; // ReadAeFile already logged the specific reason.
     }
     if (file->first.assetType != AssetKind::Material) {
-        UVE_ERROR("MaterialAsset: \"{}\" is not a material file (asset type {})", path.string(),
+        AE_ERROR("MaterialAsset: \"{}\" is not a material file (asset type {})", path.string(),
                    static_cast<std::uint32_t>(file->first.assetType));
         return false;
     }
@@ -140,7 +140,7 @@ bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMate
     try {
         payload = nlohmann::json::parse(payloadText);
     } catch (const nlohmann::json::parse_error& parseError) {
-        UVE_ERROR("MaterialAsset: failed to parse \"{}\": {}", path.string(), parseError.what());
+        AE_ERROR("MaterialAsset: failed to parse \"{}\": {}", path.string(), parseError.what());
         return false;
     }
 
@@ -333,12 +333,12 @@ bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMate
             }
         }
     } catch (const nlohmann::json::exception& fieldError) {
-        UVE_ERROR("MaterialAsset: \"{}\" is missing an expected field: {}", path.string(), fieldError.what());
+        AE_ERROR("MaterialAsset: \"{}\" is missing an expected field: {}", path.string(), fieldError.what());
         return false;
     }
 
     if (!IsMaterialAssetValid(material)) {
-        UVE_ERROR("MaterialAsset: decoded material contains invalid values in {}", path.string());
+        AE_ERROR("MaterialAsset: decoded material contains invalid values in {}", path.string());
         return false;
     }
     outMaterial = material;
@@ -347,7 +347,7 @@ bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMate
 
 bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::path& path) {
     if (!IsMaterialAssetValid(material)) {
-        UVE_ERROR("MaterialAsset: rejected non-finite or out-of-range values before writing {}", path.string());
+        AE_ERROR("MaterialAsset: rejected non-finite or out-of-range values before writing {}", path.string());
         return false;
     }
     nlohmann::json payload;
@@ -529,7 +529,7 @@ bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::pat
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBuffer(payloadBytes, payloadBytes + payloadText.size());
 
-    return WriteUveFile(path, AssetKind::Material, payloadBuffer);
+    return WriteAeFile(path, AssetKind::Material, payloadBuffer);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

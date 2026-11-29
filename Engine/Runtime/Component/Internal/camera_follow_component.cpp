@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsCameraFollowComponentValid(const CameraFollowComponent& value) noexcept {
     return std::isfinite(value.offset.x) && std::isfinite(value.offset.y) && std::isfinite(value.offset.z);
@@ -51,4 +51,4 @@ void ApplyPlayerPossessionToCameraFollow(CameraFollowComponent& value,
     value.target = possessedPawn;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

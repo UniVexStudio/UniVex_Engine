@@ -11,7 +11,7 @@
 #include "ray.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// An axis-aligned bounding box, used for mesh bounds and frustum culling (Part 7.2,
 /// Increments 11-14) and AABB broad/narrow-phase collision (Part 7.5, Increment 15).
@@ -136,4 +136,4 @@ struct SweptAabbHit {
 /// Formats `box` as `"[min .. max]"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Aabb& box);
 
-} // namespace UVE::Math
+} // namespace AE::Math

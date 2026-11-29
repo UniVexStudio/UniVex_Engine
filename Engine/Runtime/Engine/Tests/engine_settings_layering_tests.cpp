@@ -12,7 +12,7 @@
 #include "command_line.h"
 #include "config_manager.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 using Config::ConfigManager;
@@ -973,4 +973,4 @@ TEST(EngineSettingsLayeringTest,
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

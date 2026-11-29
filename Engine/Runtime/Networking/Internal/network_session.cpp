@@ -2,7 +2,7 @@
 
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 [[nodiscard]] std::vector<std::uint8_t> Tagged(const SessionMessageTag tag) {
@@ -354,4 +354,4 @@ void NetworkSession::Tap(const std::vector<std::uint8_t>& datagram,
     m_tap(tap);
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

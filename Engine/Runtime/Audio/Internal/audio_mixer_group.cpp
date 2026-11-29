@@ -8,7 +8,7 @@
 
 #include "pcm_gain_effect.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 bool EvaluateAudioMixParameters(const float sourceVolume, const float sourcePitch,
                                     const float groupVolume, const float groupPitch,
@@ -399,4 +399,4 @@ AudioMixerDiagnostics AudioMixerGroup::GetDiagnostics(const std::size_t maximumG
     return diagnostics;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

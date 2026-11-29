@@ -11,7 +11,7 @@
 #include "i_asset_importer.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Sidecar import settings document persisted next to a source asset (`<source>.uvimport`, Part 5.1).
 struct AssetImportSidecar final {
@@ -248,4 +248,4 @@ struct FontImportSettings final : AssetImportSettings {
     [[nodiscard]] std::string GetCacheVersion() const override;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

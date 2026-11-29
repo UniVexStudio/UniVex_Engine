@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidTag(const std::string_view tag) noexcept {
@@ -76,4 +76,4 @@ bool RemoveGameplayTag(GameplayTagComponent& tags, const std::string_view tag) {
     return removed > 0;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -16,7 +16,7 @@
 #include "rect.h"
 #include "scalar.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 float EaseUITween(const Scene::UITweenEase ease, const float t) noexcept {
     // The tween's own ease enum stays the serialized vocabulary (append-only, stable on disk);
@@ -152,4 +152,4 @@ float TweenedAlpha(Scene::IEntityManager& entityManager, const Scene::Entity ent
     return baseAlpha * tween.currentAlpha;
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

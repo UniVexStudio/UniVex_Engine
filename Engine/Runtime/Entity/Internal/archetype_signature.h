@@ -9,7 +9,7 @@
 
 #include "hash.h"
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 /// The sorted set of component types making up one archetype. Private implementation detail —
 /// never appears in any public header under engine/scene/include/. Two signatures with the same
@@ -34,15 +34,15 @@ private:
     std::vector<std::type_index> m_sortedTypes;
 };
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail
 
 template <>
-struct std::hash<UVE::Scene::Detail::ArchetypeSignature> {
-    [[nodiscard]] std::size_t operator()(const UVE::Scene::Detail::ArchetypeSignature& signature) const noexcept {
+struct std::hash<AE::Scene::Detail::ArchetypeSignature> {
+    [[nodiscard]] std::size_t operator()(const AE::Scene::Detail::ArchetypeSignature& signature) const noexcept {
         // The shared boost-formula combiner: byte-identical to the hand-rolled loop it replaced.
         std::size_t combined = 0;
         for (const std::type_index& type : signature.GetTypes()) {
-            UVE::Utilities::HashCombine(combined, type.hash_code());
+            AE::Utilities::HashCombine(combined, type.hash_code());
         }
         return combined;
     }

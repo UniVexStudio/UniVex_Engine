@@ -5,7 +5,7 @@
 
 #include <string_view>
 
-namespace UVE::Render::Shader::BuiltIn {
+namespace AE::Render::Shader::BuiltIn {
 
 /// The built-in shaders (4 from Increment 21, plus shadow_depth from Increment 26), each a single
 /// physical `.glsl` file under
@@ -126,4 +126,4 @@ extern const std::string_view kRtTraceSource;
 inline constexpr std::string_view kHiZDownsampleVirtualPath = "shaders/hiz_downsample.glsl";
 extern const std::string_view kHiZDownsampleSource;
 
-} // namespace UVE::Render::Shader::BuiltIn
+} // namespace AE::Render::Shader::BuiltIn

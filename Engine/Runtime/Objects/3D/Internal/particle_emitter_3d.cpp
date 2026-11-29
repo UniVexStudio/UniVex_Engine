@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsParticleEmitter3DObjectDefinitionValid(const ParticleEmitter3DObjectDefinition& value) noexcept {
     return IsParticleEmitterComponentValid(value.emitter);
@@ -84,4 +84,4 @@ float ParticleEmitter3D::NormalizedAge(
     return std::clamp(elapsedSeconds / emitter.lifetimeSeconds, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

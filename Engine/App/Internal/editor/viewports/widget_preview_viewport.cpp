@@ -7,7 +7,7 @@
 
 #include "engine_services.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 WidgetPreviewViewport::WidgetPreviewViewport(Editor::Editor& editor,
                                                    Core::EngineServices& services)
@@ -60,4 +60,4 @@ std::uint64_t WidgetPreviewViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

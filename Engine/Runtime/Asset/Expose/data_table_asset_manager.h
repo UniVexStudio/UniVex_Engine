@@ -2,7 +2,7 @@
 
 #pragma once
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetManager;
 
@@ -11,4 +11,4 @@ class IAssetManager;
 /// reference-counted ownership semantics.
 void RegisterDataTableAssetLoader(IAssetManager& assetManager);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

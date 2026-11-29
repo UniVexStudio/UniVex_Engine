@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Occlusion is a single normalized number: 0 means the path between listener and source is clear,
 /// 1 means something is fully in the way. Every other decision below is a mapping of that number,
@@ -163,7 +163,7 @@ struct AudioOcclusionQuery final {
 
 /// Occlusion source for AudioSystem. The audio module cannot depend on physics (physics has no
 /// reason to know about audio, and the dependency would be a cycle at the library level), so the
-/// system asks this narrow interface instead; RaycastAudioOcclusion in uve_core is the concrete
+/// system asks this narrow interface instead; RaycastAudioOcclusion in ae_core is the concrete
 /// implementation that traces against IRaycastSystem.
 class IAudioOcclusionProvider {
 public:
@@ -175,4 +175,4 @@ public:
     [[nodiscard]] virtual float QueryOcclusion(const AudioOcclusionQuery& query) const = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

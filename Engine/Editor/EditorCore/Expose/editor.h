@@ -106,16 +106,16 @@
 #include "blueprint_ast.h"
 #include "blueprint_value.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct AnimationClipAsset;
 class AssetImportQueue;
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 struct EditorAccess;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 struct AnimationIconWorker;
 
 struct EditorSettingBinding;
@@ -3861,4 +3861,4 @@ private:
     EditorUiAssets m_uiAssets;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

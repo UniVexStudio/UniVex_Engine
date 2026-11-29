@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""UniVexBuildTool (UVBT) - Standalone C# Engine Build System Runner.
+"""AEBuildTool (AEBT) - Standalone C# Engine Build System Runner.
 
 Discovers *.Build.cs and *.Target.cs files, resolves the module dependency DAG,
 builds parallel compiler action graphs, manages incremental header caching (-MMD),
@@ -33,9 +33,9 @@ def _download_github_tag_tarball(url: str, tag: str, dest: Path) -> bool:
     if not match:
         return False
     archive_url = f"https://github.com/{match.group(1)}/archive/refs/tags/{tag}.tar.gz"
-    req = urllib.request.Request(archive_url, headers={"User-Agent": "UVBT/1.0"})
+    req = urllib.request.Request(archive_url, headers={"User-Agent": "AEBT/1.0"})
     try:
-        with tempfile.TemporaryDirectory(dir=str(dest.parent), prefix=".uvbt_fetch_") as tmp:
+        with tempfile.TemporaryDirectory(dir=str(dest.parent), prefix=".aebt_fetch_") as tmp:
             tmp_dir = Path(tmp)
             archive_path = tmp_dir / "source.tar.gz"
             with urllib.request.urlopen(req, timeout=60) as response, archive_path.open("wb") as out:
@@ -59,7 +59,7 @@ def _download_github_tag_tarball(url: str, tag: str, dest: Path) -> bool:
             shutil.move(str(roots[0]), str(dest))
             return True
     except Exception as exc:
-        print(f"[UVBT] Warning: archive fallback {archive_url} failed: {exc}", flush=True)
+        print(f"[AEBT] Warning: archive fallback {archive_url} failed: {exc}", flush=True)
         return False
 
 
@@ -93,7 +93,7 @@ def git_clone_public(url: str, tag: str, dest: Path, retries: int = 4) -> None:
             if dest.exists():
                 shutil.rmtree(dest, ignore_errors=True)
             print(
-                f"[UVBT] Warning: git clone {url} ({tag}) failed (attempt {attempt}/{retries}); "
+                f"[AEBT] Warning: git clone {url} ({tag}) failed (attempt {attempt}/{retries}); "
                 "trying tag archive fallback...",
                 flush=True,
             )
@@ -102,7 +102,7 @@ def git_clone_public(url: str, tag: str, dest: Path, retries: int = 4) -> None:
             if attempt < retries:
                 delay = 3 * (2 ** (attempt - 1)) + random.uniform(0.0, 2.0)
                 print(
-                    f"[UVBT] Warning: fetch {url} ({tag}) failed (attempt {attempt}/{retries}); "
+                    f"[AEBT] Warning: fetch {url} ({tag}) failed (attempt {attempt}/{retries}); "
                     f"retrying in {delay:.1f}s...",
                     flush=True,
                 )
@@ -143,7 +143,7 @@ ANDROID_SYSTEM_LIBRARIES = ["android", "log", "EGL", "GLESv3", "m", "dl"]
 ANDROID_ACTIVITY_ENTRY = "ANativeActivity_onCreate"
 ANDROID_EDITOR_ENTRY = "UveEditorRun"
 ANDROID_EDITOR_ABI_VERSION_ENTRY = "UveEditorAbiVersion"
-# Optional static Linux UI libraries built when system packages are absent or UVBT_STATIC_LINUX_UI=1.
+# Optional static Linux UI libraries built when system packages are absent or AEBT_STATIC_LINUX_UI=1.
 LINUX_GLFW_REPO = ("glfw", "https://github.com/glfw/glfw.git", "3.4")
 LINUX_GLEW_REPO = ("glew", "https://github.com/Perlmint/glew-cmake.git", "glew-cmake-2.2.0")
 
@@ -171,9 +171,9 @@ class Toolchain:
         # The NDK's libc++ implements std::format; the desktop toolchains fall back to {fmt}.
         self.has_std_format = self.is_android
         if self.is_android:
-            self.abi = os.environ.get("UVBT_ANDROID_ABI", ANDROID_DEFAULT_ABI)
+            self.abi = os.environ.get("AEBT_ANDROID_ABI", ANDROID_DEFAULT_ABI)
             if self.abi not in ANDROID_ABI_TRIPLES:
-                raise RuntimeError(f"[UVBT] Unknown Android ABI '{self.abi}'; use one of {sorted(ANDROID_ABI_TRIPLES)}")
+                raise RuntimeError(f"[AEBT] Unknown Android ABI '{self.abi}'; use one of {sorted(ANDROID_ABI_TRIPLES)}")
             self.ndk = self._find_ndk()
             tools = self.ndk / "toolchains" / "llvm" / "prebuilt" / ANDROID_NDK_HOST_TAG / "bin"
             self.cxx = str(tools / "clang++")
@@ -211,7 +211,7 @@ class Toolchain:
         for candidate in candidates:
             if candidate and Toolchain.ndk_revision(Path(candidate)) == ANDROID_NDK_VERSION:
                 return Path(candidate)
-        raise RuntimeError(f"[UVBT] Android NDK {ANDROID_NDK_VERSION} not found: install it in the SDK that ANDROID_HOME "
+        raise RuntimeError(f"[AEBT] Android NDK {ANDROID_NDK_VERSION} not found: install it in the SDK that ANDROID_HOME "
                            "names, or point ANDROID_NDK_HOME at it")
 
     def cmake_toolchain_args(self):
@@ -302,7 +302,7 @@ class CSharpParser:
         mod.excluded_files = extract_strings("ExcludedFiles")
         mod.extra_source_dirs = extract_strings("ExtraSourceDirectories")
 
-        # Standard UniVex conventions: discover all Expose and Internal directories under module
+        # Standard AfterlightEngine conventions: discover all Expose and Internal directories under module
         for exp in mod_dir.rglob("Expose"):
             if exp.is_dir() and exp not in mod.public_includes:
                 mod.public_includes.append(exp)
@@ -332,7 +332,7 @@ class CSharpParser:
                     if not is_test_module:
                         dirnames[:] = [d for d in dirnames if d not in ("Tests", "tests", "Testing")]
                     rpath = Path(root_dir).resolve()
-                    if rpath in seen_roots or ".git" in rpath.parts or "build" in rpath.parts or ".uvbt" in rpath.parts:
+                    if rpath in seen_roots or ".git" in rpath.parts or "build" in rpath.parts or ".aebt" in rpath.parts:
                         continue
                     seen_roots.add(rpath)
                     for f in files:
@@ -443,7 +443,7 @@ class EngineBuilder:
 
     def _freetype_include_dirs(self, toolchain=None):
         if toolchain is not None and toolchain.is_android:
-            installed = self.repo_root / ".uvbt" / "tp_lib" / toolchain.output_dir / "freetype" / "include" / "freetype2"
+            installed = self.repo_root / ".aebt" / "tp_lib" / toolchain.output_dir / "freetype" / "include" / "freetype2"
             return [installed] if installed.is_dir() else []
         dirs = []
         try:
@@ -478,7 +478,7 @@ class EngineBuilder:
             candidate = Path(compiler).with_name("windres.exe") if compiler else None
             windres = str(candidate) if candidate and candidate.is_file() else None
         if windres is None:
-            raise RuntimeError("[UVBT] windres is needed to compile Windows resources (.rc).")
+            raise RuntimeError("[AEBT] windres is needed to compile Windows resources (.rc).")
         objects = []
         for script in scripts:
             out_obj = obj_dir / "resources" / (script.stem + ".res.o")
@@ -488,8 +488,8 @@ class EngineBuilder:
             if res.returncode != 0:
                 print(res.stdout)
                 print(res.stderr)
-                raise RuntimeError(f"[UVBT] Resource compilation failed: {script}")
-            print(f"[UVBT] Compiled resources :: {script.name}")
+                raise RuntimeError(f"[AEBT] Resource compilation failed: {script}")
+            print(f"[AEBT] Compiled resources :: {script.name}")
             objects.append(str(out_obj))
         return objects
 
@@ -500,14 +500,14 @@ class EngineBuilder:
             return
         dlltool = shutil.which("dlltool") or shutil.which("x86_64-w64-mingw32-dlltool")
         if not dlltool:
-            raise RuntimeError("[UVBT] dlltool not found: needed to build libuiautomationcore.a for PRISM on MinGW")
+            raise RuntimeError("[AEBT] dlltool not found: needed to build libuiautomationcore.a for PRISM on MinGW")
         subprocess.run([dlltool, "-d", str(def_file), "-l", str(implib)], check=True)
 
     def discover(self, platform: str = "Linux"):
         # Scan for *.Build.cs
         for root_dir, _, files in os.walk(self.repo_root):
             rpath = Path(root_dir)
-            if ".git" in rpath.parts or "build" in rpath.parts or ".uvbt" in rpath.parts:
+            if ".git" in rpath.parts or "build" in rpath.parts or ".aebt" in rpath.parts:
                 continue
             for f in files:
                 if f.endswith(".Build.cs"):
@@ -537,8 +537,8 @@ class EngineBuilder:
             dfs(name)
         return resolved
 
-    def generate_prebuild_artifacts(self, uvbt_root: Path, bin_dir: Path = None):
-        gen_dir = uvbt_root / "generated"
+    def generate_prebuild_artifacts(self, aebt_root: Path, bin_dir: Path = None):
+        gen_dir = aebt_root / "generated"
         gen_dir.mkdir(parents=True, exist_ok=True)
         embed_script = self.repo_root / "Engine" / "Tools" / "embed_file.py"
         cxx = os.environ.get("CXX", "g++")
@@ -555,7 +555,7 @@ class EngineBuilder:
         retarget_inc = retarget_gen / "humanoid_reference_json.inc"
         retarget_src = self.repo_root / "Engine" / "Runtime" / "Retarget" / "Runtime" / "Data" / "humanoid_reference.json"
         if retarget_src.exists() and needs_regen(retarget_inc, [retarget_src, embed_script]):
-            subprocess.run([sys.executable, str(embed_script), str(retarget_src), str(retarget_inc), "uve_retarget_humanoid_json"], check=True)
+            subprocess.run([sys.executable, str(embed_script), str(retarget_src), str(retarget_inc), "ae_retarget_humanoid_json"], check=True)
 
         # 2. UI runtime font
         ui_gen = gen_dir / "UI"
@@ -563,7 +563,7 @@ class EngineBuilder:
         ui_inc = ui_gen / "ui_font_ttf_bytes.inc"
         ui_src = self.repo_root / "Engine" / "Runtime" / "UI" / "assets" / "fonts" / "liberation-sans-subset.ttf"
         if ui_src.exists() and needs_regen(ui_inc, [ui_src, embed_script]):
-            subprocess.run([sys.executable, str(embed_script), str(ui_src), str(ui_inc), "uve_ui_runtime_font_ttf_bytes"], check=True)
+            subprocess.run([sys.executable, str(embed_script), str(ui_src), str(ui_inc), "ae_ui_runtime_font_ttf_bytes"], check=True)
 
         editor_gen = gen_dir / "EditorCore"
         editor_gen.mkdir(parents=True, exist_ok=True)
@@ -619,9 +619,9 @@ class EngineBuilder:
         if (plugin_fixtures_dir.is_dir() or bp_native_dir.is_dir()) and bin_dir is not None:
             # Build test plugins
             plugin_fixtures = [
-                (plugin_fixtures_dir / "uve_test_plugin_valid.cpp", bin_dir / "libuve_test_plugin_valid.so"),
-                (plugin_fixtures_dir / "uve_test_plugin_bad_protocol.cpp", bin_dir / "libuve_test_plugin_bad_protocol.so"),
-                (plugin_fixtures_dir / "uve_test_plugin_no_entry.cpp", bin_dir / "libuve_test_plugin_no_entry.so"),
+                (plugin_fixtures_dir / "ae_test_plugin_valid.cpp", bin_dir / "libae_test_plugin_valid.so"),
+                (plugin_fixtures_dir / "ae_test_plugin_bad_protocol.cpp", bin_dir / "libae_test_plugin_bad_protocol.so"),
+                (plugin_fixtures_dir / "ae_test_plugin_no_entry.cpp", bin_dir / "libae_test_plugin_no_entry.so"),
             ]
             plugin_inc = self.repo_root / "Engine" / "Plugins" / "Expose"
             for src, dst in plugin_fixtures:
@@ -630,9 +630,9 @@ class EngineBuilder:
                     subprocess.run(cmd, check=True)
 
             # Build Blueprint native compiler tool
-            uvbc_exe = bin_dir / "uvbc"
+            aebc_exe = bin_dir / "aebc"
             bp_dir = self.repo_root / "Engine" / "Editor" / "EditorCore" / "Blueprint"
-            uvbc_main = bp_dir / "Compiler" / "Backend" / "blueprint_compiler_main.cpp"
+            aebc_main = bp_dir / "Compiler" / "Backend" / "blueprint_compiler_main.cpp"
             bp_srcs = [
                 p for sub in ("Compiler", "Runtime")
                 for p in (bp_dir / sub).rglob("*.cpp")
@@ -647,15 +647,15 @@ class EngineBuilder:
                 bp_dir / "Runtime" / "ObjectBinding",
             ]
 
-            rebuild_uvbc = not uvbc_exe.exists()
-            if not rebuild_uvbc:
-                uvbc_mtime = uvbc_exe.stat().st_mtime
-                if uvbc_main.stat().st_mtime > uvbc_mtime or any(s.stat().st_mtime > uvbc_mtime for s in bp_srcs):
-                    rebuild_uvbc = True
+            rebuild_aebc = not aebc_exe.exists()
+            if not rebuild_aebc:
+                aebc_mtime = aebc_exe.stat().st_mtime
+                if aebc_main.stat().st_mtime > aebc_mtime or any(s.stat().st_mtime > aebc_mtime for s in bp_srcs):
+                    rebuild_aebc = True
 
-            if rebuild_uvbc and uvbc_main.exists():
+            if rebuild_aebc and aebc_main.exists():
                 inc_flags = [f"-I{gen_dir}"] + [f"-I{d}" for d in bp_incs]
-                cmd = [cxx, "-std=c++23", "-O2"] + inc_flags + [str(s) for s in bp_srcs] + [str(uvbc_main), "-o", str(uvbc_exe)]
+                cmd = [cxx, "-std=c++23", "-O2"] + inc_flags + [str(s) for s in bp_srcs] + [str(aebc_main), "-o", str(aebc_exe)]
                 subprocess.run(cmd, check=True)
 
             # Generate native Blueprint script sources
@@ -666,8 +666,8 @@ class EngineBuilder:
             for sname in script_names:
                 ssrc = bp_native_dir / sname
                 sdst = gen_script_dir / f"{sname}.cpp"
-                if uvbc_exe.exists() and host_file.exists() and ssrc.exists() and (not sdst.exists() or ssrc.stat().st_mtime > sdst.stat().st_mtime or host_file.stat().st_mtime > sdst.stat().st_mtime):
-                    subprocess.run([str(uvbc_exe), "--host", str(host_file), "--out", str(sdst), str(ssrc)], check=True)
+                if aebc_exe.exists() and host_file.exists() and ssrc.exists() and (not sdst.exists() or ssrc.stat().st_mtime > sdst.stat().st_mtime or host_file.stat().st_mtime > sdst.stat().st_mtime):
+                    subprocess.run([str(aebc_exe), "--host", str(host_file), "--out", str(sdst), str(ssrc)], check=True)
 
         return [gen_dir, retarget_gen, ui_gen, editor_gen, vp_render_gen.parent, vp_render_gen]
 
@@ -690,7 +690,7 @@ class EngineBuilder:
         for name, url, tag, check_file in deps:
             dest = tp_dir / name
             if not (dest / check_file).exists():
-                print(f"[UVBT] Fetching ThirdParty dependency '{name}' ({tag})...", flush=True)
+                print(f"[AEBT] Fetching ThirdParty dependency '{name}' ({tag})...", flush=True)
                 saved_bcs = {}
                 if dest.exists():
                     for bcs in dest.glob("*.Build.cs"):
@@ -706,7 +706,7 @@ class EngineBuilder:
                     (dest / bcs_name).write_text(content, encoding="utf-8")
 
 
-        tp_lib_dir = self.repo_root / ".uvbt" / "tp_lib" / toolchain.output_dir
+        tp_lib_dir = self.repo_root / ".aebt" / "tp_lib" / toolchain.output_dir
         tp_lib_dir.mkdir(parents=True, exist_ok=True)
 
         cxx = [toolchain.cxx] + toolchain.target_flags
@@ -747,11 +747,11 @@ class EngineBuilder:
                 subprocess.run([*cc, "-O2", "-fPIC", "-c", str(spv_src), "-o", str(obj)], check=True)
                 subprocess.run([ar, "rcs", str(spv_lib), str(obj)], check=True)
 
-        # 3. libuve_ufbx.a
-        ufbx_lib = tp_lib_dir / "libuve_ufbx.a"
+        # 3. libae_ufbx.a
+        ufbx_lib = tp_lib_dir / "libae_ufbx.a"
         ufbx_src = tp_dir / "ufbx" / "ufbx.c"
         if not ufbx_lib.exists():
-            fallback = tp_dir / "lib" / "libuve_ufbx.a"
+            fallback = tp_dir / "lib" / "libae_ufbx.a"
             if fallback.exists() and platform == "Linux":
                 shutil.copy2(fallback, ufbx_lib)
             elif ufbx_src.exists():
@@ -769,16 +769,16 @@ class EngineBuilder:
             "-DBASISU_DISABLE_ANDROID_ASTC_DECOMP=1",
         ]
 
-        # 4. libuve_basisu_transcoder.a
-        bu_tc_lib = tp_lib_dir / "libuve_basisu_transcoder.a"
+        # 4. libae_basisu_transcoder.a
+        bu_tc_lib = tp_lib_dir / "libae_basisu_transcoder.a"
         bu_tc_src = tp_dir / "basis_universal" / "transcoder" / "basisu_transcoder.cpp"
         if bu_tc_src.exists() and (not bu_tc_lib.exists() or bu_tc_src.stat().st_mtime > bu_tc_lib.stat().st_mtime):
             obj = tp_lib_dir / "basisu_transcoder.o"
             subprocess.run([*cxx, "-std=c++17", "-O2", "-fPIC", "-fno-strict-aliasing"] + basis_defs + [f"-I{tp_dir / 'basis_universal' / 'transcoder'}", f"-I{tp_dir / 'basis_universal' / 'encoder'}", "-c", str(bu_tc_src), "-o", str(obj)], check=True)
             subprocess.run([ar, "rcs", str(bu_tc_lib), str(obj)], check=True)
 
-        # 5. libuve_basisu_encoder.a
-        bu_enc_lib = tp_lib_dir / "libuve_basisu_encoder.a"
+        # 5. libae_basisu_encoder.a
+        bu_enc_lib = tp_lib_dir / "libae_basisu_encoder.a"
         bu_enc_dir = tp_dir / "basis_universal" / "encoder"
         if bu_enc_dir.is_dir() and not bu_enc_lib.exists():
             enc_cpps = list(bu_enc_dir.glob("*.cpp"))
@@ -812,7 +812,7 @@ class EngineBuilder:
         name, url, tag = self.ANDROID_GLFW_HEADERS
         glfw = tp_dir / "android" / name
         if not (glfw / "include" / "GLFW" / "glfw3.h").exists():
-            print(f"[UVBT] Fetching Android dependency '{name}' headers ({tag})...", flush=True)
+            print(f"[AEBT] Fetching Android dependency '{name}' headers ({tag})...", flush=True)
             git_clone_public(url, tag, glfw)
 
         # android_native_app_glue: the NDK's bridge from NativeActivity to android_main.
@@ -830,11 +830,11 @@ class EngineBuilder:
                 continue
             source = tp_dir / "android" / name
             if not source.is_dir():
-                print(f"[UVBT] Fetching Android dependency '{name}' ({tag})...", flush=True)
+                print(f"[AEBT] Fetching Android dependency '{name}' ({tag})...", flush=True)
                 source.parent.mkdir(parents=True, exist_ok=True)
                 git_clone_public(url, tag, source)
             build = tp_lib_dir / f"{name}-build"
-            print(f"[UVBT] Building Android dependency '{name}' for {toolchain.abi}...", flush=True)
+            print(f"[AEBT] Building Android dependency '{name}' for {toolchain.abi}...", flush=True)
             subprocess.run(["cmake", "-S", str(source), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
                             "-DBUILD_SHARED_LIBS=OFF", "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
                             f"-DCMAKE_INSTALL_PREFIX={install}", "-DCMAKE_INSTALL_LIBDIR=lib",
@@ -844,7 +844,7 @@ class EngineBuilder:
 
     @staticmethod
     def _want_static_linux_ui() -> bool:
-        return os.environ.get("UVBT_STATIC_LINUX_UI", "").strip().lower() in ("1", "true", "yes")
+        return os.environ.get("AEBT_STATIC_LINUX_UI", "").strip().lower() in ("1", "true", "yes")
 
     @staticmethod
     def _system_header_exists(relative_header: str) -> bool:
@@ -865,11 +865,11 @@ class EngineBuilder:
             glfw_src = tp_dir / "glfw"
             if not (glfw_src / "include" / "GLFW" / "glfw3.h").is_file():
                 name, url, tag = LINUX_GLFW_REPO
-                print(f"[UVBT] Fetching Linux dependency '{name}' ({tag})...", flush=True)
+                print(f"[AEBT] Fetching Linux dependency '{name}' ({tag})...", flush=True)
                 git_clone_public(url, tag, glfw_src)
             if not glfw_lib.exists():
                 glfw_build = tp_lib_dir / "glfw-build"
-                print("[UVBT] Building static libglfw3.a for Linux...", flush=True)
+                print("[AEBT] Building static libglfw3.a for Linux...", flush=True)
                 subprocess.run(
                     ["cmake", "-S", str(glfw_src), "-B", str(glfw_build), "-G", "Ninja",
                      "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=OFF",
@@ -882,7 +882,7 @@ class EngineBuilder:
                 subprocess.run(["cmake", "--build", str(glfw_build)], check=True)
                 built = glfw_build / "src" / "libglfw3.a"
                 if not built.is_file():
-                    raise RuntimeError(f"[UVBT] Expected {built} after building GLFW")
+                    raise RuntimeError(f"[AEBT] Expected {built} after building GLFW")
                 shutil.copy2(built, glfw_lib)
 
         need_glew = static_ui or not self._system_header_exists("GL/glew.h")
@@ -891,10 +891,10 @@ class EngineBuilder:
             glew_src = tp_dir / "glew"
             if not (glew_src / "include" / "GL" / "glew.h").is_file():
                 name, url, tag = LINUX_GLEW_REPO
-                print(f"[UVBT] Fetching Linux dependency '{name}' ({tag})...", flush=True)
+                print(f"[AEBT] Fetching Linux dependency '{name}' ({tag})...", flush=True)
                 git_clone_public(url, tag, glew_src)
             if not glew_lib.exists():
-                print("[UVBT] Building static libGLEW.a for Linux...", flush=True)
+                print("[AEBT] Building static libGLEW.a for Linux...", flush=True)
                 glew_obj = tp_lib_dir / "glew.o"
                 subprocess.run(
                     [toolchain.cc, *toolchain.target_flags, "-O2", "-fPIC", "-DGLEW_NO_GLU", "-DGLEW_STATIC",
@@ -905,11 +905,11 @@ class EngineBuilder:
 
     def android_library_dirs(self, toolchain):
         """Where the Android third-party libraries are installed, for the link and includes."""
-        tp_lib_dir = self.repo_root / ".uvbt" / "tp_lib" / toolchain.output_dir
+        tp_lib_dir = self.repo_root / ".aebt" / "tp_lib" / toolchain.output_dir
         return [tp_lib_dir] + [tp_lib_dir / name / "lib" for name, *_ in self.ANDROID_CMAKE_LIBRARIES]
 
     def android_include_dirs(self, toolchain):
-        tp_lib_dir = self.repo_root / ".uvbt" / "tp_lib" / toolchain.output_dir
+        tp_lib_dir = self.repo_root / ".aebt" / "tp_lib" / toolchain.output_dir
         glfw = self.repo_root / "ThirdParty" / "android" / self.ANDROID_GLFW_HEADERS[0] / "include"
         return [toolchain.ndk / "sources" / "android" / "native_app_glue", glfw] + \
                [tp_lib_dir / name / "include" for name, *_ in self.ANDROID_CMAKE_LIBRARIES]
@@ -924,18 +924,18 @@ class EngineBuilder:
             raise ValueError(f"Target '{target_name}' is a test program; tests run on the desktop platforms.")
 
         # Prepare output directories
-        uvbt_root = self.repo_root / ".uvbt"
-        obj_dir = uvbt_root / "obj" / toolchain.output_dir / configuration
-        lib_dir = uvbt_root / "lib" / toolchain.output_dir / configuration
-        bin_dir = uvbt_root / "bin" / toolchain.output_dir / configuration
-        cache_file = uvbt_root / "cache.json"
+        aebt_root = self.repo_root / ".aebt"
+        obj_dir = aebt_root / "obj" / toolchain.output_dir / configuration
+        lib_dir = aebt_root / "lib" / toolchain.output_dir / configuration
+        bin_dir = aebt_root / "bin" / toolchain.output_dir / configuration
+        cache_file = aebt_root / "cache.json"
 
         for d in (obj_dir, lib_dir, bin_dir):
             d.mkdir(parents=True, exist_ok=True)
 
         self.ensure_third_party(toolchain)
         # Host-side test tools and fixtures are only built for the desktop.
-        generated_includes = self.generate_prebuild_artifacts(uvbt_root, None if toolchain.is_android else bin_dir)
+        generated_includes = self.generate_prebuild_artifacts(aebt_root, None if toolchain.is_android else bin_dir)
         cache = BuildCache(cache_file)
 
         # Refresh discovery in case new sources were generated, applying this platform's rules
@@ -944,19 +944,19 @@ class EngineBuilder:
 
         if "CoreTests" in self.modules:
             self.modules["CoreTests"].private_defs.extend([
-                f'UVE_TEST_PLUGIN_VALID_PATH="{bin_dir / "libuve_test_plugin_valid.so"}"',
-                f'UVE_TEST_PLUGIN_BAD_PROTOCOL_PATH="{bin_dir / "libuve_test_plugin_bad_protocol.so"}"',
-                f'UVE_TEST_PLUGIN_NO_ENTRY_PATH="{bin_dir / "libuve_test_plugin_no_entry.so"}"',
-                f'UVE_BLUEPRINT_NATIVE_DIR="{self.repo_root / "Engine" / "Editor" / "EditorCore" / "Blueprint" / "Testing" / "Compiler" / "native"}"',
+                f'AE_TEST_PLUGIN_VALID_PATH="{bin_dir / "libae_test_plugin_valid.so"}"',
+                f'AE_TEST_PLUGIN_BAD_PROTOCOL_PATH="{bin_dir / "libae_test_plugin_bad_protocol.so"}"',
+                f'AE_TEST_PLUGIN_NO_ENTRY_PATH="{bin_dir / "libae_test_plugin_no_entry.so"}"',
+                f'AE_BLUEPRINT_NATIVE_DIR="{self.repo_root / "Engine" / "Editor" / "EditorCore" / "Blueprint" / "Testing" / "Compiler" / "native"}"',
             ])
 
-        print(f"\n[UVBT] ================================================================")
-        print(f"[UVBT] Building Target: {target.name} | {platform} | {configuration}")
-        print(f"[UVBT] Root Modules: {', '.join(target.extra_modules)}")
-        print(f"[UVBT] ================================================================\n")
+        print(f"\n[AEBT] ================================================================")
+        print(f"[AEBT] Building Target: {target.name} | {platform} | {configuration}")
+        print(f"[AEBT] Root Modules: {', '.join(target.extra_modules)}")
+        print(f"[AEBT] ================================================================\n")
 
         ordered_modules = self.resolve_dependencies(target.extra_modules)
-        print(f"[UVBT] Resolved {len(ordered_modules)} modules in dependency order:")
+        print(f"[AEBT] Resolved {len(ordered_modules)} modules in dependency order:")
         for m in ordered_modules:
             print(f"  -> {m.name} ({len(m.source_files)} source files)")
 
@@ -1010,70 +1010,70 @@ class EngineBuilder:
             base_cflags.append("-fvisibility=hidden")
             if configuration in ("Release", "Shipping"):
                 base_cflags += ["-ffunction-sections", "-fdata-sections"]
-        if os.environ.get("UVBT_WERROR", "").strip() in ("1", "true", "yes"):
+        if os.environ.get("AEBT_WERROR", "").strip() in ("1", "true", "yes"):
             base_cflags.append("-Werror")
 
         # Engine build profile definitions
         if configuration == "Shipping":
             base_defs = [
-                "UVE_BUILD_CONFIGURATION_SHIPPING=1",
-                "UVE_SHIPPING=1",
-                "UVE_PROFILE_ASSERTIONS_ENABLED=0",
-                "UVE_PROFILE_DEFAULT_LOG_LEVEL=3",
-                "UVE_COMPILED_LOG_LEVEL=3",
+                "AE_BUILD_CONFIGURATION_SHIPPING=1",
+                "AE_SHIPPING=1",
+                "AE_PROFILE_ASSERTIONS_ENABLED=0",
+                "AE_PROFILE_DEFAULT_LOG_LEVEL=3",
+                "AE_COMPILED_LOG_LEVEL=3",
             ]
             base_cflags += ["-O3", "-DNDEBUG"]
         elif configuration == "Release":
             base_defs = [
-                "UVE_BUILD_CONFIGURATION_RELEASE=1",
-                "UVE_SHIPPING=0",
-                "UVE_PROFILE_ASSERTIONS_ENABLED=0",
-                "UVE_PROFILE_DEFAULT_LOG_LEVEL=2",
-                "UVE_COMPILED_LOG_LEVEL=0",
+                "AE_BUILD_CONFIGURATION_RELEASE=1",
+                "AE_SHIPPING=0",
+                "AE_PROFILE_ASSERTIONS_ENABLED=0",
+                "AE_PROFILE_DEFAULT_LOG_LEVEL=2",
+                "AE_COMPILED_LOG_LEVEL=0",
             ]
             base_cflags += ["-O3", "-DNDEBUG"]
         elif configuration == "Development":
             base_defs = [
-                "UVE_BUILD_CONFIGURATION_DEVELOPMENT=1",
-                "UVE_SHIPPING=0",
-                "UVE_PROFILE_ASSERTIONS_ENABLED=1",
-                "UVE_PROFILE_DEFAULT_LOG_LEVEL=1",
-                "UVE_COMPILED_LOG_LEVEL=0",
+                "AE_BUILD_CONFIGURATION_DEVELOPMENT=1",
+                "AE_SHIPPING=0",
+                "AE_PROFILE_ASSERTIONS_ENABLED=1",
+                "AE_PROFILE_DEFAULT_LOG_LEVEL=1",
+                "AE_COMPILED_LOG_LEVEL=0",
             ]
             base_cflags += ["-O2", "-g"]
         else: # Debug or Sanitizers
             base_defs = [
-                "UVE_BUILD_CONFIGURATION_DEBUG=1",
-                "UVE_SHIPPING=0",
-                "UVE_PROFILE_ASSERTIONS_ENABLED=1",
-                "UVE_PROFILE_DEFAULT_LOG_LEVEL=0",
-                "UVE_COMPILED_LOG_LEVEL=0",
+                "AE_BUILD_CONFIGURATION_DEBUG=1",
+                "AE_SHIPPING=0",
+                "AE_PROFILE_ASSERTIONS_ENABLED=1",
+                "AE_PROFILE_DEFAULT_LOG_LEVEL=0",
+                "AE_COMPILED_LOG_LEVEL=0",
             ]
             base_cflags += ["-g", "-O0"]
 
         base_defs += [
-            f"UVE_HAS_STD_FORMAT={1 if toolchain.has_std_format else 0}",
+            f"AE_HAS_STD_FORMAT={1 if toolchain.has_std_format else 0}",
             # GLFW's header must not pull in desktop GL; GL code includes gl_system_headers.h itself.
             *(["GLFW_INCLUDE_NONE"] if toolchain.is_android else []),
             *(["GLEW_NO_GLU"] if platform == "Linux" else []),
             "FMT_HEADER_ONLY=1",
-            f'UVE_SOURCE_DIR="{self.repo_root}"'
+            f'AE_SOURCE_DIR="{self.repo_root}"'
         ]
 
         if configuration == "Sanitizers":
             base_cflags += ["-fsanitize=address,undefined", "-fno-omit-frame-pointer"]
 
-        # Optional compiler launcher for the per-source compiles (UVBT_COMPILER_LAUNCHER=ccache):
+        # Optional compiler launcher for the per-source compiles (AEBT_COMPILER_LAUNCHER=ccache):
         # a content-hashed cache turns an unchanged file in a fresh checkout into a cache hit.
         launcher = []
-        launcher_name = os.environ.get("UVBT_COMPILER_LAUNCHER", "").strip()
+        launcher_name = os.environ.get("AEBT_COMPILER_LAUNCHER", "").strip()
         if launcher_name:
             launcher_path = shutil.which(launcher_name)
             if launcher_path:
                 launcher = [launcher_path]
-                print(f"[UVBT] Compiler launcher: {launcher_path}")
+                print(f"[AEBT] Compiler launcher: {launcher_path}")
             else:
-                print(f"[UVBT] Compiler launcher '{launcher_name}' not found; compiling without it")
+                print(f"[AEBT] Compiler launcher '{launcher_name}' not found; compiling without it")
 
         # Compile tasks
         compile_tasks = []
@@ -1123,7 +1123,7 @@ class EngineBuilder:
                     compile_tasks.append((mod.name, src, out_obj, cmd, cmd_str))
 
         total_compiles = len(compile_tasks)
-        print(f"[UVBT] Actions to compile: {total_compiles} (out of {sum(len(m.source_files) for m in ordered_modules)} total sources)")
+        print(f"[AEBT] Actions to compile: {total_compiles} (out of {sum(len(m.source_files) for m in ordered_modules)} total sources)")
 
         # Execute compilations in parallel
         start_time = time.time()
@@ -1158,14 +1158,14 @@ class EngineBuilder:
 
         if failed:
             cache.save()
-            raise RuntimeError("[UVBT] Compilation failed. See compiler output above.")
+            raise RuntimeError("[AEBT] Compilation failed. See compiler output above.")
 
         cache.save()
         compile_duration = time.time() - start_time
         if total_compiles > 0:
-            print(f"[UVBT] Compilations completed in {compile_duration:.2f}s")
+            print(f"[AEBT] Compilations completed in {compile_duration:.2f}s")
         else:
-            print("[UVBT] All module object files are up to date.")
+            print("[AEBT] All module object files are up to date.")
 
         # Archive static libraries
         module_libs = {}
@@ -1190,12 +1190,12 @@ class EngineBuilder:
             exe_name = target.output_name
             all_sys_libs = ["pthread", "dl", "m", "GL", "GLX", "X11"]
         target_exe = bin_dir / exe_name
-        print(f"\n[UVBT] Linking {'shared library' if toolchain.is_android else 'executable'}: {target_exe}")
+        print(f"\n[AEBT] Linking {'shared library' if toolchain.is_android else 'executable'}: {target_exe}")
 
         all_objs = []
         all_libs = []
 
-        tp_lib_dir = uvbt_root / "tp_lib" / toolchain.output_dir
+        tp_lib_dir = aebt_root / "tp_lib" / toolchain.output_dir
 
         # If testing, add gtest libraries
         if target.target_type == "Test":
@@ -1207,7 +1207,7 @@ class EngineBuilder:
                     all_libs.append(str(glib))
 
         # Third-party libraries
-        for tlib_name in ["libuve_ufbx.a", "libuve_basisu_encoder.a", "libuve_basisu_transcoder.a", "libspirv-reflect-static.a"]:
+        for tlib_name in ["libae_ufbx.a", "libae_basisu_encoder.a", "libae_basisu_transcoder.a", "libspirv-reflect-static.a"]:
             tlib = tp_lib_dir / tlib_name
             if not tlib.exists() and platform == "Linux":
                 tlib = self.repo_root / "ThirdParty" / "lib" / tlib_name
@@ -1329,10 +1329,10 @@ class EngineBuilder:
 
         link_res = subprocess.run(link_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         if link_res.returncode != 0:
-            print(f"\033[91m[UVBT] Link failed:\033[0m")
+            print(f"\033[91m[AEBT] Link failed:\033[0m")
             print(link_res.stdout)
             print(link_res.stderr)
-            raise RuntimeError("[UVBT] Link failed.")
+            raise RuntimeError("[AEBT] Link failed.")
 
         if any(m.name == "Prism" for m in ordered_modules):
             # PRISM loads fonts / themes / locales from disk: ship them next to the binary.
@@ -1352,15 +1352,15 @@ class EngineBuilder:
             if engine_feed.is_file():
                 shutil.copy2(engine_feed, bin_dir / ENGINE_FEED_FILE)
 
-        print(f"\033[92m[UVBT] BUILD SUCCESSFUL!\033[0m")
-        print(f"[UVBT] Output Binary: {target_exe}")
+        print(f"\033[92m[AEBT] BUILD SUCCESSFUL!\033[0m")
+        print(f"[AEBT] Output Binary: {target_exe}")
         return target_exe
 
 
 def main():
-    parser = argparse.ArgumentParser(description="UniVexBuildTool (UVBT)")
+    parser = argparse.ArgumentParser(description="AEBuildTool (AEBT)")
     parser.add_argument("command", nargs="?", default="build", choices=["build", "clean", "list-modules", "list-targets"], help="Command")
-    parser.add_argument("target", nargs="?", default="UniVexTests", help="Target name")
+    parser.add_argument("target", nargs="?", default="AETests", help="Target name")
     parser.add_argument("platform", nargs="?", default="Linux", help="Platform")
     parser.add_argument("config", nargs="?", default="Debug", help="Configuration")
     parser.add_argument("-j", "--jobs", type=int, default=os.cpu_count() or 4, help="Parallel jobs")
@@ -1379,24 +1379,24 @@ def main():
     builder.discover()
 
     if args.list_modules or args.command == "list-modules":
-        print(f"[UVBT] Discovered {len(builder.modules)} modules:")
+        print(f"[AEBT] Discovered {len(builder.modules)} modules:")
         for name in sorted(builder.modules.keys()):
             m = builder.modules[name]
             print(f"  - {name:<25} ({m.module_type}) [{len(m.source_files)} sources]")
         return 0
 
     if args.list_targets or args.command == "list-targets":
-        print(f"[UVBT] Discovered {len(builder.targets)} targets:")
+        print(f"[AEBT] Discovered {len(builder.targets)} targets:")
         for name in sorted(builder.targets.keys()):
             t = builder.targets[name]
             print(f"  - {name:<25} ({t.target_type}) [Root Modules: {', '.join(t.extra_modules)}]")
         return 0
 
     if args.command == "clean":
-        out_dir = repo_root / ".uvbt"
+        out_dir = repo_root / ".aebt"
         if out_dir.exists():
             shutil.rmtree(out_dir)
-            print(f"[UVBT] Cleaned {out_dir}")
+            print(f"[AEBT] Cleaned {out_dir}")
         return 0
 
     if args.command == "build":
@@ -1404,7 +1404,7 @@ def main():
             builder.build_target(args.target, args.platform, args.config, args.jobs)
             return 0
         except Exception as e:
-            print(f"[UVBT] Error: {e}", file=sys.stderr)
+            print(f"[AEBT] Error: {e}", file=sys.stderr)
             return 1
 
     return 0

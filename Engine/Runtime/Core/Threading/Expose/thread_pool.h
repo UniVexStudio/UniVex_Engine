@@ -14,7 +14,7 @@
 
 #include "i_thread_pool.h"
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// ThreadPool is the concrete, engine-standard implementation of IThreadPool: a
 /// fixed-size pool of worker threads, each with its own job deque, sharing one mutex +
@@ -83,4 +83,4 @@ private:
     std::atomic<std::size_t> m_activeWorkerCount{0};
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

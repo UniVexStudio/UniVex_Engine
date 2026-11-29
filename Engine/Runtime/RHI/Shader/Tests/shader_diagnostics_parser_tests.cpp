@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Shader::Detail::Tests {
+namespace AE::Render::Shader::Detail::Tests {
 namespace {
 
 TEST(ShaderDiagnosticsParserTest, MesaFormatWithColumn_ParsesLineAndMessage) {
@@ -95,4 +95,4 @@ TEST(ShaderDiagnosticsParserTest, WarningKeyword_MarksDiagnosticAsWarningNotErro
 }
 
 } // namespace
-} // namespace UVE::Render::Shader::Detail::Tests
+} // namespace AE::Render::Shader::Detail::Tests

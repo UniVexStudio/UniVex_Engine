@@ -8,7 +8,7 @@
 
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -99,4 +99,4 @@ bool ConsumeSpawnPoint(IEntityManager& entityManager, const Entity entity) {
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

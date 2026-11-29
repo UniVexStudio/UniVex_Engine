@@ -20,7 +20,7 @@
 #include "i_raycast_system.h"
 #include "raycast_query.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -549,4 +549,4 @@ NavmeshBakeReport BakeNavmesh(Scene::IEntityManager& entityManager,
     return report;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

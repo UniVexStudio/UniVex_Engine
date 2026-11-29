@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "scalar.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Samples = std::vector<Asset::AnimationAssetSample>;
@@ -319,4 +319,4 @@ bool RemoveClipEvent(Asset::AnimationClipAsset& clip, const std::size_t index) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <optional>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 inline constexpr std::size_t kVersionComponentCount = 4U;
@@ -90,4 +90,4 @@ std::string FormatProjectVersion(const Platform::EditorProjectVersion& version) 
     return ToEngineVersion(version).ToString();
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

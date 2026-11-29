@@ -9,7 +9,7 @@
 #include "retarget_humanoid.h"
 #include "retarget_names.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 TEST(RetargetNamesTest, MakeBoneKey_ReadsTheSameBoneTheSameWayAcrossNamingStyles) {
@@ -146,4 +146,4 @@ TEST(RetargetNamesTest, EveryReferenceNameKeysBackToItself) {
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

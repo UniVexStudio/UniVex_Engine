@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUITextComponentValid(const UITextComponent& component) noexcept {
     return component.text.size() <= kMaximumUITextBytes &&
@@ -126,4 +126,4 @@ Math::Vector2 EstimateUITextBoundsSizePixels(const UITextComponent& component,
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

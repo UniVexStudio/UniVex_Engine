@@ -22,7 +22,7 @@
 #include "logging_macros.h"
 #include "job_counter.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -123,7 +123,7 @@ void AssetManager::LoadErased(AssetGuid guid, std::type_index type, IAssetDataba
     }
 
     if (missingLoader) {
-        UVE_ERROR("AssetManager: no loader registered for requested asset type (GUID {})", guid.value);
+        AE_ERROR("AssetManager: no loader registered for requested asset type (GUID {})", guid.value);
         m_impl->eventSystem.QueueEvent(AssetLoadCompletedEvent{guid, false});
         return;
     }
@@ -159,7 +159,7 @@ void AssetManager::Reload(AssetGuid guid, IAssetDatabase& assetDatabase) {
         const std::lock_guard<std::mutex> lock(m_impl->mutex);
         const auto it = m_impl->records.find(guid);
         if (it == m_impl->records.end()) {
-            UVE_WARNING("AssetManager: Reload() called for untracked GUID {}", guid.value);
+            AE_WARNING("AssetManager: Reload() called for untracked GUID {}", guid.value);
             return;
         }
         if (it->second.state == AssetLoadState::Loading) {
@@ -281,7 +281,7 @@ void AssetManager::ExecuteLoad(AssetGuid guid, std::type_index type, std::filesy
         if (it != m_impl->records.end()) it->second.state = AssetLoadState::Loaded;
     };
     if (!success) {
-        UVE_ERROR("AssetManager: failed to load asset GUID {} from \"{}\"", guid.value, path.string());
+        AE_ERROR("AssetManager: failed to load asset GUID {} from \"{}\"", guid.value, path.string());
     } else {
         // Tracking stays outside the manager lock, matching external hook semantics. Loading
         // pins the record against collection during this handoff, even when no handle remains.
@@ -330,7 +330,7 @@ void AssetManager::FailResolution(AssetGuid guid, std::string failureReason) {
         it->second.state = it->second.data != nullptr ? AssetLoadState::Loaded : AssetLoadState::Failed;
         it->second.failureReason = std::move(failureReason);
     }
-    UVE_ERROR("AssetManager: failed to resolve asset GUID {}", guid.value);
+    AE_ERROR("AssetManager: failed to resolve asset GUID {}", guid.value);
     m_impl->eventSystem.QueueEvent(AssetLoadCompletedEvent{guid, false});
 }
 
@@ -418,7 +418,7 @@ void AssetManager::AddRefErased(AssetGuid guid) {
     if (m_impl->shuttingDown) return;
     const auto it = m_impl->records.find(guid);
     if (it == m_impl->records.end()) {
-        UVE_ASSERT(it != m_impl->records.end());
+        AE_ASSERT(it != m_impl->records.end());
         return;
     }
     ++it->second.refCount;
@@ -429,13 +429,13 @@ void AssetManager::ReleaseErased(AssetGuid guid) {
     if (m_impl->shuttingDown) return;
     const auto it = m_impl->records.find(guid);
     if (it == m_impl->records.end() || it->second.refCount == 0U) {
-        UVE_ASSERT(it != m_impl->records.end());
+        AE_ASSERT(it != m_impl->records.end());
         if (it != m_impl->records.end()) {
-            UVE_ASSERT(it->second.refCount > 0);
+            AE_ASSERT(it->second.refCount > 0);
         }
         return;
     }
     --it->second.refCount;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -67,7 +67,7 @@
 #include "vector3.h"
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// One fixed tick's identity. 0 is invalid; client ticks start at 1 per pawn and never repeat.
 using PredictionTick = std::uint64_t;
@@ -405,4 +405,4 @@ private:
 [[nodiscard]] std::optional<PredictedStateMessage> DecodePredictedState(
     const std::vector<std::uint8_t>& payload);
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -1,9 +1,9 @@
-UniVex Engine & Hub End User License Agreement (EULA)
+AfterlightEngine & Hub End User License Agreement (EULA)
 Version 1.0 (2026)
 Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-By downloading, cloning, installing, compiling, accessing, or using UniVex
-Engine, UniVex Editor, UniVex Runtime, UniVex Hub, or any accompanying source
+By downloading, cloning, installing, compiling, accessing, or using AfterlightEngine
+Engine, AfterlightEngine Editor, AfterlightEngine Runtime, UniVex Hub, or any accompanying source
 code, tools, shaders, documentation, or brand assets (collectively, the
 "Software"), you agree to the terms of this End User License Agreement
 ("Agreement"). If you do not agree, do not download, install, access, or use
@@ -28,7 +28,7 @@ the Software.
 
 1.5 "Runtime Components" means the compiled runtime binaries, supporting
     runtime libraries, and built-in shader assets of the Software (such as the
-    UniVex runtime executable and its required runtime libraries) strictly
+    AfterlightEngine runtime executable and its required runtime libraries) strictly
     needed to run an End-User Product.
 
 
@@ -62,7 +62,7 @@ under Section 2 or in a separate written agreement signed by UniVex Studios,
 you may not:
 
 (a) redistribute, sell, lease, sublicense, mirror, or publish the Software,
-    the Source Code, UniVex Editor, UniVex Hub, build tools (including UVBT),
+    the Source Code, AfterlightEngine Editor, UniVex Hub, build tools (including AEBT),
     or any modified version or fork as a standalone product, SDK, engine
     distribution, editor, or competing development tool;
 
@@ -91,13 +91,13 @@ you may not:
     create with the Software, as well as your End-User Products (excluding the
     underlying Software and Runtime Components).
 
-4.3 Trademarks and Brand Assets. "UniVex", "UniVex Engine", "UniVex Hub",
-    "UniVex Studios", and the official UniVex logos, icons, and brand assets
-    distributed with the Software are trademarks and property of UniVex
+4.3 Trademarks and Brand Assets. "AfterlightEngine", "AfterlightEngine", "UniVex Hub",
+    "UniVex Studios", and the official AfterlightEngine logos, icons, and brand assets
+    distributed with the Software are trademarks and property of AfterlightEngine
     Studios. You may truthfully state that your End-User Product was "Made
-    with UniVex Engine" or display the unmodified UniVex logo for attribution,
-    provided you do not imply official sponsorship or endorsement by UniVex
-    Studios and do not use UniVex marks in the name of your product, company,
+    with AfterlightEngine" or display the unmodified AfterlightEngine logo for attribution,
+    provided you do not imply official sponsorship or endorsement by AfterlightEngine
+    Studios and do not use AfterlightEngine marks in the name of your product, company,
     or fork.
 
 
@@ -138,7 +138,7 @@ License Agreement in CONTRIBUTING.md.
 
 8.1 Breach. Your rights under this Agreement terminate automatically if you
     materially breach Section 3. If the breach is inadvertent and non-willful
-    and you cure it within 30 days of receiving written notice from UniVex
+    and you cure it within 30 days of receiving written notice from AfterlightEngine
     Studios, your license will be reinstated.
 
 8.2 Effect of Termination. Upon termination, you must stop using the Software

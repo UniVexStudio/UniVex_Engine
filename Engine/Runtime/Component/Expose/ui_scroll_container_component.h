@@ -7,7 +7,7 @@
 #include "rect.h"
 #include "vector2.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIScrollSizePixels = 1.0F;
 inline constexpr float kMaximumUIScrollSizePixels = 8192.0F;
@@ -56,4 +56,4 @@ Math::Vector2 ApplyUIScrollWheelDelta(UIScrollContainerComponent& component,
                                             float wheelDeltaUnits,
                                             bool horizontalWheel = false) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

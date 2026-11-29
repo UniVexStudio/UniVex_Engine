@@ -7,7 +7,7 @@
 
 #include "i_allocator.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `ThreadSafeAllocator` is the bridge the module's own docs anticipate: every concrete
 /// allocator is single-threaded by contract, yet `IMemoryTracker` explicitly anticipates
@@ -43,4 +43,4 @@ private:
     mutable std::mutex m_mutex;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

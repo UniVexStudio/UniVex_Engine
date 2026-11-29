@@ -34,7 +34,7 @@ class TreeView;
 class WrapBox;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The editor's Asset Table drawn with PRISM widgets. Everything it shows and does is the
 /// engine's own: the project file index snapshot, the content model (ListContentFolder,
@@ -179,4 +179,4 @@ private:
     bool m_syncingFolders = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// PCG32 (XSH-RR, 64-bit state): the engine-owned deterministic random source. Two generators
 /// built from the same seed produce the same sequence on every platform — replays, particle
@@ -80,4 +80,4 @@ private:
     std::uint64_t m_increment;
 };
 
-} // namespace UVE::Math
+} // namespace AE::Math

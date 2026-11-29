@@ -14,7 +14,7 @@
 #include "i_config_manager.h"
 #include "setting_descriptor.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// The settings the engine and editor know about, each described once, and typed, validated
 /// access to their values in a settings store.
@@ -97,4 +97,4 @@ private:
     std::unordered_set<std::string> m_branches;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

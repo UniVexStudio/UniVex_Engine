@@ -15,7 +15,7 @@
 
 #include "profiler_diagnostics.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Short display name for a category ("cpu", "net", ...). "unknown" for Count and
 /// anything outside the enum - the panel never prints a bare number.
@@ -57,4 +57,4 @@ struct ProfilerCounterRow final {
 [[nodiscard]] std::vector<ProfilerCounterRow> BuildProfilerCounterRows(
     const std::vector<DiagnosticCounter>& counters);
 
-} // namespace UVE::Core
+} // namespace AE::Core

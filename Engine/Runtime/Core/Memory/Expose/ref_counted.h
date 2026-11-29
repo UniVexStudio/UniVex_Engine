@@ -5,7 +5,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `RefCounted` is the intrusive reference-count base: the count lives in the object, so a
 /// raw `T*` converts to an owning `IntrusivePtr<T>` without a control block. New objects
@@ -51,4 +51,4 @@ private:
     std::atomic<std::uint32_t> m_references{0U};
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

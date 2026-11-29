@@ -4,7 +4,7 @@
 
 #include <window_size_policy.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(WindowSizePolicyTest, ZeroLimitsResolveToBackendDontCareSentinel) {
@@ -25,4 +25,4 @@ TEST(WindowSizePolicyTest, CustomBackendSentinelIsPreserved) {
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

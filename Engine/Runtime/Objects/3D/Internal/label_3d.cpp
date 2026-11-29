@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsLabel3DComponentValid(const Label3DComponent& value) noexcept {
     if (static_cast<std::uint8_t>(value.billboardMode) >
@@ -87,4 +87,4 @@ Math::Vector2 Label3D::EstimateWorldSizeMetres(const Label3DComponent& label) no
                             static_cast<float>(lines) * lineHeightMetres};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

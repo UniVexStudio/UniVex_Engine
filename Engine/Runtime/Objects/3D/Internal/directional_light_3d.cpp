@@ -13,7 +13,7 @@
 #include "quaternion.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] Math::Vector3 GizmoColor(const Math::Vector3& color, const float energy) noexcept {
@@ -102,4 +102,4 @@ void CollectLightDirectionGizmos(IEntityManager& entityManager, std::vector<Ligh
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

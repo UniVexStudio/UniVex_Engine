@@ -8,7 +8,7 @@
 
 #include "render_queue.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::size_t kMaximumParticleDrawCommands = 1'000'000U;
 
@@ -81,4 +81,4 @@ public:
                               ParticleDrawRecording& outRecording);
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

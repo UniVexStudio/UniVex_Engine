@@ -7,7 +7,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Supported authored collider descriptors. Box remains the legacy default; sphere and capsule
 /// are represented here for validation and conservative world-AABB broad-phase bounds. Exact
@@ -90,4 +90,4 @@ inline constexpr float kMinimumColliderWorldScale = 1.0e-4F;
 /// numbers say.
 [[nodiscard]] ColliderComponent FitColliderShape(const ColliderComponent& collider) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

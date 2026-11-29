@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Retarget window's source box: a skeleton drawn flat, from the front, as one connected
 /// figure - each bone a tapered blade from its joint to the next, every joint a ringed dot in the
@@ -90,4 +90,4 @@ private:
     prism::Vec2 m_panLast{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

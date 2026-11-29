@@ -26,7 +26,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIScrollTest : public ::testing::Test {
@@ -312,7 +312,7 @@ TEST_F(UIScrollTest, SaveThenLoad_ScrollContainer_RoundTrip) {
     authored.contentSize = {999.0F, 999.0F};
     entityManager.AddComponent<Scene::UIScrollContainerComponent>(scroll, authored);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_scroll.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_scroll.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {scroll}, path, Scene::SceneAssetType::Scene));
 
@@ -477,7 +477,7 @@ TEST_F(UIScrollTest, SaveThenLoad_Scrollbar_RoundTripsConfigButNotDragState) {
     authored.wasChangedThisFrame = true;
     entityManager.AddComponent<Scene::UIScrollbarComponent>(entity, authored);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_scrollbar.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_scrollbar.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 
@@ -502,4 +502,4 @@ TEST_F(UIScrollTest, SaveThenLoad_Scrollbar_RoundTripsConfigButNotDragState) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Caller-owned kinematic movement request. The entity must have a valid transform, collider,
 /// and either no rigid body or a valid kinematic rigid body; CharacterController never adds,
@@ -105,4 +105,4 @@ public:
         ICollisionSystem& collisionSystem, const CharacterControllerInput& input);
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

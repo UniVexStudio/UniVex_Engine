@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// One entry returned by IWindowManager::EnumerateMonitors() — a snapshot, not a live
 /// handle; re-enumerate to observe monitor hot-plug changes. Exists for future use (multi-monitor
@@ -24,4 +24,4 @@ struct MonitorInfo {
     float contentScaleY = 1.0F;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

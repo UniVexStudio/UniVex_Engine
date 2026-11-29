@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -52,4 +52,4 @@ void ApplyPhysicalBone3DObjectDefinition(IEntityManager& entityManager, Entity e
 std::size_t UpdatePhysicalBone3DObjects(IEntityManager& entityManager,
                                            const Math::Vector3& gravity, float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

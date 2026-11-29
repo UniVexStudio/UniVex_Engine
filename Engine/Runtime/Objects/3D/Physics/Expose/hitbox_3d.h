@@ -11,7 +11,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumHitbox3DStrikes = 16U;
 inline constexpr std::size_t kMaximumHitbox3DStruck = 64U;
@@ -64,4 +64,4 @@ public:
     [[nodiscard]] static bool HasStruck(const Hitbox3DComponent& hitbox, Entity hurtbox) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

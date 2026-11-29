@@ -20,7 +20,7 @@
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // RenderItem holds live AssetHandle<T> members with no default constructor, so a real
@@ -280,4 +280,4 @@ TEST_F(RenderQueueTest, SortForDepthOnlyPass_LeavesTransparentAndParticleBuckets
     }
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

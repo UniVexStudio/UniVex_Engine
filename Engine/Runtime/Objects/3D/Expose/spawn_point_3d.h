@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Authored state for a SpawnPoint3D: the place the player starts when Play is entered
 /// (the standard PlayerStart role - Godot ships no built-in equivalent and leaves this to scripts,
@@ -89,4 +89,4 @@ struct SpawnPoint3DPose final {
     const SpawnPoint3DPose& spawnPose, Math::Vector3 parentPosition,
     Math::Quaternion parentRotation, Math::Vector3 parentScale) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

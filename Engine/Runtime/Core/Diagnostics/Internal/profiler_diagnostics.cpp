@@ -5,7 +5,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] bool IsValidCategory(DiagnosticCategory category) noexcept {
@@ -189,4 +189,4 @@ bool ProfilerCapture::IsActive() const noexcept {
     return m_active;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

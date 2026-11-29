@@ -5,7 +5,7 @@
 
 #include "i_scene_serializer.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// SceneSerializer is the concrete, engine-standard implementation of ISceneSerializer.
 /// Holds no persistent members of its own (same "stateless, dependencies passed per-call" shape
@@ -30,4 +30,4 @@ public:
                                                   const std::filesystem::path& path) override;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

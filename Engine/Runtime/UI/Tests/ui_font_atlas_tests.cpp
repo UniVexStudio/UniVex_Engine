@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 TEST(UIFontAtlasTest, ConstructionBakesAValidNonEmptyBitmap) {
@@ -119,4 +119,4 @@ TEST(UIFontAtlasTest, BytesConstructor_UnparseableBytesFailClosed) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

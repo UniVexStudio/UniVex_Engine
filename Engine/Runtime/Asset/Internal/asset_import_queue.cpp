@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::filesystem::path NormalizePath(const std::filesystem::path& path) {
@@ -293,4 +293,4 @@ std::vector<AssetImportJob> AssetImportQueue::GetJobs() const {
     return m_impl->jobs;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

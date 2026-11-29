@@ -14,7 +14,7 @@
 #include "i_compute_system.h"
 #include "i_render_device.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One box as the cull kernel sees it: centre and extents, eight std430-packed floats. Centre and
 /// extents rather than min/max on purpose - Aabb::GetCenter() does the halving in the CPU's
@@ -162,4 +162,4 @@ private:
     FrustumCullComputeDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

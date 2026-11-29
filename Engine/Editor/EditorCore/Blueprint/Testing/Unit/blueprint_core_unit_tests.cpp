@@ -43,7 +43,7 @@
 #include "blueprint_variables_nodes.h"
 #include "blueprint_world_nodes.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 class RecordingGraphListener final : public Core::IBlueprintGraphListener {
@@ -328,4 +328,4 @@ TEST(BlueprintNodesUnitTest, PerCategoryNodeModulesRegisterUniqueCompleteCatalog
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

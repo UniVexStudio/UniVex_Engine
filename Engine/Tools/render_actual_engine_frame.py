@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 """
-UniVex Engine Actual Headless Frame Renderer
+AfterlightEngine Actual Headless Frame Renderer
 Renders an actual 3D viewport frame using OpenGL (via Mesa llvmpipe + EGL surfaceless),
 compiling the engine's GLSL shaders, rasterizing the 3D grid, 3D geometry,
 directional lighting, and 3D transform gizmo, and exporting a PNG screenshot.
@@ -82,8 +82,8 @@ glGetString.restype = ctypes.c_char_p
 glGetString.argtypes = [ctypes.c_uint]
 renderer_str = glGetString(GL_RENDERER).decode("utf-8", "ignore")
 version_str = glGetString(GL_VERSION).decode("utf-8", "ignore")
-print(f"[UniVex Render] Hardware/Driver: {renderer_str}")
-print(f"[UniVex Render] OpenGL Version : {version_str}")
+print(f"[AfterlightEngine Render] Hardware/Driver: {renderer_str}")
+print(f"[AfterlightEngine Render] OpenGL Version : {version_str}")
 
 # Set up FBO at 1280x720
 WIDTH, HEIGHT = 1280, 720
@@ -557,5 +557,5 @@ img = Image.frombytes("RGBA", (WIDTH, HEIGHT), raw_bytes)
 img = img.transpose(Image.FLIP_TOP_BOTTOM)
 img.save(str(output_path), "PNG")
 
-print(f"[UniVex Render] SUCCESS! Actual frame rendered to: {output_path}")
-print(f"[UniVex Render] Resolution: {WIDTH}x{HEIGHT}, Mode: RGBA8")
+print(f"[AfterlightEngine Render] SUCCESS! Actual frame rendered to: {output_path}")
+print(f"[AfterlightEngine Render] Resolution: {WIDTH}x{HEIGHT}, Mode: RGBA8")

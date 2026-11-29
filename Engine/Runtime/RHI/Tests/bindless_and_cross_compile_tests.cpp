@@ -6,7 +6,7 @@
 #include "null_render_device.h"
 #include "shader_cross_compiler.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 TEST(BindlessTextureTableTest, RegistersRecyclesAndAutoUnregistersOnDestroy) {
@@ -56,7 +56,7 @@ TEST(ShaderCrossCompilerTest, TranspilesSingleSourceForAllDialects) {
         src, ShaderStage::Fragment, Shader::ShaderTargetDialect::VulkanGlsl450);
     ASSERT_TRUE(vk.ok);
     EXPECT_NE(vk.source.find("#version 450"), std::string::npos);
-    EXPECT_NE(vk.source.find("#define UVE_VULKAN 1"), std::string::npos);
+    EXPECT_NE(vk.source.find("#define AE_VULKAN 1"), std::string::npos);
     EXPECT_NE(vk.source.find("#define FRAGMENT_SHADER 1"), std::string::npos);
     EXPECT_EQ(vk.source.find("#version 330"), std::string::npos);
 
@@ -69,4 +69,4 @@ TEST(ShaderCrossCompilerTest, TranspilesSingleSourceForAllDialects) {
 }
 
 } // namespace
-} // namespace UVE::Render
+} // namespace AE::Render

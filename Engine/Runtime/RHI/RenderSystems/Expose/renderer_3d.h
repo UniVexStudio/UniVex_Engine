@@ -19,7 +19,7 @@
 #include "i_renderer_3d.h"
 #include "i_shader_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Renderer3D is the concrete, engine-standard implementation of IRenderer3D. Unlike
 /// CameraSystem/MeshRenderer, it is deliberately stateful (PIMPL, matching
@@ -99,4 +99,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

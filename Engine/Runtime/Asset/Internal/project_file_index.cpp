@@ -15,7 +15,7 @@
 
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool ProjectFileEntryLess(const ProjectFileEntry& left, const ProjectFileEntry& right) {
@@ -127,4 +127,4 @@ std::uint64_t ProjectFileIndex::GetRefreshGeneration() const {
     return m_impl->snapshot.refreshGeneration;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -81,7 +81,7 @@
 #include "gltf_skeleton.h"
 #include "mesh_asset.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Core::TypeMetadataEntry;
@@ -335,7 +335,7 @@ Asset::AssetGuid Editor::PublishModelSource(const std::filesystem::path& absolut
             MakeUniqueContentPath(modelDirectory, absolutePath.stem().string(), extension);
         std::filesystem::copy_file(absolutePath, destination, error);
         if (error) {
-            UVE_ERROR("Editor: could not copy model \"{}\" into Content: {}", absolutePath.string(),
+            AE_ERROR("Editor: could not copy model \"{}\" into Content: {}", absolutePath.string(),
                       error.message());
             return Asset::kInvalidAssetGuid;
         }
@@ -985,4 +985,4 @@ bool Editor::ResetSelectedComponentProperty(const TypeMetadataEntry& entry,
     return SetSelectedComponentProperty(entry, property, buffer.data());
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

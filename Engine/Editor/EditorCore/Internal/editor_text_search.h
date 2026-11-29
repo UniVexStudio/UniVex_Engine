@@ -6,7 +6,7 @@
 #include <cctype>
 #include <string_view>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Case-insensitive substring test, used by every filter box in the editor - the hierarchy
 /// filter, the asset table's search, the script-canvas object search.
@@ -30,4 +30,4 @@ namespace UVE::Editor {
     return std::search(text.begin(), text.end(), query.begin(), query.end(), equalsCaseInsensitive) != text.end();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

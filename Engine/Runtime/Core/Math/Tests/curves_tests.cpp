@@ -4,7 +4,7 @@
 
 #include "curves.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(CurvesTest, CubicBezier_HitsItsEndpoints) {
@@ -51,4 +51,4 @@ TEST(CurvesTest, CatmullRom_ChainedSegmentsShareTangents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

@@ -11,7 +11,7 @@
 #include "blueprint_native.h"
 #include "blueprint_program.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 /// One event's run is cut off after this many instructions, so a loop that never ends stops the
@@ -609,4 +609,4 @@ ScriptDebugResumeResult BlueprintInstance::StepOverDebug() {
     return m_state->ResumePaused(State::DebugAction::StepOver);
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

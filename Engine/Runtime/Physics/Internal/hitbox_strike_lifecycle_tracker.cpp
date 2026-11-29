@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 /// Deterministic order for a pair: hitbox first, then hurtbox, each by (index, generation) - never
@@ -92,4 +92,4 @@ Hitbox3DStrikeLifecycleReport Hitbox3DStrikeLifecycleTracker::Update(
 
 void Hitbox3DStrikeLifecycleTracker::Reset() noexcept { m_activeStrikes.clear(); }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

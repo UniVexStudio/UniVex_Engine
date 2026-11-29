@@ -10,7 +10,7 @@
 
 #include "editor_audio_mixer.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -109,4 +109,4 @@ EditorAudioAttenuationMarkers ComputeEditorAudioAttenuationMarkers(
     return markers;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

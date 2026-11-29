@@ -15,7 +15,7 @@
 #include "built_in_compute_spirv.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr std::size_t kFrustumPlaneCount = 6U;
@@ -76,7 +76,7 @@ bool FrustumCullIndirect::Initialize(std::string* const outInfoLog) {
     desc.debugName = "FrustumCullIndirect";
     m_program = m_computeSystem.CreateProgram(desc, outInfoLog);
     if (m_program == kInvalidPipelineHandle) {
-        UVE_WARNING("FrustumCullIndirect could not create its cull kernel; callers must keep "
+        AE_WARNING("FrustumCullIndirect could not create its cull kernel; callers must keep "
                     "culling on the CPU and drawing with DrawIndexed.");
         return false;
     }
@@ -108,7 +108,7 @@ bool FrustumCullIndirect::Initialize(std::string* const outInfoLog) {
         bufferDesc.updateFrequency = BufferUpdateFrequency::Dynamic; // rewritten every pass
         *fixed.handle = m_device.CreateBuffer(bufferDesc);
         if (*fixed.handle == kInvalidBufferHandle) {
-            UVE_WARNING("FrustumCullIndirect could not allocate its {} buffer.", fixed.name);
+            AE_WARNING("FrustumCullIndirect could not allocate its {} buffer.", fixed.name);
             // Unwind everything allocated so far rather than leaking on a partial failure.
             for (const FixedBuffer& allocated : fixedBuffers) {
                 if (*allocated.handle != kInvalidBufferHandle) {
@@ -157,7 +157,7 @@ bool FrustumCullIndirect::EnsureBufferCapacity(const std::size_t boxCount) {
     m_visibleIndexBuffer = m_device.CreateBuffer(indexDesc);
 
     if (m_boxBuffer == kInvalidBufferHandle || m_visibleIndexBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("FrustumCullIndirect failed to allocate its per-box buffers.");
+        AE_WARNING("FrustumCullIndirect failed to allocate its per-box buffers.");
         return false;
     }
     m_bufferCapacityBoxes = boxCount;
@@ -172,7 +172,7 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
 
     if (!IsReady()) {
         ++m_diagnostics.cullsRejected;
-        UVE_WARNING("FrustumCullIndirect was asked to prepare a draw before its kernel was ready.");
+        AE_WARNING("FrustumCullIndirect was asked to prepare a draw before its kernel was ready.");
         return false;
     }
 
@@ -199,7 +199,7 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
     for (const Math::Plane& plane : frustum.planes) {
         if (!Math::IsFinite(plane.normal) || !std::isfinite(plane.distance)) {
             ++m_diagnostics.cullsRejected;
-            UVE_WARNING("FrustumCullIndirect refuses a non-finite frustum plane; the CPU test "
+            AE_WARNING("FrustumCullIndirect refuses a non-finite frustum plane; the CPU test "
                         "is the path that handles those.");
             return false;
         }
@@ -212,7 +212,7 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
         const Math::Vector3 extents = boxes[index].GetExtents();
         if (!Math::IsFinite(center) || !Math::IsFinite(extents)) {
             ++m_diagnostics.cullsRejected;
-            UVE_WARNING("FrustumCullIndirect refuses a non-finite bounding box; the CPU test is "
+            AE_WARNING("FrustumCullIndirect refuses a non-finite bounding box; the CPU test is "
                         "the path that handles those.");
             return false;
         }
@@ -255,7 +255,7 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
         !m_device.UpdateBuffer(m_paramBuffer, paramUpload) ||
         !m_device.UpdateBuffer(m_drawCommandBuffer, commandUpload)) {
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("FrustumCullIndirect could not upload its cull inputs.");
+        AE_WARNING("FrustumCullIndirect could not upload its cull inputs.");
         return false;
     }
 
@@ -277,13 +277,13 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
     if (commands == nullptr) {
         m_computeSystem.ClearQueue();
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("FrustumCullIndirect could not create a command buffer for its dispatch.");
+        AE_WARNING("FrustumCullIndirect could not create a command buffer for its dispatch.");
         return false;
     }
     const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
     if (recorded == 0U) {
         ++m_diagnostics.cullsRejected;
-        UVE_WARNING("FrustumCullIndirect recorded no dispatch; the draw command still holds a "
+        AE_WARNING("FrustumCullIndirect recorded no dispatch; the draw command still holds a "
                     "zero instance count.");
         return false;
     }
@@ -309,4 +309,4 @@ const FrustumCullIndirectDiagnostics& FrustumCullIndirect::GetDiagnostics() cons
     return m_diagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

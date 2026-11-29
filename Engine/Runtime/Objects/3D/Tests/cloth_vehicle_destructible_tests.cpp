@@ -15,7 +15,7 @@
 #include "vehicle_3d.h"
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 TEST(XpbdClothSoftBodyTest, Simulates2DClothGridWithWindAndSphereCollision) {
@@ -156,4 +156,4 @@ TEST(Destructible3DTest, FracturesConservingVolumeAndExpiresDebris) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

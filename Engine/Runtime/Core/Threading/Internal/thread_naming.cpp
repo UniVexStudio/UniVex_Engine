@@ -15,7 +15,7 @@
 #include <pthread.h>
 #endif
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 #if defined(_WIN32)
 
@@ -112,4 +112,4 @@ bool TryGetCurrentThreadName(std::string& /*outName*/) {
 
 #endif
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

@@ -4,7 +4,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers bounded raw shader-source importers for the unambiguous one-stage `.vert`, `.frag`,
 /// and `.comp` extensions. Each source is copied into a validated `.uvshader` envelope with the
@@ -13,4 +13,4 @@ namespace UVE::Asset {
 /// compilation, include resolution, GPU resource, or asset-database state.
 void RegisterShaderSourceImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

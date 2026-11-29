@@ -15,7 +15,7 @@
 #include "vector2.h"
 #include "vector4.h"
 namespace {
-using namespace UVE::Math;
+using namespace AE::Math;
 static_assert(sizeof(Vector2) == 2U * sizeof(float) && alignof(Vector2) == alignof(float));
 static_assert(sizeof(Vector3) == 3U * sizeof(float) && alignof(Vector3) == alignof(float));
 static_assert(sizeof(Vector4) == 4U * sizeof(float) && alignof(Vector4) == alignof(float));

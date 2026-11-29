@@ -27,7 +27,7 @@
 #include "ui_font_atlas.h"
 #include "ui_scroll.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -436,4 +436,4 @@ void LayoutUIContainers(Scene::IEntityManager& entityManager, const UIFontAtlas&
     }
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

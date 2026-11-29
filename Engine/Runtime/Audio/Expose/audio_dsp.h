@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Fixed insert-slot count per mixer bus. Slots run in ascending index order, which is the order the
 /// caller authored: slot 0 sees the signal first, the last slot sees what the earlier ones produced.
@@ -219,4 +219,4 @@ private:
     float m_sampleRate = kDefaultAudioSampleRate;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

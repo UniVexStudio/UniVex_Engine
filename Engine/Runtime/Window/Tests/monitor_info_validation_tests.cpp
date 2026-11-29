@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 
 TEST(MonitorInfoValidationTest, ValidatesSignedDimensionsBeforeUnsignedConversionAtomically) {
     std::uint32_t width = 77U;
@@ -47,4 +47,4 @@ TEST(MonitorInfoValidationTest, RejectsInvalidEntryAndDuplicatePrimary) {
         {"Primary", 1920U, 1080U, true}, {"Secondary", 1280U, 720U, true}}));
 }
 
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

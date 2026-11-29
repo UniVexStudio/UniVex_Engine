@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 std::string TextureImportSettings::GetCacheVersion() const {
     return "texture-import-v3;color-space=" +
@@ -25,4 +25,4 @@ TextureImportSettings ResolveTextureImportSettings(const AssetImportSettings& se
     return textureSettings == nullptr ? TextureImportSettings{} : *textureSettings;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

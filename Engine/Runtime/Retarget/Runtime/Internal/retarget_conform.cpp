@@ -11,7 +11,7 @@
 #include "retarget_keys.h"
 #include "retarget_pose.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 void SetError(std::string* error, std::string text) {
@@ -868,4 +868,4 @@ std::optional<Asset::AnimationClipAsset> ConformClip(const Asset::AnimationClipA
     return result;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

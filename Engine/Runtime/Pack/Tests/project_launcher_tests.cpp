@@ -28,16 +28,16 @@
 #include "i_scene_graph.h"
 #include "scene_serializer.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeHeadlessConfig(const std::filesystem::path& scratchDirectory) {
     Core::EngineConfig config{};
     config.headless = true;
     config.enableConsoleLogging = false;
-    config.logFilePath = scratchDirectory / "uve_project_launcher_tests.log";
-    config.settingsFilePath = scratchDirectory / "uve_project_launcher_tests.uvsettings";
-    config.assetDatabaseFilePath = scratchDirectory / "uve_project_launcher_tests.uvassetdb";
+    config.logFilePath = scratchDirectory / "ae_project_launcher_tests.log";
+    config.settingsFilePath = scratchDirectory / "ae_project_launcher_tests.uvsettings";
+    config.assetDatabaseFilePath = scratchDirectory / "ae_project_launcher_tests.uvassetdb";
     config.threadPoolWorkerCount = 2;
     return config;
 }
@@ -61,7 +61,7 @@ void WriteSample64PxPngIcon(const std::filesystem::path& path) {
 class ProjectLauncherTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        projectRoot = ::UVE::Tests::MakeTestCaseDirectory("root");
+        projectRoot = ::AE::Tests::MakeTestCaseDirectory("root");
         std::filesystem::create_directories(projectRoot / "content" / "scenes");
     }
 
@@ -88,8 +88,8 @@ protected:
         package.displayName = "Launcher Test Project";
         package.productMetadata.name = "Launcher Test Product";
         package.productMetadata.shortName = "launcher-test-product";
-        package.applicationSettings.publisherName = "UniVex Test Studio";
-        package.applicationSettings.copyrightLine = "Copyright (c) UniVex Test Studio.";
+        package.applicationSettings.publisherName = "AfterlightEngine Test Studio";
+        package.applicationSettings.copyrightLine = "Copyright (c) AfterlightEngine Test Studio.";
         package.engineVersion = {0U, 1U, 0U, 1U};
         package.contentRoot = "content";
         package.assetDatabasePath = ".uvassetdb";
@@ -164,12 +164,12 @@ TEST_F(ProjectLauncherTest, CookedProjectLaunchesAndDemandLoadsAfterOriginalProj
     ASSERT_TRUE(Asset::SaveTextureAsset(texture,projectRoot/"content/branding/splash.uvtex"));
     Asset::AssetDatabase db; const auto guid=db.Register("content/hero.uvtex");
     ASSERT_TRUE(db.Save(projectRoot/".uvassetdb"));
-    const auto cooked=::UVE::Tests::ScratchPath("relocated-cooked");
+    const auto cooked=::AE::Tests::ScratchPath("relocated-cooked");
     const auto result=CookProjectAssets(projectFile(),cooked,CookTarget::Android);
     ASSERT_TRUE(result.success)<<result.message;
     std::filesystem::remove_all(projectRoot);
     auto config=MakeHeadlessConfig(cooked);
-    const auto persistent=::UVE::Tests::ScratchPath("native-persistent-data");
+    const auto persistent=::AE::Tests::ScratchPath("native-persistent-data");
     const auto setup=PrepareProjectRuntime(cooked/"project.uvproject",config,persistent);
     ASSERT_TRUE(setup.IsReady())<<setup.message;
     EXPECT_EQ(config.saveDirectoryPath,persistent/"saves");
@@ -509,4 +509,4 @@ TEST_F(ProjectLauncherTest, PrepareEditor_PropagatesProjectRendererProfileToEngi
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

@@ -18,7 +18,7 @@
 
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Deepest value nesting the codec carries each way. Past it, encodes refuse and decodes
 /// fail - all-or-nothing, every direction.
@@ -40,4 +40,4 @@ bool AppendWireValue(std::vector<std::byte>& out, const Blueprint::Value& value,
                                                                  std::size_t& offset,
                                                                  const std::size_t depth);
 
-} // namespace UVE::Network
+} // namespace AE::Network

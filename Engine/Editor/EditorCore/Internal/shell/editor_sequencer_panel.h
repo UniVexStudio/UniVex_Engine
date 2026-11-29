@@ -14,7 +14,7 @@ class Label;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class KeyframeView;
 
@@ -99,4 +99,4 @@ private:
     std::string m_lastKeysBone;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

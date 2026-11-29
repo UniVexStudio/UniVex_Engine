@@ -11,7 +11,7 @@
 #include <queue>
 #include <vector>
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -630,4 +630,4 @@ NavPath FindNavPath(const Navmesh& mesh, const NavPathRequest& request) {
     return path;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

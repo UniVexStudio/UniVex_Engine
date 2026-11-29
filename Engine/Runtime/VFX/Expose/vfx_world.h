@@ -19,7 +19,7 @@
 #include "vfx_instance.h"
 #include "vfx_values.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 inline constexpr std::size_t kDefaultVfxGlobalBudget = 200'000U;
 
@@ -201,4 +201,4 @@ private:
     VfxWorldStats m_stats{};
 };
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

@@ -10,7 +10,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Bounds mirror the animation library's: a library never needs more entries than a player lists,
 /// and identifiers stay short enough for stable hashing and logging.
@@ -53,4 +53,4 @@ struct MontageLibraryAsset final {
 [[nodiscard]] bool SaveMontageLibraryAsset(const MontageLibraryAsset& library,
                                                 const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

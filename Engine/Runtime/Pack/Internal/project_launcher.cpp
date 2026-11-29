@@ -24,7 +24,7 @@
 #include "i_scene_graph.h"
 #include "scene_serializer.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 [[nodiscard]] ProjectLaunchResult MakeLaunchResult(const ProjectLaunchCode code, std::string message) {
@@ -425,7 +425,7 @@ ProjectRuntimeSetupResult PrepareProjectRuntime(const std::filesystem::path& pro
     candidateConfig.derivedArtifactCacheRoot = dataDirectory.directory / "DerivedData" / "Import";
     candidateConfig.saveDirectoryPath = dataDirectory.directory / "saves";
     candidateConfig.shaderCachePath = dataDirectory.directory / "shader_cache";
-    candidateConfig.logFilePath = dataDirectory.directory / "logs" / "uve_engine.log";
+    candidateConfig.logFilePath = dataDirectory.directory / "logs" / "ae_engine.log";
 
     error.clear();
     std::filesystem::create_directories(candidateConfig.logFilePath.parent_path(), error);
@@ -550,4 +550,4 @@ ProjectLaunchResult LoadAndActivateProjectScene(Core::EngineCore& engine,
     return LoadAndActivateScene(engine, setup.package, setup.projectRoot);
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

@@ -18,18 +18,18 @@
 #include "texture_mipmap.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kPngImporterName = "PngImporter";
 constexpr std::uint64_t kMaximumPngImporterSourceBytes = 64ULL * 1024ULL * 1024ULL;
-constexpr std::string_view kPngTemporarySuffix = ".uve_png_tmp";
+constexpr std::string_view kPngTemporarySuffix = ".ae_png_tmp";
 
 [[nodiscard]] bool ImportPngSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& settings) {
     if (destinationPath.extension() != ".uvtex") {
-        UVE_ERROR("PngImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
+        AE_ERROR("PngImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
         return false;
     }
 
@@ -41,14 +41,14 @@ constexpr std::string_view kPngTemporarySuffix = ".uve_png_tmp";
 
     PngRgba8Image decoded;
     if (!DecodePngRgba8Image(sourceBytes, decoded)) {
-        UVE_ERROR("PngImporter: source \"{}\" failed bounded PNG RGBA8 decoding", sourcePath.string());
+        AE_ERROR("PngImporter: source \"{}\" failed bounded PNG RGBA8 decoding", sourcePath.string());
         return false;
     }
 
     const std::uint64_t expectedPixelBytes = static_cast<std::uint64_t>(decoded.width) *
                                                static_cast<std::uint64_t>(decoded.height) * 4ULL;
     if (expectedPixelBytes != decoded.pixels.size()) {
-        UVE_ERROR("PngImporter: decoder published inconsistent RGBA8 pixel bytes for \"{}\"",
+        AE_ERROR("PngImporter: decoder published inconsistent RGBA8 pixel bytes for \"{}\"",
                   sourcePath.string());
         return false;
     }
@@ -62,7 +62,7 @@ constexpr std::string_view kPngTemporarySuffix = ".uve_png_tmp";
     texture.usage = importSettings.usage;
     texture.pixels = std::move(decoded.pixels);
     if (!Detail::PrepareTextureForImport(texture, importSettings)) {
-        UVE_ERROR("PngImporter: failed to prepare mip chain or compress texture for \"{}\"",
+        AE_ERROR("PngImporter: failed to prepare mip chain or compress texture for \"{}\"",
                   sourcePath.string());
         return false;
     }
@@ -77,4 +77,4 @@ void RegisterPngImporter(IAssetImporter& importer) {
     importer.RegisterImporter("png", &ImportPngSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

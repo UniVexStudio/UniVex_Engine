@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsEarlierEntity(const Entity& left, const Entity& right) noexcept {
@@ -152,4 +152,4 @@ std::optional<Entity> ResolveInteractionFocus(
     return InteractionArea3D::ResolveFocus(candidates);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

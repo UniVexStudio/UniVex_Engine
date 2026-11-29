@@ -10,7 +10,7 @@
 #include "process_component.h"
 #include "thread_group_component.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 // The four properties every object has in common. Each resolves against its ancestors the way
@@ -165,4 +165,4 @@ TEST(ObjectMetadataComponentTest, FindObjectMetadata_DistinguishesAbsentFromEmpt
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

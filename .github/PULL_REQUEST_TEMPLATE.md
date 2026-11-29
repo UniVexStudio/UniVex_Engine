@@ -19,7 +19,7 @@
 
 ## PR Checklist
 
-- [ ] My code adheres to the project coding standards (C++23, `UVE` suffix convention, warnings-as-errors clean).
+- [ ] My code adheres to the project coding standards (C++23, `AE` suffix convention, warnings-as-errors clean).
 - [ ] I have added unit or integration tests locking valid, degenerate, and edge-case behavior.
 - [ ] All existing and new tests pass with zero regressions.
 - [ ] No third-party commercial engine names are used in code, comments, or documentation.

@@ -27,7 +27,7 @@
 #include <functional>
 #include <optional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -563,4 +563,4 @@ void EditorAnimGraphPanel::BuildBlendSpaceSide(prism::PropertyGrid& grid, const 
     return;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

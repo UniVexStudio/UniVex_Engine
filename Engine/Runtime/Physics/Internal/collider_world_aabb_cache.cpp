@@ -12,7 +12,7 @@
 #include "abstract_physics_objects_3d.h"
 #include "collider_3d.h"
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 namespace {
 
 [[nodiscard]] bool IsValidAabb(const Math::Aabb& value) noexcept {
@@ -115,4 +115,4 @@ std::vector<ColliderWorldAabb> BuildColliderWorldAabbCache(Scene::IEntityManager
     return cache;
 }
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail

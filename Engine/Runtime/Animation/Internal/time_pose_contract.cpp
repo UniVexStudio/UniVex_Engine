@@ -7,7 +7,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] double NonNegativeScale(const double value) noexcept {
@@ -240,4 +240,4 @@ bool TryNormalizeTransformPose(const TransformPose& pose,
     return true;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

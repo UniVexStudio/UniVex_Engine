@@ -59,7 +59,7 @@ def main():
                               timeout=args.timeout if timeout is None else timeout).stdout.decode(errors='replace')
 
     def logs():
-        return adb('logcat', '-d', '-s', 'UniVex:I', '*:S')
+        return adb('logcat', '-d', '-s', 'AfterlightEngine:I', '*:S')
 
     def wait_for(marker, minimum=1):
         deadline = time.monotonic() + args.timeout

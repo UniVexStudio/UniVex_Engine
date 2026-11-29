@@ -8,7 +8,7 @@
 
 #include "hitbox_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool ContainsEntity(const Entity* entities, const std::uint8_t count,
@@ -148,4 +148,4 @@ void Hurtbox3D::CommitHits(Hurtbox3DComponent& hurtbox, const Hurtbox3DHit* inco
     hurtbox.hitCount = static_cast<std::uint8_t>(committed);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

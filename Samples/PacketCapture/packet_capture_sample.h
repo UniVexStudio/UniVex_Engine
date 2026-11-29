@@ -26,7 +26,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Samples {
+namespace AE::Samples {
 
 struct PacketCaptureSampleConfig final {
     /// One human-readable log line. Empty silences the story; the verdict never needs it.
@@ -64,4 +64,4 @@ struct PacketCaptureSampleResult final {
 [[nodiscard]] PacketCaptureSampleResult RunPacketCaptureSample(
     const PacketCaptureSampleConfig& config = PacketCaptureSampleConfig{});
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

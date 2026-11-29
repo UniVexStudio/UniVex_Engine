@@ -10,7 +10,7 @@
 #include "i_entity_manager.h"
 #include "gameplay_input.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Pawns and controllers -------------------------------------------------------------
 //
@@ -134,4 +134,4 @@ private:
 void RouteGameplayInput(IEntityManager& entityManager,
                            const Gameplay::GameplayInput& snapshot);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -102,4 +102,4 @@ public:
                                                 float dtSeconds) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -11,7 +11,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Bounded sizes for one articulated ragdoll.
 ///
@@ -499,4 +499,4 @@ void ComputeRagdollCapsuleWorldSegment(const RagdollBody& body, Math::Vector3& o
                                                 const Math::Vector3& secondAnchor,
                                                 float twistLimitDegrees = 70.0F) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

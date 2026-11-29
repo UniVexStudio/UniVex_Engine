@@ -9,7 +9,7 @@
 #include "animation_clip_editing.h"
 #include "editor_timeline_tracks.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using RowKind = TimelineRowKind;
@@ -298,4 +298,4 @@ TEST(EditorTimelineTracksTest, OtherObjectsGetTheirOwnRowsAndAnswerByTheirPrefix
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

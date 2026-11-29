@@ -16,7 +16,7 @@
 #include "visibility_region_3d.h"
 #include "world_partition_3d.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -510,4 +510,4 @@ void DecalRenderer::BuildDrawList(Scene::IEntityManager& entityManager,
     outDrawList.SortBackToFront(cameraWorldPosition);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

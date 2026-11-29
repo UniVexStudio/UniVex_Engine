@@ -18,7 +18,7 @@
 #include <system_error>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::OpenEntityClassPicker(std::filesystem::path directory) {
     EntityClassPickerState montage;
@@ -95,4 +95,4 @@ bool Editor::CreateEntityClass(const std::string_view itemId) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::Objects::SceneObjectKind;
@@ -192,4 +192,4 @@ std::vector<prism::MenuItem> BuildAddObjectMenu(const AddObjectContext context, 
     return items;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

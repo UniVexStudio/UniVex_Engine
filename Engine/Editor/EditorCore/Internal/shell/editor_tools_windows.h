@@ -12,7 +12,7 @@ namespace prism {
 class Label;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -68,4 +68,4 @@ private:
     std::shared_ptr<prism::Label> m_summary;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

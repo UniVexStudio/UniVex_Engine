@@ -4,7 +4,7 @@
 #include <span>
 #include "matrix4x4.h"
 #include "vector3.h"
-namespace UVE::Math {
+namespace AE::Math {
 enum class PointTransformPath : std::uint8_t { Automatic = 0, Scalar, Simd };
 enum class PointTransformBackend : std::uint8_t { Scalar = 0, Sse2 };
 /// Compile-target capability, not measured speedup. No global CPU/fast-math flags are changed.
@@ -19,4 +19,4 @@ enum class PointTransformBackend : std::uint8_t { Scalar = 0, Sse2 };
 TryTransformPoints(const Matrix4x4 &matrix, std::span<const Vector3> input,
                       std::span<Vector3> output,
                       PointTransformPath path = PointTransformPath::Automatic) noexcept;
-} // namespace UVE::Math
+} // namespace AE::Math

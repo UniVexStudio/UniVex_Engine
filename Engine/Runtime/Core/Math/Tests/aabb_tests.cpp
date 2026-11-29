@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -319,4 +319,4 @@ TEST(AabbTest, ToString_ContainsMinAndMax) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

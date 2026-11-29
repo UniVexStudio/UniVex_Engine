@@ -18,7 +18,7 @@
 #include "transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 // ---------------------------------------------------------------------------
 // 1. Content Browser Asset Dependency Index (forward & reverse references)
@@ -257,4 +257,4 @@ struct EditorValidationIssue final {
     const EditorAssetDependencyIndex* dependencyIndex = nullptr,
     const std::vector<std::string>& projectAssets = {});
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

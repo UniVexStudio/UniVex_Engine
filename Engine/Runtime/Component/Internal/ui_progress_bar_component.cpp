@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIProgressBarComponentValid(const UIProgressBarComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -64,4 +64,4 @@ Math::Rect ResolveUIProgressFillRect(const UIProgressBarComponent& component) no
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

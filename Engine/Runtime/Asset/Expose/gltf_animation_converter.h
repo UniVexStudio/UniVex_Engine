@@ -12,7 +12,7 @@
 #include "gltf_mesh_converter.h"
 #include "skeleton_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The glTF channel paths a clip can carry. Translation/Rotation/Scale drive a skeleton bone;
 /// Weights drives a mesh's morph-target weights - the channel glTF 2.0 defines in section 3.11
@@ -102,4 +102,4 @@ struct GltfAnimationSource final {
 [[nodiscard]] std::optional<GltfAnimationSource> ParseGltfAnimationSource(
     std::string_view json, const std::vector<std::byte>& buffer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

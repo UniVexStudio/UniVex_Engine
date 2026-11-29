@@ -8,7 +8,7 @@
 
 #include "settings_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The ids of the editor's own settings in the settings file, each declared once by
 /// RegisterEditorSettings. The strings are the keys the file has always used, so existing
@@ -259,7 +259,7 @@ struct EditorExtendedPreferences final {
     bool rememberGizmoMode = true;
     std::int64_t defaultTransformSpace = 0; // 0=Local, 1=World
     std::int64_t pivotMode = 0; // 0=Median, 1=ActiveObject, 2=IndividualOrigins
-    std::int64_t navigationScheme = 0; // 0=UniVex, 1=MayaAlt, 2=BlenderMiddle, 3=RightClickFly
+    std::int64_t navigationScheme = 0; // 0=AfterlightEngine, 1=MayaAlt, 2=BlenderMiddle, 3=RightClickFly
     double orbitSensitivity = 1.0;
     double panSensitivity = 1.0;
     double zoomSensitivity = 1.0;
@@ -386,4 +386,4 @@ struct SettingCategoryObject final {
 [[nodiscard]] std::string FormatSettingValue(const Config::SettingDescriptor& descriptor,
                                                 const Config::SettingValue& value);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

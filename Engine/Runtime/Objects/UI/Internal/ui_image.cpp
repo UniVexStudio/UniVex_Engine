@@ -7,7 +7,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIImageObjectDefinitionValid(const UIImageObjectDefinition& value) noexcept {
     return IsUIImageComponentValid(value.image);
@@ -71,4 +71,4 @@ UIImageNineSliceSplits UIImage::ResolveNineSliceSplits(
     return splits;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

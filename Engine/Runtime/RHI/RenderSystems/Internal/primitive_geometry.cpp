@@ -8,7 +8,7 @@
 #include <numbers>
 #include <optional>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -379,4 +379,4 @@ const PrimitiveGeometry& GetPrimitiveLitGeometry(const Scene::PrimitiveMeshKind 
     return *cached;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

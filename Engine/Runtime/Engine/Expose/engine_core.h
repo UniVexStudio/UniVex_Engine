@@ -1,7 +1,7 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -102,7 +102,7 @@
 #include "i_timer.h"
 #include "i_window_manager.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// EngineCore owns the foundational engine services (CommandLine, Logger,
 /// MemoryManager, ThreadPool, Timer, EventSystem, EntityManager, SceneGraph,
@@ -155,7 +155,7 @@ namespace UVE::Core {
 /// triangle proving the window/GL pipeline end-to-end — deliberately outside Renderer3D, which
 /// still only ever renders into its own offscreen target regardless of windowed mode (see
 /// docs/CODING_STANDARDS.md for the full rendering-evolution roadmap this triangle is the first
-/// milestone of). If real window/context creation fails, Init() logs UVE_FATAL and falls back to
+/// milestone of). If real window/context creation fails, Init() logs AE_FATAL and falls back to
 /// NullWindowManager/NullRenderDevice for the rest of this run, and Load() reports failure
 /// so Run() shuts down cleanly instead of proceeding into a broken windowed session. If a
 /// context exists but the required OpenGL entry points cannot be loaded, Init() treats that as a
@@ -270,7 +270,7 @@ public:
 
     /// The engine's asset/subsystem loading hook. Also the point where a real
     /// window/GL-context creation failure detected during Init() (see Init()'s own doc comment)
-    /// is surfaced: if so, logs UVE_FATAL and returns false — nothing else needed loading this
+    /// is surfaced: if so, logs AE_FATAL and returns false — nothing else needed loading this
     /// increment, so this is otherwise the complete, correct behavior for the one thing this
     /// stage owns today (a fatal-startup check plus logging), not a placeholder for a future one.
     [[nodiscard]] bool Load();
@@ -286,7 +286,7 @@ public:
     /// was thrown, or its type — an uncaught exception here would otherwise unwind straight out
     /// of main() and terminate the process via std::terminate(), skipping Shutdown() entirely
     /// and every subsystem's teardown (GPU/file/OS handles included). If one escapes, Run()
-    /// logs it via UVE_FATAL, still runs Shutdown() — in its normal order — if the engine had
+    /// logs it via AE_FATAL, still runs Shutdown() — in its normal order — if the engine had
     /// already reached EngineState::Running by then (otherwise Shutdown() itself would
     /// dereference subsystems Init() never got to construct; RAII cleans up whatever subset did
     /// construct once this function returns and `this` is destroyed), and returns
@@ -349,7 +349,7 @@ public:
     /// check below), then EventSystem, then Timer, then ThreadPool (its
     /// destructor blocks until every worker drains and joins), then
     /// MemoryManager (logging its leak report — and, in debug builds,
-    /// UVE_ASSERTing zero active allocations — before it is destroyed),
+    /// AE_ASSERTing zero active allocations — before it is destroyed),
     /// then Logger, then CommandLine — the exact reverse of Init()'s
     /// construction order — logging the final message before the logger
     /// itself is torn down.
@@ -475,7 +475,7 @@ public:
     /// RenderSystem/CameraSystem/MeshRenderer/LightSystem/Renderer3D/CollisionSystem/
     /// PhysicsSystem/RaycastSystem/InputSystem/GamepadInputSystem/MobileInputSystem/MobileGestureSystem/
     /// AudioDevice/AudioSystem/AudioSourceSystem/SaveGameSystem/CheckpointManager/WindowManager references. Valid only
-    /// between Init() and Shutdown(). UVE_ASSERTs the services exist; also throws
+    /// between Init() and Shutdown(). AE_ASSERTs the services exist; also throws
     /// std::bad_optional_access in Release if called before Init() (or after Shutdown()) rather
     /// than dereferencing an empty std::optional.
     [[nodiscard]] EngineServices& GetServices();
@@ -1121,4 +1121,4 @@ private:
     std::function<void()> m_postRenderCallback;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

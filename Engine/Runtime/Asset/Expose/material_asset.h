@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "color.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// How a material turns its mesh to face the camera. Disabled keeps the authored pose.
 enum class MaterialBillboardMode : std::uint8_t {
@@ -251,4 +251,4 @@ struct MaterialAsset {
 /// descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -41,7 +41,7 @@
 #include "null_window_manager.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // Same rationale as tests/window/window_manager_uve_tests.cpp: this sandbox's Mesa/llvmpipe GLX
@@ -49,7 +49,7 @@ namespace {
 // default (4.6) to isolate "no display available" as the only GTEST_SKIP() reason.
 [[nodiscard]] Window::WindowDesc MakeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_gl_render_device_uve_tests";
+    desc.title = "ae_gl_render_device_uve_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -1700,7 +1700,7 @@ TEST_F(GlRenderDeviceTest, BindUniformBuffer_SlotExceedsGlLimit_DoesNotIssueGlCa
 
 TEST_F(GlRenderDeviceTest, BindStorageBuffer_ValidationRejectsBadSlotUsageAndHandle) {
     // M2f sister of the uniform-slot validation: every refused storage bind must be a pure
-    // engine-level rejection (UVE_ERROR + drop) that NEVER reaches GL, so the GL error flag
+    // engine-level rejection (AE_ERROR + drop) that NEVER reaches GL, so the GL error flag
     // stays clean across slot-limit, wrong-usage and unknown-handle cases; the legal bind
     // issues exactly one glBindBufferBase.
     const BufferHandle storage = renderDevice->CreateBuffer(BufferDesc{64U, BufferUsage::Storage});
@@ -2834,7 +2834,7 @@ TEST_F(GlRenderDeviceTest, ShaderManager_Basic3DProgramRendersIndexedGeometry) {
     Asset::AssetBundle assetBundle;
     Asset::FileSystem fileSystem{assetBundle};
     const Asset::MountHandle shaderMount =
-        fileSystem.MountDirectory("shaders", ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in", 0);
+        fileSystem.MountDirectory("shaders", ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in", 0);
     ASSERT_NE(shaderMount, 0U);
     Shader::ShaderManager shaderManager(threadPool, eventSystem, *renderDevice, fileSystem,
                                             Shader::ShaderManagerConfig{});
@@ -3620,7 +3620,7 @@ TEST_F(GlRenderDeviceTest, CreateComputePipeline_ValidatesShaderHandleAndStage) 
 
 TEST_F(GlRenderDeviceTest, Dispatch_RejectsGraphicsPipelineWithoutGlError) {
     // Engine-level refusal, never a GL call: dispatching with a GRAPHICS pipeline bound must
-    // be dropped (UVE_ERROR) with the GL error flag untouched.
+    // be dropped (AE_ERROR) with the GL error flag untouched.
     const ShaderHandle vertexShader = renderDevice->CreateShader(
         ShaderDesc{ShaderStage::Vertex, std::string(kValidVertexShaderSource)});
     const ShaderHandle fragmentShader = renderDevice->CreateShader(
@@ -5088,4 +5088,4 @@ TEST_F(GlRenderDeviceTest, DrawInstancedAndDrawIndexedInstanced_RenderEachInstan
     renderDevice->DestroyShader(fs);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

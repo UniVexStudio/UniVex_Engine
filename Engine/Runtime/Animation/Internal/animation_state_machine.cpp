@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 constexpr std::size_t kMaximumIdentifierBytes = 128U;
@@ -299,4 +299,4 @@ bool AnimationStateMachineEvaluator::SampleState(const AnimationState& state,
     return TrySampleAnimationClip(*clip, sampleTimeSeconds, true, outPose);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace UVE::Blueprint::Platform {
+namespace AE::Blueprint::Platform {
 
 BlueprintPlatformKind GetCurrentBlueprintPlatformKind() noexcept {
 #if defined(__ANDROID__)
@@ -105,4 +105,4 @@ std::filesystem::path GetBlueprintCacheDirectory(const std::filesystem::path& pr
     return projectRoot / ".uvcache" / "blueprint" / platDir;
 }
 
-} // namespace UVE::Blueprint::Platform
+} // namespace AE::Blueprint::Platform

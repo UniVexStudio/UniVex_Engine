@@ -2,7 +2,7 @@
 #pragma once
 #include <type_traits>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 struct WorldTransformComponent;
 class ISceneGraph;
 
@@ -19,4 +19,4 @@ class SceneGraphWriteAccess final {
     friend class ISceneGraph;
     SceneGraphWriteAccess() = default;
 };
-} // namespace UVE::Scene
+} // namespace AE::Scene

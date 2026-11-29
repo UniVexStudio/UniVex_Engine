@@ -7,7 +7,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Speed of sound in air at 20 degrees Celsius, in metres per second. The Doppler model below is the
 /// classic moving-observer/moving-source form; nothing here is a perceptual approximation.
@@ -122,4 +122,4 @@ struct AudioPanGains final {
     return std::acos(std::clamp(cosine, -1.0F, 1.0F)) * 57.29577951308232087680F;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

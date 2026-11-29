@@ -5,7 +5,7 @@
 #include "entity.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -38,4 +38,4 @@ struct SceneObjectTypeComponent final {
 /// Stores `kind` as `entity`'s object type, replacing any it had.
 void SetSceneObjectKind(IEntityManager& entityManager, Entity entity, Objects::SceneObjectKind kind);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

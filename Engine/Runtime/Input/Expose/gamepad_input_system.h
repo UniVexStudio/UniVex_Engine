@@ -8,7 +8,7 @@
 
 #include "i_gamepad_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class GamepadInputSystem final : public IGamepadInputSystem {
 public:
@@ -47,4 +47,4 @@ private:
     std::uint64_t m_frameNumber = 0U;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

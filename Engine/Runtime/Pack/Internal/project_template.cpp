@@ -18,7 +18,7 @@
 #include "engine_config.h"
 #include "pack_json.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 using Json = nlohmann::json;
@@ -487,4 +487,4 @@ bool RemoveProjectStarterScene(const std::filesystem::path& projectRoot) {
     return !error;
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

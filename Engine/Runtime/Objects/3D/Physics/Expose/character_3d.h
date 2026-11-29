@@ -15,7 +15,7 @@
 #include "vector3.h"
 #include "character_body_motion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 class ISceneGraph;
@@ -519,4 +519,4 @@ void StoreCharacterMotionState(CharacterControllerComponent& controller,
 [[nodiscard]] CharacterMotionConfig MakeCharacterMotionConfig(
     const CharacterControllerComponent& controller) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

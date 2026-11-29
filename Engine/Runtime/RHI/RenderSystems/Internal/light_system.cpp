@@ -22,7 +22,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -51,9 +51,9 @@ namespace {
                                         const Scene::LightComponent& light,
                                         LightData& outLight) {
     const bool validLight = Scene::IsLightComponentValid(light);
-    UVE_ASSERT(validLight);
+    AE_ASSERT(validLight);
     if (!validLight) {
-        UVE_ERROR("LightSystem: invalid light component skipped");
+        AE_ERROR("LightSystem: invalid light component skipped");
         return false;
     }
     const bool finitePosition = std::isfinite(worldTransform.worldPosition.x) &&
@@ -62,9 +62,9 @@ namespace {
     Math::Quaternion normalizedRotation;
     const bool validTransform =
         finitePosition && Math::TryNormalize(worldTransform.worldRotation, normalizedRotation);
-    UVE_ASSERT(validTransform);
+    AE_ASSERT(validTransform);
     if (!validTransform) {
-        UVE_ERROR("LightSystem: invalid world transform skipped");
+        AE_ERROR("LightSystem: invalid world transform skipped");
         return false;
     }
     outLight.type = light.type;
@@ -84,7 +84,7 @@ namespace {
                                                    const Scene::LightEmitterComponent& emitter,
                                                    LightData& outLight) {
     if (!Scene::IsDirectionalLight3DComponentValid(directional) || !Scene::IsLightEmitterComponentValid(emitter)) {
-        UVE_ERROR("LightSystem: invalid DirectionalLight3D skipped");
+        AE_ERROR("LightSystem: invalid DirectionalLight3D skipped");
         return false;
     }
     Scene::LightComponent light{};
@@ -275,4 +275,4 @@ LightList LightSystem::ExtractActiveLightsForView(Scene::IEntityManager& entityM
     return result;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

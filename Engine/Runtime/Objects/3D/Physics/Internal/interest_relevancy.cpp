@@ -7,7 +7,7 @@
 #include "world_transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// Mirror of the replication sampler's seed: a live entity, a world transform, a finite pose.
@@ -77,4 +77,4 @@ bool SyncInterestViewer(const IEntityManager& entityManager,
     return interest.UpdateViewer(viewer, *position);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

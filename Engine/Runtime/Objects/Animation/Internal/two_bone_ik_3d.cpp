@@ -9,7 +9,7 @@
 #include "scalar.h"
 #include "abstract_animation_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -183,4 +183,4 @@ void ApplyTwoBoneIK3DObjectDefinition(IEntityManager& entityManager, const Entit
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

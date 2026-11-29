@@ -10,7 +10,7 @@
 #include "render_resource_descs.h"
 #include "shader_source_compile_desc.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Describes a managed linked vertex+fragment program whose stages originate from separate source
 /// descriptors. This preserves MaterialAsset's existing independent vertexShader/fragmentShader
@@ -47,4 +47,4 @@ struct ShaderProgramStagesDesc {
     DepthCompare depthCompare = DepthCompare::Less;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

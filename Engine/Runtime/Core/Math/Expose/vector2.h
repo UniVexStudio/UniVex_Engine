@@ -6,7 +6,7 @@
 #include <limits>
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A 2-component single-precision vector. InputSystem (Part 7.7, Increment 17) — mouse
 /// position/delta — was the first real consumer; the scalar-utilities increment completed it with
@@ -73,4 +73,4 @@ struct Vector2 {
 /// Formats `vector` as `"(x, y)"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Vector2& vector);
 
-} // namespace UVE::Math
+} // namespace AE::Math

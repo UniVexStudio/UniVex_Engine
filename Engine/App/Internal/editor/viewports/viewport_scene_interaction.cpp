@@ -33,7 +33,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 namespace {
 
 using VpInput = Editor::EditorViewportInput;
@@ -200,12 +200,12 @@ void ViewportSceneInteraction::FocusCameraOnEntity(const Scene::Entity entity) {
             m_editor.ComposeMarker3DFocusBookmark(entity)) {
         m_editor.NotifyViewportOrbited();
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromUveVector3(markerView->target));
+        m_camera.SetTarget(univex::integration::FromAeVector3(markerView->target));
         m_camera.SetYawPitch(markerView->yawRadians, markerView->pitchRadians);
         m_camera.SetDistance(markerView->distance);
     } else if (const std::optional<Math::Vector3> focusTarget = m_editor.ResolveEntityFocusTarget(entity)) {
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromUveVector3(*focusTarget));
+        m_camera.SetTarget(univex::integration::FromAeVector3(*focusTarget));
     }
 }
 
@@ -867,7 +867,7 @@ void ViewportSceneInteraction::UpdateSelectionGizmo() {
             continue;
         }
         const auto& worldTransform = m_entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
-        centroid += univex::integration::FromUveVector3(worldTransform.worldPosition);
+        centroid += univex::integration::FromAeVector3(worldTransform.worldPosition);
         ++contributing;
     }
     if (contributing > 0) {
@@ -1343,7 +1343,7 @@ void ViewportSceneInteraction::UpdateViewportBookmarkHotkeys(const Editor::Edito
         }
         m_editor.NotifyViewportOrbited();
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromUveVector3(bookmark->target));
+        m_camera.SetTarget(univex::integration::FromAeVector3(bookmark->target));
         m_camera.SetYawPitch(bookmark->yawRadians, bookmark->pitchRadians);
         m_camera.SetDistance(bookmark->distance);
     }
@@ -1363,7 +1363,7 @@ bool ViewportSceneInteraction::EnsureHostDepth(ViewportSurface& surface,
         m_hostDepthProgram = univex::render::ShaderProgram::Build(
             ViewportSurface::kFullscreenTriangleVertexShader, kHostDepthFragmentShader, error);
         if (!m_hostDepthProgram.has_value()) {
-            UVE_ERROR("uve_editor_app: viewport depth export shader build failed: {}", error);
+            AE_ERROR("uve_editor_app: viewport depth export shader build failed: {}", error);
             m_hostDepthFailed = true;
             return false;
         }
@@ -1425,4 +1425,4 @@ bool ViewportSceneInteraction::AnySelectedEntityMoved() const {
     return false;
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

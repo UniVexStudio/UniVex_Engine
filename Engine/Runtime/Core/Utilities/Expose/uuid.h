@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// `Uuid` is the general 128-bit identity type: session ids, request correlation, anything
 /// that needs uniqueness without a central counter. `AssetGuid` stays the asset-specific one
@@ -126,13 +126,13 @@ private:
     }
 };
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities
 
 namespace std {
 
 template <>
-struct hash<UVE::Utilities::Uuid> final {
-    [[nodiscard]] std::size_t operator()(const UVE::Utilities::Uuid& id) const noexcept {
+struct hash<AE::Utilities::Uuid> final {
+    [[nodiscard]] std::size_t operator()(const AE::Utilities::Uuid& id) const noexcept {
         // FNV-1a over the bytes: order-sensitive, cheap, good enough for a table key.
         std::size_t acc = 1469598103934665603ULL;
         for (const std::uint8_t byte : id.bytes) {

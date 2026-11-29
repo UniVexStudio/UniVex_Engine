@@ -28,7 +28,7 @@ class TextInput;
 class Widget;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Details panel (#17-#22) drawn with PRISM widgets. Everything it shows and edits is the
 /// engine's: the selected entity's components and their declared properties come from the scene
@@ -146,4 +146,4 @@ private:
                                                          std::vector<std::string> kinds,
                                                          std::function<void(const std::filesystem::path&)> use);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

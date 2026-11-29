@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsUnitInterval(const float value) noexcept {
@@ -212,4 +212,4 @@ void ApplyDecal3DObjectDefinition(IEntityManager& entityManager, const Entity en
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

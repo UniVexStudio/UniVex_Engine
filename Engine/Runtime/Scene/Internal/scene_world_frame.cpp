@@ -8,7 +8,7 @@
 #include "transform_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -53,4 +53,4 @@ ObjectWorldFrame ComposeSceneObjectWorldFrame(IEntityManager& entityManager,
     return frame;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

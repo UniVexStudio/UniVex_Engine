@@ -7,7 +7,7 @@
 
 #include "scalar.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 
 Math::Vector3 SampleUniformUnitSphereDirection(Math::Random& rng) noexcept {
     const float z = 1.0F - 2.0F * rng.NextFloat();
@@ -175,4 +175,4 @@ VfxShapeSample SampleShapeTorus(Math::Random& rng, float majorRadius, float mino
     };
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

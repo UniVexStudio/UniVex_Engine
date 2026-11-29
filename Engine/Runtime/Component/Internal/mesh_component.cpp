@@ -2,7 +2,7 @@
 
 #include "mesh_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsMeshComponentValid(const MeshComponent& component) noexcept {
     // A mesh without a material is drawn with the built-in lit shader; a material without a mesh
@@ -54,4 +54,4 @@ void SetMeshVisibilityLayerBit(MeshComponent& component, const std::uint32_t lay
     return out;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

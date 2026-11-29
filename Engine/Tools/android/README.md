@@ -6,7 +6,7 @@ colour while the screen is touched. It is a runtime validation app, not the desk
 
 Required on Linux: Java 17, Python 3, CMake 3.24+, Ninja, Android SDK platform 35,
 build tools 35.0.0 and NDK 29.0.14206865. Install SDK components with `sdkmanager`.
-NDK 29 is required for the floating-point charconv support used by the engine. UVBT finds the NDK
+NDK 29 is required for the floating-point charconv support used by the engine. AEBT finds the NDK
 through `ANDROID_NDK_HOME`, or `ANDROID_HOME` / `ANDROID_SDK_ROOT` with the NDK installed in it.
 
 ```sh
@@ -17,8 +17,8 @@ adb shell am start -n com.univex.runtime/com.univex.app.UniVexActivity
 
 Use `--abi x86_64` for an x86 emulator. `--native-lib` packages an existing
 `libunivex_android.so` instead of building it. The native library alone is
-`ANDROID_HOME=/path/to/android-sdk ./uvbt build UniVexAndroid Android Release`, written to
-`.uvbt/bin/Android/<abi>/Release/` (`UVBT_ANDROID_ABI` picks the ABI). Each ABI has its own build.
+`ANDROID_HOME=/path/to/android-sdk ./aebt build AEAndroid Android Release`, written to
+`.aebt/bin/Android/<abi>/Release/` (`AEBT_ANDROID_ABI` picks the ABI). Each ABI has its own build.
 The script verifies APK signatures and 16 KB ZIP alignment. The generated debug key belongs
 to this build directory. This is local test signing, not store-ready release signing.
 
@@ -68,8 +68,8 @@ section is installed, and neither needs anything from CI.
 There is no Gradle in this project. `build_apk.py` is the whole build, and it is worth reading in the
 order it runs, because every step is a way an apk can come out wrong:
 
-1. **Native library.** UVBT's `Android` platform: the NDK's clang for `--abi` at API level 28, the
-   target `UniVexAndroid` in Release. Build.cs entries qualified with `android:` or `desktop:` choose
+1. **Native library.** AEBT's `Android` platform: the NDK's clang for `--abi` at API level 28, the
+   target `AEAndroid` in Release. Build.cs entries qualified with `android:` or `desktop:` choose
    the Android sources and libraries. FreeType and libjpeg-turbo, which the desktop takes from the
    system, are fetched and built with the NDK's CMake toolchain the first time. The result is
    `libunivex_android.so`, which the manifest names through `android.app.lib_name`.
@@ -98,12 +98,12 @@ inside.
 ## A black screen
 
 "Installed the apk and the phone shows nothing" has exactly one debugging surface on Android: logcat.
-Every engine log line is written to logcat under the tag `UniVex` (`ConsoleSink` routes to
+Every engine log line is written to logcat under the tag `AfterlightEngine` (`ConsoleSink` routes to
 `__android_log_write` on Android; a process's stdout does not appear in logcat, so the desktop
 `std::cout` path is invisible there). Read it with:
 
 ```sh
-adb logcat -d -s UniVex:V '*:S'
+adb logcat -d -s AfterlightEngine:V '*:S'
 ```
 
 The markers in `main.cpp` say how far startup got:
@@ -135,7 +135,7 @@ python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp
 # The same runtime with Samples/CookedRuntimeSmoke packed in. Renders here, black in the demo?
 # That is the content, not the engine.
 python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp/univex-cooked \
-    --native-lib .uvbt/bin/Android/arm64-v8a/Release/libunivex_android.so \
+    --native-lib .aebt/bin/Android/arm64-v8a/Release/libunivex_android.so \
     --cooked-project Samples/CookedRuntimeSmoke/sample.uvproject --abi arm64-v8a
 ```
 

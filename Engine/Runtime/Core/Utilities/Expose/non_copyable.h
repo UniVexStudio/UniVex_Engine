@@ -2,7 +2,7 @@
 
 #pragma once
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// `NonCopyable` is the inherit-to-disable-copying base (`JobCounter`,
 /// `ThreadPool`-adjacent utilities, every lock): deriving makes the derived type neither
@@ -18,4 +18,4 @@ private:
     NonCopyable& operator=(const NonCopyable&) = delete;
 };
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

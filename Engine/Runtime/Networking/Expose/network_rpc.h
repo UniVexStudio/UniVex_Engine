@@ -34,7 +34,7 @@
 #include "network_value_codec.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Call identity: nonzero, assigned by the caller, matched by the response. Zero is never
 /// assigned - it means "this call never went out".
@@ -202,4 +202,4 @@ private:
     RpcStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -38,7 +38,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using T = Asset::BlueprintPinType;
@@ -534,7 +534,7 @@ std::string EditorBlueprintPanel::ParentKind() const {
 
 std::string EditorBlueprintPanel::ProjectPath(const std::filesystem::path& absolute) const {
     // The project root is the VFS's root mount: what a probe path resolves under.
-    const std::filesystem::path probe = m_editor.m_services->GetFileSystem().ResolveRealPath("uve_root_probe");
+    const std::filesystem::path probe = m_editor.m_services->GetFileSystem().ResolveRealPath("ae_root_probe");
     std::error_code error;
     if (!probe.empty()) {
         const std::filesystem::path root = std::filesystem::weakly_canonical(probe.parent_path(), error);
@@ -1054,4 +1054,4 @@ std::string EditorBlueprintPanel::CreateFor(const Scene::Entity target, const st
     return path;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

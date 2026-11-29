@@ -1,7 +1,7 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// The engine's formal lifecycle state. EngineCore always transitions
 /// through these states strictly in order, one step at a time — see
@@ -64,4 +64,4 @@ enum class EngineState : std::uint8_t {
     return false;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

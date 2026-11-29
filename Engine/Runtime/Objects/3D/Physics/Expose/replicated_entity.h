@@ -56,7 +56,7 @@
 #include "network_replication.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The local-entity mapping the core leaves outside Network: stable net id to entity handle,
 /// one per (manager, replicator) pair, owned by the app. Handles may dangle (despawn without
@@ -121,4 +121,4 @@ std::size_t PruneReplicatedEntities(const IEntityManager& entityManager,
                                        Network::NetworkReplicator& replicator,
                                        ReplicatedEntityMap& map);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

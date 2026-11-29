@@ -7,7 +7,7 @@
 
 #include "voice_chat.h"
 
-namespace UVE::Networking {
+namespace AE::Networking {
 namespace {
 
 TEST(VoiceChatTest, ImaAdpcmRoundTripPreservesWaveformAndCompresses4To1) {
@@ -76,4 +76,4 @@ TEST(VoiceChatTest, VadPttJitterBufferReorderingAndSessionRoundTrip) {
 }
 
 } // namespace
-} // namespace UVE::Networking
+} // namespace AE::Networking

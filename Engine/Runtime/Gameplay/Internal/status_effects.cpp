@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsValidId(const std::string_view id) noexcept {
@@ -230,4 +230,4 @@ std::vector<GameplayAttributeTickResult> TickGameplayAttributes(GameplayAttribut
     return results;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

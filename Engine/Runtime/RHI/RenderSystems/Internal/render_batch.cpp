@@ -3,7 +3,7 @@
 
 #include "render_batch.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 void RenderBatchSet::Clear() noexcept {
     // Capacity is kept deliberately: this is rebuilt every frame, and a renderer that reallocated
@@ -89,4 +89,4 @@ void BuildShadowBatches(std::span<const RenderItem> items, RenderBatchSet& outBa
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

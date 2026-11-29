@@ -8,7 +8,7 @@
 #include <new>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::size_t kTgaHeaderBytes = 18U;
@@ -256,4 +256,4 @@ bool DecodeTgaRgba8Image(const std::vector<std::byte>& bytes,
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -17,7 +17,7 @@
 #include "editor_color.h"
 #include "editor.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Config::SettingColor;
@@ -1739,7 +1739,7 @@ bool RegisterEditorSettings(Config::SettingsRegistry& registry) {
     return allRegistered;
 }
 
-#if defined(UVE_EDITOR_SETTINGS_STANDALONE_UVE)
+#if defined(AE_EDITOR_SETTINGS_STANDALONE_AE)
 
 void Editor::SetColorPickerPreferences(ColorPickerPreferences preferences) {
     m_colorPickerPreferences = std::move(preferences);
@@ -1760,4 +1760,4 @@ void Editor::NotifyEditorSettingChanged(const std::string_view id,
     m_settingsObservers.NotifyChanged(id, previousValue, newValue);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

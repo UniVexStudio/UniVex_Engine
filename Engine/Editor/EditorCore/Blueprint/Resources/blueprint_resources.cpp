@@ -4,7 +4,7 @@
 
 #include <array>
 
-namespace UVE::Blueprint::Resources {
+namespace AE::Blueprint::Resources {
 namespace {
 
 constexpr std::array<BlueprintIconDescriptor, 12> kIcons{{
@@ -217,4 +217,4 @@ Asset::BlueprintAsset InstantiateBlueprintTemplate(const BlueprintTemplateKind k
     return bp;
 }
 
-} // namespace UVE::Blueprint::Resources
+} // namespace AE::Blueprint::Resources

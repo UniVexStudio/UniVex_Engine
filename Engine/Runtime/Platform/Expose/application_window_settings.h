@@ -6,7 +6,7 @@
 #include <optional>
 #include <string_view>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 inline constexpr double kMaximumContentScaleOverride = 4.0;
 
@@ -82,4 +82,4 @@ enum class RendererProfile : std::uint8_t {
 [[nodiscard]] std::string_view GetRendererProfileDescription(RendererProfile profile) noexcept;
 [[nodiscard]] std::optional<RendererProfile> ParseRendererProfile(std::string_view name) noexcept;
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

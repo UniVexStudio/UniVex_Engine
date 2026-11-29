@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniVexBuildTool
+namespace AEBuildTool
 {
     public enum ActionType
     {

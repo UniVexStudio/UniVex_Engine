@@ -18,7 +18,7 @@
 #include "sampler_handle.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One call recorded by NullCommandBuffer (engine/render/src/, module-private), in the exact
 /// shape and order it was issued. Public (unlike NullCommandBuffer itself) because test code
@@ -128,4 +128,4 @@ using RecordedCommand = std::variant<
     SetUniformMatrix4x4Command, MemoryBarrierCommand,
     BeginQueryCommand, EndQueryCommand, WriteTimestampCommand>;
 
-} // namespace UVE::Render
+} // namespace AE::Render

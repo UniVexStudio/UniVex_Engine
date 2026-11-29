@@ -6,7 +6,7 @@
 #include <optional>
 #include <string_view>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 struct ObjMetadata final {
     std::uint32_t positionCount = 0U;
@@ -44,4 +44,4 @@ struct ObjFaceVertex final {
 /// renderer/importer state.
 [[nodiscard]] std::optional<ObjMetadata> ParseObjMetadata(std::string_view source);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

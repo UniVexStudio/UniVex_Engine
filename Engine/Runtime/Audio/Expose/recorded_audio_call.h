@@ -8,7 +8,7 @@
 #include "audio_voice_desc.h"
 #include "voice_handle.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// One order-sensitive call recorded by NullAudioDevice — deliberately only the three calls a
 /// real backend would need to receive in exact sequence to reproduce this voice's behavior
@@ -32,4 +32,4 @@ struct SetVoiceParamsCall {
 /// A single recorded IAudioDevice call, tagged by which method it came from.
 using RecordedAudioCall = std::variant<PlayVoiceCall, StopVoiceCall, SetVoiceParamsCall>;
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

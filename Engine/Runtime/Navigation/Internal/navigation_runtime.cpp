@@ -14,7 +14,7 @@
 #include "nav_seeker_3d.h"
 #include "i_raycast_system.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -308,4 +308,4 @@ NavigationSyncReport NavigationRuntime::Sync(Scene::IEntityManager& entityManage
     return report;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

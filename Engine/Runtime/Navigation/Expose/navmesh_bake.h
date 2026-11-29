@@ -8,15 +8,15 @@
 #include "aabb.h"
 #include "navmesh.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::Physics {
+namespace AE::Physics {
 class IRaycastSystem;
 }
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// What a region is baked for, and how finely.
 ///
@@ -102,4 +102,4 @@ struct NavmeshBakeReport final {
                                                   const NavmeshBakeSettings& settings,
                                                   const Math::Aabb& bounds, Navmesh& outMesh);
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

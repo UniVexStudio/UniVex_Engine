@@ -5,7 +5,7 @@
 
 #include "i_light_system.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// LightSystem is the concrete, engine-standard implementation of ILightSystem. Deliberately
 /// stateless (no members, no PIMPL) — mirrors CameraSystem's/MeshRenderer's precedent for
@@ -20,4 +20,4 @@ public:
         const Math::Vector3& viewPosition) const override;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

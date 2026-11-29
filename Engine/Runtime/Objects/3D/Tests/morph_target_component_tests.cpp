@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 [[nodiscard]] Asset::MeshAsset MakeFaceMesh() {
@@ -160,4 +160,4 @@ TEST(MorphTargetComponentTest, EvaluateOnAMeshWithoutShapesIsAPassThrough) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

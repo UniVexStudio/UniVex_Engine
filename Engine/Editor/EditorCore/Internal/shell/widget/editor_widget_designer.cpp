@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The UI font at a pixel size (the game's text drawn as big as it will be on screen).
@@ -510,4 +510,4 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

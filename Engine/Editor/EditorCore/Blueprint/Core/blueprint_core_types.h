@@ -13,7 +13,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Blueprint::Core {
+namespace AE::Blueprint::Core {
 
 // ---------------------------------------------------------------------------
 // Identifiers
@@ -358,4 +358,4 @@ struct BlueprintGraphBounds final {
 void AutoLayoutBlueprintGraph(BlueprintCoreGraph& graph, float horizontalSpacing = 280.0F,
                                  float verticalSpacing = 140.0F);
 
-} // namespace UVE::Blueprint::Core
+} // namespace AE::Blueprint::Core

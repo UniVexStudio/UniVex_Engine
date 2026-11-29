@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = AnimationGraphNodeKind;
@@ -320,4 +320,4 @@ std::size_t MigrateBlendSpaceInputs(std::vector<AnimationGraphNode>& nodes,
     return kept;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

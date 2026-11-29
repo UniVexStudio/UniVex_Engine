@@ -11,7 +11,7 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Platform::EditorProjectVersion kVersion{1U, 2U, 3U, 4U};
@@ -19,7 +19,7 @@ inline constexpr Platform::EditorProjectVersion kVersion{1U, 2U, 3U, 4U};
 class ProjectRegistryTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = ::UVE::Tests::MakeTestCaseDirectory("registry");
+        root = ::AE::Tests::MakeTestCaseDirectory("registry");
         registryFile = root / "tools" / kProjectRegistryFileName;
     }
 
@@ -145,4 +145,4 @@ TEST_F(ProjectRegistryTest, RecordProjectOpenedAddsToTheFile) {
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

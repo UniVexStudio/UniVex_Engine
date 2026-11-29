@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Montage playback ----------------------------------------------------------------------------
 // Pure functions over a montage asset and its playback, so the whole behaviour is testable without
@@ -58,4 +58,4 @@ bool BlendBonePoses(Skeleton3DComponent& skeleton, const std::vector<SkeletonBon
 bool BlendMontagePose(const Asset::MotionMontageAsset& montage, double time, float weight,
                          const AnimationClipResolver& clipFor, Skeleton3DComponent& skeleton);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

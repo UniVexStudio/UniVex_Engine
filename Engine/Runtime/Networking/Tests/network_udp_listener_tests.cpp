@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 // Everything here binds ephemeral ports (the listener reports its own, clients learn it):
@@ -460,4 +460,4 @@ TEST(UdpListener, FactoryRefusesTakenPort) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

@@ -16,18 +16,18 @@
 #include "obj_mesh_converter.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kObjImporterName = "ObjImporter";
-constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
+constexpr std::string_view kObjTemporarySuffix = ".ae_obj_tmp";
 
 [[nodiscard]] bool ImportObjSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       IAssetDatabase& assetDatabase,
                                       const AssetImportSettings& /*settings*/) {
     if (destinationPath.extension() != ".uvmodel") {
-        UVE_ERROR("ObjImporter: destination \"{}\" must use the .uvmodel extension",
+        AE_ERROR("ObjImporter: destination \"{}\" must use the .uvmodel extension",
                   destinationPath.string());
         return false;
     }
@@ -44,7 +44,7 @@ constexpr std::string_view kObjTemporarySuffix = ".uve_obj_tmp";
     // into the surfaces its author named rather than arriving as one buffer with one material.
     std::vector<ObjSurfaceRange> surfaceRanges;
     if (!ConvertObjMesh(source, mesh, &surfaceRanges)) {
-        UVE_ERROR("ObjImporter: source \"{}\" failed bounded OBJ mesh conversion", sourcePath.string());
+        AE_ERROR("ObjImporter: source \"{}\" failed bounded OBJ mesh conversion", sourcePath.string());
         return false;
     }
     // Materials and their textures are published BEFORE the mesh so a failure never leaves a
@@ -67,4 +67,4 @@ void RegisterObjImporter(IAssetImporter& importer) {
     importer.RegisterDatabaseAwareImporter("obj", &ImportObjSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -36,7 +36,7 @@
 #include "network_session.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Stable identity shared by both peers; the local-entity mapping lives outside Network.
 using NetworkEntityId = std::uint32_t;
@@ -331,4 +331,4 @@ private:
     ReplicationStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

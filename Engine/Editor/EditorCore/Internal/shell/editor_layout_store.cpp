@@ -20,11 +20,11 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::string_view kLayoutFileName = "editor_layout.json";
-constexpr std::string_view kLayoutDirName = "UniVex";
+constexpr std::string_view kLayoutDirName = "AfterlightEngine";
 constexpr int kLayoutSchemaVersion = 1;
 
 } // namespace
@@ -300,4 +300,4 @@ void EditorLayoutStore::ResetAll() {
     SaveToDisk();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

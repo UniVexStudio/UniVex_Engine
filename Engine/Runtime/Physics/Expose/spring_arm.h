@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 class IRaycastSystem;
 
@@ -102,4 +102,4 @@ struct SpringArm3DStepResult final {
     Scene::IEntityManager& entityManager, Scene::ISceneGraph& sceneGraph,
     const IRaycastSystem& raycastSystem, Scene::Entity entity, float deltaTimeSeconds);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

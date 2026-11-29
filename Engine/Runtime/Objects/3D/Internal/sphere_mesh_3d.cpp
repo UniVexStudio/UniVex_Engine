@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsSphereMesh3DObjectDefinitionValid(const SphereMesh3DObjectDefinition& value) noexcept {
     return IsPrimitiveMeshComponentValid(value.mesh) && IsColliderComponentValid(value.collider);
@@ -47,4 +47,4 @@ void SphereMesh3D::SyncColliderHalfExtents(ColliderComponent& collider) noexcept
     collider.halfExtents = kDefaultHalfExtents;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

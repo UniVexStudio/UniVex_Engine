@@ -19,7 +19,7 @@ void PrintUsage() {
 } // namespace
 
 int main(int argc, char** argv) {
-    UVE::Pack::ProjectPackOptions options{};
+    AE::Pack::ProjectPackOptions options{};
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument = argv[index];
         if ((argument == "--project" || argument == "--runtime" || argument == "--output" || argument == "--cook") && index + 1 >= argc) {
@@ -34,8 +34,8 @@ int main(int argc, char** argv) {
             options.outputDirectory = argv[++index];
         } else if (argument == "--cook") {
             const std::string_view target = argv[++index];
-            if (target == "windows") options.cookTarget = UVE::Pack::CookTarget::Windows;
-            else if (target == "android") options.cookTarget = UVE::Pack::CookTarget::Android;
+            if (target == "windows") options.cookTarget = AE::Pack::CookTarget::Windows;
+            else if (target == "android") options.cookTarget = AE::Pack::CookTarget::Android;
             else { PrintUsage(); return kUsageExitCode; }
         } else {
             PrintUsage();
@@ -47,7 +47,7 @@ int main(int argc, char** argv) {
         return kUsageExitCode;
     }
 
-    const UVE::Pack::ProjectPackResult result = UVE::Pack::ProjectPackager::Pack(options);
+    const AE::Pack::ProjectPackResult result = AE::Pack::ProjectPackager::Pack(options);
     if (result.IsSuccess()) {
         std::cout << result.message << '\n';
         return kSuccessExitCode;

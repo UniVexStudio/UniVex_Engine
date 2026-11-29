@@ -4,7 +4,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsLevelStreamer3DObjectComponentValid(const LevelStreamer3DComponent& value) noexcept {
     if (!IsBounded3DObjectString(value.levelPath) || !std::isfinite(value.loadDistance) ||
@@ -126,4 +126,4 @@ float LevelStreamer3D::HysteresisBandWidth(
     return streamer.unloadDistance - streamer.loadDistance;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

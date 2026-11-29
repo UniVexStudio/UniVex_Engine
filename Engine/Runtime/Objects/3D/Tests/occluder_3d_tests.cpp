@@ -15,7 +15,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class Occluder3DTest : public ::testing::Test {
@@ -95,4 +95,4 @@ TEST_F(Occluder3DTest, CollectGizmosWritesTheCenteredBox) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

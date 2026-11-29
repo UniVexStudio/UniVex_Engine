@@ -24,7 +24,7 @@
 /// here, not `Threading::ThreadId` — naming that type would be the forbidden edge. The bridge
 /// is `ThreadId::Value()` at emission and `ThreadId{value}` for keying maps on the
 /// consuming side; thread id 0 keeps its "unknown" meaning on both sides of the bridge.
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class DiagnosticCategory : std::uint8_t {
     Cpu = 0,
@@ -185,4 +185,4 @@ private:
     std::size_t m_nextBreadcrumbSequence = 0U;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

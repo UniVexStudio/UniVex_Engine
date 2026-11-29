@@ -14,7 +14,7 @@
 #include "i_compute_system.h"
 #include "i_render_device.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One vertex as the skinning kernel sees it, matching its std430 SkinVertex exactly. Ten scalars,
 /// no vec3s - a vec3 in std430 is 16-byte aligned and would introduce padding the host struct does
@@ -142,4 +142,4 @@ private:
     MeshSkinComputeDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

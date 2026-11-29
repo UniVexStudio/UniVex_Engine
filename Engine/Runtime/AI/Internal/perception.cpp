@@ -7,7 +7,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] float DistanceBetween(const Math::Vector3& from, const Math::Vector3& to) noexcept {
@@ -133,4 +133,4 @@ void WritePerceptionResults(BlackboardComponent& board, const std::string_view w
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -30,7 +30,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Input::InputActionType;
@@ -503,4 +503,4 @@ void EditorInputMapWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

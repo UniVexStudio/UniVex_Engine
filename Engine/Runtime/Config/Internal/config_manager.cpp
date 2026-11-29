@@ -15,7 +15,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 namespace {
 
@@ -76,14 +76,14 @@ nlohmann::json& ResolveOrCreate(nlohmann::json& document, const std::vector<std:
 bool SaveDocumentToFile(const nlohmann::json& document, const std::filesystem::path& path) {
     std::ofstream file(path);
     if (!file.is_open()) {
-        UVE_ERROR("ConfigManager: failed to open \"{}\" for writing: {}", path.string(),
+        AE_ERROR("ConfigManager: failed to open \"{}\" for writing: {}", path.string(),
                    std::strerror(errno));
         return false;
     }
 
     file << document.dump(4);
     if (!file.good()) {
-        UVE_ERROR("ConfigManager: failed to write settings to \"{}\": stream error after write",
+        AE_ERROR("ConfigManager: failed to write settings to \"{}\": stream error after write",
                    path.string());
         return false;
     }
@@ -115,14 +115,14 @@ bool ConfigManager::Load(const std::filesystem::path& path) {
         std::error_code statusError;
         const bool exists = std::filesystem::exists(path, statusError);
         if (!exists && !statusError) {
-            UVE_WARNING("ConfigManager: settings file not found at \"{}\" - starting with an "
+            AE_WARNING("ConfigManager: settings file not found at \"{}\" - starting with an "
                         "empty configuration",
                         path.string());
             m_impl->document = nlohmann::json::object();
             return false;
         }
         const std::string reason = statusError ? statusError.message() : std::strerror(errno);
-        UVE_ERROR("ConfigManager: failed to open settings file \"{}\" for reading: {}", path.string(), reason);
+        AE_ERROR("ConfigManager: failed to open settings file \"{}\" for reading: {}", path.string(), reason);
         return false;
     }
 
@@ -132,7 +132,7 @@ bool ConfigManager::Load(const std::filesystem::path& path) {
         m_impl->document = std::move(parsed);
         return true;
     } catch (const nlohmann::json::parse_error& parseError) {
-        UVE_ERROR("ConfigManager: failed to parse settings file \"{}\": {}", path.string(),
+        AE_ERROR("ConfigManager: failed to parse settings file \"{}\": {}", path.string(),
                    parseError.what());
         return false;
     }
@@ -155,7 +155,7 @@ void ConfigManager::ReplaceDocument(ConfigManager& candidate) {
 bool ConfigManager::Save() {
     const std::lock_guard<std::mutex> lock(m_impl->mutex);
     if (m_impl->loadedPath.empty()) {
-        UVE_ERROR("ConfigManager: Save() called with no known target path - call Load() "
+        AE_ERROR("ConfigManager: Save() called with no known target path - call Load() "
                    "or Save(path) first");
         return false;
     }
@@ -270,4 +270,4 @@ bool ConfigManager::RemoveKey(std::string_view keyPath) {
     return true;
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

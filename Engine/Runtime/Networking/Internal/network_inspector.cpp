@@ -16,7 +16,7 @@
 #include "binary_buffer.h"
 #include "blueprint_value.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Every decoder below mirrors its feature's own framing rule for rule - strict sizes, exact
@@ -719,4 +719,4 @@ std::string DescribePacket(const InspectedPacket& packet) {
     return line + "] " + packet.summary;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

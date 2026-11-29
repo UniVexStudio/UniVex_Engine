@@ -10,7 +10,7 @@
 
 #include "animation_graph_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Anim Graph's editing operations on an AnimationGraph's nodes, as pure functions so they are
 /// testable without a window. Every one leaves a valid graph valid: it refuses what would break it
@@ -157,4 +157,4 @@ bool RenameGraphParameter(Scene::AnimationGraphComponent& graph, const std::stri
 /// and bound to it. Nothing for a node that has none or is already bound.
 void BindNewNodeParameters(Scene::AnimationGraphComponent& graph, std::uint32_t id);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

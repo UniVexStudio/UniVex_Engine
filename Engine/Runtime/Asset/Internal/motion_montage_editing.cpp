@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 void SortSections(MotionMontageAsset& montage) {
@@ -321,4 +321,4 @@ float EvaluateMontageCurve(const MotionMontageAsset& montage, const std::string_
     return 0.0F;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

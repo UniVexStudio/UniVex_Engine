@@ -6,12 +6,12 @@
 #include <string>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 TEST(WindowDescValidationTest, DefaultDescriptor_IsValidAndPreservesPortableWindowDefaults) {
     const WindowDesc desc{};
     EXPECT_TRUE(ValidateWindowDesc(desc));
-    EXPECT_EQ(desc.title, "UniVex Engine");
+    EXPECT_EQ(desc.title, "AfterlightEngine");
     EXPECT_EQ(desc.width, 1280U);
     EXPECT_EQ(desc.height, 720U);
     EXPECT_TRUE(desc.resizable);
@@ -226,4 +226,4 @@ TEST(WindowDescValidationTest, IconsRequireBoundedDimensionsAndCompletePixelData
     EXPECT_FALSE(ValidateWindowDesc(desc));
 }
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

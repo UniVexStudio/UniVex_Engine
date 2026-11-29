@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// FNV-1a 64-bit offset basis (Fowler/Noll/Vo). The starting state every hasher below uses
 /// unless a legacy format says otherwise.
@@ -102,4 +102,4 @@ class Fnv1a64 final {
     return hasher.Digest();
 }
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kTimelinePadX = 10.0F;
@@ -335,4 +335,4 @@ void VfxTimelineWidget::onMouseLeave() {
     invalidate();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

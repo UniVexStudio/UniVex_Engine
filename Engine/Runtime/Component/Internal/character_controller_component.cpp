@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -39,4 +39,4 @@ bool IsCharacterControllerComponentValid(const CharacterControllerComponent& cha
            IsNonNegative(c.timeSinceOnFloor) && IsNonNegative(c.jumpBufferRemaining);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstring>
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 void AppendU16(std::vector<std::byte>& bytes, const std::uint16_t value) {
     bytes.push_back(static_cast<std::byte>(value & 0xFFU));
@@ -262,4 +262,4 @@ TEST(WavPcm16DecoderTest, RejectsUnsupportedOrTruncatedDataAtomically) {
     EXPECT_EQ(output, std::vector<float>{0.25F});
 }
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

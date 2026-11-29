@@ -5,7 +5,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// `ScopeGuard` runs a callable at scope exit unless dismissed: the C++ spelling of
 /// try/finally for the dozen early-return cleanups (unlock, rollback, restore) that otherwise
@@ -13,7 +13,7 @@ namespace UVE::Utilities {
 /// guard ever fires.
 ///
 /// The callable runs from the destructor: it must not throw (a throwing destructor during stack
-/// unwinding terminates). Prefer the `UVE_DEFER` macro, which names the guard for you.
+/// unwinding terminates). Prefer the `AE_DEFER` macro, which names the guard for you.
 template <typename TFunc>
 class ScopeGuard final {
 public:
@@ -44,14 +44,14 @@ private:
     bool m_armed = true;
 };
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities
 
-#define UVE_SCOPE_GUARD_CONCATUVE(a, b) a##b
-#define UVE_SCOPE_GUARD_NAMEUVE(a, b) UVE_SCOPE_GUARD_CONCATUVE(a, b)
+#define AE_SCOPE_GUARD_CONCATAE(a, b) a##b
+#define AE_SCOPE_GUARD_NAMEAE(a, b) AE_SCOPE_GUARD_CONCATAE(a, b)
 
-/// `UVE_DEFER(statement...)` — runs the statements at scope exit:
-/// `UVE_DEFER( المللی... )`. The capture is by reference; names stay hygienic via `__LINE__`.
-#define UVE_DEFER(...)                                                                                \
-    ::UVE::Utilities::ScopeGuard UVE_SCOPE_GUARD_NAMEUVE(scopeGuardLine, __LINE__) { [&] { \
+/// `AE_DEFER(statement...)` — runs the statements at scope exit:
+/// `AE_DEFER( المللی... )`. The capture is by reference; names stay hygienic via `__LINE__`.
+#define AE_DEFER(...)                                                                                \
+    ::AE::Utilities::ScopeGuard AE_SCOPE_GUARD_NAMEAE(scopeGuardLine, __LINE__) { [&] { \
         __VA_ARGS__;                                                                               \
     } }

@@ -26,7 +26,7 @@
 #include "engine_core.h"
 #include "http_client.h"
 
-namespace UVE::AndroidHost {
+namespace AE::AndroidHost {
 namespace {
 
 /// Android reports density in dots per inch; 160 dpi is scale 1.
@@ -599,7 +599,7 @@ void UpdateFilePick(ActivityState& state) {
         __android_log_print(ANDROID_LOG_WARN, kLogTag,
                             "UVE_ANDROID_HOST_WARNING the picked file is not one that was asked for: %s", picked->c_str());
         if (onError) {
-            onError("The chosen file '" + filename + "' is not a UniVex engine package (.uvpackage).");
+            onError("The chosen file '" + filename + "' is not a AfterlightEngine engine package (.uvpackage).");
         }
         return;
     }
@@ -1031,4 +1031,4 @@ void DrainUntilDestroyed(android_app* const app) {
     }
 }
 
-} // namespace UVE::AndroidHost
+} // namespace AE::AndroidHost

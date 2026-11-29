@@ -7,7 +7,7 @@
 
 #include "inspector_drawer_registry.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] InspectorDrawerEntry MakeAlwaysEligibleDrawer(const std::string id,
@@ -159,4 +159,4 @@ TEST(InspectorDrawerRegistryTest, GroupHeadersAreDrawnOncePerRunOfEligibleDrawer
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

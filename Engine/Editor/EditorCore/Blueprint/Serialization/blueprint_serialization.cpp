@@ -9,7 +9,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Blueprint::Serialization {
+namespace AE::Blueprint::Serialization {
 namespace {
 
 using Json = nlohmann::json;
@@ -535,4 +535,4 @@ BlueprintImportResult ImportBlueprintFromJson(const std::string_view jsonText,
     return result;
 }
 
-} // namespace UVE::Blueprint::Serialization
+} // namespace AE::Blueprint::Serialization

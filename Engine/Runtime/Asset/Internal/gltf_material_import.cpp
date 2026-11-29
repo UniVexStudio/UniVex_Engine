@@ -23,11 +23,11 @@
 #include "material_asset.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 namespace {
 
 constexpr const char* kGltfImporterName = "GltfImporter";
-constexpr std::string_view kGltfTemporarySuffix = ".uve_gltf_tmp";
+constexpr std::string_view kGltfTemporarySuffix = ".ae_gltf_tmp";
 
 /// glTF's own defaults for every factor a material may omit. They are part of the specification,
 /// not a guess: an exporter that writes only `baseColorTexture` still means a white, fully rough,
@@ -156,7 +156,7 @@ public:
             }
             const auto materialIndex = ReadJsonUint(*primitive, "material", true);
             if (!materialIndex || *materialIndex > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
-                UVE_WARNING("{}: primitive {} names a material index that is not a bounded unsigned "
+                AE_WARNING("{}: primitive {} names a material index that is not a bounded unsigned "
                             "integer; that surface publishes without a material",
                             kGltfImporterName, primitiveIndex);
                 continue;
@@ -194,7 +194,7 @@ private:
         const nlohmann::json* const materialJson =
             CheckedElement(m_document, "materials", static_cast<std::size_t>(materialIndex));
         if (materialJson == nullptr) {
-            UVE_WARNING("{}: a primitive names material {} but the document has no such material; "
+            AE_WARNING("{}: a primitive names material {} but the document has no such material; "
                         "that surface publishes without one",
                         kGltfImporterName, materialIndex);
             return true;
@@ -203,7 +203,7 @@ private:
         MaterialAsset material;
         PopulateMaterial(*materialJson, material);
         if (!IsMaterialAssetValid(material)) {
-            UVE_WARNING("{}: material {} describes values the material validator rejects; that "
+            AE_WARNING("{}: material {} describes values the material validator rejects; that "
                         "surface publishes without a material",
                         kGltfImporterName, materialIndex);
             return true;
@@ -222,13 +222,13 @@ private:
                 [&material](const std::filesystem::path& temporaryPath) {
                     return SaveMaterialAsset(material, temporaryPath);
                 })) {
-            UVE_ERROR("{}: failed to publish the imported material \"{}\"", kGltfImporterName,
+            AE_ERROR("{}: failed to publish the imported material \"{}\"", kGltfImporterName,
                       materialPath.string());
             return false;
         }
         const AssetGuid guid = m_assetDatabase.Register(materialPath);
         if (guid == kInvalidAssetGuid) {
-            UVE_ERROR("{}: asset database rejected imported material \"{}\"", kGltfImporterName,
+            AE_ERROR("{}: asset database rejected imported material \"{}\"", kGltfImporterName,
                       materialPath.string());
             return false;
         }
@@ -324,14 +324,14 @@ private:
                                                  const TextureUsage usage, const char* slotName) {
         const nlohmann::json* const texture = CheckedElement(m_document, "textures", textureIndex);
         if (texture == nullptr || !texture->contains("source")) {
-            UVE_WARNING("{}: {} references texture {} which the document does not define with a source image; "
+            AE_WARNING("{}: {} references texture {} which the document does not define with a source image; "
                         "the slot stays empty",
                         kGltfImporterName, slotName, textureIndex);
             return kInvalidAssetGuid;
         }
         const auto source = ReadJsonUint(*texture, "source", true);
         if (!source || *source > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())) {
-            UVE_WARNING("{}: {} references texture {} whose source image index is not a bounded unsigned "
+            AE_WARNING("{}: {} references texture {} whose source image index is not a bounded unsigned "
                         "integer; the slot stays empty",
                         kGltfImporterName, slotName, textureIndex);
             return kInvalidAssetGuid;
@@ -356,7 +356,7 @@ private:
                                               const TextureUsage usage, const char* slotName) {
         const nlohmann::json* const image = CheckedElement(m_document, "images", imageIndex);
         if (image == nullptr) {
-            UVE_WARNING("{}: {} references image {} which the document does not define; the slot stays empty",
+            AE_WARNING("{}: {} references image {} which the document does not define; the slot stays empty",
                         kGltfImporterName, slotName, imageIndex);
             return kInvalidAssetGuid;
         }
@@ -373,27 +373,27 @@ private:
         if (image->contains("bufferView")) {
             const auto viewIndex = ReadJsonUint(*image, "bufferView", true);
             if (!viewIndex) {
-                UVE_WARNING("{}: image {} has a bufferView index that is not a bounded unsigned integer; the "
+                AE_WARNING("{}: image {} has a bufferView index that is not a bounded unsigned integer; the "
                             "texture is skipped",
                             kGltfImporterName, imageIndex);
                 return kInvalidAssetGuid;
             }
             const auto view = ReadBufferView(m_document, *viewIndex);
             if (!view || view->buffer != 0U) {
-                UVE_WARNING("{}: image {} references a bufferView outside the document's single binary buffer; "
+                AE_WARNING("{}: image {} references a bufferView outside the document's single binary buffer; "
                             "the texture is skipped",
                             kGltfImporterName, imageIndex);
                 return kInvalidAssetGuid;
             }
             if (view->byteLength > m_options.maximumImageBytes) {
-                UVE_WARNING("{}: image {} declares {} bytes, above the bounded image limit; the texture is "
+                AE_WARNING("{}: image {} declares {} bytes, above the bounded image limit; the texture is "
                             "skipped",
                             kGltfImporterName, imageIndex, view->byteLength);
                 return kInvalidAssetGuid;
             }
             std::uint64_t viewEnd = 0U;
             if (!AddU64(view->byteOffset, view->byteLength, viewEnd) || viewEnd > m_buffer.size()) {
-                UVE_WARNING("{}: image {} declares a bufferView past the end of the binary chunk; the texture "
+                AE_WARNING("{}: image {} declares a bufferView past the end of the binary chunk; the texture "
                             "is skipped",
                             kGltfImporterName, imageIndex);
                 return kInvalidAssetGuid;
@@ -406,7 +406,7 @@ private:
         }
 
         if (!image->contains("uri") || !image->at("uri").is_string()) {
-            UVE_WARNING("{}: image {} has neither a bufferView nor a uri; the texture is skipped",
+            AE_WARNING("{}: image {} has neither a bufferView nor a uri; the texture is skipped",
                         kGltfImporterName, imageIndex);
             return kInvalidAssetGuid;
         }
@@ -415,7 +415,7 @@ private:
         case GltfResourceUriKind::DataUri: {
             std::vector<std::byte> imageBytes;
             if (!DecodeGltfDataUri(uri, imageBytes, m_options.maximumImageBytes)) {
-                UVE_WARNING("{}: image {} carries a data URI that failed bounded decoding; the texture is skipped",
+                AE_WARNING("{}: image {} carries a data URI that failed bounded decoding; the texture is skipped",
                             kGltfImporterName, imageIndex);
                 return kInvalidAssetGuid;
             }
@@ -428,7 +428,7 @@ private:
         case GltfResourceUriKind::Invalid:
             break;
         }
-        UVE_WARNING("{}: image {} names a uri that is neither a bounded data URI nor a traversal-safe relative "
+        AE_WARNING("{}: image {} names a uri that is neither a bounded data URI nor a traversal-safe relative "
                     "path; the texture is skipped",
                     kGltfImporterName, imageIndex);
         return kInvalidAssetGuid;
@@ -462,9 +462,9 @@ bool ImportGltfMaterials(const nlohmann::json& document, const std::vector<std::
                                            assetDatabase);
         return publisher.PublishMeshMaterials(outResult);
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("{}: out of memory while importing glTF materials", kGltfImporterName);
+        AE_ERROR("{}: out of memory while importing glTF materials", kGltfImporterName);
         return false;
     }
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

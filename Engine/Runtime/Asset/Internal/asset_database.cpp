@@ -18,7 +18,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 namespace {
 
@@ -52,14 +52,14 @@ namespace {
     {
         std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
         if (!file.is_open()) {
-            UVE_ERROR("AssetDatabase: failed to open \"{}\" for writing: {}", tempPath.string(),
+            AE_ERROR("AssetDatabase: failed to open \"{}\" for writing: {}", tempPath.string(),
                       std::strerror(errno));
             return false;
         }
         file << document.dump(4);
         file.flush();
         if (!file.good()) {
-            UVE_ERROR("AssetDatabase: failed to write registry to \"{}\": stream error after write",
+            AE_ERROR("AssetDatabase: failed to write registry to \"{}\": stream error after write",
                       tempPath.string());
             std::error_code rmErr;
             std::filesystem::remove(tempPath, rmErr);
@@ -79,7 +79,7 @@ namespace {
             std::error_code rmErr;
             std::filesystem::remove(tempPath, rmErr);
             if (ec) {
-                UVE_ERROR("AssetDatabase: failed to publish registry to \"{}\": {}", path.string(), ec.message());
+                AE_ERROR("AssetDatabase: failed to publish registry to \"{}\": {}", path.string(), ec.message());
                 return false;
             }
         }
@@ -105,7 +105,7 @@ bool AssetDatabase::Load(const std::filesystem::path& path) {
 
     std::ifstream file(path);
     if (!file.is_open()) {
-        UVE_WARNING("AssetDatabase: registry file not found at \"{}\" - starting with an "
+        AE_WARNING("AssetDatabase: registry file not found at \"{}\" - starting with an "
                     "empty registry",
                     path.string());
         m_impl->loadedPath = path;
@@ -139,7 +139,7 @@ bool AssetDatabase::Load(const std::filesystem::path& path) {
         m_impl->loadedPath = path;
         return true;
     } catch (const nlohmann::json::exception& parseError) {
-        UVE_ERROR("AssetDatabase: failed to parse registry file \"{}\": {}", path.string(),
+        AE_ERROR("AssetDatabase: failed to parse registry file \"{}\": {}", path.string(),
                    parseError.what());
         return false;
     }
@@ -206,7 +206,7 @@ std::size_t AssetDatabase::RelocateMovedContent(const std::filesystem::path& con
         ++moved;
     }
     if (moved > 0U) {
-        UVE_INFO("AssetDatabase: re-pointed {} registry entr{} at the project's current content folder \"{}\"",
+        AE_INFO("AssetDatabase: re-pointed {} registry entr{} at the project's current content folder \"{}\"",
                  moved, moved == 1U ? "y" : "ies", normalizedRoot.string());
     }
     return moved;
@@ -238,7 +238,7 @@ bool AssetDatabase::RootPaths(const std::filesystem::path& root) {
 bool AssetDatabase::Save() {
     const std::lock_guard<std::mutex> lock(m_impl->mutex);
     if (m_impl->loadedPath.empty()) {
-        UVE_ERROR("AssetDatabase: Save() called with no known target path - call Load() "
+        AE_ERROR("AssetDatabase: Save() called with no known target path - call Load() "
                   "or Save(path) first");
         return false;
     }
@@ -334,4 +334,4 @@ std::vector<AssetRecord> AssetDatabase::GetRegisteredAssets() const {
     return records;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

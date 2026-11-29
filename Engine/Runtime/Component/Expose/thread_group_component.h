@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Which thread an entity's per-frame work is allowed to run on.
 ///
@@ -68,4 +68,4 @@ struct ThreadGroupComponent final {
 [[nodiscard]] ThreadGroupComponent SanitizeThreadGroupComponent(
     const ThreadGroupComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

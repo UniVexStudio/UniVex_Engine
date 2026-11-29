@@ -7,11 +7,11 @@
 #include <optional>
 #include <utility>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 /// `.uvfont` payload version. The payload is [u32 version][u32 name bytes][name][u32 data
@@ -41,12 +41,12 @@ bool IsFontAssetValid(const FontAsset& font) noexcept {
 }
 
 bool LoadFontAsset(const std::filesystem::path& path, FontAsset& outFont) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
-        return false; // ReadUveFile already logged the specific reason.
+        return false; // ReadAeFile already logged the specific reason.
     }
     if (file->first.assetType != AssetKind::Font) {
-        UVE_ERROR("FontAsset: \"{}\" is not a font file (asset type {})", path.string(),
+        AE_ERROR("FontAsset: \"{}\" is not a font file (asset type {})", path.string(),
                   static_cast<std::uint32_t>(file->first.assetType));
         return false;
     }
@@ -56,15 +56,15 @@ bool LoadFontAsset(const std::filesystem::path& path, FontAsset& outFont) {
     std::uint32_t nameLength = 0U;
     if (!Utilities::ReadUint32LeFromBuffer(payload, offset, version) ||
         !Utilities::ReadUint32LeFromBuffer(payload, offset, nameLength)) {
-        UVE_ERROR("FontAsset: \"{}\" has a truncated font header", path.string());
+        AE_ERROR("FontAsset: \"{}\" has a truncated font header", path.string());
         return false;
     }
     if (version != kFontPayloadVersion) {
-        UVE_ERROR("FontAsset: \"{}\" has an unknown payload version {}", path.string(), version);
+        AE_ERROR("FontAsset: \"{}\" has an unknown payload version {}", path.string(), version);
         return false;
     }
     if (nameLength > kMaximumFontFamilyNameBytes || payload.size() - offset < nameLength) {
-        UVE_ERROR("FontAsset: \"{}\" declares an impossible family-name length", path.string());
+        AE_ERROR("FontAsset: \"{}\" declares an impossible family-name length", path.string());
         return false;
     }
     FontAsset font;
@@ -72,17 +72,17 @@ bool LoadFontAsset(const std::filesystem::path& path, FontAsset& outFont) {
     offset += nameLength;
     std::uint32_t dataLength = 0U;
     if (!Utilities::ReadUint32LeFromBuffer(payload, offset, dataLength)) {
-        UVE_ERROR("FontAsset: \"{}\" has a truncated font-data header", path.string());
+        AE_ERROR("FontAsset: \"{}\" has a truncated font-data header", path.string());
         return false;
     }
     // Exact fit: trailing bytes are corruption, not a newer version (versions bump the header).
     if (dataLength > kMaximumFontAssetBytes || payload.size() - offset != dataLength) {
-        UVE_ERROR("FontAsset: \"{}\" declares an impossible font-data length", path.string());
+        AE_ERROR("FontAsset: \"{}\" declares an impossible font-data length", path.string());
         return false;
     }
     font.fontData.assign(payload.begin() + static_cast<std::ptrdiff_t>(offset), payload.end());
     if (!IsFontAssetValid(font)) {
-        UVE_ERROR("FontAsset: \"{}\" holds unrecognised font bytes", path.string());
+        AE_ERROR("FontAsset: \"{}\" holds unrecognised font bytes", path.string());
         return false;
     }
     outFont = std::move(font);
@@ -91,7 +91,7 @@ bool LoadFontAsset(const std::filesystem::path& path, FontAsset& outFont) {
 
 bool SaveFontAsset(const FontAsset& font, const std::filesystem::path& path) {
     if (!IsFontAssetValid(font)) {
-        UVE_ERROR("FontAsset: refusing to save an invalid font to {}", path.string());
+        AE_ERROR("FontAsset: refusing to save an invalid font to {}", path.string());
         return false;
     }
     std::vector<std::byte> payload;
@@ -101,7 +101,7 @@ bool SaveFontAsset(const FontAsset& font, const std::filesystem::path& path) {
     payload.insert(payload.end(), nameBytes, nameBytes + font.familyName.size());
     Utilities::AppendUint32Le(payload, static_cast<std::uint32_t>(font.fontData.size()));
     payload.insert(payload.end(), font.fontData.begin(), font.fontData.end());
-    return WriteUveFile(path, AssetKind::Font, payload);
+    return WriteAeFile(path, AssetKind::Font, payload);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

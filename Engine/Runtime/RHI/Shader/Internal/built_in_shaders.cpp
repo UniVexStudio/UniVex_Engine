@@ -9,7 +9,7 @@
 
 #include "built_in_shaders.h"
 
-namespace UVE::Render::Shader::BuiltIn {
+namespace AE::Render::Shader::BuiltIn {
 
 const std::string_view kBasic3DSource = R"GLSLSRC(#version 450 core
 
@@ -85,7 +85,7 @@ out vec4 FragColor;
 
 uniform sampler2D uSourceTexture;
 uniform sampler2D uSceneDepthTexture;
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // shadow maps (volumetric fog only)
 uniform sampler2D uShadowMapTextures[3];
 #endif
@@ -129,7 +129,7 @@ uniform float uHumanEyeCenterScale;
 uniform float uHumanEyeTexelX;
 uniform float uHumanEyeTexelY;
 uniform float uExposure;
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog parameters
 uniform int uFogEnabled;
 uniform int uFogMode;
@@ -141,7 +141,7 @@ uniform float uFogEnd;
 uniform mat4 uInverseProjection;
 uniform float uCameraNear;
 uniform float uCameraFar;
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog sky affect
 uniform float uFogSkyAffect;
 #endif
@@ -178,7 +178,7 @@ uniform vec3 uSunDirection;
 uniform vec3 uSunColor;
 uniform float uSunEnergy;
 uniform float uSunAngularDiameter;
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog shape uniforms
 uniform float uFogHeight;
 uniform float uFogHeightFalloff;
@@ -187,7 +187,7 @@ uniform float uLightVolumetricFogEnergy;
 uniform int uFogVolumeCount;
 #endif
 
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog volume / cascade uniforms
 struct FogVolume {
     vec3 position;
@@ -213,7 +213,7 @@ uniform float uLutContribution;
 uniform int uColorblindMode;
 uniform float uColorblindSeverity;
 
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog constants
 const int kFogModeLinear = 0; // WorldEnvironmentFogMode::Linear
 const int kFogModeHeight = 2; // Exponential is 1; Height is 2.
@@ -279,7 +279,7 @@ vec3 SrgbToLinear(vec3 srgbColor) {
     return mix(lo, hi, step(vec3(0.04045), c));
 }
 
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // volumetric shadow sampling
 float SampleVolumetricShadowDepth(int cascade, vec2 uv) {
     if (cascade == 0) { return texture(uShadowMapTextures[0], uv).r; }
@@ -778,7 +778,7 @@ vec3 ApplyCameraMotionBlur(vec2 uv, vec3 center, float depthSample) {
 
 // Exact analytical ray integral of exponential height fog along y(t) = y0 + dy * t for t in [0, rayLen].
 // Splits cleanly at y = fogHeight so every exp() argument is <= 0 (zero overflow at any altitude).
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog helpers
 float AnalyticalHeightFogOpticalDepth(float y0, float dy, float rayLen, float baseDensity,
                                          float fogHeight, float heightFalloff) {
@@ -1006,7 +1006,7 @@ void main() {
     hdrColor = ApplyCameraMotionBlur(sourceUV, hdrColor, depth);
     hdrColor = ApplySharpening(sourceUV, hdrColor);
 
-#if !defined(UVE_TM_LEAN)
+#if !defined(AE_TM_LEAN)
 // fog composite (god rays, volume march, analytic height fog)
     int volumeCount = clamp(uFogVolumeCount, 0, 8);
     if (uFogEnabled != 0 || volumeCount > 0) {
@@ -1935,12 +1935,12 @@ const std::string_view kShadowDepthSource = R"GLSLSRC(#version 450 core
 
 #ifdef VERTEX_SHADER
 layout(location = 0) in vec3 aPosition;
-#ifdef UVE_ALPHA_CUTOUT
+#ifdef AE_ALPHA_CUTOUT
 layout(location = 2) in vec2 aTexCoord;
 out vec2 vTexCoord;
 #endif
 
-#if defined(UVE_INSTANCED) || defined(UVE_INDIRECT_INSTANCED)
+#if defined(AE_INSTANCED) || defined(AE_INDIRECT_INSTANCED)
 // The instanced shadow variant, mirroring lit_shadowed_3d.glsl's arrangement: same define name,
 // same binding 0, same transposed upload convention, same uInstanceBaseIndex + gl_InstanceID
 // indexing. One rule across both shaders rather than two.
@@ -1954,7 +1954,7 @@ layout(std430, binding = 0) readonly buffer InstanceTransformBlock {
 layout(std430, binding = 2) readonly buffer InstanceBaseBlock {
     int uInstanceBaseIndex;
 };
-#ifdef UVE_INDIRECT_INSTANCED
+#ifdef AE_INDIRECT_INSTANCED
 layout(std430, binding = 3) readonly buffer VisibleIndexBlock {
     uint visibleIndices[];
 };
@@ -1965,14 +1965,14 @@ uniform mat4 uModel;
 uniform mat4 uLightSpaceMatrix;
 
 void main() {
-#if defined(UVE_INDIRECT_INSTANCED)
+#if defined(AE_INDIRECT_INSTANCED)
     mat4 model = instanceModels[uInstanceBaseIndex + int(visibleIndices[gl_InstanceID])];
-#elif defined(UVE_INSTANCED)
+#elif defined(AE_INSTANCED)
     mat4 model = instanceModels[uInstanceBaseIndex + gl_InstanceID];
 #else
     mat4 model = uModel;
 #endif
-#ifdef UVE_ALPHA_CUTOUT
+#ifdef AE_ALPHA_CUTOUT
     vTexCoord = aTexCoord;
 #endif
     gl_Position = uLightSpaceMatrix * model * vec4(aPosition, 1.0);
@@ -1980,7 +1980,7 @@ void main() {
 #endif
 
 #ifdef FRAGMENT_SHADER
-#ifdef UVE_ALPHA_CUTOUT
+#ifdef AE_ALPHA_CUTOUT
 in vec2 vTexCoord;
 uniform sampler2D uAlbedoTexture;
 uniform float uAlphaCutoff;
@@ -1989,7 +1989,7 @@ uniform vec3 uUvOffset;
 #endif
 
 void main() {
-#ifdef UVE_ALPHA_CUTOUT
+#ifdef AE_ALPHA_CUTOUT
     vec2 scale = dot(uUvScale.xy, uUvScale.xy) > 0.0 ? uUvScale.xy : vec2(1.0);
     vec2 uv = vTexCoord * scale + uUvOffset.xy;
     if (uAlphaCutoff > 0.0 && texture(uAlbedoTexture, uv).a < uAlphaCutoff) {
@@ -2047,11 +2047,11 @@ out vec3 vNormalAxisX;
 out vec3 vNormalAxisY;
 out vec3 vNormalAxisZ;
 out vec4 vLightSpacePosition;
-#if !defined(UVE_COMPATIBILITY)
+#if !defined(AE_COMPATIBILITY)
 out vec4 vLightSpacePositions[3];
 #endif
 
-#if defined(UVE_INSTANCED) || defined(UVE_INDIRECT_INSTANCED)
+#if defined(AE_INSTANCED) || defined(AE_INDIRECT_INSTANCED)
 // The instanced variant reads its per-object transforms from a storage buffer indexed by
 // gl_InstanceID instead of from a uniform set once per draw. That is the entire difference
 // between the two variants, and it is why this is a #define rather than a second shader file:
@@ -2073,7 +2073,7 @@ layout(std430, binding = 1) readonly buffer InstanceNormalTransformBlock {
 layout(std430, binding = 2) readonly buffer InstanceBaseBlock {
     int uInstanceBaseIndex;
 };
-#ifdef UVE_INDIRECT_INSTANCED
+#ifdef AE_INDIRECT_INSTANCED
 layout(std430, binding = 3) readonly buffer VisibleIndexBlock {
     uint visibleIndices[];
 };
@@ -2093,11 +2093,11 @@ uniform int uShadowCascadeCount;
 uniform float uShadowMapResolution;
 
 void main() {
-#if defined(UVE_INDIRECT_INSTANCED)
+#if defined(AE_INDIRECT_INSTANCED)
     int instanceSlot = uInstanceBaseIndex + int(visibleIndices[gl_InstanceID]);
     mat4 model = instanceModels[instanceSlot];
     mat4 normalMatrix = instanceNormalModels[instanceSlot];
-#elif defined(UVE_INSTANCED)
+#elif defined(AE_INSTANCED)
     int instanceSlot = uInstanceBaseIndex + gl_InstanceID;
     mat4 model = instanceModels[instanceSlot];
     mat4 normalMatrix = instanceNormalModels[instanceSlot];
@@ -2124,7 +2124,7 @@ void main() {
     vNormalAxisX = normalMat3[0];
     vNormalAxisY = normalMat3[1];
     vNormalAxisZ = normalMat3[2];
-#if defined(UVE_COMPATIBILITY)
+#if defined(AE_COMPATIBILITY)
     if (uShadowCascadeCount > 0) {
         mat4 lightMatrix = uLightSpaceMatrices[0];
         float worldNormalLen = length(vWorldNormal);
@@ -2184,16 +2184,16 @@ in vec3 vNormalAxisX;
 in vec3 vNormalAxisY;
 in vec3 vNormalAxisZ;
 in vec4 vLightSpacePosition;
-#if !defined(UVE_COMPATIBILITY)
+#if !defined(AE_COMPATIBILITY)
 in vec4 vLightSpacePositions[3];
 #endif
-#if defined(UVE_EARLY_Z) && !UVE_MOBILE
+#if defined(AE_EARLY_Z) && !AE_MOBILE
 // Alpha cutout is compiled out of this variant, so the depth test can run before the shader:
 // opaque draws then reject hidden fragments instead of shading them.
 layout(early_fragment_tests) in;
 #endif
 
-#ifdef UVE_WBOIT
+#ifdef AE_WBOIT
 layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 FragRevealage;
 #else
@@ -2215,12 +2215,12 @@ struct Light {
 uniform Light uLights[16];
 uniform int uActiveLightCount;
 uniform int uLightShadowSlot[16];
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uDepthNdcScale;
 #else
 uniform float uDepthNdcScale = 0.0;
 #endif
-#if !UVE_MOBILE && !defined(UVE_COMPATIBILITY) && !defined(UVE_MOBILE_PROFILE)
+#if !AE_MOBILE && !defined(AE_COMPATIBILITY) && !defined(AE_MOBILE_PROFILE)
 struct ClusteredGpuLight {
     vec4 positionAndRange;
     vec4 directionAndType;
@@ -2254,7 +2254,7 @@ uniform vec3 uSkyReflectionGround;
 uniform sampler2D uAmbientEnvironmentMap;
 uniform int uAmbientEnvironmentMapEnabled;
 uniform vec3 uViewPosition;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uOrthographic;
 uniform vec3 uCameraForward;
 #else
@@ -2270,37 +2270,37 @@ uniform sampler2D uNormalTexture;
 uniform sampler2D uAOTexture;
 uniform sampler2D uMetallicRoughnessTexture;
 uniform sampler2D uEmissiveTexture;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uEmissiveEnergy;
 #else
 uniform float uEmissiveEnergy = 1.0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uNormalScale;
 #else
 uniform float uNormalScale = 1.0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uNormalFlipGreen;
 #else
 uniform int uNormalFlipGreen = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uDielectricSpecular;
 #else
 uniform float uDielectricSpecular = 0.5;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uOcclusionStrength;
 #else
 uniform float uOcclusionStrength = 1.0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uUvScale;
 #else
 uniform vec3 uUvScale = vec3(1.0, 1.0, 0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uUvOffset;
 #else
 uniform vec3 uUvOffset = vec3(0.0, 0.0, 0.0);
@@ -2308,52 +2308,52 @@ uniform vec3 uUvOffset = vec3(0.0, 0.0, 0.0);
 // Each map's own reading, on top of its UV set (see MaterialMapSettings). All zero reads the map
 // as authored: Transform is (tiling - 1, offset); Control is (channel: 0 RGB, 1 R, 2 G, 3 B, 4 A;
 // invert; 1 - strength; on UV2).
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uAlbedoMapTransform;
 #else
 uniform vec4 uAlbedoMapTransform = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uAlbedoMapControl;
 #else
 uniform vec4 uAlbedoMapControl = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uNormalMapTransform;
 #else
 uniform vec4 uNormalMapTransform = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uNormalMapControl;
 #else
 uniform vec4 uNormalMapControl = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uMetallicRoughnessMapTransform;
 #else
 uniform vec4 uMetallicRoughnessMapTransform = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uMetallicRoughnessMapControl;
 #else
 uniform vec4 uMetallicRoughnessMapControl = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uOcclusionMapTransform;
 #else
 uniform vec4 uOcclusionMapTransform = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uOcclusionMapControl;
 #else
 uniform vec4 uOcclusionMapControl = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uEmissiveMapTransform;
 #else
 uniform vec4 uEmissiveMapTransform = vec4(0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec4 uEmissiveMapControl;
 #else
 uniform vec4 uEmissiveMapControl = vec4(0.0);
@@ -2362,64 +2362,64 @@ uniform vec4 uEmissiveMapControl = vec4(0.0);
 // used by AO and Emission when the material puts them "on UV2". Each set can instead be triplanar:
 // projected along the three axes of the object (or the world) and blended by the normal.
 // uUv*Triplanar: 0 off, 1 object space, 2 world space. Triplanar scale is (x, y, x).
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uUv2Scale;
 #else
 uniform vec3 uUv2Scale = vec3(1.0, 1.0, 1.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uUv2Offset;
 #else
 uniform vec3 uUv2Offset = vec3(0.0, 0.0, 0.0);
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uUv1Triplanar;
 #else
 uniform int uUv1Triplanar = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uUv1TriplanarSharpness;
 #else
 uniform float uUv1TriplanarSharpness = 1.0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uUv2Triplanar;
 #else
 uniform int uUv2Triplanar = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uUv2TriplanarSharpness;
 #else
 uniform float uUv2TriplanarSharpness = 1.0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uAoOnUv2;
 #else
 uniform int uAoOnUv2 = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uEmissionOnUv2;
 #else
 uniform int uEmissionOnUv2 = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uUnshaded;
 #else
 uniform int uUnshaded = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uShadingMode;
 #else
 uniform int uShadingMode = 0;
 #endif
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uAlphaCutoff;
 #else
 uniform float uAlphaCutoff = 0.0;
 #endif
 // The material's own alpha, kept separate from uSurfaceOpacity (the SurfaceInstance3D fade) so a
 // texture's alpha and an object fading out multiply instead of one silently replacing the other.
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uAlbedoAlpha;
 #else
 uniform float uAlbedoAlpha = 1.0;
@@ -2427,21 +2427,21 @@ uniform float uAlbedoAlpha = 1.0;
 // 0 = AlbedoAlpha (texture alpha times uAlbedoAlpha), 2 = None (alpha stays 1). 1 is reserved for
 // the separate-texture-channel source, which no shader input carries yet - it behaves like None
 // rather than guessing at a channel.
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uAlphaSource;
 #else
 uniform int uAlphaSource = 0;
 #endif
 // Set only for a PremultipliedAlpha blend mode: the pipeline adds the source with a ONE factor, so
 // rgb has to arrive already multiplied by alpha or the surface composites too bright.
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uPremultiplyAlpha;
 #else
 uniform int uPremultiplyAlpha = 0;
 #endif
 // Set to 1 on opaque non-blended draws so FragColor.a carries the surface's indirect-lighting
 // luminance fraction for ambient-only SSAO modulation in the final composite pass.
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform int uPackIndirectWeightAlpha;
 #else
 uniform int uPackIndirectWeightAlpha = 0;
@@ -2496,7 +2496,7 @@ uniform int uLightShadowEnabled[4];
 uniform vec2 uLightShadowDepthRange[4];
 // 1 / atlas resolution, so the PCF tap spacing has one source of truth. Declared with a default so
 // a direct RHI caller that never sets it keeps the spacing this shader has always assumed.
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec2 uShadowAtlasTexelSize;
 #else
 uniform vec2 uShadowAtlasTexelSize = vec2(1.0 / 4096.0);
@@ -2740,7 +2740,7 @@ ivec2 CascadeMapSize(int cascadeIndex) {
     return textureSize(uShadowMapTextures[2], 0);
 }
 
-#if !defined(UVE_COMPATIBILITY)
+#if !defined(AE_COMPATIBILITY)
 vec4 CascadeLightSpacePosition(int cascadeIndex) {
     if (cascadeIndex == 0) {
         return vLightSpacePositions[0];
@@ -2799,7 +2799,7 @@ float ShadowFactorFromPosition(vec4 lightSpacePosition, vec3 normal, vec3 lightD
     float compareDepth = currentDepth - bias;
     float visibleWeight = 0.0;
     float totalWeight = 0.0;
-#if defined(UVE_COMPATIBILITY)
+#if defined(AE_COMPATIBILITY)
     float sampledDepth = texture(uShadowMapTexture, projected.xy).r;
     visibleWeight = compareDepth > sampledDepth ? 0.0 : 1.0;
     totalWeight = 1.0;
@@ -2816,7 +2816,7 @@ float ShadowFactorFromPosition(vec4 lightSpacePosition, vec3 normal, vec3 lightD
         float sinA = sin(angle);
         mat2 rotation = mat2(cosA, sinA, -sinA, cosA);
         float radius = 2.0;
-#if !UVE_MOBILE && !defined(UVE_MOBILE_PROFILE)
+#if !AE_MOBILE && !defined(AE_MOBILE_PROFILE)
         if (filterMode == 2) {
             mat4 lightMat = cascadeIndex < 0 ? uLightSpaceMatrix : uLightSpaceMatrices[clamp(cascadeIndex, 0, 2)];
             float xyScale = length(vec3(lightMat[0][0], lightMat[1][0], lightMat[2][0]));
@@ -2841,7 +2841,7 @@ float ShadowFactorFromPosition(vec4 lightSpacePosition, vec3 normal, vec3 lightD
             }
         }
 #endif
-#if UVE_MOBILE || defined(UVE_MOBILE_PROFILE)
+#if AE_MOBILE || defined(AE_MOBILE_PROFILE)
         int tapStep = filterMode >= 2 ? 2 : 4;
 #else
         int tapStep = 1;
@@ -2877,7 +2877,7 @@ float FadeShadowToLitAtDistance(float shadowFactor, float viewDepth, float final
 }
 
 float DirectionalShadowFactor(vec3 normal, vec3 lightDirection) {
-#if defined(UVE_COMPATIBILITY)
+#if defined(AE_COMPATIBILITY)
     float shadowFactor = ShadowFactorFromPosition(vLightSpacePosition, normal, lightDirection, -1);
     if (uShadowCascadeCount > 0) {
         float planarDepth = dot(vWorldPosition - uViewPosition, SafeNormalize(uCameraForward));
@@ -3283,12 +3283,12 @@ vec3 ApplyNormalMap(vec3 geometricNormal, UvSet uv1, UvSet uv2) {
     tangentSpaceNormal.xy *= uNormalScale;
     return SafeNormalize(mat3(tangent, bitangent, geometricNormal) * tangentSpaceNormal);
 }
-#if defined(UVE_COMPATIBILITY)
+#if defined(AE_COMPATIBILITY)
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     UvSet uv2 = MakeUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
     vec4 albedoSample = ReadMap(uAlbedoTexture, uv1, uv2, uAlbedoMapTransform, uAlbedoMapControl, vec4(1.0));
-#if !defined(UVE_EARLY_Z)
+#if !defined(AE_EARLY_Z)
     if (uAlphaCutoff > 0.0 && albedoSample.a < uAlphaCutoff) {
         discard;
     }
@@ -3396,7 +3396,7 @@ void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     UvSet uv2 = MakeUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
     vec4 albedoSample = ReadMap(uAlbedoTexture, uv1, uv2, uAlbedoMapTransform, uAlbedoMapControl, vec4(1.0));
-#if !defined(UVE_EARLY_Z)
+#if !defined(AE_EARLY_Z)
     if (uAlphaCutoff > 0.0 && albedoSample.a < uAlphaCutoff) {
         discard;
     }
@@ -3491,7 +3491,7 @@ void main() {
     vec3 baseReflectance = mix(vec3(dielectricF0), albedo, metallic);
     float normalDotView = max(dot(normal, viewDirection), 0.001);
 
-#if !UVE_MOBILE && !defined(UVE_COMPATIBILITY) && !defined(UVE_MOBILE_PROFILE)
+#if !AE_MOBILE && !defined(AE_COMPATIBILITY) && !defined(AE_MOBILE_PROFILE)
     if (uClusteredLightingEnabled != 0) {
         int gridX = max(int(uClusterGridDims.x + 0.5), 1);
         int gridY = max(int(uClusterGridDims.y + 0.5), 1);
@@ -3590,7 +3590,7 @@ void main() {
     } else
 #endif
     {
-#if defined(UVE_MOBILE_PROFILE)
+#if defined(AE_MOBILE_PROFILE)
         int maxProfileLights = 8;
 #else
         int maxProfileLights = 16;
@@ -3675,7 +3675,7 @@ void main() {
     }
 
     vec3 finalColor = max(lighting, vec3(0.0));
-#ifdef UVE_WBOIT
+#ifdef AE_WBOIT
     float a = clamp(surfaceOpacity, 0.0, 0.9999);
     float weight = clamp(a * max(1.0e-2, 3.0e3 * pow(max(1.0 - gl_FragCoord.z, 0.0), 3.0)), 1.0e-2, 3.0e3);
     FragColor = vec4(finalColor * a * weight, a * weight);
@@ -5337,7 +5337,7 @@ void main() {
 
 const std::string_view kWaterSource = R"GLSLSRC(#version 450 core
 
-// Built-in Water Surface Shader for UVE.
+// Built-in Water Surface Shader for AE.
 // Implements Gerstner wave displacement in the vertex stage, screen-space refraction,
 // depth-based Beer-Lambert water absorption, Shoreline foam, Schlick Fresnel, and
 // directional sun specular highlights.
@@ -5536,7 +5536,7 @@ void main() {
 const std::string_view kVfxSpriteSource = R"GLSLSRC(#version 450 core
 
 #ifdef VERTEX_SHADER
-#ifdef UVE_VFX_VERTEX_FALLBACK
+#ifdef AE_VFX_VERTEX_FALLBACK
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec2 aTexCoord;
 layout(location = 2) in vec4 aColor;
@@ -5570,7 +5570,7 @@ out vec3 vWorldPosition;
 out float vFrame;
 
 void main() {
-#ifdef UVE_VFX_VERTEX_FALLBACK
+#ifdef AE_VFX_VERTEX_FALLBACK
     vWorldPosition = aPosition;
     vCornerUv = aTexCoord;
     vColor = aColor;
@@ -5674,7 +5674,7 @@ uniform float uCameraFadeNear;
 uniform float uCameraFadeFar;
 uniform float uEmissive;
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
 uniform sampler2D uSceneDepthTexture;
 uniform mat4 uInverseProjection;
 uniform vec2 uInvViewportSize;
@@ -5696,7 +5696,7 @@ vec2 ComputeFlipbookUv(vec2 cornerUv, int frameIndex, int rows, int cols) {
     return (vec2(float(col), float(row)) + clamp(cornerUv, vec2(0.0), vec2(1.0))) * cellScale;
 }
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
 float ReconstructLinearViewDepth(vec2 screenUv, float rawDepth) {
     float scale = uDepthNdcScale != 0.0 ? uDepthNdcScale : 2.0;
     float bias = uDepthNdcScale != 0.0 ? uDepthNdcBias : -1.0;
@@ -5760,7 +5760,7 @@ void main() {
         alpha *= camFade;
     }
 
-#ifdef UVE_VFX_TRANSLUCENT
+#ifdef AE_VFX_TRANSLUCENT
     vec2 screenUv = clamp(gl_FragCoord.xy * uInvViewportSize, vec2(0.0005), vec2(0.9995));
     float rawSceneDepth = texture(uSceneDepthTexture, screenUv).r;
     if (rawSceneDepth < 0.999999 && gl_FragCoord.z > rawSceneDepth) {
@@ -5812,7 +5812,7 @@ layout(location = 2) in vec2 aTexCoord;
 layout(location = 3) in vec4 aTangent;
 
 uniform mat4 uViewProjection;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uFloorY;
 #else
 uniform float uFloorY = 0.0;
@@ -5847,7 +5847,7 @@ uniform sampler2D uNormalMap;
 uniform sampler2D uOrmMap;
 
 uniform vec3 uViewPosition;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uPivotPosition;
 uniform float uTileScale;
 uniform float uFadeStartRadius;
@@ -6315,4 +6315,4 @@ void main() {
 }
 )GLSLSRC";
 
-} // namespace UVE::Render::Shader::BuiltIn
+} // namespace AE::Render::Shader::BuiltIn

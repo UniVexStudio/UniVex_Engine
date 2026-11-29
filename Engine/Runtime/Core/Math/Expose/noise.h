@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// Deterministic 2D noise: value noise plus Perlin-style gradient noise, both pure functions of
 /// integer lattice + seed — no tables, no stored permutation, the same inputs produce the same
@@ -91,4 +91,4 @@ namespace Detail {
     return top + (bottom - top) * v;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

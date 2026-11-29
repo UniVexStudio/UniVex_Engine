@@ -7,7 +7,7 @@
 #include <cstring>
 #include <limits>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 
 [[nodiscard]] std::uint16_t ReadU16LE(const std::vector<std::byte>& bytes, const std::size_t offset) noexcept {
@@ -99,4 +99,4 @@ std::optional<WavMetadata> ParseWavMetadata(const std::vector<std::byte>& bytes)
     return metadata;
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

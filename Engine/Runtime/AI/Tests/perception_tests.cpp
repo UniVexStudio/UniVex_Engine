@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 namespace {
 
@@ -210,4 +210,4 @@ TEST(PerceptionTest, Validity_RejectsBrokenSensorsEmittersAndVectors) {
     EXPECT_FALSE(IsBlackboardComponentValid(dupeVectors));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

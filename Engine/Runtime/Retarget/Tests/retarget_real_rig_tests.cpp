@@ -28,7 +28,7 @@
 #include "retarget_match.h"
 #include "retarget_playback.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Matrix4x4;
@@ -240,4 +240,4 @@ TEST(RetargetRealRigTest, TheAnimationAndTheMeshComeThroughRetargetingUnchanged)
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

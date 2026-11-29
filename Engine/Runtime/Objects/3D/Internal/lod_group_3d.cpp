@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -135,4 +135,4 @@ Asset::AssetGuid ResolveLodGroup3DMeshGuid(const LodGroup3DComponent& value,
     return levelMesh == Asset::kInvalidAssetGuid ? baseMeshGuid : levelMesh;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

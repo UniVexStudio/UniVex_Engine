@@ -14,7 +14,7 @@
 #include "frame_scheduler.h"
 #include "scope_guard.h"
 
-namespace UVE::World {
+namespace AE::World {
 struct World::Impl {
     Impl(World &ownerIn, Memory::IAllocator &allocatorIn, Events::IEventSystem &events)
         : owner(ownerIn), allocator(allocatorIn) {
@@ -132,7 +132,7 @@ World::World(Memory::IAllocator &allocator, Events::IEventSystem &events)
     : m_impl(std::make_unique<Impl>(*this, allocator, events)) {}
 World::~World() {
     if (Shutdown() != WorldResult::Succeeded)
-        UVE_ERROR("World: shutdown callback failed");
+        AE_ERROR("World: shutdown callback failed");
 }
 WorldResult World::RegisterSystem(WorldSystemDesc system) {
     auto &impl = *m_impl;
@@ -227,12 +227,12 @@ WorldResult World::TryTick(const float delta) {
     return WorldResult::Succeeded;
 }
 void World::Tick(const float delta) {
-    UVE_ASSERT(std::isfinite(delta));
-    UVE_ASSERT(delta >= 0.0F);
+    AE_ASSERT(std::isfinite(delta));
+    AE_ASSERT(delta >= 0.0F);
     const float safe = std::isfinite(delta) && delta >= 0.0F ? delta : 0.0F;
     const auto result = TryTick(safe);
     if (result != WorldResult::Succeeded)
-        UVE_ERROR("World: tick failed ({})", static_cast<unsigned>(result));
+        AE_ERROR("World: tick failed ({})", static_cast<unsigned>(result));
 }
 WorldResult World::CreateScene(std::string name, SceneHandle &outHandle,
                                         std::function<bool(Scene &)> populate) {
@@ -303,7 +303,7 @@ WorldResult World::SetSceneEnabled(const SceneHandle handle, const bool enabled)
     if (scene == nullptr)
         return WorldResult::UnknownScene;
     if (enabled && !scene->m_enabled) {
-        scene->m_entities.ForEach<UVE::Scene::PhysicsInterpolationComponent>(
+        scene->m_entities.ForEach<AE::Scene::PhysicsInterpolationComponent>(
             [](const auto, auto& interpolation) { interpolation.hasPreviousPose = false; });
     }
     scene->m_enabled = enabled;
@@ -346,12 +346,12 @@ std::size_t World::GetSceneCount() const noexcept {
     return m_impl->state == WorldState::Stopped ? 0U : m_impl->scenes.size();
 }
 WorldState World::GetState() const noexcept { return m_impl->state; }
-UVE::Scene::IEntityManager &World::GetEntityManager() noexcept {
+AE::Scene::IEntityManager &World::GetEntityManager() noexcept {
     return m_impl->scenes.front()->m_entities;
 }
-const UVE::Scene::IEntityManager &World::GetEntityManager() const noexcept {
+const AE::Scene::IEntityManager &World::GetEntityManager() const noexcept {
     return m_impl->scenes.front()->m_entities;
 }
 std::uint64_t World::GetFrameCount() const noexcept { return m_impl->frameCount; }
 float World::GetTotalTimeSeconds() const noexcept { return m_impl->totalSeconds; }
-} // namespace UVE::World
+} // namespace AE::World

@@ -15,12 +15,12 @@
 #include "mesh_thumbnail_renderer.h"
 #include "window_manager.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] Window::WindowDesc MakeThumbnailGlWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_pbr_thumbnail_renderer_tests";
+    desc.title = "ae_pbr_thumbnail_renderer_tests";
     desc.width = 64;
     desc.height = 64;
     // Strict OpenGL 3.3 Core context ensures GLSL #version 330 core shaders compile without
@@ -123,4 +123,4 @@ TEST(PbrThumbnailRendererTest, MaterialAndMeshThumbnailsCompileAndRenderOnRealOp
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -7,7 +7,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetDatabase;
 
@@ -17,4 +17,4 @@ class IAssetDatabase;
 [[nodiscard]] std::optional<AssetGuid> RegisterDataTableAsset(IAssetDatabase& database,
                                                                      const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -13,13 +13,13 @@
 #include "animation_sequencer_component.h"
 #include "entity.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct AnimationClipAsset;
 struct AnimationAssetEvent;
 struct AnimationAssetSample;
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 struct TransformComponent;
@@ -125,4 +125,4 @@ bool PoseSkeletonAtTime(const Asset::AnimationClipAsset& clip, double timeSecond
 void WriteAnimatedPose(const Core::TransformPose& pose, bool position, bool rotation, bool scale,
                           TransformComponent& target) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

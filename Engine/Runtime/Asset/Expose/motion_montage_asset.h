@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// An Motion Montage (`.uvmontage`), the standard montage: a timed piece of animation a character
 /// plays on top of what it is doing - an attack, a reload, an emote.
@@ -144,4 +144,4 @@ struct MotionMontageAsset final {
 /// Saves a validated montage; fields at their default are left out of the file.
 [[nodiscard]] bool SaveMotionMontageAsset(const MotionMontageAsset& montage, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

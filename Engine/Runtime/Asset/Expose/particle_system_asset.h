@@ -16,7 +16,7 @@
 #include "color.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumParticleEmitters = 32U;
 inline constexpr std::size_t kMaximumParticleModulesPerStage = 64U;
@@ -316,4 +316,4 @@ struct ParticleModuleDescriptor final {
 [[nodiscard]] bool LoadParticleSystemAsset(const std::filesystem::path& path,
                                               ParticleSystemAsset& outSystem);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

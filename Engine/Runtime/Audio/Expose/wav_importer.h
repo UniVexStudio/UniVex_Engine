@@ -5,11 +5,11 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Registers the bounded raw PCM16 WAV importer for `.wav`. The importer decodes through the
 /// decoder-independent WAV/PCM16 contracts, persists one normalized interleaved AudioAsset as a
 /// `.uvaudio` envelope, and owns no stream cursor, mixer, voice, device, or platform backend.
-void RegisterWavImporter(UVE::Asset::IAssetImporter& importer);
+void RegisterWavImporter(AE::Asset::IAssetImporter& importer);
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

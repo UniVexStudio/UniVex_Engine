@@ -1,6 +1,6 @@
 #include "save_revision_policy.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 SaveSyncAction EvaluateSaveSyncAction(const SaveRevisionStatus status) noexcept {
     switch (status) {
@@ -36,4 +36,4 @@ SaveRevisionStatus EvaluateSaveRevision(
     return SaveRevisionStatus::Conflict;
 }
 
-} // namespace UVE::Save
+} // namespace AE::Save

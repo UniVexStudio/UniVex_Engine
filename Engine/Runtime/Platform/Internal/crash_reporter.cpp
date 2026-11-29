@@ -30,7 +30,7 @@
 #include <unistd.h>
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 std::mutex g_crashReporterMutex;
@@ -142,7 +142,7 @@ LONG WINAPI HandleUnhandledWindowsException(EXCEPTION_POINTERS* exceptionPointer
     if (state == nullptr || InterlockedExchange(&state->crashRecorded, 1) != 0) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    constexpr char kReport[] = "UniVex native crash report\r\nUnhandled Windows exception.\r\n";
+    constexpr char kReport[] = "AfterlightEngine native crash report\r\nUnhandled Windows exception.\r\n";
     WriteWindowsFile(state->reportFile, kReport, sizeof(kReport) - 1U);
     if (state->dumpFile != INVALID_HANDLE_VALUE) {
         MINIDUMP_EXCEPTION_INFORMATION exceptionInfo{};
@@ -463,7 +463,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
     }
     candidate->reportPath = reportPath;
     candidate->dumpPath = dumpPath;
-    constexpr char kHeader[] = "UniVex native crash report reserved for this process.\r\nApplication: ";
+    constexpr char kHeader[] = "AfterlightEngine native crash report reserved for this process.\r\nApplication: ";
     WriteWindowsFile(candidate->windowsState.reportFile, kHeader, sizeof(kHeader) - 1U);
     WriteWindowsFile(candidate->windowsState.reportFile, applicationIdentifier.data(), applicationIdentifier.size());
     constexpr char kLineEnding[] = "\r\n";
@@ -498,7 +498,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
     }
     candidate->reportFileDescriptor = reportFileDescriptor;
     candidate->reportPath = reportPath;
-    constexpr char kHeader[] = "UniVex crash report reserved for this process.\nApplication: ";
+    constexpr char kHeader[] = "AfterlightEngine crash report reserved for this process.\nApplication: ";
     WritePosixFile(reportFileDescriptor, kHeader, sizeof(kHeader) - 1U);
     WritePosixFile(reportFileDescriptor, applicationIdentifier.data(), applicationIdentifier.size());
     constexpr char kLineEnding[] = "\n";
@@ -544,4 +544,4 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
 
 bool CrashReporter::IsInstalled() const noexcept { return m_impl != nullptr && m_impl->installed; }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

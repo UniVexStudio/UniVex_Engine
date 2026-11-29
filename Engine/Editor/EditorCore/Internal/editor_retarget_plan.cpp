@@ -14,7 +14,7 @@
 #include "retarget_conform.h"
 #include "retarget_humanoid.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] Retarget::RetargetAnimationCheck CheckFromSummary(const Asset::AnimationClipSummary& summary) {
@@ -252,4 +252,4 @@ RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
     return plan;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

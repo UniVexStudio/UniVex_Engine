@@ -8,12 +8,12 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// A single tracked allocation, as recorded by an IMemoryTracker. `sourceFile` points at a
 /// string literal (always the __FILE__ expansion at the allocating call site) and is therefore
 /// valid for the lifetime of the program without needing to be copied — the same convention
-/// used by UVE::Debug::LogMessage.
+/// used by AE::Debug::LogMessage.
 /// `allocatorTag` identifies which allocator/purpose made the allocation (e.g.
 /// "HeapAllocator", or a caller-supplied name like "AnimationPool"). It is deliberately a
 /// std::string for this increment; the field is named and positioned so a future MemoryTag
@@ -55,4 +55,4 @@ public:
     virtual void RecordDeallocation(void* pointer) = 0;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

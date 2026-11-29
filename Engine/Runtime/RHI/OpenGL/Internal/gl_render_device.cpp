@@ -34,7 +34,7 @@
 #include "engine_assert.h"
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -63,7 +63,7 @@ GLenum TextureBindingQueryForTarget(GLenum target) {
 }
 
 #if defined(__ANDROID__)
-constexpr char kAndroidGlLogTag[] = "UVEAndroidGLES";
+constexpr char kAndroidGlLogTag[] = "AEAndroidGLES";
 
 void LogAndroidGlFailure(const char* operation, const char* detail) noexcept {
     __android_log_print(ANDROID_LOG_ERROR, kAndroidGlLogTag, "%s: %s", operation, detail);
@@ -403,7 +403,7 @@ GlRenderDevice::GlRenderDevice(Window::IWindowManager& windowManager)
     : m_impl(std::make_unique<Impl>()) {
     m_impl->state.windowManager = &windowManager;
     if (!windowManager.IsValid()) {
-        UVE_WARNING("GlRenderDevice: window manager has no usable graphics context; backend disabled");
+        AE_WARNING("GlRenderDevice: window manager has no usable graphics context; backend disabled");
         return;
     }
 #if defined(__ANDROID__)
@@ -413,7 +413,7 @@ GlRenderDevice::GlRenderDevice(Window::IWindowManager& windowManager)
 #endif
 
     if (!m_impl->state.gl.IsComplete()) {
-        UVE_WARNING("GlRenderDevice: required GL function pointers are unavailable; backend disabled");
+        AE_WARNING("GlRenderDevice: required GL function pointers are unavailable; backend disabled");
     } else {
         glGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &m_impl->state.maxCombinedTextureImageUnits);
         glGetIntegerv(GL_MAX_UNIFORM_BUFFER_BINDINGS, &m_impl->state.maxUniformBufferBindings);
@@ -475,7 +475,7 @@ GlRenderDevice::GlRenderDevice(Window::IWindowManager& windowManager)
         m_impl->state.cachedCapabilities = GetCapabilities();
         m_impl->state.capabilitiesCached = true;
         Detail::RegisterGlDebugCallback(m_impl->state.gl);
-        UVE_INFO("GlRenderDevice: initialized, backend GL_VERSION={}",
+        AE_INFO("GlRenderDevice: initialized, backend GL_VERSION={}",
                   reinterpret_cast<const char*>(glGetString(GL_VERSION)));
     }
 }
@@ -543,11 +543,11 @@ GlRenderDevice::~GlRenderDevice() {
 
 BufferHandle GlRenderDevice::CreateBuffer(const BufferDesc& desc, std::span<const std::byte> initialData) {
     if (!ValidateBufferUpload(desc, initialData)) {
-        UVE_ERROR("GlRenderDevice: CreateBuffer initial data exceeds buffer size");
+        AE_ERROR("GlRenderDevice: CreateBuffer initial data exceeds buffer size");
         return kInvalidBufferHandle;
     }
     if (!IsBufferDescValid(desc)) {
-        UVE_ERROR("GlRenderDevice: CreateBuffer received an unknown buffer usage, memory or "
+        AE_ERROR("GlRenderDevice: CreateBuffer received an unknown buffer usage, memory or "
                   "update-frequency value");
         return kInvalidBufferHandle;
     }
@@ -555,18 +555,18 @@ BufferHandle GlRenderDevice::CreateBuffer(const BufferDesc& desc, std::span<cons
         // SSBOs are desktop GL 4.3 core (the same floor as compute shaders; the fixed ES 3.0
         // Android baseline has neither). Fail before touching GL_SHADER_STORAGE_BUFFER - on an
         // older context the enum itself would raise GL_INVALID_ENUM at glBufferData time.
-        UVE_ERROR("GlRenderDevice: CreateBuffer(Storage) needs a desktop GL 4.3+ context "
+        AE_ERROR("GlRenderDevice: CreateBuffer(Storage) needs a desktop GL 4.3+ context "
                   "(shader storage buffers); this context does not offer them");
         return kInvalidBufferHandle;
     }
     if (desc.sizeBytes > static_cast<std::uint64_t>(std::numeric_limits<GLsizeiptr>::max())) {
-        UVE_ERROR("GlRenderDevice: CreateBuffer size exceeds the GLsizeiptr range");
+        AE_ERROR("GlRenderDevice: CreateBuffer size exceeds the GLsizeiptr range");
         return kInvalidBufferHandle;
     }
     const GLenum target = BufferUsageToGlTarget(desc.usage);
     const GLenum bindingQuery = BufferTargetToBindingQuery(target);
     if (bindingQuery == 0U) {
-        UVE_ERROR("GlRenderDevice: CreateBuffer resolved an unsupported GL buffer target");
+        AE_ERROR("GlRenderDevice: CreateBuffer resolved an unsupported GL buffer target");
         return kInvalidBufferHandle;
     }
     // Resource creation temporarily binds the object. Preserve the binding because a live
@@ -580,7 +580,7 @@ BufferHandle GlRenderDevice::CreateBuffer(const BufferDesc& desc, std::span<cons
     m_impl->state.gl.glBufferData(target, static_cast<GLsizeiptr>(desc.sizeBytes),
                                     initialData.empty() ? nullptr : initialData.data(),
                                     BufferHintsToGlUsage(desc.memory, desc.updateFrequency));
-    UVE_GL_CHECK_ERROR_UVE("CreateBuffer");
+    AE_GL_CHECK_ERROR_AE("CreateBuffer");
     m_impl->state.gl.glBindBuffer(target, static_cast<GLuint>(previousBufferBinding));
 
     const std::uint32_t handleValue = m_impl->state.nextBufferHandle++;
@@ -593,7 +593,7 @@ BufferHandle GlRenderDevice::CreateBuffer(const BufferDesc& desc, std::span<cons
 void GlRenderDevice::DestroyBuffer(BufferHandle buffer) {
     const auto it = m_impl->state.buffers.find(buffer.value);
     if (it == m_impl->state.buffers.end()) {
-        UVE_ERROR("GlRenderDevice: DestroyBuffer called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("GlRenderDevice: DestroyBuffer called with an unknown or already-destroyed handle ({})",
                    buffer.value);
         return;
     }
@@ -605,11 +605,11 @@ bool GlRenderDevice::UpdateBuffer(BufferHandle buffer, std::span<const std::byte
                                           std::uint64_t offsetBytes) {
     const auto it = m_impl->state.buffers.find(buffer.value);
     if (it == m_impl->state.buffers.end()) {
-        UVE_ERROR("GlRenderDevice: UpdateBuffer called with an unknown handle ({})", buffer.value);
+        AE_ERROR("GlRenderDevice: UpdateBuffer called with an unknown handle ({})", buffer.value);
         return false;
     }
     if (!ValidateBufferUpdate(it->second.sizeBytes, data.size(), offsetBytes)) {
-        UVE_ERROR("GlRenderDevice: UpdateBuffer write of {} bytes at offset {} exceeds buffer size {}",
+        AE_ERROR("GlRenderDevice: UpdateBuffer write of {} bytes at offset {} exceeds buffer size {}",
                    data.size(), offsetBytes, it->second.sizeBytes);
         return false;
     }
@@ -618,7 +618,7 @@ bool GlRenderDevice::UpdateBuffer(BufferHandle buffer, std::span<const std::byte
     m_impl->state.gl.glBindBuffer(GL_COPY_WRITE_BUFFER, it->second.glBuffer);
     m_impl->state.gl.glBufferSubData(GL_COPY_WRITE_BUFFER, static_cast<GLintptr>(offsetBytes),
                                      static_cast<GLsizeiptr>(data.size()), data.data());
-    UVE_GL_CHECK_ERROR_UVE("UpdateBuffer");
+    AE_GL_CHECK_ERROR_AE("UpdateBuffer");
     m_impl->state.gl.glBindBuffer(GL_COPY_WRITE_BUFFER, 0U);
     return true;
 }
@@ -627,11 +627,11 @@ bool GlRenderDevice::ReadbackBuffer(BufferHandle buffer, std::span<std::byte> ou
                                             std::uint64_t offsetBytes) {
     const auto it = m_impl->state.buffers.find(buffer.value);
     if (it == m_impl->state.buffers.end()) {
-        UVE_ERROR("GlRenderDevice: ReadbackBuffer called with an unknown handle ({})", buffer.value);
+        AE_ERROR("GlRenderDevice: ReadbackBuffer called with an unknown handle ({})", buffer.value);
         return false;
     }
     if (!ValidateBufferUpdate(it->second.sizeBytes, outData.size(), offsetBytes)) {
-        UVE_ERROR("GlRenderDevice: ReadbackBuffer read of {} bytes at offset {} exceeds buffer size {}",
+        AE_ERROR("GlRenderDevice: ReadbackBuffer read of {} bytes at offset {} exceeds buffer size {}",
                    outData.size(), offsetBytes, it->second.sizeBytes);
         return false;
     }
@@ -640,7 +640,7 @@ bool GlRenderDevice::ReadbackBuffer(BufferHandle buffer, std::span<std::byte> ou
     }
     const GLenum bindingQuery = BufferTargetToBindingQuery(it->second.target);
     if (bindingQuery == 0U) {
-        UVE_ERROR("GlRenderDevice: ReadbackBuffer resolved an unsupported GL buffer target");
+        AE_ERROR("GlRenderDevice: ReadbackBuffer resolved an unsupported GL buffer target");
         return false;
     }
     // Cold-path synchronization, exactly what the interface promises. This backend executes its
@@ -673,7 +673,7 @@ bool GlRenderDevice::ReadbackBuffer(BufferHandle buffer, std::span<std::byte> ou
 #else
     m_impl->state.gl.glGetBufferSubData(it->second.target, static_cast<GLintptr>(offsetBytes),
                                           static_cast<GLsizeiptr>(outData.size()), outData.data());
-    UVE_GL_CHECK_ERROR_UVE("ReadbackBuffer");
+    AE_GL_CHECK_ERROR_AE("ReadbackBuffer");
     m_impl->state.gl.glBindBuffer(it->second.target, static_cast<GLuint>(previousBufferBinding));
     return true;
 #endif
@@ -682,16 +682,16 @@ bool GlRenderDevice::ReadbackBuffer(BufferHandle buffer, std::span<std::byte> ou
 TextureHandle GlRenderDevice::CreateTexture(const TextureDesc& desc,
                                                        std::span<const std::byte> initialData) {
     if (!ValidateTextureUpload(desc, initialData)) {
-        UVE_ERROR("GlRenderDevice: CreateTexture received an invalid descriptor or initial upload");
+        AE_ERROR("GlRenderDevice: CreateTexture received an invalid descriptor or initial upload");
         return kInvalidTextureHandle;
     }
     if (!SupportsTextureFormat(desc.format, desc.colorSpace)) {
-        UVE_ERROR("GlRenderDevice: requested texture format or color space is unsupported by this context");
+        AE_ERROR("GlRenderDevice: requested texture format or color space is unsupported by this context");
         return kInvalidTextureHandle;
     }
     if (desc.width > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()) ||
         desc.height > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max())) {
-        UVE_ERROR("GlRenderDevice: CreateTexture dimensions exceed the GLsizei range");
+        AE_ERROR("GlRenderDevice: CreateTexture dimensions exceed the GLsizei range");
         return kInvalidTextureHandle;
     }
     std::array<GLsizei, 32U> mipImageSizes{};
@@ -700,7 +700,7 @@ TextureHandle GlRenderDevice::CreateTexture(const TextureDesc& desc,
         std::uint64_t levelBytes = 0U;
         if (!CalculateTextureMipByteCount(desc.format, mipExtent.width, mipExtent.height, levelBytes) ||
             levelBytes > static_cast<std::uint64_t>(std::numeric_limits<GLsizei>::max())) {
-            UVE_ERROR("GlRenderDevice: texture mip upload exceeds the GLsizei image-size range");
+            AE_ERROR("GlRenderDevice: texture mip upload exceeds the GLsizei image-size range");
             return kInvalidTextureHandle;
         }
         mipImageSizes[level] = static_cast<GLsizei>(levelBytes);
@@ -728,17 +728,17 @@ TextureHandle GlRenderDevice::CreateTexture(const TextureDesc& desc,
             (isVolume && (desc.width > static_cast<std::uint32_t>(max3DSize) ||
                           desc.height > static_cast<std::uint32_t>(max3DSize) ||
                           desc.depth > static_cast<std::uint32_t>(max3DSize)))) {
-            UVE_ERROR("GlRenderDevice: CreateTexture array/cubemap/volume exceeds GL limits");
+            AE_ERROR("GlRenderDevice: CreateTexture array/cubemap/volume exceeds GL limits");
             return kInvalidTextureHandle;
         }
         if ((isArray || isVolume) && m_impl->state.gl.glTexImage3D == nullptr &&
             !IsTextureFormatCompressed(desc.format)) {
-            UVE_ERROR("GlRenderDevice: CreateTexture needs glTexImage3D for arrays and volumes");
+            AE_ERROR("GlRenderDevice: CreateTexture needs glTexImage3D for arrays and volumes");
             return kInvalidTextureHandle;
         }
         if ((isArray || isVolume) && m_impl->state.gl.glCompressedTexImage3D == nullptr &&
             IsTextureFormatCompressed(desc.format)) {
-            UVE_ERROR("GlRenderDevice: CreateTexture needs glCompressedTexImage3D");
+            AE_ERROR("GlRenderDevice: CreateTexture needs glCompressedTexImage3D");
             return kInvalidTextureHandle;
         }
     }
@@ -838,7 +838,7 @@ TextureHandle GlRenderDevice::CreateTexture(const TextureDesc& desc,
         glTexParameteri(textureTarget, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
     }
     glTexParameteri(textureTarget, GL_TEXTURE_MAX_LEVEL, static_cast<GLint>(desc.mipLevels - 1U));
-    UVE_GL_CHECK_ERROR_UVE("CreateTexture mip allocation/upload and sampler state");
+    AE_GL_CHECK_ERROR_AE("CreateTexture mip allocation/upload and sampler state");
 
     m_impl->state.gl.glActiveTexture(static_cast<GLenum>(previousActiveTexture));
     glBindTexture(textureTarget, static_cast<GLuint>(previousTextureBinding));
@@ -879,7 +879,7 @@ bool GlRenderDevice::SupportsTextureFormat(const TextureFormat format,
 void GlRenderDevice::DestroyTexture(TextureHandle texture) {
     const auto it = m_impl->state.textures.find(texture.value);
     if (it == m_impl->state.textures.end()) {
-        UVE_ERROR("GlRenderDevice: DestroyTexture called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("GlRenderDevice: DestroyTexture called with an unknown or already-destroyed handle ({})",
                    texture.value);
         return;
     }
@@ -909,13 +909,13 @@ void GlRenderDevice::DestroyTexture(TextureHandle texture) {
 
 SamplerHandle GlRenderDevice::CreateSampler(const SamplerDesc& desc) {
     if (!IsSamplerDescValid(desc)) {
-        UVE_ERROR("GlRenderDevice: CreateSampler received an invalid sampler descriptor");
+        AE_ERROR("GlRenderDevice: CreateSampler received an invalid sampler descriptor");
         return kInvalidSamplerHandle;
     }
     if (m_impl->state.gl.glGenSamplers == nullptr || m_impl->state.gl.glDeleteSamplers == nullptr ||
         m_impl->state.gl.glBindSampler == nullptr || m_impl->state.gl.glSamplerParameteri == nullptr ||
         m_impl->state.gl.glSamplerParameterf == nullptr) {
-        UVE_ERROR("GlRenderDevice: CreateSampler needs GL 3.3+ sampler objects, "
+        AE_ERROR("GlRenderDevice: CreateSampler needs GL 3.3+ sampler objects, "
                   "unavailable on this context");
         return kInvalidSamplerHandle;
     }
@@ -952,7 +952,7 @@ SamplerHandle GlRenderDevice::CreateSampler(const SamplerDesc& desc) {
         if (!m_impl->state.samplerAnisotropySupported) {
             if (!m_impl->state.warnedSamplerAnisotropyClamped) {
                 m_impl->state.warnedSamplerAnisotropyClamped = true;
-                UVE_WARNING("GlRenderDevice: CreateSampler without GL_EXT_texture_filter_anisotropic; "
+                AE_WARNING("GlRenderDevice: CreateSampler without GL_EXT_texture_filter_anisotropic; "
                             "anisotropy clamps to 1.0");
             }
         } else {
@@ -961,7 +961,7 @@ SamplerHandle GlRenderDevice::CreateSampler(const SamplerDesc& desc) {
                 std::min(desc.maxAnisotropy, m_impl->state.maxSamplerAnisotropy));
         }
     }
-    UVE_GL_CHECK_ERROR_UVE("CreateSampler sampler state");
+    AE_GL_CHECK_ERROR_AE("CreateSampler sampler state");
 
     const std::uint32_t handleValue = m_impl->state.nextSamplerHandle++;
     m_impl->state.samplers.emplace(handleValue,
@@ -972,7 +972,7 @@ SamplerHandle GlRenderDevice::CreateSampler(const SamplerDesc& desc) {
 void GlRenderDevice::DestroySampler(SamplerHandle sampler) {
     const auto it = m_impl->state.samplers.find(sampler.value);
     if (it == m_impl->state.samplers.end()) {
-        UVE_ERROR("GlRenderDevice: DestroySampler called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("GlRenderDevice: DestroySampler called with an unknown or already-destroyed handle ({})",
                    sampler.value);
         return;
     }
@@ -987,19 +987,19 @@ ShaderHandle GlRenderDevice::CreateShader(const ShaderDesc& desc, std::string* o
         if (outInfoLog != nullptr) {
             *outInfoLog = "Unknown shader stage.";
         }
-        UVE_ERROR("GlRenderDevice: CreateShader received an unknown shader stage");
+        AE_ERROR("GlRenderDevice: CreateShader received an unknown shader stage");
         return kInvalidShaderHandle;
     }
 #if defined(__ANDROID__)
     if (desc.stage == ShaderStage::Compute || desc.stage == ShaderStage::Geometry) {
         if (outInfoLog != nullptr) *outInfoLog = "GLES3 does not support requested compute/geometry shader stage.";
-        UVE_ERROR("GlRenderDevice: GLES3 does not support requested compute/geometry shader stage");
+        AE_ERROR("GlRenderDevice: GLES3 does not support requested compute/geometry shader stage");
         return kInvalidShaderHandle;
     }
 #else
     // Compute shaders need GL 4.3+, not merely a requested modern desktop context.
     if (desc.stage == ShaderStage::Compute && !m_impl->state.supportsComputeShaders) {
-        UVE_ERROR("GlRenderDevice: compute shaders require an OpenGL 4.3+ context; the negotiated "
+        AE_ERROR("GlRenderDevice: compute shaders require an OpenGL 4.3+ context; the negotiated "
                   "context does not support them");
         return kInvalidShaderHandle;
     }
@@ -1007,14 +1007,14 @@ ShaderHandle GlRenderDevice::CreateShader(const ShaderDesc& desc, std::string* o
     if (desc.stage == ShaderStage::Geometry &&
         GetCapabilities().geometryShaders != RenderFeatureSupport::Native) {
         if (outInfoLog != nullptr) *outInfoLog = "Geometry shaders require a usable desktop GL 3.2+ context.";
-        UVE_ERROR("GlRenderDevice: geometry shaders are unsupported by this context");
+        AE_ERROR("GlRenderDevice: geometry shaders are unsupported by this context");
         return kInvalidShaderHandle;
     }
     if (desc.sourceCode.size() > static_cast<std::size_t>(std::numeric_limits<GLint>::max())) {
         if (outInfoLog != nullptr) {
             *outInfoLog = "Shader source exceeds the GLsizei length range.";
         }
-        UVE_ERROR("GlRenderDevice: shader source exceeds the GLsizei length range");
+        AE_ERROR("GlRenderDevice: shader source exceeds the GLsizei length range");
         return kInvalidShaderHandle;
     }
     const GLenum stage = ShaderStageToGl(desc.stage);
@@ -1033,7 +1033,7 @@ ShaderHandle GlRenderDevice::CreateShader(const ShaderDesc& desc, std::string* o
     GLint compiled = GL_FALSE;
     m_impl->state.gl.glGetShaderiv(glShader, GL_COMPILE_STATUS, &compiled);
     if (compiled == GL_FALSE) {
-        UVE_ERROR("GlRenderDevice: CreateShader compilation failed: {}", infoLog);
+        AE_ERROR("GlRenderDevice: CreateShader compilation failed: {}", infoLog);
 #if defined(__ANDROID__)
         LogAndroidGlFailure("shader compile failed", infoLog.empty() ? "<empty driver log>" : infoLog.c_str());
 #endif
@@ -1050,7 +1050,7 @@ ShaderHandle GlRenderDevice::CreateShader(const ShaderDesc& desc, std::string* o
 void GlRenderDevice::DestroyShader(ShaderHandle shader) {
     const auto it = m_impl->state.shaders.find(shader.value);
     if (it == m_impl->state.shaders.end()) {
-        UVE_ERROR("GlRenderDevice: DestroyShader called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("GlRenderDevice: DestroyShader called with an unknown or already-destroyed handle ({})",
                    shader.value);
         return;
     }
@@ -1060,7 +1060,7 @@ void GlRenderDevice::DestroyShader(ShaderHandle shader) {
 
 PipelineHandle GlRenderDevice::CreatePipeline(const PipelineDesc& desc, std::string* outInfoLog) {
     const auto rejectStage = [outInfoLog](const char* message) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline {}", message);
+        AE_ERROR("GlRenderDevice: CreatePipeline {}", message);
         if (outInfoLog != nullptr) *outInfoLog = message;
         return kInvalidPipelineHandle;
     };
@@ -1069,66 +1069,66 @@ PipelineHandle GlRenderDevice::CreatePipeline(const PipelineDesc& desc, std::str
         return rejectStage("geometry shader pipelines are unsupported by this context");
     }
     if (!IsVertexLayoutValid(desc.vertexLayout)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown vertex attribute format");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown vertex attribute format");
         return kInvalidPipelineHandle;
     }
     if (m_impl->state.gl.glVertexAttribIPointer == nullptr &&
         std::any_of(desc.vertexLayout.begin(), desc.vertexLayout.end(), [](const VertexAttribute& attribute) {
             return IsVertexAttributeFormatInteger(attribute.format);
         })) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline needs glVertexAttribIPointer for an integer vertex attribute "
+        AE_ERROR("GlRenderDevice: CreatePipeline needs glVertexAttribIPointer for an integer vertex attribute "
                   "format, which this context does not provide");
         return kInvalidPipelineHandle;
     }
     if (!IsPipelineBlendModeValid(desc.blendMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown blend mode");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown blend mode");
         return kInvalidPipelineHandle;
     }
     if (!IsPrimitiveTopologyValid(desc.topology)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown primitive topology");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown primitive topology");
         return kInvalidPipelineHandle;
     }
     if (!IsCullModeValid(desc.cullMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown cull mode");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown cull mode");
         return kInvalidPipelineHandle;
     }
     if (!IsFrontFaceValid(desc.frontFace)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown front-face winding");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown front-face winding");
         return kInvalidPipelineHandle;
     }
 #if defined(__ANDROID__)
     if (desc.fillMode == FillMode::Wireframe) {
-        UVE_WARNING("GlRenderDevice: GLES does not support polygon wireframe mode");
+        AE_WARNING("GlRenderDevice: GLES does not support polygon wireframe mode");
         return kInvalidPipelineHandle;
     }
 #endif
     if (!IsFillModeValid(desc.fillMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown fill mode");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown fill mode");
         return kInvalidPipelineHandle;
     }
     if (!IsDepthCompareValid(desc.depthCompare)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown depth comparison");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown depth comparison");
         return kInvalidPipelineHandle;
     }
     if (!IsStencilStateValid(desc.stencil)) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline received an unknown stencil state");
+        AE_ERROR("GlRenderDevice: CreatePipeline received an unknown stencil state");
         return kInvalidPipelineHandle;
     }
     if (m_impl->state.maxVertexAttribs <= 0 ||
         desc.vertexLayout.size() > static_cast<std::size_t>(m_impl->state.maxVertexAttribs)) {
-        UVE_ERROR("GlRenderDevice: pipeline vertex layout exceeds GL vertex-attrib limits");
+        AE_ERROR("GlRenderDevice: pipeline vertex layout exceeds GL vertex-attrib limits");
         return kInvalidPipelineHandle;
     }
     if (!desc.vertexLayout.empty() &&
         (!IsVertexLayoutWithinStride(desc.vertexLayout, desc.vertexStride) || desc.vertexStride == 0U ||
          desc.vertexStride > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()))) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline vertex attributes exceed the GL stride range");
+        AE_ERROR("GlRenderDevice: CreatePipeline vertex attributes exceed the GL stride range");
         return kInvalidPipelineHandle;
     }
     const auto vertexIt = m_impl->state.shaders.find(desc.vertexShader.value);
     const auto fragmentIt = m_impl->state.shaders.find(desc.fragmentShader.value);
     if (vertexIt == m_impl->state.shaders.end() || fragmentIt == m_impl->state.shaders.end()) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline referenced an unknown vertex or fragment shader handle");
+        AE_ERROR("GlRenderDevice: CreatePipeline referenced an unknown vertex or fragment shader handle");
         return kInvalidPipelineHandle;
     }
 
@@ -1165,7 +1165,7 @@ PipelineHandle GlRenderDevice::CreatePipeline(const PipelineDesc& desc, std::str
     GLint linked = GL_FALSE;
     m_impl->state.gl.glGetProgramiv(glProgram, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
-        UVE_ERROR("GlRenderDevice: CreatePipeline link failed: {}", infoLog);
+        AE_ERROR("GlRenderDevice: CreatePipeline link failed: {}", infoLog);
 #if defined(__ANDROID__)
         LogAndroidGlFailure("program link failed", infoLog.empty() ? "<empty driver log>" : infoLog.c_str());
 #endif
@@ -1208,14 +1208,14 @@ PipelineHandle GlRenderDevice::CreateComputePipeline(const ComputePipelineDesc& 
         if (outInfoLog != nullptr) {
             *outInfoLog = "Unknown compute shader handle.";
         }
-        UVE_ERROR("GlRenderDevice: CreateComputePipeline referenced an unknown shader handle");
+        AE_ERROR("GlRenderDevice: CreateComputePipeline referenced an unknown shader handle");
         return kInvalidPipelineHandle;
     }
     if (shaderIt->second.stage != ShaderStage::Compute) {
         if (outInfoLog != nullptr) {
             *outInfoLog = "Shader handle is not a Compute-stage shader.";
         }
-        UVE_ERROR("GlRenderDevice: CreateComputePipeline requires a Compute-stage shader");
+        AE_ERROR("GlRenderDevice: CreateComputePipeline requires a Compute-stage shader");
         return kInvalidPipelineHandle;
     }
     // CreateShader already gated the stage on supportsComputeShaders, but the dispatch pair
@@ -1225,7 +1225,7 @@ PipelineHandle GlRenderDevice::CreateComputePipeline(const ComputePipelineDesc& 
         if (outInfoLog != nullptr) {
             *outInfoLog = "Compute pipelines require an OpenGL 4.3+ context (glDispatchCompute unavailable).";
         }
-        UVE_ERROR("GlRenderDevice: CreateComputePipeline requires an OpenGL 4.3+ context");
+        AE_ERROR("GlRenderDevice: CreateComputePipeline requires an OpenGL 4.3+ context");
         return kInvalidPipelineHandle;
     }
 
@@ -1241,7 +1241,7 @@ PipelineHandle GlRenderDevice::CreateComputePipeline(const ComputePipelineDesc& 
     GLint linked = GL_FALSE;
     m_impl->state.gl.glGetProgramiv(glProgram, GL_LINK_STATUS, &linked);
     if (linked == GL_FALSE) {
-        UVE_ERROR("GlRenderDevice: CreateComputePipeline link failed: {}", infoLog);
+        AE_ERROR("GlRenderDevice: CreateComputePipeline link failed: {}", infoLog);
 #if defined(__ANDROID__)
         LogAndroidGlFailure("compute program link failed", infoLog.empty() ? "<empty driver log>" : infoLog.c_str());
 #endif
@@ -1254,7 +1254,7 @@ PipelineHandle GlRenderDevice::CreateComputePipeline(const ComputePipelineDesc& 
     Detail::GlDeviceState::PipelineRecord record;
     record.glProgram = glProgram;
     record.isCompute = true;
-    // Active-uniform reflection works identically for compute programs, so SetUniform*UVE on a
+    // Active-uniform reflection works identically for compute programs, so SetUniform*AE on a
     // compute pipeline needs no special-casing.
     ReflectPipelineUniforms(m_impl->state.gl, glProgram, record.uniforms, record.uniformElements,
                                record.hasImageUniforms);
@@ -1267,7 +1267,7 @@ PipelineHandle GlRenderDevice::CreateComputePipeline(const ComputePipelineDesc& 
 void GlRenderDevice::DestroyPipeline(PipelineHandle pipeline) {
     const auto it = m_impl->state.pipelines.find(pipeline.value);
     if (it == m_impl->state.pipelines.end()) {
-        UVE_ERROR("GlRenderDevice: DestroyPipeline called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("GlRenderDevice: DestroyPipeline called with an unknown or already-destroyed handle ({})",
                    pipeline.value);
         return;
     }
@@ -1292,19 +1292,19 @@ std::vector<UniformReflection> GlRenderDevice::GetPipelineUniforms(PipelineHandl
 bool GlRenderDevice::GetPipelineBinary(PipelineHandle pipeline, std::vector<std::byte>& outBinary,
                                               std::uint32_t& outFormat) const {
     if (m_impl->state.gl.glGetProgramBinary == nullptr || m_impl->state.gl.glProgramBinary == nullptr) {
-        UVE_WARNING("GlRenderDevice: program-binary export is unavailable on this driver; using source compilation");
+        AE_WARNING("GlRenderDevice: program-binary export is unavailable on this driver; using source compilation");
         return false;
     }
     const auto it = m_impl->state.pipelines.find(pipeline.value);
     if (it == m_impl->state.pipelines.end()) {
-        UVE_ERROR("GlRenderDevice: GetPipelineBinary called with an unknown handle ({})", pipeline.value);
+        AE_ERROR("GlRenderDevice: GetPipelineBinary called with an unknown handle ({})", pipeline.value);
         return false;
     }
 
     GLint binaryLength = 0;
     m_impl->state.gl.glGetProgramiv(it->second.glProgram, GL_PROGRAM_BINARY_LENGTH, &binaryLength);
     if (binaryLength <= 0) {
-        UVE_WARNING("GlRenderDevice: GetPipelineBinary - driver reports no binary available for pipeline {}",
+        AE_WARNING("GlRenderDevice: GetPipelineBinary - driver reports no binary available for pipeline {}",
                      pipeline.value);
         return false;
     }
@@ -1323,68 +1323,68 @@ PipelineHandle GlRenderDevice::CreatePipelineFromBinary(std::span<const std::byt
                                                                   std::uint32_t format,
                                                                   const PipelineBinaryDesc& desc) {
     if (m_impl->state.gl.glGetProgramBinary == nullptr || m_impl->state.gl.glProgramBinary == nullptr) {
-        UVE_WARNING("GlRenderDevice: program-binary import is unavailable on this driver; treating cache as a miss");
+        AE_WARNING("GlRenderDevice: program-binary import is unavailable on this driver; treating cache as a miss");
         return kInvalidPipelineHandle;
     }
     if (!IsVertexLayoutValid(desc.vertexLayout)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown vertex attribute format");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown vertex attribute format");
         return kInvalidPipelineHandle;
     }
     if (m_impl->state.gl.glVertexAttribIPointer == nullptr &&
         std::any_of(desc.vertexLayout.begin(), desc.vertexLayout.end(), [](const VertexAttribute& attribute) {
             return IsVertexAttributeFormatInteger(attribute.format);
         })) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary needs glVertexAttribIPointer for an integer vertex attribute "
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary needs glVertexAttribIPointer for an integer vertex attribute "
                   "format, which this context does not provide");
         return kInvalidPipelineHandle;
     }
     if (!IsPipelineBlendModeValid(desc.blendMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown blend mode");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown blend mode");
         return kInvalidPipelineHandle;
     }
     if (!IsPrimitiveTopologyValid(desc.topology)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown primitive topology");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown primitive topology");
         return kInvalidPipelineHandle;
     }
     if (!IsCullModeValid(desc.cullMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown cull mode");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown cull mode");
         return kInvalidPipelineHandle;
     }
     if (!IsFrontFaceValid(desc.frontFace)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown front-face winding");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown front-face winding");
         return kInvalidPipelineHandle;
     }
 #if defined(__ANDROID__)
     if (desc.fillMode == FillMode::Wireframe) {
-        UVE_WARNING("GlRenderDevice: GLES does not support polygon wireframe mode");
+        AE_WARNING("GlRenderDevice: GLES does not support polygon wireframe mode");
         return kInvalidPipelineHandle;
     }
 #endif
     if (!IsFillModeValid(desc.fillMode)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown fill mode");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown fill mode");
         return kInvalidPipelineHandle;
     }
     if (!IsDepthCompareValid(desc.depthCompare)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown depth comparison");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown depth comparison");
         return kInvalidPipelineHandle;
     }
     if (!IsStencilStateValid(desc.stencil)) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown stencil state");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary received an unknown stencil state");
         return kInvalidPipelineHandle;
     }
     if (m_impl->state.maxVertexAttribs <= 0 ||
         desc.vertexLayout.size() > static_cast<std::size_t>(m_impl->state.maxVertexAttribs)) {
-        UVE_ERROR("GlRenderDevice: pipeline vertex layout exceeds GL vertex-attrib limits");
+        AE_ERROR("GlRenderDevice: pipeline vertex layout exceeds GL vertex-attrib limits");
         return kInvalidPipelineHandle;
     }
     if (!desc.vertexLayout.empty() &&
         (!IsVertexLayoutWithinStride(desc.vertexLayout, desc.vertexStride) || desc.vertexStride == 0U ||
          desc.vertexStride > static_cast<std::uint32_t>(std::numeric_limits<GLsizei>::max()))) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary vertex attributes exceed the GL stride range");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary vertex attributes exceed the GL stride range");
         return kInvalidPipelineHandle;
     }
     if (binary.size() > static_cast<std::size_t>(std::numeric_limits<GLsizei>::max())) {
-        UVE_ERROR("GlRenderDevice: CreatePipelineFromBinary binary exceeds the GLsizei range");
+        AE_ERROR("GlRenderDevice: CreatePipelineFromBinary binary exceeds the GLsizei range");
         return kInvalidPipelineHandle;
     }
     const GLuint glProgram = m_impl->state.gl.glCreateProgram();
@@ -1397,7 +1397,7 @@ PipelineHandle GlRenderDevice::CreatePipelineFromBinary(std::span<const std::byt
         // A driver-rejected binary (e.g. stale after a driver/GPU update) is an expected,
         // recoverable condition - callers must treat this exactly like a cache miss, never a
         // hard compile failure, so this logs at WARNING rather than ERROR.
-        UVE_WARNING("GlRenderDevice: CreatePipelineFromBinary - driver rejected the supplied binary: {}",
+        AE_WARNING("GlRenderDevice: CreatePipelineFromBinary - driver rejected the supplied binary: {}",
                      GetProgramInfoLog(m_impl->state.gl, glProgram));
         m_impl->state.gl.glDeleteProgram(glProgram);
         return kInvalidPipelineHandle;
@@ -1439,9 +1439,9 @@ std::unique_ptr<ICommandBuffer> GlRenderDevice::CreateCommandBuffer() {
 }
 
 void GlRenderDevice::Submit(std::unique_ptr<ICommandBuffer> commandBuffer) {
-    UVE_ASSERT(commandBuffer != nullptr);
+    AE_ASSERT(commandBuffer != nullptr);
     auto* const glCommandBuffer = dynamic_cast<GlCommandBuffer*>(commandBuffer.get());
-    UVE_ASSERT(glCommandBuffer != nullptr); // only this device's own CreateCommandBuffer() ever produces one
+    AE_ASSERT(glCommandBuffer != nullptr); // only this device's own CreateCommandBuffer() ever produces one
     // Every GL call already executed during recording (OpenGL has no separate replay step) — the
     // command buffer is simply released here.
 }
@@ -1474,15 +1474,15 @@ std::uint32_t GlRenderDevice::GetNativeTextureId(const TextureHandle texture) co
     return it == m_impl->state.textures.end() ? 0U : it->second.glTexture;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 RenderOperationResult FinishDeviceOperation() {
     const GLenum error = glGetError();
     if (error == GL_NO_ERROR)
         return RenderOperationResult::Success;
-    UVE_ERROR("GL device operation failed (error {})", static_cast<unsigned>(error));
+    AE_ERROR("GL device operation failed (error {})", static_cast<unsigned>(error));
     return RenderOperationResult::SystemError;
 }
 } // namespace
@@ -1885,4 +1885,4 @@ RenderOperationResult GlRenderDevice::GetSurfaceInfo(RenderSurfaceInfo &output) 
     output = candidate;
     return RenderOperationResult::Success;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

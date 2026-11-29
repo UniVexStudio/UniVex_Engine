@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// Clamps an authored coefficient into the only range that means anything here. A non-finite value
@@ -147,4 +147,4 @@ bool IsProjectile3DObjectComponentValid(const Projectile3DComponent& value) noex
            IsFinite3DObjectVector(value.hitNormal) && std::isfinite(value.impactSpeed) && value.impactSpeed >= 0.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

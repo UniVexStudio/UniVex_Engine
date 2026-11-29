@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 constexpr float kRootTwo = 1.41421356F;
@@ -160,4 +160,4 @@ TEST(AudioDopplerTest, ExtraterrestrialSpeedsStayInsideThePitchClamp) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

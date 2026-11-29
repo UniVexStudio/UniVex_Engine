@@ -7,7 +7,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyUIExtendedContainerObjectDefinition(
     IEntityManager& entityManager, const Entity entity,
@@ -105,4 +105,4 @@ bool UIGraphEdit::TryConnectPorts(UIGraphEditComponent& graph,
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

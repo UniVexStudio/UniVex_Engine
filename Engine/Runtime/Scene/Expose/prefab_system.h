@@ -6,7 +6,7 @@
 #include "i_prefab_system.h"
 #include "scene_serializer.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// PrefabSystem is the concrete, engine-standard implementation of IPrefabSystem. Owns a
 /// private SceneSerializer by value (it needs no constructor arguments of its own), so
@@ -35,4 +35,4 @@ private:
     SceneSerializer m_sceneSerializer;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

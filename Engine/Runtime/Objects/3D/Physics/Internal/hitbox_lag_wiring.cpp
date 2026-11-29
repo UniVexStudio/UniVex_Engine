@@ -4,7 +4,7 @@
 
 #include "health_events.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 Physics::LagTick ShooterViewTick(const Network::NetworkPrediction& predictor) {
     return ShooterViewTick(predictor, Network::kDefaultPredictionPawn);
@@ -74,4 +74,4 @@ HealthDamageResult ApplyLagRayHit(IEntityManager& entityManager,
     return damage;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

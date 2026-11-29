@@ -4,7 +4,7 @@
 
 #include "bit_set.h"
 
-namespace UVE::Containers::Tests {
+namespace AE::Containers::Tests {
 namespace {
 
 TEST(BitSetTest, SetTestResetFlip_RoundTrip) {
@@ -61,4 +61,4 @@ TEST(BitSetTest, WordOperators_CombineLiveBits) {
 }
 
 } // namespace
-} // namespace UVE::Containers::Tests
+} // namespace AE::Containers::Tests

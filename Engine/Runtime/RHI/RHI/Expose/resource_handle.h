@@ -19,7 +19,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Opaque handle to a GPU resource created via IRenderDevice. The Tag parameter is a
 /// per-kind empty struct; see the four sibling headers for the concrete aliases and their
@@ -41,11 +41,11 @@ template <typename Tag>
     return !(lhs == rhs);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
 template <typename Tag>
-struct std::hash<UVE::Render::ResourceHandle<Tag>> {
-    [[nodiscard]] std::size_t operator()(const UVE::Render::ResourceHandle<Tag>& handle) const noexcept {
+struct std::hash<AE::Render::ResourceHandle<Tag>> {
+    [[nodiscard]] std::size_t operator()(const AE::Render::ResourceHandle<Tag>& handle) const noexcept {
         return std::hash<std::uint32_t>{}(handle.value);
     }
 };

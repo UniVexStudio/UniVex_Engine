@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// One structured diagnostic recovered from a GL compile/link info log by
 /// Detail::ParseGlInfoLog() (engine/render/shader/src/shader_diagnostics_parser_uve.cpp,
@@ -32,4 +32,4 @@ struct ShaderCompileDiagnostics {
     std::string rawInfoLog;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

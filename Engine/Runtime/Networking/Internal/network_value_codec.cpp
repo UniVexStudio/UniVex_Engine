@@ -14,7 +14,7 @@
 
 #include "binary_buffer.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 enum class WireValueTag : std::uint8_t {
@@ -219,4 +219,4 @@ bool AppendWireValue(std::vector<std::byte>& out, const Blueprint::Value& value,
     return std::nullopt;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

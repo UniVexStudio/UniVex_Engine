@@ -10,7 +10,7 @@
 #include "animation_graph_component.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = AnimationGraphNodeKind;
@@ -250,4 +250,4 @@ TEST(AnimationGraphCharacterParametersTest, TheCharacterFeedsSpeedDirectionAndAi
     EXPECT_EQ(graph.parameters[3].value, 0.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

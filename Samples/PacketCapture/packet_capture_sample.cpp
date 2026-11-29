@@ -22,7 +22,7 @@
 #include "network_transport.h"
 #include "blueprint_value.h"
 
-namespace UVE::Samples {
+namespace AE::Samples {
 namespace {
 
 constexpr Network::NetworkChannelId kReplicationChannel = 21U;
@@ -262,4 +262,4 @@ PacketCaptureSampleResult RunPacketCaptureSample(
     return result;
 }
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

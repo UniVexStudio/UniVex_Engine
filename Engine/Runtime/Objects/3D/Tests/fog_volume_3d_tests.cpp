@@ -21,7 +21,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class FogVolume3DTest : public ::testing::Test {
@@ -296,4 +296,4 @@ TEST_F(FogVolume3DTest, GizmoSkipsEditorInternal) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

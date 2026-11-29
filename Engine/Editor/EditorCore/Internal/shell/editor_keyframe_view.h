@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class EditorSequencerPanel;
 
@@ -112,4 +112,4 @@ private:
     bool m_dropHot = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

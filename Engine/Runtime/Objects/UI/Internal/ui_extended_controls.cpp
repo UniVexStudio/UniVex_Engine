@@ -8,7 +8,7 @@
 #include "disabled_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyUIExtendedButtonObjectDefinition(IEntityManager& entityManager,
                                               const Entity entity,
@@ -104,4 +104,4 @@ std::size_t UpdateUIExtendedObjects(IEntityManager& entityManager,
     return updatedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -89,7 +89,7 @@
 #include "world_partition_3d.h"
 #include "quaternion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Core::MakeEnumProperty;
@@ -101,7 +101,7 @@ using Core::TypeMetadataPropertyFlags;
 using Core::TypeMetadataProperty;
 using Core::TypeMetadataRegistry;
 
-/// Declares one editable property. `typeId` is one of the kPropertyType*UVE constants; the caller
+/// Declares one editable property. `typeId` is one of the kPropertyType*AE constants; the caller
 /// adjusts flags/range on the returned value for the cases that need it.
 template <auto MemberPointer>
 [[nodiscard]] TypeMetadataProperty Declare(std::string name, std::string displayName,
@@ -2903,7 +2903,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
 // The gameplay-owned authored data: what the scene means to a game rather than to the renderer or
 // the solver. SpawnPoint3D is the first citizen here (the standard PlayerStart role - Godot ships no
 // built-in counterpart), and the section is deliberately declarative: the query that consumes it
-// lives in uve_scene, and nothing in this file decides when a point fires.
+// lives in ae_scene, and nothing in this file decides when a point fires.
 void DeclareGameplay(std::vector<TypeMetadataEntry>& entries) {
     TypeMetadataProperty playerCameraRoot = WithTooltip(
         Declare<&PlayerComponent::cameraRoot>("cameraRoot", "Camera Root", kPropertyTypeEntity),
@@ -4300,12 +4300,12 @@ void DeclareObjectCommon(std::vector<TypeMetadataEntry>& entries) {
             // A rejected declaration is a mistake in this file, not a runtime condition: the entry
             // is a compile-time literal, so it either always registers or never does. Log loudly
             // and carry on - the affected component simply falls back to having no metadata.
-            UVE_ERROR("SceneComponentMetadata: \"{}\" was rejected: {}", typeId.ToString(), result.message);
+            AE_ERROR("SceneComponentMetadata: \"{}\" was rejected: {}", typeId.ToString(), result.message);
             // Loud in debug builds. A rejected declaration otherwise costs only a log line while its
             // whole component silently vanishes from the Inspector - which is exactly how an
             // over-long tooltip once removed the Process section without failing anything but a
             // drawer count.
-            UVE_ASSERT(result.IsRegistered());
+            AE_ASSERT(result.IsRegistered());
         }
     }
     return registry;
@@ -4324,4 +4324,4 @@ const Core::TypeMetadataEntry* FindSceneComponentMetadata(const std::type_index 
     return GetSceneComponentMetadataRegistry().FindTypeByIndex(typeIndex);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -16,7 +16,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Every value type a Variant can hold. The engine had three partial versions of this - the
 /// data table's (bool/int/double/string), and two in scripting (floats, vectors, entity handles) -
@@ -204,4 +204,4 @@ inline constexpr std::size_t kMaximumVariantTextBytes = 65536U;
 /// JSON, which has no NaN or infinity: such a value would save as null and make the next load fail.
 [[nodiscard]] bool IsVariantWithinBounds(const Variant& value) noexcept;
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -10,7 +10,7 @@
 #include "surface_instance_component.h"
 #include "aabb.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -126,4 +126,4 @@ void ExpandSurfaceInstance3DCullBounds(const SurfaceInstanceComponent& surface,
 /// A zero length is a hard cut at `begin`. Non-finite inputs fail closed (weight 0).
 [[nodiscard]] float LightEmitter3DDistanceFadeWeight(float distance, float begin, float length) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

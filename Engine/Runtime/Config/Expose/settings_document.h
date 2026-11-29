@@ -13,7 +13,7 @@
 #include "settings_observer.h"
 #include "settings_registry.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// A forward migration from document version N to N + 1. It edits the candidate store and returns
 /// false to reject the load without replacing the document's current in-memory state.
@@ -102,4 +102,4 @@ private:
     bool m_dirty = false;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

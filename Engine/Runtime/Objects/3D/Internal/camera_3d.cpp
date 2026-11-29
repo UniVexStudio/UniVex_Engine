@@ -10,7 +10,7 @@
 #include "scalar.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsCamera3DObjectDefinitionValid(const Camera3DObjectDefinition& value) noexcept {
     return IsCameraComponentValid(value.camera);
@@ -76,16 +76,16 @@ void ApplyCamera3DObjectDefinition(IEntityManager& entityManager, const Entity e
 
 bool Camera3D::IsDocumentCameraEntity(const IEntityManager& entityManager,
                                             const Entity entity) {
-    return UVE::Scene::IsDocumentCameraEntity(entityManager, entity);
+    return AE::Scene::IsDocumentCameraEntity(entityManager, entity);
 }
 
 std::optional<Entity> Camera3D::FindCurrentCameraEntity(
     IEntityManager& entityManager) {
-    return UVE::Scene::FindCurrentCameraEntity(entityManager);
+    return AE::Scene::FindCurrentCameraEntity(entityManager);
 }
 
 void Camera3D::MakeCameraCurrent(IEntityManager& entityManager, const Entity entity) {
-    UVE::Scene::MakeCameraCurrent(entityManager, entity);
+    AE::Scene::MakeCameraCurrent(entityManager, entity);
 }
 
 bool Camera3D::IsDepthWithinClipPlanes(const CameraComponent& camera,
@@ -130,4 +130,4 @@ Math::Matrix4x4 Camera3D::BuildViewProjectionMatrix(
     return BuildProjectionMatrix(camera, aspectRatio) * BuildViewMatrix(worldTransform);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

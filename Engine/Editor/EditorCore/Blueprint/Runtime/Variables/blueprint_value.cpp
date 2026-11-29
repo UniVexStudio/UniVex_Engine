@@ -9,7 +9,7 @@
 #include <string>
 #include <type_traits>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 [[nodiscard]] std::string FormatNumber(const double value) {
@@ -175,4 +175,4 @@ std::string FormatValue(const Value& value) {
         value);
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(TimerTest, InitialState_ZeroTotalTime) {
@@ -134,4 +134,4 @@ TEST(TimerTest, DiscardFixedStepAccumulator_PreservesWallClockTimeAndDropsPendin
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

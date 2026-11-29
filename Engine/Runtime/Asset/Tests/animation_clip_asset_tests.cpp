@@ -12,13 +12,13 @@
 
 #include "Support/test_scratch.h"
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 std::filesystem::path TestPath(const char* const name) {
-    return ::UVE::Tests::ScratchRoot() / name;
+    return ::AE::Tests::ScratchRoot() / name;
 }
 
 AnimationClipAsset MakeValidClip() {
@@ -40,7 +40,7 @@ AnimationClipAsset MakeValidClip() {
 } // namespace
 
 TEST(AnimationClipAssetTest, SaveThenLoad_RoundTripsBoundedPoseSamplesAndEvents) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_round_trip.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_round_trip.uvanim");
     std::filesystem::remove(path);
     const AnimationClipAsset original = MakeValidClip();
     ASSERT_TRUE(SaveAnimationClipAsset(original, path));
@@ -58,7 +58,7 @@ TEST(AnimationClipAssetTest, SaveThenLoad_RoundTripsBoundedPoseSamplesAndEvents)
 }
 
 TEST(AnimationClipAssetTest, SaveRejectsInvalidClipWithoutPublishingDestination) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_invalid.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_invalid.uvanim");
     std::filesystem::remove(path);
     AnimationClipAsset invalid = MakeValidClip();
     invalid.samples[1].timeSeconds = 1.25;
@@ -67,10 +67,10 @@ TEST(AnimationClipAssetTest, SaveRejectsInvalidClipWithoutPublishingDestination)
 }
 
 TEST(AnimationClipAssetTest, LoadWrongEnvelopeKindPreservesExistingOutput) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_wrong_kind.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_wrong_kind.uvanim");
     std::filesystem::remove(path);
     const std::vector<std::byte> payload{std::byte{'{'}, std::byte{'}'}};
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Mesh, payload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Mesh, payload));
     AnimationClipAsset retained = MakeValidClip();
     const AnimationClipAsset original = retained;
     EXPECT_FALSE(LoadAnimationClipAsset(path, retained));
@@ -81,7 +81,7 @@ TEST(AnimationClipAssetTest, LoadWrongEnvelopeKindPreservesExistingOutput) {
 }
 
 TEST(AnimationClipAssetTest, SkeletalClipRoundTripsItsBoneTracks) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_skeletal.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_skeletal.uvanim");
     std::filesystem::remove(path);
     AnimationClipAsset clip;
     clip.clipId = "run";
@@ -103,7 +103,7 @@ TEST(AnimationClipAssetTest, SkeletalClipRoundTripsItsBoneTracks) {
 }
 
 TEST(AnimationClipAssetTest, RestSkeletonAndConformedFlagRoundTripAsVersionThree) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_rest.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_rest.uvanim");
     std::filesystem::remove(path);
     AnimationClipAsset clip;
     clip.clipId = "run";
@@ -172,13 +172,13 @@ TEST(AnimationClipAssetTest, BoneTracksAreValidatedLikeTheObjectTrack) {
 }
 
 TEST(AnimationClipAssetTest, AVersionOneFileStillLoads) {
-    const std::filesystem::path path = TestPath("uve_animation_clip_asset_v1.uvanim");
+    const std::filesystem::path path = TestPath("ae_animation_clip_asset_v1.uvanim");
     std::filesystem::remove(path);
     const std::string text =
         R"({"schema":"uve-animation-v1","clipId":"door","durationSeconds":1.0,"events":[],"samples":[)"
         R"({"timeSeconds":0.0,"pose":{"position":[0,0,0],"rotation":[0,0,0,1],"scale":[1,1,1]}}]})";
     const auto* const bytes = reinterpret_cast<const std::byte*>(text.data());
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Animation, std::vector<std::byte>(bytes, bytes + text.size())));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Animation, std::vector<std::byte>(bytes, bytes + text.size())));
     AnimationClipAsset loaded;
     ASSERT_TRUE(LoadAnimationClipAsset(path, loaded));
     EXPECT_EQ(loaded.clipId, "door");
@@ -234,7 +234,7 @@ TEST(AnimationClipAssetTest, ClipWithoutMorphTracksStaysOnItsOldSchema) {
     const AnimationClipAsset clip = MakeValidClip();
     ASSERT_TRUE(SaveAnimationClipAsset(clip, path));
 
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     ASSERT_TRUE(file.has_value());
     const std::string payload(reinterpret_cast<const char*>(file->second.data()), file->second.size());
     EXPECT_NE(payload.find("uve-animation-v2"), std::string::npos);
@@ -284,9 +284,9 @@ TEST(AnimationClipAssetTest, AClipWithNoMovementAtAllIsStillRejected) {
     EXPECT_FALSE(IsAnimationClipAssetValid(empty));
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 
 TEST(AnimationClipAssetTest, OtherObjectTracksRoundTripAndOnlyAClipWithThemWritesThem) {
     const std::filesystem::path path = TestPath("object_tracks_round_trip.uvanim");
@@ -314,7 +314,7 @@ TEST(AnimationClipAssetTest, OtherObjectTracksRoundTripAndOnlyAClipWithThemWrite
 
     // A clip without them: no "objects" in the file.
     ASSERT_TRUE(SaveAnimationClipAsset(MakeValidClip(), path));
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     ASSERT_TRUE(file.has_value());
     const std::string payload(reinterpret_cast<const char*>(file->second.data()), file->second.size());
     EXPECT_EQ(payload.find("\"objects\""), std::string::npos);
@@ -322,7 +322,7 @@ TEST(AnimationClipAssetTest, OtherObjectTracksRoundTripAndOnlyAClipWithThemWrite
 }
 
 TEST(AnimationClipAssetTest, InspectSummaryMatchesFullLoadAcrossSchemasAndStates) {
-    const std::filesystem::path dir = ::UVE::Tests::MakeTestCaseDirectory();
+    const std::filesystem::path dir = ::AE::Tests::MakeTestCaseDirectory();
     // 1. Object-only v2 clip (no rest, no bones).
     const std::filesystem::path objPath = dir / "obj.uvanim";
     ASSERT_TRUE(SaveAnimationClipAsset(MakeValidClip(), objPath));
@@ -364,4 +364,4 @@ TEST(AnimationClipAssetTest, InspectSummaryMatchesFullLoadAcrossSchemasAndStates
     EXPECT_FALSE(InspectAnimationClipFileSummary(dir / "missing.uvanim").valid);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

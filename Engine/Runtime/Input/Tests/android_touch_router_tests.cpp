@@ -2,7 +2,7 @@
 #include "mobile_input_system.h"
 #include "mobile_gesture_system.h"
 #include <gtest/gtest.h>
-using namespace UVE::Input;
+using namespace AE::Input;
 TEST(AndroidTouchRouterTest, StableIdentitiesCancellationAndCapacity) {
     MobileInputSystem input;
     AndroidTouchRouter router(input);

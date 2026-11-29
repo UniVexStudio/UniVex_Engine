@@ -15,13 +15,13 @@ constexpr int kUsageExitCode = 2;
 constexpr int kOperationalFailureExitCode = 3;
 
 void PrintUsage() {
-    std::cerr << "Usage: uve_project_check --project-root <path> [--asset-db <path>] [--format text|json]\n";
+    std::cerr << "Usage: ae_project_check --project-root <path> [--asset-db <path>] [--format text|json]\n";
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
-    UVE::ProjectCheck::ProjectCheckOptions options{};
+    AE::ProjectCheck::ProjectCheckOptions options{};
     std::string format = "text";
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument = argv[index];
@@ -45,14 +45,14 @@ int main(int argc, char** argv) {
         return kUsageExitCode;
     }
     try {
-        const UVE::ProjectCheck::ProjectCheckReport report = UVE::ProjectCheck::ProjectChecker{}.Run(options);
+        const AE::ProjectCheck::ProjectCheckReport report = AE::ProjectCheck::ProjectChecker{}.Run(options);
         if (format == "json") {
-            std::cout << UVE::ProjectCheck::RenderProjectCheckJson(report);
+            std::cout << AE::ProjectCheck::RenderProjectCheckJson(report);
         } else {
-            std::cout << UVE::ProjectCheck::RenderProjectCheckText(report);
+            std::cout << AE::ProjectCheck::RenderProjectCheckText(report);
         }
         const bool invalidRoot = std::any_of(report.diagnostics.begin(), report.diagnostics.end(),
-                                             [](const UVE::ProjectCheck::ProjectCheckDiagnostic& diagnostic) {
+                                             [](const AE::ProjectCheck::ProjectCheckDiagnostic& diagnostic) {
                                                  return diagnostic.code == "project.root.invalid";
                                              });
         if (invalidRoot) {
@@ -60,9 +60,9 @@ int main(int argc, char** argv) {
         }
         return report.HasErrors() ? kHealthErrorExitCode : kSuccessExitCode;
     } catch (const std::exception& exception) {
-        std::cerr << "uve_project_check operational failure: " << exception.what() << '\n';
+        std::cerr << "ae_project_check operational failure: " << exception.what() << '\n';
     } catch (...) {
-        std::cerr << "uve_project_check operational failure: unknown exception\n";
+        std::cerr << "ae_project_check operational failure: unknown exception\n";
     }
     return kOperationalFailureExitCode;
 }

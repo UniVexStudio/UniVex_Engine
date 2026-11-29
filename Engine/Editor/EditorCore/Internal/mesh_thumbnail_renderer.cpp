@@ -30,7 +30,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -349,7 +349,7 @@ namespace {
         if (gl.table.glGetShaderInfoLog != nullptr) {
             gl.table.glGetShaderInfoLog(outShader, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MeshThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
+        AE_ERROR("MeshThumbnailRenderer: shader compile failed (stage 0x{:X}): {}",
                   static_cast<unsigned int>(stage), infoLog);
         gl.table.glDeleteShader(outShader);
         outShader = 0U;
@@ -411,7 +411,7 @@ void MeshThumbnailRenderer::Initialize() {
     gl.table = Render::Detail::LoadGlFunctions(&GrabGlProcAddress);
     gl.functionsLoaded = gl.table.IsComplete();
     if (!gl.functionsLoaded) {
-        UVE_ERROR("MeshThumbnailRenderer: OpenGL function table incomplete; PBR mesh thumbnails disabled");
+        AE_ERROR("MeshThumbnailRenderer: OpenGL function table incomplete; PBR mesh thumbnails disabled");
         return;
     }
 
@@ -441,7 +441,7 @@ void MeshThumbnailRenderer::Initialize() {
         if (gl.table.glGetProgramInfoLog != nullptr) {
             gl.table.glGetProgramInfoLog(gl.shaderProgram, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
         }
-        UVE_ERROR("MeshThumbnailRenderer: shader link failed: {}", infoLog);
+        AE_ERROR("MeshThumbnailRenderer: shader link failed: {}", infoLog);
         gl.table.glDeleteProgram(gl.shaderProgram);
         gl.shaderProgram = 0U;
         return;
@@ -948,4 +948,4 @@ std::uintptr_t MeshThumbnailRenderer::RenderThumbnail(const Asset::MeshAsset& me
     return static_cast<std::uintptr_t>(colorTexture);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

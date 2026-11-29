@@ -34,7 +34,7 @@
 #include <condition_variable>
 #include <deque>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// Wide, the shape of a Asset Table tile's picture, so the figure fills it edge to edge.
@@ -560,9 +560,9 @@ const Editor::AnimationIcon* Editor::GetAnimationIconNow(const std::filesystem::
     return refreshed != m_animationIcons.end() && !refreshed->second.pixels.empty() ? &refreshed->second : nullptr;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 std::size_t Editor::PendingAnimationIconCount() const {
     if (m_animationIconWorker == nullptr) {
@@ -572,4 +572,4 @@ std::size_t Editor::PendingAnimationIconCount() const {
     return m_animationIconWorker->pending.size();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

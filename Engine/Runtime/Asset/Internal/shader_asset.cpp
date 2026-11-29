@@ -5,10 +5,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsValidShaderStageValue(const std::uint8_t value) noexcept {
@@ -24,12 +24,12 @@ namespace {
 } // namespace
 
 bool LoadShaderAsset(const std::filesystem::path& path, ShaderAsset& outShader) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value()) {
-        return false; // ReadUveFile already logged the specific reason.
+        return false; // ReadAeFile already logged the specific reason.
     }
     if (file->first.assetType != AssetKind::Shader) {
-        UVE_ERROR("ShaderAsset: \"{}\" is not a shader file (asset type {})", path.string(),
+        AE_ERROR("ShaderAsset: \"{}\" is not a shader file (asset type {})", path.string(),
                    static_cast<std::uint32_t>(file->first.assetType));
         return false;
     }
@@ -41,7 +41,7 @@ bool LoadShaderAsset(const std::filesystem::path& path, ShaderAsset& outShader) 
     try {
         payload = nlohmann::json::parse(payloadText);
     } catch (const nlohmann::json::parse_error& parseError) {
-        UVE_ERROR("ShaderAsset: failed to parse \"{}\": {}", path.string(), parseError.what());
+        AE_ERROR("ShaderAsset: failed to parse \"{}\": {}", path.string(), parseError.what());
         return false;
     }
 
@@ -52,17 +52,17 @@ bool LoadShaderAsset(const std::filesystem::path& path, ShaderAsset& outShader) 
         shader.sourceCode = payload.at("sourceCode").get<std::string>();
         shader.entryPointName = payload.value("entryPointName", std::string("main"));
     } catch (const nlohmann::json::exception& fieldError) {
-        UVE_ERROR("ShaderAsset: \"{}\" is missing an expected field: {}", path.string(), fieldError.what());
+        AE_ERROR("ShaderAsset: \"{}\" is missing an expected field: {}", path.string(), fieldError.what());
         return false;
     }
 
     if (!IsValidShaderStageValue(stageValue)) {
-        UVE_ERROR("ShaderAsset: \"{}\" has an unknown shader stage", path.string());
+        AE_ERROR("ShaderAsset: \"{}\" has an unknown shader stage", path.string());
         return false;
     }
     shader.stage = static_cast<ShaderStageKind>(stageValue);
     if (shader.sourceCode.empty()) {
-        UVE_ERROR("ShaderAsset: \"{}\" has empty source code", path.string());
+        AE_ERROR("ShaderAsset: \"{}\" has empty source code", path.string());
         return false;
     }
 
@@ -72,7 +72,7 @@ bool LoadShaderAsset(const std::filesystem::path& path, ShaderAsset& outShader) 
 
 bool SaveShaderAsset(const ShaderAsset& shader, const std::filesystem::path& path) {
     if (!IsValidShaderStage(shader.stage)) {
-        UVE_ERROR("ShaderAsset: refusing to save an unknown shader stage to {}", path.string());
+        AE_ERROR("ShaderAsset: refusing to save an unknown shader stage to {}", path.string());
         return false;
     }
     nlohmann::json payload;
@@ -84,7 +84,7 @@ bool SaveShaderAsset(const ShaderAsset& shader, const std::filesystem::path& pat
     const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
     const std::vector<std::byte> payloadBuffer(payloadBytes, payloadBytes + payloadText.size());
 
-    return WriteUveFile(path, AssetKind::Shader, payloadBuffer);
+    return WriteAeFile(path, AssetKind::Shader, payloadBuffer);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

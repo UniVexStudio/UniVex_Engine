@@ -13,7 +13,7 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 inline constexpr Core::Version kEngineVersion{3U, 1U, 4U, 1U};
@@ -27,7 +27,7 @@ void WriteText(const std::filesystem::path& path, const std::string_view text) {
 class ProjectTemplateTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        root = ::UVE::Tests::MakeTestCaseDirectory("templates");
+        root = ::AE::Tests::MakeTestCaseDirectory("templates");
         templatesRoot = root / "templates";
         projectsRoot = root / "projects";
         std::filesystem::create_directories(projectsRoot);
@@ -196,7 +196,7 @@ TEST(ProjectFileStemTest, ReplacesReservedCharactersAndTrims) {
 
 TEST(ShippedProjectTemplatesTest, EveryShippedTemplateLoads) {
     const ProjectTemplateDiscovery discovery =
-        DiscoverProjectTemplates(::UVE::Tests::RepositoryRoot() / "Engine" / "Templates" / "Projects");
+        DiscoverProjectTemplates(::AE::Tests::RepositoryRoot() / "Engine" / "Templates" / "Projects");
     EXPECT_TRUE(discovery.problems.empty()) << (discovery.problems.empty() ? "" : discovery.problems.front());
     EXPECT_GE(discovery.templates.size(), 2U);
 }
@@ -222,4 +222,4 @@ TEST_F(ProjectTemplateTest, Create_StampsSelectedRendererProfileIntoProjectManif
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

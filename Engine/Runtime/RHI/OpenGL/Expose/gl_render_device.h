@@ -9,7 +9,7 @@
 #include "i_render_device.h"
 #include "i_window_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// GlRenderDevice is the real, OpenGL 4.6 Core Profile-targeting implementation of
 /// IRenderDevice. Constructed strictly *after* an IWindowManager& that has already created
@@ -119,4 +119,4 @@ private:
     std::uint64_t m_presentEpoch = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

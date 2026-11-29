@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 float Length(const Vector2& v) noexcept {
     return std::hypot(v.x, v.y);
@@ -29,4 +29,4 @@ std::string ToString(const Vector2& vector) {
     return "(" + std::to_string(vector.x) + ", " + std::to_string(vector.y) + ")";
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

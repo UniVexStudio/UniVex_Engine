@@ -6,7 +6,7 @@
 
 #include "data_table.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Persists one validated DataTable as a JSON payload inside the universal `.uve*` envelope.
 /// Save never mutates the caller; Load validates into a temporary table before replacement.
@@ -17,4 +17,4 @@ namespace UVE::Asset {
 /// unchanged when the file is missing, malformed, the wrong asset kind, or an invalid table.
 [[nodiscard]] bool LoadDataTableAsset(const std::filesystem::path& path, DataTable& table);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

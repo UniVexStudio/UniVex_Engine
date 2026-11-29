@@ -28,10 +28,10 @@ namespace {
 std::filesystem::path cookedProject;
 struct Host {
     android_app* app = nullptr;
-    std::unique_ptr<UVE::Core::EngineCore> engine;
-    std::unique_ptr<UVE::Input::AndroidTouchRouter> touch;
-    UVE::Scene::Entity cube = UVE::Scene::kInvalidEntity;
-    UVE::Scene::Entity label = UVE::Scene::kInvalidEntity;
+    std::unique_ptr<AE::Core::EngineCore> engine;
+    std::unique_ptr<AE::Input::AndroidTouchRouter> touch;
+    AE::Scene::Entity cube = AE::Scene::kInvalidEntity;
+    AE::Scene::Entity label = AE::Scene::kInvalidEntity;
     bool resumed = false;
     bool focused = false;
     bool failed = false;
@@ -50,23 +50,23 @@ struct Host {
         // of markers would bury the run's actual cause.
         if (failed) return;
         failed = true;
-        __android_log_print(ANDROID_LOG_ERROR, "UniVex", "UVE_ANDROID_FAILED %s", reason);
+        __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "UVE_ANDROID_FAILED %s", reason);
     }
     void Cancel() {
-        if (touch) UVE::Input::CancelAndroidInput(*touch, engine->GetServices().GetMobileGestureSystem());
+        if (touch) AE::Input::CancelAndroidInput(*touch, engine->GetServices().GetMobileGestureSystem());
     }
     void ResetPresentationProof() {
         frameReported = false;
         if (engine) {
-            auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
+            auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
             if (window != nullptr) presentationBaseline = window->GetPresentationCount();
         }
     }
     void Focus(bool value) {
         focused = value;
-        __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_FOCUS %d", value ? 1 : 0);
+        __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_FOCUS %d", value ? 1 : 0);
         if (engine) {
-            auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
+            auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
             if (window != nullptr) window->SetFocused(value);
         }
         if (!value) Cancel();
@@ -82,24 +82,24 @@ struct Host {
         bool touched = false;
         for (const auto& contact : snapshot.touches) touched = touched || contact.active;
         if (previousTouch != touched) {
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_TOUCH_APPLIED active=%d", touched ? 1 : 0);
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_TOUCH_APPLIED active=%d", touched ? 1 : 0);
             previousTouch = touched;
         }
-        if (cube != UVE::Scene::kInvalidEntity) entities.GetComponent<UVE::Scene::PrimitiveMeshComponent>(cube).baseColor = touched
-            ? UVE::Math::Vector3{0.1F, 0.9F, 0.4F} : UVE::Math::Vector3{0.2F, 0.5F, 0.9F};
+        if (cube != AE::Scene::kInvalidEntity) entities.GetComponent<AE::Scene::PrimitiveMeshComponent>(cube).baseColor = touched
+            ? AE::Math::Vector3{0.1F, 0.9F, 0.4F} : AE::Math::Vector3{0.2F, 0.5F, 0.9F};
         const auto diagnostics = services.GetRenderer3D().GetLastFrameDiagnostics();
         if (frameAttempts++ < 3U) {
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_FRAME primitives=%zu gl=%zu",
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_FRAME primitives=%zu gl=%zu",
                 diagnostics.primitiveDrawCallsRecorded, diagnostics.glDrawCallsIssued);
         }
-        const auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&services.GetWindowManager());
+        const auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&services.GetWindowManager());
         if (!frameReported && window != nullptr && window->GetPresentationCount() > presentationBaseline &&
             diagnostics.glDrawCallsIssued > 0U) {
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_RENDERED");
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_RENDERED");
             frameReported = true;
         }
-        if (label == UVE::Scene::kInvalidEntity) return;
-        auto& text = entities.GetComponent<UVE::Scene::UITextComponent>(label);
+        if (label == AE::Scene::kInvalidEntity) return;
+        auto& text = entities.GetComponent<AE::Scene::UITextComponent>(label);
         text.positionPixels = {16.0F, static_cast<float>(app->contentRect.top) + 28.0F};
     }
     /// The runtime's own scene: a camera, a cube and the label that says what to do with it.
@@ -111,74 +111,74 @@ struct Host {
         auto& entities = engine->GetServices().GetEntityManager();
         auto& graph = engine->GetServices().GetSceneGraph();
         const auto camera = entities.CreateEntity();
-        UVE::Scene::TransformComponent transform;
+        AE::Scene::TransformComponent transform;
         transform.localPosition = {0.0F, 0.0F, 4.0F};
         graph.AttachTransform(entities, camera, transform);
-        entities.AddComponent<UVE::Scene::CameraComponent>(camera);
+        entities.AddComponent<AE::Scene::CameraComponent>(camera);
         engine->SetActiveCamera(camera);
         cube = entities.CreateEntity();
         graph.AttachTransform(entities, cube, {});
-        entities.AddComponent<UVE::Scene::PrimitiveMeshComponent>(cube);
+        entities.AddComponent<AE::Scene::PrimitiveMeshComponent>(cube);
         label = entities.CreateEntity();
-        UVE::Scene::UITextComponent text;
-        text.text = "UniVex Android: touch the screen";
+        AE::Scene::UITextComponent text;
+        text.text = "AfterlightEngine Android: touch the screen";
         text.positionPixels = {16.0F, 48.0F};
         text.fontSize = 18.0F;
-        entities.AddComponent<UVE::Scene::UITextComponent>(label, text);
+        entities.AddComponent<AE::Scene::UITextComponent>(label, text);
     }
     void Start() {
         if (engine || app->window == nullptr || failed) return;
         try {
-            UVE::Core::EngineConfig config;
+            AE::Core::EngineConfig config;
             config.nativeWindowHandle = app->window;
-            config.renderBackendPreference = UVE::Core::RenderBackendPreference::OpenGL;
+            config.renderBackendPreference = AE::Core::RenderBackendPreference::OpenGL;
             config.shadowMapResolution = 512U;
             config.ssaoEnabled = false;
-            config.postProcessAAMethod = UVE::Core::PostProcessAAMethod::FastApproximate;
+            config.postProcessAAMethod = AE::Core::PostProcessAAMethod::FastApproximate;
             config.screenSpaceAAQuality = 1U;
             config.sharpeningAmount = 0.25F;
             config.ambientColor = {0.7F, 0.7F, 0.7F};
             config.shaderSourceRealDirectory = "shaders";
-            std::optional<UVE::Pack::ProjectRuntimeSetup> setup;
+            std::optional<AE::Pack::ProjectRuntimeSetup> setup;
             if (!cookedProject.empty()) {
-                auto prepared = UVE::Pack::PrepareProjectRuntime(cookedProject,config,
+                auto prepared = AE::Pack::PrepareProjectRuntime(cookedProject,config,
                     std::filesystem::path(app->activity->internalDataPath)/"user-data");
                 if (prepared.setup.has_value()) {
                     setup = std::move(prepared.setup);
                 } else {
                     // The content is broken, not the runtime. Refusing to start here is what turned a
                     // bad apk into an unexplained black window.
-                    __android_log_print(ANDROID_LOG_ERROR, "UniVex",
+                    __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine",
                                         "UVE_ANDROID_COOKED_PROJECT_REJECTED %s", prepared.message.c_str());
                 }
             }
-            engine = std::make_unique<UVE::Core::EngineCore>(config);
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_INIT_BEGIN");
+            engine = std::make_unique<AE::Core::EngineCore>(config);
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_INIT_BEGIN");
             engine->Init();
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_INIT_DONE");
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_INIT_DONE");
             if (!engine->Load()) { Stop(); Fail("engine load failed"); return; }
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_LOAD_DONE");
-            auto* graphics = dynamic_cast<UVE::Render::GlRenderDevice*>(&engine->GetServices().GetRenderDevice());
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_LOAD_DONE");
+            auto* graphics = dynamic_cast<AE::Render::GlRenderDevice*>(&engine->GetServices().GetRenderDevice());
             if (graphics == nullptr || !graphics->IsUsable()) throw std::runtime_error("GLES renderer unavailable");
-            auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
+            auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&engine->GetServices().GetWindowManager());
             if (window != nullptr) window->SetFocused(focused);
             if (setup.has_value()) {
-                const auto loaded = UVE::Pack::LoadAndActivateProjectScene(*engine,*setup);
+                const auto loaded = AE::Pack::LoadAndActivateProjectScene(*engine,*setup);
                 if (loaded.IsAccepted()) {
-                    __android_log_print(ANDROID_LOG_INFO,"UniVex","UVE_ANDROID_COOKED_PROJECT_LOADED");
+                    __android_log_print(ANDROID_LOG_INFO,"AfterlightEngine","UVE_ANDROID_COOKED_PROJECT_LOADED");
                 } else {
-                    __android_log_print(ANDROID_LOG_ERROR, "UniVex",
+                    __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine",
                                         "UVE_ANDROID_COOKED_PROJECT_REJECTED %s", loaded.message.c_str());
                     BuildDemoScene();
                 }
             } else {
                 BuildDemoScene();
             }
-            touch = std::make_unique<UVE::Input::AndroidTouchRouter>(
+            touch = std::make_unique<AE::Input::AndroidTouchRouter>(
                 engine->GetServices().GetMobileInputSystem());
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_INITIALIZED");
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_INITIALIZED");
         } catch (const std::exception& error) {
-            __android_log_print(ANDROID_LOG_ERROR, "UniVex", "Startup failed: %s", error.what());
+            __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "Startup failed: %s", error.what());
             Stop(); Fail(error.what());
         }
     }
@@ -188,42 +188,42 @@ void Command(android_app* app, int32_t command) {
     switch (command) {
     case APP_CMD_INIT_WINDOW:
         if (host.engine) {
-            auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&host.engine->GetServices().GetWindowManager());
+            auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&host.engine->GetServices().GetWindowManager());
             if (window == nullptr || !window->AttachNativeWindow(app->window)) {
-                __android_log_print(ANDROID_LOG_ERROR, "UniVex", "EGL context recovery failed; runtime stopped");
+                __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "EGL context recovery failed; runtime stopped");
                 host.Stop(); host.Fail("EGL context recovery failed");
-            } else __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_SURFACE_ATTACHED");
+            } else __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_SURFACE_ATTACHED");
         } else host.Start();
         break;
     case APP_CMD_TERM_WINDOW:
         host.ResetPresentationProof();
         host.Cancel();
         if (host.engine) {
-            auto* window = dynamic_cast<UVE::Window::AndroidWindowManager*>(&host.engine->GetServices().GetWindowManager());
+            auto* window = dynamic_cast<AE::Window::AndroidWindowManager*>(&host.engine->GetServices().GetWindowManager());
             if (window != nullptr) window->DetachNativeWindow();
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_SURFACE_DETACHED");
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_SURFACE_DETACHED");
         }
         break;
-    case APP_CMD_RESUME: host.resumed = true; __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_RESUMED"); break;
-    case APP_CMD_PAUSE: host.resumed = false; host.ResetPresentationProof(); host.Cancel(); __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_PAUSED"); break;
+    case APP_CMD_RESUME: host.resumed = true; __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_RESUMED"); break;
+    case APP_CMD_PAUSE: host.resumed = false; host.ResetPresentationProof(); host.Cancel(); __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_PAUSED"); break;
     case APP_CMD_GAINED_FOCUS: host.Focus(true); break;
     case APP_CMD_LOST_FOCUS: host.Focus(false); break;
     case APP_CMD_LOW_MEMORY:
         if (host.engine) host.engine->GetServices().GetAssetManager().CollectGarbage();
         break;
-    case APP_CMD_DESTROY: host.Stop(); __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_DESTROYED"); break;
+    case APP_CMD_DESTROY: host.Stop(); __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_DESTROYED"); break;
     default: break;
     }
 }
 int32_t Input(android_app* app, AInputEvent* event) {
     auto& host = *static_cast<Host*>(app->userData);
     const bool handled = host.touch && host.resumed && host.focused &&
-        UVE::Input::RouteAndroidMotionEvent(*host.touch, event,
+        AE::Input::RouteAndroidMotionEvent(*host.touch, event,
             &host.engine->GetServices().GetMobileGestureSystem());
     if (handled) {
         const auto action = AMotionEvent_getAction(event) & AMOTION_EVENT_ACTION_MASK;
         if (action != AMOTION_EVENT_ACTION_MOVE)
-            __android_log_print(ANDROID_LOG_INFO, "UniVex", "UVE_ANDROID_TOUCH action=%d", action);
+            __android_log_print(ANDROID_LOG_INFO, "AfterlightEngine", "UVE_ANDROID_TOUCH action=%d", action);
     }
     return handled ? 1 : 0;
 }
@@ -303,7 +303,7 @@ extern "C" void android_main(android_app* app) {
     app->userData = &host; app->onAppCmd = Command; app->onInputEvent = Input;
     try { CopyShaders(app); ExtractProject(app); }
     catch (const std::exception& error) {
-        __android_log_print(ANDROID_LOG_ERROR, "UniVex", "Assets failed: %s", error.what());
+        __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "Assets failed: %s", error.what());
         host.Fail(error.what());
     }
     while (app->destroyRequested == 0) {
@@ -316,12 +316,12 @@ extern "C" void android_main(android_app* app) {
             try {
                 host.engine->TickFrame(); host.UpdateDemo();
                 if (!host.engine->GetServices().GetWindowManager().IsValid()) {
-                    __android_log_print(ANDROID_LOG_ERROR, "UniVex", "EGL context lost; runtime stopped safely");
+                    __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "EGL context lost; runtime stopped safely");
                     host.Stop(); host.Fail("EGL context lost");
                 }
             }
             catch (const std::exception& error) {
-                __android_log_print(ANDROID_LOG_ERROR, "UniVex", "Frame failed: %s", error.what());
+                __android_log_print(ANDROID_LOG_ERROR, "AfterlightEngine", "Frame failed: %s", error.what());
                 host.Stop(); host.Fail(error.what());
             }
         }

@@ -10,7 +10,7 @@
 
 #include "entity.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One ordered editor-Inspector section. Both callbacks are invoked only on the editor main thread;
 /// they capture no ownership and must route authored writes through Editor's validated command APIs.
@@ -73,4 +73,4 @@ private:
     std::function<void(const std::string&)> m_drawGroupHeader;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

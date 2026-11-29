@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <string>
 #include <cstdint>
-namespace UVE::Pack {
+namespace AE::Pack {
 enum class CookTarget { Windows, Android };
 struct AssetCookResult {
     bool success = false;
@@ -17,4 +17,4 @@ struct AssetCookResult {
 /// directory only after every file/catalog validates. Native paths and GUIDs stay stable.
 [[nodiscard]] AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
     const std::filesystem::path& output, CookTarget target);
-} // namespace UVE::Pack
+} // namespace AE::Pack

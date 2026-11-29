@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Perception ------------------------------------------------------------------------------
 //
@@ -121,4 +121,4 @@ void DecayNoiseEmitter(NoiseEmitterComponent& emitter, float deltaSeconds) noexc
 void WritePerceptionResults(BlackboardComponent& board, std::string_view watchedTag,
                                const SightResult& sight, const HearingResult& hearing);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

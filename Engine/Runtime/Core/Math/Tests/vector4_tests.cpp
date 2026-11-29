@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -186,4 +186,4 @@ TEST(Vector4Test, ToString_FormatsAllFourComponents) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

@@ -15,7 +15,7 @@
 #include "built_in_compute_spirv.h"
 #include "built_in_shaders.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 /// The same input bounds Scene::ParticleRuntime::SimulateDetailed() enforces. Duplicated
@@ -97,7 +97,7 @@ bool ParticleComputeSimulation::Initialize(std::string* const outInfoLog) {
     desc.debugName = "ParticleSimulate";
     m_program = m_computeSystem.CreateProgram(desc, outInfoLog);
     if (m_program == kInvalidPipelineHandle) {
-        UVE_WARNING("ParticleComputeSimulation could not create its simulation kernel; "
+        AE_WARNING("ParticleComputeSimulation could not create its simulation kernel; "
                         "callers must keep using the CPU particle simulation.");
         return false;
     }
@@ -109,7 +109,7 @@ bool ParticleComputeSimulation::Initialize(std::string* const outInfoLog) {
     paramDesc.sizeBytes = sizeof(ParticleSimulateParamsGpu);
     m_paramBuffer = m_device.CreateBuffer(paramDesc);
     if (m_paramBuffer == kInvalidBufferHandle) {
-        UVE_WARNING("ParticleComputeSimulation could not allocate its parameter buffer.");
+        AE_WARNING("ParticleComputeSimulation could not allocate its parameter buffer.");
         m_computeSystem.DestroyProgram(m_program);
         m_program = kInvalidPipelineHandle;
         return false;
@@ -139,7 +139,7 @@ bool ParticleComputeSimulation::EnsureBufferCapacity(const std::size_t particleC
     desc.sizeBytes = particleCount * sizeof(ParticleGpuState);
     m_buffer = m_device.CreateBuffer(desc);
     if (m_buffer == kInvalidBufferHandle) {
-        UVE_WARNING("ParticleComputeSimulation failed to allocate its particle storage buffer.");
+        AE_WARNING("ParticleComputeSimulation failed to allocate its particle storage buffer.");
         return false;
     }
     m_bufferCapacityParticles = particleCount;
@@ -154,13 +154,13 @@ bool ParticleComputeSimulation::Simulate(std::vector<Scene::ParticleState>& part
 
     if (!AreSimulationInputsValid(deltaSeconds, acceleration)) {
         ++m_diagnostics.simulationsRejected;
-        UVE_WARNING("ParticleComputeSimulation requires finite acceleration and a bounded "
+        AE_WARNING("ParticleComputeSimulation requires finite acceleration and a bounded "
                         "non-negative delta time, exactly like the CPU particle runtime.");
         return false;
     }
     if (!IsReady()) {
         ++m_diagnostics.simulationsRejected;
-        UVE_WARNING("ParticleComputeSimulation was asked to simulate before its kernel was ready.");
+        AE_WARNING("ParticleComputeSimulation was asked to simulate before its kernel was ready.");
         return false;
     }
     if (particles.empty() || deltaSeconds == 0.0F) {
@@ -204,7 +204,7 @@ bool ParticleComputeSimulation::Simulate(std::vector<Scene::ParticleState>& part
     if (!m_device.UpdateBuffer(m_buffer, upload) ||
         !m_device.UpdateBuffer(m_paramBuffer, paramUpload)) {
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("ParticleComputeSimulation could not upload particle state; the CPU array is unchanged.");
+        AE_WARNING("ParticleComputeSimulation could not upload particle state; the CPU array is unchanged.");
         return false;
     }
 
@@ -227,13 +227,13 @@ bool ParticleComputeSimulation::Simulate(std::vector<Scene::ParticleState>& part
     if (commands == nullptr) {
         m_computeSystem.ClearQueue();
         ++m_diagnostics.uploadFailures;
-        UVE_WARNING("ParticleComputeSimulation could not create a command buffer for its dispatch.");
+        AE_WARNING("ParticleComputeSimulation could not create a command buffer for its dispatch.");
         return false;
     }
     const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
     if (recorded == 0U) {
         ++m_diagnostics.simulationsRejected;
-        UVE_WARNING("ParticleComputeSimulation recorded no dispatch; particle state is unchanged.");
+        AE_WARNING("ParticleComputeSimulation recorded no dispatch; particle state is unchanged.");
         return false;
     }
     m_device.Submit(std::move(commands));
@@ -243,7 +243,7 @@ bool ParticleComputeSimulation::Simulate(std::vector<Scene::ParticleState>& part
                                         m_scratch.size() * sizeof(ParticleGpuState)};
     if (!m_device.ReadbackBuffer(m_buffer, readback)) {
         ++m_diagnostics.readbackFailures;
-        UVE_WARNING("ParticleComputeSimulation could not read its simulation result back; "
+        AE_WARNING("ParticleComputeSimulation could not read its simulation result back; "
                         "the CPU particle array is left unchanged.");
         return false;
     }
@@ -258,7 +258,7 @@ bool ParticleComputeSimulation::Simulate(std::vector<Scene::ParticleState>& part
             !std::isfinite(packed.velocityY) || !std::isfinite(packed.velocityZ) ||
             !std::isfinite(packed.remainingLifetimeSeconds)) {
             ++m_diagnostics.readbackFailures;
-            UVE_WARNING("ParticleComputeSimulation rejected a non-finite integrated state atomically.");
+            AE_WARNING("ParticleComputeSimulation rejected a non-finite integrated state atomically.");
             return false;
         }
     }
@@ -288,4 +288,4 @@ const ParticleComputeSimulationDiagnostics& ParticleComputeSimulation::GetDiagno
     return m_diagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

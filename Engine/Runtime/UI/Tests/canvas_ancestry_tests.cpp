@@ -17,7 +17,7 @@
 #include "scene_graph.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class CanvasAncestryTest : public ::testing::Test {
@@ -170,4 +170,4 @@ TEST_F(CanvasAncestryTest, SelfCanvasOnTheWidgetEntityCounts) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

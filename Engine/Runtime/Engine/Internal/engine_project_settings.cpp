@@ -18,7 +18,7 @@
 #include "shader_cache_path_policy.h"
 #include "logging_macros.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 using Config::SettingDescriptor;
@@ -1327,7 +1327,7 @@ void PopulateEngineCommandLineSettingsInternal(const Config::SettingsRegistry& r
         const std::optional<Config::SettingValue> value =
             ParseCommandLineSettingValue(*descriptor, commandLine.GetOptionalValue(descriptor->id));
         if (!value.has_value() || !registry.SetValue(store, descriptor->id, *value)) {
-            UVE_WARNING("EngineSettings: ignoring invalid command-line setting override '--{}'", descriptor->id);
+            AE_WARNING("EngineSettings: ignoring invalid command-line setting override '--{}'", descriptor->id);
         }
     }
 }
@@ -1463,7 +1463,7 @@ void ApplyEngineSettings(const Config::SettingsStack& settings, EngineConfig& co
                 break;
             }
             if (ignoredUnsafeOverride) {
-                UVE_WARNING("EngineSettings: ignored unsafe override for setting '{}'", setting.descriptor.id);
+                AE_WARNING("EngineSettings: ignored unsafe override for setting '{}'", setting.descriptor.id);
             }
             continue;
         }
@@ -1482,4 +1482,4 @@ void ApplyEngineProjectSettings(const Config::SettingsDocument& document, Engine
     }
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

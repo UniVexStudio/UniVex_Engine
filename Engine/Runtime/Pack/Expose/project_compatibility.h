@@ -8,7 +8,7 @@
 #include "editor_project_package.h"
 #include "engine_version.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 /// The parts of a version, most significant first.
 enum class VersionComponent : std::uint8_t {
@@ -75,4 +75,4 @@ struct ProjectCompatibility final {
 /// "MAJOR.MINOR.PATCH+build.BUILD", the same form Core::Version::ToString() produces.
 [[nodiscard]] std::string FormatProjectVersion(const Platform::EditorProjectVersion& version);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

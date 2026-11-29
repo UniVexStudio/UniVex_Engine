@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The skeleton under `root`, breadth first (the one nearest the root wins).
@@ -367,4 +367,4 @@ std::uint64_t Editor::RenderMontagePreview(const Math::Vector2& size, Math::Vect
     return texture;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

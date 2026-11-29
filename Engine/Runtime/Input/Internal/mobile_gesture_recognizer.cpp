@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Input {
+namespace AE::Input {
 namespace {
 
 constexpr MobileGestureRecognizerConfig kDefaultGestureConfig{};
@@ -278,4 +278,4 @@ void MobileGestureRecognizer::Reset() noexcept {
     m_lastFrameNumber = 0U;
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

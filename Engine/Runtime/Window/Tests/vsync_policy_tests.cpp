@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(VSyncPolicyTest, OffAndOnMapToStandardSwapIntervals) {
@@ -37,4 +37,4 @@ TEST(VSyncPolicyTest, MailboxFallsBackToNonBlockingOffOnOpenGl) {
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

@@ -13,7 +13,7 @@
 
 #include "ui_embedded_font.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 namespace {
 
@@ -130,4 +130,4 @@ float UIFontAtlas::MeasureTextWidth(const std::string_view text,
     return width;
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

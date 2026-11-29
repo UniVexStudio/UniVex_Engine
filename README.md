@@ -1,6 +1,6 @@
-# UniVex Engine
+# AfterlightEngine
 
-Production-grade real-time 3D engine and PRISM editor targeting Desktop (Linux, Windows) and Mobile (Android), built in C++23 with **UVBT** (`Engine/Tools/UVBT/uvbt.py`).
+Production-grade real-time 3D engine and PRISM editor targeting Desktop (Linux, Windows) and Mobile (Android), built in C++23 with **AEBT** (`Engine/Tools/AEBT/aebt.py`).
 
 ## Key Capabilities
 
@@ -15,17 +15,17 @@ Production-grade real-time 3D engine and PRISM editor targeting Desktop (Linux, 
 
 ```bash
 # Build and run automated tests (Linux)
-./uvbt build UniVexTests Linux Debug
-xvfb-run -a ./.uvbt/bin/Linux/Debug/UniVexTests
+./aebt build AETests Linux Debug
+xvfb-run -a ./.aebt/bin/Linux/Debug/AETests
 
 # Build the Editor
-./uvbt build UniVexEditor Linux Release
+./aebt build AEEditor Linux Release
 ```
 
 UniVex Hub (the desktop launcher, Linux/Windows installers, and Android Hub APK host) is developed in its own standalone repository at [UniVexStudio/UniVex_Hub](https://github.com/UniVexStudio/UniVex_Hub) and integrates with engine `.uvpackage` releases through the frozen contracts in [contracts/v2/](contracts/v2/README.md).
 
 ## License
 
-UniVex Engine and UniVex Hub are source-available under the [UniVex Engine & Hub EULA v1.0](LICENSE). You can use the engine and ship personal, indie, or commercial games and applications free of charge with no royalties; redistributing or rebranding the engine, editor, Hub, or source code itself is not permitted.
+AfterlightEngine and UniVex Hub are source-available under the [AfterlightEngine & Hub EULA v1.0](LICENSE). You can use the engine and ship personal, indie, or commercial games and applications free of charge with no royalties; redistributing or rebranding the engine, editor, Hub, or source code itself is not permitted.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party library and font attributions, and [CONTRIBUTING.md](CONTRIBUTING.md#5-contributor-license-agreement-cla) for the Contributor License Agreement.

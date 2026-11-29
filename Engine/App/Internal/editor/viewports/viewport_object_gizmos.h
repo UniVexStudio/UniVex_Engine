@@ -6,11 +6,11 @@
 #include "entity.h"
 #include "univex/gizmo/gizmo_geometry.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 struct ViewportObjectGizmoBuildResult final {
     univex::gizmo::GizmoMesh mesh;
@@ -48,4 +48,4 @@ public:
         bool hostDrawsPrimaryGlyphs);
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

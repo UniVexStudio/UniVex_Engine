@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] MotionMontageAsset MakeAttack() {
@@ -81,7 +81,7 @@ TEST(MotionMontageAssetTest, CurvesAreLinearAndClamped) {
 }
 
 TEST(MotionMontageAssetTest, SaveThenLoadRoundTrips) {
-    const std::filesystem::path path = "uve_motion_montage_round_trip.uvmontage";
+    const std::filesystem::path path = "ae_motion_montage_round_trip.uvmontage";
     std::filesystem::remove(path);
     MotionMontageAsset montage = MakeAttack();
     static_cast<void>(AddMontageSection(montage, "Attack", 1.0));
@@ -107,9 +107,9 @@ TEST(MotionMontageAssetTest, SaveThenLoadRoundTrips) {
     std::filesystem::remove(path);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 
 TEST(MotionMontageAssetTest, NotifiesCanBeLaidOutBeforeAnyClip) {
     MotionMontageAsset montage;
@@ -143,7 +143,7 @@ TEST(MotionMontageAssetTest, NotifyColoursAndTrackNamesRoundTrip) {
     AddMontageNotify(montage, "hit", 0.5, 0U);
     montage.notifies.front().colour = 0xE05A5AU;
     SetMontageNotifyTrackName(montage, 0U, "Combat");
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "uve_montage_colour_test.uvmontage";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "ae_montage_colour_test.uvmontage";
     ASSERT_TRUE(SaveMotionMontageAsset(montage, path));
     MotionMontageAsset read;
     ASSERT_TRUE(LoadMotionMontageAsset(path, read));
@@ -151,4 +151,4 @@ TEST(MotionMontageAssetTest, NotifyColoursAndTrackNamesRoundTrip) {
     std::filesystem::remove(path);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -16,7 +16,7 @@
 #include "taa_math.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 TEST(LightClusterGridTest, LogarithmicSliceBoundsAreMonotonicAndClamped) {
@@ -129,4 +129,4 @@ TEST(TaaMathTest, HaltonJitterStaysWithinHalfPixelAndAppliesToProjection) {
 }
 
 } // namespace
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -29,7 +29,7 @@
 #include "scene_object_registry.h"
 #include "scene_object_type.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Kind = Scene::Objects::SceneObjectKind;
@@ -128,7 +128,7 @@ TEST(ContentCatalogueTest, RecentKeepsFiveNewestFirstWithoutRepeats) {
 }
 
 TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content_names");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_names");
     EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".uventity"), root / "Hero.uventity");
     std::ofstream(root / "Hero.uventity") << "x";
     std::ofstream(root / "Hero 2.uventity") << "x";
@@ -160,7 +160,7 @@ TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
     config.projectSettingsFilePath = root / "project.uvsettings";
     config.saveDirectoryPath = root / "saves";
     config.shaderCachePath = root / "shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -175,7 +175,7 @@ TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
 }
 
 TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoStep) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content_catalogue_editor");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_catalogue_editor");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -257,7 +257,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
 }
 
 TEST(ContentCatalogueEditorTest, LibraryAssetCreatesAnEmptyAnimationLibrary) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content_catalogue_library");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_catalogue_library");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -282,7 +282,7 @@ TEST(ContentCatalogueEditorTest, LibraryAssetCreatesAnEmptyAnimationLibrary) {
 }
 
 TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("entity_class");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_class");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -327,7 +327,7 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
 }
 
 TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneBack) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("entity_editor");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_editor");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -446,7 +446,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
 }
 
 TEST(ContentCatalogueEditorTest, EntityEditorClonedAssetSwitchAndSafeReturnToLevel) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("entity_clone_switch");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_clone_switch");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -490,7 +490,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorClonedAssetSwitchAndSafeReturnToLev
 }
 
 TEST(ContentCatalogueEditorTest, AnFbxsTakesAreImportedAsClipsBesideIt) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("fbx_takes");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("fbx_takes");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content / "Anims");
     // One bone and one take, "Armature|Idle", a second long (ASCII FBX 7.4).
@@ -549,7 +549,7 @@ Connections:  {
 }
 
 TEST(ContentCatalogueEditorTest, PlacingAnAnimationFbxBuildsItsSkeletonAndPlayer) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("place_model");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("place_model");
     const std::string fbx = R"(; FBX 7.4.0 project file
 FBXHeaderExtension:  {
 	FBXVersion: 7400
@@ -656,7 +656,7 @@ Connections:  {
 }
 
 TEST(ContentCatalogueEditorTest, EntityEditorPlacingModelSourceBuildsCompleteModelContainerUnderEntityRoot) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("place_model_entity_editor");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("place_model_entity_editor");
     const std::string fbx = R"(; FBX 7.4.0 project file
 FBXHeaderExtension:  {
 	FBXVersion: 7400
@@ -732,7 +732,7 @@ Connections:  {
 }
 
 TEST(ContentCatalogueEditorTest, OutlinerFolderLockToggle) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("folder_lock");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("folder_lock");
     Core::EngineCore engine(MakeCatalogueEditorConfig(root));
     engine.Init();
     ASSERT_TRUE(engine.Load());
@@ -762,7 +762,7 @@ TEST(ContentCatalogueEditorTest, OutlinerFolderLockToggle) {
 
 
 TEST(ContentCatalogueEditorTest, ANewSceneIsItsViewportAndTheWorldFolderWaitsForSomethingToHold) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content_catalogue_scene_empty");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_catalogue_scene_empty");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -806,7 +806,7 @@ TEST(ContentCatalogueEditorTest, ANewSceneIsItsViewportAndTheWorldFolderWaitsFor
 }
 
 TEST(ContentCatalogueEditorTest, Creating3DLevelsMakesUniqueFilesAndOmits2DSceneCatalogue) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content_catalogue_scene_3d");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_catalogue_scene_3d");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content);
 
@@ -845,7 +845,7 @@ TEST(ContentCatalogueEditorTest, Creating3DLevelsMakesUniqueFilesAndOmits2DScene
 }
 
 TEST(ContentCatalogueEditorTest, FolderAutoDetectAnimationLibraryIncludesOnlyDirectClipsAndStreamsOneByOne) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("anim_lib_folder_autodetect");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("anim_lib_folder_autodetect");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content / "Locomotion" / "Combat");
     std::filesystem::create_directories(content / "OnlySubfolders" / "Nested");
@@ -930,7 +930,7 @@ TEST(ContentCatalogueEditorTest, FolderAutoDetectAnimationLibraryIncludesOnlyDir
 }
 
 TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndMissingFilesStaysSafe) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("sequencer_clip_switch_safety");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("sequencer_clip_switch_safety");
     const std::filesystem::path content = root / "Content";
     std::filesystem::create_directories(content / "Clips");
 
@@ -1047,4 +1047,4 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class AiSerializationTest : public ::testing::Test {
@@ -127,4 +127,4 @@ TEST_F(AiSerializationTest, Blackboard_RoundTripThroughCaptureRestore) {
     EXPECT_EQ(revived, board);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioAttenuationModelTest, DistanceAtOrBelowMinDistance_ReturnsFullGain_BothModels) {
@@ -49,4 +49,4 @@ TEST(AudioAttenuationModelTest, InverseSquare_StrictlyDecreasesWithDistance) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

@@ -8,7 +8,7 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 /// Stable target key used by project application identifiers and icon sets.
 [[nodiscard]] std::string_view GetApplicationTarget() noexcept;
@@ -100,4 +100,4 @@ private:
 #endif
 };
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

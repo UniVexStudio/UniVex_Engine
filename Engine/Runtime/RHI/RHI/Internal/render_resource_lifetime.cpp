@@ -4,7 +4,7 @@
 #include <mutex>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 struct IRenderDevice::TextureRetirementState {
     struct Batch {
         std::vector<TextureHandle> textures;
@@ -74,4 +74,4 @@ std::size_t IRenderDevice::CollectRetiredTextures() {
     }
     return count;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

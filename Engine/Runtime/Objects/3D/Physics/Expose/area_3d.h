@@ -12,7 +12,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -84,4 +84,4 @@ public:
         const Math::Vector3& bodyPosition, std::span<const Area3DField> overlappingFields);
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

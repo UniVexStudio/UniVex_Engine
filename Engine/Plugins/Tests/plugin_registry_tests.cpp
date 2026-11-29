@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Plugins::Tests {
+namespace AE::Plugins::Tests {
 
 TEST(NativePluginManifestValidationTest, ValidateNativePluginManifest_ReportsBoundedStructuredDiagnostics) {
     NativePluginManifest valid{"uve.valid", "Valid", {1U, 0U, 0U},
@@ -158,4 +158,4 @@ TEST(NativePluginRegistryTest, InvalidAndUnknownScopesAreRejectedWithoutMutation
     EXPECT_EQ(registry.GetManifestCount(), 0U);
 }
 
-} // namespace UVE::Plugins::Tests
+} // namespace AE::Plugins::Tests

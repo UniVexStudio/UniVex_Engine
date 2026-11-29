@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity's per-frame work runs while the simulation is paused.
 ///
@@ -72,4 +72,4 @@ struct ProcessComponent final {
 /// Whether a resolved mode runs while the simulation is in the given state.
 [[nodiscard]] bool IsTicking(TickMode resolvedMode, bool simulationPaused) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

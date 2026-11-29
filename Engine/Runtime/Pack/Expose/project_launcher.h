@@ -12,11 +12,11 @@
 #include "editor_project_package.h"
 #include "project_compatibility.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 }
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 enum class ProjectLaunchCode : std::uint8_t {
     Loaded = 0,
@@ -137,4 +137,4 @@ struct ProjectEditorSetupResult final {
 [[nodiscard]] ProjectLaunchResult LoadAndActivateProjectScene(Core::EngineCore& engine,
                                                                     const ProjectRuntimeSetup& setup);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

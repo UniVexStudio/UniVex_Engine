@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool IsFinite(const float value) noexcept {
@@ -63,4 +63,4 @@ bool EvaluateHingeMotorLimit(
     return true;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

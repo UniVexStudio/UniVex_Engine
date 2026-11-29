@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Holds its content to the width it is given: a long name ends in "..." instead of widening the
 /// whole column (a ScrollBox otherwise lays its content out at its widest). For a PropertyGrid in a
@@ -28,4 +28,4 @@ private:
     prism::Ref<prism::Widget> m_content;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

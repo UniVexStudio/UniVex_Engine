@@ -2,10 +2,10 @@
 
 #include "skin_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsSkinComponentValid(const SkinComponent& skin) noexcept {
     return skin.bindCount == static_cast<std::uint32_t>(skin.boneBinds.size());
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

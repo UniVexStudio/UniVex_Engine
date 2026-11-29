@@ -17,7 +17,7 @@
 #include "string_id.h"
 #include "flags.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// `TypeId` is the strong type id: an interned name, so reflected lookups and name-keyed
 /// maps compare integers instead of strings. Type ids were raw `std::string` before the
@@ -475,4 +475,4 @@ private:
     std::uint64_t m_generation = 0U;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

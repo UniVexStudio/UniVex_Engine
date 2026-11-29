@@ -8,11 +8,11 @@
 #include "viewport_studio_camera.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// VFX / Particle Graph Editor 3D dark studio preview viewport (`vfx_viewport`).
 ///
@@ -52,4 +52,4 @@ private:
         Editor::EditorViewportInput::Button::Left;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

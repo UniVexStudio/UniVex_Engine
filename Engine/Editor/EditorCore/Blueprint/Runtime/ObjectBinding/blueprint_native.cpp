@@ -15,7 +15,7 @@
 
 #include "blueprint_program.h"
 
-namespace UVE::Blueprint::Native {
+namespace AE::Blueprint::Native {
 namespace {
 
 [[nodiscard]] bool IsNumber(const Value& v) noexcept {
@@ -487,4 +487,4 @@ Value CallBuiltin(BlueprintHost& host, const int builtin, const std::span<const 
     return {};
 }
 
-} // namespace UVE::Blueprint::Native
+} // namespace AE::Blueprint::Native

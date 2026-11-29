@@ -15,7 +15,7 @@
 
 #include "network_packet_direction.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// One tapped datagram, copied at tap time: the wire buffer may be reused the moment the
 /// send returns. `channel` carries the multiplexed data frame's channel byte (a
@@ -35,4 +35,4 @@ struct PacketTap final {
 /// not send on the tapped session (the tap would recurse); feeding a capture ring is safe.
 using PacketTapSink = std::function<void(const PacketTap&)>;
 
-} // namespace UVE::Network
+} // namespace AE::Network

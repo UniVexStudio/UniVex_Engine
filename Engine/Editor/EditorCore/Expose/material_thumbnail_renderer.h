@@ -7,11 +7,11 @@
 #include <memory>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct MaterialAsset;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One decoded 8-bit RGBA image a material preview samples from. The editor decodes a material's
 /// texture references itself (`.uvtex` assets, plus the raw PNG/JPEG/BMP/TGA sources the material
@@ -113,4 +113,4 @@ private:
     std::unique_ptr<GlState> m_gl;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

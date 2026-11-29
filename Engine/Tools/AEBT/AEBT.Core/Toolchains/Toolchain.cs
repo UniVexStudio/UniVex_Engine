@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace UniVexBuildTool
+namespace AEBuildTool
 {
     public interface IToolchain
     {

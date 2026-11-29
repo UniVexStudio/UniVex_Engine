@@ -8,7 +8,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A 3-component 32-bit integer vector: voxel/grid coordinates, the integer twin of Vector3.
 /// Same contract as Vector2i — plain int32 arithmetic, widened int64 reductions, no normalize
@@ -90,4 +90,4 @@ struct Vector3i {
 /// Formats `vector` as `"(x, y, z)"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Vector3i& vector);
 
-} // namespace UVE::Math
+} // namespace AE::Math

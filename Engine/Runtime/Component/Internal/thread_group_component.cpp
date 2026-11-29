@@ -2,7 +2,7 @@
 
 #include "thread_group_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsThreadGroupModeValid(const ThreadGroupMode mode) noexcept {
     switch (mode) {
@@ -86,4 +86,4 @@ ThreadGroupComponent SanitizeThreadGroupComponent(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -12,7 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct CsvField final {
@@ -831,4 +831,4 @@ void DataTableCatalog::IncrementGeneration() noexcept {
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

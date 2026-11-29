@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 #include "prefab_revision_policy.h"
-namespace UVE::Scene {
+namespace AE::Scene {
 PrefabRevisionStatus EvaluatePrefabRevision(const std::uint64_t sourceRevision,
                                                   const std::uint64_t instanceRevision) noexcept {
     if (sourceRevision == 0U || instanceRevision == 0U) {
@@ -34,4 +34,4 @@ PrefabRevisionRefreshDecision EvaluatePrefabRevisionRefreshDecision(
     return hasLocalOverrides ? PrefabRevisionRefreshDecision::MergeRequired
                              : PrefabRevisionRefreshDecision::Refresh;
 }
-} // namespace UVE::Scene
+} // namespace AE::Scene

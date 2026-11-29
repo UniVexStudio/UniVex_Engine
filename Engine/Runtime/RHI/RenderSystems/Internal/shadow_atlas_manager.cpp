@@ -10,7 +10,7 @@
 
 #include "i_render_device.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -352,4 +352,4 @@ ViewportRect ShadowAtlasManager::ComputePixelRect(
     return rect;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

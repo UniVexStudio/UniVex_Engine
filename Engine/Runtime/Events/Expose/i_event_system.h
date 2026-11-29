@@ -12,7 +12,7 @@
 #include "event_priority.h"
 #include "event_subscription.h"
 
-namespace UVE::Events {
+namespace AE::Events {
 
 /// IEventSystem is the interface for the engine's type-safe publish/
 /// subscribe event bus, keyed entirely by std::type_index (never by
@@ -112,4 +112,4 @@ protected:
                               std::function<void()> dispatchClosure) = 0;
 };
 
-} // namespace UVE::Events
+} // namespace AE::Events

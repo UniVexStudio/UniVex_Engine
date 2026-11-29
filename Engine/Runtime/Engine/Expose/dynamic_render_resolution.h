@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 struct DynamicRenderResolutionSettings final {
     double minimumScale = 0.5;
@@ -114,4 +114,4 @@ private:
     std::uint32_t m_underBudgetFrameCount = 0U;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

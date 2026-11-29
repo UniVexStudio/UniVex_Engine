@@ -16,7 +16,7 @@
 #include "render_resource_descs.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 class IRenderDevice;
 
@@ -197,4 +197,4 @@ private:
     std::uint32_t m_allocatedTileCount = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

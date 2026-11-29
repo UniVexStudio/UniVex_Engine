@@ -12,7 +12,7 @@
 
 #include "retarget_humanoid.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Vector3;
@@ -287,4 +287,4 @@ TEST(RetargetHumanoidTest, GetHumanoidReference_IsASymmetricAPoseStandingOnTheGr
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

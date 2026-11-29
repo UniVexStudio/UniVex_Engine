@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -277,4 +277,4 @@ TEST(TwoBoneIK3DTest, ValidityAndResolvabilityTravelWithTheComponent) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

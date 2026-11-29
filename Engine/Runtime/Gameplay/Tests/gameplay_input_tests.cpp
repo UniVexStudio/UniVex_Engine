@@ -11,7 +11,7 @@
 #include "input_system.h"
 #include "key_code.h"
 
-namespace UVE::Gameplay::Tests {
+namespace AE::Gameplay::Tests {
 namespace {
 
 TEST(GameplayInputTest, DefaultsIncludeMoveJumpInteractAndLook) {
@@ -82,4 +82,4 @@ TEST(GameplayInputTest, TheMoveForwardAxisReadsPlusOneForWAndMinusOneForSAndTheM
 }
 
 } // namespace
-} // namespace UVE::Gameplay::Tests
+} // namespace AE::Gameplay::Tests

@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsValidHandle(const ResourceDependencyHandle handle) noexcept {
@@ -245,4 +245,4 @@ void ResourceDependencyGraph::BumpGeneration() noexcept {
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

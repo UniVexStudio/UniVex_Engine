@@ -5,7 +5,7 @@
 
 #include "i_camera_system.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// CameraSystem is the concrete, engine-standard implementation of ICameraSystem.
 /// Deliberately stateless (no members, no PIMPL) — matches SceneGraph's precedent for
@@ -29,4 +29,4 @@ public:
                                                           Scene::Entity cameraEntity) const override;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

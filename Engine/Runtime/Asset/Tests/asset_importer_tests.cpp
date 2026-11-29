@@ -20,7 +20,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, std::string_view contents) {
@@ -120,8 +120,8 @@ TEST_F(AssetImporterTest, ClassifySource_ReportsAuthorityAndRawParserBoundary) {
 TEST_F(AssetImporterTest, RegisterDatabaseAwareImporter_ReceivesTheDatabaseAndSharesTheKeySpace) {
     // Foundation WP7: a database-aware importer gets the same database the destination is
     // registered in afterwards, and the two registration kinds replace each other per extension.
-    const std::filesystem::path source = "uve_asset_importer_tests_aware.custom";
-    const std::filesystem::path destination = "uve_asset_importer_tests_aware.out";
+    const std::filesystem::path source = "ae_asset_importer_tests_aware.custom";
+    const std::filesystem::path destination = "ae_asset_importer_tests_aware.out";
     std::filesystem::remove(source);
     std::filesystem::remove(destination);
     WriteFixtureFile(source, "payload");
@@ -165,8 +165,8 @@ TEST_F(AssetImporterTest, RegisterDatabaseAwareImporter_ReceivesTheDatabaseAndSh
 }
 
 TEST_F(AssetImporterTest, Import_RegistrationFailureReturnsInvalidAfterSuccessfulConversion) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_registration_failure_source.custom";
-    const std::filesystem::path destinationPath = "uve_asset_importer_registration_failure_dest.custom";
+    const std::filesystem::path sourcePath = "ae_asset_importer_registration_failure_source.custom";
+    const std::filesystem::path destinationPath = "ae_asset_importer_registration_failure_dest.custom";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "converted before registration failure");
@@ -193,8 +193,8 @@ TEST_F(AssetImporterTest, Import_RegistrationFailureReturnsInvalidAfterSuccessfu
 }
 
 TEST_F(AssetImporterTest, Import_GenericImporter_CopiesFileAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.txt";
-    const std::filesystem::path destinationPath = "uve_asset_importer_tests_dest.txt";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.txt";
+    const std::filesystem::path destinationPath = "ae_asset_importer_tests_dest.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "hello importer");
@@ -210,17 +210,17 @@ TEST_F(AssetImporterTest, Import_GenericImporter_CopiesFileAndRegistersGuid) {
 }
 
 TEST_F(AssetImporterTest, Import_GenericImporter_CreatesMissingDestinationDirectories) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_nested_source.uvmodel";
-    const std::filesystem::path destinationDirectory = "uve_asset_importer_nested_destination";
+    const std::filesystem::path sourcePath = "ae_asset_importer_nested_source.uvmodel";
+    const std::filesystem::path destinationDirectory = "ae_asset_importer_nested_destination";
     const std::filesystem::path destinationPath = destinationDirectory / "nested" / "asset.uvmodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove_all(destinationDirectory);
-    WriteFixtureFile(sourcePath, "typed UVE envelope import");
+    WriteFixtureFile(sourcePath, "typed AE envelope import");
 
     const AssetGuid guid = importer.Import(sourcePath, destinationPath, assetDatabase);
 
     ASSERT_NE(guid, kInvalidAssetGuid);
-    EXPECT_EQ(ReadFile(destinationPath), "typed UVE envelope import");
+    EXPECT_EQ(ReadFile(destinationPath), "typed AE envelope import");
     EXPECT_EQ(assetDatabase.Resolve(guid), destinationPath);
 
     std::filesystem::remove(sourcePath);
@@ -228,8 +228,8 @@ TEST_F(AssetImporterTest, Import_GenericImporter_CreatesMissingDestinationDirect
 }
 
 TEST_F(AssetImporterTest, TextImport_PreservesTextVerbatim) {
-    const std::filesystem::path sourcePath = "uve_text_parser_preserve_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_preserve_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_preserve_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_preserve_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     const std::string source = "first\r\nsecond\rthird\nfourth";
@@ -244,8 +244,8 @@ TEST_F(AssetImporterTest, TextImport_PreservesTextVerbatim) {
 }
 
 TEST_F(AssetImporterTest, TextImport_RejectsNulByte) {
-    const std::filesystem::path sourcePath = "uve_text_parser_nul_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_nul_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_nul_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_nul_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, std::string{"prefix\0suffix", 13U});
@@ -259,8 +259,8 @@ TEST_F(AssetImporterTest, TextImport_RejectsNulByte) {
 }
 
 TEST_F(AssetImporterTest, TextImport_NormalizesLineEndingsToLF) {
-    const std::filesystem::path sourcePath = "uve_text_parser_lf_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_lf_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_lf_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_lf_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "first\r\nsecond\rthird\nfourth");
@@ -276,8 +276,8 @@ TEST_F(AssetImporterTest, TextImport_NormalizesLineEndingsToLF) {
 }
 
 TEST_F(AssetImporterTest, TextImport_NormalizesLineEndingsToCRLF) {
-    const std::filesystem::path sourcePath = "uve_text_parser_crlf_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_crlf_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_crlf_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_crlf_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "first\nsecond\rthird\r\nfourth");
@@ -293,8 +293,8 @@ TEST_F(AssetImporterTest, TextImport_NormalizesLineEndingsToCRLF) {
 }
 
 TEST_F(AssetImporterTest, TextImport_EnsuresTrailingNewline) {
-    const std::filesystem::path sourcePath = "uve_text_parser_trailing_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_trailing_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_trailing_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_trailing_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "text without final newline");
@@ -311,8 +311,8 @@ TEST_F(AssetImporterTest, TextImport_EnsuresTrailingNewline) {
 }
 
 TEST_F(AssetImporterTest, TextImport_RejectsOverCapSourceBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_text_parser_oversized_source.txt";
-    const std::filesystem::path destinationPath = "uve_text_parser_oversized_destination.txt";
+    const std::filesystem::path sourcePath = "ae_text_parser_oversized_source.txt";
+    const std::filesystem::path destinationPath = "ae_text_parser_oversized_destination.txt";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     const std::string oversized(kMaximumTextImportBytes + 1U, 'T');
@@ -339,23 +339,23 @@ TEST(AssetImportSettingsTest, TextImportSettings_CacheVersionIsStable) {
     EXPECT_NE(normalized.GetCacheVersion(), trailing.GetCacheVersion());
 }
 
-TEST_F(AssetImporterTest, Import_TypedUVEEnvelopeExtensions_CopyAndRegisterGuid) {
+TEST_F(AssetImporterTest, Import_TypedAEEnvelopeExtensions_CopyAndRegisterGuid) {
     constexpr std::array<std::string_view, 4> kTypedEnvelopeExtensions = {
         ".uvmodel", ".uvtex", ".uvshader", ".uvmat"};
 
     for (const std::string_view extension : kTypedEnvelopeExtensions) {
         const std::filesystem::path sourcePath =
-            std::string("uve_asset_importer_typed_source") + std::string(extension);
+            std::string("ae_asset_importer_typed_source") + std::string(extension);
         const std::filesystem::path destinationPath =
-            std::string("uve_asset_importer_typed_dest") + std::string(extension);
+            std::string("ae_asset_importer_typed_dest") + std::string(extension);
         std::filesystem::remove(sourcePath);
         std::filesystem::remove(destinationPath);
-        WriteFixtureFile(sourcePath, "typed UVE envelope import");
+        WriteFixtureFile(sourcePath, "typed AE envelope import");
 
         const AssetGuid guid = importer.Import(sourcePath, destinationPath, assetDatabase);
         ASSERT_NE(guid, kInvalidAssetGuid) << extension;
         EXPECT_TRUE(std::filesystem::exists(destinationPath));
-        EXPECT_EQ(ReadFile(destinationPath), "typed UVE envelope import");
+        EXPECT_EQ(ReadFile(destinationPath), "typed AE envelope import");
         EXPECT_EQ(assetDatabase.Resolve(guid), destinationPath);
 
         std::filesystem::remove(sourcePath);
@@ -376,9 +376,9 @@ TEST_F(AssetImporterTest, Import_RawShaderSource_InfersStageAndPublishesTypedEnv
 
     for (const ShaderCase& expected : kCases) {
         const std::filesystem::path sourcePath =
-            std::string("uve_asset_importer_raw_shader_source") + std::string(expected.extension);
+            std::string("ae_asset_importer_raw_shader_source") + std::string(expected.extension);
         const std::filesystem::path destinationPath =
-            std::string("uve_asset_importer_raw_shader_destination") + std::string(expected.extension) + ".uvshader";
+            std::string("ae_asset_importer_raw_shader_destination") + std::string(expected.extension) + ".uvshader";
         std::filesystem::remove(sourcePath);
         std::filesystem::remove(destinationPath);
         WriteFixtureFile(sourcePath, "#version 450\nvoid main() {}\n");
@@ -398,8 +398,8 @@ TEST_F(AssetImporterTest, Import_RawShaderSource_InfersStageAndPublishesTypedEnv
 }
 
 TEST_F(AssetImporterTest, Import_RawShaderSource_RejectsEmptySourceAndPreservesDestination) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_raw_shader_empty.vert";
-    const std::filesystem::path destinationPath = "uve_asset_importer_raw_shader_empty.uvshader";
+    const std::filesystem::path sourcePath = "ae_asset_importer_raw_shader_empty.vert";
+    const std::filesystem::path destinationPath = "ae_asset_importer_raw_shader_empty.uvshader";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(destinationPath, "prior typed shader");
@@ -413,7 +413,7 @@ TEST_F(AssetImporterTest, Import_RawShaderSource_RejectsEmptySourceAndPreservesD
 }
 
 TEST_F(AssetImporterTest, Import_UnregisteredExtension_ReturnsInvalidAndLogsError) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.unknownext";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.unknownext";
     std::filesystem::remove(sourcePath);
     WriteFixtureFile(sourcePath, "data");
 
@@ -423,7 +423,7 @@ TEST_F(AssetImporterTest, Import_UnregisteredExtension_ReturnsInvalidAndLogsErro
     Debug::MemorySink* const memorySinkPtr = memorySink.get();
     logger.AddSink(std::move(memorySink));
 
-    const AssetGuid guid = importer.Import(sourcePath, "uve_asset_importer_tests_dest.unknownext", assetDatabase);
+    const AssetGuid guid = importer.Import(sourcePath, "ae_asset_importer_tests_dest.unknownext", assetDatabase);
     EXPECT_EQ(guid, kInvalidAssetGuid);
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -439,8 +439,8 @@ TEST_F(AssetImporterTest, Import_UnregisteredExtension_ReturnsInvalidAndLogsErro
 }
 
 TEST_F(AssetImporterTest, RegisterImporter_InvalidRegistrationPreservesExistingImporter) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_invalid_registration.custom";
-    const std::filesystem::path destinationPath = "uve_asset_importer_tests_invalid_registration_dest.custom";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_invalid_registration.custom";
+    const std::filesystem::path destinationPath = "ae_asset_importer_tests_invalid_registration_dest.custom";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "source");
@@ -470,8 +470,8 @@ TEST_F(AssetImporterTest, RegisterImporter_InvalidRegistrationPreservesExistingI
 }
 
 TEST_F(AssetImporterTest, RegisterImporter_CustomExtension_IsPickedOverGeneric) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.custom";
-    const std::filesystem::path destinationPath = "uve_asset_importer_tests_dest.custom";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.custom";
+    const std::filesystem::path destinationPath = "ae_asset_importer_tests_dest.custom";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "ignored by custom importer");
@@ -496,8 +496,8 @@ TEST_F(AssetImporterTest, RegisterImporter_CustomExtension_IsPickedOverGeneric) 
 }
 
 TEST_F(AssetImporterTest, Import_ImporterExceptionReturnsInvalidWithoutDatabaseRegistration) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.throwing";
-    const std::filesystem::path destinationPath = "uve_asset_importer_tests_dest.throwing";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.throwing";
+    const std::filesystem::path destinationPath = "ae_asset_importer_tests_dest.throwing";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "source");
@@ -530,8 +530,8 @@ TEST_F(AssetImporterTest, Import_ImporterExceptionReturnsInvalidWithoutDatabaseR
 }
 
 TEST_F(AssetImporterTest, Import_DatabaseRegistrationExceptionReturnsInvalidWithoutEscaping) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.database_throwing";
-    const std::filesystem::path destinationPath = "uve_asset_importer_tests_dest.database_throwing";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.database_throwing";
+    const std::filesystem::path destinationPath = "ae_asset_importer_tests_dest.database_throwing";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(sourcePath, "source");
@@ -567,7 +567,7 @@ TEST_F(AssetImporterTest, Import_DatabaseRegistrationExceptionReturnsInvalidWith
 }
 
 TEST_F(AssetImporterTest, Import_ImporterReportsFailure_ReturnsInvalidAndLogsError) {
-    const std::filesystem::path sourcePath = "uve_asset_importer_tests_source.failing";
+    const std::filesystem::path sourcePath = "ae_asset_importer_tests_source.failing";
     std::filesystem::remove(sourcePath);
     WriteFixtureFile(sourcePath, "data");
 
@@ -581,7 +581,7 @@ TEST_F(AssetImporterTest, Import_ImporterReportsFailure_ReturnsInvalidAndLogsErr
     logger.AddSink(std::move(memorySink));
 
     const AssetGuid guid =
-        importer.Import(sourcePath, "uve_asset_importer_tests_dest.failing", assetDatabase);
+        importer.Import(sourcePath, "ae_asset_importer_tests_dest.failing", assetDatabase);
     EXPECT_EQ(guid, kInvalidAssetGuid);
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -597,4 +597,4 @@ TEST_F(AssetImporterTest, Import_ImporterReportsFailure_ReturnsInvalidAndLogsErr
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

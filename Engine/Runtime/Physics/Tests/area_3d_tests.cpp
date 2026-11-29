@@ -24,7 +24,7 @@
 #include "physics_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Area3DField;
@@ -527,4 +527,4 @@ TEST_F(Area3DRuntimeTest, CollectArea3DBodySpaces_SortedAndFindable) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

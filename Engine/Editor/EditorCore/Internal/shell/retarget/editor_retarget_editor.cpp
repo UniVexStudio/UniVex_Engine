@@ -40,7 +40,7 @@
 #include <cstdint>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWindowWidth = 1320;
@@ -790,4 +790,4 @@ void EditorRetargetWindow::Render() {
     m_host.RenderWindow(m_window, views);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

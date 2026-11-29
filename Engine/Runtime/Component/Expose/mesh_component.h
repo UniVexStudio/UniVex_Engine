@@ -7,7 +7,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::uint32_t kDefaultMeshVisibilityLayerMask = 0x00000001U;
 inline constexpr std::uint32_t kMaximumMeshVisibilityLayerIndex = 31U;
@@ -56,4 +56,4 @@ void SetMeshVisibilityLayerBit(MeshComponent& component, std::uint32_t layerInde
 [[nodiscard]] MeshComponent SanitizeMeshComponent(
     const MeshComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

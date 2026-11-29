@@ -13,7 +13,7 @@ layout(location = 2) in vec2 aTexCoord;
 layout(location = 3) in vec4 aTangent;
 
 uniform mat4 uViewProjection;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform float uFloorY;
 #else
 uniform float uFloorY = 0.0;
@@ -48,7 +48,7 @@ uniform sampler2D uNormalMap;
 uniform sampler2D uOrmMap;
 
 uniform vec3 uViewPosition;
-#if UVE_MOBILE
+#if AE_MOBILE
 uniform vec3 uPivotPosition;
 uniform float uTileScale;
 uniform float uFadeStartRadius;

@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 
 TEST(MobileGestureSystemTest, ConsumesMobileSnapshotsAndPublishesTapOnRelease) {
     MobileInputSystem mobileInput;
@@ -38,4 +38,4 @@ TEST(MobileGestureSystemTest, ResetClearsLatestReportAndRecognizerState) {
     EXPECT_EQ(gestureSystem.GetLastReport(), MobileGestureReport{});
 }
 
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

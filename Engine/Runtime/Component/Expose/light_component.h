@@ -8,7 +8,7 @@
 
 #include "color.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Which lighting behavior a LightComponent-bearing entity represents (Increment 25).
 /// `range`/`spotAngleDegrees` are only meaningful for Point/Spot respectively — ignored
@@ -62,4 +62,4 @@ struct LightComponent final {
 /// Returns the cosine of the spot cone angle (`cos(DegToRad(spotAngleDegrees))`).
 [[nodiscard]] float ResolveSpotLightConeCosine(const LightComponent& light) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(StatusEffectsTest, Apply_AddsAndRefreshesWithoutStacking) {
     GameplayAttributesComponent attributes;
@@ -302,4 +302,4 @@ TEST(StatusEffectsTest, Validity_RejectsBadStackCountsPoliciesAndMaxDelta) {
     EXPECT_FALSE(IsStatusEffectsComponentValid(wild));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -2,7 +2,7 @@
 
 #pragma once
 
-// What the UniVex activity (Engine/App/Android/java/com/univex/app/UniVexActivity.java) reports to
+// What the AfterlightEngine activity (Engine/App/Android/java/com/univex/app/UniVexActivity.java) reports to
 // native code about the screen it runs full screen on.
 
 #include <optional>
@@ -11,7 +11,7 @@
 
 struct ANativeActivity;
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// The edges of the surface a display cutout covers, in surface pixels. Interface laid out inside
 /// them stays visible; the surface beyond them is still drawn (backgrounds, the game view).
@@ -33,7 +33,7 @@ struct AndroidStoragePaths final {
     std::string appExternalDocuments;
 };
 
-/// Reads the safe area the activity last reported. All zero when the activity is not a UniVex
+/// Reads the safe area the activity last reported. All zero when the activity is not a AfterlightEngine
 /// activity or Java cannot be reached. Call it from the app thread when the window or its layout
 /// changes, not every frame: it attaches the thread to Java for the read.
 [[nodiscard]] AndroidSafeArea ReadAndroidSafeArea(ANativeActivity* activity);
@@ -85,4 +85,4 @@ void WriteAndroidClipboard(ANativeActivity* activity, const char* text);
 /// InputConnection since the previous call.
 [[nodiscard]] std::vector<std::string> DrainAndroidImeEvents(ANativeActivity* activity);
 
-} // namespace UVE::Window
+} // namespace AE::Window

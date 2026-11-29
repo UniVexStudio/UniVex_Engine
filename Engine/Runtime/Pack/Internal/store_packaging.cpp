@@ -5,7 +5,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 std::string GenerateWindowsInstallerScript(const StorePackageSpec& spec) {
     std::ostringstream ss;
@@ -83,4 +83,4 @@ bool EmitStorePackagingManifests(const StorePackageSpec& spec,
     return true;
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

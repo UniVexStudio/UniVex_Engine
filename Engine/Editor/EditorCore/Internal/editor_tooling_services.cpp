@@ -14,7 +14,7 @@
 #include "mesh_component.h"
 #include "rigid_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string ToLowerCopy(const std::string_view s) {
@@ -480,4 +480,4 @@ std::vector<EditorValidationIssue> RunEditorSceneValidation(
     return issues;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace UniVexBuildTool
+namespace AEBuildTool
 {
     public enum ModuleType
     {
@@ -14,7 +14,7 @@ namespace UniVexBuildTool
     }
 
     /// <summary>
-    /// Base class for all UniVex engine module build descriptors ([Module].Build.cs).
+    /// Base class for all AfterlightEngine engine module build descriptors ([Module].Build.cs).
     /// Modeled on established engine build tools' ModuleRules.
     /// </summary>
     public abstract class ModuleRules
@@ -74,7 +74,7 @@ namespace UniVexBuildTool
         protected ModuleRules(ReadOnlyTargetRules target)
         {
             Target = target;
-            // Default UniVex convention: Expose/ contains exported headers
+            // Default AfterlightEngine convention: Expose/ contains exported headers
             PublicIncludePaths.Add("Expose");
             PrivateIncludePaths.Add("Internal");
         }

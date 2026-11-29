@@ -2,7 +2,7 @@
 #include "display_mode_validation.h"
 #include "window_mode_policy.h"
 #include <gtest/gtest.h>
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 TEST(DisplayModeValidationTest, AcceptsDefaultAndBoundedModes) {
     EXPECT_TRUE(ValidateDisplayModeDesc(DisplayModeDesc{}));
@@ -54,4 +54,4 @@ TEST(WindowModePolicyTest, PreservesRestoreBoundsWhileMaximizedOrFullscreen) {
     EXPECT_FALSE(ShouldCaptureWindowedGeometry(true, true));
 }
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

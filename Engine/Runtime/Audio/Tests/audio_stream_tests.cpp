@@ -13,9 +13,9 @@
 
 #include "Support/test_scratch.h"
 #include "audio_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 [[nodiscard]] std::vector<float> Ramp(const std::size_t sampleCount, const std::size_t channels) {
@@ -170,7 +170,7 @@ TEST(AudioStreamRingBufferTest, MonoFramesStayOneSampleWide) {
 class AudioFileStreamSourceTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        directory = UVE::Tests::MakeTestCaseDirectory("audio_stream");
+        directory = AE::Tests::MakeTestCaseDirectory("audio_stream");
         path = directory / "tone.uvaudio";
     }
 
@@ -246,7 +246,7 @@ TEST_F(AudioFileStreamSourceTest, RefusesAMissingFileWithoutThrowing) {
 
 TEST_F(AudioFileStreamSourceTest, RefusesADifferentAssetKind) {
     const std::vector<std::byte> payload{std::byte{1}, std::byte{2}};
-    ASSERT_TRUE(Asset::WriteUveFile(path, Asset::AssetKind::Blob, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(path, Asset::AssetKind::Blob, payload));
     AudioFileStreamSource source{path};
     EXPECT_FALSE(source.Open());
 }
@@ -272,7 +272,7 @@ TEST_F(AudioFileStreamSourceTest, RefusesAnUnsupportedPayloadVersion) {
         stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
     // The payload's own version is the first four bytes after the universal envelope header.
-    const std::size_t versionOffset = Asset::kUveFileEnvelopeHeaderBytes;
+    const std::size_t versionOffset = Asset::kAeFileEnvelopeHeaderBytes;
     ASSERT_LT(versionOffset + sizeof(std::uint32_t), bytes.size());
     bytes[versionOffset] = std::byte{2};
     bytes[versionOffset + 1U] = std::byte{0};
@@ -289,4 +289,4 @@ TEST_F(AudioFileStreamSourceTest, RefusesAnUnsupportedPayloadVersion) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

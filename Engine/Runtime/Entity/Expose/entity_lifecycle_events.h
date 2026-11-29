@@ -5,7 +5,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Published (immediately, via IEventSystem::Publish<T>() — not queued, since entity
 /// creation already happens synchronously on the main thread) by
@@ -22,4 +22,4 @@ struct EntityDestroyedEvent {
     Entity entity;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

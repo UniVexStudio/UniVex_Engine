@@ -3,7 +3,7 @@
 import html
 
 
-def write_gallery(path, sections, title="UniVex editor icons"):
+def write_gallery(path, sections, title="AfterlightEngine editor icons"):
     rows = []
     for section, icons in sections:
         cells = []

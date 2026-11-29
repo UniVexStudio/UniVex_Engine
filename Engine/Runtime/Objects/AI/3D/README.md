@@ -8,7 +8,7 @@ drives both on the fixed step. This file pair is still the object's own definiti
 authors, what the serializer writes - not a second home for the rules.
 
 The public headers keep their established `uve/objects/3d/...` include paths. The existing
-`uve_objects_3d` target compiles these sources along with the other 3D node definitions, avoiding a
+`ae_objects_3d` target compiles these sources along with the other 3D node definitions, avoiding a
 new target dependency cycle while the 3D node API is still a single library. Use
 `all_ai_objects_3d_uve.h` for the AI/navigation-specific aggregate; `all_objects_3d_uve.h` includes it
 for callers that need the full 3D node set.

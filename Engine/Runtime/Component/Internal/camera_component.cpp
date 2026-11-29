@@ -5,7 +5,7 @@
 #include <cmath>
 #include <numbers>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsProjectionMode(const CameraProjectionMode projection) noexcept {
@@ -60,4 +60,4 @@ float HumanEyeCenterScale(const float aspectRatio) noexcept {
     return scale < 1.0F ? scale : 1.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

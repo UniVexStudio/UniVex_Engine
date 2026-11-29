@@ -18,7 +18,7 @@
 #include "blueprint_instance.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 struct ScriptLobbyHarness final {
@@ -738,4 +738,4 @@ TEST_F(BlueprintLobbyBindingsTest, Script_SendFailuresAnswerZero) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -36,7 +36,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -571,7 +571,7 @@ void MeshRenderer::BuildCandidatesFromSurvivingEntities(
 
         const auto& worldTransform = entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
         const auto& meshComponent = entityManager.GetComponent<Scene::MeshComponent>(entity);
-        UVE_ASSERT(Scene::IsMeshComponentValid(meshComponent));
+        AE_ASSERT(Scene::IsMeshComponentValid(meshComponent));
 
         // Hidden first, before anything is resolved or counted. A hidden mesh must cost as
         // close to nothing as the walk allows, so this sits ahead of the asset resolution and
@@ -1169,4 +1169,4 @@ void MeshRenderer::ExtractRenderQueueInto(Scene::IEntityManager& entityManager,
     CullVisibilitySetInto(visibilitySet, cullFrustum, outQueue);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

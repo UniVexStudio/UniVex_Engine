@@ -29,7 +29,7 @@ class ScrollBox;
 class TableView;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -130,4 +130,4 @@ private:
     bool m_shownValid = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -8,7 +8,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Describes a voice to create via IAudioDevice::CreateVoice(). `audioAssetPath` is an
 /// identity only; caller-owned decoded PCM and bounded stream/effect preparation are supplied
@@ -54,4 +54,4 @@ inline constexpr float kMaximumAudioVoiceLowPassHz = 20000.0F;
              params.lowPassCutoffHz <= kMaximumAudioVoiceLowPassHz));
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

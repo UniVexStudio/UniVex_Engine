@@ -13,7 +13,7 @@
 
 #include "platform.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 class FakeTracker final : public IMemoryTracker {
@@ -80,7 +80,7 @@ TEST(HeapAllocatorTest, Tracker_ReceivesMatchingAllocationAndDeallocationCalls) 
     EXPECT_EQ(tracker.deallocatedPointers[0], pointer);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST(HeapAllocatorDeathTest, DeallocateForeignOrDoubleFreedPointer_Asserts) {
     HeapAllocator allocator;
     int foreign = 0;
@@ -103,4 +103,4 @@ TEST(HeapAllocatorTest, DeallocateForeignOrDoubleFreedPointer_LogsAndNoOpsInstea
 #endif
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

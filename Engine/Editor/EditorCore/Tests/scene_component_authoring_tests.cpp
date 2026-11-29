@@ -27,18 +27,18 @@
 #include "ui_image_component.h"
 #include "ui_text_component.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeSceneComponentAuthoringTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_scene_component_authoring_tests.log";
-    config.settingsFilePath = "uve_scene_component_authoring_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_scene_component_authoring_tests_assets.json";
-    config.saveDirectoryPath = "uve_scene_component_authoring_tests_saves";
-    config.shaderCachePath = "uve_scene_component_authoring_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_scene_component_authoring_tests.log";
+    config.settingsFilePath = "ae_scene_component_authoring_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_scene_component_authoring_tests_assets.json";
+    config.saveDirectoryPath = "ae_scene_component_authoring_tests_saves";
+    config.shaderCachePath = "ae_scene_component_authoring_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -49,7 +49,7 @@ TEST(SceneComponentAuthoringTest, SetSelectedSceneComponent_CharacterControllerA
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_scene_component_authoring_character_controller.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_component_authoring_character_controller.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -83,7 +83,7 @@ TEST(SceneComponentAuthoringTest, SetSelectedSceneComponent_UIComponentsAddEditR
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "uve_scene_component_authoring_ui.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_component_authoring_ui.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -124,12 +124,12 @@ TEST(SceneComponentAuthoringTest, SetSelectedSceneComponent_UIComponentsAddEditR
 }
 
 TEST(SceneComponentAuthoringTest, AnimationLibraryExportImportRoundTripsThePlayerListInOneUndoStep) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("sequencer_library_roundtrip");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("sequencer_library_roundtrip");
     Core::EngineCore engine(MakeSceneComponentAuthoringTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_sequencer_library.uvscene");
+        Editor editor(engine.GetServices(), "ae_sequencer_library.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -172,7 +172,7 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryExportImportRoundTripsThePlaye
 }
 
 TEST(SceneComponentAuthoringTest, AnimationLibraryLinkUnlinkAreUndoStepsAndMergeDedupesInOrder) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("sequencer_library_link");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("sequencer_library_link");
     Asset::AnimationLibraryAsset file;
     file.libraryId = "Link";
     file.entries.push_back({Asset::AssetGuid{0xB22CEU}, "Clip B"});
@@ -184,7 +184,7 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryLinkUnlinkAreUndoStepsAndMerge
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_sequencer_library_link.uvscene");
+        Editor editor(engine.GetServices(), "ae_sequencer_library_link.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -227,4 +227,4 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryLinkUnlinkAreUndoStepsAndMerge
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

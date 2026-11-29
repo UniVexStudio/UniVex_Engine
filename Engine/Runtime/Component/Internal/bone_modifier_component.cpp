@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsBoneModifierComponentValid(const BoneModifierComponent& component) noexcept {
     return std::isfinite(component.influence) &&
@@ -68,4 +68,4 @@ Math::Quaternion BlendBoneModifierRotation(const BoneModifierComponent& componen
                                                                             : baseRotation;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

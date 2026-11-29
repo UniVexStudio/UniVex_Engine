@@ -1,6 +1,6 @@
-//                                UniVex Engine
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -12,7 +12,7 @@
 
 #include <string_view>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Controls whether EngineCore consumes normal fixed simulation time, holds it, or consumes one
 /// explicitly requested fixed step. Core owns the execution decision; editor clients only request it.
@@ -58,4 +58,4 @@ public:
     }
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

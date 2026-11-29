@@ -12,7 +12,7 @@
 #include "i_entity_manager.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::size_t kMaxRtSceneBoxes = 4096U;
 
@@ -66,4 +66,4 @@ struct RtSurfaceResult final {
                                                               const Math::Vector3& sunRadiance,
                                                               const Math::Vector3& skyColor) noexcept;
 
-} // namespace UVE::Render
+} // namespace AE::Render

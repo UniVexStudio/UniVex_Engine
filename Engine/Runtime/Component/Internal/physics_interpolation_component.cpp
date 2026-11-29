@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPhysicsInterpolationComponentValid(const PhysicsInterpolationComponent& component) noexcept {
     // Only the authored setting is persisted. Runtime pose validation belongs at the read/write
@@ -52,4 +52,4 @@ bool TryGetInterpolatedPose(const PhysicsInterpolationComponent& component, cons
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 /// The Android runtime: a NativeActivity that runs a cooked project (or the built-in sample) full
 /// screen. Built only for Android, as the shared library the activity loads.

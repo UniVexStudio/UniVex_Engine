@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 // The canonical FNV-1a 64-bit test vectors. `static_assert` doubles as the constexpr-use proof:
@@ -98,4 +98,4 @@ TEST(HashTest, HashCombine_OrderSensitive) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

@@ -9,7 +9,7 @@
 
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::uint32_t kInvalidBindlessTextureIndex = 0xFFFFFFFFU;
 inline constexpr std::uint32_t kDefaultMaxBindlessTextures = 4096U;
@@ -95,4 +95,4 @@ private:
     std::unordered_map<std::uint64_t, std::uint32_t> m_textureToSlot;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -20,7 +20,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void EditorObjectMenu::Show(Editor& editor, const Scene::Entity entity, prism::TreeNode* const node,
                                        const prism::Vec2 at, const Hooks& hooks) {
@@ -213,4 +213,4 @@ void EditorObjectMenu::Show(Editor& editor, const Scene::Entity entity, prism::T
     prism::showContextMenu(std::move(items), at);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

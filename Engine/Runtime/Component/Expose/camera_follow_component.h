@@ -5,7 +5,7 @@
 #include "entity.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A camera that positions itself from another entity every frame. The follow runs in the engine
 /// update after every mover has stepped and before SceneGraph::Update() propagates, so the
@@ -54,4 +54,4 @@ struct CameraFollowComponent final {
 void ApplyPlayerPossessionToCameraFollow(CameraFollowComponent& value,
                                             Entity possessedPawn) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

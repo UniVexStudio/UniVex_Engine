@@ -9,7 +9,7 @@
 #include <new>
 #include <cstring>
 #include <utility>
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 [[nodiscard]] std::uint16_t ReadU16LE(const std::vector<std::byte>& bytes, const std::size_t offset) noexcept {
     return static_cast<std::uint16_t>(std::to_integer<std::uint8_t>(bytes[offset]) |
@@ -290,4 +290,4 @@ bool DecodeWavPcm16Samples(const std::vector<std::byte>& wavBytes,
     }
     return false;
 }
-} // namespace UVE::Audio
+} // namespace AE::Audio

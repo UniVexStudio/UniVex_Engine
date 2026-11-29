@@ -35,7 +35,7 @@
 #include "i_scene_graph.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 Scene::Entity Editor::AddPreviewSunToScene() {
     // The scene's sun, made from (or updated to) the preview sun: direction, colour, energy, and
@@ -169,4 +169,4 @@ void Editor::EndProfilerCapture() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

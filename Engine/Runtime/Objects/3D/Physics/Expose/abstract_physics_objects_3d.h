@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "physics_object_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -83,4 +83,4 @@ enum class PhysicsObjectParticipation : std::uint8_t {
 [[nodiscard]] float GetPhysicsObjectYieldWeight(const IEntityManager& entityManager,
                                                    Entity entity, float inverseMass) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

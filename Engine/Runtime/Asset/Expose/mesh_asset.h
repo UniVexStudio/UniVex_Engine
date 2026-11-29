@@ -14,7 +14,7 @@
 #include "matrix4x4.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// One vertex of a MeshAsset: position, normal, one UV set, and a tangent-space basis
 /// direction. `tangent`/`tangentHandedness` are runtime-derived rather than serialized in the
@@ -381,4 +381,4 @@ void GenerateMeshTangents(std::span<MeshVertex> vertices, std::span<const std::u
 /// the reason) if the file can't be written.
 [[nodiscard]] bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

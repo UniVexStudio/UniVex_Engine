@@ -5,7 +5,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers the bounded raw PNG source importer. The importer reads a caller-owned filesystem path,
 /// decodes supported PNG forms through DecodePngRgba8Image, persists one validated RGBA8
@@ -13,4 +13,4 @@ namespace UVE::Asset {
 /// registration. It owns no VFS mounts, GPU resources, background work, or asset-manager state.
 void RegisterPngImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

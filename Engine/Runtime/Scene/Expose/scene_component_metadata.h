@@ -9,7 +9,7 @@
 
 #include "string_id.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The value types a property can declare. A generic consumer - the inspector today, a
 /// property-level serializer later - dispatches on these, so the number of cases it has to handle
@@ -98,4 +98,4 @@ inline constexpr std::int32_t kSectionOrderObjectCommon = 1000;
 [[nodiscard]] const Core::TypeMetadataEntry* FindSceneComponentMetadata(
     std::type_index typeIndex) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

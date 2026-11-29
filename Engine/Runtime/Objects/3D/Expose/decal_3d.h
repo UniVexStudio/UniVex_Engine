@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -171,4 +171,4 @@ struct Decal3DObjectDefinition final {
 void ApplyDecal3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                    const Decal3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

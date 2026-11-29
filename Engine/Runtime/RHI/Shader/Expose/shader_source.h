@@ -11,7 +11,7 @@
 #include "shader_compile_diagnostics.h"
 #include "shader_handle.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 class ShaderManager;
 
@@ -65,4 +65,4 @@ private:
     std::vector<std::string> m_dependencyClosure;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

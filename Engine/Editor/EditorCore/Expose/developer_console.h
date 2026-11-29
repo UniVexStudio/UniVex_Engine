@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class DeveloperConsole;
 using DeveloperConsoleCommandHandler = std::function<void(DeveloperConsole&, std::string_view)>;
@@ -366,4 +366,4 @@ private:
     std::uint64_t m_auditSequence = 0U;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

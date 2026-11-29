@@ -11,11 +11,11 @@
 #include <utility>
 #include <vector>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::uint32_t kAudioAssetVersion = kAudioAssetPayloadVersion;
@@ -35,10 +35,10 @@ constexpr std::uint32_t kAudioAssetVersion = kAudioAssetPayloadVersion;
 } // namespace
 
 bool LoadAudioAsset(const std::filesystem::path& path, AudioAsset& outAudio) {
-    const auto file = ReadUveFile(path);
+    const auto file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Audio) {
         if (file.has_value()) {
-            UVE_ERROR("AudioAsset: \"{}\" is not an audio file", path.string());
+            AE_ERROR("AudioAsset: \"{}\" is not an audio file", path.string());
         }
         return false;
     }
@@ -55,7 +55,7 @@ bool LoadAudioAsset(const std::filesystem::path& path, AudioAsset& outAudio) {
         version != kAudioAssetVersion || sampleCount == 0U || sampleCount > kMaximumAudioAssetSamples ||
         sampleCount > std::numeric_limits<std::size_t>::max() ||
         sampleCount > (payload.size() - std::min(offset, payload.size())) / sizeof(float)) {
-        UVE_ERROR("AudioAsset: \"{}\" has an invalid or truncated payload header", path.string());
+        AE_ERROR("AudioAsset: \"{}\" has an invalid or truncated payload header", path.string());
         return false;
     }
     // Samples are stored little-endian per sample (not as one host-order bulk copy), so the
@@ -69,7 +69,7 @@ bool LoadAudioAsset(const std::filesystem::path& path, AudioAsset& outAudio) {
         }
     }
     if (!samplesOk || offset != payload.size() || !IsValidAudio(channels, sampleRate, samples)) {
-        UVE_ERROR("AudioAsset: \"{}\" has invalid sample payload data", path.string());
+        AE_ERROR("AudioAsset: \"{}\" has invalid sample payload data", path.string());
         return false;
     }
     AudioAsset candidate;
@@ -82,7 +82,7 @@ bool LoadAudioAsset(const std::filesystem::path& path, AudioAsset& outAudio) {
 
 bool SaveAudioAsset(const AudioAsset& audio, const std::filesystem::path& path) {
     if (!IsValidAudio(audio.channels, audio.sampleRate, audio.samples)) {
-        UVE_ERROR("AudioAsset: refusing to save invalid audio asset \"{}\"", path.string());
+        AE_ERROR("AudioAsset: refusing to save invalid audio asset \"{}\"", path.string());
         return false;
     }
     std::vector<std::byte> payload;
@@ -93,7 +93,7 @@ bool SaveAudioAsset(const AudioAsset& audio, const std::filesystem::path& path) 
     for (const float sample : audio.samples) {
         Utilities::AppendFloatLe(payload, sample);
     }
-    return WriteUveFile(path, AssetKind::Audio, payload);
+    return WriteAeFile(path, AssetKind::Audio, payload);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

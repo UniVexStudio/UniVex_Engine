@@ -9,9 +9,9 @@
 
 #include <cstdint>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 // Which way the datagram traveled from the watched endpoint's point of view.
 enum class PacketDirection : std::uint8_t { Outbound, Inbound };
 
-} // namespace UVE::Network
+} // namespace AE::Network

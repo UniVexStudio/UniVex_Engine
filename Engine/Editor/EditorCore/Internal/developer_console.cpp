@@ -7,7 +7,7 @@
 #include <new>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 void IncrementGeneration(std::uint64_t& generation) noexcept {
@@ -529,4 +529,4 @@ DeveloperConsoleSnapshot DeveloperConsole::GetSnapshot() const {
     return snapshot;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

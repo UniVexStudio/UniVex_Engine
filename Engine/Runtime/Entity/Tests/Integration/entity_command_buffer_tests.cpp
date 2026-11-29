@@ -10,7 +10,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 struct Health final {
@@ -98,4 +98,4 @@ TEST_F(EntityCommandBufferTest, Clear_DiscardsWithoutRunning) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

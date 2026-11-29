@@ -70,7 +70,7 @@
 #include "thread_pool.h"
 #include "ui_runtime.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr int kMaxPollIterations = 200000;
@@ -2696,7 +2696,7 @@ TEST_F(Renderer3DTest, RenderFrame_ReadyEmptyMeshSkipsInvalidGpuBuffers) {
     EXPECT_EQ(secondDiagnostics.meshDrawCallsRecorded, 0U);
 }
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST_F(Renderer3DTest, RenderFrame_InvalidReadyMaterialPayloadSkipsGpuDrawInRelease) {
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [vertexGuid = vertexShaderGuid, fragmentGuid = fragmentShaderGuid](const std::filesystem::path&,
@@ -2957,7 +2957,7 @@ TEST_F(Renderer3DTest, RenderFrame_SrgbAlbedoMetadataReachesRhiDescriptor) {
     }));
 }
 
-#if defined(UVE_HAS_BASIS_ENCODER) && UVE_HAS_BASIS_ENCODER
+#if defined(AE_HAS_BASIS_ENCODER) && AE_HAS_BASIS_ENCODER
 TEST_F(Renderer3DTest, RenderFrame_BasisTextureFallsBackToRgbaOnNullDevice) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_basis_mesh.uvmodel");
@@ -3944,7 +3944,7 @@ TEST_F(Renderer3DTest, RenderFrame_DirectionalLightAndReadyShadowProgram_ShadowP
     EXPECT_TRUE(std::holds_alternative<BeginRenderPassCommand>(*std::next(shadowPassEnd)));
 }
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST_F(Renderer3DTest, RenderFrame_InvalidCameraParametersAreSafeNoOpInRelease) {
     const Scene::Entity cameraEntity = MakeCameraEntity();
     Scene::CameraComponent& camera =
@@ -5322,4 +5322,4 @@ TEST_F(Renderer3DTest, SetRendererProfile_SwitchesProfilesAndDisablesHeavyPasses
     EXPECT_TRUE(renderer3D->GetLastFrameDiagnostics().toneMappingPassRecorded);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

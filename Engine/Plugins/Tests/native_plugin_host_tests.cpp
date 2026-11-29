@@ -8,12 +8,12 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Plugins::Tests {
+namespace AE::Plugins::Tests {
 namespace {
 
-const std::filesystem::path kValidPluginPath{UVE_TEST_PLUGIN_VALID_PATH};
-const std::filesystem::path kBadProtocolPluginPath{UVE_TEST_PLUGIN_BAD_PROTOCOL_PATH};
-const std::filesystem::path kNoEntryPluginPath{UVE_TEST_PLUGIN_NO_ENTRY_PATH};
+const std::filesystem::path kValidPluginPath{AE_TEST_PLUGIN_VALID_PATH};
+const std::filesystem::path kBadProtocolPluginPath{AE_TEST_PLUGIN_BAD_PROTOCOL_PATH};
+const std::filesystem::path kNoEntryPluginPath{AE_TEST_PLUGIN_NO_ENTRY_PATH};
 
 NativePluginDescriptor MakeDescriptor() {
     static const char* const capabilities[] = {"test.objects", "test.window"};
@@ -174,4 +174,4 @@ TEST(NativePluginHostTest, ReloadAfterUnload_Succeeds) {
     EXPECT_TRUE(host.Unload("uve.test-plugin"));
 }
 
-} // namespace UVE::Plugins::Tests
+} // namespace AE::Plugins::Tests

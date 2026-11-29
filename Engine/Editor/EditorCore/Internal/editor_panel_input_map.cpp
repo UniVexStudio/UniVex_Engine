@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 using Input::InputAction;
 
@@ -28,4 +28,4 @@ void Editor::CommitInputMap(std::vector<InputAction> actions) {
     map.Apply(m_services->GetInputSystem());
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

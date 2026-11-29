@@ -5,7 +5,7 @@
 #include <cctype>
 #include <unordered_set>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 namespace {
 
 [[nodiscard]] bool IsValidIdentifier(const std::string& value) noexcept {
@@ -122,4 +122,4 @@ NativePluginManifestValidationResult ValidateNativePluginManifest(
     return result;
 }
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

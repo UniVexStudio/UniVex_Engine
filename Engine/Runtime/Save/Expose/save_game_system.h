@@ -8,14 +8,14 @@
 #include "i_save_game_system.h"
 #include "i_scene_serializer.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 /// SaveGameSystem is the concrete, engine-standard implementation of ISaveGameSystem.
 /// Composes a Scene::ISceneSerializer& (dependency injection, matching Physics::PhysicsSystem's
 /// ICollisionSystem& precedent) rather than duplicating any of its private per-component JSON
 /// (de)serialization table: "world state" is bounced through a scratch `.uvscene`-shaped file on
 /// disk — Save() calls sceneSerializer.Save() to a scratch path, reads the raw JSON payload
-/// bytes back via Asset::ReadUveFile(), deletes the scratch file, and embeds those bytes
+/// bytes back via Asset::ReadAeFile(), deletes the scratch file, and embeds those bytes
 /// verbatim into its own two-section `.uvsave` payload (metadata JSON, then the embedded world
 /// JSON); Load() does the reverse. This is the only way to reuse SceneSerializer's
 /// already-tested component table without exposing it (deliberately private to
@@ -55,4 +55,4 @@ private:
     mutable SaveMigrationDiagnostics m_lastMigrationDiagnostics;
 };
 
-} // namespace UVE::Save
+} // namespace AE::Save

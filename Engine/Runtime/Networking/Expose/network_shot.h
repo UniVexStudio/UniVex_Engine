@@ -25,7 +25,7 @@
 #include "network_prediction.h"
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Frame tag heading every shot intent (prediction's 0x01/0x02 convention, same idea).
 inline constexpr std::uint8_t kShotIntentVersion = 0x01U;
@@ -99,4 +99,4 @@ private:
     ShotReceiverStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

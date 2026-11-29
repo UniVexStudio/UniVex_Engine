@@ -1,27 +1,27 @@
 # Retarget
 
 Makes characters and animations from different rigs work together. The engine has one humanoid
-skeleton of its own, the **UniVex Humanoid**. A character (`.uvmodel`) or an animation (`.uvanim`)
+skeleton of its own, the **AfterlightEngine Humanoid**. A character (`.uvmodel`) or an animation (`.uvanim`)
 is *conformed* to it: its bones are renamed to the humanoid's names, the character stands in the
 humanoid's A-pose, and any bones it lacks are added. After that, every conformed animation plays
 on every conformed character.
 
 ```
 Retarget/
-  Runtime/   uve_retarget: the humanoid, bone-name matching, joint checks, conforming
+  Runtime/   ae_retarget: the humanoid, bone-name matching, joint checks, conforming
     Expose/    public headers (uve/retarget/...)
     Internal/  implementation
     Data/      humanoid_reference.json, embedded into the library at build time
-    Tools/     uve_retarget_make_reference, which rebuilds the JSON from a source rig
+    Tools/     ae_retarget_make_reference, which rebuilds the JSON from a source rig
   Editor/    the Retarget window (its code lives in Engine/Editor/EditorCore: editor_retarget_*)
 ```
 
 **Why a module of its own.** Retargeting sits between assets and animation, and the editor needs
 it but a shipped game only needs its results. Keeping it out of `Animation/` keeps that module
-free of rig knowledge. The editor part will be its own target, so `uve_retarget` never depends on
+free of rig knowledge. The editor part will be its own target, so `ae_retarget` never depends on
 the editor.
 
-**Depends on:** `uve_math`, `uve_asset` (public), and `nlohmann_json` (private: only
+**Depends on:** `ae_math`, `ae_asset` (public), and `nlohmann_json` (private: only
 `retarget_humanoid_uve.cpp` sees JSON).
 
 ## The humanoid
@@ -67,7 +67,7 @@ own helper placement, not from the pose.
 The JSON is generated, not hand-written. The source rig (an FBX) is kept outside the repository:
 
 ```
-build/Engine/Runtime/Retarget/Runtime/uve_retarget_make_reference <source.fbx> \
+build/Engine/Runtime/Retarget/Runtime/ae_retarget_make_reference <source.fbx> \
     Engine/Runtime/Retarget/Runtime/Data/humanoid_reference.json --report > report.tsv
 ```
 
@@ -201,7 +201,7 @@ window:
 - **Character.** Pick a rigged model (or a `.uvmodel`). Picking one in Content along with the
   animations chooses it for you.
 - **Viewport.** Its own world in the middle of the window, a studio: sky over a ground colour, a
-  light floor with metre lines that fades into fog at its edge, the UniVex humanoid and the
+  light floor with metre lines that fades into fog at its edge, the AfterlightEngine humanoid and the
   character side by side. The bones are drawn in the four colours on both figures: the
   character's bones take the colour of the humanoid bone they answer. The camera faces them from
   the front and does not turn; the wheel zooms. No grid, axes, toolbar or corner gizmo.

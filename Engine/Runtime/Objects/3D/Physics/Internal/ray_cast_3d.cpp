@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool RayCast3D::IsCasting(const RayCast3DComponent& rayCast) noexcept {
     return rayCast.enabled;
@@ -92,4 +92,4 @@ bool IsRayCast3DObjectComponentValid(const RayCast3DComponent& value) noexcept {
                            IsFinite3DObjectVector(value.hitNormal));
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

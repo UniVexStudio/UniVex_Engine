@@ -9,7 +9,7 @@
 #include "particle_emitter_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -85,4 +85,4 @@ public:
         const ParticleEmitterComponent& emitter, float elapsedSeconds) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

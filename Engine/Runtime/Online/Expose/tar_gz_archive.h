@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// File name extension of a gzip-compressed tar archive.
 inline constexpr std::string_view kTarGzFileExtension = ".tar.gz";
@@ -44,4 +44,4 @@ struct ArchiveExtractResult final {
                                                       const std::filesystem::path& destination,
                                                       const ArchiveLimits& limits = {});
 
-} // namespace UVE::Online
+} // namespace AE::Online

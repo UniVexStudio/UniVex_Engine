@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsWorldTransformComponentValid(const WorldTransformComponent& transform) noexcept {
     return std::isfinite(transform.worldPosition.x) && std::isfinite(transform.worldPosition.y) &&
@@ -95,4 +95,4 @@ Math::Vector3 ResolveWorldUp(const WorldTransformComponent& transform) noexcept 
     return Math::RotateVector(normalized, kUp);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -39,4 +39,4 @@ struct SceneRootObjectDefinition final {
 void ApplySceneRootObjectDefinition(IEntityManager& entityManager, Entity entity,
                                      const SceneRootObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

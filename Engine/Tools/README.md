@@ -35,7 +35,7 @@ colour family per category).
   category's is its name in lower case, a content type's is its label in lower case.
 - `build_editor_icons.py` - writes `<group>/<id>.svg` and a 64 px `<id>.png` for each icon under
   `Engine/Editor/EditorCore/assets/icons/`, rasterizing with headless Chromium
-  (`--chromium PATH` or `$UVE_CHROMIUM`). `--gallery page.html` also writes a preview sheet.
+  (`--chromium PATH` or `$AE_CHROMIUM`). `--gallery page.html` also writes a preview sheet.
   Run it after changing an icon and commit both files; stale files are removed.
 - `embed_editor_icons.py` - run by the EditorCore build to embed the committed PNGs as one table.
   The build never needs a browser.
@@ -77,13 +77,13 @@ and sources it from `~/.bashrc`. The env file carries more than PATH:
   override every GL/Window fixture skips with "No display available".
 
 Afterwards configure with the legacy `FindOpenGL` mode (there is no GLVND `libOpenGL`/`libGLX`
-here, only the OSMesa-backed `libGL.so`); `UVE_HAS_DESKTOP_GL` turns on and every GL-gated
-target - `uve_rhi_opengl`, the GLFW `WindowManager`, `univex_viewport_gl`, the editor -
+here, only the OSMesa-backed `libGL.so`); `AE_HAS_DESKTOP_GL` turns on and every GL-gated
+target - `ae_rhi_opengl`, the GLFW `WindowManager`, `univex_viewport_gl`, the editor -
 compiles and runs headless:
 
 ```sh
 source ~/.univex_env
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DUVE_BUILD_TESTS=ON \
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAE_BUILD_TESTS=ON \
       -DCMAKE_PREFIX_PATH="$HOME/toolchain" -DOpenGL_GL_PREFERENCE=LEGACY \
       -DOPENGL_INCLUDE_DIR="$HOME/toolchain/include" -DOPENGL_gl_LIBRARY="$HOME/toolchain/lib/libGL.so"
 cmake --build build -j2            # 2 vCPU / 3.8 GB RAM box: -j2 keeps the C++23 TUs from swapping
@@ -103,7 +103,7 @@ hours of work, and it would only add real input events and multiple OS windows).
 unnecessary for pictures: under the Null platform the window *is* an RGBA buffer in memory,
 so the full editor renders exactly as it would on screen, and `glfwSwapBuffers()` is the
 one place every frame passes through. `headless_framedump.c` (built by the script into
-`~/toolchain/lib/libuve_framedump.so`) hooks it via `LD_PRELOAD`, writes the default
+`~/toolchain/lib/libae_framedump.so`) hooks it via `LD_PRELOAD`, writes the default
 framebuffer to a PPM on the frames you name, and can request a window close so programs
 without a frame limit still exit cleanly:
 
@@ -111,7 +111,7 @@ without a frame limit still exit cleanly:
 source ~/.univex_env
 mkdir -p /tmp/editor_run && cd /tmp/editor_run        # the editor writes Content/, .uvsettings, logs into cwd
 UVE_FRAMEDUMP=/tmp/editor_run/editor.ppm UVE_FRAMEDUMP_FRAMES=12 \
-  LD_PRELOAD="$HOME/toolchain/lib/libuve_framedump.so" "$REPO/build/Engine/App/uve_editor" --frames 12   # REPO = your checkout
+  LD_PRELOAD="$HOME/toolchain/lib/libae_framedump.so" "$REPO/build/Engine/App/uve_editor" --frames 12   # REPO = your checkout
 python3 -c "from PIL import Image; Image.open('/tmp/editor_run/editor.ppm').save('/tmp/editor_run/editor.png')"
 ```
 

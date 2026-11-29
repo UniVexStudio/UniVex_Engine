@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::VFX {
+namespace AE::VFX {
 namespace {
 
 using Asset::ParticleColorInput;
@@ -549,4 +549,4 @@ ParticleSystemAsset CreateParticleTemplate(const ParticleTemplateKind kind) {
     return BuildEmptyTemplate();
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

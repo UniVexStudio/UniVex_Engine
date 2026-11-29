@@ -7,7 +7,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 namespace {
 [[nodiscard]] void* Offset(void* buffer, std::size_t elementSize, std::size_t row) {
@@ -49,14 +49,14 @@ bool ArchetypeChunk::HasColumn(std::type_index componentType) const {
 }
 
 const ArchetypeChunk::Column& ArchetypeChunk::GetColumn(std::type_index componentType) const {
-    UVE_ASSERT(m_columns.find(componentType) != m_columns.end());
+    AE_ASSERT(m_columns.find(componentType) != m_columns.end());
     return m_columns.at(componentType); // throws std::out_of_range in Release if this chunk lacks componentType
 }
 
 std::size_t ArchetypeChunk::ReserveRow(Entity entity) {
-    UVE_ASSERT(!IsFull());
+    AE_ASSERT(!IsFull());
     if (IsFull()) {
-        UVE_ERROR("ArchetypeChunk: ReserveRow called on a full chunk (capacity {})", kChunkCapacity);
+        AE_ERROR("ArchetypeChunk: ReserveRow called on a full chunk (capacity {})", kChunkCapacity);
         return kInvalidRow; // callers (Archetype::ReserveEntity) already check IsFull()
                                 // before calling this, so this is a defense-in-depth backstop
     }
@@ -83,9 +83,9 @@ void ArchetypeChunk::DestroyAllColumns(std::size_t row) {
 }
 
 Entity ArchetypeChunk::VacateRow(std::size_t row) {
-    UVE_ASSERT(row < m_count);
+    AE_ASSERT(row < m_count);
     if (row >= m_count) {
-        UVE_ERROR("ArchetypeChunk: VacateRow received an out-of-range row ({} >= {})", row, m_count);
+        AE_ERROR("ArchetypeChunk: VacateRow received an out-of-range row ({} >= {})", row, m_count);
         return kInvalidEntity;
     }
     const std::size_t lastRow = m_count - 1;
@@ -117,9 +117,9 @@ ArchetypeChunk::ColumnView ArchetypeChunk::GetColumnView(std::type_index compone
 }
 
 Entity ArchetypeChunk::GetEntityAtRow(std::size_t row) const {
-    UVE_ASSERT(row < m_count);
+    AE_ASSERT(row < m_count);
     if (row >= m_count) {
-        UVE_ERROR("ArchetypeChunk: GetEntityAtRow received an out-of-range row ({} >= {})", row, m_count);
+        AE_ERROR("ArchetypeChunk: GetEntityAtRow received an out-of-range row ({} >= {})", row, m_count);
         return kInvalidEntity;
     }
     return m_entitiesInChunk[row];
@@ -133,4 +133,4 @@ void ArchetypeChunk::MoveComponentInto(std::type_index componentType, std::size_
     column.typeInfo.moveConstructAndDestroySource(destinationSlot, sourceSlot);
 }
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail

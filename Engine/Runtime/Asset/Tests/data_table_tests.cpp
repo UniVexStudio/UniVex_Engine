@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 
 TEST(DataTable, SchemaAndRowsExposeDeterministicTypedSnapshot) {
     DataTable table("weapons");
@@ -263,4 +263,4 @@ TEST(DataTable, CatalogSnapshotIsSortedCopiedAndGenerationCounted) {
     EXPECT_FALSE(catalog.Remove("alpha"));
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

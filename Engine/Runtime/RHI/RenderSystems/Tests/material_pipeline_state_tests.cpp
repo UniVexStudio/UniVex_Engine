@@ -8,7 +8,7 @@
 #include "material_pipeline_state.h"
 #include "render_resource_descs.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 using Asset::MaterialAsset;
@@ -224,4 +224,4 @@ TEST(MaterialPipelineStateTest, OnlyOpaqueIsNotTranslucent) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

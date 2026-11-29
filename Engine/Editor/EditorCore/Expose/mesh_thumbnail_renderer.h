@@ -7,11 +7,11 @@
 #include <memory>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct MeshAsset;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 struct MaterialThumbnailImage;
 
@@ -111,4 +111,4 @@ private:
     std::unique_ptr<GlState> m_gl;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

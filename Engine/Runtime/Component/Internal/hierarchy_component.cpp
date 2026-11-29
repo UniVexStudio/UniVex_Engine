@@ -4,7 +4,7 @@
 
 #include <atomic>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 std::int64_t NextSiblingOrder() noexcept {
     // One counter for the process. Orders are compared only between siblings, so any strictly
@@ -51,4 +51,4 @@ bool AssignParentAndAdvanceSiblingOrder(HierarchyComponent& component,
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -6,7 +6,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterVariablesBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -33,4 +33,4 @@ void RegisterVariablesBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out)
     b.Add(std::move(set));
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

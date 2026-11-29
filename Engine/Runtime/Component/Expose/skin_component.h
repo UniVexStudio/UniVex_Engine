@@ -8,7 +8,7 @@
 
 #include "matrix4x4.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A single bone bind entry in a Skin resource / SkinComponent.
 struct SkinBoneBind final {
@@ -31,4 +31,4 @@ struct SkinComponent final {
 /// Validates that bindCount is consistent and valid.
 [[nodiscard]] bool IsSkinComponentValid(const SkinComponent& skin) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

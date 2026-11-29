@@ -27,7 +27,7 @@
 #include "job_counter.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Shader::Tests {
+namespace AE::Render::Shader::Tests {
 namespace {
 
 // Bounded busy-poll (never a fixed sleep), matching this codebase's established
@@ -120,8 +120,8 @@ protected:
     std::unique_ptr<Events::IEventSystem> eventSystem;
     std::unique_ptr<IRenderDevice> renderDevice;
 
-    const std::filesystem::path tempDirectory = "uve_shader_manager_tests_shaders";
-    const std::filesystem::path tempCacheDirectory = "uve_shader_manager_tests_cache";
+    const std::filesystem::path tempDirectory = "ae_shader_manager_tests_shaders";
+    const std::filesystem::path tempCacheDirectory = "ae_shader_manager_tests_cache";
 };
 
 TEST_F(ShaderManagerTest, CreateSource_EmbeddedFallback_BecomesReadyAndValid) {
@@ -451,7 +451,7 @@ class BuiltInShaderParityTest : public ::testing::TestWithParam<std::pair<std::s
 TEST_P(BuiltInShaderParityTest, EmbeddedSource_IsByteIdenticalToPhysicalFile) {
     const auto& [relativePath, embeddedSource] = GetParam();
     const std::filesystem::path fullPath =
-        ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in" / relativePath;
+        ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in" / relativePath;
     const std::optional<std::string> fileContent = ReadFileToString(fullPath);
     if (!fileContent.has_value()) {
         GTEST_SKIP() << "Could not read " << fullPath
@@ -521,7 +521,7 @@ INSTANTIATE_TEST_SUITE_P(
 
 // ---------------------------------------------------------------------------
 // The instanced lit variant. lit_shadowed_3d.glsl carries both variants behind
-// UVE_INSTANCED rather than existing as two files, specifically so the ~240
+// AE_INSTANCED rather than existing as two files, specifically so the ~240
 // lines of lighting cannot drift between an instanced object and a
 // non-instanced one. These tests guard the properties that arrangement depends
 // on - source-level, because a shading difference between two variants of one
@@ -535,9 +535,9 @@ TEST(InstancedLitVariantTest, TheFragmentStageIsSharedVerbatimBetweenBothVariant
     ASSERT_NE(fragmentStart, std::string_view::npos);
     const std::string_view fragmentStage = source.substr(fragmentStart);
 
-    // If UVE_INSTANCED ever appears in the fragment stage, the two variants have begun to shade
+    // If AE_INSTANCED ever appears in the fragment stage, the two variants have begun to shade
     // differently and the single-file arrangement has stopped buying what it was meant to buy.
-    EXPECT_EQ(fragmentStage.find("UVE_INSTANCED"), std::string_view::npos)
+    EXPECT_EQ(fragmentStage.find("AE_INSTANCED"), std::string_view::npos)
         << "the instancing define must stay confined to the vertex stage";
 }
 
@@ -571,4 +571,4 @@ TEST(InstancedLitVariantTest, TheInstancedPathIndexesByBaseIndexPlusInstanceId) 
 }
 
 } // namespace
-} // namespace UVE::Render::Shader::Tests
+} // namespace AE::Render::Shader::Tests

@@ -27,7 +27,7 @@
 #include <cstddef>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWidth = 940;
@@ -718,4 +718,4 @@ void EditorFileDialog::Confirm() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

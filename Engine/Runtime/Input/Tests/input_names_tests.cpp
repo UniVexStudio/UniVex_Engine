@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 namespace {
 
 TEST(InputNamesTest, EveryKeyHasAUniqueNameThatParsesBack) {
@@ -63,4 +63,4 @@ TEST(InputNamesTest, SameInputIgnoresScaleButNotStickDirection) {
 }
 
 } // namespace
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

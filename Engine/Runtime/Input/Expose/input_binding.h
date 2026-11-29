@@ -9,7 +9,7 @@
 #include "key_code.h"
 #include "mouse_button.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// Which physical input device family an InputBinding reads from.
 enum class InputBindingSource {
@@ -59,4 +59,4 @@ struct InputBinding {
                            gamepadIndex, GamepadButton::South, axis, scale};
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

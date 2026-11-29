@@ -9,7 +9,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The authored, parent-relative (local) position/rotation/scale of a scene-graph entity —
 /// exactly what a Object3D "requires" per the master spec (Position, Rotation, Scale). Attach via
@@ -111,4 +111,4 @@ struct TransformComponent final {
 /// silently introduce non-rotational scale or non-finite world state.
 [[nodiscard]] bool IsTransformComponentValid(const TransformComponent& transform) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

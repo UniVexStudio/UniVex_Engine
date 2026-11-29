@@ -12,7 +12,7 @@
 #include "engine_version.h"
 #include "http_client.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// Where a launcher looks for engine releases. Shipped beside the launcher as
 /// kEngineFeedFileName, so the source is configuration, not code.
@@ -108,4 +108,4 @@ struct EngineFeedResult final {
 [[nodiscard]] EngineFeedResult FetchEngineReleases(IHttpClient& client, const EngineFeedSource& source,
                                                          std::string_view target);
 
-} // namespace UVE::Online
+} // namespace AE::Online

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Positions the grid can hold: finite, and close enough that the floor-to-cell math stays
@@ -364,4 +364,4 @@ bool NetworkInterest::Judge(const InterestViewerId viewer, const NetworkEntityId
     return m_relevantPairs.find(pair) != m_relevantPairs.end();
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

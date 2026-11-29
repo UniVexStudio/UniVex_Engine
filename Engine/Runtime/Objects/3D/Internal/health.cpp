@@ -8,7 +8,7 @@
 #include "hierarchy_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsHealthComponentValid(const HealthComponent& value) noexcept {
     return std::isfinite(value.maxHealth) && value.maxHealth > 0.0F && std::isfinite(value.health) &&
@@ -75,4 +75,4 @@ HealthDamageResult ApplyHitboxStrikeToHealth(IEntityManager& entityManager, cons
     return result;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

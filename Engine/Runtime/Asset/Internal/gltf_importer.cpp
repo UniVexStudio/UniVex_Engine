@@ -31,14 +31,14 @@
 #include "mesh_asset.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kGltfImporterName = "GltfImporter";
 constexpr std::size_t kGlbHeaderBytes = 12U;
 constexpr std::size_t kGlbChunkHeaderBytes = 8U;
 constexpr std::size_t kMaximumGltfSourceBytes = kMaximumGltfDataUriDecodedBytes;
-constexpr std::string_view kGltfTemporarySuffix = ".uve_gltf_tmp";
+constexpr std::string_view kGltfTemporarySuffix = ".ae_gltf_tmp";
 
 [[nodiscard]] std::uint32_t ReadU32LittleEndian(const std::vector<std::byte>& bytes,
                                                    const std::size_t offset) noexcept {
@@ -318,7 +318,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
             // imports without shapes, with a diagnostic, rather than binding a target to the wrong
             // vertices.
             if (importMorphTargets && primitive.contains("targets")) {
-                UVE_WARNING("GltfImporter: a multi-primitive mesh's morph targets are not "
+                AE_WARNING("GltfImporter: a multi-primitive mesh's morph targets are not "
                             "imported; the mesh publishes without blend shapes");
             }
             if (!ConvertGltfPrimitive(source, part)) {
@@ -388,7 +388,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
             static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max());
         if (part.vertices.size() > kMaximumIndexableCount - merged.vertices.size() ||
             part.indices.size() > kMaximumIndexableCount - merged.indices.size()) {
-            UVE_ERROR("GltfImporter: the mesh's primitives exceed the addressable vertex or index "
+            AE_ERROR("GltfImporter: the mesh's primitives exceed the addressable vertex or index "
                       "count of a .uvmodel");
             return false;
         }
@@ -422,7 +422,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
     }
 
     if (!IsMeshSurfaceDataValid(merged)) {
-        UVE_ERROR("GltfImporter: the merged primitive ranges do not tile the index buffer");
+        AE_ERROR("GltfImporter: the merged primitive ranges do not tile the index buffer");
         return false;
     }
     outMesh = std::move(merged);
@@ -437,7 +437,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
     const MeshImportSettings meshSettings = ResolveMeshImportSettings(settings);
     try {
         if (destinationPath.extension() != ".uvmodel") {
-            UVE_ERROR("GltfImporter: destination \"{}\" must use the .uvmodel extension",
+            AE_ERROR("GltfImporter: destination \"{}\" must use the .uvmodel extension",
                       destinationPath.string());
             return false;
         }
@@ -449,7 +449,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
         nlohmann::json document;
         std::vector<std::byte> buffer;
         if (!LoadGltfDocumentAndBuffer(sourcePath, sourceBytes, document, buffer)) {
-            UVE_ERROR("GltfImporter: source \"{}\" failed bounded glTF/GLB structure or buffer loading",
+            AE_ERROR("GltfImporter: source \"{}\" failed bounded glTF/GLB structure or buffer loading",
                       sourcePath.string());
             return false;
         }
@@ -457,7 +457,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
         std::vector<std::uint32_t> surfaceMaterialIndices;
         if (!ConvertDocument(document, buffer, meshSettings.importMorphTargets, mesh,
                                 surfaceMaterialIndices)) {
-            UVE_ERROR("GltfImporter: source \"{}\" failed bounded mesh conversion", sourcePath.string());
+            AE_ERROR("GltfImporter: source \"{}\" failed bounded mesh conversion", sourcePath.string());
             return false;
         }
         // Materials and their textures are published BEFORE the mesh so a failure never leaves a
@@ -502,4 +502,4 @@ void RegisterGltfImporter(IAssetImporter& importer) {
     importer.RegisterDatabaseAwareImporter("glb", &ImportGltfSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

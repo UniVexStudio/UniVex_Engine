@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumAudioAssetSamples = 1U << 24U;
 
@@ -33,4 +33,4 @@ struct AudioAsset final {
 /// samples, mismatched interleaving, and oversized sample arrays are rejected before writing.
 [[nodiscard]] bool SaveAudioAsset(const AudioAsset& audio, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

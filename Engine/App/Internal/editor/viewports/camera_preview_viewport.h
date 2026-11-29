@@ -8,11 +8,11 @@
 #include "vector2.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Details `Camera3D` corner picture-in-picture viewport (`camera_preview_viewport`).
 ///
@@ -41,4 +41,4 @@ private:
     univex::camera::OrbitCamera m_fallbackCamera;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

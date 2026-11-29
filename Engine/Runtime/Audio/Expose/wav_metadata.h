@@ -6,7 +6,7 @@
 #include <optional>
 #include <vector>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 struct WavMetadata final {
     std::uint16_t audioFormat = 0U;
@@ -24,4 +24,4 @@ struct WavMetadata final {
 /// allocates a decoder, or transfers ownership to an audio backend.
 [[nodiscard]] std::optional<WavMetadata> ParseWavMetadata(const std::vector<std::byte>& bytes);
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

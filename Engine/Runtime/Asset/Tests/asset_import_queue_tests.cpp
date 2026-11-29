@@ -17,7 +17,7 @@
 #include "data_table_importer.h"
 #include "derived_artifact_cache.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, const std::string_view contents) {
@@ -84,7 +84,7 @@ private:
 
 class AssetImportQueueTest : public ::testing::Test {
 protected:
-    const std::filesystem::path root = "uve_asset_import_queue_tests";
+    const std::filesystem::path root = "ae_asset_import_queue_tests";
     const std::filesystem::path contentRoot = root / "content";
     const std::filesystem::path cacheRoot = root / "DerivedData" / "Import";
     AssetDatabase assetDatabase;
@@ -368,7 +368,7 @@ TEST_F(AssetImportQueueTest, SnapshotAndCacheContracts_RejectInvalidRequestAndRe
 }
 
 TEST(AssetContentFingerprintTest, Compute_IsTimestampIndependentAndByteSensitive) {
-    const std::filesystem::path root = "uve_asset_content_fingerprint_tests";
+    const std::filesystem::path root = "ae_asset_content_fingerprint_tests";
     const std::filesystem::path first = root / "first.bin";
     const std::filesystem::path second = root / "second.bin";
     std::filesystem::remove_all(root);
@@ -521,4 +521,4 @@ TEST_F(AssetImportQueueTest, Cache_StaleRecordForcesFreshImportAndSuccessfulWrit
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

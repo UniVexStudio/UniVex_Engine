@@ -25,7 +25,7 @@
 #include "scene_folder.h"
 #include "scene_root.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Kind = Objects::SceneObjectKind;
@@ -166,4 +166,4 @@ void SetSceneObjectKind(IEntityManager& entityManager, const Entity entity, cons
     entityManager.AddComponent<SceneObjectTypeComponent>(entity, SceneObjectTypeComponent{kind});
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

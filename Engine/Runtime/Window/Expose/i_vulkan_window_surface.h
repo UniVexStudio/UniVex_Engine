@@ -7,7 +7,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// IVulkanWindowSurface is the optional capability interface a WindowManager implementation
 /// exposes **in addition to** IWindowManager when its real OS window can be presented to by a
@@ -61,4 +61,4 @@ public:
     [[nodiscard]] virtual bool IsTransparentFramebufferRequested() const noexcept { return false; }
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

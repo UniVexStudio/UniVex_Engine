@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -219,4 +219,4 @@ struct ReflectionProbe3DGizmo final {
 
 void CollectReflectionProbe3DGizmos(IEntityManager& entityManager, std::vector<ReflectionProbe3DGizmo>& out);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

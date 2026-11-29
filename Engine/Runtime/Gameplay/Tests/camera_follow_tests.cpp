@@ -15,7 +15,7 @@
 #include "pawn.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class CameraFollowTest : public ::testing::Test {
@@ -182,4 +182,4 @@ TEST_F(CameraFollowTest, Hook_ReleasesFlaggedFollowersOnPlayerUnpossessOnly) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

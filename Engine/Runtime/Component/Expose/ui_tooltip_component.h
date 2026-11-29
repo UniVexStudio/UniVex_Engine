@@ -11,7 +11,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A hover popup for the rect widget on the same entity (buttons, sliders, checkboxes, images,
 /// and progress bars qualify, in that priority; text-only entities show nothing). While the
@@ -59,4 +59,4 @@ void ResetUITooltipRuntimeState(UITooltipComponent& component) noexcept;
     const UITooltipComponent& component, const Math::Vector2& pointerPosition,
     float measuredTextWidthPixels, const Math::Vector2& viewportSizePixels) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

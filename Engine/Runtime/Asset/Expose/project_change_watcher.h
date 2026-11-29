@@ -8,7 +8,7 @@
 
 #include "i_project_change_watcher.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Portable, interval-driven project-content change journal. The watcher compares complete
 /// symlink-safe snapshots only when due, publishes ordered copied deltas, and marks derived cache
@@ -43,4 +43,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

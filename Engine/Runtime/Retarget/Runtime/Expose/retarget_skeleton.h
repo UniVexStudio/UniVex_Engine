@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// One bone at rest, relative to its parent. Scale is uniform: rigs fold a unit change (FBX
 /// centimetres) into it, and retargeting works in metres with the scale folded away.
@@ -73,4 +73,4 @@ struct WorldTransform final {
 void RotateSubtree(const RetargetSkeleton& skeleton, std::vector<WorldTransform>& world, std::size_t bone,
                       const Math::Quaternion& turn);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

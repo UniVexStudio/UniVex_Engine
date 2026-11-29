@@ -18,7 +18,7 @@
 #include "quaternion.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -200,4 +200,4 @@ struct Skeleton3DObjectDefinition final {
 void ApplySkeleton3DObjectDefinition(IEntityManager& entityManager, Entity entity,
                                       const Skeleton3DObjectDefinition& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

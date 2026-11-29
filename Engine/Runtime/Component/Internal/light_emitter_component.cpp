@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -85,4 +85,4 @@ float EvaluateLightEmitterDistanceFade(const LightEmitterComponent& component,
     return std::clamp(1.0F - t, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

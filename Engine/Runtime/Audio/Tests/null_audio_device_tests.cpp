@@ -14,7 +14,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 [[nodiscard]] bool LoggedAnError(const Debug::MemorySink& sink) {
@@ -265,4 +265,4 @@ TEST(NullAudioDeviceStreamTest, UnknownHandlesAreRefusedWithoutTouchingBookkeepi
 
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

@@ -2,7 +2,7 @@
 
 #include "editor_internal_entity_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsEditorInternalEntityComponentValid(
     const EditorInternalEntityComponent& /*component*/) noexcept {
@@ -29,4 +29,4 @@ bool ShouldClearWithDocumentScene(
     return !IsEditorInternalEntityTagPresent(component);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

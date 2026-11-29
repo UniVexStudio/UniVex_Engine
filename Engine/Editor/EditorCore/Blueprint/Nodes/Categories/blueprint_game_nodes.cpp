@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterGameBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -52,4 +52,4 @@ void RegisterGameBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     b.Action("delete_save", "Delete Save Game In Slot", "Game|Save", {Pin{"Slot", T::String, "Slot1"}}, "save.delete({1})", "remove slot");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

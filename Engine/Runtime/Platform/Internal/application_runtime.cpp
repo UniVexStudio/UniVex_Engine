@@ -28,12 +28,12 @@
 #include <TargetConditionals.h>
 #endif
 
-namespace UVE::Platform {
+namespace AE::Platform {
 namespace {
 
 [[nodiscard]] std::uint64_t HashIdentifier(const std::string_view identifier) noexcept {
     // FNV-1a is stable across processes and standard-library implementations, unlike std::hash.
-    // Kept local deliberately: uve_platform sits below uve_utilities, so including
+    // Kept local deliberately: ae_platform sits below ae_utilities, so including
     // <uve/utilities/hash_uve.h> here would be a layer inversion (and a CMake target cycle).
     // Same algorithm and values as Utilities::HashString — keep in sync.
     std::uint64_t hash = 14695981039346656037ULL;
@@ -310,7 +310,7 @@ ApplicationUserDataDirectoryResult ResolveUserDocumentsDirectory() {
         std::error_code probeError;
         const std::filesystem::path candidate(publicDocs);
         if (std::filesystem::is_directory(candidate, probeError)) {
-            const std::filesystem::path testDir = candidate / "UniVex Projects";
+            const std::filesystem::path testDir = candidate / "AfterlightEngine Projects";
             std::filesystem::create_directories(testDir, probeError);
             if (!probeError && std::filesystem::is_directory(testDir, probeError)) {
                 return {true, candidate, "Android public Documents directory resolved."};
@@ -547,4 +547,4 @@ bool SingleInstanceLock::IsAcquired() const noexcept {
 #endif
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

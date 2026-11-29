@@ -4,7 +4,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Resolves an initial desktop window mode when GLFW has no usable monitor/video mode.
 /// Desktop fullscreen modes require a monitor; borderless remains a valid windowed style.
@@ -32,4 +32,4 @@ namespace UVE::Window {
     return !fullscreen && !maximized;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

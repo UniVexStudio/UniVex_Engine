@@ -8,7 +8,7 @@
 
 #include "i_mobile_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class MobileInputSystem final : public IMobileInputSystem {
 public:
@@ -31,4 +31,4 @@ private:
     MobileInputSnapshot m_previousState{};
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

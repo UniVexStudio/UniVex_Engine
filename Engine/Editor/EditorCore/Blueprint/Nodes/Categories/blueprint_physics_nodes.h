@@ -6,9 +6,9 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Registers Physics and Trace Blueprint nodes (Forces, Grounded, Line/Sphere Trace).
 void RegisterPhysicsBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out);
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

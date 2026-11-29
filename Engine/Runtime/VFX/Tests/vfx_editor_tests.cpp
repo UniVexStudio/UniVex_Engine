@@ -20,7 +20,7 @@
 #include "prism/BlueprintGraph.h"
 #include "prism/ColorPicker.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Asset::ParticleModuleType;
@@ -34,14 +34,14 @@ constexpr std::array<ParticleTemplateKind, 5> kAllTemplates{
 [[nodiscard]] Core::EngineConfig MakeVfxEditorTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_vfx_editor_tests.log";
-    config.settingsFilePath = "uve_vfx_editor_tests_settings.json";
-    config.projectSettingsFilePath = "uve_vfx_editor_tests_project_settings.json";
-    config.inputMapFilePath = "uve_vfx_editor_tests_input_map.json";
-    config.assetDatabaseFilePath = "uve_vfx_editor_tests_assets.json";
-    config.saveDirectoryPath = "uve_vfx_editor_tests_saves";
-    config.shaderCachePath = "uve_vfx_editor_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_vfx_editor_tests.log";
+    config.settingsFilePath = "ae_vfx_editor_tests_settings.json";
+    config.projectSettingsFilePath = "ae_vfx_editor_tests_project_settings.json";
+    config.inputMapFilePath = "ae_vfx_editor_tests_input_map.json";
+    config.assetDatabaseFilePath = "ae_vfx_editor_tests_assets.json";
+    config.saveDirectoryPath = "ae_vfx_editor_tests_saves";
+    config.shaderCachePath = "ae_vfx_editor_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -52,7 +52,7 @@ void EnsurePrismHosted() {
     static prism::Application app;
     static const bool ready = [] {
         prism::HostDesc desc;
-        desc.assetDir = (::UVE::Tests::RepositoryRoot() / "Engine/Runtime/Prism/assets").string();
+        desc.assetDir = (::AE::Tests::RepositoryRoot() / "Engine/Runtime/Prism/assets").string();
         desc.width = 600;
         desc.height = 400;
         return app.initHosted(desc, std::make_shared<prism::HeadlessPlatform>());
@@ -182,9 +182,9 @@ protected:
         m_engine = std::make_unique<Core::EngineCore>(MakeVfxEditorTestConfig());
         m_engine->Init();
         ASSERT_TRUE(m_engine->Load());
-        m_editor = std::make_unique<Editor>(m_engine->GetServices(), "uve_vfx_editor_tests.uvscene");
+        m_editor = std::make_unique<Editor>(m_engine->GetServices(), "ae_vfx_editor_tests.uvscene");
         m_editor->Init();
-        m_dir = ::UVE::Tests::MakeTestCaseDirectory();
+        m_dir = ::AE::Tests::MakeTestCaseDirectory();
     }
 
     void TearDown() override {
@@ -402,4 +402,4 @@ TEST_F(VfxEditorSessionTest, StudioPreview_SpawnsFlushOnFloorAndBouncesOffCollid
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

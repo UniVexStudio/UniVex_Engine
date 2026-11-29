@@ -8,7 +8,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Opaque handle to an audio voice created via IAudioDevice::CreateVoice() (and, one level
 /// up, IAudioSystem::CreateSource() — the two layers deliberately share this one handle
@@ -28,8 +28,8 @@ struct VoiceHandle {
     /// stays the invalid handle: the table never mints generation 0 (see `NextGeneration`).
     [[nodiscard]] static VoiceHandle FromIndexAndGeneration(std::uint32_t index,
                                                                  std::uint32_t generation) {
-        UVE_ASSERT(index <= kIndexMask);
-        UVE_ASSERT(generation <= kGenerationMask);
+        AE_ASSERT(index <= kIndexMask);
+        AE_ASSERT(generation <= kGenerationMask);
         return VoiceHandle{(generation << kIndexBits) | index};
     }
 
@@ -64,11 +64,11 @@ inline constexpr VoiceHandle kInvalidVoiceHandle{};
     return !(lhs == rhs);
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio
 
 template <>
-struct std::hash<UVE::Audio::VoiceHandle> {
-    [[nodiscard]] std::size_t operator()(const UVE::Audio::VoiceHandle& handle) const noexcept {
+struct std::hash<AE::Audio::VoiceHandle> {
+    [[nodiscard]] std::size_t operator()(const AE::Audio::VoiceHandle& handle) const noexcept {
         return std::hash<std::uint32_t>{}(handle.value);
     }
 };

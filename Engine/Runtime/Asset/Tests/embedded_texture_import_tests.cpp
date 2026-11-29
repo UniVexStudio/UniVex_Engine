@@ -22,7 +22,7 @@
 #include "Support/test_image_fixtures.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 /// A directory under the test's own scratch space, removed when the test ends so a failed assertion
@@ -30,7 +30,7 @@ namespace {
 class ScratchDirectory final {
 public:
     explicit ScratchDirectory(const std::string_view name) {
-        m_path = std::filesystem::temp_directory_path() / ("uve_embedded_texture_" + std::string{name});
+        m_path = std::filesystem::temp_directory_path() / ("ae_embedded_texture_" + std::string{name});
         std::error_code error;
         std::filesystem::remove_all(m_path, error);
         std::filesystem::create_directories(m_path, error);
@@ -61,7 +61,7 @@ private:
 TEST(EmbeddedTextureImportTest, PngBytesThatArrivedInsideAModelDecodeToTheirRealPixels) {
     // The fixture is a 2x1 image: an opaque red texel then an opaque white one. Asserting the pixels
     // rather than "it returned true" is what makes this a test of decoding instead of plumbing.
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     TextureImportSettings settings;
     settings.colorSpace = TextureAssetColorSpace::Srgb;
     settings.usage = TextureUsage::Color;
@@ -97,7 +97,7 @@ TEST(EmbeddedTextureImportTest, ANormalMapSlotIsLinearAndCarriesNormalUsage) {
     settings.usage = TextureUsage::Normal;
 
     TextureAsset texture;
-    ASSERT_TRUE(Detail::DecodeImageBytes(UVE::Tests::MakePngTwoByOneRgba8(), settings, texture));
+    ASSERT_TRUE(Detail::DecodeImageBytes(AE::Tests::MakePngTwoByOneRgba8(), settings, texture));
     EXPECT_EQ(texture.colorSpace, TextureAssetColorSpace::Linear);
     EXPECT_EQ(texture.usage, TextureUsage::Normal);
 }
@@ -109,7 +109,7 @@ TEST(EmbeddedTextureImportTest, BytesThatAreNotAnImageAreRefusedRatherThanGuesse
     EXPECT_FALSE(Detail::DecodeImageBytes(text, settings, texture));
     EXPECT_FALSE(Detail::DecodeImageBytes({}, settings, texture));
     // A truncated PNG keeps its signature and must still fail, not decode into noise.
-    std::vector<std::byte> truncated = UVE::Tests::MakePngTwoByOneRgba8();
+    std::vector<std::byte> truncated = AE::Tests::MakePngTwoByOneRgba8();
     truncated.resize(20U);
     EXPECT_FALSE(Detail::DecodeImageBytes(truncated, settings, texture));
 }
@@ -118,7 +118,7 @@ TEST(EmbeddedTextureImportTest, AnAuthoredWindowsPathResolvesOnlyByTheNameAtItsE
     // No machine in this project has `C:/Users/artist/Textures`, and following that path verbatim is
     // how a model from another computer ends up with no textures at all.
     const ScratchDirectory scratch{"resolve"};
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     scratch.Write("textures/wood_diffuse.png", png);
     scratch.Write("model.fbx", {});
 
@@ -131,7 +131,7 @@ TEST(EmbeddedTextureImportTest, AnAuthoredWindowsPathResolvesOnlyByTheNameAtItsE
 
 TEST(EmbeddedTextureImportTest, AReferenceIsMatchedIgnoringCaseBecauseTheExporterWasOnWindows) {
     const ScratchDirectory scratch{"case"};
-    scratch.Write("Textures/Wood_Diffuse.PNG", UVE::Tests::MakePngTwoByOneRgba8());
+    scratch.Write("Textures/Wood_Diffuse.PNG", AE::Tests::MakePngTwoByOneRgba8());
     const auto resolved = Detail::ResolveAuthoredTextureFile(scratch.Path(), "model", "wood_diffuse.png");
     ASSERT_TRUE(resolved.has_value());
     EXPECT_EQ(resolved->filename().string(), "Wood_Diffuse.PNG");
@@ -140,7 +140,7 @@ TEST(EmbeddedTextureImportTest, AReferenceIsMatchedIgnoringCaseBecauseTheExporte
 TEST(EmbeddedTextureImportTest, ATextureInTheFbxSiblingFolderIsFoundToo) {
     // `<model>.fbm/` is where an FBX exporter that copies its textures next to the model puts them.
     const ScratchDirectory scratch{"fbm"};
-    scratch.Write("model.fbm/wood.png", UVE::Tests::MakePngTwoByOneRgba8());
+    scratch.Write("model.fbm/wood.png", AE::Tests::MakePngTwoByOneRgba8());
     const auto resolved = Detail::ResolveAuthoredTextureFile(scratch.Path(), "model", "wood.png");
     ASSERT_TRUE(resolved.has_value());
     EXPECT_EQ(resolved->parent_path().filename().string(), "model.fbm");
@@ -160,7 +160,7 @@ TEST(EmbeddedTextureImportTest, AnEmbeddedImageIsPublishedAsAUvtexThatLoadsBackA
     // The whole path: bytes that arrived inside a model -> a `.uvtex` on disk -> read back. If any
     // step re-encoded, dropped mips or swapped channels, this is where it shows.
     const ScratchDirectory scratch{"publish"};
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     TextureImportSettings settings;
     settings.colorSpace = TextureAssetColorSpace::Srgb;
     settings.usage = TextureUsage::Color;
@@ -187,7 +187,7 @@ TEST(EmbeddedTextureImportTest, BytesThatCannotBeDecodedPublishNothingAtAll) {
     EXPECT_FALSE(Detail::PublishEmbeddedTexture(destination, garbage, TextureImportSettings{}, "TestImporter",
                                                    "garbage"));
     EXPECT_FALSE(std::filesystem::exists(destination));
-    EXPECT_FALSE(std::filesystem::exists(std::filesystem::path{destination.string() + ".uve_embedded_tex_tmp"}));
+    EXPECT_FALSE(std::filesystem::exists(std::filesystem::path{destination.string() + ".ae_embedded_tex_tmp"}));
 }
 
 TEST(EmbeddedTextureImportTest, PrepareTextureForImport_DownsamplesOversizedTexturePreservingAspectRatio) {
@@ -224,4 +224,4 @@ TEST(EmbeddedTextureImportTest, PrepareTextureForImport_DownsamplesOversizedText
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

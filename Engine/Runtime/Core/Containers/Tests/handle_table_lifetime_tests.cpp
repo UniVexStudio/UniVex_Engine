@@ -8,8 +8,8 @@
 #include <vector>
 #include <gtest/gtest.h>
 namespace {
-using UVE::Containers::HandleTable;
-using UVE::Containers::SlotHandle;
+using AE::Containers::HandleTable;
+using AE::Containers::SlotHandle;
 static_assert(noexcept(std::declval<HandleTable<int> &>().Release({})));
 static_assert(noexcept(std::declval<HandleTable<int> &>().Clear()));
 struct TinyHandle {

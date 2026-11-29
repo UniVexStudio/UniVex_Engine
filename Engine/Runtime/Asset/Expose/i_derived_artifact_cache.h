@@ -11,7 +11,7 @@
 #include "asset_content_fingerprint.h"
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Bump this value whenever the persisted import-cache metadata schema changes incompatibly.
 inline constexpr std::uint32_t kDerivedArtifactCacheSchemaVersion = 1U;
@@ -67,4 +67,4 @@ public:
     [[nodiscard]] virtual std::filesystem::path GetCacheRoot() const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

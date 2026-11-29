@@ -5,7 +5,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers the bounded raw JPEG source importer for `.jpg` and `.jpeg`. The importer reads capped
 /// source bytes, decodes supported baseline/progressive JPEG through DecodeJpegRgba8Image, and
@@ -14,4 +14,4 @@ namespace UVE::Asset {
 /// texture compression/streaming policy.
 void RegisterJpegImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

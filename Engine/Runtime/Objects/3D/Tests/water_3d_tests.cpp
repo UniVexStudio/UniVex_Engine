@@ -10,7 +10,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(Water3DTest, DefaultComponent_IsValid) {
@@ -123,4 +123,4 @@ TEST(Water3DTest, LocalBounds_EnclosesWaveDisplacement) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

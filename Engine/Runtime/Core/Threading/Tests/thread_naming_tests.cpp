@@ -7,7 +7,7 @@
 
 #include "thread_naming.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(ThreadNamingTest, SetAndGet_RoundTripOnANamedThread) {
@@ -43,4 +43,4 @@ TEST(ThreadNamingTest, LongNames_TruncateToFifteenBytesOnLinux) {
 #endif
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

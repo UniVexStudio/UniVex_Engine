@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "event_system.h"
 #include "memory_manager.h"
 #include "save_payload_compression.h"
@@ -25,7 +25,7 @@
 #include "entity_manager.h"
 #include "scene_serializer.h"
 
-namespace UVE::Save::Tests {
+namespace AE::Save::Tests {
 namespace {
 
 using Scene::EntityManager;
@@ -58,7 +58,7 @@ public:
             throw std::runtime_error("injected scene serializer save failure");
         }
         if (scratchPayloadBytes != 0U) {
-            return Asset::WriteUveFile(
+            return Asset::WriteAeFile(
                 scratchPath, scratchAssetType,
                 std::vector<std::byte>(scratchPayloadBytes, std::byte{0x5A}));
         }
@@ -86,7 +86,7 @@ protected:
     Events::EventSystem eventSystem;
     EntityManager entityManager{memoryManager.GetDefaultAllocator(), eventSystem};
     SceneSerializer sceneSerializer;
-    std::filesystem::path saveDirectory = "uve_save_game_system_tests_saves";
+    std::filesystem::path saveDirectory = "ae_save_game_system_tests_saves";
     SaveGameSystem saveGameSystem{sceneSerializer, saveDirectory};
 
     void TearDown() override {
@@ -142,7 +142,7 @@ TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsTruncatedAndTrailingWorldSecti
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, GameStateMetadata{}));
     const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
-    const auto originalFile = Asset::ReadUveFile(slotPath);
+    const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
 
     std::vector<std::byte> expandedPayload;
@@ -151,14 +151,14 @@ TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsTruncatedAndTrailingWorldSecti
 
     std::vector<std::byte> truncatedPayload = expandedPayload;
     truncatedPayload.pop_back();
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save,
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save,
                                        CompressSavePayload(truncatedPayload)));
     EXPECT_FALSE(saveGameSystem.GetSaveMetadata(16).has_value());
 
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save,
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save,
                                        CompressSavePayload(expandedPayload)));
     expandedPayload.push_back(std::byte{0xA5});
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save,
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save,
                                        CompressSavePayload(expandedPayload)));
     EXPECT_FALSE(saveGameSystem.GetSaveMetadata(16).has_value());
 }
@@ -168,12 +168,12 @@ TEST_F(SaveGameSystemTest, Load_RejectsTrailingWorldSection) {
     ASSERT_TRUE(saveGameSystem.Save(21, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_21.uvsave";
-    const auto originalFile = Asset::ReadUveFile(slotPath);
+    const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> expandedPayload;
     ASSERT_TRUE(DecompressSavePayload(originalFile->second, expandedPayload));
     expandedPayload.push_back(std::byte{0xA5});
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save,
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save,
                                        CompressSavePayload(expandedPayload)));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
@@ -233,7 +233,7 @@ TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsEmbeddedSlotIdentityMismatch) 
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, GameStateMetadata{}));
     const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
-    const auto originalFile = Asset::ReadUveFile(slotPath);
+    const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
 
     std::vector<std::byte> expandedPayload;
@@ -248,7 +248,7 @@ TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsEmbeddedSlotIdentityMismatch) 
     ASSERT_NE(slotOffset, std::string::npos);
     metadata.replace(slotOffset, expectedSlot.size(), "\"slotIndex\":17");
     std::memcpy(expandedPayload.data() + sizeof(metadataLength), metadata.data(), metadata.size());
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save,
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save,
                                        CompressSavePayload(expandedPayload)));
 
     EXPECT_FALSE(saveGameSystem.GetSaveMetadata(16).has_value());
@@ -262,7 +262,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativeTimestampMetadata) {
     ASSERT_TRUE(saveGameSystem.Save(18, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_18.uvsave";
-    const auto originalFile = Asset::ReadUveFile(slotPath);
+    const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> payload = originalFile->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -278,7 +278,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativeTimestampMetadata) {
     ASSERT_NE(timestampValueEnd, std::string::npos);
     metadataText.replace(timestampValueOffset, timestampValueEnd - timestampValueOffset, "-1");
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(18, loadedManager).empty());
@@ -293,7 +293,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativePlaytimeMetadata) {
     ASSERT_TRUE(saveGameSystem.Save(17, entityManager, {entity}, metadata));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_17.uvsave";
-    const auto originalFile = Asset::ReadUveFile(slotPath);
+    const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> payload = originalFile->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -308,7 +308,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativePlaytimeMetadata) {
     ASSERT_EQ(validToken.size(), invalidToken.size());
     metadataText.replace(playtimeOffset, validToken.size(), invalidToken);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(17, loadedManager).empty());
@@ -439,8 +439,8 @@ TEST_F(SaveGameSystemTest, Load_PayloadWithBogusLengthPrefix_ReturnsEmptyVectorW
     ASSERT_TRUE(saveGameSystem.Save(12, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_12.uvsave";
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file =
-        Asset::ReadUveFile(slotPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
+        Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> payload = file->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -448,7 +448,7 @@ TEST_F(SaveGameSystemTest, Load_PayloadWithBogusLengthPrefix_ReturnsEmptyVectorW
     // SplitSavePayload's bounds check fails deterministically.
     const std::uint32_t bogusLength = 0xFFFFFFFFU;
     std::memcpy(payload.data(), &bogusLength, sizeof(bogusLength));
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     EntityManager freshManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(12, freshManager).empty());
@@ -460,8 +460,8 @@ TEST_F(SaveGameSystemTest, Load_WorldLengthUint64OverflowIsRejectedWithoutCrashi
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_15.uvsave";
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file =
-        Asset::ReadUveFile(slotPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
+        Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> expandedPayload;
     ASSERT_TRUE(DecompressSavePayload(file->second, expandedPayload));
@@ -473,7 +473,7 @@ TEST_F(SaveGameSystemTest, Load_WorldLengthUint64OverflowIsRejectedWithoutCrashi
     ASSERT_LE(worldLengthOffset + sizeof(std::uint64_t), expandedPayload.size());
     const std::uint64_t absurdWorldLength = std::numeric_limits<std::uint64_t>::max();
     std::memcpy(expandedPayload.data() + worldLengthOffset, &absurdWorldLength, sizeof(absurdWorldLength));
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, expandedPayload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, expandedPayload));
 
     EntityManager freshManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(15, freshManager).empty());
@@ -631,8 +631,8 @@ TEST_F(SaveGameSystemTest, SaveGameSystem_LoadsRegisteredVersionTransformAtomica
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_15.uvsave";
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file =
-        Asset::ReadUveFile(slotPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
+        Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> payload = file->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -646,7 +646,7 @@ TEST_F(SaveGameSystemTest, SaveGameSystem_LoadsRegisteredVersionTransformAtomica
     ASSERT_NE(tokenOffset, std::string::npos);
     metadataText.replace(tokenOffset, currentVersionToken.size(), "\"payloadSchemaVersion\":0");
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     ASSERT_TRUE(saveGameSystem.RegisterMigration(0U, 1U, [](std::vector<std::byte>& payloadBytes, std::string& reason) {
         const std::string oldToken = "\"payloadSchemaVersion\":0";
@@ -679,8 +679,8 @@ TEST_F(SaveGameSystemTest, LegacyMetadataMigrationRunsBeforeDecodeForLoadAndMeta
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, metadata));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file =
-        Asset::ReadUveFile(slotPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
+        Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> payload = file->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -701,7 +701,7 @@ TEST_F(SaveGameSystemTest, LegacyMetadataMigrationRunsBeforeDecodeForLoadAndMeta
     metadataText.replace(playtimeOffset, currentPlaytimeKey.size(), legacyPlaytimeKey);
     ASSERT_EQ(metadataText.size(), metadataLength);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     ASSERT_TRUE(saveGameSystem.RegisterMigration(0U, 1U, [](std::vector<std::byte>& payloadBytes, std::string& reason) {
         std::string text(reinterpret_cast<const char*>(payloadBytes.data()), payloadBytes.size());
@@ -761,8 +761,8 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
     ASSERT_TRUE(saveGameSystem.Save(14, entityManager, {entity}, GameStateMetadata{}));
 
     const std::filesystem::path slotPath = saveDirectory / "slot_14.uvsave";
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file =
-        Asset::ReadUveFile(slotPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
+        Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> payload = file->second;
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
@@ -778,7 +778,7 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
     metadataText.replace(tokenOffset, currentVersionToken.size(), "\"payloadSchemaVersion\":9");
     ASSERT_EQ(metadataText.size(), metadataLength);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteUveFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
 
     EntityManager freshManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(14, freshManager).empty());
@@ -798,7 +798,7 @@ TEST_F(SaveGameSystemTest, Save_RejectsWrongScratchAssetTypeBeforePublication) {
     const Entity entity = entityManager.CreateEntity();
     const std::filesystem::path finalPath = saveDirectory / "slot_14.uvsave";
     ASSERT_TRUE(saveGameSystem.Save(14, entityManager, {entity}, GameStateMetadata{}));
-    const auto priorFile = Asset::ReadUveFile(finalPath);
+    const auto priorFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(priorFile.has_value());
 
     CountingSceneSerializer wrongTypeSerializer;
@@ -808,7 +808,7 @@ TEST_F(SaveGameSystemTest, Save_RejectsWrongScratchAssetTypeBeforePublication) {
 
     EXPECT_FALSE(wrongTypeSystem.Save(14, entityManager, {entity}, GameStateMetadata{}));
     EXPECT_EQ(wrongTypeSerializer.saveCallCount, 1);
-    const auto afterFile = Asset::ReadUveFile(finalPath);
+    const auto afterFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(afterFile.has_value());
     EXPECT_EQ(afterFile->second, priorFile->second);
     EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_14_scratch.uvscene"));
@@ -819,7 +819,7 @@ TEST_F(SaveGameSystemTest, Save_OversizedCompressedPayloadPreservesPriorSaveAndC
     const Entity entity = entityManager.CreateEntity();
     const std::filesystem::path finalPath = saveDirectory / "slot_15.uvsave";
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
-    const auto priorFile = Asset::ReadUveFile(finalPath);
+    const auto priorFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(priorFile.has_value());
 
     CountingSceneSerializer oversizedSerializer;
@@ -828,7 +828,7 @@ TEST_F(SaveGameSystemTest, Save_OversizedCompressedPayloadPreservesPriorSaveAndC
 
     EXPECT_FALSE(oversizedSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
     EXPECT_EQ(oversizedSerializer.saveCallCount, 1);
-    const auto afterFile = Asset::ReadUveFile(finalPath);
+    const auto afterFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(afterFile.has_value());
     EXPECT_EQ(afterFile->second, priorFile->second);
     EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_15_scratch.uvscene"));
@@ -854,7 +854,7 @@ TEST_F(SaveGameSystemTest, Save_SerializerExceptionPreservesPriorSaveAndCleansSc
 TEST_F(SaveGameSystemTest, Save_NegativePlaytimeMetadataFailsBeforeDirectoryMutation) {
     GameStateMetadata metadata;
     metadata.playtimeSeconds = -1.0;
-    const std::filesystem::path invalidMetadataDirectory = "uve_save_game_system_tests_invalid_metadata_negative";
+    const std::filesystem::path invalidMetadataDirectory = "ae_save_game_system_tests_invalid_metadata_negative";
     std::filesystem::remove_all(invalidMetadataDirectory);
 
     EXPECT_FALSE(saveGameSystem.Save(3, entityManager, {}, metadata));
@@ -864,7 +864,7 @@ TEST_F(SaveGameSystemTest, Save_NegativePlaytimeMetadataFailsBeforeDirectoryMuta
 TEST_F(SaveGameSystemTest, Save_NonFinitePlaytimeMetadataFailsBeforeDirectoryMutation) {
     GameStateMetadata metadata;
     metadata.playtimeSeconds = std::numeric_limits<double>::quiet_NaN();
-    const std::filesystem::path invalidMetadataDirectory = "uve_save_game_system_tests_invalid_metadata_nan";
+    const std::filesystem::path invalidMetadataDirectory = "ae_save_game_system_tests_invalid_metadata_nan";
     std::filesystem::remove_all(invalidMetadataDirectory);
 
     SaveGameSystem invalidMetadataSystem(sceneSerializer, invalidMetadataDirectory);
@@ -876,7 +876,7 @@ TEST_F(SaveGameSystemTest, Save_DirectoryCannotBeCreated_FailsWithoutLeavingAnyF
     // Point the save directory at a path where a path component is a regular file rather than a
     // directory - directory creation fails structurally (ENOTDIR) regardless of privilege level
     // (unlike a permission-based failure, which root would bypass in this sandbox).
-    const std::filesystem::path blockerFile = "uve_save_game_system_tests_blocker_file";
+    const std::filesystem::path blockerFile = "ae_save_game_system_tests_blocker_file";
     {
         std::ofstream blocker(blockerFile);
         blocker << "not a directory";
@@ -896,7 +896,7 @@ TEST(SaveGameSystem, Save_DirectoryPreparationFailureSkipsSceneSerialization) {
     Events::EventSystem eventSystem;
     EntityManager entityManager{memoryManager.GetDefaultAllocator(), eventSystem};
     CountingSceneSerializer sceneSerializer;
-    const std::filesystem::path blockerFile = "uve_save_game_system_tests_counting_blocker";
+    const std::filesystem::path blockerFile = "ae_save_game_system_tests_counting_blocker";
     {
         std::ofstream blocker(blockerFile);
         blocker << "not a directory";
@@ -911,4 +911,4 @@ TEST(SaveGameSystem, Save_DirectoryPreparationFailureSkipsSceneSerialization) {
 }
 
 } // namespace
-} // namespace UVE::Save::Tests
+} // namespace AE::Save::Tests

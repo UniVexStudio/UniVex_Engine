@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// A bone of a skeleton at rest, as much as playback needs: what it is called, its parent (an index
 /// into the same list, lower than its own, or -1) and its local position and rotation.
@@ -57,4 +57,4 @@ struct ConformedPlayback final {
 [[nodiscard]] ConformedPlayback PlanConformedPlayback(const Asset::AnimationClipAsset& clip,
                                                            std::span<const RestBoneView> skeleton);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

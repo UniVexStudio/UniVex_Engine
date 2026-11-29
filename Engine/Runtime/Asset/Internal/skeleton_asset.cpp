@@ -10,11 +10,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
@@ -98,7 +98,7 @@ bool IsSkeletonAssetValid(const SkeletonAsset& skeleton) noexcept {
 
 bool SaveSkeletonAsset(const SkeletonAsset& skeleton, const std::filesystem::path& path) {
     if (!IsSkeletonAssetValid(skeleton)) {
-        UVE_ERROR("SkeletonAsset: refusing to save invalid skeleton to {}", path.string());
+        AE_ERROR("SkeletonAsset: refusing to save invalid skeleton to {}", path.string());
         return false;
     }
     Json document{{"schema", kSkeletonSchema},
@@ -113,18 +113,18 @@ bool SaveSkeletonAsset(const SkeletonAsset& skeleton, const std::filesystem::pat
     }
     const std::string serialized = document.dump();
     if (serialized.empty() || serialized.size() > kMaximumSkeletonAssetPayloadBytes) {
-        UVE_ERROR("SkeletonAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("SkeletonAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
     const auto* const bytes = reinterpret_cast<const std::byte*>(serialized.data());
-    return WriteUveFile(path, AssetKind::Skeleton, std::vector<std::byte>(bytes, bytes + serialized.size()));
+    return WriteAeFile(path, AssetKind::Skeleton, std::vector<std::byte>(bytes, bytes + serialized.size()));
 }
 
 bool LoadSkeletonAsset(const std::filesystem::path& path, SkeletonAsset& outSkeleton) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Skeleton || file->second.empty() ||
         file->second.size() > kMaximumSkeletonAssetPayloadBytes) {
-        UVE_ERROR("SkeletonAsset: invalid skeleton envelope {}", path.string());
+        AE_ERROR("SkeletonAsset: invalid skeleton envelope {}", path.string());
         return false;
     }
     try {
@@ -163,12 +163,12 @@ bool LoadSkeletonAsset(const std::filesystem::path& path, SkeletonAsset& outSkel
         outSkeleton = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("SkeletonAsset: failed to parse {}: {}", path.string(), exception.what());
+        AE_ERROR("SkeletonAsset: failed to parse {}: {}", path.string(), exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("SkeletonAsset: failed to parse {} with an unknown exception", path.string());
+        AE_ERROR("SkeletonAsset: failed to parse {} with an unknown exception", path.string());
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

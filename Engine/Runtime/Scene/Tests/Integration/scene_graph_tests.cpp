@@ -22,7 +22,7 @@
 #include "entity_manager.h"
 #include "platform.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -69,7 +69,7 @@ TEST(TransformComponentTest, IsTransformComponentValid_RejectsNonFiniteAndNonUni
     EXPECT_TRUE(IsTransformComponentValid(transform));
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(SceneGraphTest, InvalidMutationInputsAssertBeforePublication) {
     const Entity unattached = entityManager.CreateEntity();
     TransformComponent invalidTransform{};
@@ -224,7 +224,7 @@ TEST_F(SceneGraphTest, MovingParent_RecomputesChildEvenWhenChildNotDirty) {
     EXPECT_NEAR(entityManager.GetComponent<WorldTransformComponent>(child).worldPosition.x, 101.0F, kEpsilon);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(SceneGraphTest, SetParentDeathTest_CycleRejected) {
     const Entity a = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, a, TransformComponent{});
@@ -1559,4 +1559,4 @@ TEST_F(SceneGraphTest, SetSiblingIndex_MovesOneAndKeepsTheRestInOrder) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

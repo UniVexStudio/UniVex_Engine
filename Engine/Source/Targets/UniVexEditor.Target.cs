@@ -1,10 +1,10 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-public class UniVexEditorTarget : TargetRules
+public class AEEditorTarget : TargetRules
 {
-    public UniVexEditorTarget(TargetInfo Target) : base(Target)
+    public AEEditorTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Editor;
         OutputName = "uve_editor";

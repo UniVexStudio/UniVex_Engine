@@ -19,7 +19,7 @@
 #include "http_client.h"
 #include "sha256.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// Directory, under the per-user tools directory, holding one folder per installed engine version.
 inline constexpr std::string_view kEnginesDirectoryName = "Engines";
@@ -125,4 +125,4 @@ private:
     std::thread m_worker;
 };
 
-} // namespace UVE::Online
+} // namespace AE::Online

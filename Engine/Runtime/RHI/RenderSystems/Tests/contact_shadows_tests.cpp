@@ -13,7 +13,7 @@
 #include "matrix4x4.h"
 #include "vector3.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 using Math::Matrix4x4;
@@ -326,4 +326,4 @@ TEST(ContactShadowMarchTest, DegenerateLightDirectionLeavesTheSurfaceLit) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

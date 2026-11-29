@@ -9,7 +9,7 @@
 #include "trs.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The cached, derived world-space position/rotation/scale of a scene-graph entity — internal
 /// infrastructure SceneGraph owns, not one of the master spec's named built-in components.
@@ -78,4 +78,4 @@ struct WorldTransformComponent final {
 [[nodiscard]] Math::Vector3 ResolveWorldUp(
     const WorldTransformComponent& transform) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

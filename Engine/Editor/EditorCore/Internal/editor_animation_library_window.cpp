@@ -19,7 +19,7 @@
 #include "animation_clip_asset.h"
 #include "animation_library_asset.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Utf8String(const std::filesystem::path& p) {
@@ -403,4 +403,4 @@ std::optional<std::filesystem::path> Editor::CreateAnimationLibraryFromFolder(
     return libraryPath;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

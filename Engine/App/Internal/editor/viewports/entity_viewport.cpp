@@ -7,7 +7,7 @@
 
 #include "engine_services.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 namespace {
 
@@ -104,4 +104,4 @@ std::uint64_t EntityViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

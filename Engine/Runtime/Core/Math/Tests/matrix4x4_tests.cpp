@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-4F;
@@ -402,4 +402,4 @@ TEST(Matrix4x4Test, TryInverse_NonUniformScale_NormalMatrixTransformsNormalPerpe
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

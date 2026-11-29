@@ -14,7 +14,7 @@
 #include "decal_3d.h"
 #include "fog_volume_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsVisibilityRegion3DObjectComponentValid(const VisibilityRegion3DComponent& value) noexcept {
     return IsFinite3DObjectVector(value.halfExtents) && value.halfExtents.x > 0.0F &&
@@ -113,4 +113,4 @@ void CollectVisibilityRegion3DGizmos(IEntityManager& entityManager,
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

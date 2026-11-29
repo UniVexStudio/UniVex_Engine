@@ -11,7 +11,7 @@
 #include "ui_text_component.h"
 #include "rect.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -74,4 +74,4 @@ public:
                                                             const std::function<float(std::string_view)>& measure);
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

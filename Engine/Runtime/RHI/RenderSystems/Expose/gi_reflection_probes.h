@@ -13,7 +13,7 @@
 #include "i_light_system.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// L2 (3-band, 9-coefficient) RGB Spherical Harmonics for diffuse irradiance & indirect GI.
 struct SphericalHarmonicsL2 final {
@@ -95,4 +95,4 @@ struct LightmapBakeResult final {
                                                          std::span<const LightData> lights,
                                                          const LightmapBakeSettings& settings = {});
 
-} // namespace UVE::Render
+} // namespace AE::Render

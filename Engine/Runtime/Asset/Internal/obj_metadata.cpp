@@ -10,7 +10,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::uint32_t kMaximumCount = 1'000'000U;
@@ -215,4 +215,4 @@ std::optional<ObjMetadata> ParseObjMetadata(const std::string_view source) {
     return metadata;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

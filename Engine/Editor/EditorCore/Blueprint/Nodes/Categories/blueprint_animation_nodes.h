@@ -6,9 +6,9 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Registers Animation, Montage, Animation Graph, and Animation Sequencer Blueprint nodes.
 void RegisterAnimationBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out);
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

@@ -11,7 +11,7 @@
 #include "vfx_draw_list.h"
 #include "vfx_world.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::size_t kMaximumParticleRenderItems = 1'000'000U;
 
@@ -59,5 +59,5 @@ public:
         std::size_t maxInstances = kMaximumVfxSpriteInstancesPerFrame);
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render
 

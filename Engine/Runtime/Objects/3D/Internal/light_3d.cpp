@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kDegreesToRadians = 0.01745329251994329577F;
@@ -88,4 +88,4 @@ float Light3D::EvaluateSpotConeWeight(
     return std::clamp((cosTheta - cosOuter) / denom, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

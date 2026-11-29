@@ -2,7 +2,7 @@
 
 ## 1. Project Manifest (`*.uvproject`)
 
-Every UniVex project has a JSON manifest with the `.uvproject` extension at its root:
+Every AfterlightEngine project has a JSON manifest with the `.uvproject` extension at its root:
 
 ```json
 {

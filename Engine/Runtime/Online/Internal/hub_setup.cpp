@@ -27,7 +27,7 @@
 #include <shobjidl.h>
 #endif
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 inline constexpr std::size_t kCopyChunkBytes = 1U << 16U;
@@ -390,7 +390,7 @@ HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirect
               << "Name=" << kHubDisplayName << "\n"
               << "Comment=" << kHubDescription << "\n"
               << "Version=" << kDesktopEntrySpecVersion << "\n"
-              << "X-UniVex-Version=" << version << "\n"
+              << "X-AfterlightEngine-Version=" << version << "\n"
               << "Exec=" << QuoteExecArgument(hub.string()) << " %f\n"
               << "Path=" << installDirectory.string() << "\n"
               << "Icon=" << kHubIconThemeName << "\n"
@@ -419,7 +419,7 @@ HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirect
              << "  </mime-type>\n"
              << "</mime-info>\n";
         if (!mime) {
-            return {false, "Unable to register UniVex project files."};
+            return {false, "Unable to register AfterlightEngine project files."};
         }
     }
     if (entriesRoot.empty()) {
@@ -466,4 +466,4 @@ HubSetupResult UninstallHub(const std::filesystem::path& installDirectory, const
     return {true, "UniVex Hub was removed. Your projects and downloaded engines were kept."};
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

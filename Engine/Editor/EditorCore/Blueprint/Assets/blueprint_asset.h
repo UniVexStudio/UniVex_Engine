@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumBlueprintNodes = 4096U;
 inline constexpr std::size_t kMaximumBlueprintVariables = 256U;
@@ -114,4 +114,4 @@ struct BlueprintAsset final {
 [[nodiscard]] bool SaveBlueprintAsset(const BlueprintAsset& blueprint, const std::filesystem::path& path);
 [[nodiscard]] bool LoadBlueprintAsset(const std::filesystem::path& path, BlueprintAsset& outBlueprint);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

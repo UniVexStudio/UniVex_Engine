@@ -20,7 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
-namespace UVE::Network {
+namespace AE::Network {
 inline constexpr std::uint32_t kReliablePacketMaximumSelectiveAckBits = 32U;
 inline constexpr std::size_t kReliablePacketMaximumPayloadBytes = 1200U;
 inline constexpr std::size_t kReliablePacketMaximumFragmentCount = 1024U;
@@ -184,4 +184,4 @@ struct ReliablePayloadReassemblyState final {
 [[nodiscard]] bool ApplyReliableAcknowledgements(
     const ReliablePacketHeader& header, std::uint32_t& pendingSequenceMask,
     std::uint32_t oldestPendingSequence) noexcept;
-} // namespace UVE::Network
+} // namespace AE::Network

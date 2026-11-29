@@ -9,7 +9,7 @@
 
 #include "entity.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -167,4 +167,4 @@ PhysicsIslandPartition BuildPhysicsIslandPartition(
     return partition;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

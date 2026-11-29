@@ -9,7 +9,7 @@
 
 #include "matrix4x4.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 inline constexpr std::uint32_t kTaaJitterSampleCount = 16U;
 
@@ -62,4 +62,4 @@ inline constexpr std::uint32_t kTaaJitterSampleCount = 16U;
     return jittered;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -8,7 +8,7 @@
 #include <span>
 #include <string_view>
 
-namespace UVE::Scene::Objects {
+namespace AE::Scene::Objects {
 
 enum class SceneObjectKind : std::uint8_t {
     // The transform-only base object. Formerly spelled `Empty`; value 0 is unchanged so anything
@@ -112,4 +112,4 @@ enum class SceneObjectPlacement : std::uint8_t {
     std::string_view typeId) noexcept;
 [[nodiscard]] std::string_view GetSceneObjectTypeId(SceneObjectKind kind) noexcept;
 
-} // namespace UVE::Scene::Objects
+} // namespace AE::Scene::Objects

@@ -8,7 +8,7 @@
 
 #include "animation_clip_asset.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Timeline's editing operations on a clip, as pure functions so they are testable without a
 /// window. A key is one sample of one track: every channel of a sample moves together, because a
@@ -97,4 +97,4 @@ bool RenameClipEvent(Asset::AnimationClipAsset& clip, std::size_t index, const s
 /// Removes event `index`. False for a bad index.
 bool RemoveClipEvent(Asset::AnimationClipAsset& clip, std::size_t index);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

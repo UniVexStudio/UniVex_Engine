@@ -15,7 +15,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 class PhysicsQuerySystemTest : public ::testing::Test {
@@ -98,4 +98,4 @@ TEST_F(PhysicsQuerySystemTest, InvalidCharacterInput_IsRejectedWithoutMovingAnyE
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

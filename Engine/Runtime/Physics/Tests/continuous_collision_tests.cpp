@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 [[nodiscard]] Math::Aabb MakeBox(const Math::Vector3& center,
@@ -265,4 +265,4 @@ TEST(ContinuousCollisionTest, Resolve_ZeroDisplacementNeverReportsContact) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 // Velocity-carry integrator: the input pushes, the velocity decays, the position follows.
@@ -839,4 +839,4 @@ TEST(NetworkPredictionTest, Observer_TracksLatestPerPawnAndIgnoresStale) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

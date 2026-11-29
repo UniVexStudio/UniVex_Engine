@@ -21,13 +21,13 @@
 #include "asset_manager.h"
 #include "asset_reloaded_event.h"
 #include "blob_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "log_sink.h"
 #include "logger.h"
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::byte> MakePayload(std::string_view text) {
@@ -36,7 +36,7 @@ namespace {
 }
 
 [[nodiscard]] bool LoadBlob(const std::filesystem::path& path, BlobAsset& outValue) {
-    auto result = ReadUveFile(path);
+    auto result = ReadAeFile(path);
     if (!result.has_value()) {
         return false;
     }
@@ -100,9 +100,9 @@ TEST_F(HotReloadTest, ReadyIsPublishedOnlyAfterTrackingCompletes) {
 }
 
 TEST_F(HotReloadTest, Poll_DetectsOnDiskChange_ReloadsAssetAndPublishesEvent) {
-    const std::filesystem::path path = "uve_hot_reload_tests_change.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_change.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version1")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
 
     const AssetHandle<BlobAsset> handle = assetManager.Load<BlobAsset>(guid, assetDatabase);
@@ -113,7 +113,7 @@ TEST_F(HotReloadTest, Poll_DetectsOnDiskChange_ReloadsAssetAndPublishesEvent) {
     // it must not itself be treated as a change.
     hotReload.Poll(assetManager, assetDatabase, 10.0);
 
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version2")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version2")));
     const auto farFuture = std::filesystem::file_time_type::clock::now() + std::chrono::hours(1);
     std::filesystem::last_write_time(path, farFuture);
 
@@ -146,9 +146,9 @@ TEST_F(HotReloadTest, Poll_DetectsOnDiskChange_ReloadsAssetAndPublishesEvent) {
 }
 
 TEST_F(HotReloadTest, Poll_InvalidDeltaTimes_DoNotMutateAccumulatorOrTriggerReload) {
-    const std::filesystem::path path = "uve_hot_reload_tests_invalid_delta.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_invalid_delta.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version1")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
 
     const AssetHandle<BlobAsset> handle = assetManager.Load<BlobAsset>(guid, assetDatabase);
@@ -156,7 +156,7 @@ TEST_F(HotReloadTest, Poll_InvalidDeltaTimes_DoNotMutateAccumulatorOrTriggerRelo
     ASSERT_TRUE(handle.IsReady());
     hotReload.Poll(assetManager, assetDatabase, 10.0); // establish the baseline mtime
 
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version2")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version2")));
     const auto farFuture = std::filesystem::file_time_type::clock::now() + std::chrono::hours(1);
     std::filesystem::last_write_time(path, farFuture);
 
@@ -188,15 +188,15 @@ TEST_F(HotReloadTest, Poll_BelowConfiguredInterval_NeverReloads) {
     AssetManager localAssetManager(threadPool, eventSystem, &localHotReload);
     localAssetManager.RegisterLoader<BlobAsset>(LoadBlob);
 
-    const std::filesystem::path path = "uve_hot_reload_tests_below_interval.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_below_interval.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version1")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
 
     const AssetHandle<BlobAsset> handle = localAssetManager.Load<BlobAsset>(guid, assetDatabase);
     ASSERT_TRUE(WaitForTerminalState(handle));
 
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version2")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version2")));
     const auto farFuture = std::filesystem::file_time_type::clock::now() + std::chrono::hours(1);
     std::filesystem::last_write_time(path, farFuture);
 
@@ -211,9 +211,9 @@ TEST_F(HotReloadTest, Poll_BelowConfiguredInterval_NeverReloads) {
 }
 
 TEST_F(HotReloadTest, Poll_TrackedFileDeleted_LogsWarningAndDoesNotCrash) {
-    const std::filesystem::path path = "uve_hot_reload_tests_deleted.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_deleted.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("version1")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
 
     const AssetHandle<BlobAsset> handle = assetManager.Load<BlobAsset>(guid, assetDatabase);
@@ -240,4 +240,4 @@ TEST_F(HotReloadTest, Poll_TrackedFileDeleted_LogsWarningAndDoesNotCrash) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -10,7 +10,7 @@
 
 #include "primitive_geometry.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 [[nodiscard]] float TriangleTwiceAreaSquared(const Asset::MeshVertex& first,
@@ -285,4 +285,4 @@ TEST(PrimitiveGeometryTest, LitGeometry_CarriesAUnitTangentBasisForEveryPrimitiv
     }
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

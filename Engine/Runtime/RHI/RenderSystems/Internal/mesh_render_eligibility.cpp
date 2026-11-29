@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr std::size_t kNearPlaneIndex = 4U;
@@ -115,4 +115,4 @@ bool EvaluateMeshRenderEligibility(const Scene::MeshComponent& meshComponent,
     return TestMeshRenderVisibility(placement, cullFrustum, outEligibility);
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

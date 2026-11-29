@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "spring_arm_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(SpringArm3DNodeTest, IsCasting_FollowsEnabled) {
@@ -49,4 +49,4 @@ TEST(SpringArm3DNodeTest, ResolveLength_RetractionSnapsAndBadTimeHolds) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

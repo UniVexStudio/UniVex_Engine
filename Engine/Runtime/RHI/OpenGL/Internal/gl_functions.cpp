@@ -3,7 +3,7 @@
 
 #include "gl_functions.h"
 
-namespace UVE::Render::Detail {
+namespace AE::Render::Detail {
 
 namespace {
 
@@ -178,4 +178,4 @@ GlFunctions LoadGlFunctions(void* (*getProcAddress)(const char*)) {
     return functions;
 }
 
-} // namespace UVE::Render::Detail
+} // namespace AE::Render::Detail

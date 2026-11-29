@@ -23,7 +23,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UICheckboxTooltipTest : public ::testing::Test {
@@ -250,7 +250,7 @@ TEST_F(UICheckboxTooltipTest, SaveThenLoad_CheckboxAndTooltip_RoundTrip) {
     tooltip.visibleThisFrame = true;
     entityManager.AddComponent<Scene::UITooltipComponent>(tip, tooltip);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_checktip.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_checktip.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {box, tip}, path, Scene::SceneAssetType::Scene));
 
@@ -278,4 +278,4 @@ TEST_F(UICheckboxTooltipTest, SaveThenLoad_CheckboxAndTooltip_RoundTrip) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

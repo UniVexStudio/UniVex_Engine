@@ -14,7 +14,7 @@
 #include "world_transform_component.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] float ConstraintLength(const Math::Vector3& value) noexcept {
@@ -391,4 +391,4 @@ PhysicsConstraintSolveResult PhysicsConstraintSystem::Solve(
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

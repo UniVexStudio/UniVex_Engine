@@ -9,7 +9,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Physics::Detail {
+namespace AE::Physics::Detail {
 namespace {
 
 [[nodiscard]] bool IsFiniteAabb(const Math::Aabb& box) noexcept {
@@ -1036,6 +1036,6 @@ std::optional<Math::Penetration> ComputeOrientedBoxOrientedBoxPenetration(
     return Math::Penetration{minimumAxis, static_cast<float>(minimumOverlap)};
 }
 
-} // namespace UVE::Physics::Detail
+} // namespace AE::Physics::Detail
 
 // EOF

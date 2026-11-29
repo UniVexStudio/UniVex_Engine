@@ -19,7 +19,7 @@
 #include "children_index.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// SceneGraph is the concrete, engine-standard implementation of ISceneGraph. Holds no
 /// persistent SCENE STATE of its own — every method takes the IEntityManager it operates on
@@ -197,4 +197,4 @@ private:
     ChildrenIndex m_childrenIndex;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

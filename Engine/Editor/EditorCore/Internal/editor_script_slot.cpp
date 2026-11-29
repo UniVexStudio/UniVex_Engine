@@ -25,7 +25,7 @@
 #include "i_entity_manager.h"
 #include "scene_object_type.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::string_view kScriptFolder = "scripts";
@@ -110,4 +110,4 @@ bool Editor::AssignScriptToSelectedEntity(const std::string& path) {
     return target.entry != nullptr && SetSelectedComponentProperty(*target.entry, *target.property, &path);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

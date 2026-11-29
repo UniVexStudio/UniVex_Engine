@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Utf8Of(const std::filesystem::path& path) {
@@ -814,4 +814,4 @@ bool EditorSequencerPanel::AcceptDropped(const std::string& contentRelative) {
     return m_editor.AddClipToAnimationSequencer(view.player, absolute);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::ProjectCheck {
+namespace AE::ProjectCheck {
 
 enum class ProjectCheckSeverity {
     Warning,
@@ -43,4 +43,4 @@ public:
 [[nodiscard]] std::string RenderProjectCheckText(const ProjectCheckReport& report);
 [[nodiscard]] std::string RenderProjectCheckJson(const ProjectCheckReport& report);
 
-} // namespace UVE::ProjectCheck
+} // namespace AE::ProjectCheck

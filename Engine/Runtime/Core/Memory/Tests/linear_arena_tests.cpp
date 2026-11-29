@@ -9,7 +9,7 @@
 #include "linear_arena.h"
 #include "build_variant.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(LinearArenaTest, SequentialAllocations_BumpWithoutOverlap) {
@@ -50,7 +50,7 @@ TEST(LinearArenaTest, Reset_ReleasesEverythingForReuse) {
 TEST(LinearArenaDeathTest, Exhaustion_Asserts) {
     // A profile that compiles assertions out has nothing to observe here: the allocation would
     // simply succeed past the arena's capacity instead of stopping the process.
-    if (!UVE::Build::kAssertionsEnabled) {
+    if (!AE::Build::kAssertionsEnabled) {
         GTEST_SKIP() << "Assertions are compiled out of this build profile";
     }
     LinearArena arena{64U};
@@ -59,7 +59,7 @@ TEST(LinearArenaDeathTest, Exhaustion_Asserts) {
 }
 
 TEST(LinearArenaDeathTest, DeallocateForeignPointer_Asserts) {
-    if (!UVE::Build::kAssertionsEnabled) {
+    if (!AE::Build::kAssertionsEnabled) {
         GTEST_SKIP() << "Assertions are compiled out of this build profile";
     }
     LinearArena arena{64U};
@@ -70,4 +70,4 @@ TEST(LinearArenaDeathTest, DeallocateForeignPointer_Asserts) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

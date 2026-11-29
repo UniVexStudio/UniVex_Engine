@@ -18,7 +18,7 @@
 #include "ragdoll_solver.h"
 #include "ragdoll_world.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPhysicalBone3DComponentValid(const PhysicalBone3DComponent& value) noexcept {
     return value.boneIndex >= 0 && std::isfinite(value.mass) && value.mass > 0.0F &&
@@ -189,4 +189,4 @@ std::size_t UpdatePhysicalBone3DObjects(IEntityManager& entityManager,
     return updatedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

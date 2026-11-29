@@ -11,7 +11,7 @@
 #include "collider_world_aabb_cache.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 [[nodiscard]] bool LayersAcceptPair(const Detail::ColliderWorldAabb& first,
@@ -135,6 +135,6 @@ std::vector<CollisionPair> CollisionSystem::DetectCollisions(Scene::IEntityManag
     return pairs;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics
 
 // EOF

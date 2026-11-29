@@ -2,7 +2,7 @@
 
 #include "network_profiler.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 struct CounterSink final {
@@ -82,4 +82,4 @@ Core::DiagnosticCaptureResult RecordFanoutCounters(
     return sink.first;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 TEST(ObjMeshConverterTest, ConvertObjMesh_ExplicitAttributesPublishesTriangleMesh) {
@@ -283,4 +283,4 @@ TEST(ObjMeshConverterTest, ConvertObjMesh_TooManyRunsDropTheTableRatherThanHalfO
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

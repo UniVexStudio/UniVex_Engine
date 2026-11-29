@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <fstream>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] std::size_t ReadMaximumFrames() {
@@ -89,4 +89,4 @@ bool FrameTrace::Flush() {
     return true;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

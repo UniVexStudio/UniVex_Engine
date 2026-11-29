@@ -12,7 +12,7 @@
 #include "spring_arm_3d.h"
 #include "i_raycast_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 /// The arm's own axis in its local space: +Z, behind the pivot. Named because it is the one
@@ -128,4 +128,4 @@ SpringArm3DStepResult StepSpringArm3D(Scene::IEntityManager& entityManager,
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

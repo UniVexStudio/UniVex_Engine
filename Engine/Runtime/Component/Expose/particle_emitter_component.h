@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::uint32_t kMaximumParticleEmitterParticles = 1'000'000U;
 inline constexpr float kMaximumParticleEmitterEmissionRate = 1'000'000.0F;
@@ -40,4 +40,4 @@ struct ParticleEmitterComponent final {
     float& remainder, const ParticleEmitterComponent& component, float deltaSeconds,
     std::uint32_t liveParticles) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

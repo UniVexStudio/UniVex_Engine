@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Frame-time trace for benchmarking: one CSV row per frame, written once at Flush().
 ///
@@ -54,4 +54,4 @@ private:
     std::vector<FrameRecord> m_records;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -1,4 +1,4 @@
-// The file picker: a floating window that picks one project file. UniVex's own answer to the
+// The file picker: a floating window that picks one project file. AfterlightEngine's own answer to the
 // engine file dialog - Content-rooted, with breadcrumb navigation, an extension filter, a file
 // search, and a status line that narrates. Open mode picks an existing file; Save mode names a
 // new one, collisions taking the house-style " 2" suffix like +Add creates. One pick at a time;
@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Lower(std::string text) {
@@ -122,4 +122,4 @@ void Editor::CloseFilePicker() {
     m_filePicker.reset();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

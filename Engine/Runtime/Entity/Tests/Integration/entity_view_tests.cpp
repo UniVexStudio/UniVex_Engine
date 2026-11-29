@@ -9,7 +9,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 struct Position final {
@@ -78,4 +78,4 @@ TEST_F(EntityViewTest, View_SnapshotsAndReQueries) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

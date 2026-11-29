@@ -17,7 +17,7 @@
 #include "engine_assert.h"
 #include "logging_macros.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 struct NullRenderDevice::Impl {
     // CS3: the Null backend now keeps each buffer's BYTES, not just its descriptor. Without
@@ -86,11 +86,11 @@ NullRenderDevice::~NullRenderDevice() = default;
 BufferHandle NullRenderDevice::CreateBuffer(const BufferDesc& desc,
                                                        std::span<const std::byte> initialData) {
     if (!ValidateBufferUpload(desc, initialData)) {
-        UVE_ERROR("NullRenderDevice: CreateBuffer initial data exceeds buffer size");
+        AE_ERROR("NullRenderDevice: CreateBuffer initial data exceeds buffer size");
         return kInvalidBufferHandle;
     }
     if (!IsBufferDescValid(desc)) {
-        UVE_ERROR("NullRenderDevice: CreateBuffer received an unknown buffer usage, memory or "
+        AE_ERROR("NullRenderDevice: CreateBuffer received an unknown buffer usage, memory or "
                   "update-frequency value");
         return kInvalidBufferHandle;
     }
@@ -107,7 +107,7 @@ BufferHandle NullRenderDevice::CreateBuffer(const BufferDesc& desc,
 
 void NullRenderDevice::DestroyBuffer(BufferHandle buffer) {
     if (m_impl->buffers.erase(buffer.value) == 0) {
-        UVE_ERROR("NullRenderDevice: DestroyBuffer called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullRenderDevice: DestroyBuffer called with an unknown or already-destroyed handle ({})",
                    buffer.value);
     }
 }
@@ -116,11 +116,11 @@ bool NullRenderDevice::UpdateBuffer(BufferHandle buffer, std::span<const std::by
                                            std::uint64_t offsetBytes) {
     const auto iterator = m_impl->buffers.find(buffer.value);
     if (iterator == m_impl->buffers.end()) {
-        UVE_ERROR("NullRenderDevice: UpdateBuffer called with an unknown handle ({})", buffer.value);
+        AE_ERROR("NullRenderDevice: UpdateBuffer called with an unknown handle ({})", buffer.value);
         return false;
     }
     if (!ValidateBufferUpdate(iterator->second.desc.sizeBytes, data.size(), offsetBytes)) {
-        UVE_ERROR("NullRenderDevice: UpdateBuffer write of {} bytes at offset {} exceeds buffer size {}",
+        AE_ERROR("NullRenderDevice: UpdateBuffer write of {} bytes at offset {} exceeds buffer size {}",
                    data.size(), offsetBytes, iterator->second.desc.sizeBytes);
         return false;
     }
@@ -133,13 +133,13 @@ bool NullRenderDevice::ReadbackBuffer(BufferHandle buffer, std::span<std::byte> 
                                              std::uint64_t offsetBytes) {
     const auto iterator = m_impl->buffers.find(buffer.value);
     if (iterator == m_impl->buffers.end()) {
-        UVE_ERROR("NullRenderDevice: ReadbackBuffer called with an unknown handle ({})", buffer.value);
+        AE_ERROR("NullRenderDevice: ReadbackBuffer called with an unknown handle ({})", buffer.value);
         return false;
     }
     // Same range rule as the write direction - a read that runs off the end is the same
     // authoring bug as a write that does.
     if (!ValidateBufferUpdate(iterator->second.desc.sizeBytes, outData.size(), offsetBytes)) {
-        UVE_ERROR("NullRenderDevice: ReadbackBuffer read of {} bytes at offset {} exceeds buffer size {}",
+        AE_ERROR("NullRenderDevice: ReadbackBuffer read of {} bytes at offset {} exceeds buffer size {}",
                    outData.size(), offsetBytes, iterator->second.desc.sizeBytes);
         return false;
     }
@@ -156,7 +156,7 @@ TextureHandle NullRenderDevice::CreateTexture(const TextureDesc& desc,
                                                          std::span<const std::byte> initialData) {
     ++m_impl->textureCreateAttemptCount;
     if (!ValidateTextureUpload(desc, initialData)) {
-        UVE_ERROR("NullRenderDevice: CreateTexture received an invalid descriptor or initial upload");
+        AE_ERROR("NullRenderDevice: CreateTexture received an invalid descriptor or initial upload");
         return kInvalidTextureHandle;
     }
     static_cast<void>(initialData); // NullRenderDevice performs no real upload, bookkeeping only.
@@ -181,7 +181,7 @@ bool NullRenderDevice::SupportsTextureFormat(const TextureFormat format,
 void NullRenderDevice::DestroyTexture(TextureHandle texture) {
     m_impl->bindlessTable.UnregisterTexture(texture);
     if (m_impl->textures.erase(texture.value) == 0) {
-        UVE_ERROR("NullRenderDevice: DestroyTexture called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullRenderDevice: DestroyTexture called with an unknown or already-destroyed handle ({})",
                    texture.value);
     }
 }
@@ -199,7 +199,7 @@ void NullRenderDevice::UnregisterBindlessTexture(std::uint32_t bindlessIndex) {
 
 SamplerHandle NullRenderDevice::CreateSampler(const SamplerDesc& desc) {
     if (!IsSamplerDescValid(desc)) {
-        UVE_ERROR("NullRenderDevice: CreateSampler received an invalid sampler descriptor");
+        AE_ERROR("NullRenderDevice: CreateSampler received an invalid sampler descriptor");
         return kInvalidSamplerHandle;
     }
     const std::uint32_t handleValue = m_impl->nextSamplerHandle++;
@@ -209,7 +209,7 @@ SamplerHandle NullRenderDevice::CreateSampler(const SamplerDesc& desc) {
 
 void NullRenderDevice::DestroySampler(SamplerHandle sampler) {
     if (m_impl->samplers.erase(sampler.value) == 0) {
-        UVE_ERROR("NullRenderDevice: DestroySampler called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullRenderDevice: DestroySampler called with an unknown or already-destroyed handle ({})",
                    sampler.value);
     }
 }
@@ -217,7 +217,7 @@ void NullRenderDevice::DestroySampler(SamplerHandle sampler) {
 ShaderHandle NullRenderDevice::CreateShader(const ShaderDesc& desc, std::string* outInfoLog) {
     static_cast<void>(outInfoLog); // NullRenderDevice never compiles anything real - nothing to log.
     if (!IsShaderStageValid(desc.stage)) {
-        UVE_ERROR("NullRenderDevice: CreateShader received an unknown shader stage");
+        AE_ERROR("NullRenderDevice: CreateShader received an unknown shader stage");
         return kInvalidShaderHandle;
     }
     const std::uint32_t handleValue = m_impl->nextShaderHandle++;
@@ -227,7 +227,7 @@ ShaderHandle NullRenderDevice::CreateShader(const ShaderDesc& desc, std::string*
 
 void NullRenderDevice::DestroyShader(ShaderHandle shader) {
     if (m_impl->shaders.erase(shader.value) == 0) {
-        UVE_ERROR("NullRenderDevice: DestroyShader called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullRenderDevice: DestroyShader called with an unknown or already-destroyed handle ({})",
                    shader.value);
     }
 }
@@ -235,43 +235,43 @@ void NullRenderDevice::DestroyShader(ShaderHandle shader) {
 PipelineHandle NullRenderDevice::CreatePipeline(const PipelineDesc& desc, std::string* outInfoLog) {
     static_cast<void>(outInfoLog); // NullRenderDevice never links anything real - nothing to log.
     if (!IsVertexLayoutValid(desc.vertexLayout)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown vertex attribute format");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown vertex attribute format");
         return kInvalidPipelineHandle;
     }
     if (!IsPipelineBlendModeValid(desc.blendMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown blend mode");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown blend mode");
         return kInvalidPipelineHandle;
     }
     if (!IsPrimitiveTopologyValid(desc.topology)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown primitive topology");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown primitive topology");
         return kInvalidPipelineHandle;
     }
     if (!IsCullModeValid(desc.cullMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown cull mode");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown cull mode");
         return kInvalidPipelineHandle;
     }
     if (!IsFrontFaceValid(desc.frontFace)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown front-face winding");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown front-face winding");
         return kInvalidPipelineHandle;
     }
     if (!IsFillModeValid(desc.fillMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown fill mode");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown fill mode");
         return kInvalidPipelineHandle;
     }
     if (!IsDepthCompareValid(desc.depthCompare)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown depth comparison");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown depth comparison");
         return kInvalidPipelineHandle;
     }
     if (!IsStencilStateValid(desc.stencil)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline received an unknown stencil state");
+        AE_ERROR("NullRenderDevice: CreatePipeline received an unknown stencil state");
         return kInvalidPipelineHandle;
     }
     if (!m_impl->shaders.contains(desc.vertexShader.value) || !m_impl->shaders.contains(desc.fragmentShader.value)) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline referenced an unknown vertex or fragment shader handle");
+        AE_ERROR("NullRenderDevice: CreatePipeline referenced an unknown vertex or fragment shader handle");
         return kInvalidPipelineHandle;
     }
     const auto rejectStage = [outInfoLog](const char* message) {
-        UVE_ERROR("NullRenderDevice: CreatePipeline {}", message);
+        AE_ERROR("NullRenderDevice: CreatePipeline {}", message);
         if (outInfoLog != nullptr) *outInfoLog = message;
         return kInvalidPipelineHandle;
     };
@@ -298,11 +298,11 @@ PipelineHandle NullRenderDevice::CreateComputePipeline(const ComputePipelineDesc
     static_cast<void>(outInfoLog); // NullRenderDevice never links anything real - nothing to log.
     const auto shader = m_impl->shaders.find(desc.computeShader.value);
     if (shader == m_impl->shaders.end()) {
-        UVE_ERROR("NullRenderDevice: CreateComputePipeline referenced an unknown shader handle");
+        AE_ERROR("NullRenderDevice: CreateComputePipeline referenced an unknown shader handle");
         return kInvalidPipelineHandle;
     }
     if (shader->second.stage != ShaderStage::Compute) {
-        UVE_ERROR("NullRenderDevice: CreateComputePipeline requires a Compute-stage shader");
+        AE_ERROR("NullRenderDevice: CreateComputePipeline requires a Compute-stage shader");
         return kInvalidPipelineHandle;
     }
     const std::uint32_t handleValue = m_impl->nextPipelineHandle++;
@@ -313,7 +313,7 @@ PipelineHandle NullRenderDevice::CreateComputePipeline(const ComputePipelineDesc
 void NullRenderDevice::DestroyPipeline(PipelineHandle pipeline) {
     if (m_impl->pipelines.erase(pipeline.value) == 0 &&
         m_impl->computePipelines.erase(pipeline.value) == 0) {
-        UVE_ERROR("NullRenderDevice: DestroyPipeline called with an unknown or already-destroyed handle ({})",
+        AE_ERROR("NullRenderDevice: DestroyPipeline called with an unknown or already-destroyed handle ({})",
                    pipeline.value);
     }
 }
@@ -335,35 +335,35 @@ PipelineHandle NullRenderDevice::CreatePipelineFromBinary(std::span<const std::b
                                                                     std::uint32_t format,
                                                                     const PipelineBinaryDesc& desc) {
     if (!IsVertexLayoutValid(desc.vertexLayout)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown vertex attribute format");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown vertex attribute format");
         return kInvalidPipelineHandle;
     }
     if (!IsPipelineBlendModeValid(desc.blendMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown blend mode");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown blend mode");
         return kInvalidPipelineHandle;
     }
     if (!IsPrimitiveTopologyValid(desc.topology)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown primitive topology");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown primitive topology");
         return kInvalidPipelineHandle;
     }
     if (!IsCullModeValid(desc.cullMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown cull mode");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown cull mode");
         return kInvalidPipelineHandle;
     }
     if (!IsFrontFaceValid(desc.frontFace)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown front-face winding");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown front-face winding");
         return kInvalidPipelineHandle;
     }
     if (!IsFillModeValid(desc.fillMode)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown fill mode");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown fill mode");
         return kInvalidPipelineHandle;
     }
     if (!IsDepthCompareValid(desc.depthCompare)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown depth comparison");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown depth comparison");
         return kInvalidPipelineHandle;
     }
     if (!IsStencilStateValid(desc.stencil)) {
-        UVE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown stencil state");
+        AE_ERROR("NullRenderDevice: CreatePipelineFromBinary received an unknown stencil state");
         return kInvalidPipelineHandle;
     }
     static_cast<void>(binary); // NullRenderDevice never inspects binary contents.
@@ -405,9 +405,9 @@ std::unique_ptr<ICommandBuffer> NullRenderDevice::CreateCommandBuffer() {
 }
 
 void NullRenderDevice::Submit(std::unique_ptr<ICommandBuffer> commandBuffer) {
-    UVE_ASSERT(commandBuffer != nullptr);
+    AE_ASSERT(commandBuffer != nullptr);
     auto* const nullCommandBuffer = dynamic_cast<NullCommandBuffer*>(commandBuffer.get());
-    UVE_ASSERT(nullCommandBuffer != nullptr); // only this device's own CreateCommandBuffer() ever produces one
+    AE_ASSERT(nullCommandBuffer != nullptr); // only this device's own CreateCommandBuffer() ever produces one
     const std::lock_guard<std::mutex> submissionLock(m_impl->submissionMutex);
     m_impl->lastSubmittedCommands = nullCommandBuffer->GetRecordedCommands();
 }
@@ -504,9 +504,9 @@ std::uint64_t NullRenderDevice::GetPresentCallCount() const noexcept {
     return m_impl->presentCallCount;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render
 
-namespace UVE::Render {
+namespace AE::Render {
 RenderDeviceCapabilities NullRenderDevice::GetCapabilities() const noexcept {
     const auto model = RenderFeatureSupport::Model;
     RenderDeviceCapabilities caps{model, model, model, model, model, model, model,
@@ -620,7 +620,7 @@ RenderOperationResult NullRenderDevice::SignalSemaphore(const SemaphoreHandle se
             return RenderOperationResult::InvalidHandle;
         }
         if (!IsSemaphoreSignalValueValid(found->second.value, value)) {
-            UVE_ERROR("NullRenderDevice: SignalSemaphore ignored a non-increasing value");
+            AE_ERROR("NullRenderDevice: SignalSemaphore ignored a non-increasing value");
             return RenderOperationResult::InvalidArgument;
         }
         found->second.value = value;
@@ -657,7 +657,7 @@ RenderOperationResult NullRenderDevice::DestroySemaphore(const SemaphoreHandle s
     {
         const std::lock_guard lock(m_impl->semaphoreMutex);
         if (m_impl->semaphores.erase(semaphore.value) == 0) {
-            UVE_ERROR("NullRenderDevice: DestroySemaphore called with an unknown or "
+            AE_ERROR("NullRenderDevice: DestroySemaphore called with an unknown or "
                       "already-destroyed handle ({})",
                       semaphore.value);
             return RenderOperationResult::InvalidHandle;
@@ -734,4 +734,4 @@ NullRenderDevice::GetRecordedDeviceOperations() const noexcept {
 std::uint64_t NullRenderDevice::GetDroppedDeviceOperationCount() const noexcept {
     return m_impl->droppedOperations;
 }
-} // namespace UVE::Render
+} // namespace AE::Render

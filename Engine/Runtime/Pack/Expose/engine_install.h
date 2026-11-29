@@ -10,7 +10,7 @@
 
 #include "engine_version.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 /// File stem of the editor executable inside an engine installation. On Android, where an app runs
 /// no second program, the file of that name is the editor as a shared library, which the Hub loads
@@ -49,4 +49,4 @@ struct EngineInstallResult final {
 [[nodiscard]] std::vector<std::string> MakeEditorLaunchArguments(const std::filesystem::path& projectFile,
                                                                     const std::filesystem::path& registryFile = {});
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

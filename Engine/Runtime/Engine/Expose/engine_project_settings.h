@@ -11,15 +11,15 @@
 #include "settings_stack.h"
 #include "engine_config.h"
 
-namespace UVE::CommandLine {
+namespace AE::CommandLine {
 class ICommandLine;
 }
 
-namespace UVE::Render {
+namespace AE::Render {
 class IRenderer3D;
 }
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Ids of settings registered by the engine. Most are project settings overriding fields of
 /// EngineConfig; `headless` is a hidden, command-line-only startup option.
@@ -172,4 +172,4 @@ void ApplyEngineProjectSettings(const Config::SettingsDocument& document, Engine
 /// `renderer`. Used both at renderer construction and when saving Project Settings live in Editor.
 void ApplyEngineConfigToRenderer3D(const EngineConfig& config, Render::IRenderer3D& renderer);
 
-} // namespace UVE::Core
+} // namespace AE::Core

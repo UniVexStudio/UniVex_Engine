@@ -7,7 +7,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A linear-working-space RGB color: the renderer's lights, flat material colors, and everything
 /// else the HDR pipeline shades are stored in this type, in the same linear space the lighting
@@ -67,4 +67,4 @@ struct Color {
 /// Formats `color` as `"(r, g, b)"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Color& color);
 
-} // namespace UVE::Math
+} // namespace AE::Math

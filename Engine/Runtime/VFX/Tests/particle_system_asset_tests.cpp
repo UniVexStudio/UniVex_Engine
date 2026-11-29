@@ -10,9 +10,9 @@
 #include <gtest/gtest.h>
 
 #include "Support/test_scratch.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] ParticleFloatInput NonDefaultFloat(const float val) {
@@ -87,7 +87,7 @@ namespace {
 }
 
 TEST(ParticleSystemAssetTest, RoundTripsEveryModuleType) {
-    const auto dir = ::UVE::Tests::MakeTestCaseDirectory("every-module");
+    const auto dir = ::AE::Tests::MakeTestCaseDirectory("every-module");
     const std::filesystem::path assetPath = dir / "VFX_EveryModule.uvfx";
 
     ParticleSystemAsset original;
@@ -383,7 +383,7 @@ TEST(ParticleSystemAssetTest, RejectsEachInvalidCase) {
 }
 
 TEST(ParticleSystemAssetTest, RoundTripsStageNodePositionsDetachedLinksAndOriginPlacement) {
-    const auto dir = ::UVE::Tests::MakeTestCaseDirectory("stage-detached-links");
+    const auto dir = ::AE::Tests::MakeTestCaseDirectory("stage-detached-links");
     const std::filesystem::path assetPath = dir / "VFX_GraphLayout.uvfx";
 
     ParticleSystemAsset original;
@@ -422,7 +422,7 @@ TEST(ParticleSystemAssetTest, RoundTripsStageNodePositionsDetachedLinksAndOrigin
     const std::string legacyJson =
         R"({"schema":"uve-particle-system-v1","emitters":[{"name":"Legacy","emitterUpdate":[{"id":1,"type":"SpawnRate"}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
     const auto* bytes = reinterpret_cast<const std::byte*>(legacyJson.data());
-    ASSERT_TRUE(WriteUveFile(legacyPath, AssetKind::ParticleSystem, {bytes, bytes + legacyJson.size()}));
+    ASSERT_TRUE(WriteAeFile(legacyPath, AssetKind::ParticleSystem, {bytes, bytes + legacyJson.size()}));
     ParticleSystemAsset legacyLoaded;
     ASSERT_TRUE(LoadParticleSystemAsset(legacyPath, legacyLoaded));
     EXPECT_FALSE(legacyLoaded.emitters[0].emitterUpdate[0].graphPosAtOrigin);
@@ -435,13 +435,13 @@ TEST(ParticleSystemAssetTest, RoundTripsStageNodePositionsDetachedLinksAndOrigin
 }
 
 TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
-    const auto dir = ::UVE::Tests::MakeTestCaseDirectory("bad-schema-kind");
+    const auto dir = ::AE::Tests::MakeTestCaseDirectory("bad-schema-kind");
 
     {
         const std::filesystem::path wrongKindPath = dir / "wrong_kind.uvfx";
         const std::string json = R"({"schema":"uve-particle-system-v1","emitters":[{"name":"A"}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
-        ASSERT_TRUE(WriteUveFile(wrongKindPath, AssetKind::Blueprint, {bytes, bytes + json.size()}));
+        ASSERT_TRUE(WriteAeFile(wrongKindPath, AssetKind::Blueprint, {bytes, bytes + json.size()}));
         ParticleSystemAsset out;
         EXPECT_FALSE(LoadParticleSystemAsset(wrongKindPath, out));
     }
@@ -451,7 +451,7 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
         const std::string json = R"({"schema":"unknown-v99","emitters":[{"name":"A"}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
         ASSERT_TRUE(
-            WriteUveFile(wrongSchemaPath, AssetKind::ParticleSystem, {bytes, bytes + json.size()}));
+            WriteAeFile(wrongSchemaPath, AssetKind::ParticleSystem, {bytes, bytes + json.size()}));
         ParticleSystemAsset out;
         EXPECT_FALSE(LoadParticleSystemAsset(wrongSchemaPath, out));
     }
@@ -462,7 +462,7 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
             R"({"schema":"uve-particle-system-v1","emitters":[{"name":"A","emitterUpdate":[{"id":1,"type":"SpawnRate","floats":{"Bogus":{"constant":5}}}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
         ASSERT_TRUE(
-            WriteUveFile(unknownInputPath, AssetKind::ParticleSystem, {bytes, bytes + json.size()}));
+            WriteAeFile(unknownInputPath, AssetKind::ParticleSystem, {bytes, bytes + json.size()}));
         ParticleSystemAsset out;
         EXPECT_FALSE(LoadParticleSystemAsset(unknownInputPath, out));
     }
@@ -471,4 +471,4 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -23,7 +23,7 @@
 #include "texture_import_settings.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 namespace {
 
 constexpr std::string_view kPngSignature{"\x89PNG\r\n\x1a\n", 8U};
@@ -89,7 +89,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
     if (LooksLikePng(imageBytes)) {
         PngRgba8Image decoded;
         if (!DecodePngRgba8Image(imageBytes, decoded)) {
-            UVE_WARNING("{}: a {} byte PNG image failed bounded RGBA8 decoding; the texture is skipped",
+            AE_WARNING("{}: a {} byte PNG image failed bounded RGBA8 decoding; the texture is skipped",
                         importerName, imageBytes.size());
             return false;
         }
@@ -101,7 +101,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
     if (LooksLikeJpeg(imageBytes)) {
         JpegRgba8Image decoded;
         if (!DecodeJpegRgba8Image(imageBytes, decoded)) {
-            UVE_WARNING("{}: a {} byte JPEG image failed bounded RGBA8 decoding; the texture is skipped",
+            AE_WARNING("{}: a {} byte JPEG image failed bounded RGBA8 decoding; the texture is skipped",
                         importerName, imageBytes.size());
             return false;
         }
@@ -113,7 +113,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
     if (LooksLikeBmp(imageBytes)) {
         BmpRgba8Image decoded;
         if (!DecodeBmpRgba8Image(imageBytes, decoded)) {
-            UVE_WARNING("{}: a {} byte BMP image failed bounded RGBA8 decoding; the texture is skipped",
+            AE_WARNING("{}: a {} byte BMP image failed bounded RGBA8 decoding; the texture is skipped",
                         importerName, imageBytes.size());
             return false;
         }
@@ -125,7 +125,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
     if (allowTgaFallback) {
         TgaRgba8Image decoded;
         if (!DecodeTgaRgba8Image(imageBytes, decoded)) {
-            UVE_WARNING("{}: a {} byte TGA image failed bounded RGBA8 decoding; the texture is skipped",
+            AE_WARNING("{}: a {} byte TGA image failed bounded RGBA8 decoding; the texture is skipped",
                         importerName, imageBytes.size());
             return false;
         }
@@ -134,7 +134,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
         outTexture.pixels = std::move(decoded.pixels);
         return true;
     }
-    UVE_WARNING("{}: a {} byte image is not a valid PNG, JPEG, BMP, or TGA model texture; the texture is skipped",
+    AE_WARNING("{}: a {} byte image is not a valid PNG, JPEG, BMP, or TGA model texture; the texture is skipped",
                 importerName, imageBytes.size());
     return false;
 }
@@ -145,7 +145,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
     const TextureUsage usage, const ModelTextureImportOptions& options,
     IAssetDatabase& assetDatabase, const bool allowTgaFallback) {
     if (imageBytes.empty() || imageBytes.size() > options.maximumImageBytes) {
-        UVE_WARNING("{}: a model texture is {} bytes, outside the bounded [1, {}] byte range; the texture is "
+        AE_WARNING("{}: a model texture is {} bytes, outside the bounded [1, {}] byte range; the texture is "
                     "skipped",
                     options.importerName, imageBytes.size(), options.maximumImageBytes);
         return kInvalidAssetGuid;
@@ -163,7 +163,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
         settings.colorSpace = colorSpace;
         settings.usage = usage;
         if (!PrepareTextureForImport(texture, settings)) {
-            UVE_WARNING("{}: a model texture failed mip generation, compression or validation; the texture is "
+            AE_WARNING("{}: a model texture failed mip generation, compression or validation; the texture is "
                         "skipped",
                         options.importerName);
             return kInvalidAssetGuid;
@@ -180,13 +180,13 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
         }
         const AssetGuid guid = assetDatabase.Register(texturePath);
         if (guid == kInvalidAssetGuid) {
-            UVE_ERROR("{}: asset database rejected imported texture \"{}\"", options.importerName,
+            AE_ERROR("{}: asset database rejected imported texture \"{}\"", options.importerName,
                       texturePath.string());
             return kInvalidAssetGuid;
         }
         return guid;
     } catch (const std::bad_alloc&) {
-        UVE_ERROR("{}: out of memory while importing a model texture", options.importerName);
+        AE_ERROR("{}: out of memory while importing a model texture", options.importerName);
         return kInvalidAssetGuid;
     }
 }
@@ -262,14 +262,14 @@ AssetGuid ImportModelTextureFile(const std::filesystem::path& sourceDirectory,
     std::replace(normalised.begin(), normalised.end(), '\\', '/');
     const std::filesystem::path relative = std::filesystem::path(normalised).lexically_normal();
     if (!IsTraversalSafe(relative)) {
-        UVE_WARNING("{}: model references texture \"{}\" outside its own directory; the texture is skipped",
+        AE_WARNING("{}: model references texture \"{}\" outside its own directory; the texture is skipped",
                     options.importerName, authoredTextureFile);
         return kInvalidAssetGuid;
     }
     const std::string extension = ToLower(relative.extension().string());
     if (extension != ".png" && extension != ".jpg" && extension != ".jpeg" &&
         extension != ".bmp" && extension != ".tga") {
-        UVE_WARNING("{}: model references texture \"{}\" with a format the model importers cannot decode "
+        AE_WARNING("{}: model references texture \"{}\" with a format the model importers cannot decode "
                     "(only PNG, JPEG, BMP, and TGA); the texture is skipped",
                     options.importerName, authoredTextureFile);
         return kInvalidAssetGuid;
@@ -278,7 +278,7 @@ AssetGuid ImportModelTextureFile(const std::filesystem::path& sourceDirectory,
     const std::filesystem::path sourcePath = sourceDirectory / relative;
     std::error_code errorCode;
     if (!std::filesystem::is_regular_file(sourcePath, errorCode)) {
-        UVE_WARNING("{}: model references texture \"{}\" but \"{}\" is not a file next to the source; the "
+        AE_WARNING("{}: model references texture \"{}\" but \"{}\" is not a file next to the source; the "
                     "texture is skipped",
                     options.importerName, authoredTextureFile, sourcePath.string());
         return kInvalidAssetGuid;
@@ -293,4 +293,4 @@ AssetGuid ImportModelTextureFile(const std::filesystem::path& sourceDirectory,
                                               usage, options, assetDatabase, extension == ".tga");
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

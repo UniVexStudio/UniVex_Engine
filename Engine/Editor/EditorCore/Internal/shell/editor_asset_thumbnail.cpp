@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kLarge = 240.0F;
@@ -226,4 +226,4 @@ bool AssetThumbnail::onMouseDown(const prism::MouseEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

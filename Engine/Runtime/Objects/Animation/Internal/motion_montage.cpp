@@ -10,7 +10,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] double SectionStart(const Asset::MotionMontageAsset& montage, const std::string_view name) noexcept {
@@ -267,4 +267,4 @@ bool BlendMontagePose(const Asset::MotionMontageAsset& montage, const double tim
     return BlendBonePoses(skeleton, PoseMontage(montage, time, clipFor, skeleton), weight);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

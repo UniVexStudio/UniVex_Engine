@@ -23,7 +23,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using PT = prism::BlueprintPinType;
@@ -1061,4 +1061,4 @@ void ApplyVfxCompileMessagesToGraph(prism::BlueprintGraph& graph,
     graph.setCompileResult(std::move(report));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

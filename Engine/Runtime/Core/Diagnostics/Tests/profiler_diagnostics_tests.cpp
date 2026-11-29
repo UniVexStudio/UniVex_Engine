@@ -7,7 +7,7 @@
 
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 TEST(ProfilerCaptureTest, BeginAndEnd_ReturnCopiedBundleWithTypedDiagnostics) {
     ProfilerCapture capture;
@@ -260,4 +260,4 @@ TEST(ProfilerViewTest, Counter_PrintsWholeWhenIntegral) {
     EXPECT_EQ(FormatProfilerCounter(1.5), "1.500");
     EXPECT_EQ(FormatProfilerCounter(0.123456), "0.123");
 }
-} // namespace UVE::Core
+} // namespace AE::Core

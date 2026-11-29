@@ -11,7 +11,7 @@
 #include "object_3d.h"
 #include "sky_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsEnvironmentEntityHidden(IEntityManager& entityManager, const Entity entity) noexcept {
@@ -357,4 +357,4 @@ void ApplyWorldEnvironmentObjectDefinition(IEntityManager& entityManager, const 
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

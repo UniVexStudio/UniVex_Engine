@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorShortcutTest, FormatsAndParsesBackTheWayItIsWritten) {
@@ -60,4 +60,4 @@ TEST(EditorFuzzyMatchTest, PrefixBeatsWordBeatsInsideBeatsScattered) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

@@ -17,15 +17,15 @@
 #include "univex/render/studio_backdrop_renderer.h"
 #include "viewport_render_pass.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Owns the low-level OpenGL offscreen rendering surface bound to one `EngineServices` scene.
 ///
@@ -199,4 +199,4 @@ private:
     bool m_lastRenderUsedLookThroughCamera = false;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 [[nodiscard]] Math::Frustum MakeEligibilityFrustum() {
@@ -236,4 +236,4 @@ TEST(MeshRenderVisibilityTest, OutputIsNotContaminatedByAPreviousCall) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

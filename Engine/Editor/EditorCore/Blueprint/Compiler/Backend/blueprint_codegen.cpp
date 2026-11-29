@@ -22,7 +22,7 @@
 
 #include "blueprint_program.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 [[nodiscard]] std::string Hex(const std::uint64_t value) {
@@ -827,12 +827,12 @@ public:
 
     [[nodiscard]] std::string Run(const std::string_view origin) {
         const std::size_t initIndex = m_program.functions.size();
-        m_out += "// Generated from " + std::string{origin} + " by uvbc. Do not edit: regenerate it.\n";
+        m_out += "// Generated from " + std::string{origin} + " by aebc. Do not edit: regenerate it.\n";
         m_out += "// Program fingerprint " + Hex(m_program.fingerprint) + ".\n\n";
         m_out += "#include <algorithm>\n#include <bit>\n#include <cmath>\n#include <cstdint>\n#include <cstdlib>\n#include <string>\n"
                  "#include <utility>\n#include <variant>\n#include <vector>\n\n";
         m_out += "#include \"blueprint_native.h\"\n\n";
-        m_out += "namespace {\n\nusing namespace UVE::Blueprint;\nusing namespace UVE::Blueprint::Native;\n\n";
+        m_out += "namespace {\n\nusing namespace AE::Blueprint;\nusing namespace AE::Blueprint::Native;\n\n";
         if (!m_program.constants.empty()) {
             m_out += "const Value kConstants[] = {\n";
             for (const Value& constant : m_program.constants) {
@@ -1039,4 +1039,4 @@ std::string GenerateBlueprintNativeCpp(const Program& program, const std::string
     return Generator(program).Run(origin);
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

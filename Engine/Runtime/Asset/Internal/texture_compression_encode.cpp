@@ -12,7 +12,7 @@
 #include "basisu_comp.h"
 #include "texture_compression_basis_init.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct BasisDataDeleter {
@@ -89,4 +89,4 @@ bool CompressTextureAssetWithBasis(TextureAsset& texture, const TextureCompressi
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

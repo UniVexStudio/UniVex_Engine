@@ -21,7 +21,7 @@
 #include "mesh_render_eligibility.h"
 #include "render_queue.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The inputs a placement is derived from: the world transform, the mesh identity, and the local
 /// bounds that mesh published.
@@ -338,4 +338,4 @@ private:
     std::vector<MeshVisibilityCandidate> m_candidateScratch;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

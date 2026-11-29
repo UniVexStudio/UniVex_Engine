@@ -7,7 +7,7 @@
 #include "transform_component.h"
 #include "entity.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The externally observable lifecycle state of one editor-owned transform tool transaction.
 /// Previewing always represents a single selected document entity; it never owns ECS storage,
@@ -93,4 +93,4 @@ private:
     EditorToolSessionOutcome m_lastOutcome = EditorToolSessionOutcome::None;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

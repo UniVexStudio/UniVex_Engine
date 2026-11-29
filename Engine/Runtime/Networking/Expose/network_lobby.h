@@ -23,7 +23,7 @@
 #include "network_rpc.h"
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Identifies one lobby client on the server; 0 is invalid. Monotonic, never reused.
 using LobbyClientId = std::uint32_t;
@@ -221,4 +221,4 @@ private:
     std::shared_ptr<ClientState> m_state;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

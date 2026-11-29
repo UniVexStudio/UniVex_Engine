@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <string>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 struct ProjectPackOptions final {
     /// Path to the project's `.uvproject` package (see Platform::EditorProjectPackageCodec).
@@ -58,4 +58,4 @@ public:
     [[nodiscard]] static ProjectPackResult Pack(const ProjectPackOptions& options);
 };
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

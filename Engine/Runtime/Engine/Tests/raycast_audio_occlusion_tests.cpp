@@ -14,7 +14,7 @@
 #include "raycast_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 /// The adapter is the only place the audio module touches physics, so this suite exercises it
@@ -138,4 +138,4 @@ TEST_F(RaycastAudioOcclusionTest, TheEarOffsetIsWhatMakesPartialBlockagePossible
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

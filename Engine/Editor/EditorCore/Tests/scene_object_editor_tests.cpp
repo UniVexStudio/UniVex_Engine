@@ -29,18 +29,18 @@
 #include "scene_object_type.h"
 #include "scene_root.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeSceneObjectEditorTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_scene_object_editor_tests.log";
-    config.settingsFilePath = "uve_scene_object_editor_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_scene_object_editor_tests_assets.json";
-    config.saveDirectoryPath = "uve_scene_object_editor_tests_saves";
-    config.shaderCachePath = "uve_scene_object_editor_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_scene_object_editor_tests.log";
+    config.settingsFilePath = "ae_scene_object_editor_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_scene_object_editor_tests_assets.json";
+    config.saveDirectoryPath = "ae_scene_object_editor_tests_saves";
+    config.shaderCachePath = "ae_scene_object_editor_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -50,7 +50,7 @@ TEST(SceneObjectEditorTest, CentralizedRegistryCreation_AttachesExpectedAuthored
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -123,7 +123,7 @@ TEST(SceneObjectEditorTest, CentralizedCreation_CreatesEveryExpandedObjectKind) 
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_expanded_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_expanded_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         constexpr std::array<Scene::Objects::SceneObjectKind, 27U> expandedKinds{
@@ -172,7 +172,7 @@ TEST(SceneObjectEditorTest, CharacterBodyCreation_IsOneAtomicUndoRedoTransaction
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_history_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_history_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -207,7 +207,7 @@ TEST(SceneObjectEditorTest, CentralizedCreation_RejectsMultiSelectionAndPlayMode
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_safety_tests.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_safety_tests.uvscene", 100U, &engine);
         editor.Init();
         const Scene::Entity first =
             editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Object3D);
@@ -243,7 +243,7 @@ TEST(SceneObjectEditorTest, SceneRoot_FreshDocumentHasExactlyOneNamedRoot) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_scene_root_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_scene_root_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -268,7 +268,7 @@ TEST(SceneObjectEditorTest, SceneRoot_NewObjectsJoinHierarchyUnderSelectionOrRoo
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_scene_root_join_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_scene_root_join_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
@@ -308,7 +308,7 @@ TEST(SceneObjectEditorTest, OutlinerLayout_LevelTopIsViewportSunAndEnvironmentWi
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_outliner_layout_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_outliner_layout_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
@@ -324,7 +324,7 @@ TEST(SceneObjectEditorTest, OutlinerLayout_LevelTopIsViewportSunAndEnvironmentWi
         ASSERT_EQ(top.size(), 1U);
         const Scene::Entity viewport = top[0U];
         EXPECT_TRUE(entityManager.HasComponent<Scene::OutlinerViewport3DComponent>(viewport));
-        EXPECT_EQ(entityManager.GetComponent<Scene::NameComponent>(viewport).name, "uve_scene_object_editor_outliner_layout_tests"); // its asset's name
+        EXPECT_EQ(entityManager.GetComponent<Scene::NameComponent>(viewport).name, "ae_scene_object_editor_outliner_layout_tests"); // its asset's name
         EXPECT_TRUE(sceneGraph.GetChildren(entityManager, viewport).empty());
         EXPECT_FALSE(editor.IsSceneDirty());
         EXPECT_FALSE(editor.CanUndo());
@@ -395,7 +395,7 @@ TEST(SceneObjectEditorTest, OutlinerLayout_LevelTopIsViewportSunAndEnvironmentWi
         EXPECT_EQ(sceneGraph.GetChildren(entityManager, loadedTop[0U]).size(), 2U);
 
         editor.Shutdown();
-        std::filesystem::remove("uve_scene_object_editor_outliner_layout_tests.uvscene");
+        std::filesystem::remove("ae_scene_object_editor_outliner_layout_tests.uvscene");
     }
     engine.Shutdown();
 }
@@ -405,7 +405,7 @@ TEST(SceneObjectEditorTest, SceneRoot_RootCannotBeDeletedReparentedOrDuplicated)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_scene_root_guard_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_scene_root_guard_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -434,7 +434,7 @@ TEST(SceneObjectEditorTest, SceneRoot_UndoRedoKeepsCreatedObjectUnderItsParent) 
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_scene_object_editor_scene_root_history_tests.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_object_editor_scene_root_history_tests.uvscene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
@@ -482,7 +482,7 @@ TEST(SceneObjectEditorTest, SceneRoot_LegacyMultiRootSceneFileAutoMigratesUnderO
         sceneGraph.AttachTransform(entityManager, legacyB, Scene::TransformComponent{});
         entityManager.AddComponent<Scene::NameComponent>(legacyB, Scene::NameComponent{"LegacyB"});
 
-        const std::string path = "uve_scene_object_editor_scene_root_migrate_tests.uvscene";
+        const std::string path = "ae_scene_object_editor_scene_root_migrate_tests.uvscene";
         std::filesystem::remove(path);
         ASSERT_TRUE(engine.GetServices().GetSceneSerializer().Save(
             entityManager, {legacyA, legacyB}, path, Asset::AssetKind::Scene));
@@ -561,7 +561,7 @@ TEST(SceneObjectEditorTest, SceneRoot_FileCarryingTwoRootMarkersStillLoadsWithOn
         entityManager.AddComponent<Scene::NameComponent>(surplusChild, Scene::NameComponent{"KeepMe"});
         sceneGraph.SetParent(entityManager, surplusChild, secondRoot);
 
-        const std::string path = "uve_scene_object_editor_two_root_markers_tests.uvscene";
+        const std::string path = "ae_scene_object_editor_two_root_markers_tests.uvscene";
         std::filesystem::remove(path);
         ASSERT_TRUE(engine.GetServices().GetSceneSerializer().Save(
             entityManager, {firstRoot, secondRoot}, path, Asset::AssetKind::Scene));
@@ -609,4 +609,4 @@ TEST(SceneObjectEditorTest, SceneRoot_FileCarryingTwoRootMarkersStillLoadsWithOn
     engine.Shutdown();
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

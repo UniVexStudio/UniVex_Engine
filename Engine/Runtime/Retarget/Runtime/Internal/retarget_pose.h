@@ -13,7 +13,7 @@
 #include "retarget_match.h"
 #include "retarget_skeleton.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// The pieces of the A-pose that building the reference and conforming a rig share. Both work on
 /// a skeleton's world transforms in place, bone by bone:
@@ -63,4 +63,4 @@ void RestoreRotation(const RetargetSkeleton& skeleton, std::vector<WorldTransfor
 /// Moves every bone at or below `hips` up by `lift`.
 void Lift(const RetargetSkeleton& skeleton, std::vector<WorldTransform>& world, std::int32_t hips, float lift);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

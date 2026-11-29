@@ -4,7 +4,7 @@
 
 #include "editor_tool_session.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Scene::TransformComponent MakeTransform(const float x) {
@@ -120,4 +120,4 @@ TEST(EditorToolSessionTest, InvalidOperations_RejectWithoutCreatingSession) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

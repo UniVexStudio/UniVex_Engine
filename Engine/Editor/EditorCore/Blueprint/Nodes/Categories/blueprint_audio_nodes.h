@@ -6,9 +6,9 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Registers Audio and One-Shot Sound Blueprint nodes.
 void RegisterAudioBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out);
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

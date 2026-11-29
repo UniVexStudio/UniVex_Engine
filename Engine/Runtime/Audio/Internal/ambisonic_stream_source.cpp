@@ -6,7 +6,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 AmbisonicStreamSource::AmbisonicStreamSource(IAudioStreamSource& source) noexcept : m_source(source) {
     const AudioStreamFormat format = m_source.GetFormat();
@@ -15,7 +15,7 @@ AmbisonicStreamSource::AmbisonicStreamSource(IAudioStreamSource& source) noexcep
     if (!m_ready) {
         // Logged here rather than on every read: a mis-wired bed should say so once, where it was
         // wired, and then stay quiet instead of spamming a line per audio block.
-        UVE_ERROR("AmbisonicStreamSource: source is {} Hz / {} channels, expected a 4-channel AmbiX stream",
+        AE_ERROR("AmbisonicStreamSource: source is {} Hz / {} channels, expected a 4-channel AmbiX stream",
                   format.sampleRate, format.channels);
     }
 }
@@ -52,7 +52,7 @@ std::size_t AmbisonicStreamSource::ReadFrames(const std::size_t requestedFrames,
     // buffer from an argument instead of from a bound, which is how "bounded streaming" stops being
     // bounded. Refusing is visible to the pump (it simply gets nothing this frame) and to a test.
     if (requestedFrames > kMaximumAudioStreamRingFrames) {
-        UVE_ERROR("AmbisonicStreamSource: refused a {}-frame window, the ring holds {} frames",
+        AE_ERROR("AmbisonicStreamSource: refused a {}-frame window, the ring holds {} frames",
                   requestedFrames, kMaximumAudioStreamRingFrames);
         return 0U;
     }
@@ -63,7 +63,7 @@ std::size_t AmbisonicStreamSource::ReadFrames(const std::size_t requestedFrames,
     if (frames > requestedFrames || m_scratch.size() != frames * channels) {
         // A source that overruns its own contract would make us read past the window; dropping the
         // window turns a corrupt source into silence instead of into a heap overrun.
-        UVE_ERROR("AmbisonicStreamSource: source returned {} frames ({} samples) for a {}-frame request", frames,
+        AE_ERROR("AmbisonicStreamSource: source returned {} frames ({} samples) for a {}-frame request", frames,
                   m_scratch.size(), requestedFrames);
         return 0U;
     }
@@ -86,4 +86,4 @@ bool AmbisonicStreamSource::SeekToFrame(const std::size_t frame) {
     return m_ready && m_source.SeekToFrame(frame);
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

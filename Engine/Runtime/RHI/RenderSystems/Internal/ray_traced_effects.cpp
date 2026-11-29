@@ -10,7 +10,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 [[nodiscard]] bool IntersectRayBox(const Math::Vector3& origin, const Math::Vector3& invDir,
@@ -155,4 +155,4 @@ RtSurfaceResult EvaluateRtShadowAndBounce(const std::span<const RtSceneBoxNode> 
     return result;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

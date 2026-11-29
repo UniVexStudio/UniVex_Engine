@@ -11,7 +11,7 @@
 #include "world_transform_component.h"
 #include "audio_source_3d.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 namespace {
 
@@ -145,7 +145,7 @@ void AudioSourceSystem::Sync(Scene::IEntityManager& entityManager, IAudioSystem&
             const Scene::AudioSourceComponent& audioSource) {
             seen.insert(entity);
             if (!Scene::IsAudioSourceComponentValid(audioSource)) {
-                UVE_ERROR("AudioSourceSystem: ignoring invalid authored audio source on entity ({}, {})",
+                AE_ERROR("AudioSourceSystem: ignoring invalid authored audio source on entity ({}, {})",
                           entity.index, entity.generation);
                 return;
             }
@@ -199,4 +199,4 @@ void AudioSourceSystem::Sync(Scene::IEntityManager& entityManager, IAudioSystem&
     }
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

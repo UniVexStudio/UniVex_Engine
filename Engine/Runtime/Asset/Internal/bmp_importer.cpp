@@ -17,18 +17,18 @@
 #include "texture_mipmap.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kBmpImporterName = "BmpImporter";
 constexpr std::uint64_t kMaximumBmpImporterSourceBytes = 64ULL * 1024ULL * 1024ULL;
-constexpr std::string_view kBmpTemporarySuffix = ".uve_bmp_tmp";
+constexpr std::string_view kBmpTemporarySuffix = ".ae_bmp_tmp";
 
 [[nodiscard]] bool ImportBmpSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& settings) {
     if (destinationPath.extension() != ".uvtex") {
-        UVE_ERROR("BmpImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
+        AE_ERROR("BmpImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
         return false;
     }
     std::vector<std::byte> sourceBytes;
@@ -38,7 +38,7 @@ constexpr std::string_view kBmpTemporarySuffix = ".uve_bmp_tmp";
     }
     BmpRgba8Image decoded;
     if (!DecodeBmpRgba8Image(sourceBytes, decoded)) {
-        UVE_ERROR("BmpImporter: source \"{}\" failed bounded BMP RGBA8 decoding", sourcePath.string());
+        AE_ERROR("BmpImporter: source \"{}\" failed bounded BMP RGBA8 decoding", sourcePath.string());
         return false;
     }
     TextureAsset texture;
@@ -50,7 +50,7 @@ constexpr std::string_view kBmpTemporarySuffix = ".uve_bmp_tmp";
     texture.usage = importSettings.usage;
     texture.pixels = std::move(decoded.pixels);
     if (!Detail::PrepareTextureForImport(texture, importSettings)) {
-        UVE_ERROR("BmpImporter: failed to prepare mip chain or compress texture for \"{}\"",
+        AE_ERROR("BmpImporter: failed to prepare mip chain or compress texture for \"{}\"",
                   sourcePath.string());
         return false;
     }
@@ -65,4 +65,4 @@ void RegisterBmpImporter(IAssetImporter& importer) {
     importer.RegisterImporter("bmp", &ImportBmpSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

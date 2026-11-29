@@ -8,13 +8,13 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumTextImportBytes = 16U * 1024U * 1024U;
 inline constexpr std::size_t kMaximumShaderSourceBytes = 16U * 1024U * 1024U;
 
 /// AssetImporter is the concrete, engine-standard implementation of IAssetImporter. Its
-/// constructor registers built-in importers for plain project documents, the existing typed UVE
+/// constructor registers built-in importers for plain project documents, the existing typed AE
 /// envelopes including `.uvanim`, and bounded raw BMP/PNG/TGA-to-`.uvtex`, OBJ-to-`.uvmodel`, MTL-to-`.uvmat`,
 /// glTF/GLB-to-`.uvmodel`, FBX-to-`.uvmodel` (static mesh), JPEG-to-`.uvtex`, and explicit `.vert`/`.frag`/`.comp` shader-source-
 /// to-`.uvshader` bridges.
@@ -49,4 +49,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

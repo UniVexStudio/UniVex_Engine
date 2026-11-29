@@ -8,7 +8,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// What a projectile's own motion does when its swept sphere meets a collider.
 ///
@@ -147,4 +147,4 @@ public:
                              float impactSpeed) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

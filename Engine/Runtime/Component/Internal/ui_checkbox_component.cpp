@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUICheckboxComponentValid(const UICheckboxComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -54,4 +54,4 @@ void ResetUICheckboxRuntimeState(UICheckboxComponent& component) noexcept {
     component.wasToggledThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

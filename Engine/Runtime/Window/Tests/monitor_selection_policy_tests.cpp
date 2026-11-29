@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(MonitorSelectionPolicyTest, SelectsAnExactMonitorNameMatch) {
@@ -39,4 +39,4 @@ TEST(MonitorSelectionPolicyTest, EmptyOrUnknownNameRequestsPrimaryMonitorFallbac
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

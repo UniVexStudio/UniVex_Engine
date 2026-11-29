@@ -13,7 +13,7 @@
 #include "retarget_humanoid.h"
 #include "retarget_playback.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 using Math::Vector3;
@@ -164,4 +164,4 @@ TEST(ConformedPlaybackTest, HipsHeightIsMeasuredAboveTheLowestFoot) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

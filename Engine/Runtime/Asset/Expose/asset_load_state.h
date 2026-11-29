@@ -3,7 +3,7 @@
 
 #pragma once
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The lifecycle state of one AssetManager-tracked asset record.
 enum class AssetLoadState {
@@ -20,4 +20,4 @@ enum class AssetLoadState {
     Failed,
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

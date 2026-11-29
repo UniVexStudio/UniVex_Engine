@@ -17,7 +17,7 @@
 #include "asset_importer.h"
 
 namespace {
-using namespace UVE;
+using namespace AE;
 struct CodecCase {
     Audio::EncodedAudioFormat format;
     const char *extension;

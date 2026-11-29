@@ -11,7 +11,7 @@
 #include "scope_guard.h"
 #include "univex/render/infinite_grid_renderer.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 namespace {
 
@@ -210,4 +210,4 @@ std::uint64_t VfxViewport::Render(const Math::Vector2& availableSize,
     return m_surface.EndPassAndResolve(width, height, previousFbo);
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

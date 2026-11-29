@@ -8,7 +8,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUICheckboxSizePixels = 1.0F;
 inline constexpr float kMaximumUICheckboxSizePixels = 8192.0F;
@@ -51,4 +51,4 @@ bool ToggleUICheckbox(UICheckboxComponent& component) noexcept;
 /// Resets transient runtime flags (`isHovered = false`, `wasToggledThisFrame = false`).
 void ResetUICheckboxRuntimeState(UICheckboxComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

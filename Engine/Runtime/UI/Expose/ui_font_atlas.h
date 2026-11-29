@@ -10,7 +10,7 @@
 
 #include "ui_draw_batch.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// One baked glyph's shape, precomputed at `kBakedFontPixelHeight` with the pen at the origin -
 /// `AppendTextQuads()` scales and translates these by the caller's actual font size and cursor.
@@ -96,4 +96,4 @@ private:
     std::array<UIGlyph, kCharCount> m_glyphs{};
 };
 
-} // namespace UVE::UI
+} // namespace AE::UI

@@ -14,7 +14,7 @@
 #include "object_3d_common.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -138,4 +138,4 @@ public:
         const LevelStreamer3DComponent& streamer) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

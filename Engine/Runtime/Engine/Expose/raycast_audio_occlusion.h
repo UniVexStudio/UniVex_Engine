@@ -7,19 +7,19 @@
 #include "audio_occlusion.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 class IRaycastSystem;
-} // namespace UVE::Physics
+} // namespace AE::Physics
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// Physics-driven occlusion: the concrete IAudioOcclusionProvider that turns the raycast system
 /// into an occlusion answer.
 ///
-/// It lives in uve_core rather than uve_audio because the dependency only points one way - audio
+/// It lives in ae_core rather than ae_audio because the dependency only points one way - audio
 /// declares the narrow query interface it needs, and the module that already knows both physics and
-/// audio supplies the implementation. Putting it in uve_audio would make the audio library depend on
-/// physics, and putting it in uve_physics would make physics depend on audio; neither is true.
+/// audio supplies the implementation. Putting it in ae_audio would make the audio library depend on
+/// physics, and putting it in ae_physics would make physics depend on audio; neither is true.
 ///
 /// The query is deliberately not a single centre ray. One ray gives a hard oracle that flips between
 /// "clear" and "fully blocked" as a source crosses a doorway edge, which sounds like a switch. Three
@@ -55,4 +55,4 @@ private:
     const Physics::IRaycastSystem& m_raycastSystem;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

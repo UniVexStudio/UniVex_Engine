@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Describes one compute program for IComputeSystem::CreateProgram() to compile and link on
 /// the system's injected render device. `sourceCode` is the backend's own shader language exactly
@@ -22,4 +22,4 @@ struct ComputeProgramDesc {
     std::string debugName;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

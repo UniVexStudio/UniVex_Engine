@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Result of resolving an authored audio clip identity before voice creation. A resolver may
 /// canonicalize virtual paths or reject them; it never decodes PCM or owns a device voice.
@@ -25,4 +25,4 @@ public:
     [[nodiscard]] virtual AudioClipResolution ResolveAudioClip(std::string_view authoredPath) const = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

@@ -50,7 +50,7 @@
 #include "scene_object_type.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 // The skeleton in a model source, whichever format it is: a glTF skin, or an FBX's bones.
@@ -677,4 +677,4 @@ void Editor::BuildSkeletonOverlay(std::vector<ViewportBone>& outBones) const {
         });
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -7,7 +7,7 @@
 #include <concepts>
 #include <numbers>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// Single-precision pi: the engine's working precision is float, so this is the constant most
 /// call sites want. Sourced from `std::numbers` rather than a literal, so it never drifts.
@@ -56,4 +56,4 @@ template <std::floating_point T>
     return (a > b ? a - b : b - a) <= epsilon;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

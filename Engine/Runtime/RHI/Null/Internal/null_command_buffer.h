@@ -17,7 +17,7 @@
 #include "i_command_buffer.h"
 #include "recorded_command.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// NullCommandBuffer (engine/render, module-private — never named outside engine/render/src/)
 /// is the "spy" retained command buffer NullRenderDevice hands out: every call is appended, in
@@ -87,4 +87,4 @@ private:
     std::uint64_t m_passEpoch = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

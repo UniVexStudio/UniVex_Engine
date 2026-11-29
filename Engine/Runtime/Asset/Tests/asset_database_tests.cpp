@@ -16,7 +16,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteFixtureFile(const std::filesystem::path& path, std::string_view contents) {
@@ -47,7 +47,7 @@ TEST(AssetDatabaseTest, GetRegisteredAssets_EmptyDatabase_ReturnsEmptySnapshot) 
 }
 
 TEST(AssetDatabaseTest, GetRegisteredAssets_SortsLexicallyThenByGuid) {
-    const std::filesystem::path fixturePath = "uve_asset_database_tests_snapshot_sort.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_snapshot_sort.uvassetdb";
     WriteFixtureFile(
         fixturePath,
         R"({
@@ -107,7 +107,7 @@ TEST(AssetDatabaseTest, Relocate_KeepsTheGuidAtTheNewPath) {
 }
 
 TEST(AssetDatabaseTest, RelocateMovedContent_RepointsEntriesToTheCurrentContentFolder) {
-    const std::filesystem::path root = std::filesystem::temp_directory_path() / "uve_asset_db_relocate_test";
+    const std::filesystem::path root = std::filesystem::temp_directory_path() / "ae_asset_db_relocate_test";
     std::filesystem::remove_all(root);
     const std::filesystem::path content = root / "NewHome" / "Content";
     std::filesystem::create_directories(content / "Props");
@@ -158,7 +158,7 @@ TEST(AssetDatabaseTest, Register_EquivalentLexicalPaths_ReturnSameGuidAndNormali
 TEST(AssetDatabaseTest, Register_StableRelativePath_IsIndependentOfCurrentWorkingDirectory) {
     std::error_code errorCode;
     const std::filesystem::path fixtureRoot =
-        std::filesystem::absolute("uve_asset_database_tests_working_directory", errorCode);
+        std::filesystem::absolute("ae_asset_database_tests_working_directory", errorCode);
     ASSERT_FALSE(errorCode);
     const std::filesystem::path firstWorkingDirectory = fixtureRoot / "first";
     const std::filesystem::path secondWorkingDirectory = fixtureRoot / "second";
@@ -204,7 +204,7 @@ TEST(AssetDatabaseTest, HasGuid_TrueForRegisteredFalseOtherwise) {
 }
 
 TEST(AssetDatabaseTest, Load_LegacyEquivalentPathAliases_UsesSmallestGuidForFutureRegistration) {
-    const std::filesystem::path fixturePath = "uve_asset_database_tests_legacy_aliases.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_legacy_aliases.uvassetdb";
     WriteFixtureFile(
         fixturePath,
         R"({
@@ -225,7 +225,7 @@ TEST(AssetDatabaseTest, Load_LegacyEquivalentPathAliases_UsesSmallestGuidForFutu
 }
 
 TEST(AssetDatabaseTest, SaveThenLoad_RoundTripsThroughDisk) {
-    const std::filesystem::path savePath = "uve_asset_database_tests_roundtrip.uvassetdb";
+    const std::filesystem::path savePath = "ae_asset_database_tests_roundtrip.uvassetdb";
     std::filesystem::remove(savePath);
 
     AssetGuid guid{};
@@ -250,7 +250,7 @@ TEST(AssetDatabaseTest, Load_MissingFile_LogsWarning) {
     logger.AddSink(std::move(memorySink));
 
     AssetDatabase database;
-    EXPECT_FALSE(database.Load("uve_asset_database_tests_nonexistent.uvassetdb"));
+    EXPECT_FALSE(database.Load("ae_asset_database_tests_nonexistent.uvassetdb"));
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
     const bool foundWarning =
@@ -264,8 +264,8 @@ TEST(AssetDatabaseTest, Load_MissingFile_LogsWarning) {
 }
 
 TEST(AssetDatabaseTest, Load_MalformedJson_PreservesPreviousRegistryAndSaveTarget) {
-    const std::filesystem::path previousPath = "uve_asset_database_tests_previous_target.uvassetdb";
-    const std::filesystem::path malformedPath = "uve_asset_database_tests_malformed_target.uvassetdb";
+    const std::filesystem::path previousPath = "ae_asset_database_tests_previous_target.uvassetdb";
+    const std::filesystem::path malformedPath = "ae_asset_database_tests_malformed_target.uvassetdb";
     std::filesystem::remove(previousPath);
     std::filesystem::remove(malformedPath);
 
@@ -290,7 +290,7 @@ TEST(AssetDatabaseTest, Load_MalformedJson_PreservesPreviousRegistryAndSaveTarge
 }
 
 TEST(AssetDatabaseTest, Load_MalformedJson_ReturnsFalseAndLogsError) {
-    const std::filesystem::path fixturePath = "uve_asset_database_tests_malformed.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_malformed.uvassetdb";
     WriteFixtureFile(fixturePath, "{ not valid json");
 
     Debug::Logger logger;
@@ -315,4 +315,4 @@ TEST(AssetDatabaseTest, Load_MalformedJson_ReturnsFalseAndLogsError) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

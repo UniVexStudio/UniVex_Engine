@@ -12,7 +12,7 @@
 #include "object_3d_common.h"
 #include "shape_cast_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 /// How far off the surface a bounce is placed before the next sweep, in metres.
@@ -190,4 +190,4 @@ Projectile3DStepResult StepProjectile3D(Scene::IEntityManager& entityManager,
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

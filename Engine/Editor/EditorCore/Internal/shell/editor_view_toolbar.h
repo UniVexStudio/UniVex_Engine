@@ -13,7 +13,7 @@ class Segmented;
 struct Rect;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -47,4 +47,4 @@ private:
     std::shared_ptr<prism::Button> m_skyButton;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

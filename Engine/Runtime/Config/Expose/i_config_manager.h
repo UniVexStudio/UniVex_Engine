@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// IConfigManager is the engine's JSON-backed key-value settings store
 /// interface (the `.uvsettings` file — engine/editor settings such as
@@ -86,4 +86,4 @@ public:
     virtual bool RemoveKey(std::string_view keyPath) = 0;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

@@ -10,7 +10,7 @@
 
 #include "collider_component.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Combine priority order: Average < Minimum < Multiply < Maximum.
 enum class PhysicsCombineMode : std::uint8_t {
@@ -110,4 +110,4 @@ struct PhysicsMaterial {
     return resolved;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

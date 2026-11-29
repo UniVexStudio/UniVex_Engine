@@ -20,7 +20,7 @@
 #include "scene_graph.h"
 #include "scene_world_frame.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -252,4 +252,4 @@ TEST_F(FullBodyIKPassTest, RootTranslationWalksTheBodyTowardARemoteTarget) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

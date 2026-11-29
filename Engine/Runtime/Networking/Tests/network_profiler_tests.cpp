@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 void ExpectCounter(const Core::DiagnosticCounter& counter, const std::string& name,
@@ -118,4 +118,4 @@ TEST(NetworkProfilerTest, InactiveCapture_NamesTheFailure) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

@@ -9,9 +9,9 @@
 #include <gtest/gtest.h>
 
 #include "font_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::byte> SfntBytes(const std::uint32_t magic) {
@@ -40,7 +40,7 @@ TEST(FontAssetTest, IsValid_AcceptsEverySfntMagicAndRejectsTheRest) {
 }
 
 TEST(FontAssetTest, SaveThenLoad_RoundTripsFamilyAndBytes) {
-    const std::filesystem::path path = "uve_font_asset_tests_roundtrip.uvfont";
+    const std::filesystem::path path = "ae_font_asset_tests_roundtrip.uvfont";
     RemoveFiles({path});
     const FontAsset font{"Liberation Sans", SfntBytes(0x00010000U)};
     ASSERT_TRUE(SaveFontAsset(font, path));
@@ -52,18 +52,18 @@ TEST(FontAssetTest, SaveThenLoad_RoundTripsFamilyAndBytes) {
 }
 
 TEST(FontAssetTest, Save_RefusesInvalidAssetsWithoutWriting) {
-    const std::filesystem::path path = "uve_font_asset_tests_invalid.uvfont";
+    const std::filesystem::path path = "ae_font_asset_tests_invalid.uvfont";
     RemoveFiles({path});
     EXPECT_FALSE(SaveFontAsset(FontAsset{"Family", {}}, path));
     EXPECT_FALSE(std::filesystem::exists(path));
 }
 
 TEST(FontAssetTest, Load_RejectsWrongKindAndTruncatedPayloads) {
-    const std::filesystem::path wrongKind = "uve_font_asset_tests_wrongkind.uvfont";
-    const std::filesystem::path truncated = "uve_font_asset_tests_truncated.uvfont";
+    const std::filesystem::path wrongKind = "ae_font_asset_tests_wrongkind.uvfont";
+    const std::filesystem::path truncated = "ae_font_asset_tests_truncated.uvfont";
     RemoveFiles({wrongKind, truncated});
-    ASSERT_TRUE(WriteUveFile(wrongKind, AssetKind::Blob, {std::byte{0x01}}));
-    ASSERT_TRUE(WriteUveFile(truncated, AssetKind::Font, {std::byte{0x01}, std::byte{0x02}}));
+    ASSERT_TRUE(WriteAeFile(wrongKind, AssetKind::Blob, {std::byte{0x01}}));
+    ASSERT_TRUE(WriteAeFile(truncated, AssetKind::Font, {std::byte{0x01}, std::byte{0x02}}));
     FontAsset loaded;
     EXPECT_FALSE(LoadFontAsset(wrongKind, loaded));
     EXPECT_TRUE(loaded.familyName.empty());
@@ -72,4 +72,4 @@ TEST(FontAssetTest, Load_RejectsWrongKindAndTruncatedPayloads) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

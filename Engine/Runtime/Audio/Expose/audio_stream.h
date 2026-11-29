@@ -8,7 +8,7 @@
 #include <memory>
 #include <vector>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// Bounded window of interleaved normalized PCM a streaming voice keeps in memory. 8192 frames is
 /// a little under a fifth of a second at 48 kHz - deep enough that a 60 Hz pump never underruns it,
@@ -163,4 +163,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

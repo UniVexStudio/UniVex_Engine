@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "canvas.h"
 
-namespace UVE::UI {
+namespace AE::UI {
 
 CanvasAncestry ResolveCanvasAncestry(Scene::IEntityManager& entityManager, Scene::Entity entity) {
     CanvasAncestry ancestry{};
@@ -80,4 +80,4 @@ std::size_t UIHierarchyDepth(Scene::IEntityManager& entityManager, const Scene::
     return depth;
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

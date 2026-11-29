@@ -8,7 +8,7 @@
 
 #include "display_mode_validation.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 bool ValidateWindowDesc(const WindowDesc& desc) noexcept {
     // Keep dimensions within the shared display-mode axis cap before the GLFW int narrowing cast.
@@ -79,4 +79,4 @@ bool ValidateWindowDesc(const WindowDesc& desc) noexcept {
     return true;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

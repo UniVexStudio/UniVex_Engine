@@ -2,7 +2,7 @@
 
 #include "disabled_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsDisabledComponentValid(const DisabledComponent& /*component*/) noexcept {
     return true;
@@ -25,4 +25,4 @@ bool ShouldPropagateTransformWhenDisabled(
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

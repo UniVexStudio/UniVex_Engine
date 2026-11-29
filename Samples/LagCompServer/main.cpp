@@ -6,10 +6,10 @@
 #include "lag_comp_server_sample.h"
 
 int main() {
-    UVE::Samples::LagCompServerSampleConfig config;
+    AE::Samples::LagCompServerSampleConfig config;
     config.log = [](const std::string& line) { std::printf("%s\n", line.c_str()); };
-    const UVE::Samples::LagCompServerSampleResult result =
-        UVE::Samples::RunLagCompServerSample(config);
+    const AE::Samples::LagCompServerSampleResult result =
+        AE::Samples::RunLagCompServerSample(config);
     if (!result.success) {
         std::printf("SAMPLE FAIL (%zu violation%s):\n", result.failures.size(),
                     result.failures.size() == 1U ? "" : "s");

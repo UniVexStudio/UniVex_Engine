@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(GameplayTagsTest, AddHasRemove_RoundTrips) {
     GameplayTagComponent tags;
@@ -59,4 +59,4 @@ TEST(GameplayTagsTest, Validity_RejectsDuplicatesBadTagsAndOverflow) {
     EXPECT_FALSE(IsGameplayTagComponentValid(overfull));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

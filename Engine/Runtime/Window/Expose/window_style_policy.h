@@ -4,7 +4,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// Window modes that fill a monitor are always undecorated. An explicit borderless setting also
 /// removes decorations from ordinary windowed/maximized modes.
@@ -15,4 +15,4 @@ namespace UVE::Window {
            mode != Platform::WindowMode::ExclusiveFullscreen;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUITooltipComponentValid(const UITooltipComponent& component) noexcept {
     return component.text.size() <= kMaximumUITextBytes && std::isfinite(component.delay) &&
@@ -70,4 +70,4 @@ Math::Rect ResolveUITooltipPopupRect(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

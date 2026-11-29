@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterAnimationBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -47,4 +47,4 @@ void RegisterAnimationBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out)
     b.Pure("is_animation_playing", "Is Animation Playing", "Animation|Sequencer", {}, {Pin{"Playing", T::Bool, ""}}, {"sequencer.is_playing()"});
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

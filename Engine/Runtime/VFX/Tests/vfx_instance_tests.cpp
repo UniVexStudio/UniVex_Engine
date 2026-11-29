@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 using namespace Asset;
@@ -349,4 +349,4 @@ TEST(VfxInstanceTest, EachTemplateCompilesAndRunsTenSeconds) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

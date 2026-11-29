@@ -9,7 +9,7 @@
 #include "vector3.h"
 #include "navmesh.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// What a path request produced, in the terms an agent cares about: can I follow this, and did I
 /// reach what I asked for.
@@ -81,4 +81,4 @@ struct NavPath final {
 /// there" is a property of the path rather than of the follower.
 [[nodiscard]] NavPath FindNavPath(const Navmesh& mesh, const NavPathRequest& request);
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

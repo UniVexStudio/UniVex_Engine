@@ -24,7 +24,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// Lines waiting between refreshes beyond this are dropped (and counted), so a log storm while
@@ -627,4 +627,4 @@ prism::Ref<prism::Widget> EditorDockPanels::BuildSearch() {
     return page;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -9,7 +9,7 @@
 #include "light_emitter_component.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -72,4 +72,4 @@ struct LightDirectionGizmo final {
 
 void CollectLightDirectionGizmos(IEntityManager& entityManager, std::vector<LightDirectionGizmo>& out);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

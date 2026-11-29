@@ -3,7 +3,7 @@
 
 #pragma once
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// A physical keyboard key. Deliberately not exhaustive of every scancode a real backend might
 /// eventually report — covers the common gameplay-relevant set (letters, digits, arrows, the
@@ -28,4 +28,4 @@ enum class KeyCode {
     Count, // Sentinel — array-sizes InputSystem's key-state storage. Not a real key.
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

@@ -14,7 +14,7 @@
 #include "application_runtime.h"
 #include "pack_json.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 using Json = nlohmann::json;
@@ -162,4 +162,4 @@ bool SaveLauncherSettings(const std::filesystem::path& file, const LauncherSetti
     return true;
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

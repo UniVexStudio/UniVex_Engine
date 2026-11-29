@@ -6,7 +6,7 @@
 
 #include "intrusive_ptr.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 struct Tracked final : public RefCounted {
@@ -59,4 +59,4 @@ TEST(IntrusivePtrTest, Null_StaysEmptyAndComparesByIdentity) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

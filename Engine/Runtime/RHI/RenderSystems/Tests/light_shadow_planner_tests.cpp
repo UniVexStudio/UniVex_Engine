@@ -20,7 +20,7 @@
 #include "i_light_system.h"
 #include "shadow_atlas_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr float kPi = 3.14159265358979323846F;
@@ -604,4 +604,4 @@ TEST(LightShadowPlanner, ProjectionDepth_RoundTripsThroughTheLinearDepth) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

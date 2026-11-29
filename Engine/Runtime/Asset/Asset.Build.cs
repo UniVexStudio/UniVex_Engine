@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 public class AssetModule : ModuleRules
 {
@@ -23,7 +23,7 @@ public class AssetModule : ModuleRules
         });
 
         PublicDefinitions.AddRange(new string[] {
-            "UVE_HAS_BASIS_ENCODER=0"
+            "AE_HAS_BASIS_ENCODER=0"
         });
 
         PublicSystemLibraries.AddRange(new string[] {

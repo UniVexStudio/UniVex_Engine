@@ -12,7 +12,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIView3DSizePixels = 8.0F;
 inline constexpr float kMaximumUIView3DSizePixels = 4096.0F;
@@ -71,4 +71,4 @@ inline constexpr std::string_view kWidgetModelSpotName = "ModelSpot";
 /// Where stage `slot` stands: far below the level, out of every game camera's reach.
 [[nodiscard]] Math::Vector3 UIView3DStagePosition(std::uint32_t slot) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

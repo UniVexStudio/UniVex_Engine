@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -46,4 +46,4 @@ private:
     std::vector<std::uint32_t> m_pixels;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

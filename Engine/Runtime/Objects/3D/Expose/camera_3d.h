@@ -10,7 +10,7 @@
 #include "world_transform_component.h"
 #include "matrix4x4.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -64,4 +64,4 @@ public:
         float aspectRatio = 16.0F / 9.0F) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

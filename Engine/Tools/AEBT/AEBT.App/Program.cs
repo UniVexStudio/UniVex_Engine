@@ -3,13 +3,13 @@
 using System;
 using System.IO;
 
-namespace UniVexBuildTool
+namespace AEBuildTool
 {
     public static class Program
     {
         public static int Main(string[] args)
         {
-            Console.WriteLine("UniVexBuildTool (UVBT) v1.0.0 - Standalone C# Engine Build System");
+            Console.WriteLine("AEBuildTool (AEBT) v1.0.0 - Standalone C# Engine Build System");
             Console.WriteLine("Copyright (c) 2026 UniVex Studios. All Rights Reserved.\n");
 
             if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
@@ -41,12 +41,12 @@ namespace UniVexBuildTool
         private static void PrintUsage()
         {
             Console.WriteLine("Usage:");
-            Console.WriteLine("  uvbt build <TargetName> [Platform] [Configuration] [-j <Jobs>] [--clean]");
-            Console.WriteLine("  uvbt clean <TargetName> [Platform] [Configuration]");
-            Console.WriteLine("  uvbt --list-targets");
-            Console.WriteLine("  uvbt --list-modules\n");
+            Console.WriteLine("  aebt build <TargetName> [Platform] [Configuration] [-j <Jobs>] [--clean]");
+            Console.WriteLine("  aebt clean <TargetName> [Platform] [Configuration]");
+            Console.WriteLine("  aebt --list-targets");
+            Console.WriteLine("  aebt --list-modules\n");
             Console.WriteLine("Arguments:");
-            Console.WriteLine("  TargetName     Name of target (e.g. UniVexTests, UniVexEditor, UniVexRuntime)");
+            Console.WriteLine("  TargetName     Name of target (e.g. AETests, AEEditor, AERuntime)");
             Console.WriteLine("  Platform       Linux (default), Windows, Mac, Android");
             Console.WriteLine("  Configuration  Debug (default), Development, Release, Sanitizers");
             Console.WriteLine("  -j <Jobs>      Parallel build jobs (default: logical CPU count)");
@@ -65,38 +65,38 @@ namespace UniVexBuildTool
             string platform = args.Length > 2 ? args[2] : "Linux";
             string config = args.Length > 3 ? args[3] : "Debug";
 
-            Console.WriteLine($"[UVBT] Target: {targetName} | Platform: {platform} | Config: {config}");
-            Console.WriteLine("[UVBT] Discovering modules and targets...");
+            Console.WriteLine($"[AEBT] Target: {targetName} | Platform: {platform} | Config: {config}");
+            Console.WriteLine("[AEBT] Discovering modules and targets...");
             // Invokes discovery and action execution
             return 0;
         }
 
         private static int HandleClean(string[] args)
         {
-            Console.WriteLine("[UVBT] Cleaning build artifacts...");
-            string outDir = Path.Combine(Directory.GetCurrentDirectory(), ".uvbt");
+            Console.WriteLine("[AEBT] Cleaning build artifacts...");
+            string outDir = Path.Combine(Directory.GetCurrentDirectory(), ".aebt");
             if (Directory.Exists(outDir))
             {
                 Directory.Delete(outDir, true);
-                Console.WriteLine("[UVBT] Clean completed.");
+                Console.WriteLine("[AEBT] Clean completed.");
             }
             return 0;
         }
 
         private static int HandleListModules()
         {
-            Console.WriteLine("[UVBT] Registered Modules:");
+            Console.WriteLine("[AEBT] Registered Modules:");
             // Lists modules
             return 0;
         }
 
         private static int HandleListTargets()
         {
-            Console.WriteLine("[UVBT] Registered Targets:");
-            Console.WriteLine("  - UniVexTests   (Unit tests executable)");
-            Console.WriteLine("  - UniVexEditor  (Full editor application)");
-            Console.WriteLine("  - UniVexRuntime (Standalone game player)");
-            Console.WriteLine("  - UniVexPack    (Cooking & packaging tool)");
+            Console.WriteLine("[AEBT] Registered Targets:");
+            Console.WriteLine("  - AETests   (Unit tests executable)");
+            Console.WriteLine("  - AEEditor  (Full editor application)");
+            Console.WriteLine("  - AERuntime (Standalone game player)");
+            Console.WriteLine("  - AEPack    (Cooking & packaging tool)");
             return 0;
         }
     }

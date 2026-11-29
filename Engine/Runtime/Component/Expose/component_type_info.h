@@ -7,7 +7,7 @@
 #include <new>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// A type-erased descriptor of how to construct/move/destroy a specific component type `T`
 /// inside IEntityManager's archetype storage, generated once per `T` via
@@ -45,4 +45,4 @@ template <typename T>
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

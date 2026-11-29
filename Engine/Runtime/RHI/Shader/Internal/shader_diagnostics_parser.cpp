@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <regex>
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 namespace {
 
@@ -79,4 +79,4 @@ std::vector<ShaderCompileError> ParseGlInfoLog(std::string_view rawLog,
     return diagnostics;
 }
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

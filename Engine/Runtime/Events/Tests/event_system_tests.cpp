@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Events::Tests {
+namespace AE::Events::Tests {
 namespace {
 
 struct TestEvent {
@@ -159,4 +159,4 @@ TEST(EventSystemTest, Clear_RemovesSubscriptionsAndQueue) {
 }
 
 } // namespace
-} // namespace UVE::Events::Tests
+} // namespace AE::Events::Tests

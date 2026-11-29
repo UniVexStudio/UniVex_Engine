@@ -24,7 +24,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 // Fixed loopback ports are retained for the explicit bind/conflict tests below. The pair helper
@@ -390,4 +390,4 @@ TEST(UdpTransport, RpcRoundTripsOverRealUdp) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

@@ -24,7 +24,7 @@
 #include "mesh_asset.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void AppendU32LittleEndian(std::vector<std::byte>& bytes, const std::uint32_t value) {
@@ -249,10 +249,10 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
     for (const auto& path : paths) std::filesystem::remove(path);
 }
 
-TEST(GltfImporterTest, Import_ValidExternalBufferPublishesUveModelAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_triangle.gltf";
-    const std::filesystem::path bufferPath = "uve_gltf_importer_tests_triangle.bin";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_triangle.uvmodel";
+TEST(GltfImporterTest, Import_ValidExternalBufferPublishesAeModelAndRegistersGuid) {
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_triangle.gltf";
+    const std::filesystem::path bufferPath = "ae_gltf_importer_tests_triangle.bin";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_triangle.uvmodel";
     RemoveFiles({sourcePath, bufferPath, destinationPath});
     const auto binary = MakeTriangleBuffer();
     WriteBytes(bufferPath, binary);
@@ -280,9 +280,9 @@ TEST(GltfImporterTest, Import_ValidExternalBufferPublishesUveModelAndRegistersGu
 }
 
 TEST(GltfImporterTest, Import_ImportsMorphTargetsNamesAndDefaultWeights) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_morph.gltf";
-    const std::filesystem::path bufferPath = "uve_gltf_importer_tests_morph.bin";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_morph.uvmodel";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_morph.gltf";
+    const std::filesystem::path bufferPath = "ae_gltf_importer_tests_morph.bin";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_morph.uvmodel";
     RemoveFiles({sourcePath, bufferPath, destinationPath});
     WriteBytes(bufferPath, MakeTriangleWithMorphTargetsBuffer());
     WriteText(sourcePath, MakeGltfJsonWithMorphTargets(bufferPath.filename().string()));
@@ -314,9 +314,9 @@ TEST(GltfImporterTest, Import_ImportsMorphTargetsNamesAndDefaultWeights) {
 }
 
 TEST(GltfImporterTest, Import_MorphTargetImportOffSkipsShapesEntirely) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_morph_off.gltf";
-    const std::filesystem::path bufferPath = "uve_gltf_importer_tests_morph_off.bin";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_morph_off.uvmodel";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_morph_off.gltf";
+    const std::filesystem::path bufferPath = "ae_gltf_importer_tests_morph_off.bin";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_morph_off.uvmodel";
     RemoveFiles({sourcePath, bufferPath, destinationPath});
     WriteBytes(bufferPath, MakeTriangleWithMorphTargetsBuffer());
     WriteText(sourcePath, MakeGltfJsonWithMorphTargets(bufferPath.filename().string()));
@@ -337,9 +337,9 @@ TEST(GltfImporterTest, Import_MorphTargetImportOffSkipsShapesEntirely) {
     RemoveFiles({sourcePath, bufferPath, destinationPath});
 }
 
-TEST(GltfImporterTest, Import_ValidGlbPublishesUveModelAndRegistersBothExtensions) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_triangle.glb";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_triangle_glb.uvmodel";
+TEST(GltfImporterTest, Import_ValidGlbPublishesAeModelAndRegistersBothExtensions) {
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_triangle.glb";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_triangle_glb.uvmodel";
     RemoveFiles({sourcePath, destinationPath});
     const auto binary = MakeTriangleBuffer();
     WriteGlb(sourcePath, MakeGltfJson(""), binary);
@@ -414,13 +414,13 @@ constexpr std::size_t kGeometryBytes = 104U;
 }
 
 TEST(GltfImporterTest, Import_GlbWithBakedMaterial_PublishesMaterialAndTextureAsAssets) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_material.glb";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_material.uvmodel";
-    const std::filesystem::path materialPath = "uve_gltf_importer_tests_material.Brick.uvmat";
-    const std::filesystem::path texturePath = "uve_gltf_importer_tests_material.brick.uvtex";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_material.glb";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_material.uvmodel";
+    const std::filesystem::path materialPath = "ae_gltf_importer_tests_material.Brick.uvmat";
+    const std::filesystem::path texturePath = "ae_gltf_importer_tests_material.brick.uvtex";
     RemoveFiles({sourcePath, destinationPath, materialPath, texturePath});
 
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     ASSERT_FALSE(png.empty());
     std::vector<std::byte> binary = MakePaddedTriangleBuffer();
     binary.insert(binary.end(), png.begin(), png.end());
@@ -464,9 +464,9 @@ TEST(GltfImporterTest, Import_GlbWithBakedMaterial_PublishesMaterialAndTextureAs
 }
 
 TEST(GltfImporterTest, Import_MaterialWithUndecodableImage_StillPublishesGeometryAndMaterial) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_bad_image.glb";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_bad_image.uvmodel";
-    const std::filesystem::path materialPath = "uve_gltf_importer_tests_bad_image.Brick.uvmat";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_bad_image.glb";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_bad_image.uvmodel";
+    const std::filesystem::path materialPath = "ae_gltf_importer_tests_bad_image.Brick.uvmat";
     RemoveFiles({sourcePath, destinationPath, materialPath});
 
     // The view points at geometry bytes, which are not an image at all. A texture that cannot be
@@ -490,15 +490,15 @@ TEST(GltfImporterTest, Import_MaterialWithUndecodableImage_StillPublishesGeometr
 }
 
 TEST(GltfImporterTest, Import_MaterialSamplingExternalPng_ImportsThatTextureToo) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_external_texture.gltf";
-    const std::filesystem::path bufferPath = "uve_gltf_importer_tests_external_texture.bin";
-    const std::filesystem::path textureSourcePath = "uve_gltf_importer_tests_paint.png";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_external_texture.uvmodel";
-    const std::filesystem::path materialPath = "uve_gltf_importer_tests_external_texture.Paint.uvmat";
-    const std::filesystem::path texturePath = "uve_gltf_importer_tests_paint.uvtex";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_external_texture.gltf";
+    const std::filesystem::path bufferPath = "ae_gltf_importer_tests_external_texture.bin";
+    const std::filesystem::path textureSourcePath = "ae_gltf_importer_tests_paint.png";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_external_texture.uvmodel";
+    const std::filesystem::path materialPath = "ae_gltf_importer_tests_external_texture.Paint.uvmat";
+    const std::filesystem::path texturePath = "ae_gltf_importer_tests_paint.uvtex";
     RemoveFiles({sourcePath, bufferPath, textureSourcePath, destinationPath, materialPath, texturePath});
 
-    const std::vector<std::byte> png = UVE::Tests::MakePngTwoByOneRgba8();
+    const std::vector<std::byte> png = AE::Tests::MakePngTwoByOneRgba8();
     ASSERT_FALSE(png.empty());
     WriteBytes(textureSourcePath, png);
     WriteBytes(bufferPath, MakeTriangleBuffer());
@@ -544,11 +544,11 @@ TEST(GltfImporterTest, Import_MaterialSamplingExternalPng_ImportsThatTextureToo)
 }
 
 TEST(GltfImporterTest, Import_TwoPrimitives_BecomeTwoSurfacesWithTheirOwnMaterials) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_two_primitives.gltf";
-    const std::filesystem::path bufferPath = "uve_gltf_importer_tests_two_primitives.bin";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_two_primitives.uvmodel";
-    const std::filesystem::path paintPath = "uve_gltf_importer_tests_two_primitives_paint.uvmat";
-    const std::filesystem::path glassPath = "uve_gltf_importer_tests_two_primitives_glass.uvmat";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_two_primitives.gltf";
+    const std::filesystem::path bufferPath = "ae_gltf_importer_tests_two_primitives.bin";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_two_primitives.uvmodel";
+    const std::filesystem::path paintPath = "ae_gltf_importer_tests_two_primitives_paint.uvmat";
+    const std::filesystem::path glassPath = "ae_gltf_importer_tests_two_primitives_glass.uvmat";
     RemoveFiles({sourcePath, bufferPath, destinationPath, paintPath, glassPath});
     WriteBytes(bufferPath, MakeTwoPrimitiveBuffer());
     WriteText(sourcePath, MakeTwoPrimitiveGltfJson(bufferPath.filename().string()));
@@ -582,8 +582,8 @@ TEST(GltfImporterTest, Import_TwoPrimitives_BecomeTwoSurfacesWithTheirOwnMateria
 }
 
 TEST(GltfImporterTest, Import_InvalidSourcePreservesExistingDestinationAndDoesNotRegister) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_invalid.gltf";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_existing.uvmodel";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_invalid.gltf";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_existing.uvmodel";
     RemoveFiles({sourcePath, destinationPath});
     WriteText(sourcePath, "{\"asset\":{\"version\":\"2.0\"},\"buffers\":[]}");
     MeshAsset original;
@@ -607,8 +607,8 @@ TEST(GltfImporterTest, Import_InvalidSourcePreservesExistingDestinationAndDoesNo
 }
 
 TEST(GltfImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_gltf_importer_tests_wrong_destination.gltf";
-    const std::filesystem::path destinationPath = "uve_gltf_importer_tests_wrong_destination.uvmat";
+    const std::filesystem::path sourcePath = "ae_gltf_importer_tests_wrong_destination.gltf";
+    const std::filesystem::path destinationPath = "ae_gltf_importer_tests_wrong_destination.uvmat";
     RemoveFiles({sourcePath, destinationPath});
     WriteText(sourcePath, MakeGltfJson("missing.bin"));
 
@@ -620,4 +620,4 @@ TEST(GltfImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

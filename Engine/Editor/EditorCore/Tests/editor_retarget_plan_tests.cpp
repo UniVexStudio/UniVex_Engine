@@ -12,7 +12,7 @@
 #include "editor_retarget_plan.h"
 #include "model_animations.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 namespace fs = std::filesystem;
@@ -147,4 +147,4 @@ TEST(RetargetPlanTest, EmbeddedAnimationsAreDiscoveredEvenWhenCharacterIsAlready
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

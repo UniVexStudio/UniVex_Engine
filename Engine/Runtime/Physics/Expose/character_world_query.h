@@ -13,12 +13,12 @@
 #include "character_body_motion.h"
 #include "collider_world_aabb_cache.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 class ISceneGraph;
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 class ICollisionSystem;
 
@@ -189,4 +189,4 @@ struct CharacterDynamicPushPolicy final {
     const std::vector<Scene::CharacterSlideCollision>& contacts,
     const CharacterDynamicPushPolicy& policy);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

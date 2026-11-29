@@ -19,7 +19,7 @@
 #include "marker_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kEpsilon = 1.0e-4F;
@@ -215,4 +215,4 @@ TEST_F(Marker3DQueryTest, AnEmptyWorldAnswersWithAnEmptyListAndNoNullEntries) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

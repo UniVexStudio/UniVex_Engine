@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -79,4 +79,4 @@ public:
                                                           float interpolation, float deltaTimeSeconds) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

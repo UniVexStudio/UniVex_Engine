@@ -16,7 +16,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -279,7 +279,7 @@ TEST(CameraComponentTest, HumanEyeVerticalFieldIgnoresAuthoredFovAndLocksHorizon
     EXPECT_NEAR(Scene::HumanEyeCenterScale(4.0F), 1.0F, 1.0e-4F);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(CameraSystemTest, ComputeViewMatrix_EntityWithoutWorldTransform_Asserts) {
     const Scene::Entity entity = entityManager.CreateEntity();
     EXPECT_DEATH({ static_cast<void>(cameraSystem.ComputeViewMatrix(entityManager, entity)); }, "");
@@ -326,7 +326,7 @@ TEST_F(CameraSystemTest, ComputeViewMatrix_InvalidWorldTransform_Asserts) {
 }
 #endif
 
-#if !UVE_DEBUG
+#if !AE_DEBUG
 TEST_F(CameraSystemTest, InvalidCameraAndAspectInputsReturnFiniteFallbacksInRelease) {
     Scene::CameraComponent invalidCamera{180.0F, 0.1F, 100.0F};
     const Scene::Entity cameraEntity =
@@ -365,4 +365,4 @@ TEST_F(CameraSystemTest, InvalidWorldTransformReturnsFiniteFallbacksInRelease) {
 #endif
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

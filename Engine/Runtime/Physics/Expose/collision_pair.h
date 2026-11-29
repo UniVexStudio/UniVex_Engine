@@ -6,7 +6,7 @@
 #include "vector3.h"
 #include "entity.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One overlapping pair reported by ICollisionSystem::DetectCollisions(). Deliberately a
 /// plain, backend-agnostic value type — `separationAxis`/`penetrationDepth` are exactly the
@@ -25,4 +25,4 @@ struct CollisionPair {
     [[nodiscard]] bool operator==(const CollisionPair&) const noexcept = default;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -1,6 +1,6 @@
-//                                UniVex Engine
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -14,7 +14,7 @@
 
 #include "render_resource_descs.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// A narrow Core-owned control seam, deliberately separate from ISimulationControl (which by its
 /// own contract must not expose renderer implementation details to editor code): the one thing an
@@ -29,4 +29,4 @@ public:
     virtual void SetEditorViewportRegion(std::optional<Render::ViewportRect> region) noexcept = 0;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

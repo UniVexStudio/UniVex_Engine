@@ -10,7 +10,7 @@
 #include "blueprint_editor_services.h"
 #include "blueprint_resources.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 TEST(BlueprintEditorServicesTest, UndoRedoStackManagesSnapshots) {
@@ -89,4 +89,4 @@ TEST(BlueprintEditorServicesTest, SearchPaletteShortcutsVisualizationAndAccessib
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

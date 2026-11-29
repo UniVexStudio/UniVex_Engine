@@ -53,7 +53,7 @@
 #include "hitbox_lag_compensation.h"
 #include "hitbox_strike.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The shooter's view of the server: the newest tick the client's prediction stream has
 /// acked, in the lag clock the server records with. The dedicated server numbers its lag
@@ -133,4 +133,4 @@ HealthDamageResult ApplyLagRayHit(IEntityManager& entityManager,
                                         const Physics::LagRayReport& report,
                                         float amount = kDefaultHitboxStrikeDamage);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

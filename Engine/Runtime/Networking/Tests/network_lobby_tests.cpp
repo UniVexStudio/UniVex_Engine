@@ -14,7 +14,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct LobbyHarness final {
@@ -985,4 +985,4 @@ TEST(NetworkLobbyTest, CancelPending_AbandonsInFlight) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

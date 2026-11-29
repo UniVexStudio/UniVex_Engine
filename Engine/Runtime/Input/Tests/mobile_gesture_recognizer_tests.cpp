@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace UVE::Input::Tests {
+namespace AE::Input::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -206,4 +206,4 @@ TEST(MobileGestureRecognizerTest, RejectsInvalidFrameDeltaAndResetClearsTrackedT
 }
 
 } // namespace
-} // namespace UVE::Input::Tests
+} // namespace AE::Input::Tests

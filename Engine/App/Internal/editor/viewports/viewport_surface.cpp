@@ -18,7 +18,7 @@
 #include "vector3.h"
 #include "world_environment_3d.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 namespace {
 
 // Coverage comes from alpha, not depth: Renderer3D's tone-mapping pass reports which pixels it
@@ -299,7 +299,7 @@ const univex::render::StudioBackdropRenderer* ViewportSurface::StudioBackdrop() 
         std::string error;
         m_studio = univex::render::StudioBackdropRenderer::Create(error);
         if (!m_studio.has_value()) {
-            UVE_ERROR("uve_editor_app: studio backdrop unavailable: {}", error);
+            AE_ERROR("uve_editor_app: studio backdrop unavailable: {}", error);
         }
     }
     return m_studio.has_value() ? &*m_studio : nullptr;
@@ -593,7 +593,7 @@ bool ViewportSurface::EnsureGlewInitialized() {
 #else
     glewExperimental = GL_TRUE;
     if (const GLenum status = glewInit(); status != GLEW_OK) {
-        UVE_ERROR("uve_editor_app: glewInit failed for editor viewport: {}",
+        AE_ERROR("uve_editor_app: glewInit failed for editor viewport: {}",
                   reinterpret_cast<const char*>(glewGetErrorString(status)));
         return false;
     }
@@ -610,7 +610,7 @@ bool ViewportSurface::EnsureRenderPass() {
     std::string error;
     m_renderPass = univex::app::ViewportRenderPass::Create(error);
     if (!m_renderPass.has_value()) {
-        UVE_ERROR("uve_editor_app: viewport render pass init failed: {}", error);
+        AE_ERROR("uve_editor_app: viewport render pass init failed: {}", error);
         return false;
     }
     return true;
@@ -650,7 +650,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
                                          width, height);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_msaaDepthRb);
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            UVE_ERROR("uve_editor_app: viewport MSAA framebuffer incomplete");
+            AE_ERROR("uve_editor_app: viewport MSAA framebuffer incomplete");
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             DestroyFramebuffers();
             return false;
@@ -674,7 +674,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepthRb);
     }
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        UVE_ERROR("uve_editor_app: viewport scene framebuffer incomplete");
+        AE_ERROR("uve_editor_app: viewport scene framebuffer incomplete");
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         DestroyFramebuffers();
         return false;
@@ -693,7 +693,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
     const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     if (!complete) {
-        UVE_ERROR("uve_editor_app: viewport resolve framebuffer incomplete");
+        AE_ERROR("uve_editor_app: viewport resolve framebuffer incomplete");
         DestroyFramebuffers();
     }
     return complete;
@@ -742,7 +742,7 @@ bool ViewportSurface::EnsureMeshBlitResources() {
                                                              kMeshBlitFragmentShader, error);
     if (!m_meshBlitProgram.has_value()) {
         m_meshBlitFailed = true;
-        UVE_ERROR("uve_editor_app: viewport mesh blit shader build failed: {}", error);
+        AE_ERROR("uve_editor_app: viewport mesh blit shader build failed: {}", error);
         return false;
     }
     m_meshBlitUniforms.meshColor = m_meshBlitProgram->UniformLocation("uMeshColor");
@@ -767,7 +767,7 @@ bool ViewportSurface::EnsurePostAaResources() {
         m_postAaProgram = univex::render::ShaderProgram::Build(kFullscreenTriangleVertexShader,
                                                                kPostAaCasFragmentShader, error);
         if (!m_postAaProgram.has_value()) {
-            UVE_ERROR("uve_editor_app: viewport FXAA+CAS shader build failed: {}", error);
+            AE_ERROR("uve_editor_app: viewport FXAA+CAS shader build failed: {}", error);
             m_postAaFailed = true;
             return false;
         }
@@ -792,4 +792,4 @@ void ViewportSurface::SeedEditorAxisColorsFromDefaults(Editor::Editor& editor) {
         editor.SetViewportAxisColors(toEditor(defaults.x), toEditor(defaults.y), toEditor(defaults.z)));
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

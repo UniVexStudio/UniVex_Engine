@@ -15,7 +15,7 @@
 #include "entity_manager.h"
 #include "scene_serializer.h"
 
-namespace UVE::Save::Tests {
+namespace AE::Save::Tests {
 namespace {
 
 using Scene::EntityManager;
@@ -28,7 +28,7 @@ protected:
     Events::EventSystem eventSystem;
     EntityManager entityManager{memoryManager.GetDefaultAllocator(), eventSystem};
     SceneSerializer sceneSerializer;
-    std::filesystem::path saveDirectory = "uve_checkpoint_manager_tests_saves";
+    std::filesystem::path saveDirectory = "ae_checkpoint_manager_tests_saves";
     SaveGameSystem saveGameSystem{sceneSerializer, saveDirectory};
     CheckpointManager checkpointManager{saveGameSystem, 2.0};
 
@@ -192,4 +192,4 @@ TEST_F(CheckpointManagerTest, Checkpoint_PreservesMetadataTemplateFields) {
 }
 
 } // namespace
-} // namespace UVE::Save::Tests
+} // namespace AE::Save::Tests

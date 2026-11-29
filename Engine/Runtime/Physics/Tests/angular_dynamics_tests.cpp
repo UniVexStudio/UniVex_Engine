@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1.0e-5F;
@@ -96,4 +96,4 @@ TEST(AngularDynamicsTest, AngularHelpers_RejectUnsafeOrNonFiniteInputs) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

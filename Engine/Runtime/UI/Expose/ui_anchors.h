@@ -2,15 +2,15 @@
 
 #pragma once
 
-namespace UVE::Math {
+namespace AE::Math {
 struct Vector2;
 }
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// Resolves every anchored widget's rect against its parent (or `viewportSize` for roots):
 /// resolvedMin = parentMin + anchorMin * parentSize + offsetMin, likewise for max, sizes clamped
@@ -30,4 +30,4 @@ namespace UVE::UI {
 /// those widgets anchors contribute size, the container contributes position.
 void ResolveUIAnchors(Scene::IEntityManager& entityManager, const Math::Vector2& viewportSize);
 
-} // namespace UVE::UI
+} // namespace AE::UI

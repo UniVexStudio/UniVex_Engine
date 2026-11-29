@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// What one interaction scan produced, so a caller and a test can both see the whole frame's
 /// accounting instead of reading it back out of every area's runtime state.
@@ -97,4 +97,4 @@ struct InteractionAreaScanResult final {
 [[nodiscard]] InteractionAreaScanResult SyncInteractionAreas(
     Scene::IEntityManager& entityManager);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

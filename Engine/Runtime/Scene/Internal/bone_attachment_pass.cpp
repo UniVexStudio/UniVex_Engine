@@ -19,7 +19,7 @@
 #include "i_scene_graph.h"
 #include "scene_world_frame.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -176,4 +176,4 @@ BoneAttachmentPassReport SyncBoneAttachment3DObjects(IEntityManager& entityManag
     return report;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

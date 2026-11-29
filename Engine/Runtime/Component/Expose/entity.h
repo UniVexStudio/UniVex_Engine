@@ -9,7 +9,7 @@
 #include <functional>
 #include <limits>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Entity is a generational handle identifying an entity managed by an IEntityManager:
 /// `index` names a slot, `generation` disambiguates that slot's current occupant from any
@@ -49,11 +49,11 @@ template <std::size_t Count>
     return references;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
 template <>
-struct std::hash<UVE::Scene::Entity> {
-    [[nodiscard]] std::size_t operator()(const UVE::Scene::Entity& entity) const noexcept {
+struct std::hash<AE::Scene::Entity> {
+    [[nodiscard]] std::size_t operator()(const AE::Scene::Entity& entity) const noexcept {
         const std::uint64_t combined =
             (static_cast<std::uint64_t>(entity.index) << 32) | static_cast<std::uint64_t>(entity.generation);
         return std::hash<std::uint64_t>{}(combined);

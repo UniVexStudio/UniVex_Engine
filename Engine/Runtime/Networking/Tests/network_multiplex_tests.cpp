@@ -15,7 +15,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct MultiplexHarness final {
@@ -315,4 +315,4 @@ TEST(NetworkMultiplexTest, Shared_SessionAccessorRoutesShared) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

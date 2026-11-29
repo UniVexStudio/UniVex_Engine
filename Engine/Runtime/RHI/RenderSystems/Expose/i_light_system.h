@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "fixed_array.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The fixed maximum number of simultaneously active lights ILightSystem extracts per frame
 /// (Increment 25). No light culling/prioritization system exists — if more than this many light
@@ -157,4 +157,4 @@ public:
     }
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

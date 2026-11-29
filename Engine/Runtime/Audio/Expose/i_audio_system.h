@@ -17,7 +17,7 @@
 #include "voice_playback_state.h"
 #include "vector3.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// IAudioSystem is the engine's top-level 3D positional audio orchestrator (the spec's
 /// `AudioSystem`, Part 7.6): owns the live source registry and the listener transform, and
@@ -169,4 +169,4 @@ public:
     virtual void Update(float deltaSeconds) = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

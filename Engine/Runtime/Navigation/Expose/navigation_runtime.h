@@ -13,15 +13,15 @@
 #include "navmesh_bake.h"
 #include "navmesh.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::Physics {
+namespace AE::Physics {
 class IRaycastSystem;
 }
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// What one navigation step did, as counters. A caller that only wants the world driven ignores it;
 /// a test pins it, and the engine logs a bake when one happens so a level that re-rasterizes every
@@ -114,4 +114,4 @@ private:
     std::unordered_map<Scene::Entity, NavAgent> m_agents;
 };
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

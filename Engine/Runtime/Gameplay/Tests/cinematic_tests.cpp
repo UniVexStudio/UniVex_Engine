@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 namespace {
 
@@ -464,4 +464,4 @@ TEST(CinematicTest, Validity_RejectsBadDistanceBands) {
     EXPECT_FALSE(IsCinematicComponentValid(inverted));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

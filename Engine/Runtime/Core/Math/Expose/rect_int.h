@@ -9,7 +9,7 @@
 #include "rect.h"
 #include "vector2i.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// An integer rectangle as a top-left `position` plus a `size` extent: viewport regions, scissor
 /// rects, pixel-space layout. The integer twin of Rect with identical inclusive-Contains and
@@ -124,4 +124,4 @@ struct RectInt {
 /// Formats `rect` as `"((x, y), (w, h))"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const RectInt& rect);
 
-} // namespace UVE::Math
+} // namespace AE::Math

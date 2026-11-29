@@ -1,12 +1,12 @@
 # Third-Party Notices
 
-UniVex Engine and UniVex Hub include, link against, or bundle the third-party libraries, fonts, and runtime components listed below. Each component remains under its own license.
+AfterlightEngine and UniVex Hub include, link against, or bundle the third-party libraries, fonts, and runtime components listed below. Each component remains under its own license.
 
-When you ship a game or application built with UniVex Engine, keep this file (or the applicable notices below) in your product documentation or credits.
+When you ship a game or application built with AfterlightEngine, keep this file (or the applicable notices below) in your product documentation or credits.
 
-## Libraries fetched by UVBT
+## Libraries fetched by AEBT
 
-The core libraries below are downloaded into `ThirdParty/` by UVBT (`Engine/Tools/UVBT/uvbt.py`). GLFW, GLEW, FreeType, and libjpeg-turbo are fetched by UVBT for Android or static/fallback Linux builds and linked from system or MSYS2 packages on standard desktop builds.
+The core libraries below are downloaded into `ThirdParty/` by AEBT (`Engine/Tools/AEBT/aebt.py`). GLFW, GLEW, FreeType, and libjpeg-turbo are fetched by AEBT for Android or static/fallback Linux builds and linked from system or MSYS2 packages on standard desktop builds.
 
 | Component | Version / Tag | License | Upstream |
 | --- | --- | --- | --- |

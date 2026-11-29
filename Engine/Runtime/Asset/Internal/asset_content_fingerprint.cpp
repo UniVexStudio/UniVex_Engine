@@ -9,7 +9,7 @@
 #include <fstream>
 #include <system_error>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 std::optional<AssetContentFingerprint>
 ComputeAssetContentFingerprint(const std::filesystem::path& path) {
@@ -47,4 +47,4 @@ ComputeAssetContentFingerprint(const std::filesystem::path& path) {
     return fingerprint;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

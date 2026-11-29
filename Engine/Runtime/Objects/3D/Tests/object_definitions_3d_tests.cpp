@@ -48,7 +48,7 @@
 #include "scene_root.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 // Every one of the 18 component-backed object kinds' definition is reachable from the aggregate
@@ -2337,4 +2337,4 @@ TEST_F(Object3DDefinitionsTest,
                     1.6F);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

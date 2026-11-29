@@ -7,7 +7,7 @@
 
 #include "lag_comp_server_sample.h"
 
-namespace UVE::Samples::Tests {
+namespace AE::Samples::Tests {
 namespace {
 
 TEST(LagCompServerSample, FullStoryPasses) {
@@ -70,4 +70,4 @@ TEST(LagCompServerSample, LogSinkSeesTheStory) {
 }
 
 } // namespace
-} // namespace UVE::Samples::Tests
+} // namespace AE::Samples::Tests

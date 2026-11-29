@@ -5,7 +5,7 @@
 #include <mutex>
 #include <shared_mutex>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// `RwLock` is a readers-writer lock over `std::shared_mutex`: any number of concurrent
 /// readers (`lock_shared`) or one exclusive writer (`lock`). The shape registries and caches
@@ -46,4 +46,4 @@ private:
     std::shared_mutex m_mutex;
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

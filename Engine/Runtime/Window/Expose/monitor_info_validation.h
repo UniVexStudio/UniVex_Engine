@@ -6,7 +6,7 @@
 
 #include "monitor_info.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 inline constexpr std::size_t kMaximumMonitorSnapshotEntries = 32U;
 
@@ -18,4 +18,4 @@ inline constexpr std::size_t kMaximumMonitorSnapshotEntries = 32U;
 [[nodiscard]] bool ValidateMonitorInfo(const MonitorInfo& monitor) noexcept;
 [[nodiscard]] bool ValidateMonitorSnapshot(const std::vector<MonitorInfo>& monitors) noexcept;
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -15,7 +15,7 @@
 #include "asset_database.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::byte> MakeOneByOneJpeg(const bool progressive = false) {
@@ -57,9 +57,9 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
     for (const auto& path : paths) std::filesystem::remove(path);
 }
 
-TEST(JpegImporterTest, Import_ValidJpgPublishesUveTexAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_jpeg_importer_tests_red.jpg";
-    const std::filesystem::path destinationPath = "uve_jpeg_importer_tests_red.uvtex";
+TEST(JpegImporterTest, Import_ValidJpgPublishesAeTexAndRegistersGuid) {
+    const std::filesystem::path sourcePath = "ae_jpeg_importer_tests_red.jpg";
+    const std::filesystem::path destinationPath = "ae_jpeg_importer_tests_red.uvtex";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, MakeOneByOneJpeg());
 
@@ -89,8 +89,8 @@ TEST(JpegImporterTest, Import_ValidJpgPublishesUveTexAndRegistersGuid) {
 }
 
 TEST(JpegImporterTest, Import_ValidProgressiveJpegPublishesThroughJpegExtension) {
-    const std::filesystem::path sourcePath = "uve_jpeg_importer_tests_progressive.jpeg";
-    const std::filesystem::path destinationPath = "uve_jpeg_importer_tests_progressive.uvtex";
+    const std::filesystem::path sourcePath = "ae_jpeg_importer_tests_progressive.jpeg";
+    const std::filesystem::path destinationPath = "ae_jpeg_importer_tests_progressive.uvtex";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, MakeOneByOneJpeg(true));
 
@@ -110,8 +110,8 @@ TEST(JpegImporterTest, Import_ValidProgressiveJpegPublishesThroughJpegExtension)
 }
 
 TEST(JpegImporterTest, Import_InvalidJpegPreservesExistingDestinationAndDoesNotRegister) {
-    const std::filesystem::path sourcePath = "uve_jpeg_importer_tests_invalid.jpg";
-    const std::filesystem::path destinationPath = "uve_jpeg_importer_tests_existing.uvtex";
+    const std::filesystem::path sourcePath = "ae_jpeg_importer_tests_invalid.jpg";
+    const std::filesystem::path destinationPath = "ae_jpeg_importer_tests_existing.uvtex";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{0xFF}, std::byte{0xD8}, std::byte{0x00}});
     TextureAsset original;
@@ -136,8 +136,8 @@ TEST(JpegImporterTest, Import_InvalidJpegPreservesExistingDestinationAndDoesNotR
 }
 
 TEST(JpegImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_jpeg_importer_tests_wrong_destination.jpg";
-    const std::filesystem::path destinationPath = "uve_jpeg_importer_tests_wrong_destination.uvmodel";
+    const std::filesystem::path sourcePath = "ae_jpeg_importer_tests_wrong_destination.jpg";
+    const std::filesystem::path destinationPath = "ae_jpeg_importer_tests_wrong_destination.uvmodel";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, MakeOneByOneJpeg());
 
@@ -149,4 +149,4 @@ TEST(JpegImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

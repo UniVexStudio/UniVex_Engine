@@ -31,7 +31,7 @@
 #include "world_environment_3d.h"
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::ReleaseGameMouseOnFocusLoss() {
     // A game holding the mouse lets go when its window loses focus (Escape is the shell's key
@@ -273,5 +273,5 @@ Editor::ViewportAxisColor Editor::GetViewportAxisColor(const int axisIndex) cons
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 

@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace UVE::UI {
+namespace AE::UI {
 
 Math::Vector3 ApplyColorblindDaltonizationCpu(const Math::Vector3& rgb,
                                                    const ColorblindMode mode,
@@ -50,4 +50,4 @@ Math::Vector3 ApplyColorblindDaltonizationCpu(const Math::Vector3& rgb,
     };
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

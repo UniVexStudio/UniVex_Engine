@@ -22,11 +22,11 @@ namespace univex::integration {
 
 namespace {
 
-using UVE::Math::Aabb;
-using UVE::Math::Matrix4x4;
-using UVE::Math::Ray;
-using UVE::Math::Vector3;
-using UVE::Scene::Entity;
+using AE::Math::Aabb;
+using AE::Math::Matrix4x4;
+using AE::Math::Ray;
+using AE::Math::Vector3;
+using AE::Scene::Entity;
 
 /// Möller-Trumbore. Returns the distance along `ray` to the front- or back-facing triangle, or a
 /// negative value for a miss. Double-sided on purpose: an editor click must select a plane
@@ -38,36 +38,36 @@ using UVE::Scene::Entity;
 
     const Vector3 edge1 = b - a;
     const Vector3 edge2 = c - a;
-    const Vector3 pvec = UVE::Math::Cross(ray.direction, edge2);
-    const float determinant = UVE::Math::Dot(edge1, pvec);
+    const Vector3 pvec = AE::Math::Cross(ray.direction, edge2);
+    const float determinant = AE::Math::Dot(edge1, pvec);
     if (std::fabs(determinant) < kParallelEpsilon) {
         return -1.0F; // ray lies in the triangle's plane
     }
 
     const float inverseDeterminant = 1.0F / determinant;
     const Vector3 tvec = ray.origin - a;
-    const float u = UVE::Math::Dot(tvec, pvec) * inverseDeterminant;
+    const float u = AE::Math::Dot(tvec, pvec) * inverseDeterminant;
     if (u < 0.0F || u > 1.0F) {
         return -1.0F;
     }
 
-    const Vector3 qvec = UVE::Math::Cross(tvec, edge1);
-    const float v = UVE::Math::Dot(ray.direction, qvec) * inverseDeterminant;
+    const Vector3 qvec = AE::Math::Cross(tvec, edge1);
+    const float v = AE::Math::Dot(ray.direction, qvec) * inverseDeterminant;
     if (v < 0.0F || u + v > 1.0F) {
         return -1.0F;
     }
 
-    return UVE::Math::Dot(edge2, qvec) * inverseDeterminant;
+    return AE::Math::Dot(edge2, qvec) * inverseDeterminant;
 }
 
 /// Applies only the linear (rotation/scale) part of an affine matrix, which is what a direction
-/// needs - a direction has no position to translate. UVE::Math exposes TransformPoint but no
+/// needs - a direction has no position to translate. AE::Math exposes TransformPoint but no
 /// direction form, and subtracting the transformed origin is exactly the linear part rather than
 /// an approximation of it.
 [[nodiscard]] Vector3 TransformDirection(const Matrix4x4& matrix,
                                                const Vector3& direction) noexcept {
-    const Vector3 transformedOrigin = UVE::Math::TransformPoint(matrix, Vector3{});
-    return UVE::Math::TransformPoint(matrix, direction) - transformedOrigin;
+    const Vector3 transformedOrigin = AE::Math::TransformPoint(matrix, Vector3{});
+    return AE::Math::TransformPoint(matrix, direction) - transformedOrigin;
 }
 
 /// Considers one candidate hit, keeping whichever is nearest along the ray.
@@ -85,20 +85,20 @@ void Consider(EntityPickResult& best, const Entity entity, const float distance)
 /// immutable shared cache, so moving the ray touches four vectors instead of copying a mesh, and
 /// non-uniform scale is handled by the transform itself rather than by rescaling normals.
 [[nodiscard]] float IntersectPrimitive(const Ray& worldRay, const Matrix4x4& worldMatrix,
-                                          const UVE::Scene::PrimitiveMeshKind kind) {
+                                          const AE::Scene::PrimitiveMeshKind kind) {
     Matrix4x4 inverseWorldMatrix{};
-    if (!UVE::Math::TryInverse(worldMatrix, inverseWorldMatrix)) {
+    if (!AE::Math::TryInverse(worldMatrix, inverseWorldMatrix)) {
         return -1.0F; // a degenerate (zero-scaled) object has no volume to click
     }
 
-    const Vector3 localOrigin = UVE::Math::TransformPoint(inverseWorldMatrix, worldRay.origin);
+    const Vector3 localOrigin = AE::Math::TransformPoint(inverseWorldMatrix, worldRay.origin);
     // Direction, not point: deliberately NOT renormalised. Keeping the local direction as the
     // exact image of the world direction means the parameter t the triangle test returns is
     // already a world-space distance, with no per-axis scale factor to undo afterwards.
     const Vector3 localDirection = TransformDirection(inverseWorldMatrix, worldRay.direction);
 
     const Ray localRay{localOrigin, localDirection};
-    const UVE::Render::PrimitiveGeometry& geometry = UVE::Render::GetPrimitiveGeometry(kind);
+    const AE::Render::PrimitiveGeometry& geometry = AE::Render::GetPrimitiveGeometry(kind);
     if (geometry.indices.size() < 3U) {
         return -1.0F;
     }
@@ -118,15 +118,15 @@ void Consider(EntityPickResult& best, const Entity entity, const float distance)
 
 } // namespace
 
-bool TryComputeWorldMatrix(const UVE::Scene::WorldTransformComponent& worldTransform,
+bool TryComputeWorldMatrix(const AE::Scene::WorldTransformComponent& worldTransform,
                               Matrix4x4& outWorldMatrix) noexcept {
-    if (!UVE::Math::IsFinite(worldTransform.worldPosition) ||
-        !UVE::Math::IsFinite(worldTransform.worldScale) ||
-        !UVE::Math::IsFinite(worldTransform.worldRotation)) {
+    if (!AE::Math::IsFinite(worldTransform.worldPosition) ||
+        !AE::Math::IsFinite(worldTransform.worldScale) ||
+        !AE::Math::IsFinite(worldTransform.worldRotation)) {
         return false;
     }
-    UVE::Math::Quaternion normalizedRotation;
-    if (!UVE::Math::TryNormalize(worldTransform.worldRotation, normalizedRotation)) {
+    AE::Math::Quaternion normalizedRotation;
+    if (!AE::Math::TryNormalize(worldTransform.worldRotation, normalizedRotation)) {
         return false;
     }
     outWorldMatrix = Matrix4x4::ComposeTrs(worldTransform.worldPosition, normalizedRotation,
@@ -134,7 +134,7 @@ bool TryComputeWorldMatrix(const UVE::Scene::WorldTransformComponent& worldTrans
     return true;
 }
 
-UVE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
+AE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
                                     const int viewportWidth, const int viewportHeight,
                                     const float pixelX, const float pixelY) {
     if (viewportWidth <= 0 || viewportHeight <= 0) {
@@ -159,12 +159,12 @@ UVE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
     const univex::math::Vec3 farPoint = unproject(1.0F);
     const univex::math::Vec3 direction = univex::math::Normalize(farPoint - nearPoint);
 
-    return Ray{ToUveVector3(nearPoint), ToUveVector3(direction)};
+    return Ray{ToAeVector3(nearPoint), ToAeVector3(direction)};
 }
 
 bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
                                  const int viewportWidth, const int viewportHeight,
-                                 const UVE::Math::Vector3& worldPoint,
+                                 const AE::Math::Vector3& worldPoint,
                                  float& outPixelX, float& outPixelY) {
     if (viewportWidth <= 0 || viewportHeight <= 0) {
         return false;
@@ -173,7 +173,7 @@ bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
     const float aspect = static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight);
     const univex::math::Mat4 viewProjection = camera.ViewProjection(aspect);
 
-    const univex::math::Vec3 point = FromUveVector3(worldPoint);
+    const univex::math::Vec3 point = FromAeVector3(worldPoint);
     const univex::math::Vec4 clip =
         viewProjection.Transform(univex::math::Vec4{point.x, point.y, point.z, 1.0F});
 
@@ -193,22 +193,22 @@ bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
     return true;
 }
 
-EntityPickResult PickEntityAlongRay(UVE::Scene::IEntityManager& entityManager,
-                                          const UVE::Math::Ray& worldRay,
+EntityPickResult PickEntityAlongRay(AE::Scene::IEntityManager& entityManager,
+                                          const AE::Math::Ray& worldRay,
                                           const float maxDistance) {
     EntityPickResult best;
-    if (!UVE::Math::IsFinite(worldRay.origin) || !UVE::Math::IsFinite(worldRay.direction) ||
+    if (!AE::Math::IsFinite(worldRay.origin) || !AE::Math::IsFinite(worldRay.direction) ||
         !std::isfinite(maxDistance) || maxDistance <= 0.0F) {
         return best;
     }
 
-    entityManager.ForEach<UVE::Scene::WorldTransformComponent, UVE::Scene::PrimitiveMeshComponent>(
-        [&](const Entity entity, const UVE::Scene::WorldTransformComponent& worldTransform,
-            const UVE::Scene::PrimitiveMeshComponent& primitive) {
-            if (worldTransform.dirty || !UVE::Scene::IsPrimitiveMeshComponentValid(primitive)) {
+    entityManager.ForEach<AE::Scene::WorldTransformComponent, AE::Scene::PrimitiveMeshComponent>(
+        [&](const Entity entity, const AE::Scene::WorldTransformComponent& worldTransform,
+            const AE::Scene::PrimitiveMeshComponent& primitive) {
+            if (worldTransform.dirty || !AE::Scene::IsPrimitiveMeshComponentValid(primitive)) {
                 return;
             }
-            if (entityManager.HasComponent<UVE::Scene::EditorInternalEntityComponent>(entity)) {
+            if (entityManager.HasComponent<AE::Scene::EditorInternalEntityComponent>(entity)) {
                 return; // the viewport's own hidden camera proxy and headlight are not selectable
             }
 
@@ -221,8 +221,8 @@ EntityPickResult PickEntityAlongRay(UVE::Scene::IEntityManager& entityManager,
             // cost of six comparisons, so the triangle loop only ever runs for what is plausibly
             // under the cursor.
             const Aabb worldBounds =
-                UVE::Render::GetPrimitiveGeometry(primitive.kind).localBounds.Transform(worldMatrix);
-            if (!UVE::Math::IntersectRay(worldRay, worldBounds, maxDistance).has_value()) {
+                AE::Render::GetPrimitiveGeometry(primitive.kind).localBounds.Transform(worldMatrix);
+            if (!AE::Math::IntersectRay(worldRay, worldBounds, maxDistance).has_value()) {
                 return;
             }
 
@@ -235,7 +235,7 @@ EntityPickResult PickEntityAlongRay(UVE::Scene::IEntityManager& entityManager,
     return best;
 }
 
-EntityPickResult PickEntityAtPixel(UVE::Scene::IEntityManager& entityManager,
+EntityPickResult PickEntityAtPixel(AE::Scene::IEntityManager& entityManager,
                                          const univex::camera::OrbitCamera& camera,
                                          const int viewportWidth, const int viewportHeight,
                                          const float pixelX, const float pixelY) {

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsFiniteInput(const Gameplay::GameplayInput& input) noexcept {
@@ -211,4 +211,4 @@ void PossessionLifecycleTracker::Reset() noexcept {
     m_activeLinks.clear();
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

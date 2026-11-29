@@ -8,7 +8,7 @@
 #include <sstream>
 #include <utility>
 
-namespace UVE::Blueprint::Debug {
+namespace AE::Blueprint::Debug {
 namespace {
 
 [[nodiscard]] std::uint64_t NowMicros() noexcept {
@@ -380,4 +380,4 @@ ScriptDebugResumeResult BlueprintDebugSession::StepOver() {
     return result;
 }
 
-} // namespace UVE::Blueprint::Debug
+} // namespace AE::Blueprint::Debug

@@ -11,7 +11,7 @@
 #include "ray_cast_3d.h"
 #include "shape_cast_system.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 void ClearShapeCast3DResult(ShapeCast3DComponent& cast) noexcept {
@@ -184,4 +184,4 @@ std::size_t UpdateShapeCast3DObjects(IEntityManager& entityManager) {
     return hitCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

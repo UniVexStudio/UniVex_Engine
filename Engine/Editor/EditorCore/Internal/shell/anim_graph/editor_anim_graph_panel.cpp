@@ -35,7 +35,7 @@
 #include <optional>
 #include <unordered_map>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -1368,4 +1368,4 @@ void EditorAnimGraphPanel::ShowSequencerMenu(const prism::Vec2 at) {
     prism::showContextMenu(std::move(items), at);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -4,7 +4,7 @@
 
 #include <render_backend_selection.h>
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(RenderBackendSelectionTest, AutoAndOpenGlPreferencesKeepOpenGlAsTheDefault) {
@@ -48,4 +48,4 @@ TEST(RenderBackendSelectionTest, InvalidPreferenceUsesSafeOpenGlFallbackOrder) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

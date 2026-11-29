@@ -19,7 +19,7 @@
 
 #include "network_transport.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Monotonic millisecond clock the simulator reads on every call. Must be non-empty; violating
 /// that throws std::bad_function_call instead of silently freezing time.
@@ -94,4 +94,4 @@ private:
     SimulatedTransportStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

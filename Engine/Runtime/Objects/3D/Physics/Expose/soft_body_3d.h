@@ -14,7 +14,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -131,4 +131,4 @@ public:
         const Math::Vector3& localPoint) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

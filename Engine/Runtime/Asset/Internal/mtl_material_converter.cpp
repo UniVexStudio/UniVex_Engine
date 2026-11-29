@@ -17,7 +17,7 @@
 
 #include "mtl_metadata.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::string_view NextToken(std::string_view& rest) noexcept {
@@ -295,4 +295,4 @@ bool ConvertMtlLibrary(const std::string_view source, MtlLibrary& outLibrary) {
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -15,7 +15,7 @@
 
 #include "gltf_document.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool ReadSkinJointNodes(const nlohmann::json& skin, std::vector<std::size_t>& outNodes) {
@@ -309,4 +309,4 @@ std::optional<GltfSkinSource> ParseGltfSkinSource(std::string_view json,
                              positions->elementCount};
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

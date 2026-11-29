@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace UVE::Networking {
+namespace AE::Networking {
 
 inline constexpr std::uint32_t kDefaultVoiceSampleRateHz = 16000U;
 inline constexpr std::size_t kDefaultVoiceFrameSamples = 320U; // 20 ms @ 16 kHz
@@ -112,4 +112,4 @@ private:
     std::unordered_map<std::uint32_t, VoiceJitterBuffer> m_peerBuffers;
 };
 
-} // namespace UVE::Networking
+} // namespace AE::Networking

@@ -18,7 +18,7 @@
 
 #include "network_session.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Identifies one relay peer; 0 is invalid. Assigned monotonically, never reused, so a
 /// removed id stays removed even if the count wraps the map.
@@ -107,4 +107,4 @@ private:
     RelayStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 EditorIcons::Image EditorIcons::Object(const Scene::Objects::SceneObjectKind kind, const int size) {
     if (kind == Scene::Objects::SceneObjectKind::Folder) {
@@ -131,4 +131,4 @@ EditorIcons::Image EditorIcons::Get(const int group, const std::string_view name
     return Image{out.data(), size};
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

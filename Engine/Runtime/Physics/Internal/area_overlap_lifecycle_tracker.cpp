@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -83,4 +83,4 @@ AreaOverlapLifecycleReport AreaOverlapLifecycleTracker::Update(
 
 void AreaOverlapLifecycleTracker::Reset() noexcept { m_activePairs.clear(); }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

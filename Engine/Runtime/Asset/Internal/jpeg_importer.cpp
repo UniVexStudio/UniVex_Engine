@@ -19,19 +19,19 @@
 #include "texture_mipmap.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kJpegImporterName = "JpegImporter";
 constexpr std::uint64_t kMaximumJpegImporterSourceBytes = 64ULL * 1024ULL * 1024ULL;
-constexpr std::string_view kJpegTemporarySuffix = ".uve_jpeg_tmp";
+constexpr std::string_view kJpegTemporarySuffix = ".ae_jpeg_tmp";
 
 [[nodiscard]] bool ImportJpegSource(const std::filesystem::path& sourcePath,
                                        const std::filesystem::path& destinationPath,
                                        const AssetImportSettings& settings) {
     try {
         if (destinationPath.extension() != ".uvtex") {
-            UVE_ERROR("JpegImporter: destination \"{}\" must use the .uvtex extension",
+            AE_ERROR("JpegImporter: destination \"{}\" must use the .uvtex extension",
                       destinationPath.string());
             return false;
         }
@@ -42,13 +42,13 @@ constexpr std::string_view kJpegTemporarySuffix = ".uve_jpeg_tmp";
         }
         JpegRgba8Image decoded;
         if (!DecodeJpegRgba8Image(sourceBytes, decoded)) {
-            UVE_ERROR("JpegImporter: source \"{}\" failed bounded JPEG RGBA8 decoding", sourcePath.string());
+            AE_ERROR("JpegImporter: source \"{}\" failed bounded JPEG RGBA8 decoding", sourcePath.string());
             return false;
         }
         const std::uint64_t expectedPixelBytes = static_cast<std::uint64_t>(decoded.width) *
                                                   static_cast<std::uint64_t>(decoded.height) * 4ULL;
         if (expectedPixelBytes != decoded.pixels.size()) {
-            UVE_ERROR("JpegImporter: decoder published inconsistent RGBA8 pixel bytes for \"{}\"",
+            AE_ERROR("JpegImporter: decoder published inconsistent RGBA8 pixel bytes for \"{}\"",
                       sourcePath.string());
             return false;
         }
@@ -61,7 +61,7 @@ constexpr std::string_view kJpegTemporarySuffix = ".uve_jpeg_tmp";
         texture.usage = importSettings.usage;
         texture.pixels = std::move(decoded.pixels);
         if (!Detail::PrepareTextureForImport(texture, importSettings)) {
-            UVE_ERROR("JpegImporter: failed to prepare mip chain or compress texture for \"{}\"",
+            AE_ERROR("JpegImporter: failed to prepare mip chain or compress texture for \"{}\"",
                       sourcePath.string());
             return false;
         }
@@ -81,4 +81,4 @@ void RegisterJpegImporter(IAssetImporter& importer) {
     importer.RegisterImporter("jpeg", &ImportJpegSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

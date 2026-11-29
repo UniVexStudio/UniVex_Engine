@@ -65,7 +65,7 @@
 #include "scene_object_registry.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 struct EditorAccess final {
     // The folder new level objects go to (the Outliner allows objects only inside folders).
@@ -323,7 +323,7 @@ namespace {
     config.assetDatabaseFilePath = "uve_editor_tests_assets.json";
     config.saveDirectoryPath = "uve_editor_tests_saves";
     config.shaderCachePath = "uve_editor_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -4537,7 +4537,7 @@ TEST(EditorTest, PlayModeSandbox_PlayerWithNoSpawnPointKeepsItsAuthoredPose) {
 }
 
 TEST(EditorTest, PlayModeSandbox_InstantiatesDefaultPlayerAndUsesItsCamera) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("play_default_player");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("play_default_player");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -4672,7 +4672,7 @@ TEST(EditorTest, ViewportBookmarks_StoreRestoreClearAndRejectBadInput) {
 }
 
 TEST(EditorTest, Marker3DFocusBookmark_FliesTheCameraIntoTheMarkerViewpoint) {
-    // ComposeMarker3DFocusBookmark is the live consumer that separates UVE's Marker3D from
+    // ComposeMarker3DFocusBookmark is the live consumer that separates AE's Marker3D from
     // Godot's inert annotation: the marker's authored offset+rotation compose under the object's
     // world pose, the eye lands exactly ON the marker looking along its composed -Z, and the
     // orbit inverse then hands back a target/yaw/pitch the viewport camera can hold verbatim -
@@ -5232,7 +5232,7 @@ namespace {
 // beside it and hand back that GUID. Re-picking an image whose .uvtex already exists must reuse it,
 // or every pick would publish a second copy and change what the material points at.
 TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("texture_publish");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("texture_publish");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
     const std::filesystem::path sourcePath = content / "rock.bmp";
@@ -5296,9 +5296,9 @@ TEST(EditorTest, PickingASourceImagePublishesTheTextureBesideItAndReusesIt) {
     std::filesystem::remove_all(scratch);
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorTest, SceneRootInspector_ShowsExactlyTheObjectSectionInOrder) {
@@ -6153,7 +6153,7 @@ TEST(EditorTest, Object3DInspector_IsTransformVisibilityAndTheObjectSection) {
 } // namespace
 
 TEST(EditorTest, HierarchyDoubleClick_OpensTheAssetBehindARowAndLeavesPlainObjectsToTheSetting) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("hierarchy_double_click");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("hierarchy_double_click");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -6198,7 +6198,7 @@ TEST(EditorTest, HierarchyDoubleClick_OpensTheAssetBehindARowAndLeavesPlainObjec
 }
 
 TEST(EditorTest, HierarchyDoubleClick_TheViewportRowOpensTheLevelAndNeverDropsUnsavedWork) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("hierarchy_viewport_row");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("hierarchy_viewport_row");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -6249,7 +6249,7 @@ TEST(EditorTest, HierarchyDoubleClick_TheViewportRowOpensTheLevelAndNeverDropsUn
 }
 
 TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("pbr_thumb_relative_root");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("pbr_thumb_relative_root");
     const std::filesystem::path contentAbs = scratch / "Content";
     std::filesystem::create_directories(contentAbs);
 
@@ -6328,7 +6328,7 @@ TEST(EditorTest, MaterialThumbnailResolvesRelativeContentRootAndRendersRealPbr) 
 }
 
 TEST(EditorTest, ToolWindowsSetFocusPendingOnReopen) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("tool_windows_reopen_focus");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("tool_windows_reopen_focus");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content);
 
@@ -6390,7 +6390,7 @@ TEST(EditorTest, ToolWindowsSetFocusPendingOnReopen) {
 }
 
 TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRecursivelyDetectsAllAnimations) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("retarget_multiselect_folder");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("retarget_multiselect_folder");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content / "Mixamo" / "Combat");
     std::filesystem::create_directories(content / "Other");
@@ -6458,7 +6458,7 @@ TEST(EditorTest, OpenRetargetWindowForPathsStrictlyUsesMultiSelectionAndFolderRe
 }
 
 TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer3DWithUndoRedo) {
-    const std::filesystem::path scratch = ::UVE::Tests::MakeTestCaseDirectory("player3d_apose_skel");
+    const std::filesystem::path scratch = ::AE::Tests::MakeTestCaseDirectory("player3d_apose_skel");
     const std::filesystem::path content = scratch / "Content";
     std::filesystem::create_directories(content / "Characters");
 
@@ -6553,7 +6553,7 @@ TEST(EditorTest, SetSelectedMeshSourceAutoAttachesAPoseUvskelSkeletonUnderPlayer
 }
 
 TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTempCopies) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_ext_watch_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_ext_watch_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6620,7 +6620,7 @@ TEST(EditorTest, ExternalContentWatcher_PollNowDetectsExternalFilesAndIgnoresTem
 }
 
 TEST(EditorTest, ImportExternalFiles_RecursivelyCopiesFoldersPreservesSubfoldersSkipsHiddenAndSelfCopy) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_import_folder_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_import_folder_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6667,7 +6667,7 @@ TEST(EditorTest, ImportExternalFiles_RecursivelyCopiesFoldersPreservesSubfolders
 }
 
 TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
-    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "uve_cancel_import_test";
+    const std::filesystem::path scratch = std::filesystem::temp_directory_path() / "ae_cancel_import_test";
     std::error_code ec;
     std::filesystem::remove_all(scratch, ec);
     const std::filesystem::path content = scratch / "Content";
@@ -6697,4 +6697,4 @@ TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
     std::filesystem::remove_all(scratch, ec);
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

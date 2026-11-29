@@ -9,7 +9,7 @@
 #include "animation_clip_asset.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Error tolerances for `AnimationClipCompression`. Every field is the TOTAL bound the
 /// compressed clip is designed to honour against the uncompressed samples, measured the same way
@@ -144,4 +144,4 @@ struct AnimationCompressionErrorReport final {
 [[nodiscard]] std::size_t GetCompressedAnimationClipByteSize(
     const CompressedAnimationClip& clip) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

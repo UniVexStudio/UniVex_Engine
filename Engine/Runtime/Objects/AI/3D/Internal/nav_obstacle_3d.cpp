@@ -11,7 +11,7 @@
 #include "nav_seeker_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsNavigationObstacle3DComponentValid(
     const NavigationObstacle3DComponent& value) noexcept {
@@ -165,4 +165,4 @@ std::size_t ApplyNavigationObstacles3DToAgents(IEntityManager& entityManager) {
     return deflectedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

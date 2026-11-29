@@ -16,7 +16,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::uint8_t> Bytes(const std::string& text) {
@@ -558,4 +558,4 @@ TEST(NetworkRpcTest, Results_RetainedPeekedForgottenAndEvicted) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

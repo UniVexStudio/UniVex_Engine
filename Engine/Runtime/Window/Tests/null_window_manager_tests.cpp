@@ -10,7 +10,7 @@
 
 #include "window_title_format.h"
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(NullWindowManagerTest, IsValid_AlwaysTrue) {
@@ -192,4 +192,4 @@ TEST(NullWindowManagerTest, GetBackendName_ReturnsNull) {
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

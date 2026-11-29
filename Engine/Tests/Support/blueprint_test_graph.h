@@ -22,9 +22,9 @@
 #include <vector>
 
 #include "blueprint_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Tests {
+namespace AE::Tests {
 
 class TestGraph final {
 public:
@@ -99,7 +99,7 @@ public:
     [[nodiscard]] std::vector<std::byte> Bytes() const {
         const std::string text = Asset::SerializeBlueprintAsset(m_asset);
         const auto* const data = reinterpret_cast<const std::byte*>(text.data());
-        return Asset::EncodeUveFileEnvelope(Asset::AssetKind::Blueprint, std::vector<std::byte>(data, data + text.size()));
+        return Asset::EncodeAeFileEnvelope(Asset::AssetKind::Blueprint, std::vector<std::byte>(data, data + text.size()));
     }
 
     /// Writes the graph to `path` as a `.uvbp`.
@@ -110,4 +110,4 @@ private:
     std::uint32_t m_nextId = 1U;
 };
 
-} // namespace UVE::Tests
+} // namespace AE::Tests

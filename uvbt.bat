@@ -1,8 +1,3 @@
 @echo off
-REM Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-REM UniVexBuildTool (UVBT) Launcher for Windows
-
-set SCRIPT_DIR=%~dp0
-
-python "%SCRIPT_DIR%Engine\Tools\UVBT\uvbt.py" %*
-
+REM Legacy launcher: the build tool is AEBT now. Kept for one release so existing scripts keep working.
+call "%~dp0aebt.bat" %*

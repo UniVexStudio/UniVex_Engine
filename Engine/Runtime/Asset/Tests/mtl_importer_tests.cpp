@@ -12,7 +12,7 @@
 #include "asset_database.h"
 #include "material_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteMtlFixture(const std::filesystem::path& path, const std::string_view source) {
@@ -31,9 +31,9 @@ void WriteMtlFixture(const std::filesystem::path& path, const std::string_view s
     return material;
 }
 
-TEST(MtlImporterTest, Import_ValidMtlPublishesUveMatAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_mtl_importer_tests_material.mtl";
-    const std::filesystem::path destinationPath = "uve_mtl_importer_tests_material.uvmat";
+TEST(MtlImporterTest, Import_ValidMtlPublishesAeMatAndRegistersGuid) {
+    const std::filesystem::path sourcePath = "ae_mtl_importer_tests_material.mtl";
+    const std::filesystem::path destinationPath = "ae_mtl_importer_tests_material.uvmat";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteMtlFixture(sourcePath, "newmtl Painted\nKd 0.2 0.4 0.6\nKs 0.75 0.75 0.75\nNs 500\n");
@@ -59,8 +59,8 @@ TEST(MtlImporterTest, Import_ValidMtlPublishesUveMatAndRegistersGuid) {
 }
 
 TEST(MtlImporterTest, Import_InvalidMtlPreservesExistingDestinationAndDoesNotRegister) {
-    const std::filesystem::path sourcePath = "uve_mtl_importer_tests_invalid.mtl";
-    const std::filesystem::path destinationPath = "uve_mtl_importer_tests_existing.uvmat";
+    const std::filesystem::path sourcePath = "ae_mtl_importer_tests_invalid.mtl";
+    const std::filesystem::path destinationPath = "ae_mtl_importer_tests_existing.uvmat";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteMtlFixture(sourcePath, "newmtl Broken\nd 1.5\n");
@@ -84,8 +84,8 @@ TEST(MtlImporterTest, Import_InvalidMtlPreservesExistingDestinationAndDoesNotReg
 }
 
 TEST(MtlImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_mtl_importer_tests_wrong_destination.mtl";
-    const std::filesystem::path destinationPath = "uve_mtl_importer_tests_wrong_destination.uvmat.tmp";
+    const std::filesystem::path sourcePath = "ae_mtl_importer_tests_wrong_destination.mtl";
+    const std::filesystem::path destinationPath = "ae_mtl_importer_tests_wrong_destination.uvmat.tmp";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteMtlFixture(sourcePath, "newmtl Valid\nKd 1 1 1\n");
@@ -100,4 +100,4 @@ TEST(MtlImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

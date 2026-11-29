@@ -23,7 +23,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIAnchorsTest : public ::testing::Test {
@@ -184,7 +184,7 @@ TEST_F(UIAnchorsTest, SaveThenLoad_Anchor_RoundTripsExactly) {
     entityManager.AddComponent<Scene::UIButtonComponent>(entity, button);
     Anchor(entity, {0.0F, 1.0F}, {1.0F, 1.0F}, {8.0F, -40.0F}, {-8.0F, -8.0F});
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_anchor.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_anchor.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 
@@ -202,4 +202,4 @@ TEST_F(UIAnchorsTest, SaveThenLoad_Anchor_RoundTripsExactly) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

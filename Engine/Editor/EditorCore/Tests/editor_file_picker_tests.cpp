@@ -10,7 +10,7 @@
 #include "i_project_file_index.h"
 #include "editor.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Asset::ProjectFileEntryKind;
@@ -59,4 +59,4 @@ TEST(FilePickerTest, ListingMatchesAnyOfSeveralKindsOrEveryFile) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

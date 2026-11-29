@@ -10,7 +10,7 @@
 
 #include "material_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumMtlMaterialSourceBytes = 64U * 1024U;
 
@@ -58,4 +58,4 @@ inline constexpr std::size_t kMaximumMtlLibraryMaterials = 256U;
 /// in `skippedMaterials`. It performs no filesystem I/O and fabricates no GUIDs.
 [[nodiscard]] bool ConvertMtlLibrary(std::string_view source, MtlLibrary& outLibrary);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

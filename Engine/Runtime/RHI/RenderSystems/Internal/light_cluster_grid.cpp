@@ -15,7 +15,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr float kMinimumClusterNear = 0.001F;
@@ -323,4 +323,4 @@ void BuildLightClusterGrid(const std::span<const LightData> lights, const LightS
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

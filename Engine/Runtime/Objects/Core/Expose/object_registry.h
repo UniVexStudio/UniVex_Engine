@@ -4,7 +4,7 @@
 #include <memory>
 #include "object.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 /// Non-owning registry over HandleTable<Object*>. Either registry or objects may die
 /// first. Clear preserves generation history; Shutdown is permanent and idempotent. Returned
 /// pointers are borrowed until detach/destruction. All operations require caller synchronization.
@@ -30,4 +30,4 @@ class ObjectRegistry final {
   private:
     std::shared_ptr<Detail::ObjectRegistryState> m_state;
 };
-} // namespace UVE::Core
+} // namespace AE::Core

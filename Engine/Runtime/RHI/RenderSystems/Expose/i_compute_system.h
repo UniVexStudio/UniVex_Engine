@@ -11,7 +11,7 @@
 #include "compute_dispatch_desc.h"
 #include "compute_program_desc.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// A lifetime-to-date account of observable IComputeSystem work, in the spirit of
 /// Renderer3DFrameDiagnostics: every counter names evidence the system actually has.
@@ -105,4 +105,4 @@ public:
     [[nodiscard]] virtual const ComputeSystemDiagnostics& GetDiagnostics() const noexcept = 0;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -11,7 +11,7 @@
 
 #include "engine_assert.h"
 
-namespace UVE::Containers {
+namespace AE::Containers {
 
 /// `SmallVector<T, InlineCapacity>` is a vector-like sequence container with a fixed-size
 /// inline buffer: the first `InlineCapacity` elements live inside the container (no allocation),
@@ -34,7 +34,7 @@ namespace UVE::Containers {
 /// Thread-safety: none, like `std::vector` — externally synchronize shared use.
 ///
 /// Naming: `begin`/`end` stay lowercase for range-based-for STL interop; every other member
-/// carries the `UVE` suffix per engine convention.
+/// carries the `AE` suffix per engine convention.
 template <typename T, std::size_t InlineCapacity>
 class SmallVector final {
 public:
@@ -133,32 +133,32 @@ public:
     [[nodiscard]] constexpr bool Empty() const noexcept { return m_size == 0U; }
 
     [[nodiscard]] T& operator[](std::size_t index) noexcept {
-        UVE_ASSERT(index < m_size);
+        AE_ASSERT(index < m_size);
         return m_data[index];
     }
 
     [[nodiscard]] const T& operator[](std::size_t index) const noexcept {
-        UVE_ASSERT(index < m_size);
+        AE_ASSERT(index < m_size);
         return m_data[index];
     }
 
     [[nodiscard]] T& Front() noexcept {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return m_data[0U];
     }
 
     [[nodiscard]] const T& Front() const noexcept {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return m_data[0U];
     }
 
     [[nodiscard]] T& Back() noexcept {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return m_data[m_size - 1U];
     }
 
     [[nodiscard]] const T& Back() const noexcept {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         return m_data[m_size - 1U];
     }
 
@@ -182,7 +182,7 @@ public:
     }
 
     void PopBack() noexcept {
-        UVE_ASSERT(!Empty());
+        AE_ASSERT(!Empty());
         m_data[m_size - 1U].~T();
         --m_size;
     }
@@ -225,7 +225,7 @@ private:
     [[nodiscard]] bool IsSpilled() const noexcept { return m_data != InlineData(); }
 
     void Grow(std::size_t newCapacity) {
-        UVE_ASSERT(newCapacity > m_capacity);
+        AE_ASSERT(newCapacity > m_capacity);
         // Aligned new: alignof(T) may exceed the default alignment (over-aligned math types),
         // and the matching aligned delete below pairs with this call.
         T* const grown = static_cast<T*>(
@@ -263,4 +263,4 @@ private:
     std::size_t m_capacity = InlineCapacity;
 };
 
-}  // namespace UVE::Containers
+}  // namespace AE::Containers

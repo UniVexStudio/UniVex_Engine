@@ -9,7 +9,7 @@
 #include "entity.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -74,4 +74,4 @@ bool StepShapeCast3D(IEntityManager& entityManager, Entity entity);
 /// casts that registered a hit.
 std::size_t UpdateShapeCast3DObjects(IEntityManager& entityManager);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

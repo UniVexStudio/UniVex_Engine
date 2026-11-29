@@ -18,7 +18,7 @@
 #include "ragdoll_3d.h"
 #include "world_transform_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 std::string Editor::FitRagdollToModel(const Scene::Entity ragdollEntity) {
     Scene::IEntityManager& entities = m_services->GetEntityManager();
@@ -80,4 +80,4 @@ std::string Editor::FitRagdollToModel(const Scene::Entity ragdollEntity) {
                         : "Fitted " + std::to_string(fitted) + " capsules to the mesh.";
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

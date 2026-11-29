@@ -17,7 +17,7 @@
 #include "i_shader_manager.h"
 #include "shader_program.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One debug-line vertex: a world-space position and an RGB color in linear space.
 struct DebugLineVertex final {
@@ -152,4 +152,4 @@ private:
     BatchResources m_pointResources;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

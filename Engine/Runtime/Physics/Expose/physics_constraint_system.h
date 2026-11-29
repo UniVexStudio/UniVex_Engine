@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 struct PhysicsConstraintHandle final {
     std::uint32_t index = UINT32_MAX;
@@ -225,4 +225,4 @@ private:
     std::array<Slot, kMaximumConstraints> slots_{};
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

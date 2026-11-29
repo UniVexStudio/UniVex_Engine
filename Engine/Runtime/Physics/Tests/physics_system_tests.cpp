@@ -26,7 +26,7 @@
 #include "scene_graph.h"
 #include "thread_pool.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -440,7 +440,7 @@ TEST_F(PhysicsSystemTest, Step_StaticVsStaticOverlap_NeitherMovesAndNoDivideByZe
     EXPECT_EQ(GetWorldPosition(b), (Math::Vector3{0.5F, 0.0F, 0.0F}));
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(PhysicsSystemTest, Step_InvalidRigid3DParameters_Asserts) {
     Scene::Rigid3DComponent invalid = {};
     invalid.drag = -1.0F;
@@ -1050,4 +1050,4 @@ TEST_F(PhysicsSystemTest, Step_AHandfulOfPairsStaysOnTheCallingThreadByDefault) 
     EXPECT_EQ(physicsSystem.GetLastStepIslandCount(), 2U);
 }
 
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

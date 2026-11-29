@@ -7,7 +7,7 @@
 
 #include "ring_buffer.h"
 
-namespace UVE::Containers::Tests {
+namespace AE::Containers::Tests {
 namespace {
 
 TEST(RingBufferTest, FifoOrder_PushBackPopFront) {
@@ -74,4 +74,4 @@ TEST(RingBufferTest, Clear_EmptiesAndZeroesDrops) {
 }
 
 } // namespace
-} // namespace UVE::Containers::Tests
+} // namespace AE::Containers::Tests

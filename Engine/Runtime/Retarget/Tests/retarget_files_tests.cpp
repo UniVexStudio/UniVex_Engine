@@ -16,7 +16,7 @@
 #include "retarget_files.h"
 #include "skeleton_asset.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 namespace fs = std::filesystem;
@@ -314,4 +314,4 @@ TEST(RetargetFilesTest, RetargetFiles_StreamsLargeBatchOfLooseAnimationsWithRigC
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

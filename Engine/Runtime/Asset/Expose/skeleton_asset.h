@@ -12,7 +12,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Bounds mirror the animation clip's bone caps — a skeleton never needs more joints than a
 /// clip can track, and identifiers stay short enough for stable hashing and logging.
@@ -73,4 +73,4 @@ struct SkeletonAsset final {
 /// descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveSkeletonAsset(const SkeletonAsset& skeleton, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

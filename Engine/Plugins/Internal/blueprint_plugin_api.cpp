@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Blueprint::Plugins {
+namespace AE::Blueprint::Plugins {
 namespace {
 
 using Json = nlohmann::json;
@@ -366,4 +366,4 @@ const Asset::BlueprintNodeType* BlueprintPluginManager::FindRegisteredNode(
     return nullptr;
 }
 
-} // namespace UVE::Blueprint::Plugins
+} // namespace AE::Blueprint::Plugins

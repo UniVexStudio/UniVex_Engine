@@ -9,7 +9,7 @@
 #include "univex/gizmo/gizmo_geometry.h"
 #include "viewport_render_pass.h"
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 ViewportStudioCamera::ViewportStudioCamera() {
     m_camera.Settings().allowFullOrbit = true;
@@ -106,4 +106,4 @@ void ViewportStudioCamera::ExportCameraForHost(const Editor::Editor::ViewportOve
     overlayState.hostGrid.visible = false;
 }
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

@@ -5,7 +5,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyFolderObjectDefinition(IEntityManager& entityManager, const Entity entity,
                                   const FolderObjectDefinition& value) {
@@ -25,4 +25,4 @@ void ApplyViewport3DObjectDefinition(IEntityManager& entityManager, const Entity
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

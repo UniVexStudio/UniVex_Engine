@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 struct HingeMotorLimitInput final {
     float currentAngleRadians = 0.0F;
@@ -32,4 +32,4 @@ struct HingeMotorLimitResult final {
 [[nodiscard]] bool EvaluateHingeMotorLimit(
     const HingeMotorLimitInput& input, HingeMotorLimitResult& outResult) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

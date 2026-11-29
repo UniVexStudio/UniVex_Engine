@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsEntityNameStringValid(const std::string_view name) noexcept {
     return name.size() <= kMaximumEntityNameBytes &&
@@ -57,4 +57,4 @@ namespace UVE::Scene {
     return fallbackName;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

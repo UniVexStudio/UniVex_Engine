@@ -77,7 +77,7 @@
 #include "ui_runtime.h"
 #include "vfx_sprite_renderer.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -319,7 +319,7 @@ struct UIVertex {
 };
 
 /// SSBO slots the instanced lit variant reads its per-instance transforms from. These mirror the
-/// `layout(std430, binding = N)` lines in lit_shadowed_3d.glsl's UVE_INSTANCED block; the two must
+/// `layout(std430, binding = N)` lines in lit_shadowed_3d.glsl's AE_INSTANCED block; the two must
 /// agree, and a source-level test in the shader suite pins the shader half.
 inline constexpr std::uint32_t kInstanceTransformSlot = 0U;
 inline constexpr std::uint32_t kInstanceNormalTransformSlot = 1U;
@@ -586,9 +586,9 @@ struct RendererUniformNames {
 
 [[nodiscard]] float SanitizeFiniteNonNegative(float value, float fallback, std::string_view name) noexcept {
     const bool finite = std::isfinite(value);
-    UVE_ASSERT(finite);
+    AE_ASSERT(finite);
     if (!finite) {
-        UVE_ERROR("Renderer3D: {} must be finite; using {}", name, fallback);
+        AE_ERROR("Renderer3D: {} must be finite; using {}", name, fallback);
         return fallback;
     }
     return std::max(value, 0.0F);
@@ -597,9 +597,9 @@ struct RendererUniformNames {
 [[nodiscard]] float SanitizeFiniteClamped(float value, float fallback, float minimum, float maximum,
                                               std::string_view name) noexcept {
     const bool finite = std::isfinite(value);
-    UVE_ASSERT(finite);
+    AE_ASSERT(finite);
     if (!finite) {
-        UVE_ERROR("Renderer3D: {} must be finite; using {}", name, fallback);
+        AE_ERROR("Renderer3D: {} must be finite; using {}", name, fallback);
         return fallback;
     }
     return std::clamp(value, minimum, maximum);
@@ -610,13 +610,13 @@ struct RendererUniformNames {
     const bool validPlanes = std::isfinite(nearPlane) && nearPlane > 0.0F && std::isfinite(farPlane) &&
                               farPlane > nearPlane;
     const bool validLambda = std::isfinite(splitLambda);
-    UVE_ASSERT(validPlanes && validLambda);
+    AE_ASSERT(validPlanes && validLambda);
     if (!validPlanes) {
-        UVE_ERROR("Renderer3D: ComputeCascadeSplits received invalid shadow clip planes");
+        AE_ERROR("Renderer3D: ComputeCascadeSplits received invalid shadow clip planes");
         return ShadowCascadeSplits{};
     }
     if (!validLambda) {
-        UVE_ERROR("Renderer3D: ComputeCascadeSplits received a non-finite split lambda; using 0.5");
+        AE_ERROR("Renderer3D: ComputeCascadeSplits received a non-finite split lambda; using 0.5");
     }
     ShadowCascadeSplits splits{};
     const float clampedLambda = std::clamp(validLambda ? splitLambda : 0.5F, 0.0F, 1.0F);
@@ -677,7 +677,7 @@ constexpr std::array<std::uint8_t, 4> kFlatNormalPixel{0x80, 0x80, 0xFF, 0xFF};
         case Asset::TextureAssetFormat::RGBA16Float:
             return TextureFormat::RGBA16Float;
     }
-    UVE_ASSERT(false && "Unhandled Asset::TextureAssetFormat");
+    AE_ASSERT(false && "Unhandled Asset::TextureAssetFormat");
     return TextureFormat::RGBA8Unorm;
 }
 
@@ -689,7 +689,7 @@ constexpr std::array<std::uint8_t, 4> kFlatNormalPixel{0x80, 0x80, 0xFF, 0xFF};
         case Asset::TextureAssetColorSpace::Srgb:
             return TextureColorSpace::Srgb;
     }
-    UVE_ASSERT(false && "Unhandled Asset::TextureAssetColorSpace");
+    AE_ASSERT(false && "Unhandled Asset::TextureAssetColorSpace");
     return TextureColorSpace::Linear;
 }
 
@@ -1072,7 +1072,7 @@ struct Renderer3D::Impl {
     /// (IsValid() == false) on any given frame; RecordShadowPass() checks IsValid()
     /// before every use, exactly like RenderDemoTriangle() does.
     std::shared_ptr<Shader::ShaderProgram> shadowProgram;
-    /// The UVE_INSTANCED build of the same shadow source. Null-checked at use; the non-instanced
+    /// The AE_INSTANCED build of the same shadow source. Null-checked at use; the non-instanced
     /// program is the fallback, so a link failure costs speed rather than shadows.
     std::shared_ptr<Shader::ShaderProgram> instancedShadowProgram;
     /// Batch scratch for the shadow cascades, one per cascade so consecutive cascades do not
@@ -1099,7 +1099,7 @@ struct Renderer3D::Impl {
     std::size_t spotShadowCandidatesThisFrame = 0U;
     std::size_t pointShadowCandidatesThisFrame = 0U;
     std::shared_ptr<Shader::ShaderProgram> toneMappingProgram;
-    /// Fog-free variant of the tone mapper (ShaderProgramDesc::extraDefines UVE_TM_LEAN).
+    /// Fog-free variant of the tone mapper (ShaderProgramDesc::extraDefines AE_TM_LEAN).
     std::shared_ptr<Shader::ShaderProgram> toneMappingLeanProgram;
     /// UVE_TONE_MAPPING_LEAN=0 forces the full tone mapper, so the lean variant can be A/B'd
     /// on target hardware without rebuilding.
@@ -1930,7 +1930,7 @@ struct Renderer3D::Impl {
             set.ssaoBlurTarget = kInvalidTextureHandle;
             set.contactShadowTarget = kInvalidTextureHandle;
             set.ssrTarget = kInvalidTextureHandle;
-            UVE_WARNING("Renderer3D: post-process target creation failed at {}x{}; bloom/SSAO/contact "
+            AE_WARNING("Renderer3D: post-process target creation failed at {}x{}; bloom/SSAO/contact "
                         "shadow passes will be skipped at this size",
                         halfWidth, halfHeight);
         } else {
@@ -1998,11 +1998,11 @@ struct Renderer3D::Impl {
         const Platform::RendererProfile profile) const {
         Shader::ShaderProgramStagesDesc desc = defaultLitStagesDesc;
         if (profile == Platform::RendererProfile::Compatibility) {
-            desc.vertexSource.extraDefines.emplace_back("UVE_COMPATIBILITY", "1");
-            desc.fragmentSource.extraDefines.emplace_back("UVE_COMPATIBILITY", "1");
+            desc.vertexSource.extraDefines.emplace_back("AE_COMPATIBILITY", "1");
+            desc.fragmentSource.extraDefines.emplace_back("AE_COMPATIBILITY", "1");
         } else if (profile == Platform::RendererProfile::Mobile) {
-            desc.vertexSource.extraDefines.emplace_back("UVE_MOBILE_PROFILE", "1");
-            desc.fragmentSource.extraDefines.emplace_back("UVE_MOBILE_PROFILE", "1");
+            desc.vertexSource.extraDefines.emplace_back("AE_MOBILE_PROFILE", "1");
+            desc.fragmentSource.extraDefines.emplace_back("AE_MOBILE_PROFILE", "1");
         }
         return desc;
     }
@@ -2034,7 +2034,7 @@ struct Renderer3D::Impl {
         defaultLitMaterialResources.blendedProgram = defaultLitBlendedProgramsByProfile[idx];
         if (defaultLitEarlyZProgramsByProfile[idx] == nullptr) {
             Shader::ShaderProgramStagesDesc earlyZDesc = MakeLitStagesDescForProfile(profile);
-            earlyZDesc.fragmentSource.extraDefines.emplace_back("UVE_EARLY_Z", "1");
+            earlyZDesc.fragmentSource.extraDefines.emplace_back("AE_EARLY_Z", "1");
             earlyZDesc.debugName = "BuiltInLit default (" +
                                   std::string(Platform::GetRendererProfileName(profile)) + ") early-z";
             defaultLitEarlyZProgramsByProfile[idx] = shaderManager.CreateProgramFromStages(earlyZDesc);
@@ -2196,7 +2196,7 @@ struct Renderer3D::Impl {
                 DestroyTextureIfValid(renderDevice, targets.bright);
                 DestroyTextureIfValid(renderDevice, targets.blurA);
                 DestroyTextureIfValid(renderDevice, targets.blurB);
-                UVE_WARNING("Renderer3D: Bloom mip {} target allocation failed at {}x{}; using {} levels",
+                AE_WARNING("Renderer3D: Bloom mip {} target allocation failed at {}x{}; using {} levels",
                             mipIndex, mipWidth, mipHeight, set.bloomMipTargetCount);
                 break;
             }
@@ -2248,14 +2248,14 @@ struct Renderer3D::Impl {
 
         std::optional<SizedTargetSet> created = CreateTargetSet(newWidth, newHeight);
         if (!created.has_value()) {
-            UVE_WARNING("Renderer3D: adaptive target resize rejected ({}x{}); retaining {}x{}",
+            AE_WARNING("Renderer3D: adaptive target resize rejected ({}x{}); retaining {}x{}",
                         newWidth, newHeight, targetWidth, targetHeight);
             return false;
         }
 
         const auto inserted = targetSetCache.emplace(key, *created);
         ActivateTargetSet(inserted.first->second, newWidth, newHeight);
-        UVE_INFO("Renderer3D: adaptive targets resized to {}x{}", targetWidth, targetHeight);
+        AE_INFO("Renderer3D: adaptive targets resized to {}x{}", targetWidth, targetHeight);
         return true;
     }
 
@@ -2532,7 +2532,7 @@ struct Renderer3D::Impl {
         if (!IsValidMeshGpuResources(resources)) {
             DestroyBufferIfValid(renderDevice, vertexBuffer);
             DestroyBufferIfValid(renderDevice, indexBuffer);
-            UVE_ERROR("Renderer3D: mesh GPU buffer allocation failed; caching a no-draw result");
+            AE_ERROR("Renderer3D: mesh GPU buffer allocation failed; caching a no-draw result");
             resources = MeshGpuResources{};
         }
 
@@ -2564,7 +2564,7 @@ struct Renderer3D::Impl {
         if (!IsValidMeshGpuResources(resources)) {
             DestroyBufferIfValid(renderDevice, vertexBuffer);
             DestroyBufferIfValid(renderDevice, indexBuffer);
-            UVE_ERROR("Renderer3D: primitive GPU buffer allocation failed; caching a no-draw result");
+            AE_ERROR("Renderer3D: primitive GPU buffer allocation failed; caching a no-draw result");
             resources = MeshGpuResources{};
         }
         const auto insertResult = primitiveMeshCache.emplace(key, resources);
@@ -2606,7 +2606,7 @@ struct Renderer3D::Impl {
         if (textureHandle.HasFailed()) {
             failedTextureGuids.insert(textureGuid);
             ++lastFrameDiagnostics.textureFallbacks;
-            UVE_WARNING("Renderer3D: texture asset load failed - falling back to the default texture");
+            AE_WARNING("Renderer3D: texture asset load failed - falling back to the default texture");
             return fallbackHandle;
         }
         if (!textureHandle.IsReady()) {
@@ -2615,11 +2615,11 @@ struct Renderer3D::Impl {
 
         const Asset::TextureAsset* const textureAsset = textureHandle.TryGet();
         const bool textureAssetPresent = textureAsset != nullptr;
-        UVE_ASSERT(textureAssetPresent);
+        AE_ASSERT(textureAssetPresent);
         if (!textureAssetPresent) {
             failedTextureGuids.insert(textureGuid);
             ++lastFrameDiagnostics.textureFallbacks;
-            UVE_ERROR("Renderer3D: ready texture handle has no payload - falling back to the default texture");
+            AE_ERROR("Renderer3D: ready texture handle has no payload - falling back to the default texture");
             return fallbackHandle;
         }
         // Asset payloads can come from disk, custom loaders, or hot reload. Treat malformed texture
@@ -2628,7 +2628,7 @@ struct Renderer3D::Impl {
         if (!textureAssetValid) {
             failedTextureGuids.insert(textureGuid);
             ++lastFrameDiagnostics.textureFallbacks;
-            UVE_ERROR("Renderer3D: ready texture payload has an invalid format, sampling metadata, "
+            AE_ERROR("Renderer3D: ready texture payload has an invalid format, sampling metadata, "
                       "base image, or mip chain - falling back to the default texture");
             return fallbackHandle;
         }
@@ -2638,7 +2638,7 @@ struct Renderer3D::Impl {
         if (!BuildTextureAssetUpload(*textureAsset, renderDevice, desc, uploadData)) {
             failedTextureGuids.insert(textureGuid);
             ++lastFrameDiagnostics.textureFallbacks;
-            UVE_ERROR("Renderer3D: texture could not be staged or transcoded for this device - "
+            AE_ERROR("Renderer3D: texture could not be staged or transcoded for this device - "
                       "falling back to the default texture");
             return fallbackHandle;
         }
@@ -2647,7 +2647,7 @@ struct Renderer3D::Impl {
         if (handle == kInvalidTextureHandle) {
             failedTextureGuids.insert(textureGuid);
             ++lastFrameDiagnostics.textureFallbacks;
-            UVE_ERROR("Renderer3D: texture asset upload failed - falling back to the default texture");
+            AE_ERROR("Renderer3D: texture asset upload failed - falling back to the default texture");
             return fallbackHandle;
         }
         textureCache.emplace(textureGuid, handle);
@@ -2727,7 +2727,7 @@ struct Renderer3D::Impl {
         desc.cullMode = state.cullMode;
         desc.depthTestEnabled = state.depthTestEnabled;
         desc.depthWriteEnabled = state.depthWriteEnabled;
-        desc.fragmentSource.extraDefines.emplace_back("UVE_EARLY_Z", "1");
+        desc.fragmentSource.extraDefines.emplace_back("AE_EARLY_Z", "1");
         desc.debugName = "BuiltInLit early-z material state " + std::to_string(key);
         std::shared_ptr<Shader::ShaderProgram> program = shaderManager.CreateProgramFromStages(desc);
         standardLitEarlyZPrograms.emplace(key, program);
@@ -2744,9 +2744,9 @@ struct Renderer3D::Impl {
 
         const Asset::MaterialAsset* const material = materialHandle.TryGet();
         const bool validMaterial = material != nullptr && Asset::IsMaterialAssetValid(*material);
-        UVE_ASSERT(validMaterial);
+        AE_ASSERT(validMaterial);
         if (!validMaterial) {
-            UVE_ERROR("Renderer3D: invalid material payload skipped before GPU uniform preparation");
+            AE_ERROR("Renderer3D: invalid material payload skipped before GPU uniform preparation");
             return nullptr;
         }
 
@@ -4703,7 +4703,7 @@ struct Renderer3D::Impl {
                 if (!created) {
                     DestroyOcclusionProbeQueries(probe);
                     occlusionQueryCreationFailed = true;
-                    UVE_WARNING("Renderer3D: the device refused an occlusion query; GPU occlusion culling is "
+                    AE_WARNING("Renderer3D: the device refused an occlusion query; GPU occlusion culling is "
                                 "off for the rest of this renderer's life");
                     kept.push_back(item);
                     continue;
@@ -5257,7 +5257,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
             m_impl->targetSetCache.emplace(std::pair{targetWidth, targetHeight}, *initialSet);
         m_impl->ActivateTargetSet(inserted.first->second, targetWidth, targetHeight);
     } else {
-        UVE_ERROR("Renderer3D: main render target creation failed; frame rendering will be skipped");
+        AE_ERROR("Renderer3D: main render target creation failed; frame rendering will be skipped");
     }
     m_impl->fallbackWhiteTexture = renderDevice.CreateTexture(
         TextureDesc{1, 1, TextureFormat::RGBA8Unorm, 1}, std::as_bytes(std::span(kWhitePixel)));
@@ -5326,7 +5326,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
     // storage-buffer capability rather than compile-time OS macros.
     if (renderDevice.GetCapabilities().storageBuffers != RenderFeatureSupport::Unsupported) {
         Shader::ShaderProgramDesc instancedShadowProgramDesc = shadowProgramDesc;
-        instancedShadowProgramDesc.extraDefines.emplace_back("UVE_INSTANCED", "1");
+        instancedShadowProgramDesc.extraDefines.emplace_back("AE_INSTANCED", "1");
         instancedShadowProgramDesc.debugName = "ShadowDepthInstanced";
         m_impl->instancedShadowProgram = shaderManager.CreateProgram(instancedShadowProgramDesc);
     }
@@ -5343,7 +5343,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
         // analytic height fog) is the largest dead-code region in the hottest fullscreen shader.
         Shader::ShaderProgramDesc leanDesc = toneMappingProgramDesc;
         leanDesc.debugName = "ToneMappingLean";
-        leanDesc.extraDefines.emplace_back("UVE_TM_LEAN", "1");
+        leanDesc.extraDefines.emplace_back("AE_TM_LEAN", "1");
         m_impl->toneMappingLeanProgram = shaderManager.CreateProgram(leanDesc);
         if (const char* const leanOverride = std::getenv("UVE_TONE_MAPPING_LEAN")) {
             m_impl->toneMappingLeanAllowed = std::string_view{leanOverride} != "0";
@@ -5446,7 +5446,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
         wboitLitDesc.depthWriteEnabled = false;
         wboitLitDesc.blendMode = PipelineBlendMode::Additive;
         wboitLitDesc.cullMode = CullMode::None;
-        wboitLitDesc.extraDefines.emplace_back("UVE_WBOIT", "1");
+        wboitLitDesc.extraDefines.emplace_back("AE_WBOIT", "1");
         wboitLitDesc.debugName = "LitWBOIT";
         m_impl->wboitLitProgram = shaderManager.CreateProgram(wboitLitDesc);
     }
@@ -5484,7 +5484,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
     m_impl->decalProgram = shaderManager.CreateProgram(decalProgramDesc);
 
     // The built-in lit material: `kLitShadowed3DSource` split into its two stages by the defines
-    // the source itself branches on. Profile variants (`UVE_COMPATIBILITY`, `UVE_MOBILE_PROFILE`,
+    // the source itself branches on. Profile variants (`AE_COMPATIBILITY`, `AE_MOBILE_PROFILE`,
     // or full Forward+) are built lazily per effective RendererProfile.
     Shader::ShaderProgramStagesDesc defaultLitDesc;
     defaultLitDesc.vertexSource.stage = ShaderStage::Vertex;
@@ -5857,9 +5857,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     const Scene::CameraComponent& camera =
         entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
     const bool cameraValid = Scene::IsCameraComponentValid(camera);
-    UVE_ASSERT(cameraValid);
+    AE_ASSERT(cameraValid);
     if (!cameraValid) {
-        UVE_ERROR("Renderer3D: RenderFrame received invalid camera parameters");
+        AE_ERROR("Renderer3D: RenderFrame received invalid camera parameters");
         return;
     }
     const Scene::WorldTransformComponent& cameraWorldTransform =
@@ -5868,13 +5868,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     const bool cameraTransformValid =
         Math::IsFinite(cameraWorldTransform.worldPosition) &&
         Math::TryNormalize(cameraWorldTransform.worldRotation, normalizedCameraRotation);
-    UVE_ASSERT(cameraTransformValid);
+    AE_ASSERT(cameraTransformValid);
     if (!cameraTransformValid) {
-        UVE_ERROR("Renderer3D: RenderFrame received an invalid camera world transform");
+        AE_ERROR("Renderer3D: RenderFrame received an invalid camera world transform");
         return;
     }
     if (m_impl->targetWidth == 0U || m_impl->targetHeight == 0U) {
-        UVE_ERROR("Renderer3D: RenderFrame cannot render to a zero-sized target");
+        AE_ERROR("Renderer3D: RenderFrame cannot render to a zero-sized target");
         return;
     }
     if (!capturingProbe) {
@@ -5891,9 +5891,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     }
     const float aspectRatio = static_cast<float>(m_impl->targetWidth) / static_cast<float>(m_impl->targetHeight);
     const bool aspectRatioValid = std::isfinite(aspectRatio) && aspectRatio > 0.0F;
-    UVE_ASSERT(aspectRatioValid);
+    AE_ASSERT(aspectRatioValid);
     if (!aspectRatioValid) {
-        UVE_ERROR("Renderer3D: RenderFrame computed an invalid target aspect ratio");
+        AE_ERROR("Renderer3D: RenderFrame computed an invalid target aspect ratio");
         return;
     }
     m_impl->environmentFrame = Scene::ResolveWorldEnvironmentFrame(entityManager, m_impl->ambientColor);
@@ -5957,7 +5957,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     Math::Quaternion viewRotation = normalizedCameraRotation;
     if (capturingProbe) {
         if (!Math::TryNormalize(m_impl->probeCaptureRotation, viewRotation)) {
-            UVE_ERROR("Renderer3D: probe capture rotation is invalid");
+            AE_ERROR("Renderer3D: probe capture rotation is invalid");
             return;
         }
         viewPosition = m_impl->probeCapturePosition;
@@ -6259,7 +6259,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         cascadeSplits = ComputeCascadeSplits(camera.nearPlane, shadowFar, splitLambda);
         const bool cascadeSplitsValid = AreCascadeSplitsValid(cascadeSplits, camera.nearPlane, shadowFar);
         if (!cascadeSplitsValid) {
-            UVE_ERROR("Renderer3D: shadow cascade split math produced invalid output; skipping shadow cascades");
+            AE_ERROR("Renderer3D: shadow cascade split math produced invalid output; skipping shadow cascades");
             shadowsReady = false;
         } else {
             if (activeCascadeCount < kShadowCascadeCount) {
@@ -6280,7 +6280,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                                                                return Math::IsFinite(corner);
                                                            });
             if (!shadowViewInputsValid) {
-                UVE_ERROR("Renderer3D: shadow view inputs are non-finite; skipping shadow cascades");
+                AE_ERROR("Renderer3D: shadow view inputs are non-finite; skipping shadow cascades");
                 shadowsReady = false;
             }
             float cascadeNearPlane = camera.nearPlane;
@@ -6310,7 +6310,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                                              IsFiniteMatrix(lightProjection) &&
                                              IsFiniteMatrix(lightSpaceMatrices[cascadeIndex]);
             if (!cascadeBoundsValid) {
-                UVE_ERROR("Renderer3D: shadow cascade bounds produced non-finite output; skipping cascades");
+                AE_ERROR("Renderer3D: shadow cascade bounds produced non-finite output; skipping cascades");
                 shadowsReady = false;
                 break;
             }
@@ -6388,7 +6388,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             if (!m_impl->shadowAtlas.has_value()) {
                 m_impl->shadowAtlas.emplace(m_impl->renderDevice);
                 if (m_impl->shadowAtlas->GetAtlasTexture() == kInvalidTextureHandle) {
-                    UVE_WARNING("Renderer3D: could not create the {}x{} shadow atlas; atlas "
+                    AE_WARNING("Renderer3D: could not create the {}x{} shadow atlas; atlas "
                                 "shadows disabled for this device",
                                 kShadowAtlasResolution, kShadowAtlasResolution);
                 }
@@ -8191,7 +8191,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     RenderGraphOptions graphOptions;
     graphOptions.emitBarriers = commandBuffer.GetMemoryBarrierSupport() != RenderFeatureSupport::Unsupported;
     const bool graphExecuted = renderGraph.Execute(commandBuffer, graphOptions).IsCompleted();
-    UVE_ASSERT(graphExecuted && "Renderer3D must build a valid render graph");
+    AE_ASSERT(graphExecuted && "Renderer3D must build a valid render graph");
     m_impl->renderSystem.EndFrame();
     if (!capturingProbe && graphExecuted) {
         m_impl->previousMotionBlurViewProjection = viewProjection;
@@ -8419,7 +8419,7 @@ void Renderer3D::SetRendererProfile(const Platform::RendererProfile profile) noe
         SceneColorTargetFormat(m_impl->renderDevice, previousEffective);
     m_impl->rendererProfileResolution = resolved;
     if (resolved.fallbackApplied) {
-        UVE_WARNING("Renderer3D: requested {} renderer fell back to {} ({})",
+        AE_WARNING("Renderer3D: requested {} renderer fell back to {} ({})",
                     Platform::GetRendererProfileDisplayName(resolved.requested),
                     Platform::GetRendererProfileDisplayName(resolved.effective),
                     resolved.fallbackReason);
@@ -8484,7 +8484,7 @@ void Renderer3D::SetRendererProfile(const Platform::RendererProfile profile) noe
             wboitLitDesc.depthWriteEnabled = false;
             wboitLitDesc.blendMode = PipelineBlendMode::Additive;
             wboitLitDesc.cullMode = CullMode::None;
-            wboitLitDesc.extraDefines.emplace_back("UVE_WBOIT", "1");
+            wboitLitDesc.extraDefines.emplace_back("AE_WBOIT", "1");
             wboitLitDesc.debugName = "LitWBOIT";
             m_impl->wboitLitProgram = m_impl->shaderManager.CreateProgram(wboitLitDesc);
         }
@@ -8543,4 +8543,4 @@ Renderer3DFrameDiagnostics Renderer3D::GetLastFrameDiagnostics() const noexcept 
     return m_impl->lastFrameDiagnostics;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

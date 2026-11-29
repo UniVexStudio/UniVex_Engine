@@ -9,9 +9,9 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Blueprint::Platform {
+namespace AE::Blueprint::Platform {
 
-/// Supported UniVex Blueprint execution and authoring platforms.
+/// Supported AfterlightEngine Blueprint execution and authoring platforms.
 enum class BlueprintPlatformKind : std::uint8_t {
     Linux = 0,
     Windows,
@@ -48,4 +48,4 @@ struct BlueprintPlatformCapabilities final {
     const std::filesystem::path& projectRoot,
     BlueprintPlatformKind platform = GetCurrentBlueprintPlatformKind());
 
-} // namespace UVE::Blueprint::Platform
+} // namespace AE::Blueprint::Platform

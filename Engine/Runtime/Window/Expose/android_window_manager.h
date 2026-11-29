@@ -2,8 +2,8 @@
 #include "i_window_manager.h"
 #include "window_desc.h"
 #include <memory>
-namespace UVE::Events { class IEventSystem; }
-namespace UVE::Window {
+namespace AE::Events { class IEventSystem; }
+namespace AE::Window {
 class AndroidWindowManager final : public IWindowManager {
 public:
     AndroidWindowManager(Events::IEventSystem&, void* window, const WindowDesc&);

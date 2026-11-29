@@ -10,7 +10,7 @@
 #include "i_audio_device.h"
 #include "recorded_audio_call.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// NullAudioDevice is the silent IAudioDevice backend: it performs zero real audio output
 /// and instead validates and bookkeeps every call, recording the exact sequence of
@@ -79,4 +79,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

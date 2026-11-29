@@ -40,7 +40,7 @@
 #include <vector>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Material = Asset::MaterialAsset;
@@ -514,9 +514,9 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The texture's import, edited and applied by importing its source image again: colour space and
 /// usage (a colour map, a normal map or a data mask), mipmaps and their filter, the largest size it
@@ -643,4 +643,4 @@ void EditorDetails::ShowTextureSettings(const std::filesystem::path& texturePath
                       460.0F);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

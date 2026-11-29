@@ -10,7 +10,7 @@
 #include "render_queue.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// IMeshRenderer walks every entity with a WorldTransformComponent + MeshComponent (the
 /// spec's `MeshRenderer`, Part 7.2), resolves its mesh/material assets, culls it against a
@@ -95,4 +95,4 @@ public:
     }
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

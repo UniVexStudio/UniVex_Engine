@@ -4,7 +4,7 @@
 
 #include <set>
 
-namespace UVE::Blueprint::Assets {
+namespace AE::Blueprint::Assets {
 namespace {
 
 [[nodiscard]] bool ValidMemberName(const std::string& name) noexcept {
@@ -82,4 +82,4 @@ bool IsInterfaceAssetValid(const BlueprintInterfaceAsset& iface) noexcept {
     return true;
 }
 
-} // namespace UVE::Blueprint::Assets
+} // namespace AE::Blueprint::Assets

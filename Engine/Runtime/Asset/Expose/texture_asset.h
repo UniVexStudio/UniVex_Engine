@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Pixel formats a loadable TextureAsset can use. This stays separate from
 /// `Render::TextureFormat`: the renderer translates asset formats to the RHI without creating
@@ -137,4 +137,4 @@ struct TextureAsset {
 [[nodiscard]] bool PackOrmTexture(const TextureAsset* occlusion, const TextureAsset* roughness,
                                      const TextureAsset* metallic, TextureAsset& outOrm);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

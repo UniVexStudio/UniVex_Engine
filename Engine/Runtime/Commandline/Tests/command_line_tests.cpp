@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::CommandLine::Tests {
+namespace AE::CommandLine::Tests {
 namespace {
 
 TEST(CommandLineTest, EmptyArgs_NoFlagsPresent) {
@@ -129,4 +129,4 @@ TEST(CommandLineTest, ConcurrentReads_FromManyThreads_NoDataRacesOrCrashes) {
 }
 
 } // namespace
-} // namespace UVE::CommandLine::Tests
+} // namespace AE::CommandLine::Tests

@@ -46,7 +46,7 @@
 #include "blueprint_instance.h"
 #include "blueprint_object_host.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Asset::BlueprintAsset;
@@ -323,7 +323,7 @@ TEST_F(BlueprintTest, AFileRoundTripsAndABadOneIsRefused) {
     blueprint.nodes[1].inputValues = {"", "tick"};
     blueprint.wires = {BlueprintWire{1U, 0U, 2U, 0U}};
     blueprint.comments.push_back(Asset::BlueprintComment{"Movement", 10.0F, 20.0F, 300.0F, 200.0F, 0x112233FFU});
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "uve_blueprint_round_trip_test.uvbp";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_blueprint_round_trip_test.uvbp";
     ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, file));
     BlueprintAsset read;
     ASSERT_TRUE(Asset::LoadBlueprintAsset(file, read));
@@ -770,4 +770,4 @@ TEST_F(BlueprintTest, NetworkingNodesDelegateToEngineRuntimeNetworking) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -2,7 +2,7 @@
 
 #include "network_conditions.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 SimulatedTransport::SimulatedTransport(std::unique_ptr<ITransportEndpoint> inner,
                                              TransportClock clock,
@@ -86,4 +86,4 @@ void SimulatedTransport::ReleaseDueOutbound(const std::uint64_t nowMs) {
     }
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

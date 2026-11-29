@@ -20,10 +20,10 @@
 #include "mesh_asset.h"
 #include "skeleton_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
-constexpr std::string_view kScratchDirectory = "uve_fbx_importer_tests";
+constexpr std::string_view kScratchDirectory = "ae_fbx_importer_tests";
 
 [[nodiscard]] std::string MakeFbx(const std::string_view objects, const std::string_view connections) {
     std::string text = R"(; FBX 7.4.0 project file
@@ -392,4 +392,4 @@ TEST_F(FbxImporterTest, ARigsReimportKeepsTheSameSkeletonFile) {
     EXPECT_EQ(skeletonCount, 1U) << "one rig per model, however many times it is imported";
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

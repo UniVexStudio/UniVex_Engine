@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 struct AnimationEvent final {
     double timeSeconds = 0.0;
@@ -64,4 +64,4 @@ struct AnimationClipValidationResult final {
 [[nodiscard]] std::vector<AnimationEvent> CollectAnimationEvents(
     const AnimationClip& clip, double startSeconds, double endSeconds, bool looping);
 
-} // namespace UVE::Core
+} // namespace AE::Core

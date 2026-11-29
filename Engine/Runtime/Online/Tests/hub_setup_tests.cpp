@@ -19,7 +19,7 @@
 
 #include "process_launcher.h"
 
-namespace UVE::Online::Tests {
+namespace AE::Online::Tests {
 namespace {
 
 /// A gzip-compressed tar holding `files` (name -> contents), for setup payloads.
@@ -65,7 +65,7 @@ void WriteSetupProgram(const std::filesystem::path& setup, const std::string& pr
 
 class HubSetupTest : public ::testing::Test {
 protected:
-    void SetUp() override { root = ::UVE::Tests::MakeTestCaseDirectory("setup"); }
+    void SetUp() override { root = ::AE::Tests::MakeTestCaseDirectory("setup"); }
     void TearDown() override { std::filesystem::remove_all(root); }
     std::filesystem::path root;
 };
@@ -154,4 +154,4 @@ TEST_F(HubSetupTest, RefusesPayloadWithoutTheHubAndKeepsTheOldInstall) {
 }
 
 } // namespace
-} // namespace UVE::Online::Tests
+} // namespace AE::Online::Tests

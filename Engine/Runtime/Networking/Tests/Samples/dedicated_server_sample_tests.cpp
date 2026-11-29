@@ -7,7 +7,7 @@
 
 #include "dedicated_server_sample.h"
 
-namespace UVE::Samples::Tests {
+namespace AE::Samples::Tests {
 namespace {
 
 TEST(DedicatedServerSample, FullStoryPasses) {
@@ -62,4 +62,4 @@ TEST(DedicatedServerSample, LogSinkSeesTheStory) {
 }
 
 } // namespace
-} // namespace UVE::Samples::Tests
+} // namespace AE::Samples::Tests

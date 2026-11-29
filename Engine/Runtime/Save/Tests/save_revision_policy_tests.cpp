@@ -2,7 +2,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Save::Tests {
+namespace AE::Save::Tests {
 
 TEST(SaveRevisionPolicyTest, MapsRevisionStatusesToSyncActions) {
     EXPECT_EQ(EvaluateSaveSyncAction(SaveRevisionStatus::Unchanged), SaveSyncAction::NoOp);
@@ -25,4 +25,4 @@ TEST(SaveRevisionPolicyTest, RejectsZeroRevisionFacts) {
     EXPECT_EQ(EvaluateSaveRevision(4U, 4U, 0U), SaveRevisionStatus::Invalid);
 }
 
-} // namespace UVE::Save::Tests
+} // namespace AE::Save::Tests

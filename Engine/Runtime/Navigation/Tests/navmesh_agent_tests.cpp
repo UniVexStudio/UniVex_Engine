@@ -17,7 +17,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-3F;
@@ -455,4 +455,4 @@ TEST(NavAgentTest, Reset_ForgetsTheTargetAndEverythingPublishedForIt) {
 }
 
 } // namespace
-} // namespace UVE::Navigation::Tests
+} // namespace AE::Navigation::Tests

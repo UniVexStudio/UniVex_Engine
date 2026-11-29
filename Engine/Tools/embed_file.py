@@ -12,7 +12,7 @@ Usage:
 Example (from Engine/Runtime/UI/CMakeLists.txt):
     embed_file.py assets/fonts/liberation-sans-subset.ttf \
         ${CMAKE_CURRENT_BINARY_DIR}/generated/ui_font_ttf_bytes.inc \
-        uve_ui_runtime_font_ttf_bytes
+        ae_ui_runtime_font_ttf_bytes
 """
 
 import argparse

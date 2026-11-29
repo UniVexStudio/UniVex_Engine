@@ -9,7 +9,7 @@
 
 #include "collider_component.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1e-5F;
@@ -136,4 +136,4 @@ TEST(PhysicsMaterialTest, CombineModesOverridePrecedenceAndSurfaceTagWorkDetermi
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

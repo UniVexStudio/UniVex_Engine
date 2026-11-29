@@ -1,4 +1,4 @@
-"""Drawing kit for the UniVex Editor Monochrome Studio Icon Set.
+"""Drawing kit for the AfterlightEngine Editor Monochrome Studio Icon Set.
 
 Every icon is a 64x64 SVG drawn in one shared bespoke style:
 - 100% True Neutral Gray & White Soft Matte Studio Shading (zero colorful or blue-tinted hex codes).
@@ -15,7 +15,7 @@ COS30 = math.cos(math.radians(30))
 SIN30 = 0.5
 OUTLINE = "#18181b"
 
-# Bespoke UniVex True Neutral Gray & White Studio Palette (R ~= G ~= B, Zero Color Tint)
+# Bespoke AfterlightEngine True Neutral Gray & White Studio Palette (R ~= G ~= B, Zero Color Tint)
 WHITE = "#ffffff"
 BRIGHT = "#f4f4f5"
 LIGHT = "#e4e4e7"

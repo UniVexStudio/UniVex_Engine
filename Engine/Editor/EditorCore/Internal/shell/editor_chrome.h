@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 // Slimmed AAA window chrome row heights (Desktop 2-row header, Android compact 2-row header with prominent logo).
 inline constexpr float kTitleRow = 20.0F;
@@ -151,4 +151,4 @@ struct EditorHeaderDesc final {
 /// - Mobile (single-surface): hidden on mainWindow; sub-windows get a single Floating/Full toggle + Close (x).
 void AddWindowButtons(prism::Box& row, std::function<void()> onClose, bool mainWindow = false);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

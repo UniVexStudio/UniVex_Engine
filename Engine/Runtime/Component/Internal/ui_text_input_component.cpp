@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUITextInputComponentValid(const UITextInputComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -85,4 +85,4 @@ void ResetUITextInputRuntimeState(UITextInputComponent& component) noexcept {
     component.scrollOffset = 0.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

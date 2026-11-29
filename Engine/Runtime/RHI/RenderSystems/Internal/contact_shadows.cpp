@@ -2,7 +2,7 @@
 
 #include "contact_shadows.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 std::uint32_t FillContactShadowRaySteps(const ContactShadowSettings& settings, float* steps,
                                            const std::uint32_t capacity) noexcept {
@@ -19,4 +19,4 @@ std::uint32_t FillContactShadowRaySteps(const ContactShadowSettings& settings, f
     return stepCount;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

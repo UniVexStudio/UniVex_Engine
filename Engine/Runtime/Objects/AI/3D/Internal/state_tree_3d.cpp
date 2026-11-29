@@ -9,7 +9,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsStateTree3DComponentValid(const StateTree3DComponent& value) noexcept {
     if (value.initialStateId.empty() || !IsBounded3DObjectString(value.initialStateId) ||
@@ -156,4 +156,4 @@ std::size_t UpdateStateTree3DObjects(IEntityManager& entityManager,
     return transitionedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

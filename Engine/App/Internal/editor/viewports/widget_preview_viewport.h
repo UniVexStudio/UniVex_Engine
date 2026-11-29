@@ -8,11 +8,11 @@
 #include "viewport_studio_camera.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Widget Designer live 3D View preview viewport (`widget_preview_viewport`).
 ///
@@ -40,4 +40,4 @@ private:
     ViewportStudioCamera m_studioCamera;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

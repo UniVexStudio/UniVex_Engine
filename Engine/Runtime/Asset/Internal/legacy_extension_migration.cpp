@@ -15,7 +15,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 // Longest names first, so ".uveshadercache" is not read as ".uveshader" + "cache" in text.
@@ -94,10 +94,10 @@ bool MigrateLegacyFile(const std::filesystem::path& currentPath) {
     }
     std::filesystem::rename(legacyPath, currentPath, error);
     if (error) {
-        UVE_WARNING("LegacyExtensionMigration: could not rename \"{}\": {}", legacyPath.string(), error.message());
+        AE_WARNING("LegacyExtensionMigration: could not rename \"{}\": {}", legacyPath.string(), error.message());
         return false;
     }
-    UVE_INFO("LegacyExtensionMigration: renamed \"{}\" to \"{}\"", legacyPath.string(), currentPath.string());
+    AE_INFO("LegacyExtensionMigration: renamed \"{}\" to \"{}\"", legacyPath.string(), currentPath.string());
     return true;
 }
 
@@ -131,7 +131,7 @@ LegacyMigrationReport MigrateLegacyContent(const std::filesystem::path& root) {
         ++report.renamed;
     }
     if (report.renamed + report.skipped > 0U) {
-        UVE_INFO("LegacyExtensionMigration: renamed {} file(s) under \"{}\" to the .uv* names ({} left: new name taken)",
+        AE_INFO("LegacyExtensionMigration: renamed {} file(s) under \"{}\" to the .uv* names ({} left: new name taken)",
                  report.renamed, root.string(), report.skipped);
     }
     return report;
@@ -180,4 +180,4 @@ bool RewriteLegacyExtensionsInTextFile(const std::filesystem::path& file) {
     return static_cast<bool>(save);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

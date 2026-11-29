@@ -10,7 +10,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(Terrain3DTest, DefaultComponent_IsValid) {
@@ -165,4 +165,4 @@ TEST(Terrain3DTest, LocalBounds_EnclosesHeightScale) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

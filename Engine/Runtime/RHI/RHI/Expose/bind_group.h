@@ -6,7 +6,7 @@
 #include <variant>
 #include "recorded_command.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 class ICommandBuffer;
 /// Reuse the RHI's existing resource commands rather than inventing another handle domain.
 using ResourceBinding = std::variant<BindUniformBufferCommand, BindStorageBufferCommand,
@@ -46,4 +46,4 @@ inline constexpr std::size_t kMaximumBindGroupBindings = 64U;
 /// No success/GPU-completion result is fabricated: use ValidateBindGroup for descriptor checks,
 /// and the existing backend diagnostics for resource/state errors. GPU resources must outlive use.
 void BindGroup(ICommandBuffer &commands, const BindGroupDesc &group);
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -2,7 +2,7 @@
 
 #include "texture_compression.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 bool CompressTextureAssetWithBasis(TextureAsset& texture, const TextureCompressionMode mode,
                                       const std::uint8_t quality, const std::uint8_t effort) {
@@ -14,4 +14,4 @@ bool CompressTextureAssetWithBasis(TextureAsset& texture, const TextureCompressi
     return mode == TextureCompressionMode::None && IsTextureAssetValid(texture);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

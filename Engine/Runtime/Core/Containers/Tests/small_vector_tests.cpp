@@ -8,7 +8,7 @@
 
 namespace {
 
-using UVE::Containers::SmallVector;
+using AE::Containers::SmallVector;
 
 struct LifetimeProbe {
     static inline int constructed = 0;

@@ -11,7 +11,7 @@
 #include <variant>
 #include <vector>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// A type the checker knows. `object` names the object kind for `Object` (Object3D, Character3D...).
 /// `elements` types a collection: one entry for `List` (every item), two for `Map` (the key, then
@@ -129,4 +129,4 @@ struct CollectionValue final {
 /// Nothing when the text is not a value of that type; object and collection values have no text form.
 [[nodiscard]] std::optional<Value> ParseValueText(std::string_view text, const Type& type);
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

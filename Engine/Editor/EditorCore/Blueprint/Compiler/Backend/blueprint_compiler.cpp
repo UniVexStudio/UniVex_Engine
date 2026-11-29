@@ -16,7 +16,7 @@
 #include "blueprint_parser.h"
 #include "blueprint_program.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 namespace {
 
 using Kind = Type::Kind;
@@ -1624,7 +1624,7 @@ std::uint64_t GetProgramShapeFingerprint(const Program& program) {
 std::uint64_t ComputeProgramFingerprint(const Program& program) {
     // FNV-1a over a plain serialization; stable across runs and builds.
     // Kept local deliberately: this module is standard-library-only by design, and linking
-    // uve_utilities would drag uve_platform in transitively. Same algorithm and values as
+    // ae_utilities would drag ae_platform in transitively. Same algorithm and values as
     // Utilities::Fnv1a64 — keep in sync.
     std::uint64_t hash = 0xcbf29ce484222325ULL;
     const auto bytes = [&hash](const void* const data, const std::size_t size) {
@@ -1724,4 +1724,4 @@ std::uint64_t ComputeProgramFingerprint(const Program& program) {
     return hash;
 }
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

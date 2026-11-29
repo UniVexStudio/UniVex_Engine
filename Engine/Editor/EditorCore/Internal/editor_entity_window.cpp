@@ -42,11 +42,11 @@
 #include "blueprint_compiler.h"
 #include "blueprint_instance.h"
 #include "blueprint_parser.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// A script slot that holds a node graph: a Blueprint Class, or a Widget Blueprint's own graph.
@@ -633,7 +633,7 @@ std::vector<EntityDiffRow> Editor::DiffEntityEditor() {
         return std::string(reinterpret_cast<const char*>(payload.data()), payload.size());
     };
     std::string saved;
-    if (const auto file = Asset::ReadUveFile(m_entityEditSession->assetPath); file.has_value()) {
+    if (const auto file = Asset::ReadAeFile(m_entityEditSession->assetPath); file.has_value()) {
         saved = payloadText(file->second);
     }
     std::string current;
@@ -642,7 +642,7 @@ std::vector<EntityDiffRow> Editor::DiffEntityEditor() {
         const std::optional<Scene::SceneSnapshot> snapshot = m_services->GetSceneSerializer().Capture(
             m_services->GetEntityManager(), {root}, Asset::AssetKind::Prefab);
         if (snapshot.has_value()) {
-            if (const auto decoded = Asset::DecodeUveFileEnvelope(snapshot->bytes); decoded.has_value()) {
+            if (const auto decoded = Asset::DecodeAeFileEnvelope(snapshot->bytes); decoded.has_value()) {
                 current = payloadText(decoded->second);
             }
         }
@@ -679,7 +679,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
         if (!snapshot.has_value()) {
             continue;
         }
-        const auto decoded = Asset::DecodeUveFileEnvelope(snapshot->bytes);
+        const auto decoded = Asset::DecodeAeFileEnvelope(snapshot->bytes);
         if (!decoded.has_value()) {
             continue;
         }
@@ -695,7 +695,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
             if (components.is_object()) {
                 if (const auto h = components.find("HierarchyComponent"); h != components.end() && h->is_object()) {
                     hierarchyJson = &(*h);
-                } else if (const auto hl = components.find("HierarchyComponentUVE"); hl != components.end() && hl->is_object()) {
+                } else if (const auto hl = components.find("HierarchyComponentAE"); hl != components.end() && hl->is_object()) {
                     hierarchyJson = &(*hl);
                 }
             }
@@ -705,7 +705,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
             }
             for (auto c = components.begin(); c != components.end(); ++c) {
                 std::string component = c.key();
-                if (component.size() > 3U && component.ends_with("UVE")) {
+                if (component.size() > 3U && component.ends_with("AE")) {
                     component.resize(component.size() - 3U);
                 }
                 if (component == "HierarchyComponent" || component == "NameComponent") {
@@ -1014,4 +1014,4 @@ void Editor::TickEntitySimulation(const double deltaSeconds) {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

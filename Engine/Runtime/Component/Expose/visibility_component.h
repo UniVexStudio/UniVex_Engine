@@ -4,7 +4,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity and its subtree are drawn.
 ///
@@ -79,4 +79,4 @@ struct VisibilityComponent final {
 [[nodiscard]] VisibilityComponent SanitizeVisibilityComponentForEntity(
     const VisibilityComponent& component, Entity selfEntity) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

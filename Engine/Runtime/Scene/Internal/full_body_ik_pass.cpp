@@ -22,7 +22,7 @@
 #include "i_scene_graph.h"
 #include "scene_world_frame.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -325,4 +325,4 @@ FullBodyIKPassReport SyncFullBodyIK3DObjects(IEntityManager& entityManager,
     return report;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

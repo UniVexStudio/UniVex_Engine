@@ -16,7 +16,7 @@
 #include "settings_document.h"
 #include "settings_stack.h"
 
-namespace UVE::Config::Tests {
+namespace AE::Config::Tests {
 namespace {
 
 constexpr double kNaN = std::numeric_limits<double>::quiet_NaN();
@@ -515,7 +515,7 @@ TEST_F(SettingsRegistryTest, ValuesSurviveASaveAndReload) {
     ASSERT_TRUE(registry.SetValue(store, "editor.grid.opacity", 0.125));
     ASSERT_TRUE(registry.SetValue(store, "editor.clear.color", SettingColor{1.0F, 0.0F, 0.5F, 0.75F}));
     ASSERT_TRUE(registry.SetValue(store, "render.quality", std::int64_t{0}));
-    const std::string path = "uve_settings_registry_roundtrip.uvsettings";
+    const std::string path = "ae_settings_registry_roundtrip.uvsettings";
     ASSERT_TRUE(store.Save(path));
 
     ConfigManager reloaded;
@@ -538,7 +538,7 @@ TEST(ConfigManagerRemoveKeyTest, RemovesTheLeafAndPrunesObjectsLeftEmpty) {
     EXPECT_TRUE(store.HasKey("a.b"));
     EXPECT_TRUE(store.RemoveKey("a.d"));
     EXPECT_TRUE(store.RemoveKey("a.b"));
-    const std::string path = "uve_remove_key_pruned.uvsettings";
+    const std::string path = "ae_remove_key_pruned.uvsettings";
     ASSERT_TRUE(store.Save(path));
     ConfigManager reloaded;
     ASSERT_TRUE(reloaded.Load(path));
@@ -635,8 +635,8 @@ protected:
         std::remove(invalidPath.c_str());
     }
 
-    const std::string path = "uve_settings_document_test.uvsettings";
-    const std::string invalidPath = "uve_settings_document_invalid_test.uvsettings";
+    const std::string path = "ae_settings_document_test.uvsettings";
+    const std::string invalidPath = "ae_settings_document_invalid_test.uvsettings";
     SettingsDocument document;
 };
 
@@ -699,7 +699,7 @@ TEST_F(SettingsDocumentTest, LoadsEveryHistoricalFixtureThroughForwardMigrationS
     };
 
     for (const Fixture& fixture : fixtures) {
-        const std::string fixturePath = "uve_settings_document_migration_" + fixture.name + ".uvsettings";
+        const std::string fixturePath = "ae_settings_document_migration_" + fixture.name + ".uvsettings";
         std::remove(fixturePath.c_str());
         {
             std::ofstream file(fixturePath);
@@ -728,10 +728,10 @@ TEST_F(SettingsDocumentTest, LoadsEveryHistoricalFixtureThroughForwardMigrationS
 }
 
 TEST_F(SettingsDocumentTest, FailedFutureAndStepMigrationsLeaveTheLoadedDocumentUntouched) {
-    const std::string validPath = "uve_settings_document_version_current.uvsettings";
-    const std::string futurePath = "uve_settings_document_version_future.uvsettings";
-    const std::string invalidVersionPath = "uve_settings_document_version_invalid.uvsettings";
-    const std::string failedStepPath = "uve_settings_document_version_failed_step.uvsettings";
+    const std::string validPath = "ae_settings_document_version_current.uvsettings";
+    const std::string futurePath = "ae_settings_document_version_future.uvsettings";
+    const std::string invalidVersionPath = "ae_settings_document_version_invalid.uvsettings";
+    const std::string failedStepPath = "ae_settings_document_version_failed_step.uvsettings";
     for (const std::string& fixturePath : {validPath, futurePath, invalidVersionPath, failedStepPath}) {
         std::remove(fixturePath.c_str());
     }
@@ -794,7 +794,7 @@ TEST_F(SettingsDocumentTest, FailedFutureAndStepMigrationsLeaveTheLoadedDocument
 }
 
 TEST_F(SettingsDocumentTest, LoadingMigratesDeprecatedAliasToItsReplacement) {
-    const std::string aliasPath = "uve_settings_document_deprecated_alias.uvsettings";
+    const std::string aliasPath = "ae_settings_document_deprecated_alias.uvsettings";
     std::remove(aliasPath.c_str());
     {
         std::ofstream file(aliasPath);
@@ -1130,4 +1130,4 @@ TEST_F(SettingsRegistryTest,
 }
 
 } // namespace
-} // namespace UVE::Config::Tests
+} // namespace AE::Config::Tests

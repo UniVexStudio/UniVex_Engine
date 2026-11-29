@@ -17,7 +17,7 @@
 #include "player_3d.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 struct InteractorSnapshot final {
@@ -138,4 +138,4 @@ InteractionAreaScanResult SyncInteractionAreas(Scene::IEntityManager& entityMana
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

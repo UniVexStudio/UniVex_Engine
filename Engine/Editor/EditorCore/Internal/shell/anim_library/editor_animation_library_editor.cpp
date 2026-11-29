@@ -39,7 +39,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWindowWidth = 980;
@@ -760,4 +760,4 @@ void EditorAnimationLibraryWindow::Render() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -24,7 +24,7 @@
 #include "logging_macros.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr float kDegenerateTriangleEpsilonSquared = 0.00000001F;
@@ -359,4 +359,4 @@ bool ConvertObjMesh(const std::string_view source, MeshAsset& outMesh,
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

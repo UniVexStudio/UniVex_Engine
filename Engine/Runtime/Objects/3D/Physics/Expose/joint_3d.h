@@ -12,7 +12,7 @@
 #include "physics_constraint_system.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -125,4 +125,4 @@ void ApplyGeneric6DOFJoint3DObjectDefinition(IEntityManager& entityManager, Enti
 std::size_t UpdateJoint3DObjects(IEntityManager& entityManager, ISceneGraph& sceneGraph,
                                     float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

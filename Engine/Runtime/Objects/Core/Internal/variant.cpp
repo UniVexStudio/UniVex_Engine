@@ -9,7 +9,7 @@
 #include <system_error>
 #include <utility>
 
-namespace UVE::Core {
+namespace AE::Core {
 // Define operations after the recursive dictionary entry is complete (required by libc++).
 Variant::Variant() noexcept = default;
 Variant::~Variant() = default;
@@ -586,4 +586,4 @@ bool IsVariantWithinBounds(const Variant& value) noexcept {
     return IsWithinBounds(value, 0U);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

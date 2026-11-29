@@ -18,7 +18,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 using DynamicMeshBvh = DynamicMeshBvh;
@@ -602,4 +602,4 @@ TEST(DynamicMeshBvhTest, Rebuild_RestoresOptimalMedianSplitTopology) {
     EXPECT_LE(stats.maxDepth, 7U);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -10,7 +10,7 @@
 #include "mesh_asset.h"
 #include "matrix4x4.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// CPU linear-blend skinning: the authority a GPU skinning path will be verified against.
 ///
@@ -74,4 +74,4 @@ struct MeshJointRegions final {
 [[nodiscard]] bool TryCollectJointRegions(const MeshAsset& mesh, float minimumWeight, std::size_t maximumPointsPerJoint,
                                           MeshJointRegions& outRegions);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

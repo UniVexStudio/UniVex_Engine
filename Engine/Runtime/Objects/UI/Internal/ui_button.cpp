@@ -4,7 +4,7 @@
 
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsUIButtonObjectDefinitionValid(const UIButtonObjectDefinition& value) noexcept {
     return IsUIButtonComponentValid(value.button);
@@ -41,4 +41,4 @@ Math::Vector3 UIButton::ResolveVisualColor(
     return button.normalColor;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

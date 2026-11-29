@@ -10,7 +10,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 inline constexpr std::uint32_t kMaximumWindowIconAxis = 8192U;
 
@@ -30,7 +30,7 @@ inline constexpr std::size_t kMaximumWindowTitleBytes = 256U;
 /// Width and height are validated against the shared kMaximumDisplayModeAxis cap before backend
 /// creation narrows them to GLFW's signed integer dimensions.
 struct WindowDesc {
-    std::string title = "UniVex Engine";
+    std::string title = "AfterlightEngine";
     std::uint32_t width = 1280;
     std::uint32_t height = 720;
     bool resizable = true;
@@ -87,4 +87,4 @@ struct WindowDesc {
     std::vector<WindowIcon> icons;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

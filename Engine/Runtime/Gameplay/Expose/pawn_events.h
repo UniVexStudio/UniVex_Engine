@@ -4,7 +4,7 @@
 
 #include "entity.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 /// Queued when a controller/pawn link becomes mutual - the frame's new control relationships.
 /// Both ids are live at queue time; possession only ever forms between live entities.
@@ -26,4 +26,4 @@ struct PawnUnpossessedEvent final {
     [[nodiscard]] bool operator==(const PawnUnpossessedEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

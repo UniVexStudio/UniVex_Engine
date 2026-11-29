@@ -10,7 +10,7 @@
 
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename BaseComponentT>
@@ -113,4 +113,4 @@ float GetPhysicsObjectYieldWeight(const IEntityManager& entityManager, const Ent
     return priority <= 0.0F ? 0.0F : inverseMass / priority;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

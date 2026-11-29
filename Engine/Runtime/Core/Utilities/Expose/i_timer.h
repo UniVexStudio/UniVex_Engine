@@ -3,7 +3,7 @@
 
 #pragma once
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// Result of one AdvanceFixedStep() call: how many fixed-size simulation
 /// steps the caller should run this frame, plus the leftover fractional
@@ -87,4 +87,4 @@ public:
     virtual void DiscardFixedStepAccumulator() noexcept = 0;
 };
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

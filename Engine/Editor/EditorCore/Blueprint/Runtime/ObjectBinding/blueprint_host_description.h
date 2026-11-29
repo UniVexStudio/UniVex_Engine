@@ -10,10 +10,10 @@
 
 #include "blueprint_host.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// A host that only describes: what an object offers, read from text, for compiling a script where no
-/// object exists (uvbc at build time). It cannot run a script. One declaration per line, `#` comments:
+/// object exists (aebc at build time). It cannot run a script. One declaration per line, `#` comments:
 ///
 ///     property velocity vec3
 ///     property grounded bool readonly
@@ -43,4 +43,4 @@ private:
     std::map<std::string, std::vector<Type>, std::less<>> m_events;
 };
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

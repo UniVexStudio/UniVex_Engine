@@ -19,7 +19,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class GameplaySerializationTest : public ::testing::Test {
@@ -296,4 +296,4 @@ TEST_F(GameplaySerializationTest, CameraFollow_DropsTargetOutsideTheSavedSet) {
     EXPECT_TRUE(revived.followPossessedPawn);
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

@@ -6,7 +6,7 @@
 
 #include "easing.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 constexpr std::array<EaseKind, 31U> kAllKinds{
@@ -73,4 +73,4 @@ TEST(EasingTest, OvershootCurves_LeaveTheUnitRange) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

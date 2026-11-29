@@ -6,7 +6,7 @@
 #include "editor.h"
 #include "engine_project_settings.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 void Editor::OpenEditorPreferences() noexcept {
     m_preferencesWindow.visible = true;
@@ -31,4 +31,4 @@ bool Editor::SaveProjectSettings() {
     return saved;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -4,7 +4,7 @@
 
 #include <system_error>
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 [[nodiscard]] std::optional<std::filesystem::path>
 MakeRootRelativePath(const std::filesystem::path& path, const std::filesystem::path& root) {
@@ -122,4 +122,4 @@ BuildRegisteredAssetsByRelativePath(const std::filesystem::path& absoluteContent
     return true;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

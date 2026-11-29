@@ -12,7 +12,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -72,4 +72,4 @@ public:
     [[nodiscard]] static Math::Aabb LocalBounds(const Water3DComponent& water) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

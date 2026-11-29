@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsSpringArm3DObjectComponentValid(const SpringArm3DComponent& value) noexcept {
     return std::isfinite(value.armLength) && value.armLength > 0.0F && std::isfinite(value.margin) &&
@@ -80,4 +80,4 @@ float ResolveSpringArm3DLength(const float currentLength, const float targetLeng
     return SpringArm3D::ResolveLength(currentLength, targetLength, smoothing, dtSeconds);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

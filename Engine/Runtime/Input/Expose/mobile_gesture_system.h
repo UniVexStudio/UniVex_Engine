@@ -3,7 +3,7 @@
 
 #include "i_mobile_gesture_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 class MobileGestureSystem final : public IMobileGestureSystem {
 public:
@@ -20,4 +20,4 @@ private:
     MobileGestureReport m_lastReport{};
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

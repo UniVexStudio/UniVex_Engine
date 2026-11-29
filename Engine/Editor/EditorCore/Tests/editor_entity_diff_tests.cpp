@@ -7,7 +7,7 @@
 
 #include "editor_entity_diff.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = EntityDiffRow::Kind;
@@ -81,4 +81,4 @@ TEST(EditorEntityDiffTest, UnreadablePayloads_GiveNoRows) {
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

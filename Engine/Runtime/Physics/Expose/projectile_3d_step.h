@@ -10,7 +10,7 @@
 #include "projectile_3d.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Why one fixed-step evaluation of a Projectile3D did what it did, or why it did nothing.
 enum class Projectile3DStepCode : std::uint8_t {
@@ -152,4 +152,4 @@ struct Projectile3DHitEvent final {
                                                              Scene::Entity entity,
                                                              float deltaTimeSeconds);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 [[nodiscard]] CollisionPair Pair(const std::uint32_t firstIndex, const std::uint32_t firstGeneration,
@@ -108,4 +108,4 @@ TEST(CollisionLifecycleTrackerTest, Reset_DiscardsBaselineWithoutFabricatingTran
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

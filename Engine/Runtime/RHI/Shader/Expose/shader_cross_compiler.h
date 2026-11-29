@@ -8,7 +8,7 @@
 
 #include "render_resource_descs.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 enum class ShaderTargetDialect : std::uint8_t {
     OpenGL430 = 0,
@@ -22,11 +22,11 @@ struct ShaderCrossCompileResult final {
     std::string errorMessage;
 };
 
-/// Translates a single-source UniVex GLSL shader (supporting `#ifdef VERTEX_SHADER` /
+/// Translates a single-source AfterlightEngine GLSL shader (supporting `#ifdef VERTEX_SHADER` /
 /// `#ifdef FRAGMENT_SHADER` / compute kernels) into a concrete backend dialect header,
 /// precision qualifiers, and stage macro preamble ready for OpenGL 4.3, OpenGL ES 3.0, or
 /// Vulkan GLSL 450 -> SPIR-V compilation.
 [[nodiscard]] ShaderCrossCompileResult TranspileShaderSourceForDialect(
     std::string_view singleSource, ShaderStage stage, ShaderTargetDialect dialect);
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

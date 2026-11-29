@@ -7,7 +7,7 @@
 #include <functional>
 #include <thread>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// `ThreadId` is the strong thread-identity type: a hashed `std::thread::id` that cannot be
 /// confused with a frame number, a timestamp, or any other `uint64` at a call site. Profiler
@@ -43,13 +43,13 @@ struct ThreadId final {
     }
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading
 
 namespace std {
 
 template <>
-struct hash<UVE::Threading::ThreadId> final {
-    [[nodiscard]] std::size_t operator()(const UVE::Threading::ThreadId& id) const noexcept {
+struct hash<AE::Threading::ThreadId> final {
+    [[nodiscard]] std::size_t operator()(const AE::Threading::ThreadId& id) const noexcept {
         return std::hash<std::uint64_t>{}(id.value);
     }
 };

@@ -43,7 +43,7 @@
 #include "full_body_ik_3d.h"
 #include "vector3.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Core::GetPropertyValue;
@@ -1583,4 +1583,4 @@ TEST(SceneComponentMetadataTest, EveryComponentEntryNamesItsCppType) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

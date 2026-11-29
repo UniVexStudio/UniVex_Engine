@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-"""Version-control-friendly UniVex asset diff, textconv, and 3-way merge driver.
+"""Version-control-friendly AfterlightEngine asset diff, textconv, and 3-way merge driver.
 
-Supports JSON-backed UniVex assets (`.uvscene`, `.uvmaterial`, `.uvprefab`, `.uvmatgraph`, etc.)
-and binary `.uve*` envelope headers (`UVEA` magic, version, asset kind, payload SHA-256).
+Supports JSON-backed AfterlightEngine assets (`.uvscene`, `.uvmaterial`, `.uvprefab`, `.uvmatgraph`, etc.)
+and binary `.uve*` envelope headers (`AEA` magic, version, asset kind, payload SHA-256).
 
 Git setup example:
-  git config diff.uve.textconv "python3 Engine/Tools/uve_asset_diff.py textconv"
-  git config merge.uve.driver "python3 Engine/Tools/uve_asset_diff.py merge %O %A %B %A"
+  git config diff.uve.textconv "python3 Engine/Tools/ae_asset_diff.py textconv"
+  git config merge.uve.driver "python3 Engine/Tools/ae_asset_diff.py merge %O %A %B %A"
 """
 
 from __future__ import annotations
@@ -30,8 +30,8 @@ def inspect_asset_file(path: Path) -> Dict[str, Any]:
     except Exception:
         pass
 
-    # Check binary UniVex envelope header (`UVE` magic).
-    if len(raw) >= 12 and raw[:3] == b"UVE":
+    # Check binary AfterlightEngine envelope header (`AE` magic).
+    if len(raw) >= 12 and raw[:3] == b"AE":
         magic = raw[:4].decode("ascii", errors="replace")
         version, kind = struct.unpack_from("<II", raw, 4)
         return {
@@ -125,7 +125,7 @@ def merge_json_objects(base: Any, ours: Any, theirs: Any) -> Tuple[Any, List[str
 
 
 def main(argv: List[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="UniVex VCS asset diff & 3-way merge tool")
+    parser = argparse.ArgumentParser(description="AfterlightEngine VCS asset diff & 3-way merge tool")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_tc = sub.add_parser("textconv", help="Emit canonical VCS-diffable text for an asset file")
@@ -135,7 +135,7 @@ def main(argv: List[str] | None = None) -> int:
     p_diff.add_argument("file_a", type=Path)
     p_diff.add_argument("file_b", type=Path)
 
-    p_merge = sub.add_parser("merge", help="3-way property merge for JSON UniVex assets")
+    p_merge = sub.add_parser("merge", help="3-way property merge for JSON AfterlightEngine assets")
     p_merge.add_argument("base", type=Path)
     p_merge.add_argument("ours", type=Path)
     p_merge.add_argument("theirs", type=Path)

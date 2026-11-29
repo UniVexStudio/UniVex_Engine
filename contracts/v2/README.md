@@ -1,6 +1,6 @@
 # UniVex Hub <-> Engine Contracts (v2)
 
-UniVex Hub (`UniVexStudio/UniVex_Hub`) and UniVex Engine (`UniVexStudio/UniVex_Engine`) are built and released from separate repositories with no git submodule between them. These four documents define the versioned v2 boundary that both repositories test and preserve:
+UniVex Hub (`UniVexStudio/UniVex_Hub`) and AfterlightEngine (`UniVexStudio/UniVex_Engine`) are built and released from separate repositories with no git submodule between them. These four documents define the versioned v2 boundary that both repositories test and preserve:
 
 1. [Engine Feed & `.uvpackage` Contract](engine_package_contract.md) — `engine_feed.json`, release tags, `.uvpackage` / `.sha256` naming, `engine.json` manifest schema, and platform archive layout.
 2. [`.uvproject` & Template Contract](uvproject_contract.md) — `.uvproject` JSON schema (including `rendererProfile`), `template.json`, and `starter_scene.uvstarter`.

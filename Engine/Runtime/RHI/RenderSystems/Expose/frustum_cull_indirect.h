@@ -16,7 +16,7 @@
 #include "i_render_device.h"
 #include "render_resource_descs.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The indirect-cull kernel's parameters, matching its std430 block. One int, in a storage buffer
 /// for the same reason every other kernel's parameters are: SPIR-V has no non-opaque global
@@ -129,4 +129,4 @@ private:
     FrustumCullIndirectDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

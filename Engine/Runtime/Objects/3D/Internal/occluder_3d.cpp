@@ -10,7 +10,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsOccluder3DObjectComponentValid(const Occluder3DComponent& value) noexcept {
     return IsFinite3DObjectVector(value.halfExtents) && value.halfExtents.x > 0.0F &&
@@ -171,4 +171,4 @@ void CollectOccluder3DGizmos(IEntityManager& entityManager, std::vector<Occluder
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -17,7 +17,7 @@
 #include "window_events.h"
 #include "monitor_info_validation.h"
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 // This sandbox's Mesa/llvmpipe GLX stack caps at OpenGL 4.5 Core (confirmed by direct testing —
@@ -26,7 +26,7 @@ namespace {
 // shipped production default (EngineConfig::windowGlVersionMajor/Minor = 4, 6) is untouched.
 [[nodiscard]] WindowDesc MakeTestWindowDesc() {
     WindowDesc desc;
-    desc.title = "uve_window_manager_uve_tests";
+    desc.title = "ae_window_manager_uve_tests";
     desc.width = 128;
     desc.height = 128;
     desc.glVersionMajor = 4;
@@ -179,4 +179,4 @@ TEST_F(WindowManagerTest, FallbackOpenGLVersion_SucceedsWhenHighVersionRequested
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

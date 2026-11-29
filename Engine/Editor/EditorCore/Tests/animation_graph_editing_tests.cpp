@@ -7,7 +7,7 @@
 
 #include "animation_graph_editing.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -276,4 +276,4 @@ TEST(AnimationGraphEditingTest, ANodeGetsAParameterNamedAfterItAndARenameFollows
     EXPECT_EQ(ParameterNameForNode("Blend Space 2D"), "BlendSpace2D");
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

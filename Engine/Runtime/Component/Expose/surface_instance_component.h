@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Most per-surface material overrides a SurfaceInstance can carry. Matches the mesh surface bound
 /// (Asset::kMaximumMeshSurfaces): an instance that could not name a material for every surface
@@ -113,4 +113,4 @@ struct SurfaceInstanceComponent final {
 [[nodiscard]] float ComputeSurfaceVisibilityRangeFadeFactor(
     const SurfaceInstanceComponent& component, float cameraDistance) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

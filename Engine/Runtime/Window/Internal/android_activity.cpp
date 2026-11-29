@@ -5,7 +5,7 @@
 #include <android/native_activity.h>
 #include <jni.h>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 namespace {
 
@@ -505,4 +505,4 @@ std::vector<std::string> DrainAndroidImeEvents(ANativeActivity* const activity) 
     return events;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -22,7 +22,7 @@
 namespace {
 void Require(bool success) {if(!success) throw std::runtime_error("Asset workload operation failed");}
 void Fixture(const std::filesystem::path& directory, bool small) {
-    using namespace UVE;
+    using namespace AE;
     if(std::filesystem::exists(directory)) throw std::runtime_error("Fixture destination exists");
     std::filesystem::create_directories(directory/"content");
     Core::EngineConfig config; config.headless=true; config.enableConsoleLogging=false;
@@ -77,7 +77,7 @@ void Fixture(const std::filesystem::path& directory, bool small) {
 }
 }
 int main(int argc,char** argv) {
-    using namespace UVE;
+    using namespace AE;
     try {
         if(argc==3 && (std::string_view(argv[1])=="--create-fixture" || std::string_view(argv[1])=="--create-smoke-fixture")) {
             Fixture(std::filesystem::absolute(argv[2]),std::string_view(argv[1])=="--create-smoke-fixture");return 0;

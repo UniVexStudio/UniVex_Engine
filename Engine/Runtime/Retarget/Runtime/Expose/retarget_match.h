@@ -11,7 +11,7 @@
 #include "retarget_humanoid.h"
 #include "retarget_skeleton.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// How one humanoid bone stands on a rig, as the retarget window colours it.
 enum class JointStatus : std::uint8_t {
@@ -78,4 +78,4 @@ struct HumanoidMatch final {
 /// bones its own way, so this is not true of one that has not been conformed.
 [[nodiscard]] bool AreHumanoidNames(const std::vector<std::string>& names, const HumanoidReference& reference);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

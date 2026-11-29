@@ -14,7 +14,7 @@
 #include "editor_bridge.h"
 #include "mesh_component.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeBridgeTestConfig() {
@@ -25,7 +25,7 @@ namespace {
     config.assetDatabaseFilePath = "uve_editor_bridge_tests_assets.json";
     config.saveDirectoryPath = "uve_editor_bridge_tests_saves";
     config.shaderCachePath = "uve_editor_bridge_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -485,4 +485,4 @@ TEST(EditorBridgeTest, Snapshot_BoundsCopiedPanelRowsWithoutClaimingDeletion) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

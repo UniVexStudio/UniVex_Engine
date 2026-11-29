@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(FramebufferSizeValidationTest, AcceptsPositiveSignedDimensions) {
@@ -45,4 +45,4 @@ TEST(FramebufferSizeValidationTest, ConvertsMaximumSignedDimensionsWithoutOverfl
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

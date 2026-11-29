@@ -16,7 +16,7 @@
 #include "character_3d.h"
 #include "health.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -109,4 +109,4 @@ void ApplyPlayerLook(PlayerComponent& player, TransformComponent& body,
 
 [[nodiscard]] Entity FindFocusedInteractionArea(IEntityManager& entityManager);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

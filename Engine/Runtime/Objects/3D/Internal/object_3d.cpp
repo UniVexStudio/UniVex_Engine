@@ -20,7 +20,7 @@
 #include "i_entity_manager.h"
 #include "quaternion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename ComponentT>
@@ -158,4 +158,4 @@ void EnsureObjectBaseline(IEntityManager& entityManager, const Entity entity,
     EnsureCommonObjectSection(entityManager, entity);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

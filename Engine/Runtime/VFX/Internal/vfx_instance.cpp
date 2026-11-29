@@ -17,7 +17,7 @@
 #include "scalar.h"
 #include "vfx_shapes.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 namespace {
 
 constexpr float kMaxFrameDt = 0.1F;
@@ -1436,4 +1436,4 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
     UpdateLiveBounds(program, state, owner);
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

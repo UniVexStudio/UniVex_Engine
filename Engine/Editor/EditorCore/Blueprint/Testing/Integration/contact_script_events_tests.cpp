@@ -2,7 +2,7 @@
 
 // Whole-engine contact edges: collision and Area3D overlap transitions reach both parties'
 // scripts as `collision_enter/exit` / `overlap_enter/exit`, each carrying the other object's
-// name. Lives here rather than beside the animation-event test because uve_engine_tests is
+// name. Lives here rather than beside the animation-event test because ae_engine_tests is
 // desktop-GL-gated while these need only a headless EngineCore.
 
 #include <chrono>
@@ -30,38 +30,38 @@
 #include "blueprint_instance.h"
 #include "blueprint_value.h"
 
-namespace UVE::Integration::Tests {
+namespace AE::Integration::Tests {
 namespace {
 
 Core::EngineConfig MakeHeadlessTestConfig() {
     Core::EngineConfig config{};
     config.enableConsoleLogging = false;
-    config.logFilePath = "uve_contact_script_events_tests.log";
+    config.logFilePath = "ae_contact_script_events_tests.log";
     config.threadPoolWorkerCount = 2;
-    config.settingsFilePath = "uve_contact_script_events_tests.uvsettings";
-    config.assetDatabaseFilePath = "uve_contact_script_events_tests.uvassetdb";
-    config.projectSettingsFilePath = "uve_contact_script_events_tests.project.uvsettings";
-    config.inputMapFilePath = "uve_contact_script_events_tests.project.uvinput";
+    config.settingsFilePath = "ae_contact_script_events_tests.uvsettings";
+    config.assetDatabaseFilePath = "ae_contact_script_events_tests.uvassetdb";
+    config.projectSettingsFilePath = "ae_contact_script_events_tests.project.uvsettings";
+    config.inputMapFilePath = "ae_contact_script_events_tests.project.uvinput";
     config.headless = true;
     return config;
 }
 
 /// A graph that counts the two events it hears (`enter` and `exit`) and remembers the name each one carried.
-[[nodiscard]] ::UVE::Tests::TestGraph MakeContactCounter(const char* enterEvent, const char* exitEvent) {
+[[nodiscard]] ::AE::Tests::TestGraph MakeContactCounter(const char* enterEvent, const char* exitEvent) {
     using PinType = Asset::BlueprintPinType;
-    ::UVE::Tests::TestGraph graph;
+    ::AE::Tests::TestGraph graph;
     graph.Var("enters", PinType::Int, "0").Var("exits", PinType::Int, "0").Var("last", PinType::String, "");
     for (const auto& [event, counter] : {std::pair<const char*, const char*>{enterEvent, "enters"},
                                          std::pair<const char*, const char*>{exitEvent, "exits"}}) {
         const std::uint32_t heard = graph.Node(event);
-        const ::UVE::Tests::TestGraph::Increment count = graph.AddToVariable(counter, 1);
+        const ::AE::Tests::TestGraph::Increment count = graph.AddToVariable(counter, 1);
         const std::uint32_t last = graph.Node("set_variable", {}, "last");
         graph.Exec(heard, count.set).Exec(count.set, last).Wire(heard, 1U, last, 1U);
     }
     return graph;
 }
 
-void WriteMountedScript(Asset::IFileSystem& fileSystem, const std::string& fileName, const ::UVE::Tests::TestGraph& graph) {
+void WriteMountedScript(Asset::IFileSystem& fileSystem, const std::string& fileName, const ::AE::Tests::TestGraph& graph) {
     ASSERT_TRUE(fileSystem.WriteFile(fileName, graph.Bytes()));
 }
 
@@ -73,7 +73,7 @@ TEST(ContactScriptEventsTest, CollisionScriptEvents_BothBodiesHearEnterThenExitW
     Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
 
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
-    const std::filesystem::path mountDirectory = "uve_contact_script_events_bump_mount";
+    const std::filesystem::path mountDirectory = "ae_contact_script_events_bump_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
@@ -136,7 +136,7 @@ TEST(ContactScriptEventsTest, OverlapScriptEvents_AreaAndBodyHearEnterThenExit) 
     Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
 
     Asset::IFileSystem& fileSystem = engine.GetServices().GetFileSystem();
-    const std::filesystem::path mountDirectory = "uve_contact_script_events_zone_mount";
+    const std::filesystem::path mountDirectory = "ae_contact_script_events_zone_mount";
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
@@ -191,4 +191,4 @@ TEST(ContactScriptEventsTest, OverlapScriptEvents_AreaAndBodyHearEnterThenExit) 
 }
 
 } // namespace
-} // namespace UVE::Integration::Tests
+} // namespace AE::Integration::Tests

@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterRenderingBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -37,4 +37,4 @@ void RegisterRenderingBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out)
              "fade opacity alpha see through", "0 solid, 1 invisible");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

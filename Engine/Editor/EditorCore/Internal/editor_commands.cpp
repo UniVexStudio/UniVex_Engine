@@ -22,7 +22,7 @@
 #include "prism/Controls.h"
 #include "prism/Views.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::string_view kShortcutSettingPrefix = "editor.shortcuts.";
@@ -292,4 +292,4 @@ bool Editor::IsCommandEnabled(const EditorCommand& command) {
     return IsEnabled(command);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

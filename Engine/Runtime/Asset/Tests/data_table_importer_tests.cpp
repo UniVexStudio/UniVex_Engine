@@ -17,7 +17,7 @@
 #include "data_table_asset.h"
 #include "data_table_importer.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void WriteText(const std::filesystem::path& path, const std::string& document) {
@@ -30,14 +30,14 @@ class TemporaryImporterFiles final {
 public:
     TemporaryImporterFiles() {
         m_paths = {
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer.csv",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer.tsv",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer.json",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer_csv.uvtable",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer_tsv.uvtable",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer_json.uvtable",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer_bad.uvtable",
-            ::UVE::Tests::ScratchRoot() / "uve_data_table_importer_wrong.txt",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer.csv",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer.tsv",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer.json",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_csv.uvtable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_tsv.uvtable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_json.uvtable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_bad.uvtable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_wrong.txt",
         };
         for (const std::filesystem::path& path : m_paths) {
             static_cast<void>(std::filesystem::remove(path));
@@ -140,10 +140,10 @@ TEST(DataTableImporter, RejectsMalformedSourceMissingSchemaAndWrongDestinationWi
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests
 
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 
 TEST(DataTableImportSettings, CacheVersionIsDeterministicAndSchemaSensitive) {
     DataTableImportSettings first;
@@ -167,4 +167,4 @@ TEST(DataTableImportSettings, CacheVersionIsDeterministicAndSchemaSensitive) {
     EXPECT_EQ(first.GetCacheVersion().size(), std::string{"data-table-import-v2-"}.size() + 16U);
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

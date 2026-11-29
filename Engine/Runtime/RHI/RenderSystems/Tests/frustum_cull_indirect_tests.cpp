@@ -34,7 +34,7 @@
 #include "gl_render_device.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -102,7 +102,7 @@ void ExpectBothAnswersPresent(const std::size_t visibleCount, const std::size_t 
 
 [[nodiscard]] Window::WindowDesc MakeIndirectCullTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_frustum_cull_indirect_uve_tests";
+    desc.title = "ae_frustum_cull_indirect_uve_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -410,4 +410,4 @@ TEST_F(FrustumCullIndirectGlTest, Prepare_AgreesWithTheCpuAcrossPartialWorkgroup
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

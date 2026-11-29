@@ -8,7 +8,7 @@
 #include "gamepad_input_system.h"
 #include "input_system.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Input::InputActionType;
@@ -133,4 +133,4 @@ TEST_F(InputCaptureTest, ResetActionMapRuntimeRebindAndActionSetFilteringWorkDet
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

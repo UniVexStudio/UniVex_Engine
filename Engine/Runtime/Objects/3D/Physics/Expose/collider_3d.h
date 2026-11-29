@@ -12,7 +12,7 @@
 #include "ray.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -57,4 +57,4 @@ public:
         const Math::Quaternion& rotation, const Math::Ray& ray, float maxDistance) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

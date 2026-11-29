@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <utility>
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -105,4 +105,4 @@ CollisionLifecycleReport CollisionLifecycleTracker::Update(const std::vector<Col
 
 void CollisionLifecycleTracker::Reset() noexcept { m_activePairs.clear(); }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <limits>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] bool IsFiniteNonNegative(const double value) noexcept {
@@ -185,4 +185,4 @@ std::vector<AnimationEvent> CollectAnimationEvents(const AnimationClip& clip,
     return result;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

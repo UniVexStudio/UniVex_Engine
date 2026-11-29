@@ -23,7 +23,7 @@
 #include <vector>
 #include <cstddef>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kWidth = 780;
@@ -452,4 +452,4 @@ void EditorEntityClassWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

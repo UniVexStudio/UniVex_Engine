@@ -8,7 +8,7 @@
 
 #include "threading_semaphore.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(SemaphoreTest, TryAcquire_TracksPermitsWithoutBlocking) {
@@ -40,4 +40,4 @@ TEST(SemaphoreTest, Gate_ReleasesEveryWaiter) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

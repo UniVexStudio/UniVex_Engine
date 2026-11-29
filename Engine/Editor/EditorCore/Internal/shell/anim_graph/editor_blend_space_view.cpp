@@ -30,7 +30,7 @@
 #include <chrono>
 #include <filesystem>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -654,4 +654,4 @@ prism::Cursor BlendSpaceView::cursor() const {
     return m_drag == Drag::Point ? prism::Cursor::SizeAll : prism::Cursor::Arrow;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

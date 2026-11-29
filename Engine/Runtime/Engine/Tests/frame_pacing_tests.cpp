@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 using Clock = FramePacingDecision::Clock;
@@ -79,4 +79,4 @@ TEST(FramePacingTest, ZeroOrInvalidCapDisablesPacing) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

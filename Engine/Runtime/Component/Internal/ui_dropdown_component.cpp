@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIDropdownComponentValid(const UIDropdownComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -83,4 +83,4 @@ void ResetUIDropdownRuntimeState(UIDropdownComponent& component) noexcept {
     component.wasSelectionChangedThisFrame = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

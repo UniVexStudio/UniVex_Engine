@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Opaque handle to one active mount, returned by MountDirectory()/MountBundle() and
 /// consumed by Unmount(). Never zero (the sentinel "no mount" value); never reused within one
@@ -27,7 +27,7 @@ using MountHandle = std::uint32_t;
 /// always on whole path segments, so a mount at `"tex"` never matches `"textures/rock.uvtex"`.
 /// This lets a loose directory mount transparently override (or be overridden by) a bundle
 /// mount at the same or a covering prefix, simply by priority — the classic PAK-file/mod-override
-/// pattern. Deliberately standalone this increment: `AssetDatabase`, `uve_file_envelope_uve`,
+/// pattern. Deliberately standalone this increment: `AssetDatabase`, `ae_file_envelope_uve`,
 /// `AssetImporter`, and `SceneSerializer` are unaffected and still take a raw
 /// `std::filesystem::path` directly — this VFS proves itself against `AssetBundle` only; wider
 /// adoption is future-increment work.
@@ -77,4 +77,4 @@ public:
     [[nodiscard]] virtual std::filesystem::path ResolveRealPath(std::string_view virtualPath) const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

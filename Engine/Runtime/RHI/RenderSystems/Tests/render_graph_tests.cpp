@@ -12,7 +12,7 @@
 #include "i_command_buffer.h"
 #include "null_render_device.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 TEST(RenderGraphTest, Execute_ImportedResourcePassesRunInStableInsertionOrder) {
@@ -103,4 +103,4 @@ TEST(RenderGraphTest, Clear_RebuildsSmallerGraphWithoutExecutingStaleSlots) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

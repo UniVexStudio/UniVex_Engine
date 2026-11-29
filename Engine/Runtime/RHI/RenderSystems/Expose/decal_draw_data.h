@@ -15,7 +15,7 @@
 #include "vector3.h"
 #include "decal_3d.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// A convex polygon of one receiving surface that lies inside a decal's volume, in world space and
 /// with the decal's own unit coordinates per vertex.
@@ -136,4 +136,4 @@ struct DecalDrawList final {
     void SortBackToFront(const Math::Vector3& cameraWorldPosition);
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

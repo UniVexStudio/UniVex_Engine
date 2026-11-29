@@ -7,7 +7,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsBoxMesh3DObjectDefinitionValid(const BoxMesh3DObjectDefinition& value) noexcept {
     return IsPrimitiveMeshComponentValid(value.mesh) && IsColliderComponentValid(value.collider);
@@ -46,4 +46,4 @@ void BoxMesh3D::SyncColliderToBox(ColliderComponent& collider) noexcept {
     collider.halfExtents = kDefaultHalfExtents;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

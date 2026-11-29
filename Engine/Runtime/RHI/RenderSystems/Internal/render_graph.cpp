@@ -10,7 +10,7 @@
 #include "scope_guard.h"
 #include "topological_order.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 bool Writes(RenderGraphResourceAccess access) { return access != RenderGraphResourceAccess::Read; }
 bool Reads(RenderGraphResourceAccess access) { return access != RenderGraphResourceAccess::Write; }
@@ -437,4 +437,4 @@ void RenderGraph::Clear() noexcept {
         m_buildError = RenderGraphCompileCode::Valid;
     }
 }
-} // namespace UVE::Render
+} // namespace AE::Render

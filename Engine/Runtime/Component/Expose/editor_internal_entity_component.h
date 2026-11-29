@@ -2,7 +2,7 @@
 
 #pragma once
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Empty tag component marking an entity as internal engine/editor tooling infrastructure - never
 /// real, authored document content. Examples: the editor Viewport's hidden free-look-camera proxy
@@ -35,4 +35,4 @@ struct EditorInternalEntityComponent final {};
 [[nodiscard]] bool ShouldClearWithDocumentScene(
     const EditorInternalEntityComponent* component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

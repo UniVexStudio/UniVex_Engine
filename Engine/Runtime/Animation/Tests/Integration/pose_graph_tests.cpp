@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 AnimationClip MakeClip(const std::string& id, const float start, const float end) {
@@ -111,4 +111,4 @@ TEST(PoseGraphTest, ValidatePoseGraph_RejectsUnknownClipAndCycle) {
     EXPECT_EQ(ValidatePoseGraph(cycle).code, PoseGraphValidationCode::CycleDetected);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

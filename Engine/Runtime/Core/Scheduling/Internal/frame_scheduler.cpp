@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 [[nodiscard]] std::size_t FindTaskIndex(std::span<const FrameTaskDefinition> tasks,
@@ -347,4 +347,4 @@ FrameScheduleResult FrameScheduler::Execute(const FrameTaskGraph& graph) const {
                                   graph.GetTaskCount(), message};
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

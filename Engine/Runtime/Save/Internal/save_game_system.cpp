@@ -17,7 +17,7 @@
 #include "logging_macros.h"
 #include "binary_buffer.h"
 
-namespace UVE::Save {
+namespace AE::Save {
 
 namespace {
 
@@ -104,7 +104,7 @@ private:
         GameStateMetadata metadata;
         metadata.savedAtUnixSeconds = json.contains("savedAtUnixSeconds")
                                           ? json.at("savedAtUnixSeconds").get<std::int64_t>()
-                                          : json.at("savedAtUnixSecondsUVE").get<std::int64_t>();
+                                          : json.at("savedAtUnixSecondsAE").get<std::int64_t>();
         metadata.engineVersionMajor = json.at("engineVersionMajor").get<std::uint32_t>();
         metadata.engineVersionMinor = json.at("engineVersionMinor").get<std::uint32_t>();
         metadata.engineVersionPatch = json.at("engineVersionPatch").get<std::uint32_t>();
@@ -115,7 +115,7 @@ private:
         metadata.saveName = json.value("saveName", std::string{});
         return IsValidSaveMetadata(metadata) ? std::optional<GameStateMetadata>{metadata} : std::nullopt;
     } catch (const nlohmann::json::exception& jsonError) {
-        UVE_ERROR("SaveGameSystem: failed to parse save metadata: {}", jsonError.what());
+        AE_ERROR("SaveGameSystem: failed to parse save metadata: {}", jsonError.what());
         return std::nullopt;
     }
 }
@@ -129,7 +129,7 @@ private:
         const nlohmann::json json = nlohmann::json::parse(text);
         return json.value("payloadSchemaVersion", std::uint32_t{1});
     } catch (const nlohmann::json::exception& jsonError) {
-        UVE_ERROR("SaveGameSystem: failed to parse save schema discriminator: {}", jsonError.what());
+        AE_ERROR("SaveGameSystem: failed to parse save schema discriminator: {}", jsonError.what());
         return std::nullopt;
     }
 }
@@ -200,18 +200,18 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
                                  const std::vector<Scene::Entity>& rootEntities,
                                  const GameStateMetadata& metadata) {
     if (!IsValidSlotIndex(slotIndex)) {
-        UVE_ERROR("SaveGameSystem: Save called with an out-of-range slot index ({})", slotIndex);
+        AE_ERROR("SaveGameSystem: Save called with an out-of-range slot index ({})", slotIndex);
         return false;
     }
     if (!IsValidSaveMetadata(metadata)) {
-        UVE_ERROR("SaveGameSystem: Save rejected invalid playtime or save-name metadata for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Save rejected invalid playtime or save-name metadata for slot {}", slotIndex);
         return false;
     }
 
     std::error_code errorCode;
     std::filesystem::create_directories(m_saveDirectory, errorCode);
     if (errorCode) {
-        UVE_ERROR("SaveGameSystem: Save could not prepare save directory \"{}\": {}",
+        AE_ERROR("SaveGameSystem: Save could not prepare save directory \"{}\": {}",
                   m_saveDirectory.string(), errorCode.message());
         return false;
     }
@@ -223,27 +223,27 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
         serialized = m_sceneSerializer->Save(entityManager, rootEntities, scratchPath,
                                                  Scene::SceneAssetType::Scene);
     } catch (const std::exception& exception) {
-        UVE_ERROR("SaveGameSystem: Save scene serializer threw for slot {}: {}", slotIndex,
+        AE_ERROR("SaveGameSystem: Save scene serializer threw for slot {}: {}", slotIndex,
                   exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("SaveGameSystem: Save scene serializer threw an unknown exception for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Save scene serializer threw an unknown exception for slot {}", slotIndex);
         return false;
     }
     if (!serialized) {
-        UVE_ERROR("SaveGameSystem: Save failed to serialize world state for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Save failed to serialize world state for slot {}", slotIndex);
         return false;
     }
 
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> scratchFile =
-        Asset::ReadUveFile(scratchPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> scratchFile =
+        Asset::ReadAeFile(scratchPath);
     std::filesystem::remove(scratchPath, errorCode);
     if (!scratchFile.has_value()) {
-        UVE_ERROR("SaveGameSystem: Save failed to re-read scratch world file for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Save failed to re-read scratch world file for slot {}", slotIndex);
         return false;
     }
     if (scratchFile->first.assetType != Asset::AssetKind::Scene) {
-        UVE_ERROR("SaveGameSystem: Save scratch world file has unexpected asset type {} for slot {}",
+        AE_ERROR("SaveGameSystem: Save scratch world file has unexpected asset type {} for slot {}",
                   static_cast<std::uint32_t>(scratchFile->first.assetType), slotIndex);
         return false;
     }
@@ -257,13 +257,13 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
     const std::vector<std::byte> metadataJsonBytes = EncodeMetadataJson(finalMetadata);
     const std::vector<std::byte> payload = BuildSavePayload(metadataJsonBytes, scratchFile->second);
     if (payload.empty()) {
-        UVE_ERROR("SaveGameSystem: Save rejected an oversized or unrepresentable payload for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Save rejected an oversized or unrepresentable payload for slot {}", slotIndex);
         return false;
     }
 
     const std::filesystem::path tempPath = TempSaveFilePath(m_saveDirectory, slotIndex);
-    if (!Asset::WriteUveFile(tempPath, Asset::AssetKind::Save, payload)) {
-        UVE_ERROR("SaveGameSystem: Save failed to write temporary save file for slot {}", slotIndex);
+    if (!Asset::WriteAeFile(tempPath, Asset::AssetKind::Save, payload)) {
+        AE_ERROR("SaveGameSystem: Save failed to write temporary save file for slot {}", slotIndex);
         std::filesystem::remove(tempPath, errorCode);
         return false;
     }
@@ -271,7 +271,7 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
     const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
     std::filesystem::rename(tempPath, finalPath, errorCode);
     if (errorCode) {
-        UVE_ERROR("SaveGameSystem: Save failed to finalize save file for slot {}: {}", slotIndex,
+        AE_ERROR("SaveGameSystem: Save failed to finalize save file for slot {}: {}", slotIndex,
                    errorCode.message());
         std::filesystem::remove(tempPath, errorCode);
         return false;
@@ -282,24 +282,24 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
 
 std::vector<Scene::Entity> SaveGameSystem::Load(int slotIndex, Scene::IEntityManager& entityManager) {
     if (!IsValidSlotIndex(slotIndex)) {
-        UVE_ERROR("SaveGameSystem: Load called with an out-of-range slot index ({})", slotIndex);
+        AE_ERROR("SaveGameSystem: Load called with an out-of-range slot index ({})", slotIndex);
         return {};
     }
 
     const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file = Asset::ReadUveFile(finalPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(finalPath);
     if (!file.has_value()) {
-        return {}; // ReadUveFile already logged the specific reason.
+        return {}; // ReadAeFile already logged the specific reason.
     }
     auto& [header, payload] = file.value();
     if (header.assetType != Asset::AssetKind::Save) {
-        UVE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
+        AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
                    static_cast<std::uint32_t>(header.assetType));
         return {};
     }
     std::vector<std::byte> expandedPayload;
     if (!DecompressSavePayload(payload, expandedPayload)) {
-        UVE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
         return {};
     }
     payload = std::move(expandedPayload);
@@ -310,7 +310,7 @@ std::vector<Scene::Entity> SaveGameSystem::Load(int slotIndex, Scene::IEntityMan
         std::vector<std::byte> emptyPayload;
         m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
                                                             kCurrentSavePayloadSchemaVersion, emptyPayload);
-        UVE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
         return {};
     }
 
@@ -325,13 +325,13 @@ std::vector<Scene::Entity> SaveGameSystem::Load(int slotIndex, Scene::IEntityMan
     m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
                                                         kCurrentSavePayloadSchemaVersion, payload);
     if (!m_lastMigrationDiagnostics.Succeeded()) {
-        UVE_ERROR("SaveGameSystem: \"{}\" cannot load schema v{}: {}", finalPath.string(),
+        AE_ERROR("SaveGameSystem: \"{}\" cannot load schema v{}: {}", finalPath.string(),
                    sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
         return {};
     }
     if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
         !SplitSavePayload(payload, metadataJsonBytes, worldJsonBytes)) {
-        UVE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
         return {};
     }
     const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
@@ -342,41 +342,41 @@ std::vector<Scene::Entity> SaveGameSystem::Load(int slotIndex, Scene::IEntityMan
         return {};
     }
     if (!IsValidSaveMetadata(metadata.value())) {
-        UVE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
+        AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
         return {};
     }
     if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
-        UVE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
+        AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
         return {};
     }
 
     const std::filesystem::path scratchPath = ScratchScenePath(m_saveDirectory, slotIndex);
     const ScratchFileCleanup scratchCleanup(scratchPath);
-    if (!Asset::WriteUveFile(scratchPath, Asset::AssetKind::Scene, worldJsonBytes)) {
-        UVE_ERROR("SaveGameSystem: Load failed to write scratch world file for slot {}", slotIndex);
+    if (!Asset::WriteAeFile(scratchPath, Asset::AssetKind::Scene, worldJsonBytes)) {
+        AE_ERROR("SaveGameSystem: Load failed to write scratch world file for slot {}", slotIndex);
         return {};
     }
 
     try {
         return m_sceneSerializer->Load(entityManager, scratchPath);
     } catch (const std::exception& exception) {
-        UVE_ERROR("SaveGameSystem: Load scene serializer threw for slot {}: {}", slotIndex, exception.what());
+        AE_ERROR("SaveGameSystem: Load scene serializer threw for slot {}: {}", slotIndex, exception.what());
     } catch (...) {
-        UVE_ERROR("SaveGameSystem: Load scene serializer threw an unknown exception for slot {}", slotIndex);
+        AE_ERROR("SaveGameSystem: Load scene serializer threw an unknown exception for slot {}", slotIndex);
     }
     return {};
 }
 
 bool SaveGameSystem::DeleteSave(int slotIndex) {
     if (!IsValidSlotIndex(slotIndex)) {
-        UVE_ERROR("SaveGameSystem: DeleteSave called with an out-of-range slot index ({})", slotIndex);
+        AE_ERROR("SaveGameSystem: DeleteSave called with an out-of-range slot index ({})", slotIndex);
         return false;
     }
 
     std::error_code errorCode;
     const bool removed = std::filesystem::remove(SlotFilePath(m_saveDirectory, slotIndex), errorCode);
     if (errorCode) {
-        UVE_ERROR("SaveGameSystem: DeleteSave failed for slot {}: {}", slotIndex, errorCode.message());
+        AE_ERROR("SaveGameSystem: DeleteSave failed for slot {}: {}", slotIndex, errorCode.message());
         return false;
     }
     return removed;
@@ -391,30 +391,30 @@ bool SaveGameSystem::HasSave(int slotIndex) const {
 
 std::optional<GameStateMetadata> SaveGameSystem::GetSaveMetadata(int slotIndex) const {
     if (!IsValidSlotIndex(slotIndex)) {
-        UVE_ERROR("SaveGameSystem: GetSaveMetadata called with an out-of-range slot index ({})", slotIndex);
+        AE_ERROR("SaveGameSystem: GetSaveMetadata called with an out-of-range slot index ({})", slotIndex);
         return std::nullopt;
     }
 
     const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
-    std::optional<std::pair<Asset::UveFileHeader, std::vector<std::byte>>> file = Asset::ReadUveFile(finalPath);
+    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(finalPath);
     if (!file.has_value()) {
         return std::nullopt;
     }
     const auto& [header, payload] = file.value();
     if (header.assetType != Asset::AssetKind::Save) {
-        UVE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
+        AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
                    static_cast<std::uint32_t>(header.assetType));
         return std::nullopt;
     }
     std::vector<std::byte> expandedPayload;
     if (!DecompressSavePayload(payload, expandedPayload)) {
-        UVE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
         return std::nullopt;
     }
 
     std::vector<std::byte> metadataJsonBytes;
     if (!SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
-        UVE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
         return std::nullopt;
     }
 
@@ -426,24 +426,24 @@ std::optional<GameStateMetadata> SaveGameSystem::GetSaveMetadata(int slotIndex) 
     m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
                                                         kCurrentSavePayloadSchemaVersion, expandedPayload);
     if (!m_lastMigrationDiagnostics.Succeeded()) {
-        UVE_ERROR("SaveGameSystem: \"{}\" metadata schema v{} is unsupported: {}", finalPath.string(),
+        AE_ERROR("SaveGameSystem: \"{}\" metadata schema v{} is unsupported: {}", finalPath.string(),
                    sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
         return std::nullopt;
     }
     if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
         !SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
-        UVE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
+        AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
         return std::nullopt;
     }
     const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
     if (!metadata.has_value() || !IsValidSaveMetadata(metadata.value())) {
         if (metadata.has_value()) {
-            UVE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
+            AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
         }
         return std::nullopt;
     }
     if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
-        UVE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
+        AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
         return std::nullopt;
     }
     return metadata;
@@ -468,4 +468,4 @@ SaveMigrationDiagnostics SaveGameSystem::GetLastMigrationDiagnostics() const {
     return m_lastMigrationDiagnostics;
 }
 
-} // namespace UVE::Save
+} // namespace AE::Save

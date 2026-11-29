@@ -7,7 +7,7 @@
 
 #include "adaptive_render_resolution.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 TEST(AdaptiveRenderResolutionTest, InvalidInputsReturnZeroSize) {
@@ -79,4 +79,4 @@ TEST(AdaptiveRenderResolutionTest, DesktopOversizedSurfaceScalesToPixelBudget) {
 }
 
 } // namespace
-} // namespace UVE::Window
+} // namespace AE::Window

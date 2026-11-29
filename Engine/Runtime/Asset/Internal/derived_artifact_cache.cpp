@@ -15,7 +15,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] std::filesystem::path NormalizePath(const std::filesystem::path& path) {
@@ -237,4 +237,4 @@ std::filesystem::path DerivedArtifactCache::GetCacheRoot() const {
     return m_impl->cacheRoot;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

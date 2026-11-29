@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 struct WindowSizeLimits final {
     int minimumWidth = 0;
@@ -30,4 +30,4 @@ struct WindowSizeLimits final {
     };
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

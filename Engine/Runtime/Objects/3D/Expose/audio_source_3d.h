@@ -7,7 +7,7 @@
 #include "audio_source_component.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -59,4 +59,4 @@ public:
         const AudioSourceComponent& previous, const AudioSourceComponent& current) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

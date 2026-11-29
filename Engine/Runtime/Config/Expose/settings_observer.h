@@ -10,7 +10,7 @@
 
 #include "settings_registry.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 /// One effective setting value changing. Composite settings (colours, vectors) are reported as one
 /// complete before/after event, never as separate component notifications.
@@ -94,4 +94,4 @@ private:
     std::uint64_t m_nextObserverId = 1U;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

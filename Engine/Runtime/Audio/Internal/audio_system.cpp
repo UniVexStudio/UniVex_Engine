@@ -13,7 +13,7 @@
 #include "logging_macros.h"
 #include "audio_listener_orientation_validation.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 namespace {
 
@@ -94,7 +94,7 @@ AudioSystem::~AudioSystem() = default;
 
 void AudioSystem::SetListenerPosition(Math::Vector3 position) {
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
-        UVE_ERROR("AudioSystem: SetListenerPosition rejected non-finite position");
+        AE_ERROR("AudioSystem: SetListenerPosition rejected non-finite position");
         return;
     }
     m_impl->listenerPosition = position;
@@ -102,7 +102,7 @@ void AudioSystem::SetListenerPosition(Math::Vector3 position) {
 
 void AudioSystem::SetListenerOrientation(Math::Vector3 forward, Math::Vector3 up) {
     if (!IsAudioListenerOrientationValid(forward, up)) {
-        UVE_ERROR("AudioSystem: SetListenerOrientation rejected invalid orientation vectors");
+        AE_ERROR("AudioSystem: SetListenerOrientation rejected invalid orientation vectors");
         return;
     }
     m_impl->listenerForward = forward;
@@ -115,7 +115,7 @@ Math::Vector3 AudioSystem::GetListenerPosition() const noexcept {
 
 VoiceHandle AudioSystem::CreateSource(const AudioSourceDesc& desc) {
     if (!IsAudioSourceDescValid(desc)) {
-        UVE_ERROR("AudioSystem: CreateSource rejected invalid source descriptor");
+        AE_ERROR("AudioSystem: CreateSource rejected invalid source descriptor");
         return kInvalidVoiceHandle;
     }
     std::string resolvedAudioAssetPath = desc.audioAssetPath;
@@ -124,16 +124,16 @@ VoiceHandle AudioSystem::CreateSource(const AudioSourceDesc& desc) {
         try {
             resolution = m_impl->clipResolver->ResolveAudioClip(desc.audioAssetPath);
         } catch (const std::exception& exception) {
-            UVE_ERROR("AudioSystem: audio clip resolver threw for '{}': {}", desc.audioAssetPath,
+            AE_ERROR("AudioSystem: audio clip resolver threw for '{}': {}", desc.audioAssetPath,
                       exception.what());
             return kInvalidVoiceHandle;
         } catch (...) {
-            UVE_ERROR("AudioSystem: audio clip resolver threw an unknown exception for '{}'",
+            AE_ERROR("AudioSystem: audio clip resolver threw an unknown exception for '{}'",
                       desc.audioAssetPath);
             return kInvalidVoiceHandle;
         }
         if (!resolution.accepted) {
-            UVE_ERROR("AudioSystem: audio clip resolution rejected '{}': {}", desc.audioAssetPath,
+            AE_ERROR("AudioSystem: audio clip resolution rejected '{}': {}", desc.audioAssetPath,
                       resolution.diagnostic);
             return kInvalidVoiceHandle;
         }
@@ -143,12 +143,12 @@ VoiceHandle AudioSystem::CreateSource(const AudioSourceDesc& desc) {
     const VoiceHandle voice =
         m_impl->audioDevice.CreateVoice(AudioVoiceDesc{resolvedAudioAssetPath, desc.looping});
     if (voice == kInvalidVoiceHandle) {
-        UVE_ERROR("AudioSystem: audio device returned an invalid voice handle for '{}'",
+        AE_ERROR("AudioSystem: audio device returned an invalid voice handle for '{}'",
                   resolvedAudioAssetPath);
         return kInvalidVoiceHandle;
     }
     if (m_impl->sources.contains(voice.value)) {
-        UVE_ERROR("AudioSystem: audio device returned a duplicate voice handle ({})", voice.value);
+        AE_ERROR("AudioSystem: audio device returned a duplicate voice handle ({})", voice.value);
         m_impl->audioDevice.DestroyVoice(voice);
         return kInvalidVoiceHandle;
     }
@@ -167,23 +167,23 @@ VoiceHandle AudioSystem::CreateSource(const AudioSourceDesc& desc) {
 VoiceHandle AudioSystem::CreateStreamingSource(const AudioSourceDesc& desc,
                                                          IAudioStreamSource& source) {
     if (!IsAudioSourceDescValid(desc)) {
-        UVE_ERROR("AudioSystem: CreateStreamingSource rejected an invalid source descriptor");
+        AE_ERROR("AudioSystem: CreateStreamingSource rejected an invalid source descriptor");
         return kInvalidVoiceHandle;
     }
     const AudioStreamFormat format = source.GetFormat();
     if (!IsAudioStreamFormatValid(format)) {
-        UVE_ERROR("AudioSystem: CreateStreamingSource rejected a source with an invalid format ({} Hz, {} channels)",
+        AE_ERROR("AudioSystem: CreateStreamingSource rejected a source with an invalid format ({} Hz, {} channels)",
                   format.sampleRate, format.channels);
         return kInvalidVoiceHandle;
     }
 
     const VoiceHandle voice = m_impl->audioDevice.CreateStreamVoice(format);
     if (voice == kInvalidVoiceHandle) {
-        UVE_ERROR("AudioSystem: audio device returned an invalid streaming voice handle");
+        AE_ERROR("AudioSystem: audio device returned an invalid streaming voice handle");
         return kInvalidVoiceHandle;
     }
     if (m_impl->sources.contains(voice.value)) {
-        UVE_ERROR("AudioSystem: audio device returned a duplicate voice handle ({})", voice.value);
+        AE_ERROR("AudioSystem: audio device returned a duplicate voice handle ({})", voice.value);
         m_impl->audioDevice.DestroyVoice(voice);
         return kInvalidVoiceHandle;
     }
@@ -221,7 +221,7 @@ std::size_t AudioSystem::GetStreamingSourceBufferedFrames(const VoiceHandle sour
 void AudioSystem::DestroySource(VoiceHandle source) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: DestroySource called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: DestroySource called with an unknown handle ({})", source.value);
         return;
     }
     static_cast<void>(m_impl->mixerGroups.DetachSource(iterator->second.mixerGroup));
@@ -231,7 +231,7 @@ void AudioSystem::DestroySource(VoiceHandle source) {
 
 bool AudioSystem::Play(VoiceHandle source) {
     if (!m_impl->sources.contains(source.value)) {
-        UVE_ERROR("AudioSystem: Play called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: Play called with an unknown handle ({})", source.value);
         return false;
     }
     return m_impl->audioDevice.Play(source);
@@ -239,7 +239,7 @@ bool AudioSystem::Play(VoiceHandle source) {
 
 bool AudioSystem::Stop(VoiceHandle source) {
     if (!m_impl->sources.contains(source.value)) {
-        UVE_ERROR("AudioSystem: Stop called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: Stop called with an unknown handle ({})", source.value);
         return false;
     }
     return m_impl->audioDevice.Stop(source);
@@ -247,7 +247,7 @@ bool AudioSystem::Stop(VoiceHandle source) {
 
 VoicePlaybackState AudioSystem::GetSourceState(VoiceHandle source) const {
     if (!m_impl->sources.contains(source.value)) {
-        UVE_ERROR("AudioSystem: GetSourceState called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: GetSourceState called with an unknown handle ({})", source.value);
         return VoicePlaybackState::Stopped;
     }
     return m_impl->audioDevice.GetVoiceState(source);
@@ -256,11 +256,11 @@ VoicePlaybackState AudioSystem::GetSourceState(VoiceHandle source) const {
 void AudioSystem::SetSourcePosition(VoiceHandle source, Math::Vector3 position) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: SetSourcePosition called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourcePosition called with an unknown handle ({})", source.value);
         return;
     }
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
-        UVE_ERROR("AudioSystem: SetSourcePosition rejected non-finite position for handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourcePosition rejected non-finite position for handle ({})", source.value);
         return;
     }
     iterator->second.position = position;
@@ -269,11 +269,11 @@ void AudioSystem::SetSourcePosition(VoiceHandle source, Math::Vector3 position) 
 void AudioSystem::SetSourceVolume(VoiceHandle source, float volume) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: SetSourceVolume called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourceVolume called with an unknown handle ({})", source.value);
         return;
     }
     if (!std::isfinite(volume) || volume < 0.0F) {
-        UVE_ERROR("AudioSystem: SetSourceVolume rejected invalid volume for handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourceVolume rejected invalid volume for handle ({})", source.value);
         return;
     }
     iterator->second.volume = volume;
@@ -282,11 +282,11 @@ void AudioSystem::SetSourceVolume(VoiceHandle source, float volume) {
 void AudioSystem::SetSourcePitch(VoiceHandle source, float pitch) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: SetSourcePitch called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourcePitch called with an unknown handle ({})", source.value);
         return;
     }
     if (!std::isfinite(pitch) || pitch < 0.0F) {
-        UVE_ERROR("AudioSystem: SetSourcePitch rejected invalid pitch for handle ({})", source.value);
+        AE_ERROR("AudioSystem: SetSourcePitch rejected invalid pitch for handle ({})", source.value);
         return;
     }
     iterator->second.pitch = pitch;
@@ -366,7 +366,7 @@ bool AudioSystem::ResetSourceStream(const VoiceHandle source, const std::size_t 
                                           const std::size_t maximumSamples) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: ResetSourceStream called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: ResetSourceStream called with an unknown handle ({})", source.value);
         return false;
     }
     return iterator->second.streamScheduler.Reset(totalSamples, loop, cursorSample, maximumSamples);
@@ -376,7 +376,7 @@ bool AudioSystem::ScheduleSourceStreamWindow(const VoiceHandle source,
                                                     const std::size_t requestedSamples) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: ScheduleSourceStreamWindow called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: ScheduleSourceStreamWindow called with an unknown handle ({})", source.value);
         return false;
     }
     return iterator->second.streamScheduler.ScheduleWindow(requestedSamples);
@@ -386,7 +386,7 @@ bool AudioSystem::PopSourceStreamWindow(const VoiceHandle source,
                                                Pcm16StreamWindowPlan& outPlan) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: PopSourceStreamWindow called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: PopSourceStreamWindow called with an unknown handle ({})", source.value);
         return false;
     }
     return iterator->second.streamScheduler.PopNextWindow(outPlan);
@@ -396,7 +396,7 @@ bool AudioSystem::ScheduleSourcePcmGainWindow(const VoiceHandle source,
                                                      const PcmGainEffectWindow& window) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: ScheduleSourcePcmGainWindow called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: ScheduleSourcePcmGainWindow called with an unknown handle ({})", source.value);
         return false;
     }
     return iterator->second.effectSchedule.ScheduleWindow(window);
@@ -407,7 +407,7 @@ bool AudioSystem::ApplySourcePcmGainEffects(const VoiceHandle source,
                                                    std::vector<float>& outputSamples) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: ApplySourcePcmGainEffects called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: ApplySourcePcmGainEffects called with an unknown handle ({})", source.value);
         return false;
     }
     return iterator->second.effectSchedule.ApplyPending(inputSamples, outputSamples);
@@ -418,7 +418,7 @@ bool AudioSystem::ApplySourceBusChain(const VoiceHandle source,
                                              std::vector<float>& outputSamples) {
     const auto iterator = m_impl->sources.find(source.value);
     if (iterator == m_impl->sources.end()) {
-        UVE_ERROR("AudioSystem: ApplySourceBusChain called with an unknown handle ({})", source.value);
+        AE_ERROR("AudioSystem: ApplySourceBusChain called with an unknown handle ({})", source.value);
         return false;
     }
     return m_impl->mixerGroups.ApplyBusChain(iterator->second.mixerGroup, inputSamples, outputSamples);
@@ -565,7 +565,7 @@ void AudioSystem::Update(const float deltaSeconds) {
         AudioMixParameters parameters;
         if (!EvaluateAudioMixParameters(state.volume, state.pitch * dopplerPitch, groupVolume, groupPitch,
                                             attenuation, parameters)) {
-            UVE_ERROR("AudioSystem: invalid mix parameters for source {}", handleValue);
+            AE_ERROR("AudioSystem: invalid mix parameters for source {}", handleValue);
             parameters = AudioMixParameters{0.0F, 1.0F};
         }
         static_cast<void>(m_impl->audioDevice.SetVoiceParams(
@@ -574,4 +574,4 @@ void AudioSystem::Update(const float deltaSeconds) {
     }
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

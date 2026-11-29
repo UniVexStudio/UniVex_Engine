@@ -21,7 +21,7 @@
 
 #include "blueprint_core_types.h"
 
-namespace UVE::Blueprint::Editor {
+namespace AE::Blueprint::Editor {
 namespace {
 
 using Json = nlohmann::json;
@@ -388,4 +388,4 @@ std::string DescribeBlueprintNodeForAccessibility(const Asset::BlueprintAsset& b
     return oss.str();
 }
 
-} // namespace UVE::Blueprint::Editor
+} // namespace AE::Blueprint::Editor

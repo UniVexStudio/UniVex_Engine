@@ -8,7 +8,7 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Shared node construction helpers used by per-category Blueprint node registration units.
 struct BlueprintNodeBuilder final {
@@ -153,4 +153,4 @@ struct BlueprintNodeBuilder final {
     }
 };
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

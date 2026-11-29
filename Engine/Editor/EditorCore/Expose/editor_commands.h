@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The keys a shortcut may use. The editor's own, independent of any UI library; stored and shown
 /// by stable names (FormatEditorShortcut), never by these values.
@@ -63,4 +63,4 @@ struct EditorCommand final {
     bool worksWhileTyping = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Where a montage is in its playback.
 enum class MontagePhase : std::uint8_t {
@@ -77,4 +77,4 @@ struct MontageSequencerComponent final {
     }
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

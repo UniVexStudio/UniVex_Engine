@@ -10,9 +10,9 @@
 
 #include "asset_database.h"
 #include "asset_type_registry.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::ProjectCheck {
+namespace AE::ProjectCheck {
 namespace {
 
 [[nodiscard]] const char* SeverityLabel(const ProjectCheckSeverity severity) noexcept {
@@ -124,7 +124,7 @@ ProjectCheckReport ProjectChecker::Run(const ProjectCheckOptions& options) const
         try {
             const std::optional<Asset::AssetKind> expected = ExpectedKind(path);
             if (!expected.has_value()) continue;
-            const auto decoded = Asset::ReadUveFile(path);
+            const auto decoded = Asset::ReadAeFile(path);
             if (!decoded.has_value()) {
                 Add(report, ProjectCheckSeverity::Error, "envelope.decode.failed", path,
                        "Universal asset envelope is malformed or unsupported.",
@@ -177,4 +177,4 @@ std::string RenderProjectCheckJson(const ProjectCheckReport& report) {
     return output + "]}\n";
 }
 
-} // namespace UVE::ProjectCheck
+} // namespace AE::ProjectCheck

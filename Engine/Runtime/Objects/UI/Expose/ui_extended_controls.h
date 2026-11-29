@@ -13,7 +13,7 @@
 #include "rect.h"
 #include "vector2.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -173,4 +173,4 @@ void ApplyUISpecialInputObjectDefinition(IEntityManager& entityManager, Entity e
 /// widgets, and applying radial deadzones to `VirtualJoystick` axes).
 std::size_t UpdateUIExtendedObjects(IEntityManager& entityManager, float deltaTimeSeconds);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

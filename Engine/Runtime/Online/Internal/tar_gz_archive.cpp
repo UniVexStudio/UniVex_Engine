@@ -14,7 +14,7 @@
 
 #include <zlib.h>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 inline constexpr std::size_t kTarBlockBytes = 512U;
@@ -332,4 +332,4 @@ ArchiveExtractResult ExtractTarGz(const std::filesystem::path& archive, const st
     return result;
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

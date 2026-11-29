@@ -12,7 +12,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(RectIntTest, DefaultConstruction_IsEmptyAtOrigin) {
@@ -95,4 +95,4 @@ TEST(RectIntTest, ToString_FormatsPositionAndSize) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

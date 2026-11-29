@@ -11,7 +11,7 @@
 #include "i_entity_manager.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Upper bound on the strike pairs one sync report may carry, mirroring
 /// kMaximumAreaOverlapResults's role for the area-overlap query. The report is complete below
@@ -78,4 +78,4 @@ struct Hitbox3DSyncReport final {
 /// the rules are exactly what needed to be testable without standing up an EngineCore.
 [[nodiscard]] Hitbox3DSyncReport SyncHitboxes3D(Scene::IEntityManager& entityManager);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

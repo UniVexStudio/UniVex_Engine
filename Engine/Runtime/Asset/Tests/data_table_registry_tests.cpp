@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 DataTable MakeTable(const std::string& name, const std::int64_t value) {
@@ -90,4 +90,4 @@ TEST(DataTableRegistry, EnforcesMaximumTableBound) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

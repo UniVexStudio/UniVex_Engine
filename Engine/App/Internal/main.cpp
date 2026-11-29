@@ -46,7 +46,7 @@ namespace {
 
 [[nodiscard]] std::string BuildRuntimeCommandLineHelp() {
     std::ostringstream output;
-    output << "UniVex Runtime\n\n"
+    output << "AfterlightEngine Runtime\n\n"
               "Usage:\n"
               "  uve_runtime --project <file.uvproject> [options]\n"
               "  uve_runtime --help\n\n"
@@ -55,17 +55,17 @@ namespace {
               "  --help, -h        Show this command-line reference.\n\n"
               "Engine settings (bool values may be omitted to mean true):\n";
 
-    UVE::Config::SettingsRegistry registry;
-    if (!UVE::Core::RegisterEngineProjectSettings(registry)) {
+    AE::Config::SettingsRegistry registry;
+    if (!AE::Core::RegisterEngineProjectSettings(registry)) {
         output << "  (engine command-line settings could not be registered)\n";
         return output.str();
     }
-    for (const UVE::Config::SettingDescriptor* const descriptor : registry.GetAll()) {
-        if (descriptor == nullptr || !UVE::Core::IsEngineConfigSettingId(descriptor->id)) {
+    for (const AE::Config::SettingDescriptor* const descriptor : registry.GetAll()) {
+        if (descriptor == nullptr || !AE::Core::IsEngineConfigSettingId(descriptor->id)) {
             continue;
         }
         output << "  --" << descriptor->id;
-        if (descriptor->type == UVE::Config::SettingType::Bool) {
+        if (descriptor->type == AE::Config::SettingType::Bool) {
             output << " [true|false]";
         } else {
             output << " <value>";
@@ -108,12 +108,12 @@ namespace {
 }
 
 struct ProjectBootSplashOverlay final {
-    UVE::Core::EngineCore* engine = nullptr;
-    UVE::Scene::Entity previousCamera = UVE::Scene::kInvalidEntity;
-    UVE::Scene::Entity temporaryCamera = UVE::Scene::kInvalidEntity;
-    UVE::Scene::Entity backgroundEntity = UVE::Scene::kInvalidEntity;
-    UVE::Scene::Entity imageEntity = UVE::Scene::kInvalidEntity;
-    std::optional<UVE::Asset::AssetHandle<UVE::Asset::TextureAsset>> textureHandle;
+    AE::Core::EngineCore* engine = nullptr;
+    AE::Scene::Entity previousCamera = AE::Scene::kInvalidEntity;
+    AE::Scene::Entity temporaryCamera = AE::Scene::kInvalidEntity;
+    AE::Scene::Entity backgroundEntity = AE::Scene::kInvalidEntity;
+    AE::Scene::Entity imageEntity = AE::Scene::kInvalidEntity;
+    std::optional<AE::Asset::AssetHandle<AE::Asset::TextureAsset>> textureHandle;
     std::uint32_t surfaceWidth = 0U;
     std::uint32_t surfaceHeight = 0U;
     std::array<float, 4U> backgroundColor{0.0F, 0.0F, 0.0F, 1.0F};
@@ -125,26 +125,26 @@ struct ProjectBootSplashOverlay final {
     ~ProjectBootSplashOverlay() { Cleanup(); }
 
     void Cleanup() noexcept {
-        if (engine == nullptr || engine->GetState() != UVE::Core::EngineState::Running) {
+        if (engine == nullptr || engine->GetState() != AE::Core::EngineState::Running) {
             return;
         }
         try {
-            UVE::Core::EngineServices& services = engine->GetServices();
-            UVE::Scene::IEntityManager& entities = services.GetEntityManager();
-            if (temporaryCamera != UVE::Scene::kInvalidEntity) {
+            AE::Core::EngineServices& services = engine->GetServices();
+            AE::Scene::IEntityManager& entities = services.GetEntityManager();
+            if (temporaryCamera != AE::Scene::kInvalidEntity) {
                 engine->SetActiveCamera(previousCamera);
             }
-            if (imageEntity != UVE::Scene::kInvalidEntity) {
+            if (imageEntity != AE::Scene::kInvalidEntity) {
                 static_cast<void>(entities.DestroyEntity(imageEntity));
-                imageEntity = UVE::Scene::kInvalidEntity;
+                imageEntity = AE::Scene::kInvalidEntity;
             }
-            if (backgroundEntity != UVE::Scene::kInvalidEntity) {
+            if (backgroundEntity != AE::Scene::kInvalidEntity) {
                 static_cast<void>(entities.DestroyEntity(backgroundEntity));
-                backgroundEntity = UVE::Scene::kInvalidEntity;
+                backgroundEntity = AE::Scene::kInvalidEntity;
             }
-            if (temporaryCamera != UVE::Scene::kInvalidEntity) {
+            if (temporaryCamera != AE::Scene::kInvalidEntity) {
                 static_cast<void>(entities.DestroyEntity(temporaryCamera));
-                temporaryCamera = UVE::Scene::kInvalidEntity;
+                temporaryCamera = AE::Scene::kInvalidEntity;
             }
             static_cast<void>(engine->SetApplicationBackgroundColor(backgroundColor));
         } catch (...) {
@@ -156,23 +156,23 @@ struct ProjectBootSplashOverlay final {
     }
 
     void SetVisibility(const float visibility) {
-        if (engine == nullptr || backgroundEntity == UVE::Scene::kInvalidEntity) {
+        if (engine == nullptr || backgroundEntity == AE::Scene::kInvalidEntity) {
             return;
         }
-        UVE::Scene::IEntityManager& entities = engine->GetServices().GetEntityManager();
-        UVE::Scene::UIImageComponent& background =
-            entities.GetComponent<UVE::Scene::UIImageComponent>(backgroundEntity);
-        background.tintColor = UVE::Math::Vector3{backgroundColor[0] * visibility,
+        AE::Scene::IEntityManager& entities = engine->GetServices().GetEntityManager();
+        AE::Scene::UIImageComponent& background =
+            entities.GetComponent<AE::Scene::UIImageComponent>(backgroundEntity);
+        background.tintColor = AE::Math::Vector3{backgroundColor[0] * visibility,
                                                       backgroundColor[1] * visibility,
                                                       backgroundColor[2] * visibility};
         background.alpha = backgroundColor[3] * visibility;
-        if (imageEntity != UVE::Scene::kInvalidEntity) {
-            UVE::Scene::UIImageComponent& image =
-                entities.GetComponent<UVE::Scene::UIImageComponent>(imageEntity);
+        if (imageEntity != AE::Scene::kInvalidEntity) {
+            AE::Scene::UIImageComponent& image =
+                entities.GetComponent<AE::Scene::UIImageComponent>(imageEntity);
             image.alpha = visibility;
             float aspectRatio = 1.6F;
             if (textureHandle.has_value() && textureHandle->IsReady()) {
-                const UVE::Asset::TextureAsset* const texture = textureHandle->TryGet();
+                const AE::Asset::TextureAsset* const texture = textureHandle->TryGet();
                 if (texture != nullptr && texture->width > 0U && texture->height > 0U) {
                     aspectRatio = static_cast<float>(texture->width) / static_cast<float>(texture->height);
                 }
@@ -185,19 +185,19 @@ struct ProjectBootSplashOverlay final {
                 imageHeight = maxHeight;
                 imageWidth = maxHeight * aspectRatio;
             }
-            image.rect.size = UVE::Math::Vector2{imageWidth, imageHeight};
-            image.rect.position = UVE::Math::Vector2{
+            image.rect.size = AE::Math::Vector2{imageWidth, imageHeight};
+            image.rect.position = AE::Math::Vector2{
                 (static_cast<float>(surfaceWidth) - imageWidth) * 0.5F,
                 (static_cast<float>(surfaceHeight) - imageHeight) * 0.5F};
         }
     }
 };
 
-[[nodiscard]] bool InitializeProjectBootSplashOverlay(UVE::Core::EngineCore& engine,
-                                                           const UVE::Pack::ProjectRuntimeSetup& setup,
+[[nodiscard]] bool InitializeProjectBootSplashOverlay(AE::Core::EngineCore& engine,
+                                                           const AE::Pack::ProjectRuntimeSetup& setup,
                                                            ProjectBootSplashOverlay& overlay) {
-    UVE::Core::EngineServices& services = engine.GetServices();
-    UVE::Window::IWindowManager& window = services.GetWindowManager();
+    AE::Core::EngineServices& services = engine.GetServices();
+    AE::Window::IWindowManager& window = services.GetWindowManager();
     if (!window.IsValid() || window.GetWidth() == 0U || window.GetHeight() == 0U) {
         return false;
     }
@@ -207,7 +207,7 @@ struct ProjectBootSplashOverlay final {
     overlay.surfaceHeight = window.GetHeight();
     overlay.backgroundColor = engine.GetConfig().backgroundColor;
 
-    UVE::Asset::AssetGuid splashTextureGuid = UVE::Asset::kInvalidAssetGuid;
+    AE::Asset::AssetGuid splashTextureGuid = AE::Asset::kInvalidAssetGuid;
     std::filesystem::path splashImagePath = engine.GetConfig().bootSplashImagePath;
     if (splashImagePath.is_relative()) {
         // Project setting overrides use paths relative to the content directory, just like the
@@ -248,8 +248,8 @@ struct ProjectBootSplashOverlay final {
                     splashImagePath, derivedTexturePath, services.GetAssetDatabase());
             }
         }
-        if (splashTextureGuid != UVE::Asset::kInvalidAssetGuid) {
-            overlay.textureHandle.emplace(services.GetAssetManager().Load<UVE::Asset::TextureAsset>(
+        if (splashTextureGuid != AE::Asset::kInvalidAssetGuid) {
+            overlay.textureHandle.emplace(services.GetAssetManager().Load<AE::Asset::TextureAsset>(
                 splashTextureGuid, services.GetAssetDatabase()));
         } else {
             std::cerr << "uve_runtime: warning: the configured boot image could not be imported; "
@@ -257,40 +257,40 @@ struct ProjectBootSplashOverlay final {
         }
     }
 
-    UVE::Scene::IEntityManager& entities = services.GetEntityManager();
-    UVE::Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
-    if (overlay.previousCamera == UVE::Scene::kInvalidEntity) {
+    AE::Scene::IEntityManager& entities = services.GetEntityManager();
+    AE::Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
+    if (overlay.previousCamera == AE::Scene::kInvalidEntity) {
         overlay.temporaryCamera = entities.CreateEntity();
-        sceneGraph.AttachTransform(entities, overlay.temporaryCamera, UVE::Scene::TransformComponent{});
-        entities.AddComponent<UVE::Scene::CameraComponent>(overlay.temporaryCamera);
+        sceneGraph.AttachTransform(entities, overlay.temporaryCamera, AE::Scene::TransformComponent{});
+        entities.AddComponent<AE::Scene::CameraComponent>(overlay.temporaryCamera);
         sceneGraph.Update(entities);
         engine.SetActiveCamera(overlay.temporaryCamera);
     }
 
     overlay.backgroundEntity = entities.CreateEntity();
-    UVE::Scene::UIImageComponent background;
-    background.rect.position = UVE::Math::Vector2{0.0F, 0.0F};
-    background.rect.size = UVE::Math::Vector2{static_cast<float>(overlay.surfaceWidth),
+    AE::Scene::UIImageComponent background;
+    background.rect.position = AE::Math::Vector2{0.0F, 0.0F};
+    background.rect.size = AE::Math::Vector2{static_cast<float>(overlay.surfaceWidth),
                                                   static_cast<float>(overlay.surfaceHeight)};
-    background.tintColor = UVE::Math::Vector3{0.0F, 0.0F, 0.0F};
+    background.tintColor = AE::Math::Vector3{0.0F, 0.0F, 0.0F};
     background.alpha = 1.0F;
-    entities.AddComponent<UVE::Scene::UIImageComponent>(overlay.backgroundEntity, background);
+    entities.AddComponent<AE::Scene::UIImageComponent>(overlay.backgroundEntity, background);
 
-    if (splashTextureGuid != UVE::Asset::kInvalidAssetGuid) {
+    if (splashTextureGuid != AE::Asset::kInvalidAssetGuid) {
         overlay.imageEntity = entities.CreateEntity();
-        UVE::Scene::UIImageComponent image;
+        AE::Scene::UIImageComponent image;
         image.textureAssetGuid = splashTextureGuid;
-        image.rect.size = UVE::Math::Vector2{1.0F, 1.0F};
-        image.tintColor = UVE::Math::Vector3{1.0F, 1.0F, 1.0F};
+        image.rect.size = AE::Math::Vector2{1.0F, 1.0F};
+        image.tintColor = AE::Math::Vector3{1.0F, 1.0F, 1.0F};
         image.alpha = 0.0F;
-        entities.AddComponent<UVE::Scene::UIImageComponent>(overlay.imageEntity, image);
+        entities.AddComponent<AE::Scene::UIImageComponent>(overlay.imageEntity, image);
     }
     return true;
 }
 
-void RunProjectBootSplash(UVE::Core::EngineCore& engine,
-                             const UVE::Pack::ProjectRuntimeSetup& setup) {
-    const UVE::Core::EngineConfig& config = engine.GetConfig();
+void RunProjectBootSplash(AE::Core::EngineCore& engine,
+                             const AE::Pack::ProjectRuntimeSetup& setup) {
+    const AE::Core::EngineConfig& config = engine.GetConfig();
     if (config.headless || !engine.GetServices().GetWindowManager().IsValid()) {
         return; // A headless run has no surface to display or wait for.
     }
@@ -298,8 +298,8 @@ void RunProjectBootSplash(UVE::Core::EngineCore& engine,
     const auto minimumDuration = std::chrono::duration<double>(config.splashMinimumDisplaySeconds);
     const auto holdEnd = std::max(fadeDuration, minimumDuration);
     const auto bootStart = std::chrono::steady_clock::now();
-    const UVE::Core::SimulationExecutionMode previousSimulationMode = engine.GetSimulationExecutionMode();
-    static_cast<void>(engine.SetSimulationExecutionMode(UVE::Core::SimulationExecutionMode::Paused));
+    const AE::Core::SimulationExecutionMode previousSimulationMode = engine.GetSimulationExecutionMode();
+    static_cast<void>(engine.SetSimulationExecutionMode(AE::Core::SimulationExecutionMode::Paused));
 
     ProjectBootSplashOverlay overlay;
     if (!InitializeProjectBootSplashOverlay(engine, setup, overlay)) {
@@ -321,7 +321,7 @@ void RunProjectBootSplash(UVE::Core::EngineCore& engine,
         skipRequested = skipRequested ||
                         (config.splashSkippable &&
                          engine.GetServices().GetInputSystem().WasKeyPressedThisFrame(
-                             UVE::Input::KeyCode::Escape));
+                             AE::Input::KeyCode::Escape));
     }
 
     const auto fadeOutStart = std::chrono::steady_clock::now();
@@ -333,7 +333,7 @@ void RunProjectBootSplash(UVE::Core::EngineCore& engine,
         overlay.SetVisibility(static_cast<float>(1.0 - std::clamp(progress, 0.0, 1.0)));
         tickAndPace();
         skipRequested = config.splashSkippable &&
-                        engine.GetServices().GetInputSystem().IsKeyDown(UVE::Input::KeyCode::Escape);
+                        engine.GetServices().GetInputSystem().IsKeyDown(AE::Input::KeyCode::Escape);
     }
     static_cast<void>(engine.SetSimulationExecutionMode(previousSimulationMode));
 }
@@ -343,44 +343,44 @@ void RunProjectBootSplash(UVE::Core::EngineCore& engine,
 /// click-test against a live window - this is not a general scene-loading feature (that is
 /// roadmap item #7's own, separate, future scope), just the smallest real content this diagnostic
 /// flag needs.
-void AuthorUIOverlayDemoFixture(UVE::Core::EngineCore& engine) {
-    UVE::Core::EngineServices& services = engine.GetServices();
-    UVE::Scene::IEntityManager& entityManager = services.GetEntityManager();
-    UVE::Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
+void AuthorUIOverlayDemoFixture(AE::Core::EngineCore& engine) {
+    AE::Core::EngineServices& services = engine.GetServices();
+    AE::Scene::IEntityManager& entityManager = services.GetEntityManager();
+    AE::Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
 
-    const UVE::Scene::Entity camera = entityManager.CreateEntity();
-    sceneGraph.AttachTransform(entityManager, camera, UVE::Scene::TransformComponent{});
-    entityManager.AddComponent<UVE::Scene::CameraComponent>(camera);
+    const AE::Scene::Entity camera = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, camera, AE::Scene::TransformComponent{});
+    entityManager.AddComponent<AE::Scene::CameraComponent>(camera);
     engine.SetActiveCamera(camera);
 
-    const UVE::Scene::Entity imageEntity = entityManager.CreateEntity();
-    UVE::Scene::UIImageComponent image{};
-    image.rect.position = UVE::Math::Vector2{40.0F, 40.0F};
-    image.rect.size = UVE::Math::Vector2{120.0F, 120.0F};
-    image.tintColor = UVE::Math::Vector3{0.85F, 0.20F, 0.20F};
-    entityManager.AddComponent<UVE::Scene::UIImageComponent>(imageEntity, image);
+    const AE::Scene::Entity imageEntity = entityManager.CreateEntity();
+    AE::Scene::UIImageComponent image{};
+    image.rect.position = AE::Math::Vector2{40.0F, 40.0F};
+    image.rect.size = AE::Math::Vector2{120.0F, 120.0F};
+    image.tintColor = AE::Math::Vector3{0.85F, 0.20F, 0.20F};
+    entityManager.AddComponent<AE::Scene::UIImageComponent>(imageEntity, image);
 
-    const UVE::Scene::Entity buttonEntity = entityManager.CreateEntity();
-    UVE::Scene::UIButtonComponent button{};
-    button.rect.position = UVE::Math::Vector2{220.0F, 60.0F};
-    button.rect.size = UVE::Math::Vector2{160.0F, 48.0F};
-    button.normalColor = UVE::Math::Vector3{0.15F, 0.55F, 0.20F};
-    button.hoverColor = UVE::Math::Vector3{0.20F, 0.70F, 0.28F};
-    button.pressedColor = UVE::Math::Vector3{0.85F, 0.75F, 0.15F};
-    entityManager.AddComponent<UVE::Scene::UIButtonComponent>(buttonEntity, button);
+    const AE::Scene::Entity buttonEntity = entityManager.CreateEntity();
+    AE::Scene::UIButtonComponent button{};
+    button.rect.position = AE::Math::Vector2{220.0F, 60.0F};
+    button.rect.size = AE::Math::Vector2{160.0F, 48.0F};
+    button.normalColor = AE::Math::Vector3{0.15F, 0.55F, 0.20F};
+    button.hoverColor = AE::Math::Vector3{0.20F, 0.70F, 0.28F};
+    button.pressedColor = AE::Math::Vector3{0.85F, 0.75F, 0.15F};
+    entityManager.AddComponent<AE::Scene::UIButtonComponent>(buttonEntity, button);
 
-    const UVE::Scene::Entity textEntity = entityManager.CreateEntity();
-    UVE::Scene::UITextComponent text{};
+    const AE::Scene::Entity textEntity = entityManager.CreateEntity();
+    AE::Scene::UITextComponent text{};
     text.text = "Phase U3a UI Overlay Demo - click the button";
-    text.positionPixels = UVE::Math::Vector2{40.0F, 200.0F};
+    text.positionPixels = AE::Math::Vector2{40.0F, 200.0F};
     text.fontSize = 22.0F;
-    text.color = UVE::Math::Vector3{1.0F, 1.0F, 1.0F};
-    entityManager.AddComponent<UVE::Scene::UITextComponent>(textEntity, text);
+    text.color = AE::Math::Vector3{1.0F, 1.0F, 1.0F};
+    entityManager.AddComponent<AE::Scene::UITextComponent>(textEntity, text);
 }
 
 } // namespace
 
-/// Proof-of-life entry point for the UniVex Engine. By default opens a real GLFW3 window with an
+/// Proof-of-life entry point for the AfterlightEngine. By default opens a real GLFW3 window with an
 /// OpenGL 4.6 Core render device (Increment 20) and drives a full Init -> Load -> N x
 /// (BeginFrame/Update/LateUpdate/Render/EndFrame) -> Shutdown cycle through EngineCore,
 /// exiting 0 — the demo triangle Render() draws each frame is the "initializes the engine and
@@ -397,15 +397,15 @@ void AuthorUIOverlayDemoFixture(UVE::Core::EngineCore& engine) {
 int main(int argc, char** argv) {
     if (HasRawArgument(argc, argv, "--help") || HasRawArgument(argc, argv, "-h") ||
         HasRawArgument(argc, argv, "--headless")) {
-        UVE::Platform::AttachParentConsoleForCli();
+        AE::Platform::AttachParentConsoleForCli();
     }
     if (HasRawArgument(argc, argv, "--help") || HasRawArgument(argc, argv, "-h")) {
         std::cout << BuildRuntimeCommandLineHelp();
         return 0;
     }
 
-    UVE::Core::EngineConfig config{};
-    config.logFilePath = "uve_engine.log";
+    AE::Core::EngineConfig config{};
+    config.logFilePath = "ae_engine.log";
     config.commandLineArgs = std::vector<std::string>(argv + 1, argv + argc);
 
     // Roadmap item #7: configure all project/application paths before EngineCore startup, then
@@ -439,35 +439,35 @@ int main(int argc, char** argv) {
             config.commandLineArgs.erase(frames,std::next(value));
         }
 
-        const UVE::Pack::ProjectRuntimeSetupResult setupResult =
-            UVE::Pack::PrepareProjectRuntime(projectPath, config);
+        const AE::Pack::ProjectRuntimeSetupResult setupResult =
+            AE::Pack::PrepareProjectRuntime(projectPath, config);
         if (!setupResult.IsReady()) {
             std::cerr << "uve_runtime: " << setupResult.message << '\n';
             return 1;
         }
 
-        UVE::Platform::SingleInstanceLock instanceLock;
+        AE::Platform::SingleInstanceLock instanceLock;
         if (config.enforceSingleInstance) {
-            const UVE::Platform::SingleInstanceLockResult lockResult =
+            const AE::Platform::SingleInstanceLockResult lockResult =
                 instanceLock.Acquire(config.applicationIdentifier, config.userDataDirectoryPath);
-            if (lockResult.code == UVE::Platform::SingleInstanceLockCode::AlreadyRunning) {
+            if (lockResult.code == AE::Platform::SingleInstanceLockCode::AlreadyRunning) {
                 std::cerr << "uve_runtime: " << lockResult.message << '\n';
                 return 2;
             }
-            if (lockResult.code == UVE::Platform::SingleInstanceLockCode::Failed) {
+            if (lockResult.code == AE::Platform::SingleInstanceLockCode::Failed) {
                 std::cerr << "uve_runtime: " << lockResult.message << '\n';
                 return 1;
             }
-            if (lockResult.code == UVE::Platform::SingleInstanceLockCode::Unsupported) {
+            if (lockResult.code == AE::Platform::SingleInstanceLockCode::Unsupported) {
                 std::cerr << "uve_runtime: warning: " << lockResult.message << '\n';
             }
         }
 
-        UVE::Core::EngineCore engine(config);
-        UVE::Platform::CrashReporter crashReporter;
+        AE::Core::EngineCore engine(config);
+        AE::Platform::CrashReporter crashReporter;
         try {
             engine.Init();
-            const UVE::Core::EngineConfig& effectiveConfig = engine.GetConfig();
+            const AE::Core::EngineConfig& effectiveConfig = engine.GetConfig();
             if (effectiveConfig.crashHandlerEnabled) {
                 std::filesystem::path crashDirectory = effectiveConfig.crashDumpDirectory;
                 if (crashDirectory.is_relative()) {
@@ -481,7 +481,7 @@ int main(int argc, char** argv) {
                     }
                 }
                 if (crashDirectory.is_absolute()) {
-                    const UVE::Platform::CrashReporterResult crashResult =
+                    const AE::Platform::CrashReporterResult crashResult =
                         crashReporter.Install(crashDirectory, effectiveConfig.applicationIdentifier);
                     if (!crashResult.IsInstalled()) {
                         std::cerr << "uve_runtime: warning: " << crashResult.message << '\n';
@@ -493,8 +493,8 @@ int main(int argc, char** argv) {
                 return 1;
             }
 
-            const UVE::Pack::ProjectLaunchResult launchResult =
-                UVE::Pack::LoadAndActivateProjectScene(engine, *setupResult.setup);
+            const AE::Pack::ProjectLaunchResult launchResult =
+                AE::Pack::LoadAndActivateProjectScene(engine, *setupResult.setup);
             if (!launchResult.IsAccepted()) {
                 std::cerr << "uve_runtime: " << launchResult.message << '\n';
                 engine.Shutdown();
@@ -529,14 +529,14 @@ int main(int argc, char** argv) {
         } catch (...) {
             std::cerr << "uve_runtime: unhandled non-standard exception\n";
         }
-        if (engine.GetState() == UVE::Core::EngineState::Running) {
+        if (engine.GetState() == AE::Core::EngineState::Running) {
             try {
                 engine.Shutdown();
             } catch (...) {
                 std::cerr << "uve_runtime: shutdown also failed while recovering from an exception\n";
             }
         }
-        return UVE::Core::EngineCore::kUnhandledExceptionExitCode;
+        return AE::Core::EngineCore::kUnhandledExceptionExitCode;
     }
 
     const auto demoFlagIt = std::find(config.commandLineArgs.begin(), config.commandLineArgs.end(),
@@ -551,7 +551,7 @@ int main(int argc, char** argv) {
         config.windowGlVersionMajor = 4U;
         config.windowGlVersionMinor = 5U;
 
-        UVE::Core::EngineCore engine(config);
+        AE::Core::EngineCore engine(config);
         engine.Init();
         if (!engine.Load()) {
             engine.Shutdown();
@@ -565,7 +565,7 @@ int main(int argc, char** argv) {
         return 0;
     }
 
-    UVE::Core::EngineCore engine(config);
+    AE::Core::EngineCore engine(config);
 
     constexpr int kFrameCount = 60; // ~1 second of frames at nominal 60 Hz
     return engine.Run(kFrameCount);

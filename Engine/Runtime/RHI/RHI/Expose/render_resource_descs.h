@@ -17,7 +17,7 @@
 #include "shader_handle.h"
 #include "texture_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// What a BufferDesc-created buffer is used for. `Storage` (Vulkan M2f) is a shader-storage
 /// buffer (SSBO): arbitrary read/write GPU data bound via ICommandBuffer::BindStorageBuffer
@@ -1156,4 +1156,4 @@ struct RenderPassDesc {
     std::uint32_t clearStencil = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

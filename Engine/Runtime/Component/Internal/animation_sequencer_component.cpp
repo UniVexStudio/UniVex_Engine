@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -108,4 +108,4 @@ AnimationSequencerComponent SanitizeAnimationSequencerComponent(
     return out;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

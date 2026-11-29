@@ -10,7 +10,7 @@
 #include "ragdoll_solver.h"
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// One world-space segment of a collider's debug wireframe.
 ///
@@ -89,4 +89,4 @@ struct RagdollDebugDrawOptions final {
     const RagdollSolver& solver, std::span<ColliderDebugLine> outLines,
     const RagdollDebugDrawOptions& options = {}) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

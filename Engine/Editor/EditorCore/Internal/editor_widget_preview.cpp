@@ -28,7 +28,7 @@
 #include <system_error>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 void DestroyTree(Core::EngineServices& services, const Scene::Entity root) {
@@ -207,4 +207,4 @@ void Editor::EndWidgetPreview() {
     m_widgetPreview.reset();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

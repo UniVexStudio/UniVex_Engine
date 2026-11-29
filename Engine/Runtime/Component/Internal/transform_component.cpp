@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool TrySyncRotationFromEuler(TransformComponent& transform) noexcept {
     if (transform.rotationEditMode != RotationEditMode::Euler) {
@@ -45,4 +45,4 @@ bool TryGetDisplayEuler(const TransformComponent& transform, Math::Vector3& outR
            std::abs(rotationLengthSquared - 1.0F) <= 1.0e-3F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

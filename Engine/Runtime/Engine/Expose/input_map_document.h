@@ -9,7 +9,7 @@
 #include "i_input_system.h"
 #include "input_action.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// The project's input map: its named actions and their bindings, kept in project.uvinput beside
 /// the project settings and committed with the project. EngineCore reads it at startup and
@@ -49,4 +49,4 @@ private:
     bool m_dirty = false;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

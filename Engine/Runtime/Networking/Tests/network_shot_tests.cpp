@@ -17,7 +17,7 @@
 #include "network_session.h"
 #include "network_transport.h"
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 struct ShotHarness final {
@@ -257,4 +257,4 @@ TEST(ShotIntentTest, InspectorMirror) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

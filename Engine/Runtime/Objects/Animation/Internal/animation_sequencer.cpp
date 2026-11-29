@@ -20,7 +20,7 @@
 #include "object_3d.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 /// A ping-pong reflects off each end; more reflections than this in one step means a clip far
@@ -640,4 +640,4 @@ std::vector<std::string> CollectPassedAnimationEvents(const std::vector<Asset::A
     return passed;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

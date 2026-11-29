@@ -12,11 +12,11 @@
 #include "animation_graph_component.h"
 #include "entity.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 struct AnimationClipAsset;
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 struct TransformComponent;
@@ -108,4 +108,4 @@ std::size_t WriteCharacterAnimationParameters(AnimationGraphComponent& tree, con
 [[nodiscard]] bool SetAnimationGraphVectorParameter(AnimationGraphComponent& tree, std::string_view name,
                                                        const Math::Vector3& value);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 /// 1-based line and column of a token in the source text.
 struct SourceLocation final {
@@ -162,4 +162,4 @@ struct File final {
     std::vector<Function> functions;
 };
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

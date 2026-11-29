@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 // PRISM - the engine's own retained-mode UI framework (editor shell, docking, widgets, blueprint graph + VM).
 // Hosted by the engine: no SDL window backend; text through FreeType; OpenGL 3.3 reference render backend.
@@ -18,7 +18,7 @@ public class PrismModule : ModuleRules
             "PRISM_HAS_GL=1"
         });
 
-        // "win:" entries link on Windows only (UI Automation bridge; UVBT builds the MinGW import library
+        // "win:" entries link on Windows only (UI Automation bridge; AEBT builds the MinGW import library
         // from Internal/windows/uiautomationcore.def).
         PublicSystemLibraries.AddRange(new string[] {
             "freetype",

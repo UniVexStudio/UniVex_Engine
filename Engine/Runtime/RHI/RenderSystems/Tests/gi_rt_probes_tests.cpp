@@ -16,7 +16,7 @@
 #include "ray_traced_effects.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 TEST(GiReflectionProbesTest, UniformCubemapProjectsToConstantShIrradiance) {
@@ -43,7 +43,7 @@ TEST(GiReflectionProbesTest, BakedProbeAssetRoundTripsOnDisk) {
     }
 
     const std::filesystem::path tmpPath =
-        std::filesystem::temp_directory_path() / "uve_test_probe_roundtrip.uvprobe";
+        std::filesystem::temp_directory_path() / "ae_test_probe_roundtrip.uvprobe";
     ASSERT_TRUE(SaveReflectionProbeAsset(tmpPath, original));
 
     BakedReflectionProbeAsset loaded{};
@@ -120,4 +120,4 @@ TEST(RayTracedEffectsTest, SlabTracerDetectsShadowOcclusionAndBounceHit) {
 }
 
 } // namespace
-} // namespace UVE::Render
+} // namespace AE::Render

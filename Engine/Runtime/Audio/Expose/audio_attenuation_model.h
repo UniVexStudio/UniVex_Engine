@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// The distance-attenuation curve shape a spatial audio source uses (the spec's AudioSource —
 /// "Spatial audio with distance attenuation curves"). Deliberately two curves this increment — the
@@ -42,4 +42,4 @@ enum class AudioAttenuationModel : std::uint8_t { Linear, InverseSquare };
     return std::clamp(ratio * ratio, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

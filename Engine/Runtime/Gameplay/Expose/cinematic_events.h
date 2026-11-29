@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 /// Queued whenever a playing cinematic's playhead passes an event key: which shot, which key.
 struct CinematicEventFired final {
@@ -17,4 +17,4 @@ struct CinematicEventFired final {
     [[nodiscard]] bool operator==(const CinematicEventFired&) const = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

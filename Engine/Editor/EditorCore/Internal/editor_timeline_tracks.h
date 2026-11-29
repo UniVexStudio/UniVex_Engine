@@ -22,7 +22,7 @@
 #include "entity.h"
 #include "morph_target_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// What one row of the dope sheet's track column stands for.
 enum class TimelineRowKind : std::uint8_t {
@@ -166,4 +166,4 @@ struct TimelineMorphPreview final {
 [[nodiscard]] bool ShowsTimelineKey(const std::vector<Asset::AnimationAssetSample>& samples, std::size_t index,
                                        int channel);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

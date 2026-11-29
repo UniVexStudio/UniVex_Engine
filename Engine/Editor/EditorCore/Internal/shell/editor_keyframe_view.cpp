@@ -29,7 +29,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kTrackList = 230.0F;
@@ -1151,4 +1151,4 @@ bool KeyframeView::onDrop(const prism::DragDropEvent& e) {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

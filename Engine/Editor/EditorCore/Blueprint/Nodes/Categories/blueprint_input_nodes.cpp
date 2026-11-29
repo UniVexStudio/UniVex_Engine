@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterInputBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -22,4 +22,4 @@ void RegisterInputBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
            {"input.mouse_delta().x", "input.mouse_delta().y"}, "look turn camera mouse", "How far the mouse moved this frame, in pixels");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

@@ -17,7 +17,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 class AudioSystemTest : public ::testing::Test {
@@ -1216,4 +1216,4 @@ TEST_F(AudioSystemTest, Meter_ASourceShellWithNoRoutingStillBelongsToMaster) {
 
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

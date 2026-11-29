@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIImageComponentValid(const UIImageComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -110,4 +110,4 @@ Math::Rect ResolveUIImageNineSliceCenterRect(
     };
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

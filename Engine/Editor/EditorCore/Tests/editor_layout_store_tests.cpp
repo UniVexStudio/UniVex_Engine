@@ -8,12 +8,12 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 TEST(EditorLayoutStoreTest, RoundTripsSplittersPanelsAndWindowBoundsAndResetsCleanly) {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const std::filesystem::path dir =
-        std::filesystem::temp_directory_path() / ("uve_layout_store_test_" + std::to_string(stamp));
+        std::filesystem::temp_directory_path() / ("ae_layout_store_test_" + std::to_string(stamp));
     std::filesystem::create_directories(dir);
     const std::filesystem::path file = dir / "editor_layout.json";
 
@@ -67,4 +67,4 @@ TEST(EditorLayoutStoreTest, RoundTripsSplittersPanelsAndWindowBoundsAndResetsCle
     std::filesystem::remove_all(dir, ec);
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

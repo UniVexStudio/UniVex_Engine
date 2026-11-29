@@ -14,7 +14,7 @@
 #include "mesh_skinning.h"
 #include "retarget_conform.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 using Math::Quaternion;
@@ -557,4 +557,4 @@ TEST(RetargetConformTest, ConformMesh_KeepingTheRestPoseMovesNoVertex) {
 }
 
 } // namespace
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

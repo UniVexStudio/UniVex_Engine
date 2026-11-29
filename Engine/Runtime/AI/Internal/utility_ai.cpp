@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] float SanitizedInput(const float input) noexcept {
@@ -238,4 +238,4 @@ AiActionSelection SelectAiAction(const AiBrainComponent& brain,
     return selection;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

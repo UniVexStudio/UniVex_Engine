@@ -18,7 +18,7 @@
 #include "retarget_pose.h"
 #include "retarget_names.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 #include "humanoid_reference_json.inc"
@@ -335,7 +335,7 @@ std::string WriteHumanoidReference(const HumanoidReference& reference) {
     }
     nlohmann::ordered_json root;
     root["format"] = kFormat;
-    root["name"] = "UniVex Humanoid";
+    root["name"] = "AfterlightEngine Humanoid";
     root["units"] = "metres, +Y up, facing +Z, left toward +X, A-pose";
     root["hipsHeight"] = reference.hipsHeight;
     root["bones"] = std::move(bones);
@@ -400,12 +400,12 @@ std::optional<HumanoidReference> ParseHumanoidReference(const std::string_view t
 
 const HumanoidReference& GetHumanoidReference() {
     static const HumanoidReference reference = [] {
-        const std::string_view text{reinterpret_cast<const char*>(uve_retarget_humanoid_json.data()),
-                                    uve_retarget_humanoid_json.size()};
+        const std::string_view text{reinterpret_cast<const char*>(ae_retarget_humanoid_json.data()),
+                                    ae_retarget_humanoid_json.size()};
         std::optional<HumanoidReference> parsed = ParseHumanoidReference(text);
         return parsed.has_value() ? std::move(*parsed) : HumanoidReference{};
     }();
     return reference;
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

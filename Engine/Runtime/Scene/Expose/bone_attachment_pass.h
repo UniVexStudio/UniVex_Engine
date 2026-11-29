@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 class ISceneGraph;
@@ -52,4 +52,4 @@ struct BoneAttachmentPassReport final {
 [[nodiscard]] BoneAttachmentPassReport SyncBoneAttachment3DObjects(IEntityManager& entityManager,
                                                                          const ISceneGraph& sceneGraph);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

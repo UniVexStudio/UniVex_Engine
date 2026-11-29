@@ -7,7 +7,7 @@
 #include <fstream>
 #include <utility>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 bool ComputeFileIntegrityHashHex(const std::filesystem::path& filePath,
                                     std::string& outHexDigest) {
@@ -101,4 +101,4 @@ std::filesystem::path PatchManager::ResolvePatchedAssetPath(
     return {};
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

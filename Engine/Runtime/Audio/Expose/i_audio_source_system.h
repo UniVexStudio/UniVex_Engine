@@ -6,7 +6,7 @@
 #include "i_audio_system.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 /// IAudioSourceSystem is the ECS-to-AudioSystem sync step (mirrors Render::IMeshRenderer's
 /// "ECS -> render queue extraction" shape, adapted for a resource with a create/destroy lifecycle
@@ -54,4 +54,4 @@ public:
                                                   const IAudioSystem& audioSystem) const = 0;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

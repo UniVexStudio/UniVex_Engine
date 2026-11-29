@@ -9,7 +9,7 @@
 
 #include "scene_object.h"
 
-namespace UVE::Scene::Objects::Tests {
+namespace AE::Scene::Objects::Tests {
 namespace {
 
 TEST(SceneObjectRegistryTest, BuiltInDescriptors_AreStableUniqueAndRuntimeBound) {
@@ -107,4 +107,4 @@ TEST(SceneObjectRegistryTest, PlacementSeparatesTheLevelFromEntityParts) {
     EXPECT_EQ(GetSceneObjectPlacement(SceneObjectKind::Ragdoll3D), SceneObjectPlacement::Entity);
 }
 
-} // namespace UVE::Scene::Objects::Tests
+} // namespace AE::Scene::Objects::Tests

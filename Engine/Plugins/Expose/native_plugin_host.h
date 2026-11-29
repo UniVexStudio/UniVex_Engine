@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 
 // ---- The plugin side: protocol 1 ---------------------------------------------------
 //
@@ -145,4 +145,4 @@ private:
     std::vector<std::string> m_loadOrder;
 };
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

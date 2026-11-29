@@ -21,7 +21,7 @@
 #include "ui_layout.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIValueWidgetsTest : public ::testing::Test {
@@ -241,7 +241,7 @@ TEST_F(UIValueWidgetsTest, SaveThenLoad_ValueWidgets_RoundTripExactly) {
     barConfig.fillColor = Math::Vector3{0.9F, 0.2F, 0.2F};
     entityManager.AddComponent<Scene::UIProgressBarComponent>(bar, barConfig);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_value_widgets.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_value_widgets.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {slider, bar}, path, Scene::SceneAssetType::Scene));
 
@@ -272,4 +272,4 @@ TEST_F(UIValueWidgetsTest, SaveThenLoad_ValueWidgets_RoundTripExactly) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

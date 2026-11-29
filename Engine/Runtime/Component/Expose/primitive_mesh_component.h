@@ -9,7 +9,7 @@
 #include "asset_guid.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Renderer-owned primitive geometry choices. The component stores only this stable semantic kind;
 /// the immutable vertex/index data remains a render implementation detail and is never duplicated
@@ -69,4 +69,4 @@ struct PrimitiveMeshComponent final {
 [[nodiscard]] Math::Vector3 ResolvePrimitiveLocalHalfExtents(
     PrimitiveMeshKind kind) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -10,18 +10,18 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::Platform::Tests {
+namespace AE::Platform::Tests {
 namespace {
 
 class EditorProjectPackageTest : public ::testing::Test {
 protected:
-    void SetUp() override { packagePath = ::UVE::Tests::MakeTestCaseDirectory() / "package.uvproject"; }
+    void SetUp() override { packagePath = ::AE::Tests::MakeTestCaseDirectory() / "package.uvproject"; }
 
     [[nodiscard]] EditorProjectPackage MakePackage() const {
         EditorProjectPackage package;
         package.revision = 4U;
         package.projectId = "univex-demo-01";
-        package.displayName = "UniVex Demo";
+        package.displayName = "AfterlightEngine Demo";
         package.engineVersion = {0U, 1U, 0U, 42U};
         package.productMetadata.name = "Astro Build";
         package.productMetadata.shortName = "astro";
@@ -378,4 +378,4 @@ TEST_F(EditorProjectPackageTest, Load_DefaultsMissingRendererProfileAndRejectsUn
 }
 
 } // namespace
-} // namespace UVE::Platform::Tests
+} // namespace AE::Platform::Tests

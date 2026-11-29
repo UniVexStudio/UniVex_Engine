@@ -6,7 +6,7 @@
 
 #include "sphere.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 static_assert(Sphere{Vector3{1.0F, 2.0F, 3.0F}, 4.0F}.IsValid());
@@ -47,4 +47,4 @@ TEST(SphereTest, ToAabb_SpansCenterPlusMinusRadius) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

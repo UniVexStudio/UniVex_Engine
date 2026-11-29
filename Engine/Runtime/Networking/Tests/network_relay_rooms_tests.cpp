@@ -13,7 +13,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::uint8_t> Bytes(const std::string& text) {
@@ -485,4 +485,4 @@ TEST(NetworkRelayRoomsTest, Binding_ClientRoomReads) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

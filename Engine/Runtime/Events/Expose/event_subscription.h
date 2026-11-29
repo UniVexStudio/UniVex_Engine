@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <typeindex>
 
-namespace UVE::Events {
+namespace AE::Events {
 
 /// Opaque handle returned by IEventSystem::Subscribe(), used to later
 /// call Unsubscribe(). A default-constructed handle is always invalid.
@@ -22,4 +22,4 @@ struct EventSubscription {
     [[nodiscard]] bool IsValid() const noexcept { return id != 0; }
 };
 
-} // namespace UVE::Events
+} // namespace AE::Events

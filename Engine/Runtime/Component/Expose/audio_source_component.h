@@ -8,14 +8,14 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::size_t kMaximumAudioAssetPathBytes = 1024U;
 inline constexpr std::size_t kMaximumAudioMixerGroupNameBytes = 64U;
 
 /// Distance-attenuation curve shape a spatial AudioSourceComponent uses, consumed by
 /// Audio::AudioSourceSystem (which converts it to Audio::AudioAttenuationModel) — kept as a
-/// Scene-local enum, not the UVE::Audio type itself, so engine/scene never depends on
+/// Scene-local enum, not the AE::Audio type itself, so engine/scene never depends on
 /// engine/audio. Mirrors Physics::PhysicsMaterial/MaterialOf's precedent
 /// (docs/CODING_STANDARDS.md, Physics section, which names engine/audio explicitly as a future
 /// user of this exact pattern).
@@ -79,4 +79,4 @@ struct AudioSourceComponent final {
 [[nodiscard]] float ComputeEffectiveAudioSourceGain(
     const AudioSourceComponent& source, float distance, float busVolume = 1.0F) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

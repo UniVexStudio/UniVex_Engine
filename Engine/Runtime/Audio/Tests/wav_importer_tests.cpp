@@ -15,7 +15,7 @@
 #include "audio_asset.h"
 #include "asset_importer.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 void AppendU16LittleEndian(std::vector<std::byte>& bytes, const std::uint16_t value) {
@@ -63,9 +63,9 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
     for (const auto& path : paths) std::filesystem::remove(path);
 }
 
-TEST(WavImporterTest, Import_ValidPcm16PublishesUveAudioAndRegistersGuid) {
-    const std::filesystem::path sourcePath = "uve_wav_importer_tests_triangle.wav";
-    const std::filesystem::path destinationPath = "uve_wav_importer_tests_triangle.uvaudio";
+TEST(WavImporterTest, Import_ValidPcm16PublishesAeAudioAndRegistersGuid) {
+    const std::filesystem::path sourcePath = "ae_wav_importer_tests_triangle.wav";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_triangle.uvaudio";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, BuildWav16({-32768, 0, 16384, 32767}));
 
@@ -94,8 +94,8 @@ TEST(WavImporterTest, Import_ValidPcm16PublishesUveAudioAndRegistersGuid) {
 }
 
 TEST(WavImporterTest, Import_InvalidWavPreservesExistingDestinationAndDoesNotRegister) {
-    const std::filesystem::path sourcePath = "uve_wav_importer_tests_invalid.wav";
-    const std::filesystem::path destinationPath = "uve_wav_importer_tests_existing.uvaudio";
+    const std::filesystem::path sourcePath = "ae_wav_importer_tests_invalid.wav";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_existing.uvaudio";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{'R'}, std::byte{'I'}, std::byte{'F'}});
     Asset::AudioAsset original{2U, 44100U, {-0.5F, 0.5F}};
@@ -117,8 +117,8 @@ TEST(WavImporterTest, Import_InvalidWavPreservesExistingDestinationAndDoesNotReg
 }
 
 TEST(WavImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
-    const std::filesystem::path sourcePath = "uve_wav_importer_tests_wrong_destination.wav";
-    const std::filesystem::path destinationPath = "uve_wav_importer_tests_wrong_destination.uvtex";
+    const std::filesystem::path sourcePath = "ae_wav_importer_tests_wrong_destination.wav";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_wrong_destination.uvtex";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, BuildWav16({0, 1}));
 
@@ -131,4 +131,4 @@ TEST(WavImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

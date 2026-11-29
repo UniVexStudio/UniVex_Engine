@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(PresentationLayoutTest, KeepAspectLetterboxesAndCentersTheReferenceViewport) {
@@ -142,4 +142,4 @@ TEST(WindowTitleFormatTest, UnknownTokensArePreservedAndUtf8TruncationIsBounded)
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

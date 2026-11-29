@@ -21,7 +21,7 @@
 #include "blueprint_instance.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 struct ScriptRpcPair final {
@@ -349,4 +349,4 @@ TEST_F(BlueprintRpcBindingsTest, Host_CancelsPendingCallsOnDestruction) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

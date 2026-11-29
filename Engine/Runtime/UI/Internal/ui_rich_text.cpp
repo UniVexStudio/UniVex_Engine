@@ -6,7 +6,7 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace UVE::UI {
+namespace AE::UI {
 namespace {
 
 [[nodiscard]] int HexVal(const char c) noexcept {
@@ -263,4 +263,4 @@ std::size_t UIFontFallbackChain::ResolveFontIndexForCodepoint(const char32_t cp)
     return 0U;
 }
 
-} // namespace UVE::UI
+} // namespace AE::UI

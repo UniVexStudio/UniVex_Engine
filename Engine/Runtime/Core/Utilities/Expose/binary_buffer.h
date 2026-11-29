@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 
 /// Appends `size` raw bytes starting at `data` to `buffer`. Byte order is meaningless for an
 /// opaque run, so this is the one append without an endian spelling.
@@ -92,4 +92,4 @@ void AppendFloatBe(std::vector<std::byte>& buffer, float value);
 [[nodiscard]] bool ReadBytesFromBuffer(const std::vector<std::byte>& buffer, std::size_t& offset,
                                           std::uint64_t length, std::vector<std::byte>& outBytes);
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

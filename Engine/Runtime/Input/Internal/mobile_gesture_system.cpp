@@ -1,7 +1,7 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 #include "mobile_gesture_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 MobileGestureSystem::MobileGestureSystem(IMobileInputSystem& mobileInput,
                                                const MobileGestureRecognizerConfig config) noexcept
@@ -20,4 +20,4 @@ void MobileGestureSystem::Reset() noexcept {
     m_lastReport = MobileGestureReport{};
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

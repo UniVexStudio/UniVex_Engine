@@ -8,7 +8,7 @@
 #include "aabb.h"
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A solid sphere: center plus radius. The shared shape the physics narrow phase, the collider
 /// authoring (`ColliderComponent::MakeSphere`) and any future bounding-sphere path build
@@ -60,4 +60,4 @@ struct Sphere {
 
 [[nodiscard]] std::string ToString(const Sphere& sphere);
 
-} // namespace UVE::Math
+} // namespace AE::Math

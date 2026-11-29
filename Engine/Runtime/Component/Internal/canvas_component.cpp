@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsCanvasComponentValid(const CanvasComponent& component) noexcept {
     if (!IsCanvasSortOrderInRange(component.sortOrder)) {
@@ -114,4 +114,4 @@ namespace UVE::Scene {
     return ComputeWorldSpaceCanvasTransform(canvas, worldPosition, billboardRotation, worldScale);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

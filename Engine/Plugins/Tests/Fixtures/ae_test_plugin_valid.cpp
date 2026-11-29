@@ -15,14 +15,14 @@ void ShutdownTestPlugin() {}
 
 const char* const kCapabilities[] = {"test.objects", "test.window"};
 
-const UVE::Plugins::NativePluginDescriptor kDescriptor{
-    UVE::Plugins::kNativePluginProtocolVersion,
+const AE::Plugins::NativePluginDescriptor kDescriptor{
+    AE::Plugins::kNativePluginProtocolVersion,
     "uve.test-plugin",
     "Host Fixture Plugin",
     1U,
     2U,
     3U,
-    UVE::Plugins::kNativePluginProtocolVersion,
+    AE::Plugins::kNativePluginProtocolVersion,
     kCapabilities,
     2U,
     &InitializeTestPlugin,
@@ -32,11 +32,11 @@ const UVE::Plugins::NativePluginDescriptor kDescriptor{
 } // namespace
 
 #if defined(_WIN32)
-#define UVE_TEST_PLUGIN_EXPORT __declspec(dllexport)
+#define AE_TEST_PLUGIN_EXPORT __declspec(dllexport)
 #else
-#define UVE_TEST_PLUGIN_EXPORT
+#define AE_TEST_PLUGIN_EXPORT
 #endif
 
-extern "C" UVE_TEST_PLUGIN_EXPORT const UVE::Plugins::NativePluginDescriptor* UveNativePluginEntry() {
+extern "C" AE_TEST_PLUGIN_EXPORT const AE::Plugins::NativePluginDescriptor* UveNativePluginEntry() {
     return &kDescriptor;
 }

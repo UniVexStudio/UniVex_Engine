@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 TEST(GameplayAttributesTest, Add_StoresWithClampedInitial) {
     GameplayAttributesComponent attributes;
@@ -132,4 +132,4 @@ TEST(GameplayAttributesTest, Validity_RejectsDuplicatesReservedAndOverflow) {
     EXPECT_FALSE(IsGameplayAttributesComponentValid(overMax));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

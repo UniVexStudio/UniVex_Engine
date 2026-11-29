@@ -22,7 +22,7 @@
 
 #include <vulkan/vulkan_core.h>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Table of the Vulkan entry points the M1 bootstrap device uses, resolved lazily by
 /// LoadGlobal()/LoadInstance()/LoadDevice() (every member must be non-null before
@@ -196,4 +196,4 @@ private:
     PFN_vkGetInstanceProcAddr m_getInstanceProcAddr = nullptr;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

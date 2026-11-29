@@ -4,7 +4,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterWorldBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -67,4 +67,4 @@ void RegisterWorldBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     b.Action("show_object", "Show Object", "Objects", {Pin{"Object", T::Object, ""}}, "{1}.show()");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

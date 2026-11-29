@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 struct AdaptiveRenderResolutionLimits final {
     std::uint32_t maximumAxis = 1U;
@@ -54,4 +54,4 @@ struct AdaptiveRenderResolution final {
     };
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

@@ -17,7 +17,7 @@
 struct ANativeActivity;
 struct ANativeWindow;
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// One live finger contact on the Android surface, in physical surface pixels.
 struct AndroidTouchContact final {
@@ -88,4 +88,4 @@ void SetAndroidGlfwTextInput(bool wanted);
 /// from the Hub): no close request, no held buttons, no text input.
 void ResetAndroidGlfwWindow();
 
-} // namespace UVE::Window
+} // namespace AE::Window

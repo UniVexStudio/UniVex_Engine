@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -960,4 +960,4 @@ DynamicMeshBvh::TreeStats DynamicMeshBvh::ComputeStats() const noexcept {
     return stats;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

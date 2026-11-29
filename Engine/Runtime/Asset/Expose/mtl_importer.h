@@ -5,7 +5,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers the bounded raw MTL source importer. The importer reads a caller-owned filesystem
 /// path, converts one supported material block through ConvertMtlMaterial, persists one validated
@@ -14,4 +14,4 @@ namespace UVE::Asset {
 /// or asset-manager state.
 void RegisterMtlImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

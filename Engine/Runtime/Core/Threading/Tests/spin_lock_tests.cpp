@@ -8,7 +8,7 @@
 
 #include "spin_lock.h"
 
-namespace UVE::Threading::Tests {
+namespace AE::Threading::Tests {
 namespace {
 
 TEST(SpinLockTest, GuardsACounterAcrossThreads) {
@@ -41,4 +41,4 @@ TEST(SpinLockTest, TryLock_SucceedsWhenFreeFailsWhenHeld) {
 }
 
 } // namespace
-} // namespace UVE::Threading::Tests
+} // namespace AE::Threading::Tests

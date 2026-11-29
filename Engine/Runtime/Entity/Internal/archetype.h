@@ -15,7 +15,7 @@
 #include "component_type_info.h"
 #include "entity.h"
 
-namespace UVE::Scene::Detail {
+namespace AE::Scene::Detail {
 
 /// Archetype owns every ArchetypeChunk storing entities with exactly its ArchetypeSignature. It
 /// orchestrates row reservation (creating a new chunk once the last one is full) and the
@@ -45,7 +45,7 @@ public:
 
     /// Destroys every column's data at `location`, then compacts (swap-remove). Returns the
     /// entity that moved into `location` (kInvalidEntity if none) — the caller must patch
-    /// that entity's record to point at `location`. UVE_ASSERTs `location.chunkIndex` is in
+    /// that entity's record to point at `location`. AE_ASSERTs `location.chunkIndex` is in
     /// range; also returns kInvalidEntity and logs an error in Release on an out-of-range
     /// index, rather than indexing past m_chunks.
     [[nodiscard]] Entity DestroyEntityAt(Location location);
@@ -55,7 +55,7 @@ public:
     /// Same return-value contract as DestroyEntityAt(), including the out-of-range behavior.
     [[nodiscard]] Entity VacateWithoutDestroy(Location location);
 
-    /// UVE_ASSERTs `chunkIndex` is in range; also throws std::out_of_range in Release on an
+    /// AE_ASSERTs `chunkIndex` is in range; also throws std::out_of_range in Release on an
     /// out-of-range index (via std::vector::at()), rather than indexing past m_chunks.
     [[nodiscard]] ArchetypeChunk& GetChunk(std::size_t chunkIndex);
     [[nodiscard]] const ArchetypeChunk& GetChunk(std::size_t chunkIndex) const;
@@ -96,4 +96,4 @@ private:
     std::vector<std::unique_ptr<ArchetypeChunk>> m_chunks;
 };
 
-} // namespace UVE::Scene::Detail
+} // namespace AE::Scene::Detail

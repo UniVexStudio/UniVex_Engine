@@ -22,7 +22,7 @@
 #include "replicated_entity.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class InterestRelevancyTest : public ::testing::Test {
@@ -320,4 +320,4 @@ TEST_F(InterestRelevancyTest, Tier_LowEntitySkipsMostSendTicks) {
     EXPECT_EQ(interest.Stats().culled, 0U);
 }
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

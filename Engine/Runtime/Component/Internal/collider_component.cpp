@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] Math::Vector3 GetColliderLocalHalfExtents(
     const ColliderComponent& collider) noexcept {
@@ -124,4 +124,4 @@ ColliderComponent FitColliderShape(const ColliderComponent& collider) noexcept {
     return fitted;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

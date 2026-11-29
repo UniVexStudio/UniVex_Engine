@@ -14,7 +14,7 @@
 #include "frustum.h"
 #include "ray.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// DynamicMeshBvh is a binary Axis-Aligned Bounding Box (AABB) Bounding Volume Hierarchy
 /// designed for high-performance spatial indexing and frustum culling of mesh entities.
@@ -187,4 +187,4 @@ private:
     std::size_t m_entityCount = 0U;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

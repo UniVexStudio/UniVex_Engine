@@ -6,7 +6,7 @@
 
 #include "blueprint_parser.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 constexpr const char* kPlayer = R"(entity Player : Character3D
@@ -167,4 +167,4 @@ TEST(BlueprintParserTest, RejectsDeeplyNestedExpressionsWithoutStackOverflow) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

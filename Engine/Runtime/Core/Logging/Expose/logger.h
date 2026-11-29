@@ -14,12 +14,12 @@
 #include "log_level.h"
 #include "log_sink.h"
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 /// Logger is the concrete, engine-standard implementation of ILogger.
 /// Owned by EngineCore for the lifetime of the engine. While initialized
 /// (between Init() and Shutdown()), registers itself as the process-wide
-/// "active" logger (see GetActiveInstance()) so the UVE_LOG/UVE_TRACE/...
+/// "active" logger (see GetActiveInstance()) so the AE_LOG/AE_TRACE/...
 /// macros can reach it without a service reference in scope. That static
 /// pointer is the single intentional piece of global state in the engine
 /// (see docs/CODING_STANDARDS.md) — everything else reaches the logger
@@ -38,7 +38,7 @@ public:
 
     /// Prepares the logger for use and registers it as the instance
     /// returned by GetActiveInstance(). Must be called before any
-    /// UVE_LOG-family macro is expected to produce output. Not thread-safe
+    /// AE_LOG-family macro is expected to produce output. Not thread-safe
     /// with respect to concurrent Init()/Shutdown() calls on the same
     /// instance; intended to be called once, during single-threaded engine
     /// startup.
@@ -46,7 +46,7 @@ public:
 
     /// Flushes and releases every sink, then clears this instance's
     /// active-instance registration (if it was the active one). After this
-    /// call, UVE_LOG-family macros safely no-op until a logger is Init()
+    /// call, AE_LOG-family macros safely no-op until a logger is Init()
     /// again. Not thread-safe with respect to concurrent LogFormatted()
     /// calls in flight on other threads; intended to be called once, during
     /// single-threaded engine shutdown after all other systems have
@@ -65,7 +65,7 @@ public:
     /// Returns the logger currently registered via Init(), or nullptr if no
     /// logger is initialized (before the first Init() call, or after
     /// Shutdown()). Safe to call from any thread. Used internally by the
-    /// UVE_LOG-family macros.
+    /// AE_LOG-family macros.
     [[nodiscard]] static Logger* GetActiveInstance() noexcept;
 
 private:
@@ -78,4 +78,4 @@ private:
     static std::atomic<Logger*> s_activeInstance;
 };
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

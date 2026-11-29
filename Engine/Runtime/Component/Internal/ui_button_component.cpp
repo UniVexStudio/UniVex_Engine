@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsUIButtonComponentValid(const UIButtonComponent& component) noexcept {
     return Math::IsFinite(component.rect) &&
@@ -45,4 +45,4 @@ bool StepUIButtonInteraction(UIButtonComponent& component,
     return component.wasClickedThisFrame;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

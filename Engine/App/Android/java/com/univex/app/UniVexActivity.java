@@ -47,7 +47,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
- * The NativeActivity every UniVex app runs in, made full screen: the status and navigation bars are
+ * The NativeActivity every AfterlightEngine app runs in, made full screen: the status and navigation bars are
  * hidden (a swipe from the edge shows them for a moment) and the surface reaches edge-to-edge under
  * display cutouts. Display cutout insets and soft-keyboard insets are tracked separately in surface
  * pixels so the 3D viewport and backgrounds can fill 100% edge-to-edge under camera punch-holes.
@@ -559,7 +559,7 @@ public class UniVexActivity extends NativeActivity {
             try {
                 ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
                 if (manager != null) {
-                    manager.setPrimaryClip(ClipData.newPlainText("UniVex", value));
+                    manager.setPrimaryClip(ClipData.newPlainText("AfterlightEngine", value));
                 }
             } catch (RuntimeException ignored) {
                 // Background clipboard restrictions on Android 10+ are non-fatal.

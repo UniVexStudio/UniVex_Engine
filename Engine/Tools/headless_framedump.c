@@ -10,11 +10,11 @@
 // touched or linked - everything is resolved through glfwGetProcAddress at the first swap.
 //
 // Build (done by headless_gl_toolchain.sh):
-//   cc -shared -fPIC -O2 -o "$HOME/toolchain/lib/libuve_framedump.so" headless_framedump.c -ldl
+//   cc -shared -fPIC -O2 -o "$HOME/toolchain/lib/libae_framedump.so" headless_framedump.c -ldl
 //
 // Use:
 //   UVE_FRAMEDUMP=/tmp/editor.ppm UVE_FRAMEDUMP_FRAMES=8 UVE_FRAMEDUMP_CLOSE=8
-//       LD_PRELOAD="$HOME/toolchain/lib/libuve_framedump.so" build/Engine/App/uve_editor
+//       LD_PRELOAD="$HOME/toolchain/lib/libae_framedump.so" build/Engine/App/uve_editor
 //
 //   UVE_FRAMEDUMP         output path (.ppm). Several frames -> "<stem>_<frame>.ppm".
 //   UVE_FRAMEDUMP_FRAMES  1-based swap indices to dump: "8", "4,8,30" or "every:10". Default "3"

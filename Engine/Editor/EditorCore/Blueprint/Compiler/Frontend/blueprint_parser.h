@@ -7,7 +7,7 @@
 
 #include "blueprint_ast.h"
 
-namespace UVE::Blueprint {
+namespace AE::Blueprint {
 
 struct ParseResult final {
     File file;
@@ -25,4 +25,4 @@ struct ParseResult final {
 /// The unit suffixes a number may carry: s, ms, m, cm, km, deg, rad.
 [[nodiscard]] bool IsBlueprintNotationUnit(std::string_view word) noexcept;
 
-} // namespace UVE::Blueprint
+} // namespace AE::Blueprint

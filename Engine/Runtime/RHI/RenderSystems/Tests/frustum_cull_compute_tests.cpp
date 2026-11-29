@@ -32,7 +32,7 @@
 #include "gl_render_device.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 /// A camera looking down -Z from the origin, the same shape Renderer3D builds: 60 degree
@@ -208,7 +208,7 @@ TEST_F(FrustumCullComputeTest, Cull_ReusesItsBuffersUntilItMustGrow) {
 
 [[nodiscard]] Window::WindowDesc MakeCullTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_frustum_cull_compute_uve_tests";
+    desc.title = "ae_frustum_cull_compute_uve_tests";
     desc.width = 64;
     desc.height = 64;
     // This sandbox's Mesa/llvmpipe GLX stack caps at 4.5 Core; compute needs only 4.3.
@@ -335,4 +335,4 @@ TEST_F(FrustumCullComputeGlTest, Cull_PartialWorkgroupAndRepeatedCalls_StayInAgr
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

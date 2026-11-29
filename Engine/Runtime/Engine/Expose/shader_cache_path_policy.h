@@ -4,7 +4,7 @@
 
 #include <filesystem>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// The shader-program binary cache accepts a relative directory only. Reject rooted paths and
 /// explicit parent traversal so project settings cannot directly point the cache outside the process
@@ -25,4 +25,4 @@ namespace UVE::Core {
     return true;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

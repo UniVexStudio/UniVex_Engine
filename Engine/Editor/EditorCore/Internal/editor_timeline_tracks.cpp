@@ -11,7 +11,7 @@
 #include "animation_clip_editing.h"
 #include "animation_sequencer.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kChannelCount = 3;
@@ -280,4 +280,4 @@ bool ShowsTimelineKey(const std::vector<Asset::AnimationAssetSample>& samples, c
     return false;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -8,7 +8,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIProgressBarSizePixels = 1.0F;
 inline constexpr float kMaximumUIProgressBarSizePixels = 8192.0F;
@@ -42,4 +42,4 @@ struct UIProgressBarComponent final {
 [[nodiscard]] Math::Rect ResolveUIProgressFillRect(
     const UIProgressBarComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

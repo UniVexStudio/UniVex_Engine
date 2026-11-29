@@ -7,7 +7,7 @@
 
 #include "ref_counted.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `IntrusivePtr<T>` is shared ownership over a `RefCounted` derivation: copying adds a
 /// reference, destruction drops one, the last drop destroys the object. The `T*` constructor
@@ -88,4 +88,4 @@ private:
     T* m_pointer = nullptr;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

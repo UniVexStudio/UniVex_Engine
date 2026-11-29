@@ -7,7 +7,7 @@
 #include "entity.h"
 #include "ui_image_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -69,4 +69,4 @@ public:
         const UIImageComponent& image) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

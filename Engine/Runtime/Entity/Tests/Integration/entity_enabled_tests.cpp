@@ -7,7 +7,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class EntityEnabledTest : public ::testing::Test {
@@ -50,4 +50,4 @@ TEST_F(EntityEnabledTest, StaleHandle_AssertsInDebugAndFailsClosedInRelease) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

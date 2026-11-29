@@ -42,4 +42,4 @@ Before calling `dlopen` on an extracted `uve_editor` binary inside app-private s
 - **Clipboard**: `getClipboardText()`, `setClipboardText(String)`.
 - **Storage & Launch**: `takeLaunchProject()`, `getPublicStorageRoot()`, `getPublicDocumentsDir()`, `getPublicDownloadsDir()`, `getAppExternalDocumentsDir()`, `hasAllFilesAccess()`, `requestAllFilesAccess()`.
 - **Orientation**: `android:screenOrientation="sensorLandscape"`.
-- **Logcat smoke markers** (tag `UniVex`): `UVE_HUB_STARTED`, `UVE_HUB_RENDERED`, `UVE_HUB_EDITOR_STARTED`, `UVE_EDITOR_STARTED`, `UVE_EDITOR_RENDERED`, `UVE_EDITOR_STOPPED`, `UVE_HUB_EDITOR_STOPPED`.
+- **Logcat smoke markers** (tag `AfterlightEngine`): `UVE_HUB_STARTED`, `UVE_HUB_RENDERED`, `UVE_HUB_EDITOR_STARTED`, `UVE_EDITOR_STARTED`, `UVE_EDITOR_RENDERED`, `UVE_EDITOR_STOPPED`, `UVE_HUB_EDITOR_STOPPED`.

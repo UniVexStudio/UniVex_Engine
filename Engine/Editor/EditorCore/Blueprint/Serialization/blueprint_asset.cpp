@@ -11,9 +11,9 @@
 #include <nlohmann/json.hpp>
 
 #include "logging_macros.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
@@ -137,7 +137,7 @@ std::optional<BlueprintAsset> ParseBlueprintAsset(const std::string& payload) {
 }
 
 std::optional<BlueprintAsset> DecodeBlueprintAsset(const std::vector<std::byte>& file) {
-    const auto decoded = DecodeUveFileEnvelope(file, "blueprint");
+    const auto decoded = DecodeAeFileEnvelope(file, "blueprint");
     if (!decoded.has_value() || decoded->first.assetType != AssetKind::Blueprint || decoded->second.empty() ||
         decoded->second.size() > kMaximumBlueprintPayloadBytes) {
         return std::nullopt;
@@ -147,32 +147,32 @@ std::optional<BlueprintAsset> DecodeBlueprintAsset(const std::vector<std::byte>&
 
 bool SaveBlueprintAsset(const BlueprintAsset& blueprint, const std::filesystem::path& path) {
     if (!IsBlueprintAssetValid(blueprint)) {
-        UVE_ERROR("BlueprintAsset: refusing to save an invalid blueprint to {}", path.string());
+        AE_ERROR("BlueprintAsset: refusing to save an invalid blueprint to {}", path.string());
         return false;
     }
     const std::string serialized = SerializeBlueprintAsset(blueprint);
     if (serialized.size() > kMaximumBlueprintPayloadBytes) {
-        UVE_ERROR("BlueprintAsset: payload too large for {}", path.string());
+        AE_ERROR("BlueprintAsset: payload too large for {}", path.string());
         return false;
     }
     const auto* const bytes = reinterpret_cast<const std::byte*>(serialized.data());
-    return WriteUveFile(path, AssetKind::Blueprint, std::vector<std::byte>(bytes, bytes + serialized.size()));
+    return WriteAeFile(path, AssetKind::Blueprint, std::vector<std::byte>(bytes, bytes + serialized.size()));
 }
 
 bool LoadBlueprintAsset(const std::filesystem::path& path, BlueprintAsset& outBlueprint) {
-    const auto file = ReadUveFile(path);
+    const auto file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Blueprint || file->second.size() > kMaximumBlueprintPayloadBytes) {
-        UVE_ERROR("BlueprintAsset: invalid blueprint envelope {}", path.string());
+        AE_ERROR("BlueprintAsset: invalid blueprint envelope {}", path.string());
         return false;
     }
     std::optional<BlueprintAsset> parsed =
         ParseBlueprintAsset(std::string(reinterpret_cast<const char*>(file->second.data()), file->second.size()));
     if (!parsed.has_value()) {
-        UVE_ERROR("BlueprintAsset: could not read {}", path.string());
+        AE_ERROR("BlueprintAsset: could not read {}", path.string());
         return false;
     }
     outBlueprint = std::move(*parsed);
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

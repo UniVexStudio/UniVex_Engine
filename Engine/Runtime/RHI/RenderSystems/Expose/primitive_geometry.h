@@ -8,7 +8,7 @@
 #include "mesh_asset.h"
 #include "primitive_mesh_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Immutable CPU-side geometry for one renderer-owned primitive. It deliberately uses the same
 /// MeshVertex binary layout as asset-backed meshes so the existing GPU vertex layout and tangent
@@ -33,4 +33,4 @@ struct PrimitiveGeometry final {
 /// GetPrimitiveGeometry(); the tangent derivation happens once per kind, on first request.
 [[nodiscard]] const PrimitiveGeometry& GetPrimitiveLitGeometry(Scene::PrimitiveMeshKind kind) noexcept;
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -103,4 +103,4 @@ std::optional<SpawnPoint3DPose> ResolveSpawnPointPlayerLocal(
     return localPose;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -6,11 +6,11 @@
 #include <gtest/gtest.h>
 
 // EngineState's role as a formal, enforced lifecycle (invalid
-// transitions triggering UVE_ASSERT) is exercised end-to-end against the
+// transitions triggering AE_ASSERT) is exercised end-to-end against the
 // real EngineCore in engine_core_uve_tests.cpp — this file covers the
 // pure, state-machine-only logic in IsValidTransition()/ToString().
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 TEST(EngineStateTest, ValidTransitions_FollowLifecycleOrder) {
@@ -38,4 +38,4 @@ TEST(EngineStateTest, ToString_ReturnsExpectedNames) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

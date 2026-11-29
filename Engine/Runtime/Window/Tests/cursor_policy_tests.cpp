@@ -4,7 +4,7 @@
 
 #include <cursor_policy.h>
 
-namespace UVE::Window {
+namespace AE::Window {
 namespace {
 
 TEST(CursorInputPolicyTest, VisibleUnconfinedCursorUsesNormalModeAndCustomImage) {
@@ -28,4 +28,4 @@ TEST(CursorInputPolicyTest, HiddenConfinedCursorDoesNotReportVisibilityCompromis
 }
 
 } // namespace
-} // namespace UVE::Window
+} // namespace AE::Window

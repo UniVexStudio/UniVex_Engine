@@ -1,10 +1,10 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-public class UniVexPackTarget : TargetRules
+public class AEPackTarget : TargetRules
 {
-    public UniVexPackTarget(TargetInfo Target) : base(Target)
+    public AEPackTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Program;
         OutputName = "uve_pack";

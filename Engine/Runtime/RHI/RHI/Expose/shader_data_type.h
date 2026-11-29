@@ -6,7 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Engine-native description of a reflected shader uniform's data type — never a raw GL enum, so
 /// this stays meaningful across any future non-GL backend. Covers the uniform shapes
@@ -30,4 +30,4 @@ enum class ShaderDataType : std::uint8_t {
 /// ShaderDataType fails to compile here until this function is updated too.
 [[nodiscard]] std::size_t GetShaderDataTypeSizeBytes(ShaderDataType type) noexcept;
 
-} // namespace UVE::Render
+} // namespace AE::Render

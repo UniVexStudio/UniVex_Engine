@@ -6,7 +6,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Save {
+namespace AE::Save {
 
 namespace {
 
@@ -182,4 +182,4 @@ SaveMigrationDiagnostics MigrateSavePayload(const std::uint32_t sourceSchemaVers
     return diagnostics;
 }
 
-} // namespace UVE::Save
+} // namespace AE::Save

@@ -7,7 +7,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 struct ContentScale final {
     float x = 1.0F;
@@ -38,4 +38,4 @@ struct ContentScale final {
     return {x, y};
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

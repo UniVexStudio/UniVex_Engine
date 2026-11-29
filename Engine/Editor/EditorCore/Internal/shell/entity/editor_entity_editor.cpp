@@ -88,7 +88,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// A widget's rect in design pixels (the box a Fill Parent text is laid out in), if it has one.
@@ -487,7 +487,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildTitleBar() {
     }});
     desc.menus.push_back({"Build", [command] { return std::vector<prism::MenuItem>{command("entity.compile")}; }});
     desc.menus.push_back({"Help", [] {
-        return std::vector<prism::MenuItem>{prism::MenuItem::Item("UVE Editor Reference", {}).disabled()};
+        return std::vector<prism::MenuItem>{prism::MenuItem::Item("AE Editor Reference", {}).disabled()};
     }});
     return BuildEditorHeader(std::move(desc));
 }
@@ -3111,4 +3111,4 @@ bool EditorEntityEditor::SaveScreenshot(const std::filesystem::path& path) {
     return m_window != 0 && m_host.SaveWindowScreenshot(m_window, path);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

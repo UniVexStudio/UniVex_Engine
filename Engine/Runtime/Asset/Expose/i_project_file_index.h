@@ -9,7 +9,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IAssetDatabase;
 
@@ -67,4 +67,4 @@ public:
     [[nodiscard]] virtual std::uint64_t GetRefreshGeneration() const { return GetSnapshot().refreshGeneration; }
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

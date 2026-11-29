@@ -1,7 +1,7 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 #include "framebuffer_size_validation.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 bool ValidateFramebufferSize(const int width, const int height, std::uint32_t& outWidth,
                                std::uint32_t& outHeight) noexcept {
@@ -14,4 +14,4 @@ bool ValidateFramebufferSize(const int width, const int height, std::uint32_t& o
     return true;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

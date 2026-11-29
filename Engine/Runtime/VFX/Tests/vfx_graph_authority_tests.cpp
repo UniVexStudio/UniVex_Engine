@@ -25,7 +25,7 @@
 #include "prism/Application.h"
 #include "prism/BlueprintGraph.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 using Asset::ParticleModuleType;
@@ -41,7 +41,7 @@ void EnsurePrismHosted() {
     static prism::Application app;
     static const bool ready = [] {
         prism::HostDesc desc;
-        desc.assetDir = (::UVE::Tests::RepositoryRoot() / "Engine/Runtime/Prism/assets").string();
+        desc.assetDir = (::AE::Tests::RepositoryRoot() / "Engine/Runtime/Prism/assets").string();
         desc.width = 600;
         desc.height = 400;
         return app.initHosted(desc, std::make_shared<prism::HeadlessPlatform>());
@@ -395,7 +395,7 @@ TEST(VfxGraphAuthorityTest, DetachedModulesSurviveSaveLoadAndGraphRebuild) {
     system.emitters[0].detached.push_back(spare);
     ASSERT_TRUE(Asset::IsParticleSystemAssetValid(system));
 
-    const std::filesystem::path path = ::UVE::Tests::ScratchPath("detached_roundtrip.uvfx");
+    const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_roundtrip.uvfx");
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(system, path));
     ParticleSystemAsset loaded;
     ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, loaded));
@@ -464,7 +464,7 @@ TEST(VfxGraphAuthorityTest, DeletingOneWirePreservesRemainingUpstreamDetachedCha
         EXPECT_FALSE(hasChainWire(rebuilt, s1, s2));
 
         // Save -> load -> rebuild must preserve detached links while keeping them out of compiled ops.
-        const std::filesystem::path path = ::UVE::Tests::ScratchPath("detached_chain_middle.uvfx");
+        const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_chain_middle.uvfx");
         ASSERT_TRUE(Asset::SaveParticleSystemAsset(edited, path));
         ParticleSystemAsset reloaded;
         ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, reloaded));
@@ -566,7 +566,7 @@ TEST(VfxGraphAuthorityTest, StageOutputNodePositionsAndOriginPlacementSurviveRou
     EXPECT_NEAR(edited.emitters[0].emitterUpdate.front().graphY, 0.0F, 1.0e-2F);
 
     // Save -> load -> rebuild graph: all 4 stage output nodes AND the (0, 0) module keep their exact positions.
-    const std::filesystem::path path = ::UVE::Tests::ScratchPath("stage_nodes_and_origin.uvfx");
+    const std::filesystem::path path = ::AE::Tests::ScratchPath("stage_nodes_and_origin.uvfx");
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(edited, path));
     ParticleSystemAsset reloaded;
     ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, reloaded));
@@ -586,4 +586,4 @@ TEST(VfxGraphAuthorityTest, StageOutputNodePositionsAndOriginPlacementSurviveRou
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

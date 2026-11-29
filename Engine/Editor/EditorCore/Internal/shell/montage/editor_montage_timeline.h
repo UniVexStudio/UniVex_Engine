@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <optional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The Motion Montage Editor's timeline, drawn with PRISM's canvas:
 ///
@@ -71,4 +71,4 @@ private:
     bool m_dropHot = false;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -7,7 +7,7 @@
 
 #include "i_config_manager.h"
 
-namespace UVE::Config {
+namespace AE::Config {
 
 class SettingsDocument;
 
@@ -61,4 +61,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Config
+} // namespace AE::Config

@@ -7,7 +7,7 @@
 #include <fstream>
 #include <utility>
 
-namespace UVE::Platform {
+namespace AE::Platform {
 
 LocalMockPlatformStorefront::LocalMockPlatformStorefront(std::filesystem::path storageDir)
     : m_storageDir(std::move(storageDir)) {}
@@ -116,4 +116,4 @@ bool LocalMockPlatformStorefront::ReadCloudFile(const std::string_view slotName,
     return false;
 }
 
-} // namespace UVE::Platform
+} // namespace AE::Platform

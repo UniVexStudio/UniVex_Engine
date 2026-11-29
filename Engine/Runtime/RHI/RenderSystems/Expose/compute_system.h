@@ -11,7 +11,7 @@
 #include "i_render_device.h"
 #include "i_compute_system.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// ComputeSystem is the concrete, engine-standard implementation of IComputeSystem. Takes
 /// its IRenderDevice& by dependency injection (same shape as RenderSystem) - it never
@@ -50,4 +50,4 @@ private:
     ComputeSystemDiagnostics m_diagnostics;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

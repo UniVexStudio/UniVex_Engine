@@ -8,7 +8,7 @@
 
 #include "input_binding.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// Whether an InputAction reports a discrete triggered/held/released state (Button) or a
 /// continuous value in [-1, 1] (Axis1D).
@@ -31,4 +31,4 @@ struct InputAction {
     std::vector<InputBinding> negativeBindings;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

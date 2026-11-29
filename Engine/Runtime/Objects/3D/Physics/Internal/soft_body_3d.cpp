@@ -10,7 +10,7 @@
 #include "abstract_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 void SolveXpbdDistanceConstraint(SoftBody3DPoint& a, SoftBody3DPoint& b,
@@ -388,4 +388,4 @@ bool CollisionPolygon3D::ContainsLocalPoint(
     return inside;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -8,7 +8,7 @@
 
 #include "string_utils.h"
 
-namespace UVE::Strings::Tests {
+namespace AE::Strings::Tests {
 namespace {
 
 TEST(StringUtilsTest, Trim_StripsAsciiWhitespaceBothEnds) {
@@ -47,4 +47,4 @@ TEST(StringUtilsTest, Case_ConvertsAsciiAndPassesTheRestThrough) {
 }
 
 } // namespace
-} // namespace UVE::Strings::Tests
+} // namespace AE::Strings::Tests

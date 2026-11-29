@@ -14,7 +14,7 @@
 #include "input_system.h"
 #include "memory_manager.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 class UIFocusNavigationTest : public ::testing::Test {
@@ -199,4 +199,4 @@ TEST_F(UIFocusNavigationTest, DestroyedFocusedWidgetLosesFocusOnNextTick) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

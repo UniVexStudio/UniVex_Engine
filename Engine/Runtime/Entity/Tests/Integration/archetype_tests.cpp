@@ -15,7 +15,7 @@
 #include "component_type_info.h"
 #include "entity.h"
 
-namespace UVE::Scene::Detail::Tests {
+namespace AE::Scene::Detail::Tests {
 namespace {
 
 struct TestComponent {
@@ -63,7 +63,7 @@ TEST_F(ArchetypeTest, ReserveAndDestroy_ReusesVacatedChunksAndTrimsTrailingEmpty
     EXPECT_EQ(archetype.GetEntityCount(), kChunkCapacity);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(ArchetypeTest, DestroyEntityAt_OutOfRangeChunkIndexAsserts) {
     EXPECT_DEATH({ static_cast<void>(archetype.DestroyEntityAt(Archetype::Location{5, 0})); }, "");
 }
@@ -93,4 +93,4 @@ TEST_F(ArchetypeTest, GetChunk_OutOfRangeChunkIndexThrowsOutOfRangeInsteadOfInde
 #endif
 
 } // namespace
-} // namespace UVE::Scene::Detail::Tests
+} // namespace AE::Scene::Detail::Tests

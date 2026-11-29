@@ -25,7 +25,7 @@
 #include "retarget_names.h"
 #include "retarget_pose.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 // ------------------------------------------------------------------------------------ random
@@ -1175,4 +1175,4 @@ bool IsDefaultRigBrainReady() noexcept {
     return gDefaultBrainReady.load();
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

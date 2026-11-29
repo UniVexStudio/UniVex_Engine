@@ -34,7 +34,7 @@
 #include "scene_object_type.h"
 #include "scene_object.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 
@@ -300,4 +300,4 @@ void Editor::BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::file
     preview.frameRequested = true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -11,7 +11,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A skeletal clip is one track per bone, so the payload bound is sized for a long take on a full
 /// humanoid (about 70 bones, 30 fps, a couple of minutes) rather than for one object's motion.
@@ -148,4 +148,4 @@ struct AnimationClipSummary final {
 [[nodiscard]] bool SerializeAnimationClipPayload(const AnimationClipAsset& clip, std::vector<std::byte>& outPayload);
 [[nodiscard]] bool ParseAnimationClipPayload(const std::vector<std::byte>& payload, AnimationClipAsset& outClip);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

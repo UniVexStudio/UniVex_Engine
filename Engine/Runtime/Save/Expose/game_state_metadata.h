@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Save {
+namespace AE::Save {
 
 inline constexpr std::uint32_t kCurrentSavePayloadSchemaVersion = 1U;
 inline constexpr std::size_t kMaximumSaveNameBytes = 128U;
@@ -55,4 +55,4 @@ struct GameStateMetadata {
     std::string saveName;
 };
 
-} // namespace UVE::Save
+} // namespace AE::Save

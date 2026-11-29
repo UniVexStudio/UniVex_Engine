@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Vulkan::Tests {
+namespace AE::Render::Vulkan::Tests {
 
 TEST(VulkanValidationPolicyTest, DoesNotRequestOptionalDebugToolingWhenDisabled) {
     EXPECT_EQ(ResolveValidationLayerPlan(false, true, true), (ValidationLayerPlan{}));
@@ -25,4 +25,4 @@ TEST(VulkanValidationPolicyTest, KeepsValidationLayerWhenDebugUtilsExtensionIsUn
               (ValidationLayerPlan{true, false, false, true}));
 }
 
-} // namespace UVE::Render::Vulkan::Tests
+} // namespace AE::Render::Vulkan::Tests

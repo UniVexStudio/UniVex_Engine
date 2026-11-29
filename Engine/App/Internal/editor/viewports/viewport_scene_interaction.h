@@ -19,11 +19,11 @@
 #include "univex/render/shader_program.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 class ViewportSurface;
 
@@ -244,4 +244,4 @@ private:
     std::uint32_t m_hostDepthFrameCounter = 0U;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

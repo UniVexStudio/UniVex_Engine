@@ -16,7 +16,7 @@
 #include "entity.h"
 #include "entity_view.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace Detail {
 
@@ -148,11 +148,11 @@ public:
     /// read every component of an entity whose types are only known at runtime.
     [[nodiscard]] void* GetComponentPointer(Entity entity, std::type_index componentType) {
         if (!IsAlive(entity)) {
-            UVE_ASSERT(IsAlive(entity));
+            AE_ASSERT(IsAlive(entity));
             return nullptr;
         }
         if (!HasComponentErased(entity, componentType)) {
-            UVE_ASSERT(HasComponentErased(entity, componentType));
+            AE_ASSERT(HasComponentErased(entity, componentType));
             return nullptr;
         }
         if (componentType == std::type_index(typeid(WorldTransformComponent))) return nullptr;
@@ -162,7 +162,7 @@ public:
     /// Const erased reads include derived caches; mutable erased access above rejects them.
     [[nodiscard]] const void* GetComponentPointer(Entity entity, std::type_index componentType) const {
         if (!IsAlive(entity) || !HasComponentErased(entity, componentType)) {
-            UVE_ASSERT(IsAlive(entity) && HasComponentErased(entity, componentType));
+            AE_ASSERT(IsAlive(entity) && HasComponentErased(entity, componentType));
             return nullptr;
         }
         return const_cast<IEntityManager*>(this)->GetComponentErased(entity, componentType);
@@ -219,4 +219,4 @@ protected:
         const std::function<void(Entity, const std::vector<void*>&)>& callback) = 0;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

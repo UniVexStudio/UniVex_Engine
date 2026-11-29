@@ -9,7 +9,7 @@
 #include <variant>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 using Result = RenderOperationResult;
 TEST(DeviceOperationsTest, NullCapabilitiesNeverClaimNativeTimingOrSurface) {
@@ -301,4 +301,4 @@ TEST(DeviceOperationsTest, NullRecordedQueriesNeverInventResults) {
     EXPECT_EQ(device.DestroyQuery(timestamp), Result::Recorded);
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -18,7 +18,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::vector<std::byte> MakePayload(std::string_view text) {
@@ -26,20 +26,20 @@ namespace {
     return std::vector<std::byte>(bytes, bytes + text.size());
 }
 
-TEST(UveFileEnvelopeTest, IsUveFilePayloadSizeValid_EnforcesMaximumWithoutAllocation) {
-    EXPECT_TRUE(IsUveFilePayloadSizeValid(kMaximumUveFilePayloadBytes));
-    EXPECT_FALSE(IsUveFilePayloadSizeValid(kMaximumUveFilePayloadBytes + 1U));
-    EXPECT_FALSE(IsUveFilePayloadSizeValid(std::numeric_limits<std::size_t>::max()));
+TEST(AeFileEnvelopeTest, IsAeFilePayloadSizeValid_EnforcesMaximumWithoutAllocation) {
+    EXPECT_TRUE(IsAeFilePayloadSizeValid(kMaximumAeFilePayloadBytes));
+    EXPECT_FALSE(IsAeFilePayloadSizeValid(kMaximumAeFilePayloadBytes + 1U));
+    EXPECT_FALSE(IsAeFilePayloadSizeValid(std::numeric_limits<std::size_t>::max()));
 }
 
-TEST(UveFileEnvelopeTest, WriteThenRead_RoundTripsPayloadAndAssetKind) {
-    const std::filesystem::path path = "uve_file_envelope_tests_roundtrip.uvblob";
+TEST(AeFileEnvelopeTest, WriteThenRead_RoundTripsPayloadAndAssetKind) {
+    const std::filesystem::path path = "ae_file_envelope_tests_roundtrip.uvblob";
     std::filesystem::remove(path);
 
     const std::vector<std::byte> payload = MakePayload("hello universe");
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, payload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, payload));
 
-    const auto result = ReadUveFile(path);
+    const auto result = ReadAeFile(path);
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(result->first.assetType, AssetKind::Blob);
     EXPECT_EQ(result->first.compressionMethod, 0U);
@@ -48,12 +48,12 @@ TEST(UveFileEnvelopeTest, WriteThenRead_RoundTripsPayloadAndAssetKind) {
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, WriteThenRead_EmptyPayload_RoundTrips) {
-    const std::filesystem::path path = "uve_file_envelope_tests_empty.uvblob";
+TEST(AeFileEnvelopeTest, WriteThenRead_EmptyPayload_RoundTrips) {
+    const std::filesystem::path path = "ae_file_envelope_tests_empty.uvblob";
     std::filesystem::remove(path);
 
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Bundle, {}));
-    const auto result = ReadUveFile(path);
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Bundle, {}));
+    const auto result = ReadAeFile(path);
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(result->first.assetType, AssetKind::Bundle);
     EXPECT_TRUE(result->second.empty());
@@ -61,14 +61,14 @@ TEST(UveFileEnvelopeTest, WriteThenRead_EmptyPayload_RoundTrips) {
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, WriteThenRead_SaveAssetKind_RoundTrips) {
-    const std::filesystem::path path = "uve_file_envelope_tests_save.uvsave";
+TEST(AeFileEnvelopeTest, WriteThenRead_SaveAssetKind_RoundTrips) {
+    const std::filesystem::path path = "ae_file_envelope_tests_save.uvsave";
     std::filesystem::remove(path);
 
     const std::vector<std::byte> payload = MakePayload("save payload bytes");
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Save, payload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Save, payload));
 
-    const auto result = ReadUveFile(path);
+    const auto result = ReadAeFile(path);
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(result->first.assetType, AssetKind::Save);
     EXPECT_EQ(result->second, payload);
@@ -76,14 +76,14 @@ TEST(UveFileEnvelopeTest, WriteThenRead_SaveAssetKind_RoundTrips) {
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, ReadUveFile_MissingFile_ReturnsNulloptAndLogsError) {
+TEST(AeFileEnvelopeTest, ReadAeFile_MissingFile_ReturnsNulloptAndLogsError) {
     Debug::Logger logger;
     logger.Init(Debug::LogLevel::Trace);
     auto memorySink = std::make_unique<Debug::MemorySink>();
     Debug::MemorySink* const memorySinkPtr = memorySink.get();
     logger.AddSink(std::move(memorySink));
 
-    const auto result = ReadUveFile("uve_file_envelope_tests_nonexistent.uvblob");
+    const auto result = ReadAeFile("ae_file_envelope_tests_nonexistent.uvblob");
     EXPECT_FALSE(result.has_value());
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -96,11 +96,11 @@ TEST(UveFileEnvelopeTest, ReadUveFile_MissingFile_ReturnsNulloptAndLogsError) {
     logger.Shutdown();
 }
 
-TEST(UveFileEnvelopeTest, ReadUveFile_BadMagic_ReturnsNulloptAndLogsError) {
-    const std::filesystem::path path = "uve_file_envelope_tests_bad_magic.uvblob";
+TEST(AeFileEnvelopeTest, ReadAeFile_BadMagic_ReturnsNulloptAndLogsError) {
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_magic.uvblob";
     {
         std::ofstream file(path, std::ios::binary);
-        file << "NOT A VALID UVE FILE";
+        file << "NOT A VALID AE FILE";
     }
 
     Debug::Logger logger;
@@ -109,7 +109,7 @@ TEST(UveFileEnvelopeTest, ReadUveFile_BadMagic_ReturnsNulloptAndLogsError) {
     Debug::MemorySink* const memorySinkPtr = memorySink.get();
     logger.AddSink(std::move(memorySink));
 
-    const auto result = ReadUveFile(path);
+    const auto result = ReadAeFile(path);
     EXPECT_FALSE(result.has_value());
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -124,24 +124,24 @@ TEST(UveFileEnvelopeTest, ReadUveFile_BadMagic_ReturnsNulloptAndLogsError) {
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, WriteUveFile_InvalidAssetKindPreservesExistingDestination) {
-    const std::filesystem::path path = "uve_file_envelope_tests_invalid_write_kind.uvblob";
+TEST(AeFileEnvelopeTest, WriteAeFile_InvalidAssetKindPreservesExistingDestination) {
+    const std::filesystem::path path = "ae_file_envelope_tests_invalid_write_kind.uvblob";
     std::filesystem::remove(path);
     const std::vector<std::byte> originalPayload = MakePayload("original");
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, originalPayload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, originalPayload));
 
-    EXPECT_FALSE(WriteUveFile(path, static_cast<AssetKind>(0xFFFFFFFFU), MakePayload("replacement")));
-    const auto result = ReadUveFile(path);
+    EXPECT_FALSE(WriteAeFile(path, static_cast<AssetKind>(0xFFFFFFFFU), MakePayload("replacement")));
+    const auto result = ReadAeFile(path);
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(result->first.assetType, AssetKind::Blob);
     EXPECT_EQ(result->second, originalPayload);
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, ReadUveFile_InvalidAssetKind_ReturnsNullopt) {
-    const std::filesystem::path path = "uve_file_envelope_tests_bad_asset_kind.uvblob";
+TEST(AeFileEnvelopeTest, ReadAeFile_InvalidAssetKind_ReturnsNullopt) {
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_asset_kind.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("data")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("data")));
 
     {
         std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
@@ -151,14 +151,14 @@ TEST(UveFileEnvelopeTest, ReadUveFile_InvalidAssetKind_ReturnsNullopt) {
         file.write(reinterpret_cast<const char*>(&invalidAssetKind), sizeof(invalidAssetKind));
     }
 
-    EXPECT_FALSE(ReadUveFile(path).has_value());
+    EXPECT_FALSE(ReadAeFile(path).has_value());
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, ReadUveFile_UnsupportedCompression_ReturnsNulloptAndLogsError) {
-    const std::filesystem::path path = "uve_file_envelope_tests_bad_compression.uvblob";
+TEST(AeFileEnvelopeTest, ReadAeFile_UnsupportedCompression_ReturnsNulloptAndLogsError) {
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_compression.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, MakePayload("data")));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("data")));
 
     // Corrupt the compressionMethod field (bytes [12, 16) - magic[4] + version[4] + assetType[4])
     // to a never-implemented value, simulating a future/unsupported file.
@@ -176,7 +176,7 @@ TEST(UveFileEnvelopeTest, ReadUveFile_UnsupportedCompression_ReturnsNulloptAndLo
     Debug::MemorySink* const memorySinkPtr = memorySink.get();
     logger.AddSink(std::move(memorySink));
 
-    const auto result = ReadUveFile(path);
+    const auto result = ReadAeFile(path);
     EXPECT_FALSE(result.has_value());
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -191,10 +191,10 @@ TEST(UveFileEnvelopeTest, ReadUveFile_UnsupportedCompression_ReturnsNulloptAndLo
     std::filesystem::remove(path);
 }
 
-TEST(UveFileEnvelopeTest, ReadUveFile_OversizedDeclaredPayload_ReturnsNulloptWithoutAllocating) {
-    const std::filesystem::path path = "uve_file_envelope_tests_oversized_payload.uvblob";
+TEST(AeFileEnvelopeTest, ReadAeFile_OversizedDeclaredPayload_ReturnsNulloptWithoutAllocating) {
+    const std::filesystem::path path = "ae_file_envelope_tests_oversized_payload.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 
     {
         std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
@@ -204,9 +204,9 @@ TEST(UveFileEnvelopeTest, ReadUveFile_OversizedDeclaredPayload_ReturnsNulloptWit
         file.write(reinterpret_cast<const char*>(&oversizedPayload), sizeof(oversizedPayload));
     }
 
-    EXPECT_FALSE(ReadUveFile(path).has_value());
+    EXPECT_FALSE(ReadAeFile(path).has_value());
     std::filesystem::remove(path);
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -22,7 +22,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 using Result = RenderOperationResult;
@@ -227,4 +227,4 @@ TEST(TimelineSemaphoreTest, NullSubmitDescRejectsBadSemaphores) {
     EXPECT_EQ(device.DestroySemaphore(live), Result::Success);
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

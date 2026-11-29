@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsRenderInstanceComponentValid(const RenderInstanceComponent& component) noexcept {
     return std::isfinite(component.sortingOffset);
@@ -58,4 +58,4 @@ float ComputeRenderInstanceSortDepth(const RenderInstanceComponent& component,
     return safeDistance + safeOffset;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

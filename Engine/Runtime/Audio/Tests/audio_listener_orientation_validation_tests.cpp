@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioListenerOrientationValidationTest, AcceptsFiniteNonZeroBasisVectors) {
@@ -32,4 +32,4 @@ TEST(AudioListenerOrientationValidationTest, RejectsFiniteVectorsWhoseSquaredLen
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

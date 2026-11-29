@@ -63,7 +63,7 @@ inline constexpr std::string_view kDefaultViewportSceneFile = "Viewport.uvscene"
 
 [[nodiscard]] std::filesystem::path EditorExecutableDirectory(const char* const argv0) {
 #if !defined(__ANDROID__)
-    const std::filesystem::path self = UVE::Platform::CurrentExecutablePath();
+    const std::filesystem::path self = AE::Platform::CurrentExecutablePath();
     if (!self.empty()) {
         return self.parent_path();
     }
@@ -74,13 +74,13 @@ inline constexpr std::string_view kDefaultViewportSceneFile = "Viewport.uvscene"
 }
 /// Where levels were saved before the Viewport asset existed, relative to the working directory.
 inline constexpr std::string_view kLegacyEditorSceneFile = "editor_scene.uvscene";
-inline constexpr std::string_view kProjectOption = UVE::Pack::kEditorProjectOption;
+inline constexpr std::string_view kProjectOption = AE::Pack::kEditorProjectOption;
 /// Accepts upgrading an older project to this engine without asking, for runs with no one to ask.
 inline constexpr std::string_view kUpgradeProjectOption = "--upgrade-project";
 /// Prints the engine version and exits; release tooling checks a build against its tag with it.
 inline constexpr std::string_view kVersionOption = "--version";
 /// Records opened projects in this registry file instead of the user's own, for isolated runs.
-inline constexpr std::string_view kProjectRegistryOption = UVE::Pack::kEditorProjectRegistryOption;
+inline constexpr std::string_view kProjectRegistryOption = AE::Pack::kEditorProjectRegistryOption;
 inline constexpr float kUpgradeDialogWidth = 520.0F;
 inline constexpr float kUpgradeDialogLineSpacing = 6.0F;
 /// Process exit code for a command line the editor cannot act on.
@@ -226,7 +226,7 @@ struct EditorLaunchOptions final {
             float zoom = 0.0F;
             const auto [end, parseError] = std::from_chars(text.data(), text.data() + text.size(), zoom);
             if (parseError == std::errc{} && end == text.data() + text.size() && zoom > 0.0F) {
-                UVE::Editor::SetUserInterfaceScale(zoom);
+                AE::Editor::SetUserInterfaceScale(zoom);
                 options.uiScaleExplicit = true;
             }
             continue;
@@ -272,10 +272,10 @@ struct EditorLaunchOptions final {
 
 /// Asks whether to upgrade `project` to this engine. Upgrade records the acceptance; Close ends the
 /// session without touching the project. Dismissing the dialog keeps the project open un-upgraded.
-void ShowProjectUpgradeDialog(const UVE::Pack::ProjectEditorSetup& project, bool& upgradeAccepted,
+void ShowProjectUpgradeDialog(const AE::Pack::ProjectEditorSetup& project, bool& upgradeAccepted,
                                  bool& closeRequested) {
-    const std::string projectVersion = UVE::Pack::FormatProjectVersion(project.package.engineVersion);
-    const std::string engineVersion = UVE::Core::EngineCore::GetEngineVersion().ToString();
+    const std::string projectVersion = AE::Pack::FormatProjectVersion(project.package.engineVersion);
+    const std::string engineVersion = AE::Core::EngineCore::GetEngineVersion().ToString();
     auto body = prism::vbox(kUpgradeDialogLineSpacing);
     body->add(prism::make<prism::Label>("'" + project.package.displayName + "' was saved with engine " +
                                         projectVersion + "."));
@@ -289,36 +289,36 @@ void ShowProjectUpgradeDialog(const UVE::Pack::ProjectEditorSetup& project, bool
 
 /// Builds a new project's startup scene from the starter objects its template declared. Objects
 /// of a kind the editor does not know are reported and skipped. True when every object was placed.
-[[nodiscard]] bool PopulateStarterScene(UVE::Editor::Editor& editor, UVE::Scene::IEntityManager& entities,
-                                           const UVE::Pack::StarterScene& scene) {
+[[nodiscard]] bool PopulateStarterScene(AE::Editor::Editor& editor, AE::Scene::IEntityManager& entities,
+                                           const AE::Pack::StarterScene& scene) {
     bool placedAll = true;
-    for (const UVE::Pack::StarterObject& object : scene.objects) {
+    for (const AE::Pack::StarterObject& object : scene.objects) {
         // New objects join the selected object; starter objects all sit at the level's top.
         editor.ClearSelection();
-        const std::optional<UVE::Editor::EditorEntityKind> kind = UVE::Editor::ParseEditorEntityKind(object.kind);
-        const UVE::Scene::Entity entity =
-            kind.has_value() ? editor.CreateDocumentEntity(*kind) : UVE::Scene::kInvalidEntity;
-        if (entity == UVE::Scene::kInvalidEntity) {
-            UVE_WARNING("uve_editor: the starter object kind '{}' cannot be created", object.kind);
+        const std::optional<AE::Editor::EditorEntityKind> kind = AE::Editor::ParseEditorEntityKind(object.kind);
+        const AE::Scene::Entity entity =
+            kind.has_value() ? editor.CreateDocumentEntity(*kind) : AE::Scene::kInvalidEntity;
+        if (entity == AE::Scene::kInvalidEntity) {
+            AE_WARNING("uve_editor: the starter object kind '{}' cannot be created", object.kind);
             placedAll = false;
             continue;
         }
         // A new entity is the selection, so the rename applies to it. A name that is already the
         // kind's default needs no rename.
-        const bool keepsDefaultName = !entities.HasComponent<UVE::Scene::NameComponent>(entity) ||
-                                      entities.GetComponent<UVE::Scene::NameComponent>(entity).name == object.name;
+        const bool keepsDefaultName = !entities.HasComponent<AE::Scene::NameComponent>(entity) ||
+                                      entities.GetComponent<AE::Scene::NameComponent>(entity).name == object.name;
         if (!object.name.empty() && !keepsDefaultName && !editor.SetSelectedEntityName(object.name)) {
-            UVE_WARNING("uve_editor: the starter object name '{}' is not usable", object.name);
+            AE_WARNING("uve_editor: the starter object name '{}' is not usable", object.name);
         }
-        if (entities.HasComponent<UVE::Scene::TransformComponent>(entity)) {
-            auto& transform = entities.GetComponent<UVE::Scene::TransformComponent>(entity);
+        if (entities.HasComponent<AE::Scene::TransformComponent>(entity)) {
+            auto& transform = entities.GetComponent<AE::Scene::TransformComponent>(entity);
             transform.localPosition = object.position;
             transform.localScale = object.scale;
-            const UVE::Math::Vector3 radians{UVE::Math::DegToRad(object.rotationDegrees.x),
-                                                UVE::Math::DegToRad(object.rotationDegrees.y),
-                                                UVE::Math::DegToRad(object.rotationDegrees.z)};
-            UVE::Math::Quaternion rotation{};
-            if (UVE::Math::TryMakeEulerOrdered(radians, transform.eulerOrder, rotation)) {
+            const AE::Math::Vector3 radians{AE::Math::DegToRad(object.rotationDegrees.x),
+                                                AE::Math::DegToRad(object.rotationDegrees.y),
+                                                AE::Math::DegToRad(object.rotationDegrees.z)};
+            AE::Math::Quaternion rotation{};
+            if (AE::Math::TryMakeEulerOrdered(radians, transform.eulerOrder, rotation)) {
                 transform.localEulerRadians = radians;
                 transform.localRotation = rotation;
             }
@@ -330,7 +330,7 @@ void ShowProjectUpgradeDialog(const UVE::Pack::ProjectEditorSetup& project, bool
 
 } // namespace
 
-/// Starts the standalone UniVex Editor Foundation v1. `--project <file.uvproject>` opens that
+/// Starts the standalone AfterlightEngine Editor Foundation v1. `--project <file.uvproject>` opens that
 /// project: its content root, settings, input map and asset database replace the working-directory
 /// defaults, and its startup scene is the level opened when `--scene` is not given. A project saved
 /// with a newer engine beyond the compatibility policy is refused; an older one asks before it is
@@ -349,26 +349,26 @@ void ShowProjectUpgradeDialog(const UVE::Pack::ProjectEditorSetup& project, bool
 /// through Run() — the one desktop entry point that does not automatically get Run()'s
 /// built-in exception boundary (see EngineCore::Run()'s doc comment) — so this function
 /// wraps that entire hand-driven lifecycle in its own boundary below, following the same shape:
-/// log via UVE_FATAL, still run Shutdown() if (and only if) the engine had reached
+/// log via AE_FATAL, still run Shutdown() if (and only if) the engine had reached
 /// EngineState::Running by the time something threw, and return
 /// EngineCore::kUnhandledExceptionExitCode instead of letting the exception unwind out of
 /// main() into std::terminate().
-int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platform) {
+int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platform) {
     EditorLaunchOptions options = ParseOptions(argc, argv);
     if (options.error.has_value() || options.printVersion || options.headless || options.bridgeStdio) {
-        UVE::Platform::AttachParentConsoleForCli();
+        AE::Platform::AttachParentConsoleForCli();
     }
     if (options.error.has_value()) {
         std::cerr << "uve_editor: " << *options.error << '\n';
         return kInvalidCommandLineExitCode;
     }
     if (options.printVersion) {
-        std::cout << UVE::Core::EngineCore::GetEngineVersion().ToString() << '\n';
+        std::cout << AE::Core::EngineCore::GetEngineVersion().ToString() << '\n';
         return 0;
     }
 
     const std::filesystem::path executableDirectory = EditorExecutableDirectory(argv[0]);
-    UVE::Core::EngineConfig config{};
+    AE::Core::EngineConfig config{};
     config.logFilePath = platform.logDirectory.empty() ? std::filesystem::path(kEditorLogFileName)
                                                        : platform.logDirectory / kEditorLogFileName;
     config.nativeWindowHandle = platform.nativeSurface;
@@ -385,7 +385,7 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         config.shaderCachePath = platform.shaderCacheDirectory;
     }
 #if defined(__ANDROID__)
-    config.renderBackendPreference = UVE::Core::RenderBackendPreference::OpenGL;
+    config.renderBackendPreference = AE::Core::RenderBackendPreference::OpenGL;
 #endif
     config.enableConsoleLogging = !options.bridgeStdio;
     config.headless = options.headless;
@@ -409,10 +409,10 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
     // A level named on the command line is opened as given; otherwise the editor chooses one and
     // makes sure it exists.
     const bool sceneNamedOnCommandLine = !options.scenePath.empty();
-    std::optional<UVE::Pack::ProjectEditorSetup> project;
+    std::optional<AE::Pack::ProjectEditorSetup> project;
     if (!options.projectFile.empty()) {
-        UVE::Pack::ProjectEditorSetupResult setupResult =
-            UVE::Pack::PrepareProjectEditor(options.projectFile, UVE::Core::EngineCore::GetEngineVersion(),
+        AE::Pack::ProjectEditorSetupResult setupResult =
+            AE::Pack::PrepareProjectEditor(options.projectFile, AE::Core::EngineCore::GetEngineVersion(),
                                                config);
         if (!setupResult.IsReady()) {
             std::cerr << "uve_editor: " << setupResult.message << '\n';
@@ -432,12 +432,12 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         config.projectChangeWatchPollIntervalSeconds = 86400.0;
     }
 
-    UVE::Core::EngineCore engine(config);
-    UVE::Platform::CrashReporter crashReporter;
+    AE::Core::EngineCore engine(config);
+    AE::Platform::CrashReporter crashReporter;
     try {
         engine.Init();
         if (!options.headless && !options.bridgeStdio) {
-            const UVE::Core::EngineConfig& effectiveConfig = engine.GetConfig();
+            const AE::Core::EngineConfig& effectiveConfig = engine.GetConfig();
             if (effectiveConfig.crashHandlerEnabled && !effectiveConfig.userDataDirectoryPath.empty()) {
                 const std::filesystem::path dumpDir =
                     effectiveConfig.crashDumpDirectory.is_absolute()
@@ -481,12 +481,12 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
             }
         }
 
-        UVE::Editor::Editor editor(engine.GetServices(), options.scenePath, 100U, &engine);
+        AE::Editor::Editor editor(engine.GetServices(), options.scenePath, 100U, &engine);
         if (project.has_value()) {
             editor.SetProjectFilePath(project->projectFile);
         }
         if (options.prismUi && !options.headless) {
-            // PRISM's fonts / themes / locales ship next to the executable (UVBT copies them).
+            // PRISM's fonts / themes / locales ship next to the executable (AEBT copies them).
             std::error_code assetError;
             std::filesystem::path assetDir = executableDirectory / "prism_assets";
             if (!platform.prismAssetsDirectory.empty()) {
@@ -500,29 +500,29 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
             }
         }
         if (!options.uiScaleExplicit) {
-            if (const std::optional<std::filesystem::path> reg = UVE::Pack::DefaultProjectRegistryFile(); reg.has_value()) {
-                const UVE::Pack::LauncherSettings launcherSettings =
-                    UVE::Pack::LoadLauncherSettings(reg->parent_path() / UVE::Pack::kLauncherSettingsFileName);
-                UVE::Editor::SetUserInterfaceScale(launcherSettings.editorZoom);
+            if (const std::optional<std::filesystem::path> reg = AE::Pack::DefaultProjectRegistryFile(); reg.has_value()) {
+                const AE::Pack::LauncherSettings launcherSettings =
+                    AE::Pack::LoadLauncherSettings(reg->parent_path() / AE::Pack::kLauncherSettingsFileName);
+                AE::Editor::SetUserInterfaceScale(launcherSettings.editorZoom);
             }
         }
         editor.Init();
         if (project.has_value() &&
-            project->compatibility.verdict == UVE::Pack::ProjectCompatibilityVerdict::NewerCompatible) {
-            UVE_WARNING("uve_editor: {}", project->compatibility.message);
+            project->compatibility.verdict == AE::Pack::ProjectCompatibilityVerdict::NewerCompatible) {
+            AE_WARNING("uve_editor: {}", project->compatibility.message);
         }
 
         std::optional<std::filesystem::path> registryFile;
         if (project.has_value()) {
             std::string registryError;
-            registryFile = options.projectRegistry.empty() ? UVE::Pack::DefaultProjectRegistryFile(&registryError)
+            registryFile = options.projectRegistry.empty() ? AE::Pack::DefaultProjectRegistryFile(&registryError)
                                                            : std::optional<std::filesystem::path>(options.projectRegistry);
             if (!registryFile.has_value()) {
-                UVE_WARNING("uve_editor: the recent-projects list is unavailable: {}", registryError);
-            } else if (const UVE::Pack::ProjectRegistryResult recorded =
-                           UVE::Pack::RecordProjectOpened(*registryFile, project->projectFile, project->package);
+                AE_WARNING("uve_editor: the recent-projects list is unavailable: {}", registryError);
+            } else if (const AE::Pack::ProjectRegistryResult recorded =
+                           AE::Pack::RecordProjectOpened(*registryFile, project->projectFile, project->package);
                        !recorded.IsApplied()) {
-                UVE_WARNING("uve_editor: could not record the project in the recent-projects list: {}",
+                AE_WARNING("uve_editor: could not record the project in the recent-projects list: {}",
                             recorded.message);
             }
         }
@@ -532,24 +532,24 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         bool closeRequested = false;
         const auto persistProjectUpgradeNow = [&]() {
             if (!project.has_value() || upgradePersisted ||
-                !UVE::Pack::ShouldRecordEngineVersion(project->compatibility.verdict, upgradeAccepted)) {
+                !AE::Pack::ShouldRecordEngineVersion(project->compatibility.verdict, upgradeAccepted)) {
                 return;
             }
-            const UVE::Core::Version engineVersion = UVE::Core::EngineCore::GetEngineVersion();
-            const UVE::Platform::EditorProjectPackageResult recorded =
-                UVE::Pack::RecordProjectEngineVersion(project->projectFile, engineVersion);
+            const AE::Core::Version engineVersion = AE::Core::EngineCore::GetEngineVersion();
+            const AE::Platform::EditorProjectPackageResult recorded =
+                AE::Pack::RecordProjectEngineVersion(project->projectFile, engineVersion);
             if (!recorded.IsAccepted()) {
-                UVE_WARNING("uve_editor: could not record the engine version in {}: {}",
+                AE_WARNING("uve_editor: could not record the engine version in {}: {}",
                             project->projectFile.string(), recorded.message);
                 return;
             }
             upgradePersisted = true;
-            project->package.engineVersion = UVE::Platform::EditorProjectVersion{
+            project->package.engineVersion = AE::Platform::EditorProjectVersion{
                 engineVersion.major, engineVersion.minor, engineVersion.patch, engineVersion.build};
             // Keep the Hub's project registry in sync immediately so Hub shows "Ready" instead of stale "Upgrade".
             if (registryFile.has_value()) {
                 static_cast<void>(
-                    UVE::Pack::RecordProjectOpened(*registryFile, project->projectFile, project->package));
+                    AE::Pack::RecordProjectOpened(*registryFile, project->projectFile, project->package));
             }
         };
 
@@ -584,11 +584,11 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
             // A project created from a template begins with the objects the template listed.
             bool starterSceneBuilt = false;
             if (project.has_value()) {
-                const UVE::Pack::StarterSceneLoadResult starter =
-                    UVE::Pack::LoadProjectStarterScene(project->projectRoot);
-                if (starter.code == UVE::Pack::StarterSceneCode::Invalid) {
-                    UVE_WARNING("uve_editor: {}", starter.message);
-                } else if (starter.code == UVE::Pack::StarterSceneCode::Loaded) {
+                const AE::Pack::StarterSceneLoadResult starter =
+                    AE::Pack::LoadProjectStarterScene(project->projectRoot);
+                if (starter.code == AE::Pack::StarterSceneCode::Invalid) {
+                    AE_WARNING("uve_editor: {}", starter.message);
+                } else if (starter.code == AE::Pack::StarterSceneCode::Loaded) {
                     static_cast<void>(PopulateStarterScene(
                         editor, engine.GetServices().GetEntityManager(), starter.scene));
                     starterSceneBuilt = true;
@@ -596,74 +596,74 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
             }
             // The default Viewport asset exists from the start.
             if (editor.SaveScene() && starterSceneBuilt &&
-                !UVE::Pack::RemoveProjectStarterScene(project->projectRoot)) {
-                UVE_WARNING("uve_editor: could not remove the consumed starter scene from {}",
+                !AE::Pack::RemoveProjectStarterScene(project->projectRoot)) {
+                AE_WARNING("uve_editor: could not remove the consumed starter scene from {}",
                             project->projectRoot.string());
             }
         }
         if (options.prismDemoObject) {
-            static_cast<void>(editor.CreateDocumentSceneObject(UVE::Scene::Objects::SceneObjectKind::Folder));
-            const UVE::Scene::Entity sun =
-                editor.CreateDocumentSceneObject(UVE::Scene::Objects::SceneObjectKind::DirectionalLight3D);
-            const UVE::Scene::Entity camera =
-                editor.CreateDocumentSceneObject(UVE::Scene::Objects::SceneObjectKind::Camera3D);
+            static_cast<void>(editor.CreateDocumentSceneObject(AE::Scene::Objects::SceneObjectKind::Folder));
+            const AE::Scene::Entity sun =
+                editor.CreateDocumentSceneObject(AE::Scene::Objects::SceneObjectKind::DirectionalLight3D);
+            const AE::Scene::Entity camera =
+                editor.CreateDocumentSceneObject(AE::Scene::Objects::SceneObjectKind::Camera3D);
             if (options.prismDemoGizmos) {
                 // The sun and the camera beside the box rather than inside it.
-                UVE::Scene::IEntityManager& placed = engine.GetServices().GetEntityManager();
-                const auto place = [&placed](const UVE::Scene::Entity entity, const UVE::Math::Vector3 at) {
-                    if (entity != UVE::Scene::kInvalidEntity &&
-                        placed.HasComponent<UVE::Scene::TransformComponent>(entity)) {
-                        placed.GetComponent<UVE::Scene::TransformComponent>(entity).localPosition = at;
+                AE::Scene::IEntityManager& placed = engine.GetServices().GetEntityManager();
+                const auto place = [&placed](const AE::Scene::Entity entity, const AE::Math::Vector3 at) {
+                    if (entity != AE::Scene::kInvalidEntity &&
+                        placed.HasComponent<AE::Scene::TransformComponent>(entity)) {
+                        placed.GetComponent<AE::Scene::TransformComponent>(entity).localPosition = at;
                     }
                 };
-                place(sun, UVE::Math::Vector3{2.5F, 2.0F, 2.5F});
-                place(camera, UVE::Math::Vector3{-2.5F, 1.0F, 2.0F});
+                place(sun, AE::Math::Vector3{2.5F, 2.0F, 2.5F});
+                place(camera, AE::Math::Vector3{-2.5F, 1.0F, 2.0F});
                 // One of each object with a gizmo of its own, spread out along X.
-                using Kind = UVE::Scene::Objects::SceneObjectKind;
+                using Kind = AE::Scene::Objects::SceneObjectKind;
                 const std::array<Kind, 7> kinds{Kind::Light3D, Kind::Decal3D, Kind::Marker3D,
                                                    Kind::SpawnPoint3D, Kind::RayCast3D, Kind::SpringArm3D,
                                                    Kind::NavMeshVolume3D};
-                UVE::Scene::IEntityManager& entities = engine.GetServices().GetEntityManager();
+                AE::Scene::IEntityManager& entities = engine.GetServices().GetEntityManager();
                 float x = -6.0F;
                 for (const Kind kind : kinds) {
-                    const UVE::Scene::Entity entity =
+                    const AE::Scene::Entity entity =
                         editor.CreateDocumentSceneObject(kind, editor.GetDocumentViewport());
-                    if (entity != UVE::Scene::kInvalidEntity &&
-                        entities.HasComponent<UVE::Scene::TransformComponent>(entity)) {
-                        entities.GetComponent<UVE::Scene::TransformComponent>(entity).localPosition =
-                            UVE::Math::Vector3{x, 1.0F, -3.0F};
+                    if (entity != AE::Scene::kInvalidEntity &&
+                        entities.HasComponent<AE::Scene::TransformComponent>(entity)) {
+                        entities.GetComponent<AE::Scene::TransformComponent>(entity).localPosition =
+                            AE::Math::Vector3{x, 1.0F, -3.0F};
                     }
                     // The light as a spot, so its cone shows.
-                    if (kind == Kind::Light3D && entities.HasComponent<UVE::Scene::LightComponent>(entity)) {
-                        auto& light = entities.GetComponent<UVE::Scene::LightComponent>(entity);
-                        light.type = UVE::Scene::LightType::Spot;
+                    if (kind == Kind::Light3D && entities.HasComponent<AE::Scene::LightComponent>(entity)) {
+                        auto& light = entities.GetComponent<AE::Scene::LightComponent>(entity);
+                        light.type = AE::Scene::LightType::Spot;
                         light.range = 4.0F;
                         light.spotAngleDegrees = 30.0F;
                     }
                     x += 2.0F;
                 }
             }
-            static_cast<void>(editor.CreateDocumentSceneObject(UVE::Scene::Objects::SceneObjectKind::BoxMesh3D));
+            static_cast<void>(editor.CreateDocumentSceneObject(AE::Scene::Objects::SceneObjectKind::BoxMesh3D));
             if (options.prismDemoGrid > 0) {
                 // A stack of large overlapping boxes at staggered depths. Many small boxes would
                 // measure per-draw setup instead; this measures the thing a fill-rate change
                 // changes - how much screen area every pass has to shade.
-                UVE::Scene::IEntityManager& entities = engine.GetServices().GetEntityManager();
+                AE::Scene::IEntityManager& entities = engine.GetServices().GetEntityManager();
                 const int count = options.prismDemoGrid;
                 for (int index = 0; index < count; ++index) {
-                    const UVE::Scene::Entity entity = editor.CreateDocumentSceneObject(
-                        UVE::Scene::Objects::SceneObjectKind::BoxMesh3D, editor.GetDocumentViewport());
-                    if (entity == UVE::Scene::kInvalidEntity ||
-                        !entities.HasComponent<UVE::Scene::TransformComponent>(entity)) {
+                    const AE::Scene::Entity entity = editor.CreateDocumentSceneObject(
+                        AE::Scene::Objects::SceneObjectKind::BoxMesh3D, editor.GetDocumentViewport());
+                    if (entity == AE::Scene::kInvalidEntity ||
+                        !entities.HasComponent<AE::Scene::TransformComponent>(entity)) {
                         continue;
                     }
-                    auto& transform = entities.GetComponent<UVE::Scene::TransformComponent>(entity);
+                    auto& transform = entities.GetComponent<AE::Scene::TransformComponent>(entity);
                     const float stagger = static_cast<float>(index);
-                    transform.localPosition = UVE::Math::Vector3{
+                    transform.localPosition = AE::Math::Vector3{
                         0.05F * static_cast<float>((index * 37) % 7) - 0.15F,
                         0.05F * static_cast<float>((index * 53) % 7) - 0.15F,
                         -0.35F * stagger};
-                    transform.localScale = UVE::Math::Vector3{5.0F, 5.0F, 5.0F};
+                    transform.localScale = AE::Math::Vector3{5.0F, 5.0F, 5.0F};
                 }
                 // The per-object selection outline is editor overlay work that scales with the
                 // grid and would sit on top of whatever the renderer does; leave it out of the
@@ -673,9 +673,9 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         }
 
         if (options.bridgeStdio) {
-            UVE::Asset::DataTableRegistry dataTableRegistry;
-            UVE::Editor::EditorBridge bridge(editor, &dataTableRegistry);
-            UVE::Editor::EditorBridgeStdioServer server(bridge);
+            AE::Asset::DataTableRegistry dataTableRegistry;
+            AE::Editor::EditorBridge bridge(editor, &dataTableRegistry);
+            AE::Editor::EditorBridgeStdioServer server(bridge);
             const int result = server.Serve(std::cin, std::cout, std::cerr);
             editor.Shutdown();
             engine.Shutdown();
@@ -688,15 +688,15 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         // entity_viewport, widget_preview_viewport, retarget_viewport, montage_viewport, and
         // vfx_viewport. Only constructed in real windowed mode: it needs an actual current GL
         // context, which headless mode's NullRenderDevice never creates.
-        std::unique_ptr<UVE::App::Viewports::EditorViewportHost> viewportHost;
+        std::unique_ptr<AE::App::Viewports::EditorViewportHost> viewportHost;
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
-        editor.SetDocumentSceneClosing([&viewportHost](const UVE::Core::EngineServices& services) {
+        editor.SetDocumentSceneClosing([&viewportHost](const AE::Core::EngineServices& services) {
             if (viewportHost != nullptr) {
                 viewportHost->ForgetServices(services);
             }
         });
         if (!options.headless) {
-            viewportHost = std::make_unique<UVE::App::Viewports::EditorViewportHost>(editor, engine);
+            viewportHost = std::make_unique<AE::App::Viewports::EditorViewportHost>(editor, engine);
             viewportHost->BindToEditor(editor);
         }
         engine.SetPostRenderCallback([&editor] { editor.RenderOverlay(); });
@@ -742,10 +742,10 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
         engine.Shutdown();
         return 0;
     } catch (const std::exception& exception) {
-        UVE_FATAL("uve_editor_app: unhandled exception escaped the editor lifecycle - shutting down: {}",
+        AE_FATAL("uve_editor_app: unhandled exception escaped the editor lifecycle - shutting down: {}",
                    exception.what());
     } catch (...) {
-        UVE_FATAL("uve_editor_app: unhandled non-std::exception escaped the editor lifecycle - shutting down");
+        AE_FATAL("uve_editor_app: unhandled non-std::exception escaped the editor lifecycle - shutting down");
     }
 
     // Reached only via one of the catches above. Only safe to call Shutdown() if the engine had
@@ -753,23 +753,23 @@ int UVE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platf
     // during Init() itself must not force a Shutdown() call. `editor` (and any object declared
     // inside the try block above) is already out of scope here, having been destroyed normally
     // during stack unwinding.
-    if (engine.GetState() == UVE::Core::EngineState::Running) {
+    if (engine.GetState() == AE::Core::EngineState::Running) {
         try {
             engine.Shutdown();
         } catch (const std::exception& exception) {
-            UVE_FATAL("uve_editor_app: engine.Shutdown() itself threw while recovering from the exception "
+            AE_FATAL("uve_editor_app: engine.Shutdown() itself threw while recovering from the exception "
                        "above: {}",
                        exception.what());
         } catch (...) {
-            UVE_FATAL("uve_editor_app: engine.Shutdown() itself threw a non-std::exception while recovering "
+            AE_FATAL("uve_editor_app: engine.Shutdown() itself threw a non-std::exception while recovering "
                        "from the exception above");
         }
     }
-    return UVE::Core::EngineCore::kUnhandledExceptionExitCode;
+    return AE::Core::EngineCore::kUnhandledExceptionExitCode;
 }
 
 #if !defined(__ANDROID__)
 int main(const int argc, char** argv) {
-    return UVE::App::RunEditor(argc, argv, {});
+    return AE::App::RunEditor(argc, argv, {});
 }
 #endif

@@ -10,10 +10,10 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
@@ -46,7 +46,7 @@ bool IsAnimationLibraryAssetValid(const AnimationLibraryAsset& library) noexcept
 bool SaveAnimationLibraryAsset(const AnimationLibraryAsset& library,
                                   const std::filesystem::path& path) {
     if (!IsAnimationLibraryAssetValid(library)) {
-        UVE_ERROR("AnimationLibraryAsset: refusing to save invalid library to {}", path.string());
+        AE_ERROR("AnimationLibraryAsset: refusing to save invalid library to {}", path.string());
         return false;
     }
     Json document{{"schema", kAnimationLibrarySchema},
@@ -57,20 +57,20 @@ bool SaveAnimationLibraryAsset(const AnimationLibraryAsset& library,
     }
     const std::string serialized = document.dump();
     if (serialized.empty() || serialized.size() > kMaximumAnimationLibraryPayloadBytes) {
-        UVE_ERROR("AnimationLibraryAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("AnimationLibraryAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
     const auto* const bytes = reinterpret_cast<const std::byte*>(serialized.data());
-    return WriteUveFile(path, AssetKind::AnimationLibrary,
+    return WriteAeFile(path, AssetKind::AnimationLibrary,
                             std::vector<std::byte>(bytes, bytes + serialized.size()));
 }
 
 bool LoadAnimationLibraryAsset(const std::filesystem::path& path,
                                   AnimationLibraryAsset& outLibrary) {
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::AnimationLibrary || file->second.empty() ||
         file->second.size() > kMaximumAnimationLibraryPayloadBytes) {
-        UVE_ERROR("AnimationLibraryAsset: invalid library envelope {}", path.string());
+        AE_ERROR("AnimationLibraryAsset: invalid library envelope {}", path.string());
         return false;
     }
     try {
@@ -103,12 +103,12 @@ bool LoadAnimationLibraryAsset(const std::filesystem::path& path,
         outLibrary = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("AnimationLibraryAsset: failed to parse {}: {}", path.string(), exception.what());
+        AE_ERROR("AnimationLibraryAsset: failed to parse {}: {}", path.string(), exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("AnimationLibraryAsset: failed to parse {} with an unknown exception", path.string());
+        AE_ERROR("AnimationLibraryAsset: failed to parse {} with an unknown exception", path.string());
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

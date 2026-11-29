@@ -8,7 +8,7 @@
 
 namespace {
 
-using UVE::Containers::FixedArray;
+using AE::Containers::FixedArray;
 
 // Construction/destruction counter: proves the manual union-slot lifetime neither leaks nor
 // double-destroys. Counters are reset per test; aggregate accounting (constructed == destroyed
@@ -73,9 +73,9 @@ TEST(FixedArrayTest, PushBack_FillsToCapacityExactly) {
 
     EXPECT_EQ(array.Size(), 3U);
     EXPECT_TRUE(array.Full());
-    // NOTE: pushing a 4th element asserts (UVE_ASSERT) by design — the overflow contract is
+    // NOTE: pushing a 4th element asserts (AE_ASSERT) by design — the overflow contract is
     // "check Full() first", and FrameTaskGraph's CapacityExceeded path is the covered
-    // integration test of that contract. No death test here: UVE_DEBUG_BREAK is a trap, not a
+    // integration test of that contract. No death test here: AE_DEBUG_BREAK is a trap, not a
     // portable exit.
 }
 

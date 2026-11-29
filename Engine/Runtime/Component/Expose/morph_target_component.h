@@ -9,7 +9,7 @@
 
 #include "mesh_asset.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// How many named weights one component may carry. Same bound as the mesh's own target cap: a
 /// component cannot meaningfully address more shapes than the asset it is attached to may hold, and
@@ -84,4 +84,4 @@ struct MorphTargetComponent final {
                                             std::span<const Asset::MeshVertex> bindVertices,
                                             std::vector<Asset::MeshVertex>& outVertices);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

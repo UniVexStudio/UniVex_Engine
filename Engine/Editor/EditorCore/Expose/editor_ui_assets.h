@@ -7,7 +7,7 @@
 
 #include "scene_object_registry.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// Owns the exact-preservation raster assets used only by the native editor chrome.
 /// The OpenGL texture implementation remains private to this editor-owned service.
@@ -59,4 +59,4 @@ private:
     std::array<std::uintptr_t, Scene::Objects::kMaximumSceneObjectDescriptors> m_objectIconTextureIds{};
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

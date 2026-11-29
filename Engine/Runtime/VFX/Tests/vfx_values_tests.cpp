@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 TEST(VfxValuesTest, CurveTableMatchesExactSampling) {
@@ -67,4 +67,4 @@ TEST(VfxValuesTest, GradientInterpolatesInLinearSpace) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

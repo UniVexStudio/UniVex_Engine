@@ -38,7 +38,7 @@
 #include <fstream>
 #include <iterator>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 EditorHost* g_activeHost = nullptr;
@@ -314,7 +314,7 @@ public:
     void setTextInputActive(const bool active) override {
         m_textInput = active;
 #if defined(__ANDROID__)
-        UVE::Window::SetAndroidGlfwTextInput(active);   // the app shows or hides the soft keyboard
+        AE::Window::SetAndroidGlfwTextInput(active);   // the app shows or hides the soft keyboard
 #endif
     }
     float dpiScale() const override { return m_host.m_main != nullptr ? m_host.m_main->uiScale : 1.0F; }
@@ -499,7 +499,7 @@ struct EditorHost::Compositor final {
         ok &= Load(glGetShaderInfoLog, "glGetShaderInfoLog");
         ok &= Load(glGetProgramInfoLog, "glGetProgramInfoLog");
         if (!ok) {
-            UVE_ERROR("Editor host: the GL context lacks a function the compositor needs");
+            AE_ERROR("Editor host: the GL context lacks a function the compositor needs");
             return false;
         }
         glslHeader = prism::glslHeaderFor(reinterpret_cast<const char*>(glGetString(GL_VERSION)));
@@ -535,7 +535,7 @@ void main() { fragColor = texture(uTex, vUv); })";
         if (linked == 0) {
             std::array<char, kShaderLogCapacity> log{};
             glGetProgramInfoLog(program, static_cast<GLsizei>(log.size()), nullptr, log.data());
-            UVE_ERROR("Editor host: the compositor program did not link: {}", log.data());
+            AE_ERROR("Editor host: the compositor program did not link: {}", log.data());
             glDeleteProgram(program);
             program = 0;
             return false;
@@ -557,7 +557,7 @@ void main() { fragColor = texture(uTex, vUv); })";
         if (compiled == 0) {
             std::array<char, kShaderLogCapacity> log{};
             glGetShaderInfoLog(shader, static_cast<GLsizei>(log.size()), nullptr, log.data());
-            UVE_ERROR("Editor host: a compositor shader did not compile: {}", log.data());
+            AE_ERROR("Editor host: a compositor shader did not compile: {}", log.data());
             glDeleteShader(shader);
             return 0;
         }
@@ -933,7 +933,7 @@ EditorHost::Window* EditorHost::Find(const int id) const {
 
 namespace {
 
-/// The UniVex mark every PRISM window shows in its title bar, inside PRISM's asset directory.
+/// The AfterlightEngine mark every PRISM window shows in its title bar, inside PRISM's asset directory.
 inline constexpr std::string_view kBrandMarkFile = "images/univex_logo.png";
 
 /// Hands the brand mark to PRISM; a missing or unreadable image leaves the title bars without one.
@@ -942,13 +942,13 @@ void LoadBrandMark(const std::filesystem::path& file) {
     const std::vector<char> raw{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     std::vector<std::byte> bytes(raw.size());
     std::transform(raw.begin(), raw.end(), bytes.begin(), [](const char value) { return static_cast<std::byte>(value); });
-    UVE::Asset::PngRgba8Image image;
-    if (bytes.empty() || !UVE::Asset::DecodePngRgba8Image(bytes, image) || image.width == 0U || image.height == 0U) {
+    AE::Asset::PngRgba8Image image;
+    if (bytes.empty() || !AE::Asset::DecodePngRgba8Image(bytes, image) || image.width == 0U || image.height == 0U) {
         return;
     }
     std::vector<std::uint32_t> argb(static_cast<std::size_t>(image.width) * image.height);
     for (std::size_t index = 0U; index < argb.size(); ++index) {
-        const std::byte* const pixel = image.pixels.data() + index * UVE::Asset::kPngRgba8Channels;
+        const std::byte* const pixel = image.pixels.data() + index * AE::Asset::kPngRgba8Channels;
         argb[index] = prism::Color(std::to_integer<std::uint8_t>(pixel[0]), std::to_integer<std::uint8_t>(pixel[1]),
                                    std::to_integer<std::uint8_t>(pixel[2]), std::to_integer<std::uint8_t>(pixel[3]))
                           .argb();
@@ -1124,7 +1124,7 @@ int EditorHost::OpenWindow(prism::Ref<prism::Widget> root, const std::string& ti
         std::string error;
         w->backend = prism::GlBackend::create(&GlLoader, {}, /*blitToScreen*/ false, &error);
         if (w->backend == nullptr) {
-            UVE_ERROR("Editor host: no renderer for the page {}: {}", title, error);
+            AE_ERROR("Editor host: no renderer for the page {}: {}", title, error);
             return 0;
         }
         w->backend->setPixelScale(w->uiScale);
@@ -1495,7 +1495,7 @@ EditorViewportInput EditorHost::CaptureViewInput(const int id, const prism::Rect
     input.ctrl = (w.mods & prism::ModCtrl) != 0;
     input.alt = (w.mods & prism::ModAlt) != 0;
 #if defined(__ANDROID__)
-    input.touchNavigation = m_singleSurface && !UVE::Window::AndroidGlfwHasHardwareInput();
+    input.touchNavigation = m_singleSurface && !AE::Window::AndroidGlfwHasHardwareInput();
 #else
     input.touchNavigation = m_singleSurface;
 #endif
@@ -2182,4 +2182,4 @@ void SetUserInterfaceScale(const float scale) {
     g_userInterfaceScale.store(std::isfinite(scale) ? std::clamp(scale, 0.4F, 4.0F) : 1.0F);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

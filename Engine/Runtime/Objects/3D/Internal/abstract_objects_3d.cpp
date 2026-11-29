@@ -11,7 +11,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 void ApplyObject3DRecipe(IEntityManager& entityManager, const Entity entity, const std::string_view name) {
     if (!entityManager.IsAlive(entity)) {
         return;
@@ -217,4 +217,4 @@ float LightEmitter3DDistanceFadeWeight(const float distance, const float begin, 
     return distance <= begin ? 1.0F : 0.0F;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

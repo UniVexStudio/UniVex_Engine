@@ -5,7 +5,7 @@
 
 #include "i_asset_importer.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Registers the bounded raw glTF/GLB source importer. It supports one mesh with one TRIANGLES
 /// primitive, one buffer, POSITION plus optional NORMAL/TEXCOORD_0 and indices, safe relative or
@@ -14,4 +14,4 @@ namespace UVE::Asset {
 /// images, skins, LODs, VFS mounts, GPU resources, or background work.
 void RegisterGltfImporter(IAssetImporter& importer);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

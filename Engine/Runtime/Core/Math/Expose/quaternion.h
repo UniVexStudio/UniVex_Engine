@@ -9,7 +9,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A unit quaternion used for 3D rotation. Default-constructs to the identity rotation
 /// (x=y=z=0, w=1) — deliberately minimal, alongside Vector3: no SLERP, no Euler-angle
@@ -128,4 +128,4 @@ enum class EulerOrder : std::uint8_t {
 /// Formats `rotation` as `"(x, y, z, w)"`, for logging/debugging.
 [[nodiscard]] std::string ToString(const Quaternion& rotation);
 
-} // namespace UVE::Math
+} // namespace AE::Math

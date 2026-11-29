@@ -12,7 +12,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 inline constexpr std::size_t kMaximumAssetBundleEntries = 4096U;
 inline constexpr std::size_t kMaximumAssetBundleEntryNameBytes = 256U;
@@ -66,4 +66,4 @@ public:
     ReadEntry(const std::filesystem::path& bundlePath, std::string_view entryName) const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

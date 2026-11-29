@@ -35,7 +35,7 @@
 #include "name_component.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// How many previewed objects' blend-shape name lists are kept: an editor session previews the
@@ -913,4 +913,4 @@ void Editor::InsertAnimationTimelineKey() {
     m_timeline.status = "Key added to " + (track.empty() ? std::string{"Transform"} : track);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

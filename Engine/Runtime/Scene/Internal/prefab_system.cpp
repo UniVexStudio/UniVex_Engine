@@ -16,7 +16,7 @@
 #include "world_transform_component.h"
 #include "prefab_revision_policy.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 void DestroySubtree(IEntityManager& entityManager, ISceneGraph& sceneGraph, const Entity root) {
@@ -52,13 +52,13 @@ Asset::AssetGuid PrefabSystem::SavePrefab(IEntityManager& entityManager,
     // A `.uvwbp` (Widget Blueprint) is one too, its graph kept beside the widgets in the payload.
     if (path.empty() ||
         (path.extension() != ".uvprefab" && path.extension() != ".uventity" && path.extension() != ".uvwbp")) {
-        UVE_ERROR("PrefabSystem: prefab path must use the .uvprefab, .uventity or .uvwbp extension");
+        AE_ERROR("PrefabSystem: prefab path must use the .uvprefab, .uventity or .uvwbp extension");
         return Asset::kInvalidAssetGuid;
     }
     const bool saved =
         m_sceneSerializer.Save(entityManager, {rootEntity}, path, SceneAssetType::Prefab);
     if (!saved) {
-        UVE_ERROR("PrefabSystem: failed to save prefab to \"{}\"", path.string());
+        AE_ERROR("PrefabSystem: failed to save prefab to \"{}\"", path.string());
         return Asset::kInvalidAssetGuid;
     }
 
@@ -66,16 +66,16 @@ Asset::AssetGuid PrefabSystem::SavePrefab(IEntityManager& entityManager,
     try {
         guid = assetDatabase.Register(path);
         if (guid == Asset::kInvalidAssetGuid) {
-            UVE_ERROR("PrefabSystem: asset database rejected prefab registration for \"{}\"", path.string());
+            AE_ERROR("PrefabSystem: asset database rejected prefab registration for \"{}\"", path.string());
             return Asset::kInvalidAssetGuid;
         }
         static_cast<void>(assetDatabase.Save());
     } catch (const std::exception& exception) {
-        UVE_ERROR("PrefabSystem: asset database threw while registering prefab \"{}\": {}", path.string(),
+        AE_ERROR("PrefabSystem: asset database threw while registering prefab \"{}\": {}", path.string(),
                   exception.what());
         return Asset::kInvalidAssetGuid;
     } catch (...) {
-        UVE_ERROR("PrefabSystem: asset database threw an unknown exception while registering prefab \"{}\"",
+        AE_ERROR("PrefabSystem: asset database threw an unknown exception while registering prefab \"{}\"",
                   path.string());
         return Asset::kInvalidAssetGuid;
     }
@@ -89,21 +89,21 @@ Entity PrefabSystem::Instantiate(IEntityManager& entityManager, ISceneGraph& sce
     try {
         path = assetDatabase.Resolve(prefabGuid);
     } catch (const std::exception& exception) {
-        UVE_ERROR("PrefabSystem: asset database threw while resolving prefab GUID {}: {}", prefabGuid.value,
+        AE_ERROR("PrefabSystem: asset database threw while resolving prefab GUID {}: {}", prefabGuid.value,
                   exception.what());
         return kInvalidEntity;
     } catch (...) {
-        UVE_ERROR("PrefabSystem: asset database threw an unknown exception while resolving prefab GUID {}",
+        AE_ERROR("PrefabSystem: asset database threw an unknown exception while resolving prefab GUID {}",
                   prefabGuid.value);
         return kInvalidEntity;
     }
     if (path.empty()) {
-        UVE_ERROR("PrefabSystem: unknown prefab GUID {}", prefabGuid.value);
+        AE_ERROR("PrefabSystem: unknown prefab GUID {}", prefabGuid.value);
         return kInvalidEntity;
     }
     const std::optional<std::uint64_t> sourceRevision = ComputePrefabSourceRevision(path);
     if (!sourceRevision.has_value()) {
-        UVE_ERROR("PrefabSystem: could not compute source revision for prefab GUID {}", prefabGuid.value);
+        AE_ERROR("PrefabSystem: could not compute source revision for prefab GUID {}", prefabGuid.value);
         return kInvalidEntity;
     }
     return InstantiateWithRevision(entityManager, sceneGraph, assetDatabase, prefabGuid, parent, *sourceRevision);
@@ -113,11 +113,11 @@ Entity PrefabSystem::InstantiateWithRevision(
     IEntityManager& entityManager, ISceneGraph& sceneGraph, Asset::IAssetDatabase& assetDatabase,
     Asset::AssetGuid prefabGuid, Entity parent, const std::uint64_t sourceRevision) {
     if (sourceRevision == 0U) {
-        UVE_ERROR("PrefabSystem: source revision must be nonzero for prefab GUID {}", prefabGuid.value);
+        AE_ERROR("PrefabSystem: source revision must be nonzero for prefab GUID {}", prefabGuid.value);
         return kInvalidEntity;
     }
     if (parent != kInvalidEntity && !entityManager.IsAlive(parent)) {
-        UVE_ERROR("PrefabSystem: cannot instantiate prefab GUID {} under an invalid parent ({}, {})",
+        AE_ERROR("PrefabSystem: cannot instantiate prefab GUID {} under an invalid parent ({}, {})",
                   prefabGuid.value, parent.index, parent.generation);
         return kInvalidEntity;
     }
@@ -125,22 +125,22 @@ Entity PrefabSystem::InstantiateWithRevision(
     try {
         path = assetDatabase.Resolve(prefabGuid);
     } catch (const std::exception& exception) {
-        UVE_ERROR("PrefabSystem: asset database threw while resolving prefab GUID {}: {}", prefabGuid.value,
+        AE_ERROR("PrefabSystem: asset database threw while resolving prefab GUID {}: {}", prefabGuid.value,
                   exception.what());
         return kInvalidEntity;
     } catch (...) {
-        UVE_ERROR("PrefabSystem: asset database threw an unknown exception while resolving prefab GUID {}",
+        AE_ERROR("PrefabSystem: asset database threw an unknown exception while resolving prefab GUID {}",
                   prefabGuid.value);
         return kInvalidEntity;
     }
     if (path.empty()) {
-        UVE_ERROR("PrefabSystem: unknown prefab GUID {}", prefabGuid.value);
+        AE_ERROR("PrefabSystem: unknown prefab GUID {}", prefabGuid.value);
         return kInvalidEntity;
     }
 
     const std::vector<Entity> roots = m_sceneSerializer.Load(entityManager, path);
     if (roots.empty()) {
-        UVE_ERROR("PrefabSystem: failed to instantiate prefab \"{}\" (GUID {})", path.string(),
+        AE_ERROR("PrefabSystem: failed to instantiate prefab \"{}\" (GUID {})", path.string(),
                   prefabGuid.value);
         return kInvalidEntity;
     }
@@ -234,4 +234,4 @@ PrefabRefreshResult PrefabSystem::RefreshInstance(
             "Prefab instance refreshed from its current source revision."};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -5,7 +5,7 @@
 
 #include "resource_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Opaque handle to a GPU texture resource created via IRenderDevice::CreateTexture().
 /// Instantiation of the shared ResourceHandle template - see resource_handle_uve.h for the
@@ -17,4 +17,4 @@ using TextureHandle = ResourceHandle<TextureTag>;
 /// used as RenderPassDesc::depthAttachment for a color-only render pass.
 inline constexpr TextureHandle kInvalidTextureHandle{};
 
-} // namespace UVE::Render
+} // namespace AE::Render

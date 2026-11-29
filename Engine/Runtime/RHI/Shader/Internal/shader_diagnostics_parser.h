@@ -9,7 +9,7 @@
 
 #include "shader_compile_diagnostics.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 /// Parses a raw glGetShaderInfoLog()/glGetProgramInfoLog() string into structured diagnostics,
 /// tolerating the two common driver line-number formats: Mesa-style (`"0:12: error: ..."` or
@@ -23,4 +23,4 @@ namespace UVE::Render::Shader::Detail {
 [[nodiscard]] std::vector<ShaderCompileError> ParseGlInfoLog(std::string_view rawLog,
                                                                     const std::vector<std::string>& fileIndexTable);
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

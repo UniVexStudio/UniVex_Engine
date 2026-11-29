@@ -36,7 +36,7 @@
 #include "type_metadata.h"
 #include "scene_component_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// A name made safe for a `.uvanimlib` stem: letters, digits, spaces, `_` and `-` survive, the
@@ -662,4 +662,4 @@ void Editor::BrowseAnimationTimeline(const Scene::Entity player, const Animation
     OpenFilePicker(std::move(request));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -18,7 +18,7 @@
 #include "blueprint_host_description.h"
 #include "blueprint_instance.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 /// A Character3D-like object: a velocity, a read-only floor flag, input, and three events.
@@ -312,10 +312,10 @@ TEST(BlueprintVmTest, ReportsBadMethodCallsBeforeRunning) {
               (std::vector<std::string>{"2: '<' cannot compare Object3D with Object3D"}));
 }
 
-// ---- Native code: the same scripts compiled to C++ by uvbc at build time (Test/CMakeLists.txt).
+// ---- Native code: the same scripts compiled to C++ by aebc at build time (Test/CMakeLists.txt).
 
 [[nodiscard]] std::string ReadNativeScript(const std::string& name) {
-    std::ifstream file(std::string{UVE_BLUEPRINT_NATIVE_DIR} + "/" + name, std::ios::binary);
+    std::ifstream file(std::string{AE_BLUEPRINT_NATIVE_DIR} + "/" + name, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(file), {});
 }
 
@@ -561,4 +561,4 @@ TEST(BlueprintNativeTest, HostDescriptionsParseAndReportTheirMistakes) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

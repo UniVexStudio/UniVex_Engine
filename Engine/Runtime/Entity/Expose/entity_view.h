@@ -12,7 +12,7 @@
 #include "entity.h"
 #include "component_access.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// An iterable snapshot of the entities currently carrying every one of `TComponents...` — the
 /// range-for answer to `ForEach`'s callback.
@@ -147,4 +147,4 @@ typename EntityView<TComponents...>::Row MakeViewRow(const Entity entity,
 
 } // namespace Detail
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

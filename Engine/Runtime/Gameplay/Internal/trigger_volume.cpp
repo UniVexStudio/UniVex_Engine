@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsTriggerVolumeComponentValid(const TriggerVolumeComponent& value) noexcept {
     return static_cast<std::uint8_t>(value.policy) <=
@@ -103,4 +103,4 @@ bool DisarmTriggerVolume(IEntityManager& entityManager, const Entity trigger) {
     return true;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

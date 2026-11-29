@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -215,4 +215,4 @@ void NudgeColorChannel(EditorColor& color, const std::size_t channelIndex, const
     *channel = std::clamp(*channel + delta, 0.0F, maxVal);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

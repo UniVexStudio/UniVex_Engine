@@ -28,7 +28,7 @@
 #include "character_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class CharacterPredictionTest : public ::testing::Test {
@@ -590,4 +590,4 @@ TEST_F(CharacterPredictionTest, ServerSyncMirrorsPerPawnAuthorityOntoItsOwnPawns
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

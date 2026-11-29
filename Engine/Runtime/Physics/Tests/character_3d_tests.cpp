@@ -40,7 +40,7 @@
 #include "collision_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Character3D;
@@ -2043,4 +2043,4 @@ TEST_F(Character3DStepTest, APushPolicyThatIsOffOrNonsenseLeavesEveryBodyAlone) 
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

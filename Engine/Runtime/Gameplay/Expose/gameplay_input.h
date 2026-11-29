@@ -10,7 +10,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 inline constexpr std::string_view kMoveHorizontalAction = "MoveHorizontal";
 inline constexpr std::string_view kMoveForwardAction = "MoveForward";
@@ -36,4 +36,4 @@ void RegisterDefaultGameplayActions(Input::IInputSystem& inputSystem);
 
 [[nodiscard]] GameplayInput CollectGameplayInput(const Input::IInputSystem& inputSystem);
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

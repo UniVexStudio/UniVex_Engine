@@ -15,7 +15,7 @@
 #include "network_interest.h"
 #include "network_replication.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Records every ReplicationStats field as `net.replication.*`. Answers the first
 /// failure (an inactive capture names NotActive) or Accepted when all 23 landed.
@@ -33,4 +33,4 @@ namespace UVE::Network {
     Core::ProfilerCapture& capture, const FanoutStats& stats, std::uint64_t frameNumber,
     std::uint64_t timestampNanoseconds, std::uint64_t threadId);
 
-} // namespace UVE::Network
+} // namespace AE::Network

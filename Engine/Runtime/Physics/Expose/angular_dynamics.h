@@ -6,7 +6,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Returns the diagonal inverse inertia tensor for a box of `halfExtents` and `mass`.
 /// Finite box arithmetic is widened before each result is narrowed to a finite positive float;
@@ -33,4 +33,4 @@ namespace UVE::Physics {
 [[nodiscard]] std::optional<Math::Vector3> EvaluateGyroscopicTorque(
     Math::Vector3 angularVelocity, Math::Vector3 inverseInertia) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

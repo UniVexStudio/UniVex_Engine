@@ -33,7 +33,7 @@
 #include "ragdoll_3d.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 /// A six-bone humanoid: pelvis, one spine, head, and one leg. The names are deliberately the plain
@@ -1963,4 +1963,4 @@ TEST(RagdollMeshFitTest, JointsFromAModelAreMatchedByNameScaledToMetresAndRefuse
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

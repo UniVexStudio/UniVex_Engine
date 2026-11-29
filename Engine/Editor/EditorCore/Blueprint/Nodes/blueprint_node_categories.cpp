@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cctype>
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 namespace {
 
 [[nodiscard]] std::string ToLowerCopy(const std::string_view text) {
@@ -158,4 +158,4 @@ std::map<BlueprintNodeDomain, std::size_t> GetBlueprintNodeDomainCounts() {
     return counts;
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

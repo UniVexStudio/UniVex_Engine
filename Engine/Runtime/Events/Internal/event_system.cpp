@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace UVE::Events {
+namespace AE::Events {
 
 namespace {
 constexpr std::size_t PriorityIndex(EventPriority priority) {
@@ -89,4 +89,4 @@ void EventSystem::Clear() {
     }
 }
 
-} // namespace UVE::Events
+} // namespace AE::Events

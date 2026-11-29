@@ -16,7 +16,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 class CollisionSystemTest : public ::testing::Test {
@@ -241,4 +241,4 @@ TEST(DynamicAabbBvhTest, UpdateAabb_RejectsInvalidAndStaleProxyIdentities) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

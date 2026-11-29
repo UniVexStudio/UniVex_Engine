@@ -12,7 +12,7 @@
 #include "vector3.h"
 #include "collision_pair.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// Configuration for reproducible stepping.
 ///
@@ -115,4 +115,4 @@ inline constexpr std::uint64_t kFnvPrime64 = 1099511628211ULL;
 /// Deterministic, in-place, no allocation.
 void CanonicalizeCollisionPairs(std::vector<CollisionPair>& pairs) noexcept;
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

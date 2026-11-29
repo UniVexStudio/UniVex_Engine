@@ -15,7 +15,7 @@
 #include "asset_load_state.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 template <typename T>
 class AssetHandle;
@@ -130,4 +130,4 @@ protected:
     virtual void ReleaseErased(AssetGuid guid) = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

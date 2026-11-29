@@ -11,9 +11,9 @@
 #include "transform_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::World {
+namespace AE::World {
 
-bool TryRebaseWorldOrigin(UVE::Scene::IEntityManager& entityManager, Math::Vector3& inOutCameraLocalPosition,
+bool TryRebaseWorldOrigin(AE::Scene::IEntityManager& entityManager, Math::Vector3& inOutCameraLocalPosition,
                              OriginRebaseState& state) {
     if (state.rebaseThresholdMeters <= 0.0F) {
         return false;
@@ -35,20 +35,20 @@ bool TryRebaseWorldOrigin(UVE::Scene::IEntityManager& entityManager, Math::Vecto
         return false;
     }
 
-    entityManager.ForEach<UVE::Scene::TransformComponent>(
-        [&](const UVE::Scene::Entity entity, UVE::Scene::TransformComponent& transform) {
+    entityManager.ForEach<AE::Scene::TransformComponent>(
+        [&](const AE::Scene::Entity entity, AE::Scene::TransformComponent& transform) {
             bool isRoot = true;
-            if (entityManager.HasComponent<UVE::Scene::HierarchyComponent>(entity)) {
-                const auto& hierarchy = entityManager.GetComponent<UVE::Scene::HierarchyComponent>(entity);
-                isRoot = (hierarchy.parent == UVE::Scene::kInvalidEntity);
+            if (entityManager.HasComponent<AE::Scene::HierarchyComponent>(entity)) {
+                const auto& hierarchy = entityManager.GetComponent<AE::Scene::HierarchyComponent>(entity);
+                isRoot = (hierarchy.parent == AE::Scene::kInvalidEntity);
             }
             if (isRoot) {
                 transform.localPosition = transform.localPosition - shift;
             }
         });
 
-    entityManager.ForEach<UVE::Scene::WorldTransformComponent>(
-        [&](const UVE::Scene::Entity, const UVE::Scene::WorldTransformComponent& worldTransform) {
+    entityManager.ForEach<AE::Scene::WorldTransformComponent>(
+        [&](const AE::Scene::Entity, const AE::Scene::WorldTransformComponent& worldTransform) {
             worldTransform.dirty = true;
         });
 
@@ -100,4 +100,4 @@ std::vector<StreamedCellPayload> AsyncWorldStreamQueue::PollCompleted(const std:
     return ready;
 }
 
-} // namespace UVE::World
+} // namespace AE::World

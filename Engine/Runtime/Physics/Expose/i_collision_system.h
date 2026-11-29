@@ -8,7 +8,7 @@
 #include "collision_pair.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// ICollisionSystem is the spec's `CollisionSystem` (Part 7.5): pure collision *detection*
 /// over every entity with both `Scene::WorldTransformComponent` and
@@ -36,4 +36,4 @@ public:
         Scene::IEntityManager& entityManager) const = 0;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

@@ -6,7 +6,7 @@
 
 #include <limits>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 TEST(ParticleDrawRecorderTest, Record_CopiesSortedQueueItemsWithoutMutatingQueue) {
     RenderQueue queue;
@@ -154,4 +154,4 @@ TEST(ParticleDrawRecorderTest, RecordInto_MatchesWrapperAndReusesCommandCapacity
     EXPECT_EQ(recording.commands.capacity(), retainedCapacity);
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -6,7 +6,7 @@
 
 #include <algorithm>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 namespace {
 
@@ -125,4 +125,4 @@ void BuildDecalDrawPlan(const DecalDrawList& drawList, DecalDrawPlan& outPlan,
     }
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

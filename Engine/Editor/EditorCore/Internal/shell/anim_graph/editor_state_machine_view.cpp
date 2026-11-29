@@ -23,7 +23,7 @@
 #include <optional>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -795,4 +795,4 @@ void StateMachineView::ShowMenu(const prism::Vec2 at, const int box, const int t
     invalidate();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -27,7 +27,7 @@
 #include "asset_guid.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 struct GltfMaterialImportResult final {
     /// Every material the imported mesh's primitives reference, in first-reference order. A
@@ -52,4 +52,4 @@ struct GltfMaterialImportResult final {
                                           IAssetDatabase& assetDatabase,
                                           GltfMaterialImportResult& outResult);
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

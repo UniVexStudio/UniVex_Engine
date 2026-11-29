@@ -8,7 +8,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioMixerGroupTest, SaturatingAddAudioMixerSourceCount_ClampsAtSizeMaximum) {
@@ -425,4 +425,4 @@ TEST(AudioMixerBusGraphTest, DiagnosticsExposeTreeShapeAndEffectiveValues) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

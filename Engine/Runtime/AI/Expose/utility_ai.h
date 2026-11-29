@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Utility AI --------------------------------------------------------------------------
 //
@@ -158,4 +158,4 @@ struct AiActionSelection final {
 [[nodiscard]] AiActionSelection SelectAiAction(const AiBrainComponent& brain,
                                                      const BlackboardComponent& board);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

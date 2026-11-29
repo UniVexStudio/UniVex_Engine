@@ -10,7 +10,7 @@
 #include "thread_pool.h"
 #include "job_counter.h"
 namespace {
-using namespace UVE::Threading;
+using namespace AE::Threading;
 struct Worker {
     std::promise<void> finish;
     std::thread thread{[f = finish.get_future()] { f.wait(); }};
@@ -133,10 +133,10 @@ TEST(ThreadControlTest, CurrentThreadOperationsRunOnPoolWorkerWithoutRenamingOrA
             std::string name;
 #if defined(__linux__) || defined(__APPLE__)
             EXPECT_TRUE(TryGetCurrentThreadName(name));
-            EXPECT_EQ(name, "UVEWorker0");
+            EXPECT_EQ(name, "AEWorker0");
 #else
             if (TryGetCurrentThreadName(name)) {
-                EXPECT_EQ(name, "UVEWorker0");
+                EXPECT_EQ(name, "AEWorker0");
             }
 #endif
         },

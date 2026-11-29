@@ -31,7 +31,7 @@
 #include <variant>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Config::SettingDescriptor;
@@ -471,4 +471,4 @@ void EditorSettingsWindow::Frame() {
     m_host.RenderWindow(m_window, {});
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

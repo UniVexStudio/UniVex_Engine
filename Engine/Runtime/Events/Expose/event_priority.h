@@ -5,7 +5,7 @@
 
 #include <cstdint>
 
-namespace UVE::Events {
+namespace AE::Events {
 
 /// Priority of a queued event, controlling delivery order within
 /// IEventSystem::DispatchQueued(). Higher-priority events are fully
@@ -18,4 +18,4 @@ enum class EventPriority : std::uint8_t {
     Critical = 2,
 };
 
-} // namespace UVE::Events
+} // namespace AE::Events

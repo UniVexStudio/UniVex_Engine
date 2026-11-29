@@ -9,7 +9,7 @@
 #include <gtest/gtest.h>
 
 namespace {
-using namespace UVE::Core;
+using namespace AE::Core;
 static_assert(!std::is_move_constructible_v<Object>);
 static_assert(!std::is_copy_constructible_v<Object>);
 static_assert(!std::is_move_constructible_v<ObjectRegistry>);

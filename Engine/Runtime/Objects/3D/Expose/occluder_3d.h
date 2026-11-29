@@ -11,7 +11,7 @@
 #include "aabb.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -77,4 +77,4 @@ struct Occluder3DGizmo final {
 
 void CollectOccluder3DGizmos(IEntityManager& entityManager, std::vector<Occluder3DGizmo>& out);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

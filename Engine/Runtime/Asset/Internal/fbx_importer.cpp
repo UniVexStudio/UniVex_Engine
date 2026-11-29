@@ -24,11 +24,11 @@
 #include "fbx_mesh_converter.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr const char* kFbxImporterName = "FbxImporter";
-constexpr std::string_view kFbxTemporarySuffix = ".uve_fbx_tmp";
+constexpr std::string_view kFbxTemporarySuffix = ".ae_fbx_tmp";
 
 /// Import policy per slot kind. Colour maps are sRGB colour data; a normal map is linear and carries
 /// Normal usage; occlusion is linear data. Getting this wrong is the classic "normal maps look
@@ -83,7 +83,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
         }
         const AssetGuid guid = assetDatabase.Register(texturePath);
         if (guid == kInvalidAssetGuid) {
-            UVE_ERROR("FbxImporter: asset database rejected texture \"{}\"", texturePath.string());
+            AE_ERROR("FbxImporter: asset database rejected texture \"{}\"", texturePath.string());
             return false;
         }
         slot = guid;
@@ -118,11 +118,11 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
         return;
     }
     if (source.procedural) {
-        UVE_WARNING("FbxImporter: material \"{}\" uses a layered/procedural/unnamed texture for its {} map that "
+        AE_WARNING("FbxImporter: material \"{}\" uses a layered/procedural/unnamed texture for its {} map that "
                     "cannot be extracted; that slot stays empty",
                     materialName, slotName);
     } else if (!source.file.empty()) {
-        UVE_WARNING("FbxImporter: material \"{}\" references {} texture \"{}\", but the FBX does not embed it, no "
+        AE_WARNING("FbxImporter: material \"{}\" references {} texture \"{}\", but the FBX does not embed it, no "
                     "file of that name sits beside \"{}\", and no .uvtex with that stem is registered; the slot stays "
                     "empty",
                     materialName, slotName, source.file, sourceDirectory.string());
@@ -134,7 +134,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
                                       IAssetDatabase& assetDatabase,
                                       const AssetImportSettings& settings) {
     if (destinationPath.extension() != ".uvmodel") {
-        UVE_ERROR("FbxImporter: destination \"{}\" must use the .uvmodel extension",
+        AE_ERROR("FbxImporter: destination \"{}\" must use the .uvmodel extension",
                   destinationPath.string());
         return false;
     }
@@ -158,7 +158,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
     // per-node parts, and scene hierarchy from the same in-memory scene.
     FbxSceneImportBundle bundle;
     if (!ExtractFbxImportBundle(sourceBytes, bundle, kMaximumAnimationAssetBones)) {
-        UVE_ERROR("FbxImporter: source \"{}\" failed FBX conversion", sourcePath.string());
+        AE_ERROR("FbxImporter: source \"{}\" failed FBX conversion", sourcePath.string());
         return false;
     }
     // Release raw FBX file bytes before decoding embedded textures to avoid doubling peak RAM.
@@ -172,7 +172,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
     // them from the mesh. Materials are published BEFORE the mesh so a failure leaves no
     // .uvmodel pointing at materials that do not exist.
     if (!bundle.materials.has_value()) {
-        UVE_ERROR("FbxImporter: source \"{}\" failed FBX material conversion", sourcePath.string());
+        AE_ERROR("FbxImporter: source \"{}\" failed FBX material conversion", sourcePath.string());
         return false;
     }
     std::vector<FbxMaterial>& materials = *bundle.materials;
@@ -212,7 +212,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
         }
         const AssetGuid guid = assetDatabase.Register(materialPath);
         if (guid == kInvalidAssetGuid) {
-            UVE_ERROR("FbxImporter: asset database rejected material \"{}\"", materialPath.string());
+            AE_ERROR("FbxImporter: asset database rejected material \"{}\"", materialPath.string());
             return false;
         }
         slotOfSourceIndex.emplace(source.sourceIndex,
@@ -234,7 +234,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
         if (!IsMeshSurfaceDataValid(mesh)) {
             // The ranges come from the same index buffer the mesh holds, so this cannot happen
             // unless one of the two changed; refusing them keeps a broken table out of the .uvmodel.
-            UVE_WARNING("FbxImporter: the converted surface ranges do not describe the index buffer; "
+            AE_WARNING("FbxImporter: the converted surface ranges do not describe the index buffer; "
                         "\"{}\" publishes without them",
                         destinationPath.string());
             mesh.surfaces.clear();
@@ -265,7 +265,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
                       "a published rig must be able to hold every bone a mesh can hold");
         const std::optional<GltfSkeleton>& skeleton = bundle.skeleton;
         if (skeleton.has_value() && bundle.droppedBones > 0U) {
-            UVE_WARNING("FbxImporter: \"{}\" holds {} bones over the {} cap; the published .uvskel keeps the {} "
+            AE_WARNING("FbxImporter: \"{}\" holds {} bones over the {} cap; the published .uvskel keeps the {} "
                         "the model kept",
                         sourcePath.string(), kMaximumAnimationAssetBones + bundle.droppedBones,
                         kMaximumAnimationAssetBones, skeleton->joints.size());
@@ -279,17 +279,17 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
                         return SaveSkeletonAsset(asset, temporaryPath);
                     })) {
                 if (assetDatabase.Register(skeletonPath) == kInvalidAssetGuid) {
-                    UVE_WARNING("FbxImporter: asset database rejected skeleton \"{}\"; the model keeps its own "
+                    AE_WARNING("FbxImporter: asset database rejected skeleton \"{}\"; the model keeps its own "
                                 "joints and nothing else can share the rig",
                                 skeletonPath.string());
                 }
             }
         } else if (!skeleton.has_value()) {
-            UVE_WARNING("FbxImporter: \"{}\" holds a skin whose bones could not be read back; no .uvskel is "
+            AE_WARNING("FbxImporter: \"{}\" holds a skin whose bones could not be read back; no .uvskel is "
                         "published, so nothing else can share the rig",
                         destinationPath.string());
         } else {
-            UVE_WARNING("FbxImporter: the rig read back for \"{}\" has {} bones but the model holds {} joints; "
+            AE_WARNING("FbxImporter: the rig read back for \"{}\" has {} bones but the model holds {} joints; "
                         "no .uvskel is published",
                         destinationPath.string(), skeleton->joints.size(), mesh.joints.size());
         }
@@ -348,7 +348,7 @@ void PublishTextureSlot(const std::filesystem::path& destinationPath, const std:
                     [&partMesh](const std::filesystem::path& temporaryPath) { return SaveMeshAsset(partMesh, temporaryPath); }) ||
                 assetDatabase.Register(partPath) == kInvalidAssetGuid) {
                 allPartsPublished = false;
-                UVE_WARNING("FbxImporter: mesh node \"{}\" of \"{}\" could not be published on its own; the \
+                AE_WARNING("FbxImporter: mesh node \"{}\" of \"{}\" could not be published on its own; the \
 merged model still draws it",
                             part.name, sourcePath.string());
             } else {
@@ -382,7 +382,7 @@ merged model still draws it",
                                                    output.write(text.data(), static_cast<std::streamsize>(text.size()));
                                                    return output.good();
                                                })) {
-            UVE_WARNING("FbxImporter: the object hierarchy of \"{}\" could not be written; scenes fall back to the mesh list",
+            AE_WARNING("FbxImporter: the object hierarchy of \"{}\" could not be written; scenes fall back to the mesh list",
                         sourcePath.string());
         }
     } else {
@@ -398,4 +398,4 @@ void RegisterFbxImporter(IAssetImporter& importer) {
     importer.RegisterDatabaseAwareImporter("fbx", &ImportFbxSource);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

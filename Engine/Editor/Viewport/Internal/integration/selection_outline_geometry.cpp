@@ -16,10 +16,10 @@
 
 namespace univex::integration {
 
-using UVE::Scene::Entity;
+using AE::Scene::Entity;
 
 std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
-    UVE::Scene::IEntityManager& entityManager, const std::vector<Entity>& selection, const Entity active) {
+    AE::Scene::IEntityManager& entityManager, const std::vector<Entity>& selection, const Entity active) {
     std::vector<univex::render::SelectionOutlineVertex> triangles;
     if (selection.empty()) {
         return triangles;
@@ -28,13 +28,13 @@ std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTrian
     // Parent -> children from one pass over the hierarchy, so walking below each selected object does
     // not rescan the scene per object.
     std::vector<std::pair<Entity, Entity>> links;
-    entityManager.ForEach<UVE::Scene::HierarchyComponent>(
-        [&links](const Entity child, const UVE::Scene::HierarchyComponent& hierarchy) {
+    entityManager.ForEach<AE::Scene::HierarchyComponent>(
+        [&links](const Entity child, const AE::Scene::HierarchyComponent& hierarchy) {
             links.emplace_back(hierarchy.parent, child);
         });
     std::unordered_map<Entity, std::vector<Entity>> childrenOf;
     for (const auto& [parent, child] : links) {
-        if (parent != UVE::Scene::kInvalidEntity) {
+        if (parent != AE::Scene::kInvalidEntity) {
             childrenOf[parent].push_back(child);
         }
     }
@@ -65,28 +65,28 @@ std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTrian
     }
 
     for (const auto& [entity, weight] : weights) {
-        if (!entityManager.HasComponent<UVE::Scene::PrimitiveMeshComponent>(entity) ||
-            !entityManager.HasComponent<UVE::Scene::WorldTransformComponent>(entity) ||
-            entityManager.HasComponent<UVE::Scene::EditorInternalEntityComponent>(entity)) {
+        if (!entityManager.HasComponent<AE::Scene::PrimitiveMeshComponent>(entity) ||
+            !entityManager.HasComponent<AE::Scene::WorldTransformComponent>(entity) ||
+            entityManager.HasComponent<AE::Scene::EditorInternalEntityComponent>(entity)) {
             continue;
         }
-        if (entityManager.HasComponent<UVE::Scene::VisibilityComponent>(entity) &&
-            !entityManager.GetComponent<UVE::Scene::VisibilityComponent>(entity).visibleInHierarchy) {
+        if (entityManager.HasComponent<AE::Scene::VisibilityComponent>(entity) &&
+            !entityManager.GetComponent<AE::Scene::VisibilityComponent>(entity).visibleInHierarchy) {
             continue; // the renderer does not draw it, so there is no shape to outline
         }
-        const auto& primitive = entityManager.GetComponent<UVE::Scene::PrimitiveMeshComponent>(entity);
-        const auto& worldTransform = entityManager.GetComponent<UVE::Scene::WorldTransformComponent>(entity);
-        UVE::Math::Matrix4x4 worldMatrix{};
-        if (worldTransform.dirty || !UVE::Scene::IsPrimitiveMeshComponentValid(primitive) ||
+        const auto& primitive = entityManager.GetComponent<AE::Scene::PrimitiveMeshComponent>(entity);
+        const auto& worldTransform = entityManager.GetComponent<AE::Scene::WorldTransformComponent>(entity);
+        AE::Math::Matrix4x4 worldMatrix{};
+        if (worldTransform.dirty || !AE::Scene::IsPrimitiveMeshComponentValid(primitive) ||
             !TryComputeWorldMatrix(worldTransform, worldMatrix)) {
             continue;
         }
-        const UVE::Render::PrimitiveGeometry& geometry = UVE::Render::GetPrimitiveGeometry(primitive.kind);
+        const AE::Render::PrimitiveGeometry& geometry = AE::Render::GetPrimitiveGeometry(primitive.kind);
         const std::size_t indexCount = geometry.indices.size() - (geometry.indices.size() % 3U);
         triangles.reserve(triangles.size() + indexCount);
         for (std::size_t index = 0; index < indexCount; ++index) {
-            const UVE::Math::Vector3 world =
-                UVE::Math::TransformPoint(worldMatrix, geometry.vertices[geometry.indices[index]].position);
+            const AE::Math::Vector3 world =
+                AE::Math::TransformPoint(worldMatrix, geometry.vertices[geometry.indices[index]].position);
             triangles.push_back(univex::render::SelectionOutlineVertex{world.x, world.y, world.z, weight});
         }
     }

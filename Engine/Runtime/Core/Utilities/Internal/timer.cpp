@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Utilities {
+namespace AE::Utilities {
 namespace {
 
 [[nodiscard]] bool IsValidPositiveTimingValue(const double value) noexcept {
@@ -93,4 +93,4 @@ void Timer::DiscardFixedStepAccumulator() noexcept {
     m_accumulator = 0.0;
 }
 
-} // namespace UVE::Utilities
+} // namespace AE::Utilities

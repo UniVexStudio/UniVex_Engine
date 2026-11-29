@@ -13,7 +13,7 @@
 #include "raycast_hit.h"
 #include "raycast_query.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 namespace {
 
@@ -69,4 +69,4 @@ float RaycastAudioOcclusion::QueryOcclusion(const Audio::AudioOcclusionQuery& qu
     return static_cast<float>(blocked) / static_cast<float>(origins.size());
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

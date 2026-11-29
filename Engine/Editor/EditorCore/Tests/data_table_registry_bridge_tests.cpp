@@ -12,18 +12,18 @@
 #include "engine_core.h"
 #include "editor_bridge.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeRegistryBridgeConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_data_table_registry_bridge_tests.log";
-    config.settingsFilePath = "uve_data_table_registry_bridge_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_data_table_registry_bridge_tests_assets.json";
-    config.saveDirectoryPath = "uve_data_table_registry_bridge_tests_saves";
-    config.shaderCachePath = "uve_data_table_registry_bridge_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.logFilePath = "ae_data_table_registry_bridge_tests.log";
+    config.settingsFilePath = "ae_data_table_registry_bridge_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_data_table_registry_bridge_tests_assets.json";
+    config.saveDirectoryPath = "ae_data_table_registry_bridge_tests_saves";
+    config.shaderCachePath = "ae_data_table_registry_bridge_tests_shader_cache";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -41,7 +41,7 @@ TEST(EditorDataTableRegistryBridge, RegistryIsAuthoritativeForCatalogAndPreview)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_registry_authority.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_authority.uvscene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -90,7 +90,7 @@ TEST(EditorDataTableRegistryBridge, PreviewSelectionRejectsUnknownAndReflectsRem
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_registry_selection.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_selection.uvscene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -129,7 +129,7 @@ TEST(EditorDataTableRegistryBridge, RegistryMutationAdvancesBridgeRevisionOnlyWh
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_registry_revision.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_revision.uvscene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -159,7 +159,7 @@ TEST(EditorDataTableRegistryBridge, DispatchRoutesRevisionCheckedPreviewSelectio
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_registry_dispatch.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_dispatch.uvscene");
         editor.Init();
         Asset::DataTableRegistry registry;
         ASSERT_TRUE(registry.Register(MakeTable("weapons", "pistol", 25)));
@@ -205,7 +205,7 @@ TEST(EditorDataTableRegistryBridge, DispatchRejectsPreviewSelectionWithoutRegist
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_data_table_registry_legacy_dispatch.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_legacy_dispatch.uvscene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -226,4 +226,4 @@ TEST(EditorDataTableRegistryBridge, DispatchRejectsPreviewSelectionWithoutRegist
     engine.Shutdown();
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

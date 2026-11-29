@@ -5,7 +5,7 @@
 
 #include "i_asset_bundle.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// AssetBundle is the concrete, engine-standard implementation of IAssetBundle. Holds no
 /// persistent members of its own (same "stateless, dependencies passed per-call" shape as
@@ -25,4 +25,4 @@ public:
     ReadEntry(const std::filesystem::path& bundlePath, std::string_view entryName) const override;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

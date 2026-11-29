@@ -7,7 +7,7 @@
 
 #include <limits>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 [[nodiscard]] constexpr bool IsFiniteScalar(float value) noexcept {
     return value == value && value <= std::numeric_limits<float>::max() &&
@@ -48,4 +48,4 @@ struct Plane {
     }
 };
 
-} // namespace UVE::Math
+} // namespace AE::Math

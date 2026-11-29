@@ -10,7 +10,7 @@
 #include "mouse_button.h"
 #include "vector2.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 /// IInputSystem is the spec's `InputSystem` (Part 7.7): abstract keyboard/mouse input plus
 /// a named action-mapping layer (`InputAction`/`InputBinding`). The legacy action layer remains
@@ -97,4 +97,4 @@ public:
     [[nodiscard]] virtual bool HasAction(std::string_view actionName) const = 0;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

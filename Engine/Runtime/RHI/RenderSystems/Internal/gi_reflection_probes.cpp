@@ -12,7 +12,7 @@
 #include "scalar.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 
 constexpr char kProbeMagic[4] = {'U', 'V', 'P', 'B'};
@@ -398,4 +398,4 @@ LightmapBakeResult BakeSceneLightmap(Scene::IEntityManager& entityManager,
     return result;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

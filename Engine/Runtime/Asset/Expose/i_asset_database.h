@@ -8,7 +8,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// An immutable copy of one registered project asset. `path` is lexically normalized for stable
 /// editor presentation; it remains a registry record only and does not imply that the file exists
@@ -74,4 +74,4 @@ public:
     [[nodiscard]] virtual std::vector<AssetRecord> GetRegisteredAssets() const = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

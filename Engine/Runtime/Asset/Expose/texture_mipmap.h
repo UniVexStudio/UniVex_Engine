@@ -8,7 +8,7 @@
 #include "texture_asset.h"
 #include "texture_import_settings.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Replaces the additional mip chain on `texture` using the requested CPU filter. The base level
 /// is unchanged. `maxMipLevels` counts level 0; zero means the complete chain down to 1x1. Returns
@@ -17,4 +17,4 @@ namespace UVE::Asset {
                                               TextureMipmapFilter filter,
                                               std::uint32_t maxMipLevels = 0U);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

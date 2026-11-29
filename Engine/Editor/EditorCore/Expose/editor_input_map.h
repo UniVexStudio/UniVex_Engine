@@ -12,7 +12,7 @@
 #include "i_input_system.h"
 #include "input_action.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The input pressed this frame, as a binding, for the Input Map window's listen-for-input
 /// capture: a key, a mouse button (only with `includeMouse`, so clicking the window's own buttons
@@ -51,4 +51,4 @@ bool ApplyRuntimeActionRebind(Input::IInputSystem& input, std::string_view actio
 [[nodiscard]] std::vector<Input::InputAction> FilterActionsBySetPrefix(
     const std::vector<Input::InputAction>& actions, std::string_view actionSetPrefix);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

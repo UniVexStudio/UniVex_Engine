@@ -34,7 +34,7 @@
 #include "scene_graph.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr std::uint32_t kTargetWidth = 64;
@@ -340,4 +340,4 @@ TEST_F(ViewportManagerRenderTest, RenderAllPanes_ProcessesEveryValidPaneInOrder)
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

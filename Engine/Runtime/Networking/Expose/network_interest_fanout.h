@@ -27,7 +27,7 @@
 
 #include "network_interest.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Cumulative fan-out counters: refreshes run, entities kept, entities shed by budget.
 struct FanoutStats final {
@@ -74,4 +74,4 @@ private:
     FanoutStats m_stats;
 };
 
-} // namespace UVE::Network
+} // namespace AE::Network

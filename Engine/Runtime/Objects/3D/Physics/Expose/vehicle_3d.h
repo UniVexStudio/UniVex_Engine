@@ -11,7 +11,7 @@
 #include "vector3.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -146,4 +146,4 @@ void ApplyVehicleWheel3DObjectDefinition(IEntityManager& entityManager, Entity e
 std::size_t UpdateVehicle3DObjects(IEntityManager& entityManager, float deltaTimeSeconds,
                                       const VehicleRaycastCallback& groundRaycaster = {});
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -8,7 +8,7 @@
 #include "i_entity_manager.h"
 #include "abstract_objects_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsCSGShape3DComponentValid(const CSGShape3DComponent& value) noexcept {
     if (static_cast<std::uint8_t>(value.primitiveKind) >
@@ -184,4 +184,4 @@ float CSGShape3D::CombineSignedDistance(const CSGOperation operation, const floa
     return std::min(sdfA, sdfB);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

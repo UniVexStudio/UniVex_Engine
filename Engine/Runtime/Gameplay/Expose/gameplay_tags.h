@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Gameplay tags -----------------------------------------------------------------
 //
@@ -44,4 +44,4 @@ struct GameplayTagComponent final {
 /// Removes `tag`. False when it was never there.
 [[nodiscard]] bool RemoveGameplayTag(GameplayTagComponent& tags, std::string_view tag);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

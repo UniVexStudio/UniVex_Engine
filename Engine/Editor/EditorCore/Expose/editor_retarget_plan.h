@@ -15,7 +15,7 @@
 #include "retarget_files.h"
 #include "retarget_match.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One bone of the humanoid as the Retarget window lists it: where it stands in the humanoid's
 /// hierarchy and how the character's rig answers it.
@@ -106,4 +106,4 @@ using RetargetPlanProgress = std::function<void(std::size_t done, std::size_t to
 /// A joint colour's name for the window: "good", "check", "broken" or "missing" (grey).
 [[nodiscard]] const char* GetRetargetStatusLabel(Retarget::JointStatus status) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

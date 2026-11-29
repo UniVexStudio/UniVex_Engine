@@ -6,7 +6,7 @@
 
 #include "uuid.h"
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(UuidTest, Nil_IsAllZero) {
@@ -49,4 +49,4 @@ TEST(UuidTest, Parse_RejectsMalformedText) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

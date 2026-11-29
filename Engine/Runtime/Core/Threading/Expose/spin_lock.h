@@ -4,7 +4,7 @@
 
 #include <atomic>
 
-namespace UVE::Threading {
+namespace AE::Threading {
 
 /// `SpinLock` is a test-and-set spinlock for critical sections measured in nanoseconds: a
 /// flag flip, a counter bump, a pointer swing. It never sleeps, so holding it across anything
@@ -43,4 +43,4 @@ private:
     std::atomic_flag m_flag = ATOMIC_FLAG_INIT;
 };
 
-} // namespace UVE::Threading
+} // namespace AE::Threading

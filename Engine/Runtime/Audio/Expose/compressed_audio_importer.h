@@ -6,7 +6,7 @@
 #include "audio_asset.h"
 #include "i_asset_importer.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 enum class EncodedAudioFormat : std::uint8_t { Flac = 0, Mp3, Vorbis };
 inline constexpr std::size_t kMaximumEncodedAudioSourceBytes = 64U * 1024U * 1024U;
 /// Decode using the already pinned miniaudio dependency (including its bundled stb_vorbis).
@@ -21,4 +21,4 @@ inline constexpr std::size_t kMaximumEncodedAudioSourceBytes = 64U * 1024U * 102
 /// Synchronous like other importers; callers serialize writes to the same destination.
 /// A failed read/decode/publication preserves any existing destination and cleans its temporary.
 void RegisterCompressedAudioImporters(Asset::IAssetImporter &importer);
-} // namespace UVE::Audio
+} // namespace AE::Audio

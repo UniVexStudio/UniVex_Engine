@@ -14,7 +14,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Json = nlohmann::json;
@@ -605,4 +605,4 @@ int EditorBridgeStdioServer::Serve(std::istream& input, std::ostream& output, st
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

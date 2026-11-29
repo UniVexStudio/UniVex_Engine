@@ -18,7 +18,7 @@
 #include "scene_serializer.h"
 #include "ui_runtime.h"
 
-namespace UVE::UI::Tests {
+namespace AE::UI::Tests {
 namespace {
 
 constexpr std::uint64_t kPanelTexture = 0x4040U;
@@ -203,7 +203,7 @@ TEST_F(UINineSliceTest, SaveThenLoad_SliceConfig_RoundTripsExactly) {
     image.sliceUVMax = {0.1F, 0.2F};
     entityManager.AddComponent<Scene::UIImageComponent>(entity, image);
 
-    const std::filesystem::path path = "uve_scene_serializer_tests_ui_nine_slice.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_nine_slice.uvscene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 
@@ -225,4 +225,4 @@ TEST_F(UINineSliceTest, SaveThenLoad_SliceConfig_RoundTripsExactly) {
 }
 
 } // namespace
-} // namespace UVE::UI::Tests
+} // namespace AE::UI::Tests

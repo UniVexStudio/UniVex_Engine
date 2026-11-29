@@ -13,7 +13,7 @@
 #include "engine_version.h"
 #include "vector3.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 /// Name of the directory, beside the engine executables, that holds the shipped project templates.
 inline constexpr std::string_view kProjectTemplatesDirectoryName = "project_templates";
@@ -150,4 +150,4 @@ struct StarterSceneLoadResult final {
 /// Removes the starter scene file once its scene exists. False only when the file remains.
 [[nodiscard]] bool RemoveProjectStarterScene(const std::filesystem::path& projectRoot);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

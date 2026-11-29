@@ -4,7 +4,7 @@
 
 #include <cmath>
 
-namespace UVE::Render {
+namespace AE::Render {
 
 bool IsValidParticleDrawCommand(const ParticleDrawCommand& command) noexcept {
     return std::isfinite(command.position.x) && std::isfinite(command.position.y) &&
@@ -50,4 +50,4 @@ void ParticleDrawRecorder::RecordInto(const RenderQueue& queue, const std::size_
                              outRecording.commands.size() < outRecording.sourceItemCount;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

@@ -7,7 +7,7 @@
 
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// AssetDatabase is the concrete, engine-standard implementation of IAssetDatabase,
 /// backed by nlohmann::json exactly like ConfigManager (engine/config/) — the JSON library
@@ -50,4 +50,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

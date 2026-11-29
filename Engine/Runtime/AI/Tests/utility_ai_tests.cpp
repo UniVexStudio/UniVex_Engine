@@ -6,7 +6,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 
 namespace {
 
@@ -175,4 +175,4 @@ TEST(UtilityAiTest, Validity_RejectsBrokenBrainsAndBoards) {
     EXPECT_FALSE(IsBlackboardComponentValid(dupeKeys));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

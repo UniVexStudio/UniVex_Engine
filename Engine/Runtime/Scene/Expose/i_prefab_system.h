@@ -13,7 +13,7 @@
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class PrefabRefreshCode : std::uint8_t {
     InvalidInstance = 0,
@@ -96,4 +96,4 @@ public:
 
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

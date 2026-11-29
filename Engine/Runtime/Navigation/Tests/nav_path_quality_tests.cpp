@@ -57,7 +57,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Navigation::Tests {
+namespace AE::Navigation::Tests {
 namespace {
 
 using Math::Vector3;
@@ -683,4 +683,4 @@ TEST(NavPathQualityTest, LargerMazePathsKeepTheSameQuality) {
         << "the margin behind that count, which the region's own corners set";
 }
 
-}  // namespace UVE::Navigation::Tests
+}  // namespace AE::Navigation::Tests

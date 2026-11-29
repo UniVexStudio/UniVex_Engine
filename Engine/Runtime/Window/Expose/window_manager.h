@@ -10,7 +10,7 @@
 #include "i_window_manager.h"
 #include "window_desc.h"
 
-namespace UVE::Window {
+namespace AE::Window {
 
 /// WindowManager is the concrete, GLFW3-backed implementation of IWindowManager — the only
 /// backend that ever actually calls glfwInit/glfwCreateWindow/glfwMakeContextCurrent/
@@ -25,7 +25,7 @@ namespace UVE::Window {
 class WindowManager final : public IWindowManager, public IVulkanWindowSurface {
 public:
     /// `eventSystem` must outlive this WindowManager. On any GLFW failure (glfwInit or
-    /// glfwCreateWindow), logs UVE_ERROR/UVE_FATAL internally and leaves IsValid() == false —
+    /// glfwCreateWindow), logs AE_ERROR/AE_FATAL internally and leaves IsValid() == false —
     /// never throws.
     WindowManager(Events::IEventSystem& eventSystem, const WindowDesc& desc);
     ~WindowManager() override;
@@ -74,4 +74,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Window
+} // namespace AE::Window

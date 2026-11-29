@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsNonNegative(const float value) noexcept {
@@ -139,4 +139,4 @@ float ComputeSurfaceVisibilityRangeFadeFactor(const SurfaceInstanceComponent& co
     return factor;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

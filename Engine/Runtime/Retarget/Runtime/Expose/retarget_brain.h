@@ -12,7 +12,7 @@
 #include "retarget_match.h"
 #include "retarget_skeleton.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// The Rig Brain: the engine's own small neural network that says which humanoid bone each bone
 /// of a rig is, from its name and its shape together. Names catch most rigs (MatchHumanoid);
@@ -112,4 +112,4 @@ void WarmDefaultRigBrain();
 /// Whether it is trained (GetDefaultRigBrain would not wait).
 [[nodiscard]] bool IsDefaultRigBrainReady() noexcept;
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

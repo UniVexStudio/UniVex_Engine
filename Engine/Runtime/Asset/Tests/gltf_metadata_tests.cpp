@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 void AppendU32LE(std::vector<std::byte>& bytes, const std::uint32_t value) {
     for (unsigned int shift = 0U; shift < 32U; shift += 8U) bytes.push_back(std::byte{static_cast<unsigned char>((value >> shift) & 0xFFU)});

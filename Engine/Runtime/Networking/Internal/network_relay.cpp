@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 RelayPeerId NetworkRelay::AddPeer(NetworkSession&& session) {
     const RelayPeerId id = m_nextPeerId++;
@@ -120,4 +120,4 @@ const NetworkSession* NetworkRelay::PeerSession(
     return &peer->second.session;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

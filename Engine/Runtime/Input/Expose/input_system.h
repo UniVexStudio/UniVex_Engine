@@ -13,7 +13,7 @@
 #include "i_gamepad_input_system.h"
 #include "i_input_system.h"
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr std::size_t kMaximumInputActionNameBytes = 128U;
 inline constexpr std::size_t kMaximumInputActions = 256U;
@@ -121,4 +121,4 @@ private:
     std::unordered_map<std::string, InputAction> m_actions;
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

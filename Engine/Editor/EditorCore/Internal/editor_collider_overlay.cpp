@@ -25,7 +25,7 @@
 #include "collider_debug_scene.h"
 #include "ragdoll_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// Enough for a level's worth of props at the default collider budget: a few hundred boxes and a
@@ -265,4 +265,4 @@ bool Editor::SetViewportCollisionShapes(const bool visible) {
     return previous != visible;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

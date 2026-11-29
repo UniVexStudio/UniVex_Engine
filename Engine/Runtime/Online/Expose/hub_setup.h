@@ -12,7 +12,7 @@
 #include "engine_version.h"
 #include "sha256.h"
 
-namespace UVE::Online {
+namespace AE::Online {
 
 /// The Hub's own version, separate from any engine's. `uve_hub --version` prints it, and a release
 /// tag hub-v<version> must match it before an installer is published.
@@ -44,13 +44,13 @@ inline constexpr std::string_view kHubWindowsIconFileName = "univex-logo.ico";
 inline constexpr std::string_view kProjectMediaType = "application/x-univex-project";
 inline constexpr std::string_view kHubDisplayName = "UniVex Hub";
 /// What the Hub is, as applications menus describe it.
-inline constexpr std::string_view kHubDescription = "Create, open and manage UniVex projects and engine versions";
+inline constexpr std::string_view kHubDescription = "Create, open and manage AfterlightEngine projects and engine versions";
 /// How file managers name a project file's type.
-inline constexpr std::string_view kProjectTypeDisplayName = "UniVex Project";
+inline constexpr std::string_view kProjectTypeDisplayName = "AfterlightEngine Project";
 /// Who installed programs and the Windows Apps & features list name as the Hub's publisher.
 inline constexpr std::string_view kPublisher = "UniVex Studios";
 /// Windows file association: the program identifier .uvproject files point at.
-inline constexpr std::string_view kProjectProgramId = "UniVex.Project";
+inline constexpr std::string_view kProjectProgramId = "AfterlightEngine.Project";
 
 struct SetupPayloadLocation final {
     std::uint64_t offset = 0U;
@@ -98,4 +98,4 @@ struct HubSetupResult final {
 /// The Hub executable inside an installation.
 [[nodiscard]] std::filesystem::path HubExecutableIn(const std::filesystem::path& installDirectory);
 
-} // namespace UVE::Online
+} // namespace AE::Online

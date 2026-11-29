@@ -12,7 +12,7 @@
 #include "mesh_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 enum class MeshRenderEligibilityReason : std::uint8_t {
     Eligible = 0,
@@ -128,4 +128,4 @@ struct MeshRenderEligibility final {
     const Math::Frustum& cullFrustum,
     MeshRenderEligibility& outEligibility) noexcept;
 
-} // namespace UVE::Render
+} // namespace AE::Render

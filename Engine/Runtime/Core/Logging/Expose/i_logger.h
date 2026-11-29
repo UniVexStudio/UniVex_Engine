@@ -10,7 +10,7 @@
 #include "log_level.h"
 #include "log_sink.h"
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 /// ILogger is the interface for the engine's logging façade. Concrete
 /// implementations own zero or more ILogSink destinations and route
@@ -46,7 +46,7 @@ public:
     [[nodiscard]] virtual LogLevel GetMinLevel() const = 0;
 
     /// Formats and routes one log message to every registered sink whose
-    /// level threshold accepts it. Called by the UVE_LOG-family macros; not
+    /// level threshold accepts it. Called by the AE_LOG-family macros; not
     /// typically called directly. `category` may be empty. `sourceFile` may
     /// be nullptr if the caller has no source-location information.
     virtual void LogFormatted(LogLevel level,
@@ -56,4 +56,4 @@ public:
                                std::string formattedMessage) = 0;
 };
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

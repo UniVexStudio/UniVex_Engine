@@ -11,7 +11,7 @@
 #include "aabb.h"
 #include "vector3.h"
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 /// One convex, walkable polygon of a baked navmesh, in world space.
 ///
@@ -121,4 +121,4 @@ struct Navmesh final {
 /// second convention.
 [[nodiscard]] float SignedAreaXZ(const Math::Vector3* vertices, std::size_t vertexCount) noexcept;
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

@@ -17,7 +17,7 @@
 #include "texture_compression.h"
 #include "texture_mipmap.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 namespace {
 
@@ -97,12 +97,12 @@ bool PublishEmbeddedTexture(const std::filesystem::path& destinationPath, const 
                                const std::string_view describeSource) {
     TextureAsset texture;
     if (!DecodeImageBytes(bytes, settings, texture)) {
-        UVE_WARNING("{}: {} is not a PNG or JPEG this engine can decode; the slot stays empty", importerName,
+        AE_WARNING("{}: {} is not a PNG or JPEG this engine can decode; the slot stays empty", importerName,
                     describeSource);
         return false;
     }
     return PublishAssetAtomically(
-        destinationPath, importerName, std::string_view{".uve_embedded_tex_tmp"},
+        destinationPath, importerName, std::string_view{".ae_embedded_tex_tmp"},
         [&texture](const std::filesystem::path& temporaryPath) { return SaveTextureAsset(texture, temporaryPath); });
 }
 
@@ -351,13 +351,13 @@ std::string MakeMaterialFileStem(const std::string_view modelStem, const std::st
                                              std::vector<std::byte>& outBytes) {
     std::ifstream input(sourcePath, std::ios::binary | std::ios::ate);
     if (!input.is_open()) {
-        UVE_ERROR("{}: failed to open source \"{}\"", importerName, sourcePath.string());
+        AE_ERROR("{}: failed to open source \"{}\"", importerName, sourcePath.string());
         return false;
     }
     const std::streamoff fileSize = input.tellg();
     if (fileSize < 0 || static_cast<std::uint64_t>(fileSize) > maximumBytes ||
         static_cast<std::uint64_t>(fileSize) > std::numeric_limits<std::size_t>::max()) {
-        UVE_ERROR("{}: source \"{}\" exceeds the bounded source-size limit", importerName, sourcePath.string());
+        AE_ERROR("{}: source \"{}\" exceeds the bounded source-size limit", importerName, sourcePath.string());
         return false;
     }
     std::vector<std::byte> bytes(static_cast<std::size_t>(fileSize));
@@ -365,7 +365,7 @@ std::string MakeMaterialFileStem(const std::string_view modelStem, const std::st
     if (!bytes.empty()) {
         input.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
         if (!input) {
-            UVE_ERROR("{}: source \"{}\" could not be read completely", importerName, sourcePath.string());
+            AE_ERROR("{}: source \"{}\" could not be read completely", importerName, sourcePath.string());
             return false;
         }
     }
@@ -373,4 +373,4 @@ std::string MakeMaterialFileStem(const std::string_view modelStem, const std::st
     return true;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

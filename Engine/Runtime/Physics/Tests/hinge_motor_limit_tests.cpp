@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 TEST(HingeMotorLimitTest, Evaluate_MotorSpeedCorrectionIsCappedByTorqueAndInertia) {
@@ -86,4 +86,4 @@ TEST(HingeMotorLimitTest, Evaluate_RejectsInvalidInputsWithoutChangingOutput) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

@@ -52,7 +52,7 @@
 #include "network_prediction.h"
 #include "i_scene_graph.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// The mover's two determinism clocks in seconds: coyote (time since last on the floor) and
 /// the buffered jump's remaining time. Both restart a replay identically, which is why they
@@ -137,4 +137,4 @@ bool SyncPredictedPawn(IEntityManager& entityManager, ISceneGraph& sceneGraph,
                            Entity entity, Network::NetworkPrediction& predictor,
                            Network::PredictionPawn pawn);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

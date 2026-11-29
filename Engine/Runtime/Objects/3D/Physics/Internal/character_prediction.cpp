@@ -10,7 +10,7 @@
 #include "character_3d.h"
 #include "character_body_motion.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] std::uint32_t PackClockHalf(const float seconds) noexcept {
@@ -155,4 +155,4 @@ bool SyncPredictedPawn(IEntityManager& entityManager, ISceneGraph& sceneGraph,
     return ApplyPredictedState(entityManager, sceneGraph, entity, predictor.LocalState(pawn));
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

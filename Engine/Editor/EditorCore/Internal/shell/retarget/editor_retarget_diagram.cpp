@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr float kLegendHeight = 26.0F;
@@ -341,4 +341,4 @@ prism::Cursor RetargetSkeletonDiagram::cursor() const {
     return m_panning ? prism::Cursor::SizeAll : (m_hover >= 0 ? prism::Cursor::Hand : prism::Cursor::Arrow);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

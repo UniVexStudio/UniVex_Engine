@@ -3,7 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <vector>
-namespace UVE::Audio {
+namespace AE::Audio {
 inline constexpr std::size_t kMaximumPcmGainSamples = 1U << 20U;
 inline constexpr std::size_t kMaximumPcmGainChainEffects = 8U;
 
@@ -47,4 +47,4 @@ private:
 /// The helper owns no device, voice, mixer, stream, or sample-buffer lifetime.
 [[nodiscard]] bool ApplyPcmGainEffect(const std::vector<float>& inputSamples, float gain,
                                          std::vector<float>& outputSamples) noexcept;
-} // namespace UVE::Audio
+} // namespace AE::Audio

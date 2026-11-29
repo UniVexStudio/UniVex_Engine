@@ -9,7 +9,7 @@
 #include "i_asset_importer.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// CPU filter used to build each generated texture mip level.
 enum class TextureMipmapFilter : std::uint8_t {
@@ -87,4 +87,4 @@ struct TextureImportSettings final : AssetImportSettings {
 [[nodiscard]] TextureImportSettings ResolveTextureImportSettings(
     const AssetImportSettings& settings) noexcept;
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -2,7 +2,7 @@
 
 #pragma once
 
-namespace UVE::Render::Vulkan {
+namespace AE::Render::Vulkan {
 
 /// Instance-level validation tooling available from the current Vulkan loader.
 struct ValidationLayerPlan final {
@@ -28,4 +28,4 @@ struct ValidationLayerPlan final {
     return ValidationLayerPlan{true, debugUtilsAvailable, false, !debugUtilsAvailable};
 }
 
-} // namespace UVE::Render::Vulkan
+} // namespace AE::Render::Vulkan

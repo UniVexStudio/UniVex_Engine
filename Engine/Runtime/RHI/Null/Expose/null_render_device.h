@@ -11,7 +11,7 @@
 #include "i_render_device.h"
 #include "recorded_command.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// NullRenderDevice is the only IRenderDevice backend this sandbox can build and test: it
 /// performs zero real GPU work — there is no display server, GPU device object, or graphics SDK
@@ -144,4 +144,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

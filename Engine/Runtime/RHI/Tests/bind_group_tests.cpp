@@ -5,7 +5,7 @@
 #include <gtest/gtest.h>
 #include "null_render_device.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 TEST(BindGroupTest, DistinctBindingSpacesMayShareSlotsAndKeepIssueOrder) {
     NullRenderDevice device;
@@ -89,4 +89,4 @@ TEST(BindGroupTest, EmptyPacketsAndBoundedCapacityAreExplicit) {
     EXPECT_EQ(ValidateBindGroup({entries, {}}), BindGroupValidation::Valid);
 }
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

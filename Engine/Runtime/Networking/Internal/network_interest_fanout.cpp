@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <set>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 void NetworkInterestFanout::SetViewerBudget(const InterestViewerId viewer,
                                                   const std::uint32_t maxEntities) noexcept {
@@ -87,4 +87,4 @@ std::vector<NetworkEntityId> NetworkInterestFanout::SelectedEntities(
     return selection->second;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -8,7 +8,7 @@
 #include "blueprint_profiler.h"
 #include "blueprint_resources.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 TEST(BlueprintProfilingTest, ExecutionProfilerAndScopedSamples) {
@@ -65,4 +65,4 @@ TEST(BlueprintProfilingTest, ComplexityMemoryAndFormattedReport) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

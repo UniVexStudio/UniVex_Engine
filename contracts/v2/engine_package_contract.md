@@ -60,4 +60,4 @@ Every `.uvpackage` archive contains `engine.json` at its root:
 
 ## 5. Installed Directory Layout
 
-Installed engines are extracted atomically into `<userData>/UniVex/Engines/<version>/` (using `.staging/` inside `Engines/` during download and verification). On Android, extracted `.so` files are set read-only before `dlopen` to comply with Android 14+ Safer DCL.
+Installed engines are extracted atomically into `<userData>/AfterlightEngine/Engines/<version>/` (using `.staging/` inside `Engines/` during download and verification). On Android, extracted `.so` files are set read-only before `dlopen` to comply with Android 14+ Safer DCL.

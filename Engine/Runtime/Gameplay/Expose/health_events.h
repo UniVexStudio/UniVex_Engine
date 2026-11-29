@@ -6,7 +6,7 @@
 
 #include <string>
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 
 struct HealthDamagedEvent final {
     Scene::Entity entity = Scene::kInvalidEntity;
@@ -33,4 +33,4 @@ struct HealthHealedEvent final {
     [[nodiscard]] bool operator==(const HealthHealedEvent&) const noexcept = default;
 };
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

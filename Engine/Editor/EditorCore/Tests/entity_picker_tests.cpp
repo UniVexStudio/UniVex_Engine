@@ -26,20 +26,20 @@
 
 namespace {
 
-using namespace UVE;
+using namespace AE;
 using univex::integration::EntityPickResult;
 using univex::integration::PickEntityAlongRay;
 
 [[nodiscard]] Core::EngineConfig MakePickerTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_entity_picker_tests.log";
-    config.settingsFilePath = "uve_entity_picker_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_entity_picker_tests_assets.json";
-    config.saveDirectoryPath = "uve_entity_picker_tests_saves";
-    config.shaderCachePath = "uve_entity_picker_tests_shader_cache";
+    config.logFilePath = "ae_entity_picker_tests.log";
+    config.settingsFilePath = "ae_entity_picker_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_entity_picker_tests_assets.json";
+    config.saveDirectoryPath = "ae_entity_picker_tests_saves";
+    config.shaderCachePath = "ae_entity_picker_tests_shader_cache";
     config.shaderSourceRealDirectory =
-        ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+        ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }

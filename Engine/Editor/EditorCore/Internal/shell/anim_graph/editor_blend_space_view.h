@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class EditorAnimGraphPanel;
 
@@ -78,4 +78,4 @@ private:
     mutable std::string m_tip;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

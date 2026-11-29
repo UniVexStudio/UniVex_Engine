@@ -2,7 +2,7 @@
 
 #include "blueprint_networking_nodes.h"
 
-namespace UVE::Blueprint::Nodes::Networking {
+namespace AE::Blueprint::Nodes::Networking {
 
 std::span<const NetworkingNodeSpec> GetNetworkingBlueprintNodes() noexcept {
     using PT = NetworkingPinType;
@@ -91,4 +91,4 @@ std::span<const NetworkingNodeSpec> GetNetworkingBlueprintNodes() noexcept {
     return kNodes;
 }
 
-} // namespace UVE::Blueprint::Nodes::Networking
+} // namespace AE::Blueprint::Nodes::Networking

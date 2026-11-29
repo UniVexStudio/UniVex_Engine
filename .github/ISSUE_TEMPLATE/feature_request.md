@@ -1,6 +1,6 @@
 ---
 name: Feature Request
-about: Suggest an idea or roadmap alignment for UniVex Engine
+about: Suggest an idea or roadmap alignment for AfterlightEngine
 title: '[FEAT] '
 labels: enhancement
 assignees: ''
@@ -10,7 +10,7 @@ assignees: ''
 <!-- A clear and concise description of the requested feature or capability. -->
 
 ## Proposed Architecture / API
-<!-- If known, describe proposed component structs, interfaces, or systems adhering to UVE conventions. -->
+<!-- If known, describe proposed component structs, interfaces, or systems adhering to AE conventions. -->
 
 ## Alternatives Considered
 <!-- Any alternative designs or approaches explored. -->

@@ -5,12 +5,12 @@
 
 #include "editor.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineCore;
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Lifecycle owner for all seven physically isolated editor 3D viewports:
 ///   1. `LevelViewport`         (`level_viewport`)
@@ -47,4 +47,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

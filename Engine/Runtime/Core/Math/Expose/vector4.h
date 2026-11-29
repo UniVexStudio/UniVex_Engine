@@ -6,7 +6,7 @@
 #include <limits>
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A 4-component single-precision vector, used for shader-facing four-float quantities
 /// (homogeneous positions, tangents with handedness, and — once Tier 1.3 lands — colors).
@@ -105,4 +105,4 @@ constexpr Vector4& operator*=(Vector4& v, float scalar) noexcept {
 /// Returns whether every vector component is finite.
 [[nodiscard]] bool IsFinite(const Vector4& value) noexcept;
 
-} // namespace UVE::Math
+} // namespace AE::Math

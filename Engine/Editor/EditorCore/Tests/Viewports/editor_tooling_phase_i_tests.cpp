@@ -12,12 +12,12 @@
 #include "mesh_component.h"
 #include "rigid_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 TEST(EditorToolingPhaseITest, DependencyIndexSearchAndValidatorWorkEndToEnd) {
     const std::filesystem::path root =
-        std::filesystem::temp_directory_path() / "uve_test_phase_i_project";
+        std::filesystem::temp_directory_path() / "ae_test_phase_i_project";
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root / "Materials");
     std::filesystem::create_directories(root / "Textures");
@@ -109,4 +109,4 @@ TEST(EditorToolingPhaseITest, MultiScenePrefabDiffTerrainBrushGitVcsAndExtension
 }
 
 } // namespace
-} // namespace UVE::Editor
+} // namespace AE::Editor

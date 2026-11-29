@@ -12,7 +12,7 @@
 
 #include "png_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -108,4 +108,4 @@ std::vector<EditorIconLevel> DecodeEditorIcon(const std::span<const std::uint8_t
     return levels;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

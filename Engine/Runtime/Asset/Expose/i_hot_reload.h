@@ -7,7 +7,7 @@
 #include "i_asset_database.h"
 #include "i_asset_manager.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// IHotReload detects on-disk changes to currently-loaded assets and triggers
 /// AssetManager::Reload() for them, without any OS-native file-watching backend (none
@@ -40,4 +40,4 @@ public:
                           double deltaTimeSeconds) = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

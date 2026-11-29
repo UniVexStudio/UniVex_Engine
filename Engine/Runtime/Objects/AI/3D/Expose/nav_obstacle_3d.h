@@ -11,7 +11,7 @@
 #include "world_transform_component.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -87,4 +87,4 @@ void ApplyNavigationLink3DObjectDefinition(IEntityManager& entityManager, Entity
 /// agents deflected.
 std::size_t ApplyNavigationObstacles3DToAgents(IEntityManager& entityManager);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

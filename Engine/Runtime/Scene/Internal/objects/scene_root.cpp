@@ -5,7 +5,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 template <typename ComponentT>
@@ -30,4 +30,4 @@ void ApplySceneRootObjectDefinition(IEntityManager& entityManager, Entity entity
     EnsureComponent<SceneRootComponent>(entityManager, entity);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

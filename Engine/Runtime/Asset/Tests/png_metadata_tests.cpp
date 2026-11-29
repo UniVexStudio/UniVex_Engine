@@ -11,7 +11,7 @@
 #include <gtest/gtest.h>
 #include <zlib.h>
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void AppendU32BE(std::vector<std::byte>& bytes, const std::uint32_t value) {
@@ -1222,4 +1222,4 @@ TEST(PngMetadataTest, ParsePngMetadata_RejectsMalformedIhdrFacts) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

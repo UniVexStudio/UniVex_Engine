@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 TEST(AudioOcclusionTest, ClearPathIsExactlyFullGainAndNoFilter) {
@@ -187,4 +187,4 @@ TEST(AudioLowPassTest, ResetClearsTheStateSoAReconfiguredVoiceDoesNotRing) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

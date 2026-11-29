@@ -19,7 +19,7 @@
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #endif
 
-#if defined(__linux__) && defined(UVE_HAS_SYSTEMD)
+#if defined(__linux__) && defined(AE_HAS_SYSTEMD)
 #include <cerrno>
 #include <fcntl.h>
 #include <systemd/sd-bus.h>
@@ -48,7 +48,7 @@
 #include <windows.h>
 #endif
 
-namespace UVE::Window {
+namespace AE::Window {
 
 namespace {
 
@@ -65,7 +65,7 @@ void GlfwErrorCallback(int errorCode, const char* description) {
         g_lastSuppressedGlfwError = description != nullptr ? description : "(no description)";
         return;
     }
-    UVE_ERROR("WindowManager: GLFW error {}: {}", errorCode,
+    AE_ERROR("WindowManager: GLFW error {}: {}", errorCode,
               description != nullptr ? description : "(no description)");
 }
 
@@ -87,7 +87,7 @@ void GlfwErrorCallback(int errorCode, const char* description) {
             return monitors[*selectedIndex];
         }
     }
-    UVE_WARNING("WindowManager: configured monitor \"{}\" was not found; using the primary monitor",
+    AE_WARNING("WindowManager: configured monitor \"{}\" was not found; using the primary monitor",
                 requestedName);
     return glfwGetPrimaryMonitor();
 }
@@ -118,7 +118,7 @@ struct WindowManager::Impl {
     bool displaySleepWarningLogged = false;
 #if defined(__APPLE__)
     IOPMAssertionID displaySleepAssertion = kIOPMNullAssertionID;
-#elif defined(__linux__) && defined(UVE_HAS_SYSTEMD)
+#elif defined(__linux__) && defined(AE_HAS_SYSTEMD)
     int displaySleepInhibitorFd = -1;
 #endif
     double contentScaleOverride = 0.0;
@@ -250,11 +250,11 @@ void WindowManager::Impl::ApplyVSync(const Platform::VSyncMode requestedMode) {
         ResolveOpenGlVSync(requestedMode, adaptiveIntervalSupported);
     if (requestedMode == Platform::VSyncMode::Adaptive &&
         resolution.effectiveMode != Platform::VSyncMode::Adaptive) {
-        UVE_WARNING("WindowManager: adaptive V-sync is unavailable; falling back to On");
+        AE_WARNING("WindowManager: adaptive V-sync is unavailable; falling back to On");
     } else if (requestedMode == Platform::VSyncMode::Mailbox) {
         // OpenGL/GLFW exposes a swap interval, not a mailbox queue policy. Vulkan applies Mailbox
         // when the surface advertises it.
-        UVE_WARNING("WindowManager: OpenGL does not expose Mailbox present mode; falling back to Off");
+        AE_WARNING("WindowManager: OpenGL does not expose Mailbox present mode; falling back to Off");
     }
     glfwSwapInterval(resolution.swapInterval);
     effectiveVsyncMode = resolution.effectiveMode;
@@ -281,7 +281,7 @@ void WindowManager::Impl::ApplyCursorInputMode() {
         break;
     }
     if (resolution.visibilityCompromised) {
-        UVE_WARNING("WindowManager: GLFW cannot confine a visible cursor; confinement hides it");
+        AE_WARNING("WindowManager: GLFW cannot confine a visible cursor; confinement hides it");
     }
     glfwSetInputMode(window, GLFW_CURSOR, glfwCursorMode);
     glfwSetCursor(window, resolution.useCustomCursor ? cursor : nullptr);
@@ -290,13 +290,13 @@ void WindowManager::Impl::ApplyCursorInputMode() {
 WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc& desc)
     : m_impl(std::make_unique<Impl>(eventSystem, desc)) {
     if (!ValidateWindowDesc(desc)) {
-        UVE_ERROR("WindowManager: rejected invalid window descriptor before GLFW initialization");
+        AE_ERROR("WindowManager: rejected invalid window descriptor before GLFW initialization");
         return;
     }
     if (g_glfwRefCount == 0) {
         glfwSetErrorCallback(&GlfwErrorCallback);
         if (glfwInit() != GLFW_TRUE) {
-            UVE_FATAL("WindowManager: glfwInit() failed");
+            AE_FATAL("WindowManager: glfwInit() failed");
             return;
         }
     }
@@ -316,7 +316,7 @@ WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc
         desc.mode, m_impl->targetMonitor != nullptr && monitorMode != nullptr);
     m_impl->windowMode = effectiveMode;
     if (effectiveMode != desc.mode) {
-        UVE_WARNING("WindowManager: requested mode {} requires an available monitor video mode; using windowed",
+        AE_WARNING("WindowManager: requested mode {} requires an available monitor video mode; using windowed",
                     Platform::GetWindowModeName(desc.mode));
     }
 
@@ -378,7 +378,7 @@ WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc
         m_impl->window = glfwCreateWindow(createWidth, createHeight, desc.title.c_str(), createMonitor, nullptr);
         if (m_impl->window != nullptr) {
             if (candidate.major != desc.glVersionMajor || candidate.minor != desc.glVersionMinor) {
-                UVE_INFO("WindowManager: requested OpenGL {}.{} Core Profile unavailable; successfully fell back to {}.{}",
+                AE_INFO("WindowManager: requested OpenGL {}.{} Core Profile unavailable; successfully fell back to {}.{}",
                          desc.glVersionMajor, desc.glVersionMinor, candidate.major, candidate.minor);
                 m_impl->desc.glVersionMajor = candidate.major;
                 m_impl->desc.glVersionMinor = candidate.minor;
@@ -389,7 +389,7 @@ WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc
     g_suppressGlfwErrors = false;
 
     if (m_impl->window == nullptr) {
-        UVE_FATAL("WindowManager: glfwCreateWindow() failed requesting OpenGL {}.{} Core Profile (and fallbacks down to 3.3): {}",
+        AE_FATAL("WindowManager: glfwCreateWindow() failed requesting OpenGL {}.{} Core Profile (and fallbacks down to 3.3): {}",
                   desc.glVersionMajor, desc.glVersionMinor,
                   g_lastSuppressedGlfwError.empty() ? "unknown GLFW error" : g_lastSuppressedGlfwError);
         --g_glfwRefCount;
@@ -439,7 +439,7 @@ WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc
         m_impl->cursor = glfwCreateCursor(&image, static_cast<int>(desc.cursorHotspotX),
                                           static_cast<int>(desc.cursorHotspotY));
         if (m_impl->cursor == nullptr) {
-            UVE_WARNING("WindowManager: GLFW rejected the configured cursor image; using the system cursor");
+            AE_WARNING("WindowManager: GLFW rejected the configured cursor image; using the system cursor");
         }
     }
 
@@ -472,7 +472,7 @@ WindowManager::WindowManager(Events::IEventSystem& eventSystem, const WindowDesc
     }
     m_impl->valid = true;
     SetDisplaySleepAllowed(desc.allowDisplaySleep);
-    UVE_INFO("WindowManager: created {}x{} window \"{}\" in mode {} using OpenGL {}.{} Core",
+    AE_INFO("WindowManager: created {}x{} window \"{}\" in mode {} using OpenGL {}.{} Core",
              createWidth, createHeight, desc.title, Platform::GetWindowModeName(m_impl->windowMode),
              m_impl->desc.glVersionMajor, m_impl->desc.glVersionMinor);
 }
@@ -528,7 +528,7 @@ bool WindowManager::IsVSyncEnabled() const noexcept {
 
 void WindowManager::SetVSyncMode(const Platform::VSyncMode mode) {
     if (Platform::GetVSyncModeName(mode).empty()) {
-        UVE_WARNING("WindowManager: ignored invalid V-sync mode request");
+        AE_WARNING("WindowManager: ignored invalid V-sync mode request");
         return;
     }
     m_impl->requestedVsyncMode = mode;
@@ -561,7 +561,7 @@ void WindowManager::SetWindowMode(const Platform::WindowMode mode) {
     const GLFWvidmode* const videoMode = monitor != nullptr ? glfwGetVideoMode(monitor) : nullptr;
     if ((mode == Platform::WindowMode::Fullscreen || mode == Platform::WindowMode::ExclusiveFullscreen) &&
         (monitor == nullptr || videoMode == nullptr)) {
-        UVE_ERROR("WindowManager: cannot enter fullscreen without a monitor video mode");
+        AE_ERROR("WindowManager: cannot enter fullscreen without a monitor video mode");
         return;
     }
 
@@ -610,7 +610,7 @@ void WindowManager::SetWindowMode(const Platform::WindowMode mode) {
     }
 
     if (!transitionConfirmed) {
-        UVE_ERROR("WindowManager: GLFW did not confirm window mode transition to {}",
+        AE_ERROR("WindowManager: GLFW did not confirm window mode transition to {}",
                   Platform::GetWindowModeName(mode));
         return;
     }
@@ -662,7 +662,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
 #if defined(_WIN32)
     const EXECUTION_STATE requestedState = allowed ? ES_CONTINUOUS : (ES_CONTINUOUS | ES_DISPLAY_REQUIRED);
     if (SetThreadExecutionState(requestedState) == 0) {
-        UVE_WARNING("WindowManager: Windows rejected the display power request");
+        AE_WARNING("WindowManager: Windows rejected the display power request");
     }
 #elif defined(__APPLE__)
     if (allowed) {
@@ -671,7 +671,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
             if (result == kIOReturnSuccess) {
                 m_impl->displaySleepAssertion = kIOPMNullAssertionID;
             } else {
-                UVE_WARNING("WindowManager: macOS could not release display-sleep assertion ({})",
+                AE_WARNING("WindowManager: macOS could not release display-sleep assertion ({})",
                             static_cast<int>(result));
             }
         }
@@ -681,11 +681,11 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
     if (m_impl->displaySleepAssertion == kIOPMNullAssertionID) {
         const IOReturn result = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleDisplaySleep, kIOPMAssertionLevelOn,
-            CFSTR("UniVex Engine is keeping the display active"), &m_impl->displaySleepAssertion);
+            CFSTR("AfterlightEngine is keeping the display active"), &m_impl->displaySleepAssertion);
         if (result != kIOReturnSuccess || m_impl->displaySleepAssertion == kIOPMNullAssertionID) {
             m_impl->displaySleepAssertion = kIOPMNullAssertionID;
             if (!m_impl->displaySleepWarningLogged) {
-                UVE_WARNING("WindowManager: macOS could not prevent idle display sleep ({})",
+                AE_WARNING("WindowManager: macOS could not prevent idle display sleep ({})",
                             static_cast<int>(result));
                 m_impl->displaySleepWarningLogged = true;
             }
@@ -693,7 +693,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
             m_impl->displaySleepWarningLogged = false;
         }
     }
-#elif defined(__linux__) && defined(UVE_HAS_SYSTEMD)
+#elif defined(__linux__) && defined(AE_HAS_SYSTEMD)
     if (allowed) {
         if (m_impl->displaySleepInhibitorFd >= 0) {
             static_cast<void>(::close(m_impl->displaySleepInhibitorFd));
@@ -714,7 +714,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
     if (result >= 0) {
         result = sd_bus_call_method(bus, "org.freedesktop.login1", "/org/freedesktop/login1",
                                     "org.freedesktop.login1.Manager", "Inhibit", &error, &reply,
-                                    "ssss", "idle", "UniVex Engine",
+                                    "ssss", "idle", "AfterlightEngine",
                                     "Application requests an active display", "block");
     }
     if (result >= 0) {
@@ -730,7 +730,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
     }
     if (m_impl->displaySleepInhibitorFd < 0) {
         if (!m_impl->displaySleepWarningLogged) {
-            UVE_WARNING("WindowManager: Linux logind could not inhibit idle display sleep ({}: {})",
+            AE_WARNING("WindowManager: Linux logind could not inhibit idle display sleep ({}: {})",
                         result, error.message != nullptr ? error.message : "no inhibitor descriptor returned");
             m_impl->displaySleepWarningLogged = true;
         }
@@ -748,7 +748,7 @@ void WindowManager::SetDisplaySleepAllowed(const bool allowed) noexcept {
     if (allowed) {
         m_impl->displaySleepWarningLogged = false;
     } else if (!m_impl->displaySleepWarningLogged) {
-        UVE_WARNING("WindowManager: this platform has no native display-sleep inhibitor");
+        AE_WARNING("WindowManager: this platform has no native display-sleep inhibitor");
         m_impl->displaySleepWarningLogged = true;
     }
 #endif
@@ -793,7 +793,7 @@ std::vector<MonitorInfo> WindowManager::EnumerateMonitors() const {
         return {};
     }
     if (monitorCount > static_cast<int>(kMaximumMonitorSnapshotEntries)) {
-        UVE_ERROR("WindowManager: GLFW returned {} monitors, exceeding the {}-entry snapshot cap",
+        AE_ERROR("WindowManager: GLFW returned {} monitors, exceeding the {}-entry snapshot cap",
                   monitorCount, kMaximumMonitorSnapshotEntries);
         return {};
     }
@@ -809,7 +809,7 @@ std::vector<MonitorInfo> WindowManager::EnumerateMonitors() const {
         std::uint32_t monitorWidth = 0U;
         std::uint32_t monitorHeight = 0U;
         if (!ValidateMonitorDimensions(mode->width, mode->height, monitorWidth, monitorHeight)) {
-            UVE_ERROR("WindowManager: GLFW returned invalid dimensions for monitor {}x{}", mode->width,
+            AE_ERROR("WindowManager: GLFW returned invalid dimensions for monitor {}x{}", mode->width,
                       mode->height);
             return {};
         }
@@ -825,7 +825,7 @@ std::vector<MonitorInfo> WindowManager::EnumerateMonitors() const {
         monitors.push_back(std::move(info));
     }
     if (!ValidateMonitorSnapshot(monitors)) {
-        UVE_ERROR("WindowManager: GLFW returned an invalid monitor snapshot");
+        AE_ERROR("WindowManager: GLFW returned an invalid monitor snapshot");
         return {};
     }
     return monitors;
@@ -926,4 +926,4 @@ bool WindowManager::IsTransparentFramebufferRequested() const noexcept {
     return m_impl->transparent;
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

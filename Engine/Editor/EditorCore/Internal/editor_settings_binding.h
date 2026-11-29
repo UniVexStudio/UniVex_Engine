@@ -4,7 +4,7 @@
 
 #include "setting_descriptor.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -19,4 +19,4 @@ struct EditorSettingBinding final {
     bool (*set)(Editor& editor, const Config::SettingValue& value) = nullptr;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

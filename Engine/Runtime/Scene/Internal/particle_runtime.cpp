@@ -10,7 +10,7 @@
 #include <limits>
 #include <utility>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] ParticleRuntimeResult MakeResult(const ParticleRuntimeCode code,
@@ -358,5 +358,5 @@ std::uint64_t ParticleRuntime::GetTotalBudget() const noexcept {
     return m_totalBudget;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene
 

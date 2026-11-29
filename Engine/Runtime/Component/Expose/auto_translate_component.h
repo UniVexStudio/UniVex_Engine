@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Whether an entity's authored text is looked up in the active locale's string table before it is
 /// displayed.
@@ -56,4 +56,4 @@ struct AutoTranslateComponent final {
 [[nodiscard]] AutoTranslateComponent SanitizeAutoTranslateComponent(
     const AutoTranslateComponent& component) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

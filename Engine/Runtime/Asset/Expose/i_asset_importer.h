@@ -11,7 +11,7 @@
 #include "asset_guid.h"
 #include "i_asset_database.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The source-kind vocabulary is intentionally explicit; format-specific importers extend this
 /// classification rather than hiding parser authority inside generic copy behavior.
@@ -93,7 +93,7 @@ struct ModelImportSettings final : AssetImportSettings {
 /// IAssetImporter is the spec's "import pipeline with settings per asset type" (Part 7.4):
 /// register an import function per source file extension, then Import() any source file
 /// through whichever one matches. Built-in registrations include the bounded text parser for `.txt`,
-/// deterministic generic envelope copying for UVE-owned formats, including `.uvanim`, and bounded PNG/BMP/TGA-to-`.uvtex`,
+/// deterministic generic envelope copying for AE-owned formats, including `.uvanim`, and bounded PNG/BMP/TGA-to-`.uvtex`,
 /// OBJ-to-`.uvmodel` (publishing the MTL materials and textures the OBJ uses), MTL-to-`.uvmat`,
 /// glTF/GLB-to-`.uvmodel` (publishing the primitive's material and every texture it samples), and
 /// JPEG-to-`.uvtex` bridges. FBX conversion, raw animation decoding, multi-primitive glTF scenes and
@@ -135,7 +135,7 @@ public:
     }
 
     /// Classifies a source path without touching the filesystem. Raw model/texture/material/shader/audio kinds
-    /// explicitly report that a format-specific parser is required; current built-in UVE envelope
+    /// explicitly report that a format-specific parser is required; current built-in AE envelope
     /// kinds report deterministic generic copy authority, while PlainText reports the
     /// bounded text parser authority.
     [[nodiscard]] virtual AssetImportSourceClassification ClassifySource(
@@ -154,4 +154,4 @@ public:
                                                   const AssetImportSettings& settings = {}) = 0;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -10,7 +10,7 @@
 
 #include "blueprint_asset.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// A Widget Blueprint's file extension.
 inline constexpr std::string_view kWidgetBlueprintExtension = ".uvwbp";
@@ -37,4 +37,4 @@ inline constexpr std::string_view kWidgetBlueprintExtension = ".uvwbp";
 [[nodiscard]] std::optional<std::vector<std::byte>> WithWidgetBlueprintGraph(const std::vector<std::byte>& file,
                                                                              const BlueprintAsset& graph);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

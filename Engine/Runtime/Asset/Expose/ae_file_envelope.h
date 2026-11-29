@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// The `assetType` field of the universal .uve* binary envelope below — one global numbering
 /// shared by every `.uve*` file on disk, so no two asset kinds can ever collide on the same
@@ -30,13 +30,13 @@ namespace UVE::Asset {
 /// `AnimationLibrary` is the bounded JSON clip-reference envelope used by `.uvanimlib` output.
 /// `Font` is the bounded raw-sfnt-bytes envelope used by `.uvfont` importer output. The
 /// `assetType` value is never reused.
-inline constexpr std::size_t kMaximumUveFilePayloadBytes = 512U * 1024U * 1024U;
+inline constexpr std::size_t kMaximumAeFilePayloadBytes = 512U * 1024U * 1024U;
 
-/// Fixed byte size of the header EncodeUveFileEnvelope() writes: the four magic bytes, then a
+/// Fixed byte size of the header EncodeAeFileEnvelope() writes: the four magic bytes, then a
 /// little-endian `uint32` version, `uint32` assetType, `uint32` compressionMethod and `uint64`
 /// payloadLength. Exposed so a reader that streams a payload from disk can seek straight to it
 /// instead of loading the whole file - the on-disk layout still lives in exactly one place.
-inline constexpr std::size_t kUveFileEnvelopeHeaderBytes =
+inline constexpr std::size_t kAeFileEnvelopeHeaderBytes =
     4U + sizeof(std::uint32_t) + sizeof(std::uint32_t) + sizeof(std::uint32_t) + sizeof(std::uint64_t);
 
 enum class AssetKind : std::uint32_t {
@@ -64,48 +64,48 @@ enum class AssetKind : std::uint32_t {
     ParticleSystem = 19,
 };
 
-/// The fixed-size portion of a `.uve*` file's header, returned by ReadUveFile() alongside the
+/// The fixed-size portion of a `.uve*` file's header, returned by ReadAeFile() alongside the
 /// payload bytes so callers can inspect `assetType`/`version` without re-parsing the file.
-struct UveFileHeader {
+struct AeFileHeader {
     std::uint32_t version = 0;
     AssetKind assetType = AssetKind::Blob;
     std::uint32_t compressionMethod = 0;
 };
 
 /// Returns whether a payload can be represented by the bounded universal `.uve*` envelope contract.
-[[nodiscard]] bool IsUveFilePayloadSizeValid(std::size_t payloadBytes) noexcept;
+[[nodiscard]] bool IsAeFilePayloadSizeValid(std::size_t payloadBytes) noexcept;
 
 /// Encodes `payload` as a universal `.uve*` binary envelope in memory: magic "UVE\0",
 /// `version uint32` (the current payload schema version), `assetType uint32`,
 /// `compressionMethod uint32` (always `0 = None`), `payloadLength uint64`, then `payload`
 /// verbatim. All header integers are little-endian. It is the authoritative byte layout used by
 /// both filesystem persistence and in-memory scene-history snapshots.
-[[nodiscard]] std::vector<std::byte> EncodeUveFileEnvelope(AssetKind assetType,
+[[nodiscard]] std::vector<std::byte> EncodeAeFileEnvelope(AssetKind assetType,
                                                                const std::vector<std::byte>& payload);
 
 /// Validates and decodes a universal `.uve*` binary envelope held in memory. `sourceDescription`
 /// appears in diagnostic logging and should identify the caller's logical source. Returns
 /// std::nullopt for bad magic, a truncated header/payload, unsupported version/compression, an invalid
 /// asset-kind value, or an oversized payload. Trailing bytes remain permitted for compatibility with
-/// ReadUveFile().
-[[nodiscard]] std::optional<std::pair<UveFileHeader, std::vector<std::byte>>>
-DecodeUveFileEnvelope(const std::vector<std::byte>& envelope,
+/// ReadAeFile().
+[[nodiscard]] std::optional<std::pair<AeFileHeader, std::vector<std::byte>>>
+DecodeAeFileEnvelope(const std::vector<std::byte>& envelope,
                          std::string_view sourceDescription = "<memory>");
 
-/// Writes `payload` to `path` using EncodeUveFileEnvelope(). The payload's own interpretation
+/// Writes `payload` to `path` using EncodeAeFileEnvelope(). The payload's own interpretation
 /// (UTF-8 JSON text for Scene/Prefab, a binary directory+blob table for Bundle, raw file bytes for
 /// Blob) is entirely up to the caller. Returns false (logging the path + reason) if the file can't
 /// be opened or written.
-[[nodiscard]] bool WriteUveFile(const std::filesystem::path& path, AssetKind assetType,
+[[nodiscard]] bool WriteAeFile(const std::filesystem::path& path, AssetKind assetType,
                                     const std::vector<std::byte>& payload);
 
-/// Reads and validates a `.uve*` file written by WriteUveFile(), delegating binary parsing
-/// to DecodeUveFileEnvelope(). Returns `std::nullopt` (logging a detailed `UVE_ERROR`: path +
+/// Reads and validates a `.uve*` file written by WriteAeFile(), delegating binary parsing
+/// to DecodeAeFileEnvelope(). Returns `std::nullopt` (logging a detailed `AE_ERROR`: path +
 /// reason) on any failure — missing file, bad magic, truncated header/payload, invalid asset-kind
 /// value, or an unsupported compression method — never throws and never crashes. It does not validate
 /// `assetType` against any specific expected value; callers that care (e.g. `SceneSerializer` rejecting
-/// a Bundle file, or vice versa) check `UveFileHeader::assetType` themselves.
-[[nodiscard]] std::optional<std::pair<UveFileHeader, std::vector<std::byte>>>
-ReadUveFile(const std::filesystem::path& path);
+/// a Bundle file, or vice versa) check `AeFileHeader::assetType` themselves.
+[[nodiscard]] std::optional<std::pair<AeFileHeader, std::vector<std::byte>>>
+ReadAeFile(const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

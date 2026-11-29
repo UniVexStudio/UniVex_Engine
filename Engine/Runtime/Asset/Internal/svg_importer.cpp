@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct SvgColor final {
@@ -507,4 +507,4 @@ bool RasterizeSvgToTextureAsset(const std::string_view svgSource,
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

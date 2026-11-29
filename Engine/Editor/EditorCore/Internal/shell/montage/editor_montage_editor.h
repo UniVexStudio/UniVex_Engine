@@ -26,7 +26,7 @@ class ScrollBox;
 class TableView;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -128,4 +128,4 @@ private:
     std::size_t m_shownClipCount = static_cast<std::size_t>(-1);
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

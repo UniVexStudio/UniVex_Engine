@@ -11,7 +11,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 Physics::AreaOverlapQueryResult Snapshot(std::vector<Physics::AreaOverlapPair> overlaps) {
@@ -203,4 +203,4 @@ TEST_F(TriggerVolumeTest, Validity_RejectsBadPoliciesTimesAndClockDrift) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

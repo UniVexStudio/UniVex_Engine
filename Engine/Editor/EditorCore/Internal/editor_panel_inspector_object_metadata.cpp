@@ -27,7 +27,7 @@
 #include "object_metadata_component.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Core::VariantType;
@@ -174,4 +174,4 @@ bool Editor::RemoveSelectedObjectMetadata(const std::string& key) {
     return CommitSelectedObjectMetadata(std::move(entries));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

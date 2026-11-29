@@ -1,6 +1,6 @@
-# uve_strings
+# ae_strings
 
-Interned names (`UVE::Strings`, Tier 0 foundation). A `StringId` is a cheap-to-copy 32-bit id
+Interned names (`AE::Strings`, Tier 0 foundation). A `StringId` is a cheap-to-copy 32-bit id
 standing in for a string: comparison and hashing are integer operations, while the text itself
 lives exactly once in a process-wide table and is always recoverable.
 
@@ -27,8 +27,8 @@ lives exactly once in a process-wide table and is always recoverable.
 
 ## Consumers
 
-- `uve_object`: `TypeMetadataEntry::typeId`, `TypeMetadataProperty::typeId` and
+- `ae_object`: `TypeMetadataEntry::typeId`, `TypeMetadataProperty::typeId` and
   `nestedUnderTypeIds` are ids; registry lookup compares integers, snapshot order still sorts
   by the recovered text.
-- `uve_scene`: the `kPropertyType*UVE` vocabulary is interned once at startup, so the
+- `ae_scene`: the `kPropertyType*AE` vocabulary is interned once at startup, so the
   inspector's property-type dispatch compares integers.

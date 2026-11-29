@@ -5,7 +5,7 @@
 #include "entity.h"
 #include "interaction_area_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr Entity kArea{1U, 1U};
@@ -81,4 +81,4 @@ TEST(InteractionArea3DTest, ClearInteractors_DropsFocusAndCount) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

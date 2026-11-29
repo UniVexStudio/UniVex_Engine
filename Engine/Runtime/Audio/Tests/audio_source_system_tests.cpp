@@ -22,7 +22,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 class AudioSourceSystemTest : public ::testing::Test {
@@ -323,4 +323,4 @@ TEST_F(AudioSourceSystemTest, FailedReplacement_PreservesOldVoice) {
 
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

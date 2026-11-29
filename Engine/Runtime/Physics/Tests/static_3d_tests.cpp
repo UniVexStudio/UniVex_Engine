@@ -9,7 +9,7 @@
 #include "memory_manager.h"
 #include "static_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(Static3DTest, ImmovableHasNoInverseMass) {
@@ -51,4 +51,4 @@ TEST_F(Static3DWorldGeometryTest, ColliderOnlyIsWorldGeometryAndADynamicBodyIsNo
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

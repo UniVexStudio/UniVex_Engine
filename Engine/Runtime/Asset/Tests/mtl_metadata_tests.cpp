@@ -2,7 +2,7 @@
 #include "mtl_metadata.h"
 #include <string>
 #include <gtest/gtest.h>
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 TEST(MtlMetadataTest, ValidateMtlTextureReference_AcceptsBoundedRelativePaths) {
     EXPECT_TRUE(ValidateMtlTextureReference("textures/brick.png"));
     EXPECT_TRUE(ValidateMtlTextureReference("brick.png"));

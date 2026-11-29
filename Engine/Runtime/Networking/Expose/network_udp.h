@@ -23,7 +23,7 @@
 
 #include "network_transport.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// Where to bind, who to talk to. A zero local port binds an ephemeral one (read it back
 /// with LocalPort); the remote is a dotted-IPv4 quad or a resolvable hostname (first
@@ -244,4 +244,4 @@ private:
 [[nodiscard]] std::optional<UdpListener> CreateUdpListener(
     const UdpListenerConfig& config);
 
-} // namespace UVE::Network
+} // namespace AE::Network

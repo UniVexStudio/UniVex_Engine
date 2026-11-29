@@ -3,7 +3,7 @@
 
 #include <cmath>
 
-namespace UVE::Audio {
+namespace AE::Audio {
 namespace {
 
 [[nodiscard]] bool IsFiniteNonZeroVector(const Math::Vector3 value) noexcept {
@@ -21,4 +21,4 @@ bool IsAudioListenerOrientationValid(const Math::Vector3 forward,
     return IsFiniteNonZeroVector(forward) && IsFiniteNonZeroVector(up);
 }
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

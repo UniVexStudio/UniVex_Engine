@@ -11,7 +11,7 @@
 #include "vector2.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -283,4 +283,4 @@ void ApplyWorldEnvironmentObjectDefinition(IEntityManager& entityManager, Entity
     return WorldEnvironment3DComponent{};
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

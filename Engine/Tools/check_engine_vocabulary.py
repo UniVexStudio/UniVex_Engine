@@ -38,11 +38,26 @@ SOURCE_EXTENSIONS = {".h", ".hpp", ".cpp", ".c", ".cc", ".cxx", ".inl"}
 BUILD_EXTENSIONS = {".txt", ".cmake"}
 # Docs, tool scripts and icon files carry names too (an icon title or a README sentence is user-visible).
 DOC_EXTENSIONS = {".md", ".py", ".svg"}
-SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out", "_deps", ".uvbt", "ThirdParty"}
+SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out", "_deps", ".uvbt", ".aebt", "ThirdParty"}
 
 # Names this engine has retired. Each entry is (old_name, what replaced it). Add to this list in
 # the same commit that performs a rename - that is the whole mechanism.
 RETIRED = {
+    # The AfterlightEngine rename: the engine is "AE" in code and tools. Names that other repositories, saved files or
+    # user data still depend on (file formats, the Hub contract, environment variables) are renamed in later stages.
+    "UVE_ERROR": "AE_ERROR",
+    "UVE_WARNING": "AE_WARNING",
+    "UVE_ASSERT": "AE_ASSERT",
+    "UVE_INFO": "AE_INFO",
+    "UVE_DEBUG": "AE_DEBUG",
+    "UVE_FATAL": "AE_FATAL",
+    "UVE_TRACE": "AE_TRACE",
+    "UVE_LOG": "AE_LOG",
+    "UniVexBuildTool": "AEBuildTool",
+    "WriteUveFile": "WriteAeFile",
+    "ReadUveFile": "ReadAeFile",
+    "EncodeUveFileEnvelope": "EncodeAeFileEnvelope",
+    "DecodeUveFileEnvelope": "DecodeAeFileEnvelope",
     # The scene-object pass: the word "Node" left the engine's own types, files and labels.
     "SceneNodeKind": "SceneObjectKind",
     "NodeMetadataComponent": "ObjectMetadataComponent",

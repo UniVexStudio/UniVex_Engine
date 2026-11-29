@@ -11,7 +11,7 @@
 #include "object_3d_common.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -97,4 +97,4 @@ public:
     static bool ConsumeRebuildRequest(NavMeshVolume3DComponent& volume) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

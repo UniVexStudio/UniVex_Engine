@@ -8,7 +8,7 @@
 
 #include "editor_commands.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 /// The keys a shortcut may use, with the names they are shown and stored by.
@@ -162,4 +162,4 @@ int ScoreFuzzyMatch(const std::string_view text, const std::string_view query) {
     return 100 - static_cast<int>(std::min<std::size_t>(span - needle.size(), 99U));
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

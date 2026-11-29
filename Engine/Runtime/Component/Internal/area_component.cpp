@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsAreaSpaceOverrideModeValid(const AreaSpaceOverrideMode mode) noexcept {
     return static_cast<std::uint8_t>(mode) <=
@@ -133,4 +133,4 @@ void ClearAreaRuntimeOverlaps(AreaComponent& area) noexcept {
     area.overlappingAreasTruncated = false;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -5,7 +5,7 @@
 #include <array>
 #include <cstddef>
 
-namespace UVE::Config {
+namespace AE::Config {
 namespace {
 
 constexpr std::array<SettingValueSource, 4U> kResolutionOrder{
@@ -93,4 +93,4 @@ const IConfigManager* SettingsStack::GetLayer(SettingValueSource source) const n
     return index.has_value() ? m_layers[*index] : nullptr;
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

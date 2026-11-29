@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace UVE::Input {
+namespace AE::Input {
 
 inline constexpr std::size_t kMaximumGamepadCount = 4U;
 inline constexpr std::size_t kGamepadAxisCount = 6U;
@@ -118,4 +118,4 @@ public:
     virtual void SetDeadZone(float deadZone) noexcept { static_cast<void>(deadZone); }
 };
 
-} // namespace UVE::Input
+} // namespace AE::Input

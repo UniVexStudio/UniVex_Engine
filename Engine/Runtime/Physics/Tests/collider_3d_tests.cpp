@@ -17,7 +17,7 @@
 #include "collision_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::Collider3D;
@@ -236,4 +236,4 @@ TEST_F(Collider3DRuntimeTest, CollisionSystem_EnabledOverlappingBoxesStillCollid
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

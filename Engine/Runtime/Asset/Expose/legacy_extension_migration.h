@@ -7,9 +7,9 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
-/// Project files used to be named `.uve<kind>` ("UniVex Engine"); they are now `.uv<kind>`
+/// Project files used to be named `.uve<kind>` ("AfterlightEngine"); they are now `.uv<kind>`
 /// (`.uvscene`, `.uvmodel`, `.uventity`...), and the editor project `.uveditor` became `.uvproject`.
 /// These helpers move an existing project over the first time it is opened, so nothing is lost.
 
@@ -38,4 +38,4 @@ bool RewriteLegacyExtensionsInText(std::string& text);
 
 bool RewriteLegacyExtensionsInTextFile(const std::filesystem::path& file);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

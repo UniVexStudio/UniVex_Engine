@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -66,4 +66,4 @@ void EnsureObjectBaseline(IEntityManager& entityManager, Entity entity, std::str
 /// and Object3D so both carry exactly the same section.
 void EnsureCommonObjectSection(IEntityManager& entityManager, Entity entity);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

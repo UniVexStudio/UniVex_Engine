@@ -21,7 +21,7 @@
 #include "visibility_component.h"
 #include "directional_light_3d.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 class LightSystemTest : public ::testing::Test {
@@ -245,7 +245,7 @@ TEST_F(LightSystemTest, ExtractActiveLights_EntityWithExtraComponents_StillMatch
     EXPECT_FLOAT_EQ(result[0].intensity, 7.0F);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(LightSystemTest, ExtractActiveLights_InvalidLightParameters_Asserts) {
     Scene::LightComponent invalid = {};
     invalid.intensity = -1.0F;
@@ -267,7 +267,7 @@ TEST_F(LightSystemTest, ExtractActiveLights_InvalidLightParameters_SkipsWithoutP
 }
 #endif
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(LightSystemTest, ExtractActiveLights_InvalidWorldTransform_Asserts) {
     const Scene::Entity entity =
         MakeLightEntity(Math::Vector3{}, Math::Quaternion{}, Scene::LightComponent{});
@@ -566,4 +566,4 @@ TEST_F(LightSystemTest, ExtractActiveLights_SkipsLightsHiddenViaVisibilityCompon
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

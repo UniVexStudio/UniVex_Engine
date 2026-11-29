@@ -34,7 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kBoneIconSize = 16;
@@ -731,4 +731,4 @@ void EditorDetails::AddBonePicker(const int category, const Entry& entry, const 
     m_grid->addRow(category, property.displayName.empty() ? property.name : property.displayName, button, property.tooltip);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -32,7 +32,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(Expanded3DObjectComponentsTest, DefaultContractsAreValid) {
@@ -2021,4 +2021,4 @@ TEST(Expanded3DObjectComponentsTest, ComponentAndObjectHelpersValidateSanitizeAn
     EXPECT_FALSE(Camera3D::IsDepthWithinClipPlanes(cam3d, 0.01F));
 }
 
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

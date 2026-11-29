@@ -15,7 +15,7 @@
 #include "component_type_info.h"
 #include "entity.h"
 
-namespace UVE::Scene::Detail::Tests {
+namespace AE::Scene::Detail::Tests {
 namespace {
 
 struct TestComponent {
@@ -41,7 +41,7 @@ TEST_F(ArchetypeChunkTest, ReserveRow_ReturnsSequentialRowsUntilFull) {
     EXPECT_TRUE(chunk.IsFull());
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(ArchetypeChunkTest, GetComponentPointer_UnregisteredComponentTypeAsserts) {
     static_cast<void>(chunk.ReserveRow(Entity{}));
     EXPECT_DEATH(
@@ -57,7 +57,7 @@ TEST_F(ArchetypeChunkTest, GetComponentPointer_UnregisteredComponentTypeThrowsOu
 }
 #endif
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(ArchetypeChunkTest, ReserveRow_OnFullChunkAsserts) {
     for (std::size_t i = 0; i < kChunkCapacity; ++i) {
         static_cast<void>(chunk.ReserveRow(Entity{}));
@@ -92,4 +92,4 @@ TEST_F(ArchetypeChunkTest, GetEntityAtRow_OutOfRangeRowReturnsInvalidEntity) {
 #endif
 
 } // namespace
-} // namespace UVE::Scene::Detail::Tests
+} // namespace AE::Scene::Detail::Tests

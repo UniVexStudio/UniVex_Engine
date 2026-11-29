@@ -9,7 +9,7 @@
 #include "physics_material.h"
 #include "collider_component.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 namespace {
 
@@ -89,4 +89,4 @@ std::optional<RaycastHit> RaycastSystem::Raycast(Scene::IEntityManager& entityMa
     return closestHit;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

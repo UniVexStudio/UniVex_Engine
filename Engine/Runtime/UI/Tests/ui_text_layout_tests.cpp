@@ -9,7 +9,7 @@
 #include "ui_text.h"
 #include "ui_text_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 // Every character 10 pixels wide: the layout's arithmetic is then exact.
@@ -70,4 +70,4 @@ TEST(UITextLayoutTest, WithoutABoxTheFirstBaselineIsAFontSizeBelowThePosition) {
 }
 
 } // namespace
-} // namespace UVE::Scene
+} // namespace AE::Scene

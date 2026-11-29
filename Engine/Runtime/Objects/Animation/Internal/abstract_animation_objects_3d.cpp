@@ -11,7 +11,7 @@
 #include "abstract_objects_3d.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyBoneModifier3DBase(IEntityManager& entityManager, const Entity entity,
                                 const std::string_view nameFallback) {
@@ -93,4 +93,4 @@ Entity ResolveAnimationDriverTargetEntity(
     return kInvalidEntity;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

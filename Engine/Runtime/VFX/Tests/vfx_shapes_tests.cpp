@@ -9,7 +9,7 @@
 
 #include "scalar.h"
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 constexpr int kShapeSampleCount = 10000;
@@ -188,4 +188,4 @@ TEST(VfxShapesTest, SurfaceSamplesLieOnTheSurface) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

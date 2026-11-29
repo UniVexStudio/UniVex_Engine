@@ -8,7 +8,7 @@
 #include "dynamic_mesh_bvh.h"
 #include "i_mesh_renderer.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// MeshRenderer is the concrete, engine-standard implementation of IMeshRenderer.
 /// Integrates DynamicMeshBvh as an internal spatial acceleration structure to eliminate
@@ -150,5 +150,5 @@ private:
     mutable std::optional<Math::Aabb> m_activeBoundingRegion;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render
 

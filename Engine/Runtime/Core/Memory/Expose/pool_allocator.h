@@ -10,12 +10,12 @@
 #include "i_allocator.h"
 #include "i_memory_tracker.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// PoolAllocator is a fixed-size-block pool allocator: a fixed number of same-size,
 /// same-alignment blocks carved from one contiguous buffer allocated at construction, handed
 /// out and reclaimed in O(1) via an intrusive free-list threaded through the free blocks
-/// themselves (no separate free-list storage). Fixed-capacity only — Allocate() UVE_ASSERTs
+/// themselves (no separate free-list storage). Fixed-capacity only — Allocate() AE_ASSERTs
 /// if the pool is exhausted; it never grows. Ideal for many same-size, same-lifetime-shape
 /// objects (e.g. one pool per ECS component type).
 /// Thread-safety: not thread-safe. Wrap external synchronization around a shared instance if
@@ -25,7 +25,7 @@ public:
     /// Allocates one contiguous buffer sized for `blockCount` blocks of `blockSizeBytes` bytes
     /// each (rounded up internally to at least `sizeof(void*)` so the free-list pointer always
     /// fits, and to a multiple of `blockAlignment` so every block stays aligned), freed in the
-    /// destructor. `blockAlignment` must satisfy IsValidAlignment() (UVE_ASSERTs otherwise).
+    /// destructor. `blockAlignment` must satisfy IsValidAlignment() (AE_ASSERTs otherwise).
     /// `tracker`, if non-null, must outlive this PoolAllocator. Throws `std::bad_alloc` when
     /// alignment rounding or the total block footprint cannot be represented by `std::size_t`.
     PoolAllocator(std::size_t blockSizeBytes, std::size_t blockAlignment,
@@ -37,15 +37,15 @@ public:
     PoolAllocator& operator=(const PoolAllocator&) = delete;
 
     /// `sizeBytes` must be <= the pool's configured block size and `alignment` must be <= the
-    /// pool's configured block alignment (UVE_ASSERTs otherwise, and throws
+    /// pool's configured block alignment (AE_ASSERTs otherwise, and throws
     /// `std::invalid_argument` in Release) — every returned block is exactly one pool block
-    /// regardless of the exact requested size. UVE_ASSERTs if the pool is exhausted
+    /// regardless of the exact requested size. AE_ASSERTs if the pool is exhausted
     /// (fixed-capacity — never grows), and throws `std::bad_alloc` in Release, so Allocate()
     /// never returns without a valid block.
     [[nodiscard]] void* Allocate(std::size_t sizeBytes, std::size_t alignment,
                                      const char* sourceFile, int sourceLine) override;
 
-    /// `pointer` must have been returned by Allocate() on this same instance — UVE_ASSERTs
+    /// `pointer` must have been returned by Allocate() on this same instance — AE_ASSERTs
     /// on an out-of-range or mid-block (foreign) pointer.
     void Deallocate(void* pointer) override;
 
@@ -76,4 +76,4 @@ private:
     std::string m_allocatorTag;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

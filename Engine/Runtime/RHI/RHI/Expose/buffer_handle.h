@@ -5,7 +5,7 @@
 
 #include "resource_handle.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Opaque handle to a GPU buffer resource created via IRenderDevice::CreateBuffer().
 /// Instantiation of the shared ResourceHandle template - see resource_handle_uve.h for why
@@ -17,4 +17,4 @@ using BufferHandle = ResourceHandle<BufferTag>;
 /// The sentinel "no buffer" value. Never returned by a successful CreateBuffer() call.
 inline constexpr BufferHandle kInvalidBufferHandle{};
 
-} // namespace UVE::Render
+} // namespace AE::Render

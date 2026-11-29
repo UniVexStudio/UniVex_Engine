@@ -35,7 +35,7 @@
 #include "retarget_humanoid.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr std::size_t kAsyncPlanThreshold = 8U;
@@ -717,4 +717,4 @@ bool Editor::UndoLastRetarget() {
     return true;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

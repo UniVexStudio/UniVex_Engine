@@ -40,7 +40,7 @@
 #include "scene_graph.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr int kMaxPollIterations = 200000;
@@ -239,7 +239,7 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_InvalidGuid_Skipped) {
     EXPECT_EQ(queue.failedAssetLoads, 0U);
 }
 
-#if UVE_DEBUG
+#if AE_DEBUG
 TEST_F(MeshRendererTest, ExtractRenderQueue_MaterialWithoutMesh_Asserts) {
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, Asset::kInvalidAssetGuid,
                       Asset::AssetGuid{1U});
@@ -567,7 +567,7 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_CountersDescribeTheSceneNotTheVie
     //
     // Both guids are left invalid together, matching ExtractRenderQueue_InvalidGuid_Skipped:
     // MeshComponent's invariant is that the two are assigned or unassigned TOGETHER, so a
-    // half-assigned component is a component bug and trips UVE_ASSERT before extraction sees it.
+    // half-assigned component is a component bug and trips AE_ASSERT before extraction sees it.
     // Hence two counted references for the one entity.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
     const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_counters.uvmodel");
@@ -2190,15 +2190,15 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OverridePathResolvesAgainstAContentR
     });
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [](const std::filesystem::path&, Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("assets/Models/uve_ps5.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("assets/Models/uve_ps5.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("assets/Models/ae_ps5.uvmodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("assets/Models/ae_ps5.uvmat");
     const Asset::AssetGuid overrideGuid =
-        assetDatabase.Register("assets/Materials/uve_ps5_override.uvmat");
+        assetDatabase.Register("assets/Materials/ae_ps5_override.uvmat");
 
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "Materials/uve_ps5_override.uvmat";
+    surface.materialOverridePath = "Materials/ae_ps5_override.uvmat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, overrideGuid);
@@ -2715,4 +2715,4 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_YBillboardIgnoresCameraHeight) {
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -2,7 +2,7 @@
 
 #include "physics_query_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 std::optional<SphereCastHit> PhysicsQuerySystem::SphereCast(
     Scene::IEntityManager& entityManager, const SphereCastQuery& query) const {
@@ -36,4 +36,4 @@ CharacterControllerMoveResult PhysicsQuerySystem::MoveCharacterWithToI(
     return CharacterController::MoveWithToI(entityManager, sceneGraph, *m_collisionSystem, input);
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

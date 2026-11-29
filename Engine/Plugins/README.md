@@ -9,4 +9,4 @@ The one plugin module, shared by the runtime and the editor. It sits beside `Run
 | `plugin_manifest_validation.{h,cpp}` | ABI negotiation and capability policy checks for native plugin manifests. |
 | `blueprint_plugin_api.{h,cpp}` | Blueprint extensions: API versioning, `IBlueprintPluginExtension`, `.uvbpplugin` manifests, dependency-ordered loading and custom node registration. |
 
-`Tests/` holds the tests; `Tests/Fixtures/` the test plugin libraries built by `uvbt.py`.
+`Tests/` holds the tests; `Tests/Fixtures/` the test plugin libraries built by `aebt.py`.

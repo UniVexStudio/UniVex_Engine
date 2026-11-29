@@ -13,8 +13,8 @@
 
 namespace {
 
-using UVE::Containers::HandleTable;
-using UVE::Containers::SlotHandle;
+using AE::Containers::HandleTable;
+using AE::Containers::SlotHandle;
 
 // A VoiceHandle-shaped packed handle (16-bit index + 16-bit generation in one uint32_t,
 // value 0 invalid): proves the table's handle concept works for packed layouts without this
@@ -24,8 +24,8 @@ struct PackedHandle {
 
     [[nodiscard]] static PackedHandle FromIndexAndGeneration(std::uint32_t index,
                                                                   std::uint32_t generation) {
-        UVE_ASSERT(index <= 0xFFFFU);
-        UVE_ASSERT(generation <= 0xFFFFU);
+        AE_ASSERT(index <= 0xFFFFU);
+        AE_ASSERT(generation <= 0xFFFFU);
         return PackedHandle{(generation << 16U) | index};
     }
 

@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 
 TEST(ParticleRenderBridgeTest, ValidateParticleRenderSnapshot_AcceptsValidAndTruncatedBatches) {
     ParticleRenderSnapshot valid;
@@ -123,5 +123,5 @@ TEST(ParticleRenderBridgeTest, RenderQueue_AppendsCopiesAndSortsParticleItemsDet
     EXPECT_EQ(queue.particleItems[2].entity, (Scene::Entity{9U, 1U}));
 }
 
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests
 

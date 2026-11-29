@@ -15,7 +15,7 @@
 #include "input_names.h"
 #include "input_system.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 using Input::InputActionType;
@@ -249,4 +249,4 @@ void InputMapDocument::Apply(Input::IInputSystem& inputSystem) {
     m_appliedNames = std::move(applied);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

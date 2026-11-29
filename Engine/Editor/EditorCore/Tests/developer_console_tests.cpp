@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 
 TEST(DeveloperConsole, BuiltInsAndRegisteredCVarAreDeterministic) {
     DeveloperConsole console;
@@ -531,4 +531,4 @@ TEST(DeveloperConsole, AuditSinkExceptionsDoNotChangeConsoleBehavior) {
     EXPECT_EQ(console.GetSnapshot().cvars.front().value, "1");
 }
 
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

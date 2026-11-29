@@ -18,7 +18,7 @@
 #include <utility>
 #endif
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 #if defined(__ANDROID__)
 namespace {
@@ -224,4 +224,4 @@ prism::Ref<prism::Widget> MakeTouchControlsButton() {
 
 #endif
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

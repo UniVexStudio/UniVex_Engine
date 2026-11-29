@@ -5,7 +5,7 @@
 // straightens it to the A-pose and fills in each bone's role. The source FBX stays outside the
 // repository; only the JSON it produces is kept.
 //
-//   uve_retarget_make_reference <source.fbx> <out.json> [--report]
+//   ae_retarget_make_reference <source.fbx> <out.json> [--report]
 //
 // --report prints every bone before and after (world position and rotation, and its length to
 // its parent), so a new reference can be checked number by number before it is committed.
@@ -25,8 +25,8 @@
 
 namespace {
 
-void PrintReport(const UVE::Retarget::RetargetSkeleton& source, const UVE::Retarget::HumanoidReference& reference) {
-    using namespace UVE;
+void PrintReport(const AE::Retarget::RetargetSkeleton& source, const AE::Retarget::HumanoidReference& reference) {
+    using namespace AE;
     const Retarget::RetargetSkeleton folded = Retarget::FoldScale(source);
     const std::vector<Retarget::WorldTransform> before = Retarget::ComputeWorldTransforms(folded);
     const std::vector<Retarget::WorldTransform> after = Retarget::ComputeWorldTransforms(reference.skeleton);
@@ -62,7 +62,7 @@ void PrintReport(const UVE::Retarget::RetargetSkeleton& source, const UVE::Retar
 int main(const int argc, char** const argv) {
     const bool report = argc == 4 && std::string_view{argv[3]} == "--report";
     if (argc != 3 && !report) {
-        std::fprintf(stderr, "usage: uve_retarget_make_reference <source.fbx> <out.json> [--report]\n");
+        std::fprintf(stderr, "usage: ae_retarget_make_reference <source.fbx> <out.json> [--report]\n");
         return 2;
     }
     std::ifstream input(argv[1], std::ios::binary);
@@ -72,14 +72,14 @@ int main(const int argc, char** const argv) {
         return 1;
     }
     const std::span<const std::byte> bytes{reinterpret_cast<const std::byte*>(raw.data()), raw.size()};
-    const std::optional<UVE::Asset::GltfSkeleton> skeleton = UVE::Asset::ReadFbxSkeleton(bytes, 256U);
+    const std::optional<AE::Asset::GltfSkeleton> skeleton = AE::Asset::ReadFbxSkeleton(bytes, 256U);
     if (!skeleton.has_value()) {
         std::fprintf(stderr, "%s has no skeleton the importer can read\n", argv[1]);
         return 1;
     }
-    UVE::Retarget::RetargetSkeleton source;
-    for (const UVE::Asset::GltfJoint& joint : skeleton->joints) {
-        UVE::Retarget::RetargetBone bone;
+    AE::Retarget::RetargetSkeleton source;
+    for (const AE::Asset::GltfJoint& joint : skeleton->joints) {
+        AE::Retarget::RetargetBone bone;
         bone.name = joint.name;
         bone.parent = joint.parentIndex;
         bone.position = joint.translation;
@@ -88,14 +88,14 @@ int main(const int argc, char** const argv) {
         source.bones.push_back(bone);
     }
     std::string error;
-    const std::optional<UVE::Retarget::HumanoidReference> reference =
-        UVE::Retarget::BuildHumanoidReference(source, &error);
+    const std::optional<AE::Retarget::HumanoidReference> reference =
+        AE::Retarget::BuildHumanoidReference(source, &error);
     if (!reference.has_value()) {
         std::fprintf(stderr, "cannot build the reference: %s\n", error.c_str());
         return 1;
     }
     std::ofstream output(argv[2], std::ios::binary | std::ios::trunc);
-    output << UVE::Retarget::WriteHumanoidReference(*reference) << '\n';
+    output << AE::Retarget::WriteHumanoidReference(*reference) << '\n';
     if (!output) {
         std::fprintf(stderr, "cannot write %s\n", argv[2]);
         return 1;

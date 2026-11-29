@@ -8,7 +8,7 @@
 #include <fstream>
 #include <vector>
 
-namespace UVE::Online {
+namespace AE::Online {
 namespace {
 
 inline constexpr std::array<std::uint32_t, kSha256Rounds> kRoundConstants{
@@ -174,4 +174,4 @@ std::optional<Sha256Digest> HashFileSha256(const std::filesystem::path& file) {
     return hash.Finish();
 }
 
-} // namespace UVE::Online
+} // namespace AE::Online

@@ -27,7 +27,7 @@
 #include "mesh_asset.h"
 #include "retarget_conform.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 namespace {
 
 namespace fs = std::filesystem;
@@ -674,4 +674,4 @@ bool RestoreRetargetBackup(const fs::path& backupDir, std::string* error) {
     return allRestored || fail(failures);
 }
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

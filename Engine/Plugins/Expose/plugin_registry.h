@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 
 struct NativePluginCapabilityPolicy;
 
@@ -90,4 +90,4 @@ private:
     std::uint64_t m_nextGeneration = 1U;
 };
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

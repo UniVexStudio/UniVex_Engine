@@ -5,7 +5,7 @@
 
 #include <cmath>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 namespace {
 
@@ -72,4 +72,4 @@ bool Frustum::Intersects(const Aabb& box) const noexcept {
     return true;
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

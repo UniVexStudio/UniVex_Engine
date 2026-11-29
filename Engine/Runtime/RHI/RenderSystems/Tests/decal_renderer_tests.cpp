@@ -35,7 +35,7 @@
 #include "scene_graph.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 constexpr int kMaxPollIterations = 200000;
@@ -815,4 +815,4 @@ TEST_F(DecalRendererTest, BuildDecalDrawPlan_RebuildingAFrameReplacesTheLastOne)
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

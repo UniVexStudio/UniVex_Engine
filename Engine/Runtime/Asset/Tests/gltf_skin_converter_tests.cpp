@@ -15,11 +15,11 @@
 #include "mesh_asset.h"
 #include "skeleton_asset.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 std::filesystem::path TestPath(const char* const name) {
-    return ::UVE::Tests::ScratchRoot() / name;
+    return ::AE::Tests::ScratchRoot() / name;
 }
 
 void AppendU32LittleEndian(std::vector<std::byte>& bytes, const std::uint32_t value) {
@@ -316,7 +316,7 @@ TEST(GltfSkinConverterTest, DocumentParseConvertsAndRoundTripsSkeleton) {
     ASSERT_EQ(result.joints.size(), 2U);
     EXPECT_FLOAT_EQ(result.joints[1].inverseBindMatrix.m[0][3], 4.0F);
 
-    const std::filesystem::path path = TestPath("uve_gltf_skin_skeleton_round_trip.uvskel");
+    const std::filesystem::path path = TestPath("ae_gltf_skin_skeleton_round_trip.uvskel");
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveSkeletonAsset(result.skeleton, path));
     SkeletonAsset reloaded;
@@ -365,4 +365,4 @@ TEST(GltfSkinConverterTest, RejectsMalformedDocument) {
     EXPECT_FALSE(ParseGltfSkinSource("{not json", buffer).has_value());
 }
 
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

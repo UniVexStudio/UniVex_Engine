@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 float Length(const Vector3& v) noexcept {
     return std::hypot(v.x, v.y, v.z);
@@ -30,4 +30,4 @@ bool IsFinite(const Vector3& value) noexcept {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-} // namespace UVE::Math
+} // namespace AE::Math

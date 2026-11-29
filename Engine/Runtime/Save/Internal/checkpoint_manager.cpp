@@ -6,7 +6,7 @@
 #include <cmath>
 #include <utility>
 
-namespace UVE::Save {
+namespace AE::Save {
 namespace {
 
 constexpr double kDefaultAutoSaveIntervalSeconds = 300.0;
@@ -74,4 +74,4 @@ bool CheckpointManager::SaveCheckpoint(const int slotIndex, Scene::IEntityManage
     return saved;
 }
 
-} // namespace UVE::Save
+} // namespace AE::Save

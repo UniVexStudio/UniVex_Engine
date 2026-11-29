@@ -5,11 +5,11 @@
 #include "entity.h"
 #include "ui_tween_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 class IEntityManager;
-} // namespace UVE::Scene
+} // namespace AE::Scene
 
-namespace UVE::UI {
+namespace AE::UI {
 
 /// The eased fraction for `ease` at linear time `t`: 0 at 0 and 1 at 1 for every curve except the
 /// deliberate `OutBack` overshoot past 1 mid-flight. `t` clamps to [0, 1]; an unknown ease reads
@@ -32,4 +32,4 @@ void TickUITweens(Scene::IEntityManager& entityManager, float dt);
 [[nodiscard]] float TweenedAlpha(Scene::IEntityManager& entityManager, Scene::Entity entity,
                                    float baseAlpha);
 
-} // namespace UVE::UI
+} // namespace AE::UI

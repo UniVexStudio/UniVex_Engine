@@ -26,7 +26,7 @@ namespace univex::integration {
 /// world transform or a valid PrimitiveMeshComponent, objects hidden in the hierarchy, and the
 /// editor's own internal entities.
 [[nodiscard]] std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
-    UVE::Scene::IEntityManager& entityManager, const std::vector<UVE::Scene::Entity>& selection,
-    UVE::Scene::Entity active);
+    AE::Scene::IEntityManager& entityManager, const std::vector<AE::Scene::Entity>& selection,
+    AE::Scene::Entity active);
 
 } // namespace univex::integration

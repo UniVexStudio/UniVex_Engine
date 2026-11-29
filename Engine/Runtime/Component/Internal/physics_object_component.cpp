@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPhysicsObjectDisableModeValid(const PhysicsObjectDisableMode mode) noexcept {
     switch (mode) {
@@ -77,4 +77,4 @@ float ResolvePairDepenetrationShare(const PhysicsObjectComponent& self,
     return std::clamp(otherPriority / total, 0.0F, 1.0F);
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

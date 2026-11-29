@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace UVE::Config {
+namespace AE::Config {
 namespace {
 
 constexpr double kNoValue = std::numeric_limits<double>::quiet_NaN();
@@ -906,4 +906,4 @@ SettingVector4 SettingsRegistry::GetVector4(const IConfigManager& store,
     return GetTyped<SettingVector4>(*this, store, id, {SettingType::Vector4}, fallback);
 }
 
-} // namespace UVE::Config
+} // namespace AE::Config

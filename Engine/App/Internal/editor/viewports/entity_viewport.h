@@ -8,11 +8,11 @@
 #include "viewport_scene_interaction.h"
 #include "viewport_surface.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 class EngineServices;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Entity Editor 3D authoring viewport (`entity_viewport`).
 ///
@@ -39,4 +39,4 @@ private:
     ViewportSceneInteraction m_interaction;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

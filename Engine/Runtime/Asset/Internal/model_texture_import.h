@@ -22,7 +22,7 @@
 #include "i_asset_database.h"
 #include "texture_asset.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 /// Diagnostic identity and hard bounds for one model import's texture work. `maximumImageBytes`
 /// caps a single decoded source image; the format importers already cap their own sources at
@@ -64,4 +64,4 @@ struct ModelTextureImportOptions final {
 [[nodiscard]] std::string MakeTextureFileStem(std::string_view authoredName, std::string_view fallbackPrefix,
                                                  std::size_t index, std::vector<std::string>& usedStems);
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

@@ -6,7 +6,7 @@
 
 #include "application_window_settings.h"
 
-namespace UVE::Render::Vulkan {
+namespace AE::Render::Vulkan {
 
 enum class PresentModePolicy : std::uint8_t {
     Immediate,
@@ -64,4 +64,4 @@ struct PresentModeResolution final {
     return {PresentModePolicy::Fifo, PresentModeFallback::InvalidUsesFifo};
 }
 
-} // namespace UVE::Render::Vulkan
+} // namespace AE::Render::Vulkan

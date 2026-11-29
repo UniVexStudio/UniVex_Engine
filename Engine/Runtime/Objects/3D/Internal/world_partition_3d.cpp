@@ -15,7 +15,7 @@
 #include "decal_3d.h"
 #include "fog_volume_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsWorldPartition3DObjectComponentValid(const WorldPartition3DComponent& value) noexcept {
     if (!std::isfinite(value.cellSize) || value.cellSize <= 0.0F || value.maximumLoadedCells == 0U ||
@@ -167,4 +167,4 @@ void CollectWorldPartition3DGizmos(IEntityManager& entityManager,
         });
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

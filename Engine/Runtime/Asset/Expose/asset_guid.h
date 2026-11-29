@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// AssetGuid identifies an asset (a .uvprefab, and in the future any other .uve* asset)
 /// independent of its file path — the mechanism the master spec requires scenes/prefabs to use
@@ -36,11 +36,11 @@ inline constexpr AssetGuid kInvalidAssetGuid{};
 /// single project's asset count).
 [[nodiscard]] AssetGuid GenerateAssetGuid();
 
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
 template <>
-struct std::hash<UVE::Asset::AssetGuid> {
-    [[nodiscard]] std::size_t operator()(const UVE::Asset::AssetGuid& guid) const noexcept {
+struct std::hash<AE::Asset::AssetGuid> {
+    [[nodiscard]] std::size_t operator()(const AE::Asset::AssetGuid& guid) const noexcept {
         return std::hash<std::uint64_t>{}(guid.value);
     }
 };

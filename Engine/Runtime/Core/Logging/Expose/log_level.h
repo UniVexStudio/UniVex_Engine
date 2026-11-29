@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace UVE::Debug {
+namespace AE::Debug {
 
 /// Severity level of a log message, from least to most severe. Values are
 /// ordered so `level >= threshold` comparisons work as expected.
@@ -41,4 +41,4 @@ enum class LogLevel : std::uint8_t {
     return "UNKNOWN";
 }
 
-} // namespace UVE::Debug
+} // namespace AE::Debug

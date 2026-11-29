@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <span>
 
-namespace UVE::Navigation {
+namespace AE::Navigation {
 
 namespace {
 
@@ -307,4 +307,4 @@ void NavAgent::Follow(const std::span<const NavAgentObstacle> neighbours,
     m_status = NavAgentStatus::Following;
 }
 
-} // namespace UVE::Navigation
+} // namespace AE::Navigation

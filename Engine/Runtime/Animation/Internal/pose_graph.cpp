@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 constexpr std::size_t kMaximumIdentifierBytes = 128U;
@@ -255,4 +255,4 @@ PoseGraphEvaluationResult EvaluatePoseGraph(
     return result;
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -44,7 +44,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr int kVfxWindowWidth = 1440;
@@ -1522,4 +1522,4 @@ void EditorVfxEditor::Render() {
     m_host.RenderWindow(m_window, views);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

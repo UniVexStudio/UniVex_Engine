@@ -9,7 +9,7 @@
 #include "scene_object_registry.h"
 #include "vector3.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One object of a catalogue template. `parent` indexes an earlier object of the same template; the
 /// first object is the root and has no parent (-1).
@@ -99,4 +99,4 @@ struct ContentCatalogueEntityClass final {
 [[nodiscard]] Scene::Objects::SceneObjectKind GetContentCatalogueIconKind(
     const ContentCatalogueItem& item) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -10,7 +10,7 @@
 #include "particle_emitter_component.h"
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class ParticleRuntimeCode : std::uint8_t {
     Applied = 0,
@@ -115,4 +115,4 @@ public:
     [[nodiscard]] virtual std::uint64_t GetTotalBudget() const noexcept = 0;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -10,7 +10,7 @@
 #include "scalar.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] Math::Quaternion UsableRotation(const Math::Quaternion& rotation) noexcept {
@@ -408,4 +408,4 @@ std::optional<Math::RayHit> Collider3D::IntersectRay(const ColliderComponent& co
     }
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

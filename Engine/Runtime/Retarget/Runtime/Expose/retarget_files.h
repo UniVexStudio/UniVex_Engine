@@ -13,7 +13,7 @@
 #include "retarget_brain.h"
 #include "retarget_humanoid.h"
 
-namespace UVE::Retarget {
+namespace AE::Retarget {
 
 /// What to conform: one character and the animations to play on it. Everything is changed where
 /// it is (no copies), after the originals are saved under `backupRoot`.
@@ -94,4 +94,4 @@ using RetargetProgress = std::function<void(std::size_t done, std::size_t total,
 /// manifest is missing or a file cannot be restored (the files that could be are restored).
 [[nodiscard]] bool RestoreRetargetBackup(const std::filesystem::path& backupDir, std::string* error = nullptr);
 
-} // namespace UVE::Retarget
+} // namespace AE::Retarget

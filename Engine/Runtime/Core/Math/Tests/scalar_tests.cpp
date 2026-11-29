@@ -7,7 +7,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 TEST(ScalarTest, PiConstants_MatchStdNumbers) {
@@ -61,4 +61,4 @@ TEST(ScalarTest, EverythingIsConstexprUsable) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

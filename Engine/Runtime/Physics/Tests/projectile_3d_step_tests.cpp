@@ -19,7 +19,7 @@
 #include "projectile_3d.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 using Scene::ColliderComponent;
@@ -504,4 +504,4 @@ TEST_F(Projectile3DStepTest, BouncesTheContactNormalBackIntoTheObjectsOwnAxes) {
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

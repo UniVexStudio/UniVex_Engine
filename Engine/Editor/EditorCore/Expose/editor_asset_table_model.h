@@ -18,7 +18,7 @@
 
 #include "i_project_file_index.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// What the item area shows: a folder of the project (empty is the content root), or, when
 /// `shelf` is set, that shelf's items instead.
@@ -211,4 +211,4 @@ private:
     std::string m_anchor;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

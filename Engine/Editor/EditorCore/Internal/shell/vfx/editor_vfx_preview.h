@@ -9,7 +9,7 @@
 #include <functional>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 
@@ -52,4 +52,4 @@ private:
     std::string m_hoverTooltip;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

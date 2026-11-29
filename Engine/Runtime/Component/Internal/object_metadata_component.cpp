@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool IsAsciiLetter(const char character) noexcept {
@@ -89,4 +89,4 @@ const Core::Variant* FindObjectMetadata(const ObjectMetadataComponent& component
     return iterator == component.entries.cend() ? nullptr : &iterator->value;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

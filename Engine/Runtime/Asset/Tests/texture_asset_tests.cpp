@@ -22,14 +22,14 @@
 #include "asset_database.h"
 #include "asset_handle.h"
 #include "asset_manager.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "binary_buffer.h"
 #include "log_sink.h"
 #include "logger.h"
 #include "event_system.h"
 #include "thread_pool.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] TextureAsset MakeTestTexture() {
@@ -182,7 +182,7 @@ TEST(TextureAssetTest, BytesPerPixel_ReturnsExpectedValues) {
     EXPECT_EQ(BytesPerPixel(TextureAssetFormat::RGBA16Float), 8U);
 }
 
-#if defined(UVE_HAS_BASIS_ENCODER) && UVE_HAS_BASIS_ENCODER
+#if defined(AE_HAS_BASIS_ENCODER) && AE_HAS_BASIS_ENCODER
 TEST(TextureCompressionTest, EncodesBothBasisModesAndTranscodesEveryMip) {
     for (const TextureCompressionMode mode : {TextureCompressionMode::BasisETC1S,
                                                   TextureCompressionMode::BasisUASTC}) {
@@ -226,8 +226,8 @@ TEST(TextureCompressionTest, EncodesBothBasisModesAndTranscodesEveryMip) {
         EXPECT_EQ(bc7.pixels.size(), 96U);
 
         const std::filesystem::path path = mode == TextureCompressionMode::BasisETC1S
-                                               ? "uve_texture_asset_tests_etc1s.uvtex"
-                                               : "uve_texture_asset_tests_uastc.uvtex";
+                                               ? "ae_texture_asset_tests_etc1s.uvtex"
+                                               : "ae_texture_asset_tests_uastc.uvtex";
         std::filesystem::remove(path);
         ASSERT_TRUE(SaveTextureAsset(source, path));
         TextureAsset loaded;
@@ -270,7 +270,7 @@ TEST(TextureCompressionTest, RejectsAlphaDroppingTargetsWithoutChangingOutput) {
 #endif
 
 TEST(TextureAssetTest, SaveThenLoad_RoundTripsByteExact) {
-    const std::filesystem::path path = "uve_texture_asset_tests_round_trip.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_round_trip.uvtex";
     std::filesystem::remove(path);
     const TextureAsset original = MakeTestTexture();
     ASSERT_TRUE(SaveTextureAsset(original, path));
@@ -290,7 +290,7 @@ TEST(TextureAssetTest, SaveThenLoad_RoundTripsByteExact) {
 }
 
 TEST(TextureAssetTest, SaveThenLoad_RoundTripsAllMipLevels) {
-    const std::filesystem::path path = "uve_texture_asset_tests_mip_chain.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_mip_chain.uvtex";
     std::filesystem::remove(path);
     TextureAsset original = MakeTestTexture();
     original.mipLevels.push_back(TextureMipLevel{1U, 1U,
@@ -309,10 +309,10 @@ TEST(TextureAssetTest, SaveThenLoad_RoundTripsAllMipLevels) {
 }
 
 TEST(TextureAssetTest, LoadVersionOnePayload_PreservesMetadataAndDefaultsToOneLevel) {
-    const std::filesystem::path path = "uve_texture_asset_tests_v1_payload.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_v1_payload.uvtex";
     std::filesystem::remove(path);
     const TextureAsset original = MakeTestTexture();
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, MakeVersionOneTexturePayload(original)));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, MakeVersionOneTexturePayload(original)));
 
     TextureAsset loaded;
     ASSERT_TRUE(LoadTextureAsset(path, loaded));
@@ -325,12 +325,12 @@ TEST(TextureAssetTest, LoadVersionOnePayload_PreservesMetadataAndDefaultsToOneLe
 }
 
 TEST(TextureAssetTest, LoadVersionTwoPayload_PreservesRawMipChain) {
-    const std::filesystem::path path = "uve_texture_asset_tests_v2_payload.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_v2_payload.uvtex";
     std::filesystem::remove(path);
     TextureAsset original = MakeTestTexture();
     original.mipLevels.push_back(TextureMipLevel{
         1U, 1U, std::vector<std::byte>{std::byte{0x20}, std::byte{0x40}, std::byte{0x80}, std::byte{0xFF}}});
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, MakeVersionTwoTexturePayload(original)));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, MakeVersionTwoTexturePayload(original)));
 
     TextureAsset loaded;
     ASSERT_TRUE(LoadTextureAsset(path, loaded));
@@ -346,10 +346,10 @@ TEST(TextureAssetTest, LoadVersionTwoPayload_PreservesRawMipChain) {
 }
 
 TEST(TextureAssetTest, LoadLegacyPayload_DefaultsNewMetadataWithoutChangingPixels) {
-    const std::filesystem::path path = "uve_texture_asset_tests_legacy_payload.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_legacy_payload.uvtex";
     std::filesystem::remove(path);
     const TextureAsset original = MakeTestTexture();
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, MakeLegacyTexturePayload(original)));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, MakeLegacyTexturePayload(original)));
 
     TextureAsset loaded;
     ASSERT_TRUE(LoadTextureAsset(path, loaded));
@@ -365,18 +365,18 @@ TEST(TextureAssetTest, LoadLegacyPayload_DefaultsNewMetadataWithoutChangingPixel
 }
 
 TEST(TextureAssetTest, LoadVersionedPayload_RejectsUnknownMetadataWithoutPublishingPartialOutput) {
-    const std::filesystem::path path = "uve_texture_asset_tests_invalid_metadata.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_invalid_metadata.uvtex";
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveTextureAsset(MakeTestTexture(), path));
 
-    const auto file = ReadUveFile(path);
+    const auto file = ReadAeFile(path);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> malformedPayload = file->second;
     constexpr std::size_t kTextureUsageOffset = 4U + 4U + 4U + 4U + 4U + 4U;
     const std::uint32_t unknownUsage = 99U;
     ASSERT_LE(kTextureUsageOffset + sizeof(unknownUsage), malformedPayload.size());
     std::memcpy(malformedPayload.data() + kTextureUsageOffset, &unknownUsage, sizeof(unknownUsage));
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, malformedPayload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, malformedPayload));
 
     const TextureAsset sentinel = MakeTestTexture();
     TextureAsset output = sentinel;
@@ -392,11 +392,11 @@ TEST(TextureAssetTest, LoadVersionedPayload_RejectsUnknownMetadataWithoutPublish
 }
 
 TEST(TextureAssetTest, LoadVersionedPayload_RejectsUnsupportedVersion) {
-    const std::filesystem::path path = "uve_texture_asset_tests_unsupported_version.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_unsupported_version.uvtex";
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveTextureAsset(MakeTestTexture(), path));
 
-    const auto file = ReadUveFile(path);
+    const auto file = ReadAeFile(path);
     ASSERT_TRUE(file.has_value());
     std::vector<std::byte> unsupportedPayload = file->second;
     constexpr std::size_t kTexturePayloadVersionOffset = 4U;
@@ -404,7 +404,7 @@ TEST(TextureAssetTest, LoadVersionedPayload_RejectsUnsupportedVersion) {
     ASSERT_LE(kTexturePayloadVersionOffset + sizeof(unsupportedVersion), unsupportedPayload.size());
     std::memcpy(unsupportedPayload.data() + kTexturePayloadVersionOffset, &unsupportedVersion,
                 sizeof(unsupportedVersion));
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, unsupportedPayload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, unsupportedPayload));
 
     TextureAsset output;
     EXPECT_FALSE(LoadTextureAsset(path, output));
@@ -412,9 +412,9 @@ TEST(TextureAssetTest, LoadVersionedPayload_RejectsUnsupportedVersion) {
 }
 
 TEST(TextureAssetTest, LoadTextureAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
-    const std::filesystem::path path = "uve_texture_asset_tests_wrong_kind.uvblob";
+    const std::filesystem::path path = "ae_texture_asset_tests_wrong_kind.uvblob";
     std::filesystem::remove(path);
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Blob, {}));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 
     Debug::Logger logger;
     logger.Init(Debug::LogLevel::Trace);
@@ -438,7 +438,7 @@ TEST(TextureAssetTest, LoadTextureAsset_WrongAssetKind_FailsCleanlyAndLogsError)
 }
 
 TEST(TextureAssetTest, LoadTextureAsset_MissingFile_ReturnsFalse) {
-    const std::filesystem::path path = "uve_texture_asset_tests_nonexistent.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_nonexistent.uvtex";
     std::filesystem::remove(path);
 
     TextureAsset texture;
@@ -446,7 +446,7 @@ TEST(TextureAssetTest, LoadTextureAsset_MissingFile_ReturnsFalse) {
 }
 
 TEST(TextureAssetTest, SaveTextureAsset_RejectsInvalidDescriptorBeforeReplacingDestination) {
-    const std::filesystem::path path = "uve_texture_asset_tests_invalid_save.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_invalid_save.uvtex";
     std::filesystem::remove(path);
     const TextureAsset original = MakeTestTexture();
     ASSERT_TRUE(SaveTextureAsset(original, path));
@@ -501,7 +501,7 @@ TEST(TextureAssetTest, SaveTextureAsset_RejectsInvalidDescriptorBeforeReplacingD
 }
 
 TEST(TextureAssetTest, LoadTextureAsset_PixelByteCountMismatch_FailsAndLogsError) {
-    const std::filesystem::path path = "uve_texture_asset_tests_bad_pixel_count.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_bad_pixel_count.uvtex";
     std::filesystem::remove(path);
 
     std::vector<std::byte> malformedPayload(3U * sizeof(std::uint32_t) + sizeof(std::uint64_t) + 3U);
@@ -517,7 +517,7 @@ TEST(TextureAssetTest, LoadTextureAsset_PixelByteCountMismatch_FailsAndLogsError
     std::memcpy(malformedPayload.data() + offset, &format, sizeof(format));
     offset += sizeof(format);
     std::memcpy(malformedPayload.data() + offset, &pixelByteCount, sizeof(pixelByteCount));
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, malformedPayload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, malformedPayload));
 
     Debug::Logger logger;
     logger.Init(Debug::LogLevel::Trace);
@@ -541,7 +541,7 @@ TEST(TextureAssetTest, LoadTextureAsset_PixelByteCountMismatch_FailsAndLogsError
 }
 
 TEST(TextureAssetTest, LoadTextureAsset_RejectsOverflowingPixelByteCountBeforePublication) {
-    const std::filesystem::path path = "uve_texture_asset_tests_overflowing_pixel_count.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_overflowing_pixel_count.uvtex";
     std::filesystem::remove(path);
     std::vector<std::byte> malformedPayload(3U * sizeof(std::uint32_t) + sizeof(std::uint64_t));
     const std::uint32_t width = 1U;
@@ -556,7 +556,7 @@ TEST(TextureAssetTest, LoadTextureAsset_RejectsOverflowingPixelByteCountBeforePu
     std::memcpy(malformedPayload.data() + offset, &format, sizeof(format));
     offset += sizeof(format);
     std::memcpy(malformedPayload.data() + offset, &pixelByteCount, sizeof(pixelByteCount));
-    ASSERT_TRUE(WriteUveFile(path, AssetKind::Texture, malformedPayload));
+    ASSERT_TRUE(WriteAeFile(path, AssetKind::Texture, malformedPayload));
 
     const TextureAsset sentinel = MakeTestTexture();
     TextureAsset output = sentinel;
@@ -571,7 +571,7 @@ TEST(TextureAssetTest, LoadTextureAsset_RejectsOverflowingPixelByteCountBeforePu
 }
 
 TEST(TextureAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchingData) {
-    const std::filesystem::path path = "uve_texture_asset_tests_end_to_end.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_end_to_end.uvtex";
     std::filesystem::remove(path);
     const TextureAsset original = MakeTestTexture();
     ASSERT_TRUE(SaveTextureAsset(original, path));
@@ -700,7 +700,7 @@ void AppendPngChunk(std::vector<std::byte>& png, const std::array<char, 4U>& typ
 // where its albedo map should be. The source-aware reader decodes it into the texture the importer
 // would have written for it with default settings, mip chain included.
 TEST(TextureAssetTest, SourceAwareReaderDecodesARawPngTheStrictReaderRefuses) {
-    const std::filesystem::path path = "uve_texture_asset_tests_raw_source.png";
+    const std::filesystem::path path = "ae_texture_asset_tests_raw_source.png";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteTestBytes(path, MakeTwoByTwoRgba8Png()));
 
@@ -742,7 +742,7 @@ TEST(TextureAssetTest, SourceAwareReaderDecodesARawPngTheStrictReaderRefuses) {
 // re-stamp or otherwise rewrite it: its colour space, usage and mip chain are the importer's answer
 // and are read back exactly as the envelope states them.
 TEST(TextureAssetTest, SourceAwareReaderStillReadsAPublishedEnvelopeUnchanged) {
-    const std::filesystem::path path = "uve_texture_asset_tests_published_source_reader.uvtex";
+    const std::filesystem::path path = "ae_texture_asset_tests_published_source_reader.uvtex";
     std::filesystem::remove(path);
     TextureAsset published = MakeTestTexture();
     ASSERT_TRUE(GenerateTextureMipmaps(published, TextureMipmapFilter::Box));
@@ -863,4 +863,4 @@ TEST(TextureAssetTest, DerivedNormalMapRefusesWhatItCannotDeriveFromAndLeavesThe
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

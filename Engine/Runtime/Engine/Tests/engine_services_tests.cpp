@@ -78,7 +78,7 @@
 // RenderSystem/CameraSystem/MeshRenderer classes used by
 // EngineCore — this is the whole point of introducing the interfaces.
 
-namespace UVE::Core::Tests {
+namespace AE::Core::Tests {
 namespace {
 
 class FakeLogger final : public Debug::ILogger {
@@ -1297,4 +1297,4 @@ TEST(EngineServicesTest, Accessors_ProveInterfacesAreGenuinelySubstitutable) {
 }
 
 } // namespace
-} // namespace UVE::Core::Tests
+} // namespace AE::Core::Tests

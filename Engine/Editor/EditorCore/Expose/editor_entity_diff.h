@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One difference between two versions of an entity: an object added or removed, a component
 /// added or removed, or one property of a component changed.
@@ -30,4 +30,4 @@ struct EntityDiffRow final {
 /// Unreadable JSON gives no rows.
 [[nodiscard]] std::vector<EntityDiffRow> DiffEntityPayloads(std::string_view savedJson, std::string_view currentJson);
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

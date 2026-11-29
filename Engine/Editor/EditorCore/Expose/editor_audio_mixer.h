@@ -12,7 +12,7 @@
 #include "audio_mixer_group.h"
 #include "audio_source_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The audio authoring tool's model: what a mixer row says, how a bus's level is shown, and what
 /// the attenuation curve looks like.
@@ -165,4 +165,4 @@ struct EditorAudioAttenuationMarkers final {
 [[nodiscard]] EditorAudioAttenuationMarkers ComputeEditorAudioAttenuationMarkers(
     const Scene::AudioSourceComponent& source) noexcept;
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

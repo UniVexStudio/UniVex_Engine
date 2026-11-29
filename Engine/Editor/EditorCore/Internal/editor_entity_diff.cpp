@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Json = nlohmann::json;
@@ -36,7 +36,7 @@ struct Object final {
 /// through the paths; an instance tag is stripped when the entity is opened.
 [[nodiscard]] bool IsStructural(const std::string& type) {
     std::string_view base = type;
-    if (base.size() > 3U && base.ends_with("UVE")) {
+    if (base.size() > 3U && base.ends_with("AE")) {
         base.remove_suffix(3U);
     }
     return base == "HierarchyComponent" || base == "PrefabInstanceComponent" ||
@@ -80,7 +80,7 @@ struct Object final {
             const Json& c = *node.components;
             const auto findComp = [&c](const char* key) -> const Json* {
                 if (const auto it = c.find(key); it != c.end() && it->is_object()) return &(*it);
-                if (const auto it = c.find(std::string(key) + "UVE"); it != c.end() && it->is_object()) return &(*it);
+                if (const auto it = c.find(std::string(key) + "AE"); it != c.end() && it->is_object()) return &(*it);
                 return nullptr;
             };
             if (const Json* const h = findComp("HierarchyComponent")) {
@@ -225,4 +225,4 @@ std::vector<EntityDiffRow> DiffEntityPayloads(const std::string_view savedJson, 
     return rows;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -8,7 +8,7 @@
 
 #include "scalar.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 [[nodiscard]] bool IsLightTypeValid(const LightType type) noexcept {
     return type == LightType::Directional || type == LightType::Point || type == LightType::Spot;
@@ -69,4 +69,4 @@ float ResolveSpotLightConeCosine(const LightComponent& light) noexcept {
     return std::cos(Math::DegToRad(safe.spotAngleDegrees));
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

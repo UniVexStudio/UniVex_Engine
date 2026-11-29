@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Render::Vulkan::Tests {
+namespace AE::Render::Vulkan::Tests {
 namespace {
 
 using Platform::VSyncMode;
@@ -48,4 +48,4 @@ TEST(VulkanPresentModePolicyTest, InvalidRequestFallsBackToFifo) {
 }
 
 } // namespace
-} // namespace UVE::Render::Vulkan::Tests
+} // namespace AE::Render::Vulkan::Tests

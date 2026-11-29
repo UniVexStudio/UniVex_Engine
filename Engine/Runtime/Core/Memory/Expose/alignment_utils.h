@@ -6,11 +6,11 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// Returns true iff `alignment` is a valid allocation alignment: non-zero and a power of two.
 /// Every allocator's Allocate() (HeapAllocator/PoolAllocator/StackAllocator) opens
-/// with `UVE_ASSERT(IsValidAlignment(alignment));`; PoolAllocator's constructor applies
+/// with `AE_ASSERT(IsValidAlignment(alignment));`; PoolAllocator's constructor applies
 /// the same check to its fixed `blockAlignment` up front.
 /// Rounds `address` up to the next multiple of `alignment`. Caller ensures
 /// `IsValidAlignment(alignment)` — the mask derivation is only correct for powers of two.
@@ -24,4 +24,4 @@ namespace UVE::Memory {
     return alignment != 0 && (alignment & (alignment - 1)) == 0;
 }
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

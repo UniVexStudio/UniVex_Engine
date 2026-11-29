@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <optional>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Deterministic non-cryptographic identity for one complete file byte stream. It is suitable for
 /// derived-artifact cache validity only; it is not a security digest or an integrity guarantee
@@ -26,4 +26,4 @@ struct AssetContentFingerprint final {
 [[nodiscard]] std::optional<AssetContentFingerprint>
 ComputeAssetContentFingerprint(const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

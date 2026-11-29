@@ -8,7 +8,7 @@
 #include "entity.h"
 #include "script_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -56,4 +56,4 @@ public:
         ScriptComponent& script, std::string_view name) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

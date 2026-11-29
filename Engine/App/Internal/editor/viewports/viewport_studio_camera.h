@@ -10,7 +10,7 @@ namespace univex::app {
 class ViewportRenderPass;
 }
 
-namespace UVE::App::Viewports {
+namespace AE::App::Viewports {
 
 /// Lightweight studio framing camera and GL preview overlay uploader shared by preview viewports
 /// (`WidgetPreviewViewport`, `RetargetViewport`, `MontageViewport`, `VfxViewport`).
@@ -49,4 +49,4 @@ private:
     std::uint32_t m_appliedStudioFramingSerial = 0U;
 };
 
-} // namespace UVE::App::Viewports
+} // namespace AE::App::Viewports

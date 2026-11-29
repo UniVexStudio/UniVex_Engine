@@ -13,7 +13,7 @@
 #include "object_3d.h"
 #include "path_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsPathFollow3DComponentValid(const PathFollow3DComponent& value) noexcept {
     return std::isfinite(value.progressMetres) && std::isfinite(value.speedMetresPerSecond) &&
@@ -140,4 +140,4 @@ std::size_t UpdatePathFollow3DObjects(IEntityManager& entityManager,
     return updatedCount;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

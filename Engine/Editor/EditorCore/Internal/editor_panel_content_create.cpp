@@ -37,13 +37,13 @@
 #include <vector>
 
 #include <nlohmann/json.hpp>
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "shader_asset.h"
 
 #include "name_component.h"
 #include "editor_content_catalogue.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 #if defined(_WIN32)
@@ -268,7 +268,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
     }
 
     if (isSceneOrEntityOrPrefab) {
-        if (const auto fileData = Asset::ReadUveFile(*target); fileData.has_value()) {
+        if (const auto fileData = Asset::ReadAeFile(*target); fileData.has_value()) {
             const auto& [header, payload] = *fileData;
             const std::string payloadText(reinterpret_cast<const char*>(payload.data()), payload.size());
             nlohmann::json payloadJson = nlohmann::json::parse(payloadText, nullptr, false);
@@ -280,7 +280,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                     if (entityObj.contains("components") && entityObj["components"].is_object()) {
                         const auto& comps = entityObj["components"];
                         const auto hIt = comps.contains("HierarchyComponent") ? comps.find("HierarchyComponent")
-                                                                              : comps.find("HierarchyComponentUVE");
+                                                                              : comps.find("HierarchyComponentAE");
                         if (hIt != comps.end() && hIt->is_object() && hIt->contains("parentLocalId") &&
                             (*hIt)["parentLocalId"].get<std::int64_t>() >= 0) {
                             isRoot = false;
@@ -290,9 +290,9 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                         if (!entityObj.contains("components") || !entityObj["components"].is_object()) {
                             entityObj["components"] = nlohmann::json::object();
                         }
-                        const char* nameKey = entityObj["components"].contains("NameComponentUVE") &&
+                        const char* nameKey = entityObj["components"].contains("NameComponentAE") &&
                                                       !entityObj["components"].contains("NameComponent")
-                                                  ? "NameComponentUVE"
+                                                  ? "NameComponentAE"
                                                   : "NameComponent";
                         if (!entityObj["components"].contains(nameKey) || !entityObj["components"][nameKey].is_object()) {
                             entityObj["components"][nameKey] = nlohmann::json::object();
@@ -304,7 +304,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                 const std::string dumped = payloadJson.dump(4);
                 std::vector<std::byte> payloadBytes(dumped.size());
                 std::memcpy(payloadBytes.data(), dumped.data(), dumped.size());
-                static_cast<void>(Asset::WriteUveFile(*target, header.assetType, payloadBytes));
+                static_cast<void>(Asset::WriteAeFile(*target, header.assetType, payloadBytes));
             }
         }
     }
@@ -700,4 +700,4 @@ void Editor::OpenCreateShaderModal(const std::filesystem::path& targetDirectory,
     m_createShaderModal.shaderPathText = (relDefault.empty() || *relDefault.begin() == "..") ? fullDefault.generic_string() : relDefault.generic_string();
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

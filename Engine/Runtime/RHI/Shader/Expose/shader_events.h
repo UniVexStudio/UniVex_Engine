@@ -8,7 +8,7 @@
 #include "render_resource_descs.h"
 #include "shader_compile_diagnostics.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Queued (never Published — may originate from ShaderManager::Update()'s main-thread
 /// hot-reload check, always delivered via IEventSystem::QueueEvent) whenever a hot-reload
@@ -27,4 +27,4 @@ struct ShaderCompileFailedEvent {
     ShaderCompileDiagnostics diagnostics;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

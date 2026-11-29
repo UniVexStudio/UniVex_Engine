@@ -30,7 +30,7 @@
 #include <vector>
 #include <functional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 [[nodiscard]] std::string Lower(std::string text) {
@@ -297,4 +297,4 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
     prism::showMenu(std::move(items), anchor, prism::PopupPlacement::Below);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

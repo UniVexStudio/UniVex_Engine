@@ -13,7 +13,7 @@
 
 #include "blueprint_nodes.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 /// Canonical node domains matching the Blueprint/Nodes architecture.
 enum class BlueprintNodeDomain : std::uint8_t {
@@ -71,4 +71,4 @@ struct BlueprintNodeQuery final {
 /// Returns the number of built-in nodes per domain across the entire catalog.
 [[nodiscard]] std::map<BlueprintNodeDomain, std::size_t> GetBlueprintNodeDomainCounts();
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

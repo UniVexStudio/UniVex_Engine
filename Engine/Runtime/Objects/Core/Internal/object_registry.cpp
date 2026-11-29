@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include "handle_table.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace Detail {
 struct ObjectRegistryState final {
     explicit ObjectRegistryState(const std::uint64_t identity) : id(identity) {}
@@ -75,4 +75,4 @@ void ObjectRegistry::Shutdown() noexcept {
     m_state->shutdown = true;
     Clear();
 }
-} // namespace UVE::Core
+} // namespace AE::Core

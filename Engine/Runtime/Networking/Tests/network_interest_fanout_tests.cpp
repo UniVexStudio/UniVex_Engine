@@ -13,7 +13,7 @@
 #include "network_session.h"
 #include "network_transport.h"
 
-namespace UVE::Network::Tests {
+namespace AE::Network::Tests {
 namespace {
 
 [[nodiscard]] Math::Vector3 At(const float x, const float y = 0.0F, const float z = 0.0F) {
@@ -225,4 +225,4 @@ TEST(NetworkInterestFanoutTest, Split_TwoClientsShareOneCore) {
 }
 
 } // namespace
-} // namespace UVE::Network::Tests
+} // namespace AE::Network::Tests

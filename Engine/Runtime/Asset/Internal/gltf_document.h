@@ -22,7 +22,7 @@
 #include "gltf_mesh_converter.h"
 #include "gltf_metadata.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 struct AccessorDefinition final {
     std::uint64_t bufferView = 0U;
@@ -251,4 +251,4 @@ struct BufferViewDefinition final {
     return std::bit_cast<float>(ReadGltfU32LE(bytes));
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

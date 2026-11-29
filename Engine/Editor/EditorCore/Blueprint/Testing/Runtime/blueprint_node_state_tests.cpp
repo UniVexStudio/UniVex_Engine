@@ -14,7 +14,7 @@
 #include "memory_manager.h"
 #include "blueprint_value.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class BlueprintNodeStateTest : public ::testing::Test {
@@ -135,4 +135,4 @@ TEST_F(BlueprintNodeStateTest, Fov_RoundTripsAndRejectsInvalid) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

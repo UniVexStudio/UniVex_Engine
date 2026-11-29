@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Window {
+namespace AE::Window {
 
 enum class CursorInputMode : std::uint8_t {
     Normal,
@@ -33,4 +33,4 @@ struct CursorInputResolution final {
     return {CursorInputMode::Normal, true, false};
 }
 
-} // namespace UVE::Window
+} // namespace AE::Window

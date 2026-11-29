@@ -10,7 +10,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 void ExpectColorNear(const EditorColor& actual, const EditorColor& expected, const float tolerance = 1e-5F) {
@@ -147,4 +147,4 @@ TEST(EditorColorTest, LinearSrgbHdrExposureAndChannelNudgeWorkDeterministically)
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

@@ -7,7 +7,7 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 
 [[nodiscard]] ProjectPackResult MakeResult(const ProjectPackCode code, std::string message) {
@@ -163,4 +163,4 @@ ProjectPackResult ProjectPackager::Pack(const ProjectPackOptions& options) {
     return MakeResult(ProjectPackCode::Success, std::move(message));
 }
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

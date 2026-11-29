@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "hitbox_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 using Hitbox3D = Scene::Hitbox3D;
@@ -131,4 +131,4 @@ TEST(Hitbox3DTest, CommitStrikes_DropsInvalidOverlaps) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

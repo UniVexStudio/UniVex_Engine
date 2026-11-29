@@ -13,7 +13,7 @@
 
 #include "audio_dsp.h"
 
-namespace UVE::Audio {
+namespace AE::Audio {
 
 inline constexpr std::size_t kMaximumAudioMixerGroups = 32U;
 inline constexpr std::size_t kMaximumAudioMixerGroupNameBytes = 64U;
@@ -235,4 +235,4 @@ private:
     float m_sampleRate = kDefaultAudioSampleRate;
 };
 
-} // namespace UVE::Audio
+} // namespace AE::Audio

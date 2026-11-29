@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Raw sfnt font bytes (TTF/OTF) plus the family name they were imported under — the asset
 /// behind UI text. `UIFontAtlas` used to bake only the engine's embedded Liberation Sans
@@ -45,4 +45,4 @@ inline constexpr std::size_t kMaximumFontFamilyNameBytes = 256U;
 /// Saves `font` as a `.uvfont` (Font-kind envelope). Refuses invalid assets.
 [[nodiscard]] bool SaveFontAsset(const FontAsset& font, const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

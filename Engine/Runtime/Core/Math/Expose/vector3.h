@@ -6,7 +6,7 @@
 #include <limits>
 #include <string>
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A 3-component single-precision vector, used engine-wide for position, scale, and any other
 /// three-float quantity. Deliberately minimal: only the operations Scene/ECS's transform
@@ -116,4 +116,4 @@ constexpr Vector3& operator*=(Vector3& v, float scalar) noexcept {
 /// Returns whether every vector component is finite.
 [[nodiscard]] bool IsFinite(const Vector3& value) noexcept;
 
-} // namespace UVE::Math
+} // namespace AE::Math

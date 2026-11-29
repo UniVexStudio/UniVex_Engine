@@ -53,7 +53,7 @@
 #include "scene_object_registry.h"
 #include "scene_object_type.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -250,4 +250,4 @@ std::optional<std::string> Editor::GetObjectScriptPath(const Scene::Entity entit
     return path.empty() ? std::nullopt : std::optional<std::string>{path};
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

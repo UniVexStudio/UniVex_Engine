@@ -17,7 +17,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Config::Tests {
+namespace AE::Config::Tests {
 namespace {
 
 /// Writes `contents` to `path`, overwriting any existing file. Used to set
@@ -29,7 +29,7 @@ void WriteFixtureFile(const std::filesystem::path& path, std::string_view conten
 }
 
 TEST(ConfigManagerTest, Load_NonexistentPath_ReturnsFalseAndStartsWithAnEmptyDocument) {
-    const std::filesystem::path missingPath = "uve_config_tests_nonexistent.uvsettings";
+    const std::filesystem::path missingPath = "ae_config_tests_nonexistent.uvsettings";
     std::filesystem::remove(missingPath);
     ConfigManager config;
     config.SetInt("window.width", 1600);
@@ -40,7 +40,7 @@ TEST(ConfigManagerTest, Load_NonexistentPath_ReturnsFalseAndStartsWithAnEmptyDoc
 }
 
 TEST(ConfigManagerTest, Load_ValidFixture_ReadsAllFourScalarTypesAcrossNestedPaths) {
-    const std::filesystem::path fixturePath = "uve_config_tests_valid.uvsettings";
+    const std::filesystem::path fixturePath = "ae_config_tests_valid.uvsettings";
     WriteFixtureFile(fixturePath, R"({
         "version": 1,
         "editor": {
@@ -98,7 +98,7 @@ TEST(ConfigManagerTest, SetAndGetX_RoundTripsEachScalarType) {
 }
 
 TEST(ConfigManagerTest, ClearAll_EmptiesTheDocumentAndKeepsTheSavePath) {
-    const std::filesystem::path savePath = "uve_config_tests_clear_all.uvsettings";
+    const std::filesystem::path savePath = "ae_config_tests_clear_all.uvsettings";
     std::filesystem::remove(savePath);
 
     ConfigManager config;
@@ -130,7 +130,7 @@ TEST(ConfigManagerTest, SetString_OnBrandNewNestedPath_CreatesIntermediateObject
 }
 
 TEST(ConfigManagerTest, SaveThenLoad_RoundTripsThroughDisk) {
-    const std::filesystem::path savePath = "uve_config_tests_roundtrip.uvsettings";
+    const std::filesystem::path savePath = "ae_config_tests_roundtrip.uvsettings";
     std::filesystem::remove(savePath);
 
     {
@@ -153,7 +153,7 @@ TEST(ConfigManagerTest, SaveThenLoad_RoundTripsThroughDisk) {
 }
 
 TEST(ConfigManagerTest, Save_NoArg_WritesToMostRecentlyLoadedPath) {
-    const std::filesystem::path savePath = "uve_config_tests_save_no_arg.uvsettings";
+    const std::filesystem::path savePath = "ae_config_tests_save_no_arg.uvsettings";
     std::filesystem::remove(savePath);
 
     ConfigManager config;
@@ -169,7 +169,7 @@ TEST(ConfigManagerTest, Save_NoArg_WritesToMostRecentlyLoadedPath) {
 }
 
 TEST(ConfigManagerTest, Load_MalformedJson_ReturnsFalseAndLogsError) {
-    const std::filesystem::path fixturePath = "uve_config_tests_malformed.uvsettings";
+    const std::filesystem::path fixturePath = "ae_config_tests_malformed.uvsettings";
     WriteFixtureFile(fixturePath, "{ not valid json");
 
     Debug::Logger logger;
@@ -203,7 +203,7 @@ TEST(ConfigManagerTest, Load_MissingFile_LogsWarning) {
     logger.AddSink(std::move(memorySink));
 
     ConfigManager config;
-    EXPECT_FALSE(config.Load("uve_config_tests_still_nonexistent.uvsettings"));
+    EXPECT_FALSE(config.Load("ae_config_tests_still_nonexistent.uvsettings"));
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
     const bool foundWarning =
@@ -255,4 +255,4 @@ TEST(ConfigManagerTest, ConcurrentReads_FromManyThreads_NoDataRacesOrCrashes) {
 }
 
 } // namespace
-} // namespace UVE::Config::Tests
+} // namespace AE::Config::Tests

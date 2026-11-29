@@ -33,7 +33,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -658,4 +658,4 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
     return body;
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

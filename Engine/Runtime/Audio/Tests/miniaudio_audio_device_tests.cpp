@@ -12,7 +12,7 @@
 
 #include "audio_asset.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 // Tests exercise the real backend end to end (context, device, audio-thread mixer, callback)
@@ -27,7 +27,7 @@ namespace {
     return options;
 }
 
-[[nodiscard]] std::filesystem::path ScratchUveAudio(const char* name) {
+[[nodiscard]] std::filesystem::path ScratchAeAudio(const char* name) {
     return std::filesystem::path{std::string{name} + ".miniaudio_tests.uvaudio"};
 }
 
@@ -47,7 +47,7 @@ void RemoveScratch(std::initializer_list<std::filesystem::path> paths) {
     clip.channels = channels;
     clip.sampleRate = sampleRate;
     clip.samples = interleavedSamples;
-    const std::filesystem::path path = ScratchUveAudio(name);
+    const std::filesystem::path path = ScratchAeAudio(name);
     RemoveScratch({path});
     EXPECT_TRUE(Asset::SaveAudioAsset(clip, path));
     return path;
@@ -194,7 +194,7 @@ TEST(MiniaudioAudioDeviceTest, CreateVoice_RejectsMalformedAssetChannels) {
     weird.channels = 4U; // unsupported by the v1 mixer (documented: only 1-2 channels)
     weird.sampleRate = 8000U;
     weird.samples = std::vector<float>(8U, 0.0F);
-    const auto path = ScratchUveAudio("malformed");
+    const auto path = ScratchAeAudio("malformed");
     RemoveScratch({path});
     ASSERT_TRUE(Asset::SaveAudioAsset(weird, path));
 
@@ -353,4 +353,4 @@ TEST(MiniaudioAudioDeviceTest, TheMeterOfAnUnknownVoiceIsSilence) {
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

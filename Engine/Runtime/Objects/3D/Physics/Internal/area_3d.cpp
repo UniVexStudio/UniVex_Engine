@@ -11,7 +11,7 @@
 #include "vector3.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 namespace {
 
 [[nodiscard]] bool EntityLess(const Entity& lhs, const Entity& rhs) noexcept {
@@ -264,4 +264,4 @@ Area3DSpaceResult Area3D::ResolveSpace(const Math::Vector3& worldGravity,
     return result;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

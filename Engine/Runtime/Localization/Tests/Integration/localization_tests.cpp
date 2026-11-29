@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Localization::Tests {
+namespace AE::Localization::Tests {
 namespace {
 
 [[nodiscard]] StringTable MakeTable(const Locale& locale,
@@ -154,4 +154,4 @@ TEST(StringTableJsonTest, TryParseStringTableJson_RejectsTheWholeFileRatherThanS
 }
 
 } // namespace
-} // namespace UVE::Localization::Tests
+} // namespace AE::Localization::Tests

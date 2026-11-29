@@ -8,7 +8,7 @@
 
 #include "scalar.h"
 
-namespace UVE::Math::Tests {
+namespace AE::Math::Tests {
 namespace {
 
 static_assert(
@@ -73,4 +73,4 @@ TEST(OrientedBoxTest, ToAabb_QuarterTurnSwapsTheFootprint) {
 }
 
 } // namespace
-} // namespace UVE::Math::Tests
+} // namespace AE::Math::Tests

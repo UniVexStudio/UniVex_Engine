@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsEditorDescriptionTextValid(const std::string_view text) noexcept {
     // Embedded nulls are rejected for the same reason NameComponent rejects them: the string
@@ -98,4 +98,4 @@ std::string BuildEditorDescriptionPreview(const EditorDescriptionComponent& comp
     return preview;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

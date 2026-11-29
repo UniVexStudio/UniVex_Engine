@@ -10,7 +10,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 void ApplyVoxelGI3DObjectDefinition(IEntityManager& entityManager, const Entity entity,
                                        const VoxelGI3DObjectDefinition& value) {
@@ -110,4 +110,4 @@ Math::Color EvaluateIndirectGI3DIrradianceAtPoint(IEntityManager& entityManager,
     return accum;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

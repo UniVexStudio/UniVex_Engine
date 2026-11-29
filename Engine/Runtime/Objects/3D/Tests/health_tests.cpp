@@ -13,7 +13,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class HealthTest : public ::testing::Test {
@@ -118,4 +118,4 @@ TEST_F(HealthTest, HealRevivesFromZeroButNotTheInvalid) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

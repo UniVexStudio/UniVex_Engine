@@ -35,7 +35,7 @@
 #include "collision_system.h"
 #include "scene_graph.h"
 
-namespace UVE::Samples {
+namespace AE::Samples {
 namespace {
 
 constexpr std::uint64_t kTickMs = 16U;
@@ -790,4 +790,4 @@ DedicatedServerSampleResult RunDedicatedServerSample(
     return story.Run();
 }
 
-} // namespace UVE::Samples
+} // namespace AE::Samples

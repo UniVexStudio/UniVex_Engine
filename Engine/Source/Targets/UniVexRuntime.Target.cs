@@ -1,10 +1,10 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
-public class UniVexRuntimeTarget : TargetRules
+public class AERuntimeTarget : TargetRules
 {
-    public UniVexRuntimeTarget(TargetInfo Target) : base(Target)
+    public AERuntimeTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Game;
         OutputName = "uve_runtime";

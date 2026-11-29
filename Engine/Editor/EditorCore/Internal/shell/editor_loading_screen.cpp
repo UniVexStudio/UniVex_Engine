@@ -10,7 +10,7 @@
 #include <string>
 #include <utility>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 constexpr double kStartupFadeSeconds = 0.25;
@@ -246,7 +246,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
         return;
     }
 
-    // Full-screen branded UniVex Engine startup intro with smooth alpha fade-out.
+    // Full-screen branded AfterlightEngine startup intro with smooth alpha fade-out.
     const float a = std::clamp(m_startupAlpha, 0.0F, 1.0F);
     c.gradientV(r, prism::Color(17, 19, 24).alpha(a), prism::Color(11, 12, 16).alpha(a));
     c.fillRect(prism::Rect{r.x, r.y, r.w, 2.0F}, accent.alpha(a * 0.85F));
@@ -263,7 +263,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
     PaintMark(c, markRect, a);
 
     float y = markRect.bottom() + (compact ? 14.0F : 20.0F);
-    c.textIn(*t.semibold, prism::Rect{r.x + 24.0F, y, r.w - 48.0F, 24.0F}, "UniVex Engine",
+    c.textIn(*t.semibold, prism::Rect{r.x + 24.0F, y, r.w - 48.0F, 24.0F}, "AfterlightEngine",
              t.textBright.alpha(a), prism::HAlign::Center);
     y += 24.0F;
 
@@ -293,7 +293,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
     const std::string& detailText = m_state.startup ? m_state.detail : m_lastStartupDetail;
     const int percent = static_cast<int>(std::round(std::clamp(progress, 0.0F, 1.0F) * 100.0F));
     c.textIn(*t.small, prism::Rect{bar.x, y, bar.w - 42.0F, 16.0F},
-             stepText.empty() ? "Starting UniVex Engine" : stepText, t.text.alpha(a), prism::HAlign::Left);
+             stepText.empty() ? "Starting AfterlightEngine" : stepText, t.text.alpha(a), prism::HAlign::Left);
     c.textIn(*t.small, prism::Rect{bar.x, y, bar.w, 16.0F}, std::to_string(percent) + "%",
              t.textDim.alpha(a), prism::HAlign::Right);
     if (!detailText.empty()) {
@@ -307,4 +307,4 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

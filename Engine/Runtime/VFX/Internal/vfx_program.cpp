@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace UVE::VFX {
+namespace AE::VFX {
 namespace {
 
 using Asset::ParticleColorInput;
@@ -1048,4 +1048,4 @@ bool CompileParticleEmitter(const Asset::ParticleSystemAsset& system,
     return true;
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

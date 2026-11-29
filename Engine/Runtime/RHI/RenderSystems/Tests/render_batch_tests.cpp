@@ -20,7 +20,7 @@
 #include "render_queue.h"
 #include "thread_pool.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // ---------------------------------------------------------------------------
@@ -496,4 +496,4 @@ TEST_F(RenderBatchTest, BuildShadowBatches_FirstItemIndexesBothTheQueueAndTheMat
 }
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

@@ -18,7 +18,7 @@
 #include "entity_manager.h"
 #include "scene_graph.h"
 
-namespace UVE::Physics::Tests {
+namespace AE::Physics::Tests {
 namespace {
 
 constexpr float kEpsilon = 1.0e-3F;
@@ -313,4 +313,4 @@ TEST_F(PhysicsConstraintSystemTest, AddFixedConstraint_RejectsDegenerateOrNonFin
 }
 
 } // namespace
-} // namespace UVE::Physics::Tests
+} // namespace AE::Physics::Tests

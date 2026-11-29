@@ -68,7 +68,7 @@
 #include "png_metadata.h"
 #include "tga_metadata.h"
 #include "texture_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "i_config_manager.h"
 #include "raycast_query.h"
 #include "render_resource_descs.h"
@@ -103,7 +103,7 @@
 #include "visibility_component.h"
 #include "world_transform_component.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 namespace {
 
@@ -269,7 +269,7 @@ void Editor::SetRendererProfile(const Platform::RendererProfile profile) {
     const Platform::EditorProjectPackageLoadResult loaded =
         Platform::EditorProjectPackageCodec::Load(m_projectFilePath);
     if (!loaded.IsAccepted()) {
-        UVE_WARNING("Editor: could not load {} to persist renderer profile: {}",
+        AE_WARNING("Editor: could not load {} to persist renderer profile: {}",
                     m_projectFilePath.string(), loaded.result.message);
         return;
     }
@@ -283,7 +283,7 @@ void Editor::SetRendererProfile(const Platform::RendererProfile profile) {
         Platform::EditorProjectPackageCodec::ApplyUpdate(
             m_projectFilePath, loaded.package->revision, updated);
     if (!saved.IsAccepted()) {
-        UVE_WARNING("Editor: could not persist renderer profile to {}: {}",
+        AE_WARNING("Editor: could not persist renderer profile to {}: {}",
                     m_projectFilePath.string(), saved.message);
     }
 }
@@ -329,7 +329,7 @@ void Editor::Init() {
                                  m_prismAssetDir)) {
             m_levelShell = std::move(shell);
         } else {
-            UVE_ERROR("Editor: the PRISM editor UI could not start (assets: {})", m_prismAssetDir.string());
+            AE_ERROR("Editor: the PRISM editor UI could not start (assets: {})", m_prismAssetDir.string());
         }
     }
 
@@ -808,7 +808,7 @@ void Editor::SetGameMouseCaptured(const bool captured) {
         return;
     }
     m_gameMouseCaptured = captured;
-    UVE_INFO("Editor: {}", captured ? "the game holds the mouse (Esc releases it)" : "the mouse is the editor's again");
+    AE_INFO("Editor: {}", captured ? "the game holds the mouse (Esc releases it)" : "the mouse is the editor's again");
     if (m_services == nullptr) {
         return;
     }
@@ -983,7 +983,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
         shader.stage = Asset::ShaderStageKind::Fragment;
         shader.entryPointName = "main";
         shader.sourceCode =
-            "// UniVex Custom Shader\n"
+            "// AfterlightEngine Custom Shader\n"
             "#version 450\n\n"
             "layout(location = 0) in vec2 v_TexCoord;\n"
             "layout(location = 0) out vec4 outColor;\n\n"
@@ -1124,7 +1124,7 @@ std::optional<std::filesystem::path> Editor::CreateWidgetBlueprintAsset(const st
     const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvwbp");
     // The script slot names the file as the engine reads it: relative to the project root.
     std::string projectPath;
-    if (const std::filesystem::path probe = m_services->GetFileSystem().ResolveRealPath("uve_root_probe"); !probe.empty()) {
+    if (const std::filesystem::path probe = m_services->GetFileSystem().ResolveRealPath("ae_root_probe"); !probe.empty()) {
         const std::filesystem::path root = std::filesystem::weakly_canonical(probe.parent_path(), error);
         const std::filesystem::path relative = std::filesystem::weakly_canonical(path, error).lexically_relative(root);
         if (!relative.empty() && *relative.begin() != "..") {
@@ -6786,7 +6786,7 @@ std::uintptr_t Editor::GetMaterialThumbnail(const std::filesystem::path& relativ
     Asset::MaterialAsset material;
     std::uintptr_t textureId = 0U;
     if (!Asset::LoadMaterialAsset(materialFile, material)) {
-        UVE_WARNING("Editor: failed to load material thumbnail source \"{}\"", materialFile.string());
+        AE_WARNING("Editor: failed to load material thumbnail source \"{}\"", materialFile.string());
         m_materialThumbnailCache.emplace(cacheKey, 0U);
         return 0U;
     }
@@ -7232,7 +7232,7 @@ struct ExtractedModelAnimations final {
             kept.push_back(std::move(clip));
         }
         if (!Asset::SaveModelAnimations(importedModel, kept, stamp)) {
-            UVE_WARNING("Editor: could not keep the animations of {} in its model", absoluteSource.string());
+            AE_WARNING("Editor: could not keep the animations of {} in its model", absoluteSource.string());
             return result;
         }
         result.embeddedTakes = std::move(names);
@@ -7288,7 +7288,7 @@ struct ExtractedModelAnimations final {
             result.writtenLooseFiles.push_back(destination);
             allDestinations.push_back(destination);
         } else {
-            UVE_WARNING("Editor: could not write animation {}", destination.string());
+            AE_WARNING("Editor: could not write animation {}", destination.string());
         }
     }
     {
@@ -7581,9 +7581,9 @@ void Editor::EnsureBackgroundModelImportWorker() {
                 try {
                     copied = CopyFileAtomically(copyTask.source, copyTask.destination);
                 } catch (const std::exception& e) {
-                    UVE_WARNING("Editor: background asset copy failed: {}", e.what());
+                    AE_WARNING("Editor: background asset copy failed: {}", e.what());
                 } catch (...) {
-                    UVE_WARNING("Editor: background asset copy failed with an unknown exception");
+                    AE_WARNING("Editor: background asset copy failed with an unknown exception");
                 }
                 std::lock_guard<std::mutex> lock(m_bgImportMutex);
                 if (copied) {
@@ -7595,9 +7595,9 @@ void Editor::EnsureBackgroundModelImportWorker() {
                 try {
                     info = ReadModelSourceInfo(probeTask.source);
                 } catch (const std::exception& e) {
-                    UVE_WARNING("Editor: background model probe failed for {}: {}", probeTask.key, e.what());
+                    AE_WARNING("Editor: background model probe failed for {}: {}", probeTask.key, e.what());
                 } catch (...) {
-                    UVE_WARNING("Editor: background model probe failed for {} with an unknown exception", probeTask.key);
+                    AE_WARNING("Editor: background model probe failed for {} with an unknown exception", probeTask.key);
                 }
                 std::lock_guard<std::mutex> lock(m_bgImportMutex);
                 m_bgProbeQueuedKeys.erase(probeTask.key);
@@ -7642,11 +7642,11 @@ void Editor::EnsureBackgroundModelImportWorker() {
                 } catch (const std::exception& e) {
                     outcome.succeeded = false;
                     outcome.errorReason = e.what();
-                    UVE_WARNING("Editor: background model import threw for {}: {}", outcome.key, e.what());
+                    AE_WARNING("Editor: background model import threw for {}: {}", outcome.key, e.what());
                 } catch (...) {
                     outcome.succeeded = false;
                     outcome.errorReason = "unexpected exception during model import";
-                    UVE_WARNING("Editor: background model import threw an unknown exception for {}", outcome.key);
+                    AE_WARNING("Editor: background model import threw an unknown exception for {}", outcome.key);
                 }
                 trimHeapAfterHeavyImport();
                 std::lock_guard<std::mutex> lock(m_bgImportMutex);
@@ -7668,10 +7668,10 @@ void Editor::EnsureBackgroundModelImportWorker() {
                     res.embeddedTakes = std::move(extracted.embeddedTakes);
                     res.writtenLooseFiles = std::move(extracted.writtenLooseFiles);
                 } catch (const std::exception& e) {
-                    UVE_WARNING("Editor: background animation extraction threw for {}: {}",
+                    AE_WARNING("Editor: background animation extraction threw for {}: {}",
                                 animTask.absoluteSource.filename().string(), e.what());
                 } catch (...) {
-                    UVE_WARNING("Editor: background animation extraction threw an unknown exception for {}",
+                    AE_WARNING("Editor: background animation extraction threw an unknown exception for {}",
                                 animTask.absoluteSource.filename().string());
                 }
                 trimHeapAfterHeavyImport();
@@ -7893,10 +7893,10 @@ void Editor::TickExternalContentWatcher() {
         try {
             scanned = m_externalScanFuture.get();
         } catch (const std::exception& e) {
-            UVE_WARNING("Editor: background content scan failed: {}", e.what());
+            AE_WARNING("Editor: background content scan failed: {}", e.what());
             return;
         } catch (...) {
-            UVE_WARNING("Editor: background content scan failed with an unknown exception");
+            AE_WARNING("Editor: background content scan failed with an unknown exception");
             return;
         }
         bool hasReadyDelta = false;
@@ -8468,7 +8468,7 @@ void Editor::PollModelImportJobs() {
                 m_modelImportFailures.erase(outcome.key);
             } else {
                 m_modelImportFailures[outcome.key] = outcome.errorReason;
-                UVE_WARNING("Editor: could not import model {}: {}", outcome.key, outcome.errorReason);
+                AE_WARNING("Editor: could not import model {}: {}", outcome.key, outcome.errorReason);
             }
             ++m_importBatchCompleted;
         }
@@ -8518,7 +8518,7 @@ void Editor::PollModelImportJobs() {
                         }
                     }
                     m_modelImportFailures[it->first] = std::move(reason);
-                    UVE_WARNING("Editor: could not import model {}: {}", it->first, m_modelImportFailures[it->first]);
+                    AE_WARNING("Editor: could not import model {}: {}", it->first, m_modelImportFailures[it->first]);
                 }
                 ++m_importBatchCompleted;
                 it = m_modelImportJobs.erase(it);
@@ -8594,4 +8594,4 @@ void Editor::RefreshProjectFileIndex() {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

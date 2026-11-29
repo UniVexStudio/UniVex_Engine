@@ -11,7 +11,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 namespace {
 
 TEST(BinaryBufferTest, LeIntegers_PinLittleEndianBytes) {
@@ -223,4 +223,4 @@ TEST(BinaryBufferTest, LeMatchesHostOrderOnLittleEndianHosts) {
 }
 
 } // namespace
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

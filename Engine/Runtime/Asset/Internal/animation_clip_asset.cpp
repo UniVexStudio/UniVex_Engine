@@ -18,11 +18,11 @@
 
 #include <nlohmann/json.hpp>
 
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "logging_macros.h"
 #include "vector3.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
@@ -322,7 +322,7 @@ bool SerializeAnimationClipPayload(const AnimationClipAsset& clip, std::vector<s
 
 bool SaveAnimationClipAsset(const AnimationClipAsset& clip, const std::filesystem::path& path) {
     if (!IsAnimationClipAssetValid(clip)) {
-        UVE_ERROR("AnimationClipAsset: refusing to save invalid clip to {}", path.string());
+        AE_ERROR("AnimationClipAsset: refusing to save invalid clip to {}", path.string());
         return false;
     }
     // A take kept inside a model is written back into the model, beside its other takes.
@@ -352,10 +352,10 @@ bool SaveAnimationClipAsset(const AnimationClipAsset& clip, const std::filesyste
     }
     std::vector<std::byte> payload;
     if (!SerializeAnimationClipPayload(clip, payload)) {
-        UVE_ERROR("AnimationClipAsset: serialized payload is empty or oversized for {}", path.string());
+        AE_ERROR("AnimationClipAsset: serialized payload is empty or oversized for {}", path.string());
         return false;
     }
-    return WriteUveFile(path, AssetKind::Animation, payload);
+    return WriteAeFile(path, AssetKind::Animation, payload);
 }
 
 namespace {
@@ -548,7 +548,7 @@ AnimationClipSummary InspectAnimationClipFileSummary(const std::filesystem::path
         }
         return {};
     }
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Animation || file->second.empty() ||
         file->second.size() > kMaximumAnimationAssetPayloadBytes) {
         return {};
@@ -563,10 +563,10 @@ bool LoadAnimationClipAsset(const std::filesystem::path& path, AnimationClipAsse
     if (SplitEmbeddedClipPath(path, model, take)) {
         return LoadModelAnimation(model, take, outClip);
     }
-    const std::optional<std::pair<UveFileHeader, std::vector<std::byte>>> file = ReadUveFile(path);
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
     if (!file.has_value() || file->first.assetType != AssetKind::Animation || file->second.empty() ||
         file->second.size() > kMaximumAnimationAssetPayloadBytes) {
-        UVE_ERROR("AnimationClipAsset: invalid animation envelope {}", path.string());
+        AE_ERROR("AnimationClipAsset: invalid animation envelope {}", path.string());
         return false;
     }
     return ParseAnimationClipPayload(file->second, outClip);
@@ -709,12 +709,12 @@ bool ParseAnimationClipPayload(const std::vector<std::byte>& payload, AnimationC
         outClip = std::move(candidate);
         return true;
     } catch (const std::exception& exception) {
-        UVE_ERROR("AnimationClipAsset: failed to parse a clip: {}", exception.what());
+        AE_ERROR("AnimationClipAsset: failed to parse a clip: {}", exception.what());
         return false;
     } catch (...) {
-        UVE_ERROR("AnimationClipAsset: failed to parse a clip with an unknown exception");
+        AE_ERROR("AnimationClipAsset: failed to parse a clip with an unknown exception");
         return false;
     }
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

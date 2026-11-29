@@ -1,8 +1,3 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
-# UniVexBuildTool (UVBT) Launcher for Linux / macOS
-
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-exec python3 "$SCRIPT_DIR/Engine/Tools/UVBT/uvbt.py" "$@"
-
+# Legacy launcher: the build tool is AEBT now. Kept for one release so existing scripts keep working.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/aebt.sh" "$@"

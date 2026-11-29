@@ -9,7 +9,7 @@
 #include "input_binding.h"
 #include "key_code.h"
 
-namespace UVE::Gameplay {
+namespace AE::Gameplay {
 namespace {
 
 using Input::GamepadAxisBinding;
@@ -104,4 +104,4 @@ GameplayInput CollectGameplayInput(const Input::IInputSystem& inputSystem) {
     return input;
 }
 
-} // namespace UVE::Gameplay
+} // namespace AE::Gameplay

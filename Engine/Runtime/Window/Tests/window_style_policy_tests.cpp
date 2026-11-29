@@ -4,7 +4,7 @@
 
 #include <window_style_policy.h>
 
-namespace UVE::Window::Tests {
+namespace AE::Window::Tests {
 namespace {
 
 TEST(WindowStylePolicyTest, OrdinaryWindowedAndMaximizedModesKeepDecorations) {
@@ -27,4 +27,4 @@ TEST(WindowStylePolicyTest, BorderlessSettingRemovesDecorationsFromWindowedModes
 }
 
 } // namespace
-} // namespace UVE::Window::Tests
+} // namespace AE::Window::Tests

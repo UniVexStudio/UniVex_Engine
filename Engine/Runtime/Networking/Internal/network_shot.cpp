@@ -5,7 +5,7 @@
 #include <bit>
 #include <cmath>
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 [[nodiscard]] bool ValidFraction(const float fraction) noexcept {
@@ -122,4 +122,4 @@ std::vector<ShotIntent> ShotReceiver::Poll() {
     return intents;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

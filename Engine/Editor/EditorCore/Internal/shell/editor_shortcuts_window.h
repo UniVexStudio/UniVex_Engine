@@ -10,7 +10,7 @@ class PropertyGrid;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -42,4 +42,4 @@ private:
     std::shared_ptr<prism::PropertyGrid> m_rows;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

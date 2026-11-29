@@ -10,7 +10,7 @@
 #include "ray_cast_3d.h"
 #include "i_raycast_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 enum class RayCast3DStepCode : std::uint8_t {
     Hit = 0,
@@ -44,4 +44,4 @@ struct RayCast3DStepResult final {
                                                        const IRaycastSystem& raycastSystem,
                                                        Scene::Entity entity);
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

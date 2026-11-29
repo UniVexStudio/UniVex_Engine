@@ -10,7 +10,7 @@
 #include "alignment_utils.h"
 #include "i_allocator.h"
 
-namespace UVE::Memory {
+namespace AE::Memory {
 
 /// `LinearArena` is the frame/linear arena: a bump allocator over one owned buffer where
 /// allocation is a pointer add and freeing is `Reset()`. The standard "allocate freely during
@@ -32,18 +32,18 @@ namespace UVE::Memory {
 class LinearArena final : public IAllocator {
 public:
     explicit LinearArena(const std::size_t capacityBytes) : m_storage(capacityBytes) {
-        UVE_ASSERT(capacityBytes > 0U);
+        AE_ASSERT(capacityBytes > 0U);
     }
 
     [[nodiscard]] void* Allocate(const std::size_t sizeBytes, const std::size_t alignment,
                                     const char* /*sourceFile*/, const int /*sourceLine*/) override {
-        UVE_ASSERT(IsValidAlignment(alignment));
+        AE_ASSERT(IsValidAlignment(alignment));
         const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(m_storage.data());
         const std::uintptr_t aligned = AlignUp(base + m_offset, alignment);
         const std::size_t alignedOffset = static_cast<std::size_t>(aligned - base);
-        UVE_ASSERT(alignedOffset + sizeBytes <= m_storage.size());
+        AE_ASSERT(alignedOffset + sizeBytes <= m_storage.size());
         if (alignedOffset + sizeBytes > m_storage.size()) {
-            UVE_ERROR("LinearArena: arena exhausted ({} of {} bytes in use)", m_offset,
+            AE_ERROR("LinearArena: arena exhausted ({} of {} bytes in use)", m_offset,
                       m_storage.size());
             throw std::bad_alloc{};
         }
@@ -56,7 +56,7 @@ public:
         const std::byte* const begin = m_storage.data();
         const std::byte* const end = begin + m_storage.size();
         const auto* const candidate = static_cast<const std::byte*>(pointer);
-        UVE_ASSERT(pointer == nullptr || (candidate >= begin && candidate < end));
+        AE_ASSERT(pointer == nullptr || (candidate >= begin && candidate < end));
         static_cast<void>(candidate);
     }
 
@@ -73,4 +73,4 @@ private:
     std::size_t m_offset = 0U;
 };
 
-} // namespace UVE::Memory
+} // namespace AE::Memory

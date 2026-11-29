@@ -11,7 +11,7 @@
 
 #include "legacy_extension_migration.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 void Write(const std::filesystem::path& path, const std::string& text) {
@@ -26,7 +26,7 @@ void Write(const std::filesystem::path& path, const std::string& text) {
 
 TEST(LegacyExtensionMigrationTest, MapsEveryOldNameToItsNewOne) {
     EXPECT_EQ(GetRenamedExtension(".uvescene"), ".uvscene");
-    EXPECT_EQ(GetRenamedExtension(".UVEMODEL"), ".uvmodel");
+    EXPECT_EQ(GetRenamedExtension(".AEMODEL"), ".uvmodel");
     EXPECT_EQ(GetRenamedExtension(".uveentity"), ".uventity");
     EXPECT_EQ(GetRenamedExtension(".uveshadercache"), ".uvshadercache");
     EXPECT_EQ(GetRenamedExtension(".uveditor"), ".uvproject");
@@ -35,7 +35,7 @@ TEST(LegacyExtensionMigrationTest, MapsEveryOldNameToItsNewOne) {
 }
 
 TEST(LegacyExtensionMigrationTest, RenamesContentAndNeverOverwrites) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("content");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content");
     Write(root / "Hero.uveentity", "hero");
     Write(root / "Maps/Level.uvescene", "level");
     Write(root / "Maps/Rock.png", "png");
@@ -55,7 +55,7 @@ TEST(LegacyExtensionMigrationTest, RenamesContentAndNeverOverwrites) {
 }
 
 TEST(LegacyExtensionMigrationTest, RenamesASingleFileOnlyWhenTheNewOneIsMissing) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("files");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("files");
     Write(root / "project.uvesettings", "{}");
     EXPECT_TRUE(MigrateLegacyFile(root / "project.uvsettings"));
     EXPECT_TRUE(std::filesystem::exists(root / "project.uvsettings"));
@@ -64,9 +64,9 @@ TEST(LegacyExtensionMigrationTest, RenamesASingleFileOnlyWhenTheNewOneIsMissing)
 }
 
 TEST(LegacyExtensionMigrationTest, RewritesPathsInsideTheRegistry) {
-    const std::filesystem::path root = ::UVE::Tests::MakeTestCaseDirectory("registry");
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("registry");
     const std::filesystem::path registry = root / ".uvassetdb";
-    Write(registry, R"({"a":"assets/Hero.uveentity","b":"x.UVESHADERCACHE","c":"keep.uvescenery","d":"y.uvscene"})");
+    Write(registry, R"({"a":"assets/Hero.uveentity","b":"x.AESHADERCACHE","c":"keep.uvescenery","d":"y.uvscene"})");
     EXPECT_TRUE(RewriteLegacyExtensionsInTextFile(registry));
     EXPECT_EQ(Read(registry),
               R"({"a":"assets/Hero.uventity","b":"x.uvshadercache","c":"keep.uvescenery","d":"y.uvscene"})");
@@ -74,4 +74,4 @@ TEST(LegacyExtensionMigrationTest, RewritesPathsInsideTheRegistry) {
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

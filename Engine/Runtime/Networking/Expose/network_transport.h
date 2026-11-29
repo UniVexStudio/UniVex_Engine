@@ -16,7 +16,7 @@
 #include <optional>
 #include <vector>
 
-namespace UVE::Network {
+namespace AE::Network {
 
 /// One send pushes one receive: datagrams cross unfragmented and FIFO per direction. Sized to
 /// the reliable window's payload bound on purpose (statically asserted in the .cpp) so a framed
@@ -94,4 +94,4 @@ struct LoopbackTransportPair final {
 /// link); the link dies with its last endpoint.
 [[nodiscard]] LoopbackTransportPair CreateLoopbackTransportPair(std::size_t maxQueuedDatagrams);
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -25,7 +25,7 @@
 #include "mesh_asset.h"
 #include "obj_mesh_converter.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 /// Publishes the OBJ source's materials beside the model, fills `inOutMesh.materialGuids`, and -
 /// when `surfaceRanges` holds more than one run - turns those runs into `inOutMesh.surfaces` with
@@ -41,4 +41,4 @@ namespace UVE::Asset::Detail {
                                          IAssetDatabase& assetDatabase, MeshAsset& inOutMesh,
                                          const std::vector<ObjSurfaceRange>& surfaceRanges);
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

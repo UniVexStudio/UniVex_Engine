@@ -19,7 +19,7 @@
 
 #include <cstddef>
 
-namespace UVE::Render::BuiltInSpirv {
+namespace AE::Render::BuiltInSpirv {
 
 // Source: Engine/Runtime/RHI/Shader/built_in/particle_simulate.glsl
 inline const char kParticleSimulateSpirvBytes[] =
@@ -1698,4 +1698,4 @@ static_assert(kMeshSkinSpirvSize == 10800U,
               "the baked skinning SPIR-V changed size - re-check the bake");
 static_assert(kMeshSkinSpirvSize % 4U == 0U, "SPIR-V must stay 4-byte word aligned");
 
-} // namespace UVE::Render::BuiltInSpirv
+} // namespace AE::Render::BuiltInSpirv

@@ -30,7 +30,7 @@
 #include "gl_render_device.h"
 #include "window_manager.h"
 
-namespace UVE::Render::Tests {
+namespace AE::Render::Tests {
 namespace {
 
 // The source text never reaches a compiler in the Null-backed tests - Null records the creation
@@ -360,7 +360,7 @@ TEST_F(ComputeSystemTest, ClearQueue_DropsQueuedDispatchesWithoutRecording) {
 // desktop GL 4.3+, comfortably below the request.
 [[nodiscard]] Window::WindowDesc MakeComputeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "uve_compute_system_uve_tests";
+    desc.title = "ae_compute_system_uve_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -561,4 +561,4 @@ TEST_F(ComputeSystemGlTest, ExecuteQueuedDispatches_RealGpuCompute_ByteVerifiedB
 #endif
 
 } // namespace
-} // namespace UVE::Render::Tests
+} // namespace AE::Render::Tests

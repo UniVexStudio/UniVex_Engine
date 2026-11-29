@@ -1,7 +1,7 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -59,11 +59,11 @@
 #include "i_timer.h"
 #include "i_window_manager.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 class VfxWorld;
-} // namespace UVE::VFX
+} // namespace AE::VFX
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// EngineServices is the engine's central dependency-provider / service
 /// container: a small bundle of references to the core engine services
@@ -259,4 +259,4 @@ private:
     VFX::VfxWorld* m_vfxWorld = nullptr;
 };
 
-} // namespace UVE::Core
+} // namespace AE::Core

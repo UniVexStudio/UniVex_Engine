@@ -8,7 +8,7 @@
 
 #include "aabb.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 constexpr float kPi = 3.14159265358979323846F;
@@ -365,4 +365,4 @@ ColliderDebugBuildResult BuildRagdollDebugLines(const RagdollSolver& solver,
     return result;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

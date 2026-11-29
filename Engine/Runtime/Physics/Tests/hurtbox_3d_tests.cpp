@@ -10,7 +10,7 @@
 #include "vector3.h"
 #include "hurtbox_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr Entity kHurtbox{1U, 1U};
@@ -129,4 +129,4 @@ TEST(Hurtbox3DTest, CommitHits_DropsInvalidIncoming) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

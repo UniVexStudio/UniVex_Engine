@@ -57,7 +57,7 @@
 #include "quaternion.h"
 #include "color.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 namespace {
 
 using Blueprint::HostFunction;
@@ -1227,7 +1227,7 @@ Value BlueprintObjectHost::CallFunction(const std::string_view name, const std::
         // The engine writes a character parameter (speed, direction, in air, grounded) every frame:
         // a script's value would be gone at once, so it is refused.
         if (parameter->source != Scene::AnimationParameterSource::Script) {
-            UVE_WARNING("Blueprint: animation parameter '{}' is set by the character, not by scripts", parameter->name);
+            AE_WARNING("Blueprint: animation parameter '{}' is set by the character, not by scripts", parameter->name);
             return Value{false};
         }
         const auto number = [](const Value& value) {
@@ -2083,7 +2083,7 @@ void BlueprintObjectHost::Print([[maybe_unused]] const std::string_view text) {
     [[maybe_unused]] const std::string object = m_entityManager.HasComponent<Scene::NameComponent>(m_entity)
                                  ? m_entityManager.GetComponent<Scene::NameComponent>(m_entity).name
                                  : std::string{"object"};
-    UVE_INFO("[{}] {}", object, text);
+    AE_INFO("[{}] {}", object, text);
 }
 
 Scene::Entity BlueprintObjectHost::FindWidget(const std::string_view name) const {
@@ -3044,4 +3044,4 @@ Value BlueprintObjectHost::WorldCall(const std::string_view name, const std::spa
     return Value{false};
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

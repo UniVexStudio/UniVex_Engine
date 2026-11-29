@@ -12,7 +12,7 @@
 #include "vector3.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 TEST(SkinComponentTest, DefaultSkinComponentIsValid) {
@@ -281,4 +281,4 @@ TEST(SkinBindingTest, ABindingNothingCanBeMadeOfLeavesTheSkinAlone) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

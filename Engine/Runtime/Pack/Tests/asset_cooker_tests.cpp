@@ -8,10 +8,10 @@
 #include "asset_database.h"
 #include "texture_asset.h"
 #include "texture_compression.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "editor_project_package.h"
 #include "particle_system_asset.h"
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 class AssetCookerTest : public ::testing::Test {
 protected:
@@ -19,8 +19,8 @@ protected:
     Platform::EditorProjectPackage package;
     Asset::AssetGuid guid;
     void SetUp() override {
-        root=::UVE::Tests::MakeTestCaseDirectory("cook-source");
-        output=::UVE::Tests::ScratchPath("cooked-output");
+        root=::AE::Tests::MakeTestCaseDirectory("cook-source");
+        output=::AE::Tests::ScratchPath("cooked-output");
         std::filesystem::create_directories(root/"content");
         package.revision=1; package.projectId="cook-test"; package.displayName="Cook Test";
         package.productMetadata.name="Cook Test"; package.productMetadata.shortName="cook-test";
@@ -29,7 +29,7 @@ protected:
         ASSERT_TRUE(Platform::EditorProjectPackageCodec::Save(root/"game.uvproject",package).IsAccepted());
         const std::string scene="{\"entities\":[]}";
         const auto* bytes=reinterpret_cast<const std::byte*>(scene.data());
-        ASSERT_TRUE(Asset::WriteUveFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
+        ASSERT_TRUE(Asset::WriteAeFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
         Asset::TextureAsset texture; texture.width=2048;texture.height=4;
         texture.pixels.resize(2048*4*4,std::byte{255});
         ASSERT_TRUE(Asset::SaveTextureAsset(texture,root/"content/hero.uvtex"));
@@ -54,7 +54,7 @@ TEST_F(AssetCookerTest, AndroidProfileBoundsTexturesPreservesGuidAndRelocatesWit
     EXPECT_TRUE(Asset::LoadTextureAsset(db.Resolve(guid),texture));
 }
 TEST_F(AssetCookerTest, RepeatCookingProducesIdenticalCatalogAndTextureBytes) {
-    const auto other=::UVE::Tests::ScratchPath("cook-second");
+    const auto other=::AE::Tests::ScratchPath("cook-second");
     ASSERT_TRUE(CookProjectAssets(root/"game.uvproject",output,CookTarget::Windows).success);
     ASSERT_TRUE(CookProjectAssets(root/"game.uvproject",other,CookTarget::Windows).success);
     for(const auto& p:{".uvassetdb","content/hero.uvtex","cooked.json"}) {
@@ -87,7 +87,7 @@ TEST_F(AssetCookerTest, MissingRegistryEntryAndEscapingSymlinkFailClosed) {
 TEST_F(AssetCookerTest, MissingSceneGuidAndMalformedRegistryAreRejected) {
     const std::string scene="{\"entities\":[{\"components\":{\"PrimitiveMeshComponent\":{\"materialGuid\":999}}}]}";
     const auto* bytes=reinterpret_cast<const std::byte*>(scene.data());
-    ASSERT_TRUE(Asset::WriteUveFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
+    ASSERT_TRUE(Asset::WriteAeFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
     auto result=CookProjectAssets(root/"game.uvproject",output,CookTarget::Windows);
     EXPECT_FALSE(result.success);EXPECT_NE(result.message.find("Missing asset GUID"),std::string::npos);
     std::ofstream(root/".uvassetdb",std::ios::trunc)<<"{\"not-a-guid\":\"content/hero.uvtex\"}";
@@ -115,7 +115,7 @@ TEST_F(AssetCookerTest, OmitsRegisteredAuthoringSourcesButRejectsRuntimeReferenc
     const auto scene=nlohmann::json{{"entities",nlohmann::json::array({
         {{"components",{{"PrimitiveMeshComponent",{{"materialGuid",sourceGuid.value}}}}}}})}}.dump();
     const auto* bytes=reinterpret_cast<const std::byte*>(scene.data());
-    ASSERT_TRUE(Asset::WriteUveFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
+    ASSERT_TRUE(Asset::WriteAeFile(root/"content/main.uvscene",Asset::AssetKind::Scene,{bytes,bytes+scene.size()}));
     const auto rejected=CookProjectAssets(root/"game.uvproject",output,CookTarget::Android);
     EXPECT_FALSE(rejected.success);EXPECT_NE(rejected.message.find("authoring source"),std::string::npos);
 }
@@ -175,7 +175,7 @@ TEST_F(AssetCookerTest, ParticleSystemAssetsAndDependenciesAreValidatedDuringCoo
 TEST_F(AssetCookerTest, CooksAuthoredMaterialsEntitiesAndHonorsConfiguredMaxTextureSize) {
     const std::string entityJson = "{\"entities\":[]}";
     const auto* entityBytes = reinterpret_cast<const std::byte*>(entityJson.data());
-    ASSERT_TRUE(Asset::WriteUveFile(root/"content/hero.uventity", Asset::AssetKind::Prefab,
+    ASSERT_TRUE(Asset::WriteAeFile(root/"content/hero.uventity", Asset::AssetKind::Prefab,
                                        {entityBytes, entityBytes + entityJson.size()}));
     Asset::TextureAsset largeTex;
     largeTex.width = 4096U;
@@ -200,4 +200,4 @@ TEST_F(AssetCookerTest, CooksAuthoredMaterialsEntitiesAndHonorsConfiguredMaxText
     EXPECT_EQ(cookedTex.width, 4096U);
 }
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

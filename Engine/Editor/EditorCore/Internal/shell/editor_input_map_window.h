@@ -18,7 +18,7 @@ class TextInput;
 class TreeView;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -69,4 +69,4 @@ private:
     std::shared_ptr<prism::Button> m_save;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

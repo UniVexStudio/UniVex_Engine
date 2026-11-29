@@ -32,7 +32,7 @@
 #include "skeleton_3d.h"
 #include "type_metadata.h"
 
-namespace UVE::Editor {
+namespace AE::Editor {
 namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
@@ -366,4 +366,4 @@ void Editor::StepAnimationGraphPreview(const double deltaSeconds) {
     }
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

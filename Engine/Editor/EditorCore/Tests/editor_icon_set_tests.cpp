@@ -12,7 +12,7 @@
 
 #include "scene_object_registry.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 TEST(EditorIconSetTest, EveryObjectTypeHasItsOwnIcon) {
@@ -119,4 +119,4 @@ TEST(EditorIconSetTest, BytesThatAreNotAnIconPngDecodeToNothing) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

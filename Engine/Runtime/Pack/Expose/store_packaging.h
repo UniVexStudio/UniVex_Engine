@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <string>
 
-namespace UVE::Pack {
+namespace AE::Pack {
 
 enum class StorePackageTargetOs : std::uint8_t {
     Windows = 0,
@@ -15,7 +15,7 @@ enum class StorePackageTargetOs : std::uint8_t {
 };
 
 struct StorePackageSpec final {
-    std::string appName = "UniVexApp";
+    std::string appName = "AEApp";
     std::string appVersion = "1.0.0";
     std::string publisher = "UniVex Studios";
     std::string executableName = "uve_runtime";
@@ -39,4 +39,4 @@ struct StorePackageSpec final {
 [[nodiscard]] bool EmitStorePackagingManifests(const StorePackageSpec& spec,
                                                   const std::filesystem::path& outDir);
 
-} // namespace UVE::Pack
+} // namespace AE::Pack

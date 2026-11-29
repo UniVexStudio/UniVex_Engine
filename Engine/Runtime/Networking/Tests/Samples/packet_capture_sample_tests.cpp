@@ -7,7 +7,7 @@
 
 #include "packet_capture_sample.h"
 
-namespace UVE::Samples::Tests {
+namespace AE::Samples::Tests {
 namespace {
 
 TEST(PacketCaptureSample, FullStoryPasses) {
@@ -81,4 +81,4 @@ TEST(PacketCaptureSample, LogSinkSeesTheStory) {
 }
 
 } // namespace
-} // namespace UVE::Samples::Tests
+} // namespace AE::Samples::Tests

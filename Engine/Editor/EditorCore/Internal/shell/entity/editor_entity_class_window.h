@@ -16,7 +16,7 @@ class Label;
 class TextInput;
 } // namespace prism
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 class Editor;
 class EditorHost;
@@ -73,4 +73,4 @@ private:
     std::shared_ptr<prism::Button> m_create;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

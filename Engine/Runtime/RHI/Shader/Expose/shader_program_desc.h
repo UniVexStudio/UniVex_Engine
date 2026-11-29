@@ -10,7 +10,7 @@
 
 #include "render_resource_descs.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Describes a linked vertex+fragment program to create via IShaderManager::CreateProgram().
 /// Both stages come from the *same* resolved source (see BuiltIn's single-file-per-program
@@ -45,4 +45,4 @@ struct ShaderProgramDesc {
     DepthCompare depthCompare = DepthCompare::Less;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

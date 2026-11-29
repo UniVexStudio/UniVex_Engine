@@ -13,9 +13,9 @@
 #include "asset_database.h"
 #include "data_table_asset_registration.h"
 #include "data_table_asset.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 
-namespace UVE::Asset::Tests {
+namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] DataTable MakeTable() {
@@ -29,7 +29,7 @@ class TemporaryRegistrationFiles final {
 public:
     TemporaryRegistrationFiles() {
         for (const std::string name : {"valid.uvtable", "wrong_kind.uvtable", "wrong_extension.txt"}) {
-            m_paths.emplace_back(::UVE::Tests::ScratchRoot() / ("uve_data_table_registration_" + name));
+            m_paths.emplace_back(::AE::Tests::ScratchRoot() / ("ae_data_table_registration_" + name));
             static_cast<void>(std::filesystem::remove(m_paths.back()));
         }
     }
@@ -69,7 +69,7 @@ TEST(DataTableAssetRegistration, ValidatesAndRegistersIdempotentlyWithLexicalRes
 
 TEST(DataTableAssetRegistration, RejectsInvalidFilesBeforeChangingDatabase) {
     const TemporaryRegistrationFiles files;
-    ASSERT_TRUE(WriteUveFile(files.WrongKind(), AssetKind::Blob,
+    ASSERT_TRUE(WriteAeFile(files.WrongKind(), AssetKind::Blob,
                                 std::vector<std::byte>{std::byte{'x'}}));
     ASSERT_TRUE(SaveDataTableAsset(MakeTable(), files.WrongExtension()));
     AssetDatabase database;
@@ -77,10 +77,10 @@ TEST(DataTableAssetRegistration, RejectsInvalidFilesBeforeChangingDatabase) {
     EXPECT_FALSE(RegisterDataTableAsset(database, files.WrongKind()).has_value());
     EXPECT_FALSE(RegisterDataTableAsset(database, files.WrongExtension()).has_value());
     EXPECT_FALSE(RegisterDataTableAsset(database,
-                                           ::UVE::Tests::ScratchRoot() /
-                                               "uve_data_table_registration_missing.uvtable").has_value());
+                                           ::AE::Tests::ScratchRoot() /
+                                               "ae_data_table_registration_missing.uvtable").has_value());
     EXPECT_TRUE(database.GetRegisteredAssets().empty());
 }
 
 } // namespace
-} // namespace UVE::Asset::Tests
+} // namespace AE::Asset::Tests

@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace UVE::Networking {
+namespace AE::Networking {
 namespace {
 
 constexpr std::array<int, 16> kImaIndexTable{
@@ -295,4 +295,4 @@ bool VoiceChatSession::PopPeerPlaybackPcm(const std::uint32_t peerId,
     return true;
 }
 
-} // namespace UVE::Networking
+} // namespace AE::Networking

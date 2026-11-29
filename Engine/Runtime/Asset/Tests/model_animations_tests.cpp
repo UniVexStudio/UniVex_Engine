@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <string>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] MeshAsset Triangle() {
@@ -40,7 +40,7 @@ namespace {
 }
 
 TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
-    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "uve_model_takes_test";
+    const std::filesystem::path dir = std::filesystem::temp_directory_path() / "ae_model_takes_test";
     std::filesystem::create_directories(dir);
     const std::filesystem::path model = dir / "Hero.uvmodel";
     ASSERT_TRUE(SaveMeshAsset(Triangle(), model));
@@ -89,10 +89,10 @@ TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
 }
 
 } // namespace
-} // namespace UVE::Asset
+} // namespace AE::Asset
 
 TEST(ModelAnimationsTest, DisplayNameReadsModelAndTake) {
-    EXPECT_EQ(UVE::Asset::AssetDisplayName("Imported/Hero.fbx.uvmodel#Walk"), "Hero / Walk");
-    EXPECT_EQ(UVE::Asset::AssetDisplayName("Imported/Jogging.fbx.uvmodel#Jogging"), "Jogging");
-    EXPECT_EQ(UVE::Asset::AssetDisplayName("Content/Run.uvanim"), "Run");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Hero.fbx.uvmodel#Walk"), "Hero / Walk");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Jogging.fbx.uvmodel#Jogging"), "Jogging");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Content/Run.uvanim"), "Run");
 }

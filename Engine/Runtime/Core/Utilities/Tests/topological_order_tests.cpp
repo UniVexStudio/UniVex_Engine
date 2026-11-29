@@ -2,7 +2,7 @@
 #include "topological_order.h"
 #include <vector>
 #include <gtest/gtest.h>
-namespace UVE::Utilities::Tests {
+namespace AE::Utilities::Tests {
 TEST(TopologicalOrderTest, StableReadyOrderAndDuplicateEdges) {
     const std::vector<std::vector<std::uint32_t>> edges{{2U, 2U}, {}, {}};
     std::vector<std::uint32_t> order;
@@ -22,4 +22,4 @@ TEST(TopologicalOrderTest, UnknownDependencyAndCyclesPreserveOutput) {
     EXPECT_EQ(BuildTopologicalOrder(cycle, order), TopologicalOrderCode::Cycle);
     EXPECT_EQ(order, (std::vector<std::uint32_t>{42U}));
 }
-} // namespace UVE::Utilities::Tests
+} // namespace AE::Utilities::Tests

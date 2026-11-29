@@ -6,7 +6,7 @@
 
 #include "rect.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 enum class UILayoutDirection : std::uint8_t {
     Vertical = 0,
@@ -76,4 +76,4 @@ struct UILayoutContainerComponent final {
 [[nodiscard]] std::uint32_t ComputeUILayoutLineCount(
     const UILayoutContainerComponent& value, std::uint32_t childCount) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

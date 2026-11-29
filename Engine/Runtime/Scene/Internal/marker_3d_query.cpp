@@ -8,7 +8,7 @@
 
 #include "world_transform_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 namespace {
 
@@ -84,4 +84,4 @@ std::optional<Marker3DQueryResult> FindMarker3D(IEntityManager& entityManager,
     return *first;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

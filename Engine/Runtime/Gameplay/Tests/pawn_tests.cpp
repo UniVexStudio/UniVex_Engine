@@ -10,7 +10,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class PawnTest : public ::testing::Test {
@@ -308,4 +308,4 @@ TEST_F(PawnTest, Tracker_OrdersMultipleLinksByControllerThenPawn) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

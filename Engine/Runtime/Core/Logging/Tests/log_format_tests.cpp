@@ -5,7 +5,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Debug::Tests {
+namespace AE::Debug::Tests {
 namespace {
 
 TEST(LogFormatTest, NoArguments_ReturnsLiteralString) {
@@ -25,4 +25,4 @@ TEST(LogFormatTest, FloatingPointPrecisionSpec_Formatted) {
 }
 
 } // namespace
-} // namespace UVE::Debug::Tests
+} // namespace AE::Debug::Tests

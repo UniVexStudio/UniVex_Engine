@@ -12,7 +12,7 @@
 #include "vector3i.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -77,4 +77,4 @@ public:
                                                      const Math::Vector3i& coord) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

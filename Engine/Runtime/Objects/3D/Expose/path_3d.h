@@ -10,7 +10,7 @@
 #include "world_transform_component.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -68,4 +68,4 @@ public:
         float distanceMetres, bool loop = false) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -13,7 +13,7 @@
 #include "hurtbox_3d.h"
 #include "shape_narrow_phase.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 namespace {
 
 struct HurtboxCandidate final {
@@ -136,4 +136,4 @@ Hitbox3DSyncReport SyncHitboxes3D(Scene::IEntityManager& entityManager) {
     return report;
 }
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

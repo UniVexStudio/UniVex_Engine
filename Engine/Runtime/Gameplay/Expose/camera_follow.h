@@ -5,13 +5,13 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Positions every followable camera from its target: a camera with CameraFollowComponent,
 /// TransformComponent, WorldTransformComponent, and HierarchyComponent whose target is a
 /// live entity with a world transform gets localPosition = target world position + offset, and
 /// its world transform marked dirty - the same two writes SceneGraph::SetLocalTransform()
-/// performs, done directly because uve_gameplay must not depend on uve_scene. A candidate pose
+/// performs, done directly because ae_gameplay must not depend on ae_scene. A candidate pose
 /// that fails IsTransformComponentValid() (a NaN target position, a non-finite offset that
 /// slipped past validation) is refused: the camera holds its last pose.
 ///
@@ -34,4 +34,4 @@ void RetargetPossessionFollowers(IEntityManager& entityManager, Entity controlle
 /// any other target keep it. Same Player-kind gate as the retarget hook.
 void ReleasePossessionFollowers(IEntityManager& entityManager, Entity controller, Entity pawn);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

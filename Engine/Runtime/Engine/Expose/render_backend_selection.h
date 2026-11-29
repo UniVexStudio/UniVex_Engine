@@ -8,7 +8,7 @@
 
 #include "engine_config.h"
 
-namespace UVE::Core {
+namespace AE::Core {
 
 enum class RenderBackendKind : std::uint8_t {
     OpenGL,
@@ -48,4 +48,4 @@ struct RenderBackendAttemptOrder final {
     }
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

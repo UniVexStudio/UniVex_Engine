@@ -10,7 +10,7 @@
 #include "quaternion.h"
 #include "vector3.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 constexpr float kTolerance = 1.0e-4F;
@@ -198,4 +198,4 @@ TEST(PreviewLightingTest, SunsetWarmsTheSkyAmbientAndNightDarkensIt) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

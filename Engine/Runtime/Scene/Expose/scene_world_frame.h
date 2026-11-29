@@ -5,7 +5,7 @@
 #include "entity.h"
 #include "skeleton_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -25,4 +25,4 @@ class IEntityManager;
 [[nodiscard]] ObjectWorldFrame ComposeSceneObjectWorldFrame(IEntityManager& entityManager,
                                                                   Entity entity);
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

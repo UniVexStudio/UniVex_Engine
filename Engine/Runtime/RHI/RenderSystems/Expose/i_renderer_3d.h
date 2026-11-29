@@ -21,7 +21,7 @@
 #include "ui_runtime.h"
 #include "vfx_draw_list.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// Runtime resolution of a project's requested RendererProfile against real GPU capabilities.
 struct RendererProfileResolution final {
@@ -594,4 +594,4 @@ public:
     [[nodiscard]] virtual SceneDepthExport GetLastSceneDepth() const noexcept { return {}; }
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

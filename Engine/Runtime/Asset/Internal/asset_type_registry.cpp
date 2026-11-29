@@ -5,7 +5,7 @@
 #include <array>
 #include <cctype>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 struct EnvelopeExtensionEntry final {
@@ -223,4 +223,4 @@ std::string_view AssetImportSourceKindLabel(const AssetImportSourceKind kind) no
     return "unknown";
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

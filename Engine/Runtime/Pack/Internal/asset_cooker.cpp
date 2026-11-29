@@ -24,9 +24,9 @@
 #include "asset_resident_size.h"
 #include "texture_mipmap.h"
 #include "texture_compression.h"
-#include "uve_file_envelope.h"
+#include "ae_file_envelope.h"
 #include "editor_project_package.h"
-namespace UVE::Pack {
+namespace AE::Pack {
 namespace {
 using Json = nlohmann::ordered_json;
 bool Relative(const std::filesystem::path& p) {
@@ -117,7 +117,7 @@ bool Validate(const std::filesystem::path& path, Asset::AssetDatabase& db, const
         const std::string content{std::istreambuf_iterator<char>(input),{}};
         return !input.bad() && content.find('\0') == std::string::npos;
     }
-    auto envelope = Asset::ReadUveFile(path);
+    auto envelope = Asset::ReadAeFile(path);
     if (!envelope) return false;
     const auto expectedKind = Asset::ExpectedAssetKindForExtension(extension);
     if (!expectedKind.has_value() || !Asset::IsCookableNativeEnvelopeExtension(extension) ||
@@ -218,7 +218,7 @@ void CookTexture(const std::filesystem::path& source, const std::filesystem::pat
             texture.width = it->width; texture.height = it->height; texture.pixels = std::move(it->pixels);
             texture.mipLevels.erase(texture.mipLevels.begin(),it+1);
         }
-#if UVE_HAS_BASIS_ENCODER
+#if AE_HAS_BASIS_ENCODER
         if (texture.format == Asset::TextureAssetFormat::RGBA8Unorm &&
             !Asset::CompressTextureAssetWithBasis(texture,Asset::TextureCompressionMode::BasisUASTC,75U,1U))
             throw std::runtime_error("Texture compression failed");
@@ -368,4 +368,4 @@ AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
     }
     return result;
 }
-} // namespace UVE::Pack
+} // namespace AE::Pack

@@ -11,7 +11,7 @@
 
 #include "Support/test_scratch.h"
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 using namespace Asset;
@@ -195,7 +195,7 @@ TEST(VfxProgramTest, ReportsAllRequiredCompileWarnings) {
 }
 
 TEST(VfxProgramTest, AllocatesMinimalAttributeMaskAndValidatesExistingTexture) {
-    const auto dir = ::UVE::Tests::MakeTestCaseDirectory("prog-tex");
+    const auto dir = ::AE::Tests::MakeTestCaseDirectory("prog-tex");
     {
         std::ofstream texFile(dir / "spark.uvtex", std::ios::binary);
         texFile << "stub";
@@ -222,4 +222,4 @@ TEST(VfxProgramTest, AllocatesMinimalAttributeMaskAndValidatesExistingTexture) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

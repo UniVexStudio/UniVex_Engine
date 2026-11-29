@@ -16,7 +16,7 @@
 #include "trs.h"
 #include "object_3d_common.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 class IEntityManager;
 
@@ -86,4 +86,4 @@ public:
         const Math::Vector3& instanceLocalHalfExtents = Math::Vector3{0.5F, 0.5F, 0.5F}) noexcept;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

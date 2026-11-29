@@ -9,7 +9,7 @@
 #include "raycast_query.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// IRaycastSystem is the spec's `RaycastSystem` (Part 7.5). The point query routes known
 /// Box/Sphere/Capsule colliders through exact bounded target geometry: oriented-box slab tests,
@@ -38,4 +38,4 @@ public:
                                                                     const RaycastQuery& query) const = 0;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

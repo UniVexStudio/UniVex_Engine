@@ -13,7 +13,7 @@
 #include "shader_manager_config.h"
 #include "i_thread_pool.h"
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// The concrete, backend-agnostic IShaderManager implementation (Increment 21) — see
 /// IShaderManager's doc comment for the full architecture rationale. Public (like
@@ -74,4 +74,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

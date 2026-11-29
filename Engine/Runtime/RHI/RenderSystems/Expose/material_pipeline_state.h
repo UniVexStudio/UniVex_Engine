@@ -8,7 +8,7 @@
 #include "material_asset.h"
 #include "render_resource_descs.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// The material's blend mode as the pipeline expresses it.
 ///
@@ -132,4 +132,4 @@ struct MaterialPipelineState final {
     return material.blendMode == Asset::MaterialBlendMode::PremultipliedAlpha;
 }
 
-} // namespace UVE::Render
+} // namespace AE::Render

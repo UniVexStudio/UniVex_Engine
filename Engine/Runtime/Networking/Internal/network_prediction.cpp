@@ -9,7 +9,7 @@
 
 #include "binary_buffer.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // One input on the wire: tick u64, pawn u8, dt f32, move xyz, rise, jump (30 bytes). One
@@ -627,4 +627,4 @@ std::optional<PredictedStateMessage> PredictionObserver::Latest(
     return known->second;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

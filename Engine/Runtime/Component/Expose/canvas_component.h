@@ -9,7 +9,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::int32_t kMinimumCanvasSortOrder = -32768;
 inline constexpr std::int32_t kMaximumCanvasSortOrder = 32767;
@@ -82,4 +82,4 @@ struct CanvasComponent final {
     const CanvasComponent& canvas, const Math::Vector3& worldPosition,
     const Math::Vector3& cameraPosition, const Math::Vector3& worldScale) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

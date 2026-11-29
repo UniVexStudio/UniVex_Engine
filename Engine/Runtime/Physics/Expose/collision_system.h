@@ -5,7 +5,7 @@
 
 #include "i_collision_system.h"
 
-namespace UVE::Physics {
+namespace AE::Physics {
 
 /// CollisionSystem is the concrete, engine-standard implementation of ICollisionSystem.
 /// Deliberately stateless (no members, no PIMPL) — matches CameraSystem's/MeshRenderer's
@@ -17,4 +17,4 @@ public:
         Scene::IEntityManager& entityManager) const override;
 };
 
-} // namespace UVE::Physics
+} // namespace AE::Physics

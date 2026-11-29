@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// One colour as the editor's colour field edits it: four channels in 0..1. Colours without alpha
 /// carry a = 1.
@@ -108,4 +108,4 @@ struct ColorPickerPreferences final {
     std::vector<EditorColor> projectPalette;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

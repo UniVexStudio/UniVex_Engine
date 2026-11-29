@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="Theme.UniVex.Fullscreen" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+  <style name="Theme.AfterlightEngine.Fullscreen" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
     <item name="android:windowFullscreen">true</item>
     <item name="android:windowNoTitle">true</item>
     <item name="android:windowContentOverlay">@null</item>

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 
-using UniVexBuildTool;
+using AEBuildTool;
 
 public class CoreTestsModule : ModuleRules
 {
@@ -125,8 +125,8 @@ public class CoreTestsModule : ModuleRules
         });
 
         PrivateDefinitions.AddRange(new string[] {
-            "UVE_TESTS=1",
-            "UVE_BUILD_TESTS=1"
+            "AE_TESTS=1",
+            "AE_BUILD_TESTS=1"
         });
 
         PrivateSystemLibraries.AddRange(new string[] {

@@ -8,7 +8,7 @@
 #include "vector2.h"
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumUIButtonSizePixels = 1.0F;
 inline constexpr float kMaximumUIButtonSizePixels = 8192.0F;
@@ -51,4 +51,4 @@ bool StepUIButtonInteraction(UIButtonComponent& component,
                                 const Math::Vector2& pointerPixels,
                                 bool mouseJustPressed) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -14,7 +14,7 @@
 #include "blueprint_nodes.h"
 #include "blueprint_value.h"
 
-namespace UVE::Blueprint::Debug {
+namespace AE::Blueprint::Debug {
 
 // ---------------------------------------------------------------------------
 // Breakpoints
@@ -194,4 +194,4 @@ private:
     std::vector<BlueprintDebugDiagnostic> m_diagnostics;
 };
 
-} // namespace UVE::Blueprint::Debug
+} // namespace AE::Blueprint::Debug

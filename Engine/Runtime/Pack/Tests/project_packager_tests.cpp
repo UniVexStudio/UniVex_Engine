@@ -12,15 +12,15 @@
 
 #include "editor_project_package.h"
 
-namespace UVE::Pack::Tests {
+namespace AE::Pack::Tests {
 namespace {
 
 class ProjectPackagerTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        projectRoot = ::UVE::Tests::MakeTestCaseDirectory("root");
+        projectRoot = ::AE::Tests::MakeTestCaseDirectory("root");
         // Deliberately NOT created: Pack itself must create its output directory.
-        outputDirectory = ::UVE::Tests::ScratchPath("packager_output");
+        outputDirectory = ::AE::Tests::ScratchPath("packager_output");
 
         std::filesystem::create_directories(projectRoot / "content" / "scenes");
         std::filesystem::create_directories(projectRoot / "content" / "icons");
@@ -172,4 +172,4 @@ TEST_F(ProjectPackagerTest, Pack_RejectsNonEmptyExistingOutputDirectory) {
 }
 
 } // namespace
-} // namespace UVE::Pack::Tests
+} // namespace AE::Pack::Tests

@@ -11,7 +11,7 @@
 #include "blueprint_plugin_api.h"
 #include "test_scratch.h"
 
-namespace UVE::Blueprint::Tests {
+namespace AE::Blueprint::Tests {
 namespace {
 
 class SampleBlueprintPlugin final : public Plugins::IBlueprintPluginExtension {
@@ -24,7 +24,7 @@ public:
         Plugins::BlueprintPluginManifest m;
         m.id = m_id;
         m.displayName = "Plugin " + m_id;
-        m.author = "UniVex Tests";
+        m.author = "AfterlightEngine Tests";
         m.requiredApiVersion = m_reqApi;
         m.dependencies = m_deps;
         if (!m_nodeKey.empty()) {
@@ -109,11 +109,11 @@ TEST(BlueprintPluginsTest, RegistrationDependencyLoadAndUnload) {
 }
 
 TEST(BlueprintPluginsTest, DiscoverManifestFilesFromDirectory) {
-    const std::filesystem::path scratchDir = UVE::Tests::MakeTestCaseDirectory("bp_plugins_discovery");
+    const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("bp_plugins_discovery");
     Plugins::BlueprintPluginManifest manifest;
     manifest.id = "com.univex.discovered";
     manifest.displayName = "Discovered Plugin";
-    manifest.author = "UniVex";
+    manifest.author = "AfterlightEngine";
     manifest.providedNodeKeys = {"plugin_discovered_node"};
 
     const std::filesystem::path manifestFile = scratchDir / "sample.uvbpplugin";
@@ -130,4 +130,4 @@ TEST(BlueprintPluginsTest, DiscoverManifestFilesFromDirectory) {
 }
 
 } // namespace
-} // namespace UVE::Blueprint::Tests
+} // namespace AE::Blueprint::Tests

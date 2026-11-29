@@ -30,7 +30,7 @@
 #include "texture_import_settings.h"
 #include "logging_macros.h"
 
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 
 /// Reads a source file into memory under a hard byte cap, logging with the caller's importer name
 /// so diagnostics stay format-specific. Returns false (and logs) when the file cannot be opened,
@@ -111,7 +111,7 @@ template <typename SaveAssetFn>
     if (const std::filesystem::path parent = destinationPath.parent_path(); !parent.empty()) {
         std::filesystem::create_directories(parent, errorCode);
         if (errorCode) {
-            UVE_ERROR("{}: failed to create destination directory \"{}\": {}", importerName, parent.string(),
+            AE_ERROR("{}: failed to create destination directory \"{}\": {}", importerName, parent.string(),
                       errorCode.message());
             return false;
         }
@@ -124,7 +124,7 @@ template <typename SaveAssetFn>
     }
     std::filesystem::rename(temporaryPath, destinationPath, errorCode);
     if (errorCode) {
-        UVE_ERROR("{}: failed to publish destination \"{}\": {}", importerName, destinationPath.string(),
+        AE_ERROR("{}: failed to publish destination \"{}\": {}", importerName, destinationPath.string(),
                   errorCode.message());
         std::filesystem::remove(temporaryPath, errorCode);
         return false;
@@ -132,4 +132,4 @@ template <typename SaveAssetFn>
     return true;
 }
 
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

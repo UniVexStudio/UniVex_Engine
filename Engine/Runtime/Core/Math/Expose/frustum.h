@@ -9,7 +9,7 @@
 #include "matrix4x4.h"
 #include "plane.h"
 
-namespace UVE::Math {
+namespace AE::Math {
 
 /// A camera's view frustum as 6 inward-facing planes (left, right, bottom, top, near, far, in
 /// that order), used for frustum culling (Part 7.2, Increments 11-14).
@@ -27,4 +27,4 @@ struct Frustum {
     [[nodiscard]] bool Intersects(const Aabb& box) const noexcept;
 };
 
-} // namespace UVE::Math
+} // namespace AE::Math

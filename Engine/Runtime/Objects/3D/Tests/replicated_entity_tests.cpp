@@ -30,7 +30,7 @@
 #include "character_prediction.h"
 #include "scene_graph.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class ReplicatedEntityTest : public ::testing::Test {
@@ -445,4 +445,4 @@ TEST_F(ReplicatedEntityTest, PredictedPawnRidesReplicationAsOwner) {
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

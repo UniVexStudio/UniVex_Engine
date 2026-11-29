@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 enum class MaterialPinType : std::uint8_t {
     Float = 0,
@@ -84,4 +84,4 @@ struct MaterialGraphCompileResult final {
 [[nodiscard]] bool LoadMaterialGraphAsset(const std::filesystem::path& path,
                                              MaterialGraphAsset& outGraph);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -4,7 +4,7 @@
 
 #include <cstdint>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr float kMinimumCameraFieldOfViewDegrees = 0.1F;
 inline constexpr float kMinimumCameraOrthographicSize = 0.001F;
@@ -34,4 +34,4 @@ struct CameraComponent final {
 
 [[nodiscard]] float HumanEyeCenterScale(float aspectRatio) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

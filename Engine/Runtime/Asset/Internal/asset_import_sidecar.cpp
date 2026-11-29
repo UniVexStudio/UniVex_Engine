@@ -7,7 +7,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 std::filesystem::path GetImportSidecarPath(const std::filesystem::path& sourcePath) {
     std::filesystem::path sidecar = sourcePath;
@@ -99,4 +99,4 @@ std::string FontImportSettings::GetCacheVersion() const {
            std::to_string(atlasHeight);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

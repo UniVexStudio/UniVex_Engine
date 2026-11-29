@@ -6,7 +6,7 @@
 
 #include "vector3.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 inline constexpr std::uint32_t kDefaultRenderInstanceLayerMask = 0x00000001U;
 inline constexpr std::uint32_t kMaximumRenderInstanceLayerIndex = 31U;
@@ -55,4 +55,4 @@ void SetRenderInstanceLayerBit(RenderInstanceComponent& component,
 [[nodiscard]] float ComputeRenderInstanceSortDepth(
     const RenderInstanceComponent& component, float baseCameraDistance) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

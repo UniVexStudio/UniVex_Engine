@@ -12,7 +12,7 @@
 #include "i_allocator.h"
 #include "i_entity_manager.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// EntityManager is the concrete, engine-standard implementation of IEntityManager: an
 /// archetype ECS with chunk-based component storage (see Archetype/ArchetypeChunk in
@@ -54,4 +54,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

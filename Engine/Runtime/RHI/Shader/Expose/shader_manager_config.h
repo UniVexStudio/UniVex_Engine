@@ -5,7 +5,7 @@
 
 #include <filesystem>
 
-namespace UVE::Render::Shader {
+namespace AE::Render::Shader {
 
 /// Construction-time configuration for ShaderManager, built from EngineConfig by
 /// EngineCore::Init() (mirrors ShaderManagerConfig's role to WindowDesc's for
@@ -29,8 +29,8 @@ struct ShaderManagerConfig {
     /// Poll interval, in seconds, between hot-reload mtime checks.
     double hotReloadPollIntervalSeconds = 1.0;
 
-    /// Forwarded into every compile's injected `#define UVE_DEBUG 0|1` block.
+    /// Forwarded into every compile's injected `#define AE_DEBUG 0|1` block.
     bool injectDebugDefine = true;
 };
 
-} // namespace UVE::Render::Shader
+} // namespace AE::Render::Shader

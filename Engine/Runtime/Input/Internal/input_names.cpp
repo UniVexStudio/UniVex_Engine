@@ -5,7 +5,7 @@
 #include <array>
 #include <cstddef>
 
-namespace UVE::Input {
+namespace AE::Input {
 namespace {
 
 // Indexed by enum value; the order is the enums' own.
@@ -124,4 +124,4 @@ bool IsSameInput(const InputBinding& lhs, const InputBinding& rhs) noexcept {
     return false;
 }
 
-} // namespace UVE::Input
+} // namespace AE::Input

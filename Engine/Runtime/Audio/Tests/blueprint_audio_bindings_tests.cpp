@@ -17,7 +17,7 @@
 #include "memory_manager.h"
 #include "blueprint_value.h"
 
-namespace UVE::Audio::Tests {
+namespace AE::Audio::Tests {
 namespace {
 
 class BlueprintAudioBindingsTest : public ::testing::Test {
@@ -161,4 +161,4 @@ TEST_F(BlueprintAudioBindingsTest, PlayEntity_RejectsInvalidSourceThenRecovers) 
 }
 
 } // namespace
-} // namespace UVE::Audio::Tests
+} // namespace AE::Audio::Tests

@@ -13,7 +13,7 @@
 
 #include <nlohmann/json.hpp>
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 constexpr std::uint32_t kGlbMagic = 0x46546C67U;
@@ -226,4 +226,4 @@ std::optional<GltfSkeleton> ReadGltfSkeleton(const std::filesystem::path& path, 
     return ParseGltfSkeleton(json, maximumJoints);
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

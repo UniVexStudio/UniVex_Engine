@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 // ---- Cinematic timeline --------------------------------------------------------------
 //
@@ -39,7 +39,7 @@ namespace UVE::Scene {
 // Audio cues are fire-and-forget one-shots - 2D, or spatial at a baked world position; the engine
 // tracks their voices in liveOneShots and
 // sweeps the stopped ones every frame. Those are bare handle values, not VoiceHandle:
-// gameplay cannot link uve_audio, which would cycle back through uve_scene.
+// gameplay cannot link ae_audio, which would cycle back through ae_scene.
 
 inline constexpr std::size_t kMaximumCinematicEvents = 64U;
 inline constexpr std::size_t kMaximumCinematicCuts = 32U;
@@ -249,4 +249,4 @@ struct CinematicStepResult final {
 [[nodiscard]] Entity ActiveCinematicCamera(const CinematicComponent& cinematic,
                                                  double timeSeconds) noexcept;
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

@@ -10,7 +10,7 @@
 #include "logging_macros.h"
 #include "matrix4x4.h"
 
-namespace UVE::VFX {
+namespace AE::VFX {
 namespace {
 
 constexpr float kMaxInstanceStepDt = 0.1F;
@@ -132,7 +132,7 @@ VfxHandle VfxWorld::Spawn(const std::string_view assetPath,
                                    const std::uint32_t instanceSeed) {
     const std::filesystem::path resolved = ResolveAssetPath(assetPath);
     if (resolved.empty()) {
-        UVE_WARNING("VfxWorld: could not resolve particle system asset path \"{}\"", assetPath);
+        AE_WARNING("VfxWorld: could not resolve particle system asset path \"{}\"", assetPath);
         return kInvalidVfxHandle;
     }
 
@@ -141,12 +141,12 @@ VfxHandle VfxWorld::Spawn(const std::string_view assetPath,
     if (cacheIt == m_assetCache.end()) {
         Asset::ParticleSystemAsset loadedAsset;
         if (!Asset::LoadParticleSystemAsset(resolved, loadedAsset)) {
-            UVE_WARNING("VfxWorld: failed to load particle system asset \"{}\"", resolved.string());
+            AE_WARNING("VfxWorld: failed to load particle system asset \"{}\"", resolved.string());
             return kInvalidVfxHandle;
         }
         const VfxCompileContext compileContext{m_projectRoot};
         if (!ValidateAndPrecompileAsset(loadedAsset, compileContext)) {
-            UVE_WARNING("VfxWorld: failed to compile particle system asset \"{}\"", resolved.string());
+            AE_WARNING("VfxWorld: failed to compile particle system asset \"{}\"", resolved.string());
             return kInvalidVfxHandle;
         }
 
@@ -334,7 +334,7 @@ std::size_t VfxWorld::PollHotReload() {
         Asset::ParticleSystemAsset newAsset;
         if (!Asset::LoadParticleSystemAsset(entry.resolvedDiskPath, newAsset) ||
             !ValidateAndPrecompileAsset(newAsset, compileContext)) {
-            UVE_WARNING("VfxWorld: hot reload of \"{}\" failed validation/compile; keeping previous version",
+            AE_WARNING("VfxWorld: hot reload of \"{}\" failed validation/compile; keeping previous version",
                         entry.resolvedDiskPath.string());
             continue;
         }
@@ -625,4 +625,4 @@ void VfxWorld::UpdateSummaryStats() noexcept {
     m_stats.globalBudget = m_globalBudget;
 }
 
-} // namespace UVE::VFX
+} // namespace AE::VFX

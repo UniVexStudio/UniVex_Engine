@@ -10,7 +10,7 @@
 
 #include "asset_guid.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 /// Bounds mirror the animation clip's caps — a library never needs more entries than a sequencer
 /// lists, and identifiers stay short enough for stable hashing and logging.
@@ -54,4 +54,4 @@ struct AnimationLibraryAsset final {
 [[nodiscard]] bool SaveAnimationLibraryAsset(const AnimationLibraryAsset& library,
                                                 const std::filesystem::path& path);
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

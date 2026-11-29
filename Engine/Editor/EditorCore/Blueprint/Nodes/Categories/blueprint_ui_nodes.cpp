@@ -6,7 +6,7 @@
 
 #include "blueprint_node_builder.h"
 
-namespace UVE::Blueprint::Nodes {
+namespace AE::Blueprint::Nodes {
 
 void RegisterUiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
     using T = BlueprintNodeBuilder::T;
@@ -95,4 +95,4 @@ void RegisterUiBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
              "ui.add_to_viewport({1}, {2})", "show screen hud", "Shows a widget Create Widget made");
 }
 
-} // namespace UVE::Blueprint::Nodes
+} // namespace AE::Blueprint::Nodes

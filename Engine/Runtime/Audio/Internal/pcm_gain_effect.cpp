@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <utility>
-namespace UVE::Audio {
+namespace AE::Audio {
 bool PcmGainEffectSchedule::ScheduleWindow(const PcmGainEffectWindow& window) noexcept {
     if (m_count >= kMaximumPcmGainScheduledWindows || window.sampleCount == 0U ||
         !std::isfinite(window.gain) || window.gain < 0.0F) {
@@ -88,4 +88,4 @@ bool ApplyPcmGainEffect(const std::vector<float>& inputSamples, const float gain
         return false;
     }
 }
-} // namespace UVE::Audio
+} // namespace AE::Audio

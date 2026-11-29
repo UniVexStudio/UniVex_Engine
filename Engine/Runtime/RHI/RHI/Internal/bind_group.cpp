@@ -5,7 +5,7 @@
 #include "logging_macros.h"
 #include "i_command_buffer.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 namespace {
 BindGroupSlot Slot(const ResourceBinding &binding) noexcept {
     return {static_cast<ResourceBindingKind>(binding.index()),
@@ -66,7 +66,7 @@ BindGroupValidation ValidateBindGroup(const BindGroupDesc &group) noexcept {
 void BindGroup(ICommandBuffer &commands, const BindGroupDesc &group) {
     const auto validation = ValidateBindGroup(group);
     if (validation != BindGroupValidation::Valid) {
-        UVE_ERROR("BindGroup: rejected descriptor ({})", static_cast<unsigned>(validation));
+        AE_ERROR("BindGroup: rejected descriptor ({})", static_cast<unsigned>(validation));
         return;
     }
     for (const auto &binding : group.bindings) {
@@ -85,4 +85,4 @@ void BindGroup(ICommandBuffer &commands, const BindGroupDesc &group) {
             binding);
     }
 }
-} // namespace UVE::Render
+} // namespace AE::Render

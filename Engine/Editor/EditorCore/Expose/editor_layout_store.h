@@ -12,7 +12,7 @@ namespace prism {
 class Splitter;
 }
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 struct SavedWindowBounds final {
     int width = 0;
@@ -72,4 +72,4 @@ private:
     mutable std::unordered_map<std::string, SavedWindowBounds> m_windows;
 };
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

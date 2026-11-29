@@ -14,7 +14,7 @@
 #include "vfx_templates.h"
 #include "vfx_world.h"
 
-namespace UVE::VFX::Tests {
+namespace AE::VFX::Tests {
 namespace {
 
 using Asset::ParticleModuleType;
@@ -25,7 +25,7 @@ using Asset::ParticleUserParameter;
 class ScopedTempDir final {
 public:
     explicit ScopedTempDir(const std::string& suffix) {
-        m_path = std::filesystem::temp_directory_path() / ("uve_vfx_world_test_" + suffix);
+        m_path = std::filesystem::temp_directory_path() / ("ae_vfx_world_test_" + suffix);
         std::filesystem::remove_all(m_path);
         std::filesystem::create_directories(m_path);
     }
@@ -237,4 +237,4 @@ TEST(VfxWorldTest, HotReloadRecompilesAndPreservesOverridesSafely) {
 }
 
 } // namespace
-} // namespace UVE::VFX::Tests
+} // namespace AE::VFX::Tests

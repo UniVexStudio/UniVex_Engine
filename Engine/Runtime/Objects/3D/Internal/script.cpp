@@ -5,7 +5,7 @@
 #include "i_entity_manager.h"
 #include "object_3d.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsScriptObjectDefinitionValid(const ScriptObjectDefinition& value) noexcept {
     return IsScriptComponentValid(value.script);
@@ -64,4 +64,4 @@ bool Script::RemoveExportedProperty(
     return script.exportValues.erase(std::string{name}) > 0U;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

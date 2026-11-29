@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace UVE::Plugins {
+namespace AE::Plugins {
 
 inline constexpr std::size_t kNativePluginManifestMaximumIdentifierBytes = 128U;
 inline constexpr std::size_t kNativePluginManifestMaximumDisplayNameBytes = 256U;
@@ -74,4 +74,4 @@ struct NativePluginManifestValidationResult final {
     const NativePluginManifest& manifest,
     const NativePluginCapabilityPolicy& policy);
 
-} // namespace UVE::Plugins
+} // namespace AE::Plugins

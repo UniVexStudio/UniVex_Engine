@@ -4,7 +4,7 @@
 #include <map>
 #include <set>
 #include <vector>
-namespace UVE::Asset::Detail {
+namespace AE::Asset::Detail {
 struct NativeFileChanges final {
     std::set<std::filesystem::path> paths;
     bool rescanRequired = false;
@@ -28,4 +28,4 @@ class NativeFileWatcher final {
     std::map<int, std::vector<std::filesystem::path>> m_directoriesByWatch;
     bool m_rescanRequired = false;
 };
-} // namespace UVE::Asset::Detail
+} // namespace AE::Asset::Detail

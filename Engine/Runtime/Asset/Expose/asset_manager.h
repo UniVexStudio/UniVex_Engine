@@ -12,7 +12,7 @@
 #include "i_event_system.h"
 #include "i_thread_pool.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 
 class IHotReload;
 
@@ -67,4 +67,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

@@ -13,7 +13,7 @@
 #include "engine_core.h"
 #include "vector2.h"
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Core::EngineConfig MakeViewportTestConfig() {
@@ -26,7 +26,7 @@ namespace {
     config.assetDatabaseFilePath = "uve_editor_viewports_tests_assets.json";
     config.saveDirectoryPath = "uve_editor_viewports_tests_saves";
     config.shaderCachePath = "uve_editor_viewports_tests_shader_cache";
-    config.shaderSourceRealDirectory = ::UVE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
+    config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
 }
@@ -178,4 +178,4 @@ TEST(EditorViewportsTest, BulkSetAndClearManageAllSevenViewportCallbacksCleanly)
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests

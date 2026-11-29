@@ -11,7 +11,7 @@
 #include "event_system.h"
 #include "memory_manager.h"
 
-namespace UVE::Scene::Tests {
+namespace AE::Scene::Tests {
 namespace {
 
 class WorldEnvironmentTest : public ::testing::Test {
@@ -457,4 +457,4 @@ TEST(WorldEnvironmentSunTest, VolumeBlendingAndCameraDefaultPreviewPrecedenceWor
 }
 
 } // namespace
-} // namespace UVE::Scene::Tests
+} // namespace AE::Scene::Tests

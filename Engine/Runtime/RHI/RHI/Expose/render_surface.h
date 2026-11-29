@@ -1,7 +1,7 @@
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 #pragma once
 #include "i_render_device.h"
-namespace UVE::Render {
+namespace AE::Render {
 /// Borrowed view of the backend's existing default surface/swapchain. Window/context creation,
 /// native image acquisition, resize/rebuild and presentation remain owned by that backend;
 /// this does not allocate a competing swapchain or make default-framebuffer handles ownable.
@@ -28,4 +28,4 @@ class RenderSurface final {
   private:
     IRenderDevice &m_device;
 };
-} // namespace UVE::Render
+} // namespace AE::Render

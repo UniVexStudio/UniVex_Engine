@@ -28,7 +28,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Render::Shader::Detail {
+namespace AE::Render::Shader::Detail {
 
 namespace {
 
@@ -731,7 +731,7 @@ PreprocessResult PreprocessShaderSource(Asset::IFileSystem& fileSystem, const st
     if (!ok || context.hadError) {
         result.success = false;
         result.errorMessage = context.errorMessage;
-        UVE_ERROR("ShaderManager: preprocessing \"{}\" failed: {}", rootIdentifier, result.errorMessage);
+        AE_ERROR("ShaderManager: preprocessing \"{}\" failed: {}", rootIdentifier, result.errorMessage);
         return result;
     }
 
@@ -740,4 +740,4 @@ PreprocessResult PreprocessShaderSource(Asset::IFileSystem& fileSystem, const st
     return result;
 }
 
-} // namespace UVE::Render::Shader::Detail
+} // namespace AE::Render::Shader::Detail

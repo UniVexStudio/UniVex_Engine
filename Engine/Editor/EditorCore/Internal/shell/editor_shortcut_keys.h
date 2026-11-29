@@ -9,7 +9,7 @@
 #include <optional>
 #include <string>
 
-namespace UVE::Editor {
+namespace AE::Editor {
 
 /// The editor shortcut a PRISM key press makes ("Ctrl+S"): its key by the editor's stable name and
 /// its modifiers. Nothing for a key no shortcut may use (Escape, a modifier alone).
@@ -48,4 +48,4 @@ namespace UVE::Editor {
     return ParseEditorShortcut(text);
 }
 
-} // namespace UVE::Editor
+} // namespace AE::Editor

@@ -2,7 +2,7 @@
 
 #include "network_packet_capture.h"
 
-namespace UVE::Network {
+namespace AE::Network {
 namespace {
 
 // Locale-free hex, so a Turkish locale never turns up in a hexdump.
@@ -120,4 +120,4 @@ std::string HexdumpPacket(const std::vector<std::uint8_t>& raw, std::size_t byte
     return out;
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

@@ -13,7 +13,7 @@
 #include "log_sink.h"
 #include "logger.h"
 
-namespace UVE::Memory::Tests {
+namespace AE::Memory::Tests {
 namespace {
 
 TEST(MemoryManagerTest, RecordAllocationAndDeallocation_UpdateActiveStats) {
@@ -137,4 +137,4 @@ TEST(MemoryManagerTest, LogLeakReport_EmitsErrorPerLeak) {
 }
 
 } // namespace
-} // namespace UVE::Memory::Tests
+} // namespace AE::Memory::Tests

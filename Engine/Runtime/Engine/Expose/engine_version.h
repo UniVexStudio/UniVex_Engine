@@ -1,7 +1,7 @@
-//                                      UVE
-//                                UniVex Engine
+//                                      AE
+//                                AfterlightEngine
 //
-// UniVex Engine (UVE) — Proprietary Game Engine
+// AfterlightEngine (AE) — Proprietary Game Engine
 // Copyright (c) 2026 UniVex Studios. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
@@ -14,7 +14,7 @@
 #include <cstdint>
 #include <string>
 
-namespace UVE::Core {
+namespace AE::Core {
 
 /// A four-component engine version number (major.minor.patch+build).
 /// EngineCore::GetEngineVersion() is the single source of truth for
@@ -41,4 +41,4 @@ struct Version {
     return !(lhs == rhs);
 }
 
-} // namespace UVE::Core
+} // namespace AE::Core

@@ -29,7 +29,7 @@
 
 namespace {
 
-using namespace UVE;
+using namespace AE;
 
 class SceneLightTest : public ::testing::Test {
 protected:

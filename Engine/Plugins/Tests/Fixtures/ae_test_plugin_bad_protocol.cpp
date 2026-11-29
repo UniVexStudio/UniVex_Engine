@@ -16,8 +16,8 @@ void ShutdownBadProtocolPlugin() {}
 
 const char* const kCapabilities[] = {"test.objects"};
 
-const UVE::Plugins::NativePluginDescriptor kDescriptor{
-    UVE::Plugins::kNativePluginProtocolVersion,
+const AE::Plugins::NativePluginDescriptor kDescriptor{
+    AE::Plugins::kNativePluginProtocolVersion,
     "uve.test-plugin-bad-protocol",
     "Bad Protocol Fixture Plugin",
     1U,
@@ -33,11 +33,11 @@ const UVE::Plugins::NativePluginDescriptor kDescriptor{
 } // namespace
 
 #if defined(_WIN32)
-#define UVE_TEST_PLUGIN_EXPORT __declspec(dllexport)
+#define AE_TEST_PLUGIN_EXPORT __declspec(dllexport)
 #else
-#define UVE_TEST_PLUGIN_EXPORT
+#define AE_TEST_PLUGIN_EXPORT
 #endif
 
-extern "C" UVE_TEST_PLUGIN_EXPORT const UVE::Plugins::NativePluginDescriptor* UveNativePluginEntry() {
+extern "C" AE_TEST_PLUGIN_EXPORT const AE::Plugins::NativePluginDescriptor* UveNativePluginEntry() {
     return &kDescriptor;
 }

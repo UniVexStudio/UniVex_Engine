@@ -7,7 +7,7 @@
 
 #include "logging_macros.h"
 
-namespace UVE::Asset {
+namespace AE::Asset {
 namespace {
 
 [[nodiscard]] bool IsMatrixFinite(const Math::Matrix4x4& matrix) noexcept {
@@ -101,12 +101,12 @@ bool TryResolvePose(const std::span<const MeshJoint> joints,
                        const std::span<const Math::Matrix4x4> localPose,
                        std::vector<Math::Matrix4x4>& outSkinningMatrices) {
     if (joints.size() != localPose.size()) {
-        UVE_ERROR("MeshSkinning: a pose of {} transforms cannot drive a skeleton of {} joints",
+        AE_ERROR("MeshSkinning: a pose of {} transforms cannot drive a skeleton of {} joints",
                   localPose.size(), joints.size());
         return false;
     }
     if (!IsSkeletonTopologicallyOrdered(joints)) {
-        UVE_ERROR("MeshSkinning: the skeleton is not topologically ordered, so a single forward "
+        AE_ERROR("MeshSkinning: the skeleton is not topologically ordered, so a single forward "
                   "resolution pass would read a parent that has not been resolved yet");
         return false;
     }
@@ -126,14 +126,14 @@ bool TryResolvePose(const std::span<const MeshJoint> joints,
             (parent == kInvalidJointParent) ? localPose[index]
                                                : modelSpace[parent] * localPose[index];
         if (!IsMatrixFinite(modelTransform)) {
-            UVE_ERROR("MeshSkinning: joint {} resolved to a non-finite model transform", index);
+            AE_ERROR("MeshSkinning: joint {} resolved to a non-finite model transform", index);
             return false;
         }
         modelSpace.push_back(modelTransform);
 
         const Math::Matrix4x4 skinning = modelTransform * joints[index].inverseBindMatrix;
         if (!IsMatrixFinite(skinning)) {
-            UVE_ERROR("MeshSkinning: joint {} produced a non-finite skinning matrix", index);
+            AE_ERROR("MeshSkinning: joint {} produced a non-finite skinning matrix", index);
             return false;
         }
         resolved.push_back(skinning);
@@ -147,14 +147,14 @@ bool TrySkinMesh(const MeshAsset& mesh,
                     const std::span<const Math::Matrix4x4> skinningMatrices,
                     std::vector<MeshVertex>& outVertices) {
     if (!mesh.IsSkinned()) {
-        UVE_ERROR("MeshSkinning: TrySkinMesh was given a static mesh");
+        AE_ERROR("MeshSkinning: TrySkinMesh was given a static mesh");
         return false;
     }
     if (!IsMeshSkinningDataValid(mesh)) {
         return false; // Already logged the specific defect.
     }
     if (skinningMatrices.size() != mesh.joints.size()) {
-        UVE_ERROR("MeshSkinning: {} skinning matrices for {} joints", skinningMatrices.size(),
+        AE_ERROR("MeshSkinning: {} skinning matrices for {} joints", skinningMatrices.size(),
                   mesh.joints.size());
         return false;
     }
@@ -178,7 +178,7 @@ bool TrySkinMesh(const MeshAsset& mesh,
         if (!std::isfinite(vertex.position.x) || !std::isfinite(vertex.position.y) ||
             !std::isfinite(vertex.position.z) || !std::isfinite(vertex.normal.x) ||
             !std::isfinite(vertex.normal.y) || !std::isfinite(vertex.normal.z)) {
-            UVE_ERROR("MeshSkinning: vertex {} skinned to a non-finite position or normal",
+            AE_ERROR("MeshSkinning: vertex {} skinned to a non-finite position or normal",
                       index);
             return false;
         }
@@ -229,4 +229,4 @@ bool TryCollectJointRegions(const MeshAsset& mesh, const float minimumWeight, co
     return true;
 }
 
-} // namespace UVE::Asset
+} // namespace AE::Asset

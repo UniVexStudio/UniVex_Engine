@@ -6,7 +6,7 @@
 
 #include "entity.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 /// Queued once, on the step a decal's lifetime runs out.
 ///
@@ -26,4 +26,4 @@ struct Decal3DExpiredEvent final {
     [[nodiscard]] bool operator==(const Decal3DExpiredEvent&) const = default;
 };
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

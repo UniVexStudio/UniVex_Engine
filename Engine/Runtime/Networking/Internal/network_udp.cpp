@@ -19,7 +19,7 @@
 #include <unistd.h>
 #endif
 
-namespace UVE::Network {
+namespace AE::Network {
 
 namespace {
 
@@ -88,7 +88,7 @@ bool SocketHasMail(const SocketHandle socket) noexcept {
 
 } // namespace
 
-// Forward-declared in the header at UVE::Network scope and defined HERE, outside the
+// Forward-declared in the header at AE::Network scope and defined HERE, outside the
 // anonymous namespace above, so it is the same type the endpoint's shared_ptr names.
 struct UdpSocketState {
     ~UdpSocketState() {
@@ -102,7 +102,7 @@ struct UdpSocketState {
     UdpTransportStats stats;
 };
 
-// Same rule: forward-declared in the header, defined here at UVE::Network scope.
+// Same rule: forward-declared in the header, defined here at AE::Network scope.
 struct UdpListenerState {
     struct PeerRecord final {
         std::deque<std::vector<std::uint8_t>> inbound;
@@ -627,4 +627,4 @@ std::optional<UdpListener> CreateUdpListener(const UdpListenerConfig& config) {
     return UdpListener(std::move(state));
 }
 
-} // namespace UVE::Network
+} // namespace AE::Network

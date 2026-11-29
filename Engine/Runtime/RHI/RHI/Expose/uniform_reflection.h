@@ -8,7 +8,7 @@
 
 #include "shader_data_type.h"
 
-namespace UVE::Render {
+namespace AE::Render {
 
 /// One uniform IRenderDevice::GetPipelineUniforms() discovered by reflecting a linked
 /// pipeline. `location` is a backend-internal identifier (a raw GL uniform location for
@@ -22,4 +22,4 @@ struct UniformReflection {
     std::uint32_t arraySize = 1;
 };
 
-} // namespace UVE::Render
+} // namespace AE::Render

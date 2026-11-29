@@ -2,7 +2,7 @@
 
 #include "visibility_component.h"
 
-namespace UVE::Scene {
+namespace AE::Scene {
 
 bool IsVisibilityComponentValid(const VisibilityComponent&) noexcept {
     // Two plain bools: there is no representable invalid state. Defined out of line rather than
@@ -46,4 +46,4 @@ VisibilityComponent SanitizeVisibilityComponentForEntity(
     return out;
 }
 
-} // namespace UVE::Scene
+} // namespace AE::Scene

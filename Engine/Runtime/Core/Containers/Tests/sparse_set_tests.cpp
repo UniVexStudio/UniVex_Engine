@@ -7,7 +7,7 @@
 
 #include "sparse_set.h"
 
-namespace UVE::Containers::Tests {
+namespace AE::Containers::Tests {
 namespace {
 
 TEST(SparseSetTest, InsertContainsGet_RoundTrip) {
@@ -74,4 +74,4 @@ TEST(SparseSetTest, Clear_EmptiesButKeepsTheSpine) {
 }
 
 } // namespace
-} // namespace UVE::Containers::Tests
+} // namespace AE::Containers::Tests

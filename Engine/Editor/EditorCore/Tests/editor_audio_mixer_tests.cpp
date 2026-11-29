@@ -9,7 +9,7 @@
 
 #include <gtest/gtest.h>
 
-namespace UVE::Editor::Tests {
+namespace AE::Editor::Tests {
 namespace {
 
 [[nodiscard]] Audio::AudioMixerGroupSnapshot MakeGroup(std::string name, std::string parent,
@@ -209,4 +209,4 @@ TEST(EditorAudioAttenuationTest, DegenerateSampleCountsReturnNoPoints) {
 }
 
 } // namespace
-} // namespace UVE::Editor::Tests
+} // namespace AE::Editor::Tests
