@@ -1,12 +1,26 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/Application.h"
 #include "prism/WindowChrome.h"
+#include "prism/TextLayout.h"
 #include <algorithm>
 #include <type_traits>
 #include "prism/AccessibilityBridge.h"
 #include <chrono>
 
 namespace prism {
+
+namespace {
+// A tooltip's text as lines: its own line breaks kept, long lines wrapped at 340 px.
+std::vector<std::string> tooltipLines(const std::string& text) {
+  FontStack stack;
+  stack.add(*theme().ui);
+  std::vector<std::string> out;
+  for (const TextLine& l : wrapText(stack, text, 340.f)) out.push_back(l.text);
+  if (out.empty()) out.push_back(text);
+  return out;
+}
+} // namespace
+
 
 void Application::swapState(WinState& w) {
   std::swap(m_root, w.root);
@@ -175,10 +189,13 @@ void Application::paintAll(Canvas& c) {
     m_activeTooltipWidget->paint(c);
   } else if (m_tooltipRect.w > 0) {
     const Theme& t = theme();
-    c.shadow(m_tooltipRect, 3, 6, Color(0, 0, 0, 255));
-    c.fillRoundRect(m_tooltipRect, 3, t.control);
-    c.strokeRoundRect(m_tooltipRect, 3, t.borderStrong);
-    c.textIn(*t.ui, m_tooltipRect.deflated(Margin(8, 0)), m_tooltipText, t.text, HAlign::Left, false);
+    c.shadow(m_tooltipRect, t.radius, 6, Color(0, 0, 0, 255));
+    c.fillRoundRect(m_tooltipRect, t.radius, t.popup);
+    float y = m_tooltipRect.y + 5.f;
+    for (const std::string& line : tooltipLines(m_tooltipText)) {
+      c.textIn(*t.ui, {m_tooltipRect.x + 8.f, y, m_tooltipRect.w - 16.f, t.ui->lineHeight()}, line, t.text, HAlign::Left, false);
+      y += t.ui->lineHeight();
+    }
   }
 }
 
@@ -406,7 +423,9 @@ void Application::showTooltip() {
   }
   if (m_tooltipText.empty()) return;
   const Theme& t = theme();
-  float w = t.ui->width(m_tooltipText) + 16, h = 22;
+  const std::vector<std::string> lines = tooltipLines(m_tooltipText);
+  float w = 16, h = 10 + t.ui->lineHeight() * float(lines.size());
+  for (const std::string& l : lines) w = std::max(w, t.ui->width(l) + 16);
   Vec2 ws = windowSize();
   Vec2 p = m_mouse + Vec2(12, 20);
   if (p.x + w > ws.x - 4) p.x = ws.x - 4 - w;
@@ -729,6 +748,25 @@ void Application::hostResize(int w, int h) {
   m_rec.resize(w, h);
   if (m_backend) m_backend->resize(w, h);
   invalidateLayout();
+  if (m_ctxWindow != 0) return;   // the layout class is the main window's
+  const LayoutClass cls = m_layoutClassKnown ? layoutClassFor(float(w), m_layoutClass) : layoutClassFor(float(w));
+  m_layoutClassKnown = true;
+  if (cls != m_layoutClass) {
+    m_layoutClass = cls;
+    if (onLayoutClassChanged) onLayoutClassChanged(cls);
+  }
+}
+
+void Application::setPointerKind(PointerKind kind) {
+  if (kind == m_pointerKind) return;
+  m_pointerKind = kind;
+  Theme& t = themeMutable();
+  const Density want = kind == PointerKind::Touch ? Density::Touch : Density::Compact;
+  if (t.density != want) {
+    t.setDensity(want);
+    closeAllPopups();
+    invalidateLayout();
+  }
 }
 
 void Application::hostMouseMove(Vec2 p) { MouseEvent e; e.pos = p; dispatchMouseMove(e); }

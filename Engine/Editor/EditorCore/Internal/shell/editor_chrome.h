@@ -11,6 +11,7 @@
 #include "prism/Controls.h"
 #include "prism/Icons.h"
 #include "prism/Menu.h"
+#include "prism/Theme.h"
 #include "prism/Widget.h"
 
 #include <array>
@@ -22,9 +23,9 @@
 namespace AE::Editor {
 
 // The window header's row heights: the menu row, the document-tab row, and the logo that spans both.
-inline constexpr float kTitleRow = 20.0F;
-inline constexpr float kTabRow = 20.0F;
-inline constexpr float kLogoBox = kTitleRow + kTabRow; // square: spans both rows on desktop
+// They follow the interface density (taller for a finger), so they are read when a window is built.
+[[nodiscard]] inline float TitleRowHeight() { return prism::theme().menuBarH; }
+[[nodiscard]] inline float TabRowHeight() { return prism::theme().tabH - 2.0F; }
 inline constexpr float kCompactTitleRow = 22.0F;
 inline constexpr float kCompactToolbarRow = 22.0F;
 inline constexpr float kCompactLogoBox = 22.0F;

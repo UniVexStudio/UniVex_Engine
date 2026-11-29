@@ -349,15 +349,19 @@ public:
             return;
         }
         if (m_type == ItemType::Folder) {
-            if (m_selected || m_hot) {
-                c.fillRoundRect(r, 4.0F, m_selected ? t.rowSelected : t.rowHover);
+            // The same layout as every other tile: the shape in the square well, the name and "Folder" under it.
+            if (m_selected) {
+                c.fillRoundRect(r, t.radiusCard, t.rowSelected);
+            } else if (m_hot) {
+                c.fillRoundRect(r, t.radiusCard, t.rowHover);
             }
-            const float labelH = 30.0F;
-            const float side = std::min(r.w - 12.0F, r.h - labelH - 6.0F);
-            const prism::Rect box{std::floor(r.x + (r.w - side) * 0.5F), r.y + 6.0F, side, side};
+            const float well = prism::assetTileWellHeight(r);
+            const prism::Rect box{std::floor(r.x + (r.w - well) * 0.5F), r.y + 4.0F, well, well};
             PaintFolder(c, box);
-            c.textIn(*t.ui, prism::Rect{r.x + 2.0F, r.bottom() - labelH, r.w - 4.0F, labelH}, m_name, t.textBright,
-                     prism::HAlign::Center, true);
+            const prism::Rect footer{r.x + 4.0F, box.bottom() + 4.0F, r.w - 8.0F, r.bottom() - box.bottom() - 6.0F};
+            c.textIn(*t.medium, prism::Rect{footer.x, footer.y, footer.w, 15.0F}, m_name, m_selected ? t.textBright : t.text,
+                     prism::HAlign::Left, true);
+            c.textIn(*t.small, prism::Rect{footer.x, footer.y + 15.0F, footer.w, 14.0F}, "Folder", t.textDim, prism::HAlign::Left, true);
             return;
         }
         // PRISM's content tile and thumbnail, fed with the engine's own classification of the file.
@@ -376,9 +380,10 @@ public:
         prism::paintAssetTile(c, r, record, m_selected, m_hot);
         if (m_type == ItemType::Blueprint || m_type == ItemType::WidgetBlueprint) {
             // A Blueprint's well is the word, not a glyph.
-            const prism::Rect well{r.x + 3.0F, r.y + 3.0F, r.w - 6.0F, prism::assetTileWellHeight(r) - 17.0F};
-            c.fillRect(well, m_hot && !m_selected ? prism::Color(40, 41, 45) : prism::Color(30, 31, 34));
-            c.textIn(*t.medium, well, m_type == ItemType::Blueprint ? "Blueprint" : "Widget Blueprint", prism::Color(214, 220, 230),
+            const float side = prism::assetTileWellHeight(r);
+            const prism::Rect well{std::floor(r.x + (r.w - side) * 0.5F), r.y + 4.0F, side, side};
+            c.fillRoundRect(well, t.radius, t.field);
+            c.textIn(*t.medium, well, m_type == ItemType::Blueprint ? "Blueprint" : "Widget Blueprint", t.text,
                      prism::HAlign::Center, false);
         }
     }
@@ -426,27 +431,16 @@ public:
     }
 
 private:
-    /// A filled folder, shaded: the tab and back in the darker gold-brown, the front lighter with a
-    /// highlight along its top edge and a soft shadow under it.
+    /// A folder as a plain shape in the theme's greys: the back with its tab, and the front a step lighter.
     static void PaintFolder(prism::Canvas& c, const prism::Rect b) {
-        const prism::Color back(138, 96, 34);
-        const prism::Color front(196, 142, 58);
-        const prism::Color frontLow(170, 118, 44);
+        const prism::Theme& t = prism::theme();
         const float w = b.w;
-        const float h = b.h * 0.78F;
+        const float h = b.h * 0.72F;
         const float x = b.x;
         const float y = b.y + (b.h - h) * 0.5F;
-        c.fillRoundRect(prism::Rect{x + 3.0F, y + h * 0.18F + 4.0F, w - 4.0F, h * 0.82F}, 6.0F, prism::Color(0, 0, 0, 70));
-        // Back and tab.
-        c.fillRoundRect(prism::Rect{x, y, w * 0.42F, h * 0.24F}, 4.0F, back);
-        c.fillRoundRect(prism::Rect{x, y + h * 0.10F, w, h * 0.90F}, 5.0F, back);
-        // Front, a shade lighter, with a vertical fall-off and a highlight on its top edge.
-        const prism::Rect frontRect{x, y + h * 0.26F, w, h * 0.74F};
-        c.fillRoundRect(frontRect, 5.0F, front);
-        c.gradientV(prism::Rect{frontRect.x + 2.0F, frontRect.y + frontRect.h * 0.45F, frontRect.w - 4.0F,
-                                frontRect.h * 0.55F - 3.0F},
-                    front, frontLow);
-        c.fillRect(prism::Rect{frontRect.x + 4.0F, frontRect.y + 1.0F, frontRect.w - 8.0F, 1.5F}, prism::Color(240, 196, 120, 200));
+        c.fillRoundRect(prism::Rect{x, y, w * 0.42F, h * 0.26F}, 4.0F, t.controlHover);
+        c.fillRoundRect(prism::Rect{x, y + h * 0.10F, w, h * 0.90F}, 5.0F, t.controlHover);
+        c.fillRoundRect(prism::Rect{x, y + h * 0.28F, w, h * 0.72F}, 5.0F, t.textDisabled);
     }
 
     EditorAssetTable& m_owner;
@@ -545,7 +539,7 @@ prism::Ref<prism::Widget> EditorAssetTable::Build() {
 
     // The create row: "+ Add" opens the whole catalogue as a menu (the same menu as a right click
     // on empty space, including Import and Import Folder), with Save All beside it.
-    auto addButton = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Success);
+    auto addButton = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Primary);
     addButton->setTooltip("Create or import in this folder: folders, scenes, entities, scripts, materials ...");
     std::weak_ptr<prism::Button> weakAdd = addButton;
     addButton->onClick = [this, weakAdd] {
@@ -1121,8 +1115,8 @@ void EditorAssetTable::BuildTiles(const Asset::ProjectFileSnapshot& snapshot) {
     const ViewMode view = m_editor.m_assetTableViewMode;
     const bool rows = view == ViewMode::List;
     const prism::Vec2 size = rows ? prism::Vec2(240.0F, 24.0F)
-                             : view == ViewMode::LargeTiles ? prism::Vec2(140.0F, 178.0F)
-                                                            : prism::Vec2(100.0F, 138.0F);   // square wells (see assetTileWellHeight)
+                             : view == ViewMode::LargeTiles ? prism::Vec2(116.0F, 156.0F)
+                                                            : prism::Vec2(84.0F, 124.0F);   // square wells (see assetTileWellHeight)
     auto tiles = prism::make<TileGrid>(size, rows);
     m_tileWidgets.clear();
     m_editor.BeginAnimationIconBatch();   // this folder's clips are drawn first, top-down

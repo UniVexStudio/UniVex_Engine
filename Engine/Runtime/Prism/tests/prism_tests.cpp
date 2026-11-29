@@ -795,6 +795,16 @@ static void testCards(Application& app) {
   const std::vector<std::string> cut = text->lines(80);
   CHECK(cut.size() == 2 && cut.back().size() >= 3 && cut.back().substr(cut.back().size() - 3) == "...");
   CHECK(near(text->measure({80, 0}).y, oneLine * 2));
+  // The text is broken into lines once per width, however often it is measured and painted.
+  auto cached = make<TextBlock>("one two three four five six seven eight", FontRole::Small);
+  const int before = cached->layoutCount();
+  cached->lines(100); cached->lines(100); cached->measure({100, 0}); cached->measure({100, 0});
+  CHECK(cached->layoutCount() == before + 1);
+  cached->lines(200);
+  CHECK(cached->layoutCount() == before + 2);
+  cached->setText("other words");
+  cached->lines(200);
+  CHECK(cached->layoutCount() == before + 3);
   // A badge is as wide as its word plus padding.
   auto badge = make<Badge>("Experimental", Badge::Tone::Warning);
   CHECK(near(badge->measure({0, 0}).x, std::ceil(theme().small->width("Experimental")) + 14.f));
@@ -981,6 +991,69 @@ static void testDesignTokens(Application& app) {
   CHECK(comboPick == 2 && combo->selected() == 2);                         // skips the disabled item
   app.injectKey(Key::Up, 0);
   CHECK(combo->selected() == 0);
+}
+
+static void testAdaptive(Application& app) {
+  SECTION("adaptive");
+  // The class of a width: no history, then with the history that stops flicker at an edge.
+  CHECK(layoutClassFor(320.f) == LayoutClass::Compact && layoutClassFor(599.f) == LayoutClass::Compact);
+  CHECK(layoutClassFor(600.f) == LayoutClass::Medium && layoutClassFor(999.f) == LayoutClass::Medium);
+  CHECK(layoutClassFor(1000.f) == LayoutClass::Expanded && layoutClassFor(3840.f) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(610.f, LayoutClass::Compact) == LayoutClass::Compact);       // not 24 past the edge yet
+  CHECK(layoutClassFor(624.f, LayoutClass::Compact) == LayoutClass::Medium);
+  CHECK(layoutClassFor(590.f, LayoutClass::Medium) == LayoutClass::Medium);
+  CHECK(layoutClassFor(575.f, LayoutClass::Medium) == LayoutClass::Compact);
+  CHECK(layoutClassFor(1010.f, LayoutClass::Medium) == LayoutClass::Medium);
+  CHECK(layoutClassFor(1024.f, LayoutClass::Medium) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(990.f, LayoutClass::Expanded) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(975.f, LayoutClass::Expanded) == LayoutClass::Medium);
+  CHECK(layoutClassFor(300.f, LayoutClass::Expanded) == LayoutClass::Compact);      // a big jump skips Medium
+  CHECK(layoutClassFor(2000.f, LayoutClass::Compact) == LayoutClass::Expanded);
+  // Sweeping the width across an edge changes class once going up and once going down, not on every step.
+  LayoutClass cls = LayoutClass::Compact;
+  int changes = 0;
+  for (float w = 560.f; w <= 660.f; w += 1.f) { LayoutClass n = layoutClassFor(w, cls); changes += n != cls; cls = n; }
+  for (float w = 660.f; w >= 560.f; w -= 1.f) { LayoutClass n = layoutClassFor(w, cls); changes += n != cls; cls = n; }
+  CHECK(changes == 2 && cls == LayoutClass::Compact);
+
+  // The application reports its class on resize and calls back on a change.
+  std::vector<LayoutClass> heard;
+  app.onLayoutClassChanged = [&](LayoutClass c) { heard.push_back(c); };
+  app.hostResize(1400, 700);
+  CHECK(app.layoutClass() == LayoutClass::Expanded);
+  app.hostResize(800, 700);
+  CHECK(app.layoutClass() == LayoutClass::Medium);
+  app.hostResize(420, 700);
+  CHECK(app.layoutClass() == LayoutClass::Compact);
+  CHECK(!heard.empty() && heard.back() == LayoutClass::Compact);
+  const size_t before = heard.size();
+  app.hostResize(430, 700);
+  CHECK(heard.size() == before);                                                   // same class: no callback
+  app.onLayoutClassChanged = nullptr;
+  app.hostResize(700, 400);
+
+  // A finger switches the interface to the Touch density and a mouse back; nothing pressable shrinks below the minimum.
+  CHECK(app.pointerKind() == PointerKind::Mouse && theme().density == Density::Compact);
+  auto b = make<Button>("Go");
+  app.setRoot(b);
+  app.tick();
+  auto cb = make<CheckBox>("Check");
+  auto sg = make<Segmented>();
+  sg->add("A").add("B");
+  auto cmb = make<ComboBox>(std::vector<std::string>{"x"}, 0);
+  auto sl = make<Slider>(0.f, 1.f, 0.f);
+  const float compactH = b->measure({300, 300}).y;
+  CHECK(compactH < 30.f);
+  app.setPointerKind(PointerKind::Touch);
+  CHECK(app.pointerKind() == PointerKind::Touch && theme().density == Density::Touch);
+  // Every pressable control is at least the minimum target high in the Touch density.
+  const float minT = theme().minTarget;
+  CHECK(minT >= 40.f);
+  CHECK(b->measure({300, 300}).y >= minT && cb->measure({300, 300}).y >= minT && sg->measure({300, 300}).y >= minT);
+  CHECK(cmb->measure({300, 300}).y >= minT && sl->measure({300, 300}).y >= minT);
+  app.setPointerKind(PointerKind::Pen);                                            // a pen is precise: back to Compact
+  CHECK(theme().density == Density::Compact && near(b->measure({300, 300}).y, compactH));
+  app.setPointerKind(PointerKind::Mouse);
 }
 
 static void testLayoutContainers(Application& app) {
@@ -3898,6 +3971,7 @@ int main(int argc, char** argv) {
   testLayout(app);
   testCards(app);
   testDesignTokens(app);
+  testAdaptive(app);
   testHitAndRouting(app);
   testFloatingPopupKeys(app);
   testDialogButtonsReadFields(app);

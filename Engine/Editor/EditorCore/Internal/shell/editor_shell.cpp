@@ -225,8 +225,10 @@ prism::Ref<prism::Widget> EditorShell::BuildLayout() {
 
     const bool singleSurface = m_host.App().platform().singleSurface();
     const float logicalWidth = m_host.App().windowSize().x;
-    const float sideW = (logicalWidth > 0.0F && logicalWidth < 900.0F) ? std::max(140.0F, std::floor(logicalWidth * 0.22F)) : 250.0F;
-    const float detailsW = (logicalWidth > 0.0F && logicalWidth < 900.0F) ? std::max(160.0F, std::floor(logicalWidth * 0.26F)) : 330.0F;
+    // The side columns share the width in proportion when the window is not Expanded (see prism/Adaptive.h).
+    const bool narrow = logicalWidth > 0.0F && m_host.App().layoutClass() != prism::LayoutClass::Expanded;
+    const float sideW = narrow ? std::max(140.0F, std::floor(logicalWidth * 0.22F)) : 250.0F;
+    const float detailsW = narrow ? std::max(160.0F, std::floor(logicalWidth * 0.26F)) : 330.0F;
 
     auto& layoutStore = EditorLayoutStore::Instance();
     m_editor.m_scenePanelVisible = layoutStore.GetBool("level.outlinerVisible", m_editor.m_scenePanelVisible);
@@ -833,7 +835,7 @@ prism::Ref<prism::Widget> EditorShell::BuildDockBar() {
     bar->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
     auto sized = prism::make<prism::SizeBox>();
     (void)singleSurface;
-    sized->setHeightOverride(22.0F);
+    sized->setHeightOverride(prism::theme().tabH);
     sized->setContent(bar);
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::statusBar));

@@ -32,6 +32,8 @@ struct Theme {
   Color logBg, statusBar, popup;
   // The surface of a card (one item of a list that has a body of its own, such as a plugin): a step above `panel`.
   Color card;
+  // The colour popups, toasts and floating windows cast their shadow in (black with an alpha).
+  Color shadow;
 
   // Metrics (set by setDensity; the values below are Compact)
   float controlH = 22;     // standard control height

@@ -1446,6 +1446,13 @@ void EditorHost::BeginFrame() {
     };
     stamp(*m_main);
     SyncSize(*m_main);
+    // A finger on a touch-only screen gets the Touch density; a mouse, a pen or a keyboard-and-mouse attached gets Compact.
+#if defined(__ANDROID__)
+    const bool fingerIsPointer = m_singleSurface && !AE::Window::AndroidGlfwHasHardwareInput();
+#else
+    const bool fingerIsPointer = false;
+#endif
+    m_app->setPointerKind(fingerIsPointer ? prism::PointerKind::Touch : prism::PointerKind::Mouse);
     for (auto& [id, w] : m_windows) {
         stamp(*w);
         SyncSize(*w);

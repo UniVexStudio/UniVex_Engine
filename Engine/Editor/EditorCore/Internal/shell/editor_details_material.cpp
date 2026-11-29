@@ -208,7 +208,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         for (int axis = 0; axis < 2; ++axis) {
             const float value = axis == 0 ? (loaded.*field).x : (loaded.*field).y;
             auto n = prism::make<prism::NumberField>(value, step, 3);
-            n->setAxisLabel(axis == 0 ? "X" : "Y", axis == 0 ? prism::Color(206, 72, 72) : prism::Color(92, 170, 70));
+            n->setAxisLabel(axis == 0 ? "X" : "Y", axis == 0 ? prism::theme().axisX : prism::theme().axisY);
             n->onChange = [edit, field, axis](const float v) {
                 edit([&](Material& m) { (axis == 0 ? (m.*field).x : (m.*field).y) = v; });
             };
@@ -331,7 +331,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
             for (int axis = 0; axis < 2; ++axis) {
                 const auto field2 = [&](const Math::Vector2 value, const float step, const bool isTiling) {
                     auto n = prism::make<prism::NumberField>(axis == 0 ? value.x : value.y, step, 3);
-                    n->setAxisLabel(axis == 0 ? "X" : "Y", axis == 0 ? prism::Color(206, 72, 72) : prism::Color(92, 170, 70));
+                    n->setAxisLabel(axis == 0 ? "X" : "Y", axis == 0 ? prism::theme().axisX : prism::theme().axisY);
                     n->onCommit = [editMap, axis, isTiling](const float v) {
                         editMap([&](Asset::MaterialMapSettings& s) {
                             Math::Vector2& target = isTiling ? s.tiling : s.offset;

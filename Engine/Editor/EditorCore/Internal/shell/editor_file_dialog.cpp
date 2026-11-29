@@ -327,7 +327,7 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
         if (col == 0) {
             const prism::Rect icon{x, std::floor(r.y + (r.h - 16.0F) * 0.5F), 16.0F, 16.0F};
             prism::drawIcon(c, entry.directory ? prism::Icon::Folder : prism::Icon::File, icon,
-                            entry.directory ? prism::Color(214, 160, 72) : t.textDim);
+                            entry.directory ? t.text : t.textDim);
             x += 22.0F;
         }
         c.textIn(*t.ui, prism::Rect{x, r.y, r.right() - x - 6.0F, r.h}, text, selected ? t.textBright : t.text,

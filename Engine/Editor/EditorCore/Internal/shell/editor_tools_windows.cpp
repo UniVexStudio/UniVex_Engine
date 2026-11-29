@@ -10,6 +10,7 @@
 #include "network_inspector.h"
 #include "network_packet_capture.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -274,7 +275,8 @@ prism::Ref<prism::Widget> EditorNetworkCaptureWindow::Build() {
     auto malformed = prism::make<prism::CheckBox>("Malformed", m_editor.m_captureMalformedOnly);
     malformed->onChange = [this](const bool on) { m_editor.m_captureMalformedOnly = on; };
     toolbar->add(malformed, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    auto search = prism::make<prism::TextInput>(std::string(m_editor.m_captureText.data()), "Filter packets");
+    auto search = prism::makeSearchField("Filter packets");
+    search->setText(std::string(m_editor.m_captureText.data()));
     search->onChanged = [this](const std::string& text) {
         m_editor.m_captureText.fill('\0');
         std::copy_n(text.begin(), std::min(text.size(), m_editor.m_captureText.size() - 1U), m_editor.m_captureText.begin());

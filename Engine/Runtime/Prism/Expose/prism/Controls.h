@@ -35,7 +35,7 @@ private:
   Margin m_pad;
 };
 
-enum class ButtonStyle { Default, Primary, Flat, Toolbar, Success };   // Success: a green call to action ("+ Add")
+enum class ButtonStyle { Default, Primary, Flat, Toolbar };   // Primary: the one main action of a view, in the accent colour
 
 class Button : public Widget {
 public:
@@ -129,7 +129,7 @@ public:
   void setSuffix(std::string s) { if (m_suffix == s) return; m_suffix = std::move(s); invalidate(); }
   Callback<float> onChange;
   Callback<float> onCommit;
-  Vec2 measure(Vec2) override { return m_desired = constrain({120, theme().controlH}); }
+  Vec2 measure(Vec2) override { return m_desired = constrain({120, std::max(theme().controlH, theme().minTarget)}); }
   void paint(Canvas& c) override;
   bool onMouseDown(const MouseEvent& e) override;
   bool onMouseMove(const MouseEvent& e) override;

@@ -33,7 +33,7 @@ public:
         const prism::Theme& t = prism::theme();
         const prism::Rect r = rect();
         if (m_hot) {
-            c.fillRoundRect(r, 3.0F, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 40));
+            c.fillRoundRect(r, 3.0F, t.highlight.withAlpha(40));
         }
         if (const EditorIcons::Image icon = WidgetIcon(m_kind, 16); icon) {
             c.blitBlend(icon.pixels, icon.size, icon.size, icon.size, prism::Rect{r.x + 6.0F, r.y + 5.0F, 16.0F, 16.0F});
@@ -178,8 +178,8 @@ void WidgetPalettePanel::BeginDrag(const std::string_view id) {
         op->setDecorator([label, kind](prism::Canvas& c, const prism::Vec2 mouse) {
             const prism::Theme& t = prism::theme();
             const prism::Rect card{mouse.x + 12.0F, mouse.y + 12.0F, std::min(220.0F, t.ui->width(label) + 40.0F), 26.0F};
-            c.shadow(card, 3, 6, prism::Color(0, 0, 0, 140));
-            c.fillRoundRect(card, 4.0F, prism::Color(35, 45, 60, 240));
+            c.shadow(card, 3, 6, t.shadow);
+            c.fillRoundRect(card, 4.0F, t.popup.withAlpha(240));
             c.strokeRoundRect(card, 4.0F, t.highlight, 1);
             if (const EditorIcons::Image icon = WidgetIcon(kind, 16); icon) {
                 c.blitBlend(icon.pixels, icon.size, icon.size, icon.size, prism::Rect{card.x + 6.0F, card.y + 5.0F, 16.0F, 16.0F});

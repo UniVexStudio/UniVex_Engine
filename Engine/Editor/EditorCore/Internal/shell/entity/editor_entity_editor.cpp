@@ -3261,10 +3261,10 @@ void EditorEntityEditor::RefreshToolbar() {
         if (m_editor.HasEntityEditorCompiled()) {
             if (problems.empty()) {
                 text = "Compiled";
-                color = prism::Color(115, 204, 140);
+                color = prism::theme().success;
             } else {
                 text = std::to_string(problems.size()) + (problems.size() == 1U ? " problem" : " problems");
-                color = prism::Color(242, 158, 89);
+                color = prism::theme().warning;
             }
         }
         if (m_compileState->text() != text) {

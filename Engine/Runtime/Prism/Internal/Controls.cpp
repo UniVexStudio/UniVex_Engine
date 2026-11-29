@@ -66,6 +66,7 @@ Vec2 Button::measure(Vec2) {
   if (m_icon != Icon::None && !iconOnly) w += 6;
   if (!iconOnly) w += std::ceil(f.width(m_text));
   w += iconOnly ? 10 : (m_style == ButtonStyle::Toolbar ? 14 : 20);
+  h = std::max(h, t.minTarget);                 // nothing pressable is smaller than the density's minimum
   if (iconOnly) w = std::max(w, h);
   return m_desired = constrain({w, h});
 }
@@ -85,10 +86,6 @@ void Button::paint(Canvas& c) {
     break;
   case ButtonStyle::Flat:
     bg = down ? t.controlPress : (hot ? t.controlHover : Color(0, 0, 0, 0));
-    break;
-  case ButtonStyle::Success:
-    bg = !en ? t.control : (down ? t.success.darken(0.2f) : (hot ? t.success.lighten(0.1f) : t.success));
-    fg = en ? Color(255, 255, 255) : t.textDisabled;
     break;
   case ButtonStyle::Toolbar:
     if (m_checked) bg = down ? t.rowSelected.darken(0.2f) : t.rowSelected;
@@ -158,7 +155,7 @@ bool Button::onMouseUp(const MouseEvent& e) {
 // ------------------------------------------------------------------ CheckBox
 Vec2 CheckBox::measure(Vec2) {
   float w = 14 + (m_label.empty() ? 0.f : 7.f + std::ceil(theme().ui->width(m_label)));
-  return m_desired = constrain({w, theme().controlH});
+  return m_desired = constrain({w, std::max(theme().controlH, theme().minTarget)});
 }
 
 void CheckBox::paint(Canvas& c) {
@@ -194,7 +191,7 @@ float Segmented::segW(int i) const {
 Vec2 Segmented::measure(Vec2) {
   float w = 4;
   for (int i = 0; i < int(m_items.size()); i++) w += segW(i);
-  return m_desired = constrain({w, 26});
+  return m_desired = constrain({w, std::max(26.f, theme().minTarget)});
 }
 
 int Segmented::indexAt(Vec2 p) const {
@@ -497,7 +494,7 @@ void ComboBox::setSelected(int i, bool notify) {
 Vec2 ComboBox::measure(Vec2) {
   float w = 60;
   for (auto& s : m_items) w = std::max(w, std::ceil(theme().ui->width(s)) + 34);
-  return m_desired = constrain({w, theme().controlH});
+  return m_desired = constrain({w, std::max(theme().controlH, theme().minTarget)});
 }
 
 void ComboBox::paint(Canvas& c) {

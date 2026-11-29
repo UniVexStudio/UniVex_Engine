@@ -14,6 +14,7 @@
 #include "prism/Containers.h"
 #include "prism/Icons.h"
 #include "prism/Layouts.h"
+#include "prism/Adaptive.h"
 #include "prism/Cards.h"
 #include "prism/Controls.h"
 #include "prism/TextInput.h"
@@ -523,6 +524,7 @@ struct EditorPluginsWindow::Impl {
     std::function<void()> requestClose;
     /// Narrow list: each card puts its state under its text. Set from the list's width, see Frame().
     bool compact = false;
+    prism::LayoutClass cardsClass = prism::LayoutClass::Expanded;
     /// Each plugin's picture, read from its folder once (null: it has none, or the file is not a picture).
     std::map<std::string, std::shared_ptr<const ImageArgb>> pictures;
 
@@ -895,12 +897,13 @@ void EditorPluginsWindow::Frame() {
         m_editor.m_pluginsFocusPending = false;
         m_host.FocusWindow(m_window);
     }
-    // A narrow list puts each card's state under its text; a little hysteresis so a window dragged across the width
-    // does not flip back and forth.
+    // A narrow list (the Compact width class) puts each card's state under its text; the class has the hysteresis
+    // that keeps a window dragged across the width from flipping back and forth.
     if (m_impl != nullptr && m_impl->cards != nullptr) {
         const float width = m_impl->cards->rect().w;
         if (width > 0.0F) {
-            const bool wantCompact = m_impl->compact ? width < 700.0F : width < 640.0F;
+            m_impl->cardsClass = prism::layoutClassFor(width, m_impl->cardsClass);
+            const bool wantCompact = m_impl->cardsClass == prism::LayoutClass::Compact;
             if (wantCompact != m_impl->compact) {
                 m_impl->compact = wantCompact;
                 m_impl->RebuildCards();

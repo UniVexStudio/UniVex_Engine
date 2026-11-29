@@ -60,7 +60,7 @@ prism::Vec2 LogoBox::measure(prism::Vec2) {
         }
         return m_desired = constrain(prism::Vec2(kCompactLogoBox - 3.0F, kCompactTitleRow));
     }
-    return m_desired = constrain(prism::Vec2(kLogoBox - 6.0F, kTitleRow + kTabRow));
+    return m_desired = constrain(prism::Vec2(std::min(TitleRowHeight() + TabRowHeight(), 48.0F) - 6.0F, TitleRowHeight() + TabRowHeight()));
 }
 
 void LogoBox::paint(prism::Canvas& c) {
@@ -126,7 +126,7 @@ prism::Vec2 DocumentTab::measure(prism::Vec2) {
     const float minW = m_compact ? 112.0F : 152.0F;
     const float extra = m_compact ? 44.0F : 54.0F;
     const float w = std::max(minW, std::ceil(prism::theme().ui->width(m_name)) + extra);
-    return m_desired = constrain(prism::Vec2(w, m_compact ? kCompactTitleRow : kTabRow));
+    return m_desired = constrain(prism::Vec2(w, m_compact ? kCompactTitleRow : TabRowHeight()));
 }
 
 void DocumentTab::paint(prism::Canvas& c) {
@@ -157,7 +157,7 @@ void DocumentTab::paint(prism::Canvas& c) {
 // ------------------------------------------------------------------------------------ drag strip
 
 prism::Vec2 DragStrip::measure(prism::Vec2) {
-    return m_desired = constrain(prism::Vec2(m_extra ? 0.0F : 40.0F, m_extra ? 0.0F : kTitleRow));
+    return m_desired = constrain(prism::Vec2(m_extra ? 0.0F : 40.0F, m_extra ? 0.0F : TitleRowHeight()));
 }
 
 void DragStrip::arrange(prism::Rect r) {
@@ -178,7 +178,7 @@ void DragStrip::paint(prism::Canvas& c) {
     if (hatch.w > 4.0F) {
         c.pushClip(hatch);
         for (float x = hatch.x - hatch.h; x < hatch.right(); x += 6.0F) {
-            c.line(prism::Vec2(x, hatch.bottom()), prism::Vec2(x + hatch.h, hatch.y), prism::Color(255, 255, 255, 12), 1.0F);
+            c.line(prism::Vec2(x, hatch.bottom()), prism::Vec2(x + hatch.h, hatch.y), prism::theme().text.withAlpha(12), 1.0F);
         }
         c.popClip();
     }
@@ -336,7 +336,7 @@ void CameraScreen::arrange(const prism::Rect r) {
 void CameraScreen::paint(prism::Canvas& c) {
     const prism::Theme& t = prism::theme();
     const prism::Rect r = rect();
-    c.shadow(r, 4, 10, prism::Color(0, 0, 0, 160));
+    c.shadow(r, 4, 10, prism::theme().shadow);
     c.fillRect(prism::Rect{r.x, r.y, r.w, kCameraScreenCaption + 1.0F}, t.header);
     c.textIn(*t.small, prism::Rect{r.x + 8.0F, r.y, r.w - 16.0F, kCameraScreenCaption}, m_title, t.textBright,
              prism::HAlign::Left, true);
@@ -390,7 +390,7 @@ prism::Ref<prism::Widget> BuildToolWindowTitleBar(std::string title, const prism
         *outRow = row;
     }
     auto sized = prism::make<prism::SizeBox>();
-    sized->setHeightOverride(kTitleRow + 4.0F);
+    sized->setHeightOverride(TitleRowHeight() + 4.0F);
     sized->setContent(row);
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
@@ -419,10 +419,10 @@ prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
     tabRow->add(prism::make<DragStrip>(true), prism::Slot{1.0F});
 
     auto titleRow = prism::make<prism::SizeBox>();
-    titleRow->setHeightOverride(kTitleRow);
+    titleRow->setHeightOverride(TitleRowHeight());
     titleRow->setContent(row);
     auto tabRowBox = prism::make<prism::SizeBox>();
-    tabRowBox->setHeightOverride(kTabRow);
+    tabRowBox->setHeightOverride(TabRowHeight());
     tabRowBox->setContent(tabRow);
 
     auto right = prism::vbox();

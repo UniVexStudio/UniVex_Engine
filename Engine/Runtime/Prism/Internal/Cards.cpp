@@ -68,7 +68,10 @@ bool LinkButton::onKeyDown(const KeyEvent& e) {
 }
 
 // ------------------------------------------------------------------ TextBlock
-std::vector<std::string> TextBlock::lines(float width) const {
+const std::vector<std::string>& TextBlock::lines(float width) const {
+  if (width == m_cacheW) return m_cacheLines;
+  m_cacheW = width;
+  ++m_layouts;
   const Font& f = fontFor(m_font);
   FontStack stack;
   stack.add(f);
@@ -80,13 +83,14 @@ std::vector<std::string> TextBlock::lines(float width) const {
     out.resize(m_maxLines);
     out.back() += "...";
   }
-  return out;
+  m_cacheLines = std::move(out);
+  return m_cacheLines;
 }
 
 Vec2 TextBlock::measure(Vec2 avail) {
   const Font& f = fontFor(m_font);
   const float width = avail.x > 0 ? avail.x : 100000.f;
-  const std::vector<std::string> ls = lines(width);
+  const std::vector<std::string>& ls = lines(width);
   float w = 0;
   for (const std::string& l : ls) w = std::max(w, std::ceil(f.width(l)));
   return m_desired = constrain({std::min(w, width), f.lineHeight() * float(ls.size())});

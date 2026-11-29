@@ -230,8 +230,8 @@ class RectField final : public prism::Widget {
 public:
     RectField() {
         const std::array<const char*, 4> labels{"X", "Y", "W", "H"};
-        const std::array<prism::Color, 4> colours{prism::Color(214, 84, 84), prism::Color(110, 180, 90), prism::Color(150, 150, 160),
-                                                  prism::Color(150, 150, 160)};
+        const prism::Theme& theme = prism::theme();
+        const std::array<prism::Color, 4> colours{theme.axisX, theme.axisY, theme.textDim, theme.textDim};
         for (std::size_t i = 0; i < m_fields.size(); ++i) {
             m_fields[i] = prism::make<prism::NumberField>(0.0F, 1.0F, 0);
             m_fields[i]->setAxisLabel(labels[i], colours[i]);
@@ -417,7 +417,7 @@ void EditorDetails::Rebuild(const Scene::Entity entity) {
             if (itemType == Editor::AssetTableItemType::Material) {
                 const auto snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
                 const std::filesystem::path matPath = snapshot.contentRoot / file.relativePath;
-                auto preview = prism::make<AssetThumbnail>(m_editor, AssetThumbnail::Kind::Material, 128.0F);
+                auto preview = prism::make<AssetThumbnail>(m_editor, AssetThumbnail::Kind::Material, 96.0F);
                 preview->setAsset(matPath);
                 std::weak_ptr<AssetThumbnail> weakPreview = preview;
                 auto previewRow = std::make_shared<Row>();

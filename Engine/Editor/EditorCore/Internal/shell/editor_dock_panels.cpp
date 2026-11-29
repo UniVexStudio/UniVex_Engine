@@ -407,7 +407,7 @@ prism::Ref<prism::Widget> EditorDockPanels::BuildProfiler() {
         const EditorRenderStatRow& row = m_frameRows[static_cast<std::size_t>(r)];
         const prism::Theme& t = prism::theme();
         const std::string& text = c == 0 ? row.section : c == 1 ? row.label : row.value;
-        const prism::Color colour = row.isConcerning && c != 0 ? prism::Color(242, 178, 64)
+        const prism::Color colour = row.isConcerning && c != 0 ? t.warning
                                     : c == 0                   ? t.textDim
                                                                : t.text;
         canvas.textIn(*t.ui, prism::Rect{rect.x + 6.0F, rect.y, rect.w - 8.0F, rect.h}, text, colour);

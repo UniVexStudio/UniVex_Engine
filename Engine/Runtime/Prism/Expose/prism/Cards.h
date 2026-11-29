@@ -61,12 +61,15 @@ class TextBlock : public Widget {
 public:
   explicit TextBlock(std::string text = "", FontRole f = FontRole::Small, size_t maxLines = 0)
       : m_text(std::move(text)), m_font(f), m_maxLines(maxLines) {}
-  void setText(std::string t) { if (m_text == t) return; m_text = std::move(t); relayout(); }
+  void setText(std::string t) { if (m_text == t) return; m_text = std::move(t); m_cacheW = -1.f; relayout(); }
   void setColor(ThemeColor c) { if (m_color == c) return; m_color = c; invalidate(); }
-  void setMaxLines(size_t n) { if (m_maxLines == n) return; m_maxLines = n; relayout(); }
+  void setMaxLines(size_t n) { if (m_maxLines == n) return; m_maxLines = n; m_cacheW = -1.f; relayout(); }
   const std::string& text() const { return m_text; }
-  // The lines the text is broken into at `width` pixels (what measure and paint use).
-  std::vector<std::string> lines(float width) const;
+  // The lines the text is broken into at `width` pixels (what measure and paint use). Broken once per width: measure
+  // and paint at the same width reuse the result, so an idle list does no text layout.
+  const std::vector<std::string>& lines(float width) const;
+  // How many times the text has been broken into lines (for tests of that caching).
+  int layoutCount() const { return m_layouts; }
   Vec2 measure(Vec2 avail) override;
   void paint(Canvas& c) override;
   bool hitSelf() const override { return !m_tooltip.empty(); }
@@ -77,6 +80,9 @@ private:
   FontRole m_font;
   size_t m_maxLines;
   ThemeColor m_color{&Theme::text};
+  mutable float m_cacheW = -1.f;
+  mutable std::vector<std::string> m_cacheLines;
+  mutable int m_layouts = 0;
 };
 
 // A small filled dot in front of a status ("Loaded", "Failed"): the colour says how it is doing, and the words next to it

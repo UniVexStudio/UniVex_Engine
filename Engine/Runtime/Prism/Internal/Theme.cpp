@@ -44,6 +44,7 @@ Theme Theme::dark() {
   t.statusBar = Color::hex(0x16181d);
   t.popup = Color::hex(0x2f3237);
   t.card = Color::hex(0x2b2e33);
+  t.shadow = Color(0, 0, 0, 150);
   return t;
 }
 
@@ -98,7 +99,7 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
       T(window), T(panel), T(header), T(control), T(controlHover), T(controlPress), T(field), T(border), T(borderSoft),
       T(borderStrong), T(text), T(textDim), T(textDisabled), T(textBright), T(accent), T(accentHover), T(accentDim),
       T(accentText), T(highlight), T(rowHover), T(rowSelected), T(rowSelectedInactive), T(success), T(warning), T(error), T(info),
-      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card)
+      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card), T(shadow)
 #undef T
   };
   return v;
