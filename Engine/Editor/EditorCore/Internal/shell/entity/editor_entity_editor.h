@@ -14,6 +14,7 @@
 #include "editor_asset_table.h"
 
 #include "entity.h"
+#include "ui_anchor_component.h"
 
 #include "prism/Widget.h"
 
@@ -231,6 +232,8 @@ private:
     /// The widgets the Designer has selected, the primary one last.
     std::vector<Scene::Entity> m_designerSelection;
     void ShowDesignerMenu(prism::Vec2 at);
+    /// Pins the Designer's selected widgets to their parent with `preset`, keeping them where they are.
+    void ApplyAnchorPreset(Scene::UIAnchorPreset preset);
     /// A corner-handle resize: live while held, one undo step when let go.
     void ResizeWidget(Scene::Entity entity, prism::Rect rect, bool finished);
     Scene::Entity m_resizeWidget = Scene::kInvalidEntity;

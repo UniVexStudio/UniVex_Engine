@@ -2125,6 +2125,54 @@ void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::R
     m_designerSignature = 0;
 }
 
+void EditorEntityEditor::ApplyAnchorPreset(const Scene::UIAnchorPreset preset) {
+    if (!m_designer) {
+        return;
+    }
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    const Core::TypeMetadataEntry* const entry = Scene::FindSceneComponentMetadata(std::type_index(typeid(Scene::UIAnchorComponent)));
+    if (entry == nullptr) {
+        return;
+    }
+    // Each widget: where it is now, inside what it hangs from (its parent's rect, else the screen).
+    std::vector<Scene::UIAnchorComponent> values;
+    std::vector<Scene::Entity> targets;
+    const std::vector<Scene::Entity>& selection = m_designer->Selection();
+    values.reserve(selection.size());
+    for (const Scene::Entity entity : selection) {
+        if (!em.IsAlive(entity)) {
+            continue;
+        }
+        Math::Rect rect{};
+        if (const Math::Rect* const own = WidgetRect(em, entity)) {
+            rect = *own;
+        } else if (em.HasComponent<Scene::UITextComponent>(entity)) {
+            rect = Math::Rect{em.GetComponent<Scene::UITextComponent>(entity).positionPixels, Math::Vector2{0.0F, 0.0F}};
+        } else {
+            continue;
+        }
+        Math::Rect parentRect{Math::Vector2{0.0F, 0.0F}, Math::Vector2{m_designer->Width(), m_designer->Height()}};
+        if (em.HasComponent<Scene::HierarchyComponent>(entity)) {
+            const Scene::Entity parent = em.GetComponent<Scene::HierarchyComponent>(entity).parent;
+            if (parent != Scene::kInvalidEntity && em.IsAlive(parent)) {
+                if (const Math::Rect* const up = WidgetRect(em, parent)) {
+                    parentRect = *up;
+                }
+            }
+        }
+        values.push_back(Scene::MakeUIAnchorForPreset(preset, rect, parentRect));
+        targets.push_back(entity);
+    }
+    std::vector<Editor::ComponentValueEdit> edits;
+    for (std::size_t i = 0U; i < targets.size(); ++i) {
+        edits.push_back(Editor::ComponentValueEdit{targets[i], entry, &values[i], true});
+    }
+    if (!edits.empty()) {
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
+        m_designerSignature = 0;
+    }
+}
+
 void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
     if (!m_designer) {
         return;
@@ -2143,6 +2191,20 @@ void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
         item.enabled = picked >= 2U;
         items.push_back(std::move(item));
     }
+    items.push_back(prism::MenuItem::Sep());
+    // Anchor: pin the selected widgets to their parent (a corner, an edge, the middle, a stretch)
+    // without moving them: what follows the parent when the screen size changes.
+    std::vector<prism::MenuItem> anchors;
+    for (int i = 0; i <= static_cast<int>(Scene::UIAnchorPreset::StretchAll); ++i) {
+        const auto preset = static_cast<Scene::UIAnchorPreset>(i);
+        anchors.push_back(prism::MenuItem::Item(Scene::UIAnchorPresetName(preset), [this, preset] { ApplyAnchorPreset(preset); }));
+        if (preset == Scene::UIAnchorPreset::BottomRight || preset == Scene::UIAnchorPreset::StretchBottom) {
+            anchors.push_back(prism::MenuItem::Sep());
+        }
+    }
+    prism::MenuItem anchorMenu = prism::MenuItem::Sub("Anchor to the parent", std::move(anchors));
+    anchorMenu.enabled = picked >= 1U;
+    items.push_back(std::move(anchorMenu));
     items.push_back(prism::MenuItem::Sep());
     items.push_back(prism::MenuItem::Header("SPREAD  (select three or more)"));
     prism::MenuItem across = prism::MenuItem::Item("Equal gaps, across", [this] { m_designer->DistributeSelection(true); });

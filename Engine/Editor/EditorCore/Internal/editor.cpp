@@ -4737,7 +4737,9 @@ bool Editor::UndoHistoryEntry(HistoryEntry& entry) {
                 return true;
             } else if constexpr (std::is_same_v<EntryType, MultiComponentPropertyHistoryEntry>) {
                 for (auto it = typedEntry.edits.rbegin(); it != typedEntry.edits.rend(); ++it) {
-                    if (!ApplyComponentPropertySnapshot(it->entity, it->metadata, it->before.Get())) {
+                    // An edit that added the component is undone by taking it away.
+                    if (it->added ? !DetachComponentFromMetadata(it->entity, it->metadata)
+                                  : !ApplyComponentPropertySnapshot(it->entity, it->metadata, it->before.Get())) {
                         return false;
                     }
                 }
@@ -4924,7 +4926,8 @@ bool Editor::RedoHistoryEntry(HistoryEntry& entry) {
                 return true;
             } else if constexpr (std::is_same_v<EntryType, MultiComponentPropertyHistoryEntry>) {
                 for (const ComponentPropertyHistoryEntry& edit : typedEntry.edits) {
-                    if (!ApplyComponentPropertySnapshot(edit.entity, edit.metadata, edit.after.Get())) {
+                    if (edit.added ? !AttachComponentFromMetadata(edit.entity, edit.metadata, edit.after.Get())
+                                   : !ApplyComponentPropertySnapshot(edit.entity, edit.metadata, edit.after.Get())) {
                         return false;
                     }
                 }

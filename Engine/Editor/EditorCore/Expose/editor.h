@@ -1658,6 +1658,9 @@ public:
         const Core::TypeMetadataEntry* entry = nullptr;
         /// The whole new component, of the type `entry` describes.
         const void* newInstance = nullptr;
+        /// The entity may lack the component: it is then added with this value (and undo takes it
+        /// away). False: a missing component refuses the whole call.
+        bool addIfMissing = false;
     };
     /// Sets each component as one undo step (and redoes them as one). Nothing changes, and false
     /// comes back, when any edit names an entity that is gone, a component it lacks, or a value
@@ -2342,6 +2345,8 @@ private:
         EditorSelectionSnapshot selectionAfter;
         bool dirtyBefore = false;
         bool dirtyAfter = false;
+        /// This edit added the component (`before` is empty): undo takes it away again.
+        bool added = false;
     };
 
     /// Several components changed together as one step (a group of widgets moved, aligned or
@@ -2799,6 +2804,10 @@ private:
     /// Overwrites a live component with a recorded snapshot of it, for undo and redo. Fails
     /// without mutation when the entity is gone or no longer holds the component, which is what
     /// makes a stale history entry clear the history rather than corrupt the scene.
+    /// Attaches the component `metadata` describes to `entity` with `value`, or takes it away
+    /// (`value` null). What undoing and redoing an edit that added a component does.
+    [[nodiscard]] bool AttachComponentFromMetadata(Scene::Entity entity, const Core::TypeMetadataEntry* metadata, const void* value);
+    [[nodiscard]] bool DetachComponentFromMetadata(Scene::Entity entity, const Core::TypeMetadataEntry* metadata);
     [[nodiscard]] bool ApplyComponentPropertySnapshot(Scene::Entity entity,
                                                          const Core::TypeMetadataEntry* metadata,
                                                          const void* snapshot);
