@@ -570,6 +570,47 @@ bool Editor::SetSelectedComponentValue(const TypeMetadataEntry& entry, const voi
     return true;
 }
 
+bool Editor::SetDocumentComponentValues(const std::span<const ComponentValueEdit> edits) {
+    static_cast<void>(CommitComponentPropertyPreview());
+    if (!IsAuthoringCommandAllowed() || edits.empty()) {
+        return false;
+    }
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    // Everything is checked before anything changes: all of it, or none.
+    for (const ComponentValueEdit& edit : edits) {
+        if (edit.entry == nullptr || edit.newInstance == nullptr || !edit.entry->HasFactory() ||
+            !entityManager.IsAlive(edit.entity) || !IsDocumentEntity(edit.entity) ||
+            !entityManager.HasComponent(edit.entity, edit.entry->typeIndex) ||
+            (edit.entry->isInstanceValid != nullptr && !edit.entry->isInstanceValid(edit.newInstance))) {
+            return false;
+        }
+    }
+    const EditorSelectionSnapshot selection = CaptureSelectionSnapshot();
+    MultiComponentPropertyHistoryEntry entry;
+    entry.selectionBefore = selection;
+    entry.selectionAfter = selection;
+    entry.dirtyBefore = m_sceneDirty;
+    entry.dirtyAfter = true;
+    for (const ComponentValueEdit& edit : edits) {
+        void* const instance = entityManager.GetComponentPointer(edit.entity, edit.entry->typeIndex);
+        Core::TypeInstance before = Core::TypeInstance::Clone(*edit.entry, instance);
+        Core::TypeInstance after = Core::TypeInstance::Clone(*edit.entry, edit.newInstance);
+        if (!before.IsValid() || !after.IsValid()) {
+            // Put back what the earlier edits of this call already changed.
+            for (auto it = entry.edits.rbegin(); it != entry.edits.rend(); ++it) {
+                static_cast<void>(ApplyComponentPropertySnapshot(it->entity, it->metadata, it->before.Get()));
+            }
+            return false;
+        }
+        edit.entry->assignInstance(instance, edit.newInstance);
+        entry.edits.push_back(ComponentPropertyHistoryEntry{edit.entity, edit.entry, std::move(before), std::move(after), selection,
+                                                            selection, entry.dirtyBefore, true});
+    }
+    m_sceneDirty = true;
+    RecordHistory(std::move(entry));
+    return true;
+}
+
 bool Editor::CopySelectedComponent(const TypeMetadataEntry& entry) {
     if (!HasSingleDocumentSelection() || !entry.HasFactory()) {
         return false;

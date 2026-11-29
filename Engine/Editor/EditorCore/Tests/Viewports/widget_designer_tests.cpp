@@ -402,5 +402,152 @@ TEST(WidgetDesignerViewTest, ResizeSnapsTheMovedEdgeToTheCanvasEdge) {
     f.designer.onMouseUp(move);
 }
 
+// ---- selecting several
+
+struct GroupFixture {
+    WidgetDesignerView designer;
+    Scene::Entity a{1, 1};
+    Scene::Entity b{2, 1};
+    Scene::Entity c{3, 1};
+    std::vector<std::vector<Scene::Entity>> selections;
+    std::vector<std::pair<Scene::Entity, prism::Vec2>> lastGroup;
+    int groupCalls = 0;
+    int finishedCalls = 0;
+
+    GroupFixture() {
+        designer.SetResolution(kDesignW, kDesignH);
+        designer.arrange(prism::Rect{0.0F, 0.0F, 1018.0F, 618.0F});
+        const auto item = [](const Scene::Entity e, const prism::Rect r) {
+            WidgetDesignerView::Item i;
+            i.entity = e;
+            i.kind = WidgetDesignerView::Kind::Image;
+            i.name = "W";
+            i.rect = r;
+            return i;
+        };
+        designer.SetItems({item(a, prism::Rect{100.0F, 100.0F, 200.0F, 100.0F}), item(b, prism::Rect{600.0F, 140.0F, 200.0F, 100.0F}),
+                           item(c, prism::Rect{1200.0F, 700.0F, 200.0F, 100.0F})});
+        designer.onSelectionChanged = [this](const std::vector<Scene::Entity>& s) { selections.push_back(s); };
+        designer.onMovedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
+            if (finished) {
+                ++finishedCalls;
+            } else {
+                ++groupCalls;
+                lastGroup = deltas;
+            }
+        };
+    }
+    [[nodiscard]] prism::Vec2 Window(const prism::Vec2 design) const {
+        const prism::Rect r = designer.rect();
+        return designer.CanvasViewState().ToWindow(prism::Rect{r.x, r.y + 18.0F, r.w, r.h - 18.0F}, kDesignW, kDesignH, design);
+    }
+    void Click(const prism::Vec2 design, const std::uint8_t mods = 0) {
+        prism::MouseEvent e;
+        e.pos = Window(design);
+        e.button = prism::MouseButton::Left;
+        e.mods = mods;
+        designer.onMouseDown(e);
+        designer.onMouseUp(e);
+    }
+};
+
+TEST(WidgetDesignerViewTest, ShiftClickAddsAndRemovesFromTheSelection) {
+    GroupFixture f;
+    f.Click(prism::Vec2{150.0F, 150.0F});
+    ASSERT_EQ(f.designer.Selection().size(), 1U);
+    f.Click(prism::Vec2{650.0F, 180.0F}, prism::ModShift);
+    ASSERT_EQ(f.designer.Selection().size(), 2U);
+    EXPECT_EQ(f.designer.Selection().back(), f.b) << "the last one picked is the primary";
+    f.Click(prism::Vec2{150.0F, 150.0F}, prism::ModCtrl);
+    ASSERT_EQ(f.designer.Selection().size(), 1U);
+    EXPECT_EQ(f.designer.Selection().front(), f.b);
+    EXPECT_EQ(f.selections.back().size(), 1U) << "the owner is told each change";
+}
+
+TEST(WidgetDesignerViewTest, AMarqueeSelectsEverythingItTouches) {
+    GroupFixture f;
+    prism::MouseEvent down;
+    down.pos = f.Window(prism::Vec2{50.0F, 50.0F});
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    prism::MouseEvent move = down;
+    move.pos = f.Window(prism::Vec2{700.0F, 220.0F});
+    f.designer.onMouseMove(move);
+    f.designer.onMouseUp(move);
+    ASSERT_EQ(f.designer.Selection().size(), 2U);
+    EXPECT_TRUE(f.designer.Selection()[0] == f.a || f.designer.Selection()[1] == f.a);
+    EXPECT_TRUE(f.designer.Selection()[0] == f.b || f.designer.Selection()[1] == f.b);
+    // A click on the empty canvas clears it.
+    f.Click(prism::Vec2{900.0F, 900.0F});
+    EXPECT_TRUE(f.designer.Selection().empty());
+}
+
+TEST(WidgetDesignerViewTest, DraggingOneOfSeveralMovesAllOfThemTogether) {
+    GroupFixture f;
+    f.Click(prism::Vec2{150.0F, 150.0F});
+    f.Click(prism::Vec2{650.0F, 180.0F}, prism::ModShift);
+    const float zoom = f.designer.Zoom();
+    prism::MouseEvent down;
+    down.pos = f.Window(prism::Vec2{650.0F, 180.0F});
+    down.button = prism::MouseButton::Left;
+    f.designer.SetSnapping(false);
+    f.designer.onMouseDown(down);
+    prism::MouseEvent move = down;
+    move.pos = prism::Vec2{down.pos.x + 40.0F * zoom, down.pos.y + 20.0F * zoom};
+    f.designer.onMouseMove(move);
+    ASSERT_EQ(f.lastGroup.size(), 2U);
+    for (const auto& [entity, delta] : f.lastGroup) {
+        EXPECT_NEAR(delta.x, 40.0F, 1.0F);
+        EXPECT_NEAR(delta.y, 20.0F, 1.0F);
+        EXPECT_TRUE(entity == f.a || entity == f.b);
+    }
+    f.designer.onMouseUp(move);
+    EXPECT_EQ(f.finishedCalls, 1) << "one finish for the whole gesture";
+    EXPECT_EQ(f.designer.Selection().size(), 2U) << "a drag does not shrink the selection";
+}
+
+TEST(WidgetDesignerViewTest, APlainClickOnOneOfSeveralKeepsOnlyThatOne) {
+    GroupFixture f;
+    f.Click(prism::Vec2{150.0F, 150.0F});
+    f.Click(prism::Vec2{650.0F, 180.0F}, prism::ModShift);
+    ASSERT_EQ(f.designer.Selection().size(), 2U);
+    f.Click(prism::Vec2{150.0F, 150.0F});
+    ASSERT_EQ(f.designer.Selection().size(), 1U);
+    EXPECT_EQ(f.designer.Selection().front(), f.a);
+}
+
+TEST(WidgetDesignerViewTest, AlignAndDistributeReportOneGroupMove) {
+    GroupFixture f;
+    f.designer.SetSelection({f.a, f.b, f.c}, f.c);
+    EXPECT_TRUE(f.designer.AlignSelection(WidgetAlign::Left));
+    EXPECT_EQ(f.finishedCalls, 1);
+    // a stays; b and c go to a's left edge (100).
+    bool movedB = false;
+    for (const auto& [entity, delta] : f.lastGroup) {
+        EXPECT_NE(entity, f.a) << "a is already there";
+        movedB = movedB || (entity == f.b && delta.x == -500.0F);
+    }
+    EXPECT_TRUE(movedB);
+    for (const WidgetDesignerView::Item& item : f.designer.Items()) {
+        EXPECT_FLOAT_EQ(item.rect.x, 100.0F);
+    }
+    // Aligned again: nothing left to do.
+    EXPECT_FALSE(f.designer.AlignSelection(WidgetAlign::Left));
+    // Fewer than two are selected: nothing happens.
+    f.designer.SetSelection({f.a}, f.a);
+    EXPECT_FALSE(f.designer.AlignSelection(WidgetAlign::Top));
+    EXPECT_FALSE(f.designer.DistributeSelection(true));
+}
+
+TEST(WidgetDesignerViewTest, TheEditorsOneSelectedEntityDoesNotShrinkTheDesignersSelection) {
+    GroupFixture f;
+    f.designer.SetSelection({f.a, f.b}, f.b);
+    f.designer.SetSelected(f.b);
+    EXPECT_EQ(f.designer.Selection().size(), 2U) << "reported every frame: no change";
+    f.designer.SetSelected(f.c);
+    ASSERT_EQ(f.designer.Selection().size(), 1U);
+    EXPECT_EQ(f.designer.Selection().front(), f.c) << "a different entity replaces it";
+}
+
 } // namespace
 } // namespace AE::Editor

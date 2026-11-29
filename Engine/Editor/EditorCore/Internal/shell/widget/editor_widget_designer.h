@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
+#include "editor_widget_arrange.h"
 #include "editor_widget_canvas_view.h"
 #include "editor_widget_icons.h"
 #include "editor_widget_snap.h"
@@ -57,7 +58,17 @@ public:
 
     void SetItems(std::vector<Item> items);
     [[nodiscard]] const std::vector<Item>& Items() const noexcept { return m_items; }
+    /// The one selected widget (kInvalidEntity: none); the selection becomes just it, unless it is
+    /// already the primary one of a larger selection.
     void SetSelected(Scene::Entity entity);
+    /// Everything selected (Shift or Ctrl click adds and removes, a marquee drag picks a group); the
+    /// primary one, the last picked, is the one the Inspector shows.
+    [[nodiscard]] const std::vector<Scene::Entity>& Selection() const noexcept { return m_selection; }
+    void SetSelection(std::vector<Scene::Entity> selection, Scene::Entity primary);
+    /// Lines the selected widgets up (needs two), or spreads them with equal gaps (needs three).
+    /// Reported as one group move. False when there was nothing to do.
+    bool AlignSelection(WidgetAlign align);
+    bool DistributeSelection(bool horizontal);
     /// The 3D View whose live picture the owner draws under the Designer: its rect is left open.
     void SetLivePreview(Scene::Entity entity);
     [[nodiscard]] Scene::Entity LivePreview() const noexcept { return m_livePreview; }
@@ -69,6 +80,13 @@ public:
 
     /// A widget clicked (kInvalidEntity: the empty canvas).
     std::function<void(Scene::Entity)> onPicked;
+    /// The selection changed (a click, a toggle, a marquee), the primary one last.
+    std::function<void(const std::vector<Scene::Entity>&)> onSelectionChanged;
+    /// Right click at a window position: the owner shows its menu (Align, Distribute ...).
+    std::function<void(prism::Vec2)> onContextMenu;
+    /// Several widgets moved at once (a selection dragged, aligned or spread): each with its own
+    /// offset in design pixels, live while held, then an empty list with `finished`.
+    std::function<void(const std::vector<std::pair<Scene::Entity, prism::Vec2>>&, bool finished)> onMovedGroup;
     /// A widget dragged by `delta` design pixels: live while held, `finished` when let go.
     std::function<void(Scene::Entity, float dx, float dy, bool finished)> onMoved;
     /// A widget resized from one of its corner handles to `rect` (design pixels): live, then `finished`.
@@ -122,6 +140,22 @@ private:
     /// The rectangles a held widget snaps to: every shown widget but it and what is inside it.
     [[nodiscard]] std::vector<prism::Rect> SnapTargets() const;
     [[nodiscard]] WidgetSnapOptions SnapOptions() const;
+    /// The selected widgets that are not inside another selected one: what a drag or an align moves.
+    [[nodiscard]] std::vector<const Item*> SelectedRoots() const;
+    void SetSelectionInternal(std::vector<Scene::Entity> selection, Scene::Entity primary, bool notify);
+    /// Moves the given roots (and what is inside them) by their own offsets and reports it as one
+    /// group move. False when every offset is zero.
+    bool ApplyGroupOffsets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas);
+    [[nodiscard]] bool IsSelected(Scene::Entity entity) const;
+    std::vector<Scene::Entity> m_selection;
+    /// Left pressed on a widget that was already one of several: it only becomes the one selected if
+    /// the mouse is let go without having moved it.
+    bool m_collapseOnRelease = false;
+    bool m_marquee = false;
+    bool m_marqueeAdds = false;
+    prism::Vec2 m_marqueeStart{};
+    prism::Vec2 m_marqueeNow{};
+    std::vector<Scene::Entity> m_marqueeBase;
     WidgetCanvasView m_view;
     bool m_snapping = true;
     float m_grid = 0.0F;

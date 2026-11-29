@@ -225,6 +225,12 @@ private:
     std::vector<std::pair<Scene::Entity, std::array<float, 2>>> m_dragStarts;
     void RefreshDesigner();
     void MoveWidget(Scene::Entity entity, float dx, float dy, bool finished);
+    /// A group of widgets moved, each by its own offset (live), then an empty list with `finished`:
+    /// the whole gesture is one undo step.
+    void MoveWidgets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, bool finished);
+    /// The widgets the Designer has selected, the primary one last.
+    std::vector<Scene::Entity> m_designerSelection;
+    void ShowDesignerMenu(prism::Vec2 at);
     /// A corner-handle resize: live while held, one undo step when let go.
     void ResizeWidget(Scene::Entity entity, prism::Rect rect, bool finished);
     Scene::Entity m_resizeWidget = Scene::kInvalidEntity;

@@ -697,6 +697,11 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
         m_designer->onMoved = [this](const Scene::Entity entity, const float dx, const float dy, const bool finished) {
             MoveWidget(entity, dx, dy, finished);
         };
+        m_designer->onMovedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
+            MoveWidgets(deltas, finished);
+        };
+        m_designer->onSelectionChanged = [this](const std::vector<Scene::Entity>& selection) { m_designerSelection = selection; };
+        m_designer->onContextMenu = [this](const prism::Vec2 at) { ShowDesignerMenu(at); };
         m_designer->onResized = [this](const Scene::Entity entity, const prism::Rect rect, const bool finished) {
             ResizeWidget(entity, rect, finished);
         };
@@ -1899,26 +1904,38 @@ bool CommitWidgetComponent(Scene::IEntityManager& em, const Scene::Entity entity
 } // namespace
 
 void EditorEntityEditor::MoveWidget(const Scene::Entity entity, const float dx, const float dy, const bool finished) {
-    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
-    if (!em.IsAlive(entity)) {
-        m_dragWidget = Scene::kInvalidEntity;
-        m_dragStarts.clear();
+    if (finished) {
+        MoveWidgets({}, true);
         return;
     }
+    MoveWidgets({{entity, prism::Vec2{dx, dy}}}, false);
+}
+
+void EditorEntityEditor::MoveWidgets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
     if (finished) {
-        if (m_dragWidget != entity) {
+        if (m_dragStarts.empty()) {
+            m_dragWidget = Scene::kInvalidEntity;
             return;
         }
-        const auto set = [this](const Core::TypeMetadataEntry& entry, const void* value) {
-            static_cast<void>(m_editor.SetSelectedComponentValue(entry, value));
+        // Every moved widget is put back where it started, and set where it was let go, all as one
+        // step: one Undo takes the whole group back.
+        std::vector<std::pair<const Core::TypeMetadataEntry*, Core::TypeInstance>> values;
+        std::vector<Editor::ComponentValueEdit> edits;
+        const auto collect = [&values, &edits](const Scene::Entity moved, const Core::TypeMetadataEntry& entry, const void* value) {
+            Core::TypeInstance clone = Core::TypeInstance::Clone(entry, value);
+            if (clone.IsValid()) {
+                edits.push_back(Editor::ComponentValueEdit{moved, &entry, nullptr});
+                values.emplace_back(&entry, std::move(clone));
+            }
         };
         for (const auto& [moved, start] : m_dragStarts) {
             if (!em.IsAlive(moved) || WidgetPosition(em, moved) == nullptr) {
                 continue;
             }
-            m_editor.SelectEntity(moved);
             const std::type_index type = WidgetComponentType(em, moved);
             const Math::Vector2 from{start[0], start[1]};
+            const auto set = [&](const Core::TypeMetadataEntry& entry, const void* value) { collect(moved, entry, value); };
             static_cast<void>(CommitWidgetComponent<Scene::UIButtonComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UITextComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UIImageComponent>(em, moved, type, from, set) ||
@@ -1931,39 +1948,54 @@ void EditorEntityEditor::MoveWidget(const Scene::Entity entity, const float dx, 
                               CommitWidgetComponent<Scene::UIScrollContainerComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UIView3DComponent>(em, moved, type, from, set));
         }
-        m_editor.SelectEntity(entity);
+        // CommitWidgetComponent put each component back at its start; the pointers are filled in
+        // now that `values` no longer grows.
+        for (std::size_t i = 0U; i < edits.size(); ++i) {
+            edits[i].newInstance = values[i].second.Get();
+        }
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
         m_dragWidget = Scene::kInvalidEntity;
         m_dragStarts.clear();
         m_designerSignature = 0;
         return;
     }
-    if (m_dragWidget != entity) {
-        // It, and every widget inside it (a Button's label), move together.
-        m_dragWidget = entity;
-        m_dragStarts.clear();
-        for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
-            bool inside = object == entity;
+    if (deltas.empty()) {
+        return;
+    }
+    const auto known = [this](const Scene::Entity entity) {
+        return std::any_of(m_dragStarts.begin(), m_dragStarts.end(), [entity](const auto& start) { return start.first == entity; });
+    };
+    const std::vector<Scene::Entity> objects = m_editor.CollectEntityEditorObjects();
+    for (const auto& [root, delta] : deltas) {
+        if (!em.IsAlive(root)) {
+            continue;
+        }
+        m_dragWidget = root;
+        // The widget, and every widget inside it (a Button's label), move together.
+        for (const Scene::Entity object : objects) {
+            bool inside = object == root;
             for (Scene::Entity cursor = object; !inside && em.HasComponent<Scene::HierarchyComponent>(cursor);) {
                 cursor = em.GetComponent<Scene::HierarchyComponent>(cursor).parent;
                 if (cursor == Scene::kInvalidEntity || !em.IsAlive(cursor)) {
                     break;
                 }
-                inside = cursor == entity;
+                inside = cursor == root;
             }
-            if (const Math::Vector2* position = inside ? WidgetPosition(em, object) : nullptr) {
+            Math::Vector2* const position = inside ? WidgetPosition(em, object) : nullptr;
+            if (position == nullptr) {
+                continue;
+            }
+            // Where it was before this gesture moved it: the first time it is seen.
+            if (!known(object)) {
                 m_dragStarts.emplace_back(object, std::array<float, 2>{position->x, position->y});
             }
-        }
-    }
-    for (const auto& [moved, start] : m_dragStarts) {
-        if (Math::Vector2* position = em.IsAlive(moved) ? WidgetPosition(em, moved) : nullptr) {
-            position->x += dx;
-            position->y += dy;
+            position->x += delta.x;
+            position->y += delta.y;
             // A Scroll Box's scrollbar rides along its edge.
-            if (em.HasComponent<Scene::UIScrollbarComponent>(moved)) {
-                auto& bar = em.GetComponent<Scene::UIScrollbarComponent>(moved).rect.position;
-                bar.x += dx;
-                bar.y += dy;
+            if (em.HasComponent<Scene::UIScrollbarComponent>(object)) {
+                auto& bar = em.GetComponent<Scene::UIScrollbarComponent>(object).rect.position;
+                bar.x += delta.x;
+                bar.y += delta.y;
             }
         }
     }
@@ -2091,6 +2123,42 @@ void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::R
     static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(m_resizeStartRect), true, set));
     m_resizeWidget = Scene::kInvalidEntity;
     m_designerSignature = 0;
+}
+
+void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
+    if (!m_designer) {
+        return;
+    }
+    const std::size_t picked = m_designer->Selection().size();
+    std::vector<prism::MenuItem> items;
+    items.push_back(prism::MenuItem::Header("ALIGN  (select two or more)"));
+    struct Entry {
+        const char* label;
+        WidgetAlign align;
+    };
+    for (const Entry& entry : {Entry{"Left edges", WidgetAlign::Left}, Entry{"Centres, horizontally", WidgetAlign::HorizontalCentre},
+                               Entry{"Right edges", WidgetAlign::Right}, Entry{"Top edges", WidgetAlign::Top},
+                               Entry{"Centres, vertically", WidgetAlign::VerticalCentre}, Entry{"Bottom edges", WidgetAlign::Bottom}}) {
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [this, align = entry.align] { m_designer->AlignSelection(align); });
+        item.enabled = picked >= 2U;
+        items.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sep());
+    items.push_back(prism::MenuItem::Header("SPREAD  (select three or more)"));
+    prism::MenuItem across = prism::MenuItem::Item("Equal gaps, across", [this] { m_designer->DistributeSelection(true); });
+    across.enabled = picked >= 3U;
+    items.push_back(std::move(across));
+    prism::MenuItem down = prism::MenuItem::Item("Equal gaps, down", [this] { m_designer->DistributeSelection(false); });
+    down.enabled = picked >= 3U;
+    items.push_back(std::move(down));
+    items.push_back(prism::MenuItem::Sep());
+    items.push_back(prism::MenuItem::Check("Snap to other widgets", m_designer->Snapping(),
+                                           [this] { m_designer->SetSnapping(!m_designer->Snapping()); }));
+    items.push_back(prism::MenuItem::Check("8 pixel grid", m_designer->GridSize() > 0.0F,
+                                           [this] { m_designer->SetGridSize(m_designer->GridSize() > 0.0F ? 0.0F : 8.0F); }, "G"));
+    items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
+    items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+    prism::showContextMenu(std::move(items), at);
 }
 
 void EditorEntityEditor::ShowResolutionMenu() {

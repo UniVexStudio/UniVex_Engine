@@ -53,10 +53,118 @@ void WidgetDesignerView::SetItems(std::vector<Item> items) {
 }
 
 void WidgetDesignerView::SetSelected(const Scene::Entity entity) {
-    if (m_selected != entity) {
-        m_selected = entity;
-        invalidate();
+    // The editor reports its one selected entity every frame: when that is already the primary
+    // one of the designer's selection, a larger selection is left as it is.
+    if (m_selected == entity && (entity == Scene::kInvalidEntity ? m_selection.empty() : IsSelected(entity))) {
+        return;
     }
+    m_selected = entity;
+    m_selection.clear();
+    if (entity != Scene::kInvalidEntity) {
+        m_selection.push_back(entity);
+    }
+    invalidate();
+}
+
+bool WidgetDesignerView::IsSelected(const Scene::Entity entity) const {
+    return std::find(m_selection.begin(), m_selection.end(), entity) != m_selection.end();
+}
+
+void WidgetDesignerView::SetSelection(std::vector<Scene::Entity> selection, const Scene::Entity primary) {
+    SetSelectionInternal(std::move(selection), primary, false);
+}
+
+void WidgetDesignerView::SetSelectionInternal(std::vector<Scene::Entity> selection, const Scene::Entity primary, const bool notify) {
+    std::vector<Scene::Entity> unique;
+    for (const Scene::Entity entity : selection) {
+        if (entity != Scene::kInvalidEntity && std::find(unique.begin(), unique.end(), entity) == unique.end()) {
+            unique.push_back(entity);
+        }
+    }
+    m_selection = std::move(unique);
+    m_selected = primary;
+    if (primary != Scene::kInvalidEntity && !IsSelected(primary)) {
+        m_selection.push_back(primary);
+    }
+    invalidate();
+    if (notify) {
+        if (onSelectionChanged) {
+            onSelectionChanged(m_selection);
+        }
+        if (onPicked) {
+            onPicked(primary);
+        }
+    }
+}
+
+std::vector<const WidgetDesignerView::Item*> WidgetDesignerView::SelectedRoots() const {
+    std::vector<const Item*> roots;
+    for (const Item& item : m_items) {
+        if (item.visible && item.kind != Kind::Canvas && IsSelected(item.entity) && !IsSelected(item.parent)) {
+            roots.push_back(&item);
+        }
+    }
+    return roots;
+}
+
+bool WidgetDesignerView::ApplyGroupOffsets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas) {
+    std::vector<std::pair<Scene::Entity, prism::Vec2>> moving;
+    for (const auto& delta : deltas) {
+        if (delta.second.x != 0.0F || delta.second.y != 0.0F) {
+            moving.push_back(delta);
+        }
+    }
+    if (moving.empty()) {
+        return false;
+    }
+    for (Item& item : m_items) {
+        for (const auto& [root, offset] : moving) {
+            if (item.entity == root || item.parent == root) {
+                item.rect.x += offset.x;
+                item.rect.y += offset.y;
+            }
+        }
+    }
+    if (onMovedGroup) {
+        onMovedGroup(moving, false);
+        onMovedGroup({}, true);
+    }
+    invalidate();
+    return true;
+}
+
+bool WidgetDesignerView::AlignSelection(const WidgetAlign align) {
+    const std::vector<const Item*> roots = SelectedRoots();
+    if (roots.size() < 2U) {
+        return false;
+    }
+    std::vector<prism::Rect> rects;
+    for (const Item* item : roots) {
+        rects.push_back(item->rect);
+    }
+    const std::vector<prism::Vec2> offsets = AlignOffsets(rects, align);
+    std::vector<std::pair<Scene::Entity, prism::Vec2>> deltas;
+    for (std::size_t i = 0U; i < roots.size(); ++i) {
+        deltas.emplace_back(roots[i]->entity, offsets[i]);
+    }
+    return ApplyGroupOffsets(deltas);
+}
+
+bool WidgetDesignerView::DistributeSelection(const bool horizontal) {
+    const std::vector<const Item*> roots = SelectedRoots();
+    if (roots.size() < 3U) {
+        return false;
+    }
+    std::vector<prism::Rect> rects;
+    for (const Item* item : roots) {
+        rects.push_back(item->rect);
+    }
+    const std::vector<prism::Vec2> offsets = DistributeOffsets(rects, horizontal);
+    std::vector<std::pair<Scene::Entity, prism::Vec2>> deltas;
+    for (std::size_t i = 0U; i < roots.size(); ++i) {
+        deltas.emplace_back(roots[i]->entity, offsets[i]);
+    }
+    return ApplyGroupOffsets(deltas);
 }
 
 void WidgetDesignerView::SetLivePreview(const Scene::Entity entity) {
@@ -144,7 +252,7 @@ WidgetSnapOptions WidgetDesignerView::SnapOptions() const {
 std::vector<prism::Rect> WidgetDesignerView::SnapTargets() const {
     std::vector<prism::Rect> targets;
     for (const Item& item : m_items) {
-        if (!item.visible || item.kind == Kind::Canvas || item.entity == m_selected || item.parent == m_selected) {
+        if (!item.visible || item.kind == Kind::Canvas || IsSelected(item.entity) || IsSelected(item.parent)) {
             continue;
         }
         targets.push_back(item.rect);
@@ -394,13 +502,17 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     // Hover and selection on top: an outline, and handles on the selected one.
     c.pushClip(view);
     for (const Item& item : m_items) {
-        if (!item.visible || (item.entity != m_selected && item.entity != m_hover)) {
+        const bool chosen = IsSelected(item.entity);
+        if (!item.visible || (!chosen && item.entity != m_hover)) {
             continue;
         }
         const prism::Rect v = ToView(item.rect);
         const prism::Rect frame{std::floor(v.x) - 1.0F, std::floor(v.y) - 1.0F, std::ceil(v.w) + 2.0F, std::ceil(v.h) + 2.0F};
-        if (item.entity == m_selected) {
-            c.strokeRect(frame, t.highlight, 2);
+        if (chosen) {
+            c.strokeRect(frame, t.highlight, item.entity == m_selected ? 2 : 1);
+            if (m_selection.size() > 1U) {
+                continue;
+            }
             for (const prism::Vec2 corner : {frame.pos(), prism::Vec2{frame.right(), frame.y}, prism::Vec2{frame.x, frame.bottom()},
                                              prism::Vec2{frame.right(), frame.bottom()}}) {
                 c.fillRect(prism::Rect{corner.x - 3.0F, corner.y - 3.0F, 6.0F, 6.0F}, prism::Color(255, 255, 255));
@@ -411,6 +523,16 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
         } else {
             c.strokeRect(frame, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 140));
         }
+    }
+    // The marquee being dragged.
+    if (m_marquee) {
+        const prism::Vec2 a = prism::Vec2{canvas.x + std::min(m_marqueeStart.x, m_marqueeNow.x) * s,
+                                           canvas.y + std::min(m_marqueeStart.y, m_marqueeNow.y) * s};
+        const prism::Vec2 b = prism::Vec2{canvas.x + std::max(m_marqueeStart.x, m_marqueeNow.x) * s,
+                                           canvas.y + std::max(m_marqueeStart.y, m_marqueeNow.y) * s};
+        const prism::Rect box{a.x, a.y, b.x - a.x, b.y - a.y};
+        c.fillRect(box, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 40));
+        c.strokeRect(box, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 200));
     }
     // The lines a held widget snapped to.
     for (const WidgetSnapGuide& guide : m_guides) {
@@ -427,6 +549,9 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
 }
 
 int WidgetDesignerView::HandleAt(const prism::Vec2 p) const {
+    if (m_selection.size() > 1U) {
+        return -1;
+    }
     for (const Item& item : m_items) {
         if (item.entity != m_selected || !item.visible || item.kind == Kind::Canvas) {
             continue;
@@ -463,6 +588,15 @@ bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
         m_panLast = e.pos;
         return true;
     }
+    if (e.button == prism::MouseButton::Right) {
+        // Right click: what is under the mouse is selected (if it is not already), and the owner may
+        // offer its menu (Align, Distribute ...).
+        const Scene::Entity under = Hit(e.pos);
+        if (under != Scene::kInvalidEntity && !IsSelected(under)) {
+            SetSelectionInternal({under}, under, true);
+        }
+        return onContextMenu ? (onContextMenu(e.pos), true) : false;
+    }
     if (e.button != prism::MouseButton::Left) {
         return false;
     }
@@ -479,16 +613,61 @@ bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
         }
     }
     const Scene::Entity hit = Hit(e.pos);
-    m_selected = hit;
-    if (onPicked) {
-        onPicked(hit);
+    const bool toggle = (e.mods & (prism::ModShift | prism::ModCtrl)) != 0U;
+    m_collapseOnRelease = false;
+    if (hit == Scene::kInvalidEntity) {
+        // The empty canvas: a marquee starts (Shift or Ctrl adds to what is selected).
+        const prism::Vec2 at = m_view.ToDesign(Viewport(), m_designW, m_designH, e.pos);
+        m_marquee = true;
+        m_marqueeAdds = toggle;
+        m_marqueeBase = toggle ? m_selection : std::vector<Scene::Entity>{};
+        m_marqueeStart = at;
+        m_marqueeNow = at;
+        if (!toggle) {
+            SetSelectionInternal({}, Scene::kInvalidEntity, true);
+        }
+        invalidate();
+        return true;
     }
-    m_dragging = hit != Scene::kInvalidEntity;
+    if (toggle) {
+        std::vector<Scene::Entity> next = m_selection;
+        Scene::Entity primary = m_selected;
+        if (const auto it = std::find(next.begin(), next.end(), hit); it != next.end()) {
+            next.erase(it);
+            primary = next.empty() ? Scene::kInvalidEntity : next.back();
+        } else {
+            next.push_back(hit);
+            primary = hit;
+        }
+        SetSelectionInternal(std::move(next), primary, true);
+        return true;
+    }
+    if (!IsSelected(hit)) {
+        SetSelectionInternal({hit}, hit, true);
+    } else {
+        // Part of the selection: it stays whole for a drag, and shrinks to this one on a plain click.
+        m_collapseOnRelease = m_selection.size() > 1U;
+        if (hit != m_selected) {
+            SetSelectionInternal(m_selection, hit, true);
+        } else if (onPicked) {
+            onPicked(hit);
+        }
+    }
+    m_dragging = true;
     m_moved = false;
     m_dragPress = e.pos;
-    for (const Item& item : m_items) {
-        if (item.entity == hit) {
-            m_dragStartRect = item.rect;
+    bool first = true;
+    for (const Item* root : SelectedRoots()) {
+        if (first) {
+            m_dragStartRect = root->rect;
+            first = false;
+        } else {
+            const float right = std::max(m_dragStartRect.right(), root->rect.right());
+            const float bottom = std::max(m_dragStartRect.bottom(), root->rect.bottom());
+            m_dragStartRect.x = std::min(m_dragStartRect.x, root->rect.x);
+            m_dragStartRect.y = std::min(m_dragStartRect.y, root->rect.y);
+            m_dragStartRect.w = right - m_dragStartRect.x;
+            m_dragStartRect.h = bottom - m_dragStartRect.y;
         }
     }
     invalidate();
@@ -499,6 +678,11 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
     if (m_panning) {
         m_view.PanBy(Viewport(), m_designW, m_designH, e.pos - m_panLast);
         m_panLast = e.pos;
+        invalidate();
+        return true;
+    }
+    if (m_marquee) {
+        m_marqueeNow = m_view.ToDesign(Viewport(), m_designW, m_designH, e.pos);
         invalidate();
         return true;
     }
@@ -566,8 +750,8 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         return false;
     }
     const float s = Scale();
-    // Where the widget would be if it followed the mouse exactly, then pulled to a line of the
-    // other widgets or the canvas (Alt: not), and always on whole design pixels.
+    // Where the held widgets (their bounding box) would be if they followed the mouse exactly, then
+    // pulled to a line of the other widgets or the canvas (Alt: not), and always on whole pixels.
     prism::Rect candidate = m_dragStartRect;
     candidate.x += (e.pos.x - m_dragPress.x) / s;
     candidate.y += (e.pos.y - m_dragPress.y) / s;
@@ -579,11 +763,18 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         candidate.y += snapped.offset.y;
         m_guides = snapped.guides;
     }
-    prism::Rect current = m_dragStartRect;
-    for (const Item& item : m_items) {
-        if (item.entity == m_selected) {
-            current = item.rect;
-        }
+    const std::vector<const Item*> roots = SelectedRoots();
+    if (roots.empty()) {
+        return true;
+    }
+    prism::Rect current = roots.front()->rect;
+    for (const Item* root : roots) {
+        const float right = std::max(current.right(), root->rect.right());
+        const float bottom = std::max(current.bottom(), root->rect.bottom());
+        current.x = std::min(current.x, root->rect.x);
+        current.y = std::min(current.y, root->rect.y);
+        current.w = right - current.x;
+        current.h = bottom - current.y;
     }
     const float dx = std::round(candidate.x) - current.x;
     const float dy = std::round(candidate.y) - current.y;
@@ -592,13 +783,19 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         return true;
     }
     m_moved = true;
+    std::vector<std::pair<Scene::Entity, prism::Vec2>> deltas;
+    for (const Item* root : roots) {
+        deltas.emplace_back(root->entity, prism::Vec2{dx, dy});
+    }
     for (Item& item : m_items) {
-        if (item.entity == m_selected || item.parent == m_selected) {
+        if (IsSelected(item.entity) || IsSelected(item.parent)) {
             item.rect.x += dx;
             item.rect.y += dy;
         }
     }
-    if (onMoved) {
+    if (m_selection.size() > 1U && onMovedGroup) {
+        onMovedGroup(deltas, false);
+    } else if (onMoved) {
         onMoved(m_selected, dx, dy, false);
     }
     invalidate();
@@ -608,6 +805,32 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
 bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     if (e.button == prism::MouseButton::Middle && m_panning) {
         m_panning = false;
+        return true;
+    }
+    if (e.button == prism::MouseButton::Left && m_marquee) {
+        m_marquee = false;
+        const prism::Rect box{std::min(m_marqueeStart.x, m_marqueeNow.x), std::min(m_marqueeStart.y, m_marqueeNow.y),
+                              std::fabs(m_marqueeNow.x - m_marqueeStart.x), std::fabs(m_marqueeNow.y - m_marqueeStart.y)};
+        std::vector<Scene::Entity> picked = m_marqueeBase;
+        if (box.w >= 2.0F || box.h >= 2.0F) {
+            std::vector<prism::Rect> rects;
+            std::vector<Scene::Entity> owners;
+            for (const Item& item : m_items) {
+                // A canvas is the surface; a Button's label is part of the Button.
+                const bool label = item.kind == Kind::Text && item.parent != Scene::kInvalidEntity;
+                if (item.visible && item.kind != Kind::Canvas && !label) {
+                    rects.push_back(item.rect);
+                    owners.push_back(item.entity);
+                }
+            }
+            for (const std::size_t index : RectsTouching(rects, box)) {
+                if (std::find(picked.begin(), picked.end(), owners[index]) == picked.end()) {
+                    picked.push_back(owners[index]);
+                }
+            }
+        }
+        const Scene::Entity primary = picked.empty() ? Scene::kInvalidEntity : picked.back();
+        SetSelectionInternal(std::move(picked), primary, true);
         return true;
     }
     if (e.button == prism::MouseButton::Left && m_resizeCorner >= 0) {
@@ -628,9 +851,16 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     }
     m_dragging = false;
     m_guides.clear();
-    if (m_moved && onMoved) {
-        onMoved(m_selected, 0.0F, 0.0F, true);
+    if (m_moved) {
+        if (m_selection.size() > 1U && onMovedGroup) {
+            onMovedGroup({}, true);
+        } else if (onMoved) {
+            onMoved(m_selected, 0.0F, 0.0F, true);
+        }
+    } else if (m_collapseOnRelease && m_selected != Scene::kInvalidEntity) {
+        SetSelectionInternal({m_selected}, m_selected, true);
     }
+    m_collapseOnRelease = false;
     m_moved = false;
     return true;
 }

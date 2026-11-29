@@ -1652,6 +1652,18 @@ public:
     [[nodiscard]] bool SetReparentTransformMode(EditorReparentTransformMode mode);
     [[nodiscard]] EditorReparentTransformMode GetReparentTransformMode() const noexcept;
 
+    /// One component of one document entity set to a new value.
+    struct ComponentValueEdit final {
+        Scene::Entity entity = Scene::kInvalidEntity;
+        const Core::TypeMetadataEntry* entry = nullptr;
+        /// The whole new component, of the type `entry` describes.
+        const void* newInstance = nullptr;
+    };
+    /// Sets each component as one undo step (and redoes them as one). Nothing changes, and false
+    /// comes back, when any edit names an entity that is gone, a component it lacks, or a value
+    /// the component's own validation refuses.
+    [[nodiscard]] bool SetDocumentComponentValues(std::span<const ComponentValueEdit> edits);
+
     /// Replays the most recent supported editor mutation in reverse. It is safe and returns false
     /// when the editor is not running, history is empty, or a target became stale externally.
     [[nodiscard]] bool Undo();
@@ -2332,6 +2344,16 @@ private:
         bool dirtyAfter = false;
     };
 
+    /// Several components changed together as one step (a group of widgets moved, aligned or
+    /// spread): undo puts every `before` back, in reverse order, redo every `after`.
+    struct MultiComponentPropertyHistoryEntry final {
+        std::vector<ComponentPropertyHistoryEntry> edits;
+        EditorSelectionSnapshot selectionBefore;
+        EditorSelectionSnapshot selectionAfter;
+        bool dirtyBefore = false;
+        bool dirtyAfter = false;
+    };
+
     struct CreationHistoryEntry final {
         EditorEntityKind kind = EditorEntityKind::Empty;
         std::string name;
@@ -2416,6 +2438,7 @@ private:
         std::variant<TransformHistoryEntry, NameHistoryEntry, PrimitiveAppearanceHistoryEntry,
                      MeshSourceHistoryEntry,
                      SceneComponentHistoryEntry, ComponentPropertyHistoryEntry,
+                     MultiComponentPropertyHistoryEntry,
                      CreationHistoryEntry, SceneObjectCreationHistoryEntry,
                      DuplicationHistoryEntry,
                      DeletionHistoryEntry, MultiDeletionHistoryEntry,
