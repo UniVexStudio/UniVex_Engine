@@ -384,6 +384,8 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
     if (!platform.shaderCacheDirectory.empty()) {
         config.shaderCachePath = platform.shaderCacheDirectory;
     }
+    // The engine's own plugins sit in a Plugins folder beside the editor.
+    config.enginePluginsDirectory = executableDirectory / "Plugins";
 #if defined(__ANDROID__)
     config.renderBackendPreference = AE::Core::RenderBackendPreference::OpenGL;
 #endif

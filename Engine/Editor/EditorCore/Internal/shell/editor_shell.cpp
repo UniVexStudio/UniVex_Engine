@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_shell.h"
+#include "editor_plugins_window.h"
 #include "editor_layout_store.h"
 #include "editor_shortcut_keys.h"
 #include "prism/AssetBrowser.h"
@@ -496,6 +497,8 @@ prism::Ref<prism::Widget> EditorShell::BuildTitleBar() {
         items.push_back(prism::MenuItem::Check("Bottom Dock", m_dockVisible, [this] {
             ShowDockPanel(m_dockPages ? m_dockPages->activeIndex() : 0, false);
         }));
+        items.push_back(prism::MenuItem::Sep());
+        items.push_back(prism::MenuItem::Item("Plugins...", [this] { ShowPluginsWindow(m_editor); }));
         return items;
     }});
     desc.menus.push_back({"Tools", [this] {

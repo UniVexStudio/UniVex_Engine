@@ -233,6 +233,10 @@ void PluginManager::LoadAll(const NativePluginCapabilityPolicy& policy) {
     }
 }
 
+bool PluginManager::SaveSettings() const {
+    return !m_settingsFile.empty() && WriteDisabledIds(m_settingsFile, m_disabled);
+}
+
 bool PluginManager::SetEnabled(const std::string_view id, const bool enabled) {
     PluginInfo* found = nullptr;
     for (PluginInfo& info : m_plugins) {

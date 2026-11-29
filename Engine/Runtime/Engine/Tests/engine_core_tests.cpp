@@ -6451,5 +6451,42 @@ TEST(EngineCoreTest, UIView3D_ShowsTheWidgetsStageThroughItsCameraEvenWithNoAsse
     engine.Shutdown();
 }
 
+TEST(EngineCoreTest, Plugins_TheProjectsPluginsAreFoundLoadedAndTheSwitchedOffOnesAreLeftAlone) {
+    const std::filesystem::path project = "ae_engine_core_tests_plugins_project";
+    std::filesystem::remove_all(project);
+    const std::filesystem::path loaded = project / "Plugins" / "on";
+    const std::filesystem::path off = project / "Plugins" / "off";
+    std::filesystem::create_directories(loaded);
+    std::filesystem::create_directories(off);
+    const std::string platform(Plugins::PluginManager::CurrentPlatform());
+    const auto manifest = [&](const std::string& id) {
+        return R"({"id":")" + id + R"(","version":"1.0.0","libraries":{")" + platform + R"(":"plugin.bin"}})";
+    };
+    // The valid fixture declares "ae.test-plugin"; the second folder uses the same library under that id
+    // but is switched off, so it is never opened.
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_VALID_PATH}, loaded / "plugin.bin");
+    std::ofstream(loaded / "plugin.json") << manifest("ae.test-plugin");
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_BAD_PROTOCOL_PATH}, off / "plugin.bin");
+    std::ofstream(off / "plugin.json") << manifest("ae.switched-off");
+    std::ofstream(project / "Plugins" / "plugins.json") << R"({"disabled":["ae.switched-off"]})";
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = project;
+    config.enginePluginsDirectory = project / "no-engine-plugins";
+    EngineCore engine(config);
+    engine.Init();
+    Plugins::PluginManager* const manager = engine.GetPluginManager();
+    ASSERT_NE(manager, nullptr);
+    const Plugins::PluginInfo* on = manager->Find("ae.test-plugin");
+    ASSERT_NE(on, nullptr);
+    EXPECT_EQ(on->state, Plugins::PluginState::Loaded) << on->reason;
+    EXPECT_EQ(on->source, "project");
+    const Plugins::PluginInfo* disabled = manager->Find("ae.switched-off");
+    ASSERT_NE(disabled, nullptr);
+    EXPECT_EQ(disabled->state, Plugins::PluginState::Disabled) << "its bad library was never opened";
+    engine.Shutdown();
+    std::filesystem::remove_all(project);
+}
+
 } // namespace
 } // namespace AE::Core::Tests

@@ -181,5 +181,19 @@ TEST_F(PluginManagerTest, TheSwitchedOffListRoundTripsThroughItsFile) {
     EXPECT_EQ(PluginManager::ReadDisabledIds(file), (std::set<std::string>{"ok.id"}));
 }
 
+TEST_F(PluginManagerTest, SavingWritesTheSwitchedOffListToTheSettingsFile) {
+    MakePlugin("test", Manifest("ae.test-plugin"), kValidPlugin);
+    PluginManager manager;
+    EXPECT_FALSE(manager.SaveSettings()) << "no settings file yet";
+    manager.SetSettingsFile(root / "project" / "Plugins" / "plugins.json");
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    ASSERT_TRUE(manager.SetEnabled("ae.test-plugin", false));
+    ASSERT_TRUE(manager.SaveSettings());
+    EXPECT_EQ(PluginManager::ReadDisabledIds(manager.SettingsFile()), (std::set<std::string>{"ae.test-plugin"}));
+    ASSERT_TRUE(manager.SetEnabled("ae.test-plugin", true));
+    ASSERT_TRUE(manager.SaveSettings());
+    EXPECT_TRUE(PluginManager::ReadDisabledIds(manager.SettingsFile()).empty());
+}
+
 } // namespace
 } // namespace AE::Plugins::Tests

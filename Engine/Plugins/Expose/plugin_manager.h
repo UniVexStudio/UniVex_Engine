@@ -79,6 +79,12 @@ public:
     /// recorded on that plugin and does not stop the others.
     void LoadAll(const NativePluginCapabilityPolicy& policy = {});
 
+    /// Where the switched-off list is kept (empty: nowhere, SaveSettings does nothing and says false).
+    void SetSettingsFile(std::filesystem::path file) { m_settingsFile = std::move(file); }
+    [[nodiscard]] const std::filesystem::path& SettingsFile() const noexcept { return m_settingsFile; }
+    /// Writes the switched-off list to the settings file.
+    [[nodiscard]] bool SaveSettings() const;
+
     /// Switches a plugin on or off in the list (false: no plugin has that id). Nothing is loaded or
     /// unloaded now - see RestartNeeded.
     bool SetEnabled(std::string_view id, bool enabled);
@@ -101,6 +107,7 @@ private:
     NativePluginHost m_host;
     std::vector<PluginInfo> m_plugins;
     std::set<std::string> m_disabled;
+    std::filesystem::path m_settingsFile;
 };
 
 } // namespace AE::Plugins

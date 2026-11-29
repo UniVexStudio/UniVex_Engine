@@ -1285,9 +1285,42 @@ void EngineCore::Init() {
                         *m_audioSourceSystem, *m_saveGameSystem, *m_checkpointManager,
                         *m_windowManager);
     m_services->SetVfxWorld(m_vfxWorld.get());
+    InitPlugins();
 
     TransitionState(EngineState::Running);
     AE_INFO("EngineCore: initialized");
+}
+
+void EngineCore::InitPlugins() {
+    // Plugins are native libraries found in two folders: the engine's and the project's. The ones the
+    // project switched off are listed and left alone; the rest are loaded once, here.
+    m_pluginManager = std::make_unique<Plugins::PluginManager>();
+    m_services->SetPluginManager(m_pluginManager.get());
+    const std::filesystem::path projectPlugins =
+        m_config.projectRootDirectory.empty() ? std::filesystem::path{} : m_config.projectRootDirectory / "Plugins";
+    if (!projectPlugins.empty()) {
+        m_pluginManager->SetSettingsFile(projectPlugins / "plugins.json");
+        m_pluginManager->SetDisabledIds(Plugins::PluginManager::ReadDisabledIds(projectPlugins / "plugins.json"));
+    }
+    const std::string_view platform = Plugins::PluginManager::CurrentPlatform();
+    if (!m_config.enginePluginsDirectory.empty()) {
+        m_pluginManager->Discover(m_config.enginePluginsDirectory, "engine", platform);
+    }
+    // The same folder is never read twice (a project that sits beside the executable).
+    std::error_code sameError;
+    const bool sameFolder = !m_config.enginePluginsDirectory.empty() && !projectPlugins.empty() &&
+                            std::filesystem::equivalent(m_config.enginePluginsDirectory, projectPlugins, sameError);
+    if (!projectPlugins.empty() && !sameFolder) {
+        m_pluginManager->Discover(projectPlugins, "project", platform);
+    }
+    m_pluginManager->LoadAll();
+    for (const Plugins::PluginInfo& plugin : m_pluginManager->Plugins()) {
+        if (plugin.state == Plugins::PluginState::Loaded) {
+            AE_INFO("EngineCore: plugin {} {}.{}.{} loaded", plugin.id, plugin.version.major, plugin.version.minor, plugin.version.patch);
+        } else if (plugin.state == Plugins::PluginState::Failed || plugin.state == Plugins::PluginState::NoLibrary) {
+            AE_WARNING("EngineCore: plugin {} is not loaded: {}", plugin.id, plugin.reason);
+        }
+    }
 }
 
 bool EngineCore::Load() {
@@ -5373,6 +5406,11 @@ void EngineCore::Shutdown() {
     m_transientSimulationSessionActive = false;
     m_simulationSpeedScale = 1.0F;
     AE_INFO("EngineCore: shutting down");
+    // The plugins go first: nothing they registered may outlive the engine systems they borrowed.
+    if (m_services.has_value()) {
+        m_services->SetPluginManager(nullptr);
+    }
+    m_pluginManager.reset();
 
     // Exact reverse of Init()'s construction order: CheckpointManager,
     // then SaveGameSystem, then AudioSourceSystem, then AudioSystem, then AudioDevice, then
