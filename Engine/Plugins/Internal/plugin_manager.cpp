@@ -7,6 +7,7 @@
 #include <nlohmann/json.hpp>
 #include <sstream>
 #include <system_error>
+#include <tuple>
 
 namespace AE::Plugins {
 namespace {
@@ -72,7 +73,10 @@ std::string_view PluginManager::CurrentPlatform() noexcept {
 #endif
 }
 
-std::set<std::string> PluginManager::ReadDisabledIds(const std::filesystem::path& file) {
+namespace {
+
+/// The ids in the array `key` of the settings file (valid ids only); empty when the file is missing or damaged.
+std::set<std::string> ReadIdList(const std::filesystem::path& file, const char* const key) {
     std::set<std::string> ids;
     std::ifstream stream(file);
     if (!stream) {
@@ -80,8 +84,8 @@ std::set<std::string> PluginManager::ReadDisabledIds(const std::filesystem::path
     }
     try {
         const nlohmann::json json = nlohmann::json::parse(stream);
-        if (json.is_object() && json.contains("disabled") && json["disabled"].is_array()) {
-            for (const nlohmann::json& id : json["disabled"]) {
+        if (json.is_object() && json.contains(key) && json[key].is_array()) {
+            for (const nlohmann::json& id : json[key]) {
                 if (id.is_string() && IsValidPluginId(id.get<std::string>())) {
                     ids.insert(id.get<std::string>());
                 }
@@ -93,7 +97,25 @@ std::set<std::string> PluginManager::ReadDisabledIds(const std::filesystem::path
     return ids;
 }
 
-bool PluginManager::WriteDisabledIds(const std::filesystem::path& file, const std::set<std::string>& ids) {
+[[nodiscard]] bool VersionLess(const NativePluginVersion& a, const NativePluginVersion& b) {
+    return std::tie(a.major, a.minor, a.patch) < std::tie(b.major, b.minor, b.patch);
+}
+
+[[nodiscard]] std::string VersionText(const NativePluginVersion& v) {
+    return std::to_string(v.major) + "." + std::to_string(v.minor) + "." + std::to_string(v.patch);
+}
+
+} // namespace
+
+std::set<std::string> PluginManager::ReadDisabledIds(const std::filesystem::path& file) {
+    return ReadIdList(file, "disabled");
+}
+
+std::set<std::string> PluginManager::ReadEnabledIds(const std::filesystem::path& file) {
+    return ReadIdList(file, "enabled");
+}
+
+bool PluginManager::WriteDisabledIds(const std::filesystem::path& file, const std::set<std::string>& ids, const std::set<std::string>& enabledIds) {
     std::error_code error;
     if (file.has_parent_path()) {
         std::filesystem::create_directories(file.parent_path(), error);
@@ -102,6 +124,12 @@ bool PluginManager::WriteDisabledIds(const std::filesystem::path& file, const st
     json["disabled"] = nlohmann::json::array();
     for (const std::string& id : ids) {
         json["disabled"].push_back(id);
+    }
+    if (!enabledIds.empty()) {
+        json["enabled"] = nlohmann::json::array();
+        for (const std::string& id : enabledIds) {
+            json["enabled"].push_back(id);
+        }
     }
     std::ofstream stream(file, std::ios::trunc);
     if (!stream) {
@@ -167,6 +195,49 @@ void PluginManager::Discover(const std::filesystem::path& root, const std::strin
         if (json.contains("description") && json["description"].is_string()) {
             info.description = json["description"].get<std::string>().substr(0U, 400U);
         }
+        if (json.contains("category") && json["category"].is_string() && !json["category"].get<std::string>().empty()) {
+            info.category = json["category"].get<std::string>().substr(0U, 40U);
+        }
+        if (json.contains("author") && json["author"].is_string()) {
+            info.author = json["author"].get<std::string>().substr(0U, 80U);
+        }
+        if (json.contains("url") && json["url"].is_string()) {
+            info.url = json["url"].get<std::string>().substr(0U, 300U);
+        }
+        info.experimental = json.contains("experimental") && json["experimental"].is_boolean() && json["experimental"].get<bool>();
+        info.enabledByDefault = !(json.contains("enabledByDefault") && json["enabledByDefault"].is_boolean() && !json["enabledByDefault"].get<bool>());
+        if (json.contains("platforms") && json["platforms"].is_array()) {
+            for (const nlohmann::json& name : json["platforms"]) {
+                if (name.is_string() && info.platforms.size() < 16U) {
+                    info.platforms.push_back(name.get<std::string>());
+                }
+            }
+        }
+        if (json.contains("dependencies") && json["dependencies"].is_array()) {
+            bool bad = false;
+            for (const nlohmann::json& entry : json["dependencies"]) {
+                PluginDependency dependency;
+                std::string versionText;
+                if (entry.is_string()) {
+                    dependency.id = entry.get<std::string>();
+                } else if (entry.is_object() && entry.contains("id") && entry["id"].is_string()) {
+                    dependency.id = entry["id"].get<std::string>();
+                    if (entry.contains("version") && entry["version"].is_string()) {
+                        versionText = entry["version"].get<std::string>();
+                    }
+                }
+                if (!IsValidPluginId(dependency.id) || (!versionText.empty() && !ParseVersion(versionText, dependency.minimumVersion)) ||
+                    info.dependencies.size() >= 32U) {
+                    bad = true;
+                    break;
+                }
+                info.dependencies.push_back(std::move(dependency));
+            }
+            if (bad) {
+                fail("\"dependencies\" holds plugin ids, or {\"id\", \"version\"} entries with a version like 1.2.3");
+                continue;
+            }
+        }
         if (!json.contains("version") || !json["version"].is_string() || !ParseVersion(json["version"].get<std::string>(), info.version)) {
             fail("\"version\" must look like 1.2.3");
             continue;
@@ -187,7 +258,15 @@ void PluginManager::Discover(const std::filesystem::path& root, const std::strin
                 info.library = folder / name;
             }
         }
-        info.enabled = m_disabled.count(info.id) == 0U;
+        info.enabled = m_disabled.count(info.id) == 0U && (info.enabledByDefault || m_enabledExplicitly.count(info.id) != 0U);
+        if (!info.platforms.empty() && std::find(info.platforms.begin(), info.platforms.end(), std::string(platform)) == info.platforms.end()) {
+            std::string list;
+            for (const std::string& name : info.platforms) {
+                list += (list.empty() ? "" : ", ") + name;
+            }
+            info.state = PluginState::Unsupported;
+            info.reason = "For " + list + "; this is " + std::string(platform) + ".";
+        }
         m_plugins.push_back(std::move(info));
     }
 }
@@ -195,11 +274,19 @@ void PluginManager::Discover(const std::filesystem::path& root, const std::strin
 void PluginManager::SetDisabledIds(std::set<std::string> ids) {
     m_disabled = std::move(ids);
     for (PluginInfo& info : m_plugins) {
-        info.enabled = m_disabled.count(info.id) == 0U;
+        info.enabled = m_disabled.count(info.id) == 0U && (info.enabledByDefault || m_enabledExplicitly.count(info.id) != 0U);
+    }
+}
+
+void PluginManager::SetEnabledIds(std::set<std::string> ids) {
+    m_enabledExplicitly = std::move(ids);
+    for (PluginInfo& info : m_plugins) {
+        info.enabled = m_disabled.count(info.id) == 0U && (info.enabledByDefault || m_enabledExplicitly.count(info.id) != 0U);
     }
 }
 
 void PluginManager::LoadAll(const NativePluginCapabilityPolicy& policy) {
+    // First, the ones that will not be opened at all.
     for (PluginInfo& info : m_plugins) {
         if (info.state != PluginState::Found) {
             continue;
@@ -207,34 +294,82 @@ void PluginManager::LoadAll(const NativePluginCapabilityPolicy& policy) {
         if (!info.enabled) {
             info.state = PluginState::Disabled;
             info.reason = "Switched off for this project.";
-            continue;
-        }
-        if (info.library.empty()) {
+        } else if (info.library.empty()) {
             info.state = PluginState::NoLibrary;
             info.reason = "plugin.json names no library for " + std::string(CurrentPlatform()) + ".";
-            continue;
         }
-        const NativePluginLoadResult result = m_host.Load(info.library, policy);
-        if (!result.IsLoaded()) {
-            Failure(info, result.message.empty() ? "The library could not be loaded." : result.message);
-            continue;
+    }
+    const auto find = [this](const std::string& id) -> PluginInfo* {
+        for (PluginInfo& other : m_plugins) {
+            if (other.id == id) {
+                return &other;
+            }
         }
-        if (result.pluginId != info.id) {
-            // The library is another plugin than its folder says: put it back and say so.
-            static_cast<void>(m_host.Unload(result.pluginId));
-            Failure(info, "The library declares the id " + result.pluginId + ", plugin.json says " + info.id + ".");
-            continue;
+        return nullptr;
+    };
+    // Then each plugin once everything it needs is loaded; one that needs something that is missing,
+    // too old, switched off or failed is Failed with that reason. Rounds until nothing changes.
+    bool progress = true;
+    while (progress) {
+        progress = false;
+        for (PluginInfo& info : m_plugins) {
+            if (info.state != PluginState::Found) {
+                continue;
+            }
+            bool waiting = false;
+            std::string blocked;
+            for (const PluginDependency& dependency : info.dependencies) {
+                const PluginInfo* needed = find(dependency.id);
+                if (needed == nullptr) {
+                    blocked = "Needs " + dependency.id + ", which is not installed.";
+                } else if (VersionLess(needed->version, dependency.minimumVersion)) {
+                    blocked = "Needs " + dependency.id + " " + VersionText(dependency.minimumVersion) + " or newer; this is " + VersionText(needed->version) + ".";
+                } else if (needed->state == PluginState::Found) {
+                    waiting = true;
+                } else if (needed->state != PluginState::Loaded) {
+                    blocked = "Needs " + dependency.id + ", which is " + (needed->state == PluginState::Disabled ? "switched off" : "not loaded") + ".";
+                }
+                if (!blocked.empty()) {
+                    break;
+                }
+            }
+            if (!blocked.empty()) {
+                Failure(info, blocked);
+                progress = true;
+                continue;
+            }
+            if (waiting) {
+                continue;
+            }
+            progress = true;
+            const NativePluginLoadResult result = m_host.Load(info.library, policy);
+            if (!result.IsLoaded()) {
+                Failure(info, result.message.empty() ? "The library could not be loaded." : result.message);
+                continue;
+            }
+            if (result.pluginId != info.id) {
+                // The library is another plugin than its folder says: put it back and say so.
+                static_cast<void>(m_host.Unload(result.pluginId));
+                Failure(info, "The library declares the id " + result.pluginId + ", plugin.json says " + info.id + ".");
+                continue;
+            }
+            info.state = PluginState::Loaded;
+            info.reason.clear();
+            if (const NativePluginManifest* manifest = m_registry.FindManifest(info.id)) {
+                info.capabilityIds = manifest->capabilityIds;
+            }
         }
-        info.state = PluginState::Loaded;
-        info.reason.clear();
-        if (const NativePluginManifest* manifest = m_registry.FindManifest(info.id)) {
-            info.capabilityIds = manifest->capabilityIds;
+    }
+    // What is still waiting is waiting on itself: a cycle.
+    for (PluginInfo& info : m_plugins) {
+        if (info.state == PluginState::Found) {
+            Failure(info, "Its dependencies need each other (a dependency cycle).");
         }
     }
 }
 
 bool PluginManager::SaveSettings() const {
-    return !m_settingsFile.empty() && WriteDisabledIds(m_settingsFile, m_disabled);
+    return !m_settingsFile.empty() && WriteDisabledIds(m_settingsFile, m_disabled, m_enabledExplicitly);
 }
 
 bool PluginManager::SetEnabled(const std::string_view id, const bool enabled) {
@@ -248,10 +383,18 @@ bool PluginManager::SetEnabled(const std::string_view id, const bool enabled) {
         return false;
     }
     found->enabled = enabled;
+    // Kept as the exception to the plugin's own default: a plugin that is on by default is listed when it
+    // is switched off; one that is off by default is listed when it is switched on.
     if (enabled) {
         m_disabled.erase(std::string(id));
+        if (!found->enabledByDefault) {
+            m_enabledExplicitly.insert(std::string(id));
+        }
     } else {
-        m_disabled.insert(std::string(id));
+        if (found->enabledByDefault) {
+            m_disabled.insert(std::string(id));
+        }
+        m_enabledExplicitly.erase(std::string(id));
     }
     return true;
 }
@@ -260,6 +403,63 @@ bool PluginManager::RestartNeeded() const noexcept {
     return std::any_of(m_plugins.begin(), m_plugins.end(), [](const PluginInfo& info) {
         return (info.enabled && info.state == PluginState::Disabled) || (!info.enabled && info.state == PluginState::Loaded);
     });
+}
+
+std::vector<std::string> PluginManager::DependentsOf(const std::string_view id) const {
+    std::vector<std::string> ids;
+    for (const PluginInfo& info : m_plugins) {
+        if (std::any_of(info.dependencies.begin(), info.dependencies.end(), [&](const PluginDependency& d) { return d.id == id; })) {
+            ids.push_back(info.id);
+        }
+    }
+    return ids;
+}
+
+std::vector<std::string> PluginManager::PlanEnable(const std::string_view id) const {
+    std::vector<std::string> order;
+    if (Find(id) == nullptr) {
+        return order;
+    }
+    std::set<std::string> visiting;
+    // Dependencies first (depth first), each once; a plugin already on is left out.
+    const auto visit = [&](const auto& self, const std::string& current) -> void {
+        const PluginInfo* info = Find(current);
+        if (info == nullptr || !visiting.insert(current).second) {
+            return;
+        }
+        for (const PluginDependency& dependency : info->dependencies) {
+            self(self, dependency.id);
+        }
+        if (!info->enabled) {
+            order.push_back(current);
+        }
+    };
+    visit(visit, std::string(id));
+    return order;
+}
+
+std::vector<std::string> PluginManager::PlanDisable(const std::string_view id) const {
+    std::vector<std::string> order;
+    const PluginInfo* root = Find(id);
+    if (root == nullptr) {
+        return order;
+    }
+    std::set<std::string> visiting;
+    // Dependents first (depth first), each once; a plugin already off is left out.
+    const auto visit = [&](const auto& self, const std::string& current) -> void {
+        if (!visiting.insert(current).second) {
+            return;
+        }
+        for (const std::string& dependent : DependentsOf(current)) {
+            self(self, dependent);
+        }
+        const PluginInfo* info = Find(current);
+        if (info != nullptr && info->enabled) {
+            order.push_back(current);
+        }
+    };
+    visit(visit, std::string(id));
+    return order;
 }
 
 const PluginInfo* PluginManager::Find(const std::string_view id) const noexcept {

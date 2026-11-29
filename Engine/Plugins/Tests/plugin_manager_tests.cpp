@@ -195,5 +195,124 @@ TEST_F(PluginManagerTest, SavingWritesTheSwitchedOffListToTheSettingsFile) {
     EXPECT_TRUE(PluginManager::ReadDisabledIds(manager.SettingsFile()).empty());
 }
 
+TEST_F(PluginManagerTest, TheManifestsCategoryAuthorUrlAndFlagsAreKept) {
+    MakePlugin("rich", R"({"id":"ae.rich","version":"2.0.0","category":"Input","author":"Westward Studio","url":"https://example.org/rich","experimental":true,"enabledByDefault":false})");
+    MakePlugin("plain", R"({"id":"ae.plain","version":"1.0.0"})");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    const PluginInfo* rich = manager.Find("ae.rich");
+    ASSERT_NE(rich, nullptr);
+    EXPECT_EQ(rich->category, "Input");
+    EXPECT_EQ(rich->author, "Westward Studio");
+    EXPECT_EQ(rich->url, "https://example.org/rich");
+    EXPECT_TRUE(rich->experimental);
+    EXPECT_FALSE(rich->enabledByDefault);
+    EXPECT_FALSE(rich->enabled) << "off until switched on";
+    const PluginInfo* plain = manager.Find("ae.plain");
+    ASSERT_NE(plain, nullptr);
+    EXPECT_EQ(plain->category, "Other");
+    EXPECT_FALSE(plain->experimental);
+    EXPECT_TRUE(plain->enabledByDefault);
+    EXPECT_TRUE(plain->enabled);
+}
+
+TEST_F(PluginManagerTest, APluginOffByDefaultIsRememberedAsSwitchedOnAndRoundTrips) {
+    MakePlugin("rich", R"({"id":"ae.rich","version":"2.0.0","enabledByDefault":false})");
+    PluginManager manager;
+    manager.SetSettingsFile(root / "settings" / "plugins.json");
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    ASSERT_TRUE(manager.SetEnabled("ae.rich", true));
+    EXPECT_TRUE(manager.DisabledIds().empty());
+    EXPECT_EQ(manager.EnabledIds(), (std::set<std::string>{"ae.rich"}));
+    ASSERT_TRUE(manager.SaveSettings());
+    EXPECT_EQ(PluginManager::ReadEnabledIds(manager.SettingsFile()), (std::set<std::string>{"ae.rich"}));
+
+    PluginManager again;
+    again.SetEnabledIds(PluginManager::ReadEnabledIds(manager.SettingsFile()));
+    again.SetDisabledIds(PluginManager::ReadDisabledIds(manager.SettingsFile()));
+    again.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    EXPECT_TRUE(again.Find("ae.rich")->enabled);
+    ASSERT_TRUE(again.SetEnabled("ae.rich", false));
+    EXPECT_TRUE(again.EnabledIds().empty());
+    EXPECT_TRUE(again.DisabledIds().empty()) << "off is its default: nothing to remember";
+}
+
+TEST_F(PluginManagerTest, APluginForOtherPlatformsIsListedAsUnsupportedAndNeverLoaded) {
+    MakePlugin("other", R"({"id":"ae.other","version":"1.0.0","platforms":["plan9","haiku"]})");
+    MakePlugin("this", "{\"id\":\"ae.this\",\"version\":\"1.0.0\",\"platforms\":[\"" + std::string(PluginManager::CurrentPlatform()) + "\"]}");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    EXPECT_EQ(manager.Find("ae.other")->state, PluginState::Unsupported);
+    EXPECT_NE(manager.Find("ae.other")->reason.find("plan9, haiku"), std::string::npos);
+    EXPECT_NE(manager.Find("ae.this")->state, PluginState::Unsupported);
+    manager.LoadAll();
+    EXPECT_EQ(manager.Find("ae.other")->state, PluginState::Unsupported) << "LoadAll leaves it alone";
+}
+
+TEST_F(PluginManagerTest, APluginThatNeedsAnotherSaysWhyItCannotLoad) {
+    const std::string library = R"(,"libraries":{")" + std::string(PluginManager::CurrentPlatform()) + R"(":"plugin.bin"}})";
+    MakePlugin("needs-missing", R"({"id":"ae.a","version":"1.0.0","dependencies":["ae.not-installed"])" + library);
+    MakePlugin("needs-old", R"({"id":"ae.b","version":"1.0.0","dependencies":[{"id":"ae.c","version":"2.0.0"}])" + library);
+    MakePlugin("old", R"({"id":"ae.c","version":"1.5.0"})");
+    MakePlugin("needs-off", R"({"id":"ae.d","version":"1.0.0","dependencies":["ae.e"])" + library);
+    MakePlugin("off", R"({"id":"ae.e","version":"1.0.0"})");
+    PluginManager manager;
+    manager.SetDisabledIds({"ae.e"});
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    EXPECT_EQ(manager.Find("ae.a")->state, PluginState::Failed);
+    EXPECT_NE(manager.Find("ae.a")->reason.find("ae.not-installed, which is not installed"), std::string::npos);
+    EXPECT_NE(manager.Find("ae.b")->reason.find("2.0.0 or newer; this is 1.5.0"), std::string::npos);
+    EXPECT_NE(manager.Find("ae.d")->reason.find("ae.e, which is switched off"), std::string::npos);
+}
+
+TEST_F(PluginManagerTest, DependenciesLoadFirstAndACycleIsCaught) {
+    // The valid fixture is "ae.test-plugin": the second plugin needs it and uses a library that refuses to
+    // load, so its own reason (not a dependency one) shows that the dependency was loaded first.
+    MakePlugin("base", Manifest("ae.test-plugin"), kValidPlugin);
+    MakePlugin("top", R"({"id":"ae.top","version":"1.0.0","dependencies":["ae.test-plugin"],"libraries":{")" +
+                          std::string(PluginManager::CurrentPlatform()) + R"(":"plugin.bin"}})",
+               kBadProtocolPlugin);
+    // listed first alphabetically, so a plain in-order pass would try it before its dependency
+    MakePlugin("aaa-cycle-1", R"({"id":"ae.cycle1","version":"1.0.0","dependencies":["ae.cycle2"],"libraries":{")" +
+                                  std::string(PluginManager::CurrentPlatform()) + R"(":"plugin.bin"}})",
+               kValidPlugin);
+    MakePlugin("aaa-cycle-2", R"({"id":"ae.cycle2","version":"1.0.0","dependencies":["ae.cycle1"],"libraries":{")" +
+                                  std::string(PluginManager::CurrentPlatform()) + R"(":"plugin.bin"}})",
+               kValidPlugin);
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    EXPECT_EQ(manager.Find("ae.test-plugin")->state, PluginState::Loaded);
+    const PluginInfo* top = manager.Find("ae.top");
+    ASSERT_NE(top, nullptr);
+    EXPECT_EQ(top->state, PluginState::Failed);
+    EXPECT_EQ(top->reason.find("Needs"), std::string::npos) << "it got as far as loading its own library: " << top->reason;
+    EXPECT_NE(manager.Find("ae.cycle1")->reason.find("cycle"), std::string::npos);
+    EXPECT_NE(manager.Find("ae.cycle2")->reason.find("cycle"), std::string::npos);
+}
+
+TEST_F(PluginManagerTest, PlansSayWhichOthersGoWithAPluginBeingSwitchedOnOrOff) {
+    MakePlugin("a", R"({"id":"ae.a","version":"1.0.0","dependencies":["ae.b"]})");
+    MakePlugin("b", R"({"id":"ae.b","version":"1.0.0","dependencies":["ae.c"]})");
+    MakePlugin("c", R"({"id":"ae.c","version":"1.0.0"})");
+    MakePlugin("d", R"({"id":"ae.d","version":"1.0.0"})");
+    {
+        PluginManager off;
+        off.SetDisabledIds({"ae.a", "ae.b", "ae.c", "ae.d"});
+        off.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+        EXPECT_EQ(off.PlanEnable("ae.a"), (std::vector<std::string>{"ae.c", "ae.b", "ae.a"})) << "what it needs first";
+        EXPECT_EQ(off.PlanEnable("ae.d"), (std::vector<std::string>{"ae.d"}));
+        EXPECT_TRUE(off.PlanEnable("no.such").empty());
+    }
+    PluginManager on;
+    on.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    EXPECT_EQ(on.PlanDisable("ae.c"), (std::vector<std::string>{"ae.a", "ae.b", "ae.c"})) << "what needs it goes first";
+    EXPECT_EQ(on.PlanDisable("ae.a"), (std::vector<std::string>{"ae.a"}));
+    EXPECT_EQ(on.DependentsOf("ae.b"), (std::vector<std::string>{"ae.a"}));
+    ASSERT_TRUE(on.SetEnabled("ae.b", false));
+    EXPECT_EQ(on.PlanDisable("ae.c"), (std::vector<std::string>{"ae.a", "ae.c"})) << "one already off is left out";
+}
+
 } // namespace
 } // namespace AE::Plugins::Tests
