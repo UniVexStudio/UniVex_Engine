@@ -9,7 +9,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$installDir = \"$env:LOCALAPPDATA\Programs\Afterlight_Engine\"; " ^
   "Write-Host 'Target Directory:' $installDir; " ^
   "if (-not (Test-Path $installDir)) { New-Item -ItemType Directory -Path $installDir -Force | Out-Null }; " ^
-  "$srcDir = if (Test-Path '.aebt\bin\Windows\Release\ae_editor.exe') { '.aebt\bin\Windows\Release' } elseif (Test-Path 'package\AfterlightEngine-Editor\ae_editor.exe') { 'package\AfterlightEngine-Editor' } else { throw 'Built ae_editor.exe not found. Run ./aebt build AEEditor Windows Release first.' }; " ^
+  "$srcDir = if (Test-Path '.aebt\bin\Windows\Release\ae_editor.exe') { '.aebt\bin\Windows\Release' } elseif (Test-Path 'package\AfterlightEngine-Editor\ae_editor.exe') { 'package\AfterlightEngine-Editor' } else { throw 'Built ae_editor.exe not found. Run ./aebt build AEditor Windows Release first.' }; " ^
   "Copy-Item \"$srcDir\ae_editor.exe\" -Destination \"$installDir\ae_editor.exe\" -Force; " ^
   "Get-ChildItem \"$srcDir\*.dll\" -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName -Destination \"$installDir\$($_.Name)\" -Force }; " ^
   "if (Test-Path \"$srcDir\prism_assets\") { Copy-Item \"$srcDir\prism_assets\" -Destination \"$installDir\prism_assets\" -Recurse -Force }; " ^

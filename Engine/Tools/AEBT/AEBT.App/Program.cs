@@ -46,7 +46,7 @@ namespace AEBuildTool
             Console.WriteLine("  aebt --list-targets");
             Console.WriteLine("  aebt --list-modules\n");
             Console.WriteLine("Arguments:");
-            Console.WriteLine("  TargetName     Name of target (e.g. AETests, AEEditor, AERuntime)");
+            Console.WriteLine("  TargetName     Name of target (e.g. AETests, AEditor, AERuntime)");
             Console.WriteLine("  Platform       Linux (default), Windows, Mac, Android");
             Console.WriteLine("  Configuration  Debug (default), Development, Release, Sanitizers");
             Console.WriteLine("  -j <Jobs>      Parallel build jobs (default: logical CPU count)");
@@ -94,7 +94,7 @@ namespace AEBuildTool
         {
             Console.WriteLine("[AEBT] Registered Targets:");
             Console.WriteLine("  - AETests   (Unit tests executable)");
-            Console.WriteLine("  - AEEditor  (Full editor application)");
+            Console.WriteLine("  - AEditor   (Full editor application)");
             Console.WriteLine("  - AERuntime (Standalone game player)");
             Console.WriteLine("  - AEPack    (Cooking & packaging tool)");
             return 0;

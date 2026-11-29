@@ -140,7 +140,7 @@ jobs:
           ./aebt build AERuntime Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
           ./aebt build AEPack Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
           ./aebt build AEAssetWorkload Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
-          ./aebt build AEEditor Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
+          ./aebt build AEditor Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
           ./aebt build AEPrismTests Linux ${{ matrix.mode }} -j"$(nproc)" 2>&1 | tee -a build-output.log
           ccache -s
 
@@ -278,7 +278,7 @@ jobs:
         run: |
           set -euo pipefail
           ccache -z
-          for target in AEEditor AERuntime AEPack AEAssetWorkload; do
+          for target in AEditor AERuntime AEPack AEAssetWorkload; do
             ./aebt build "$target" Linux Release -j"$(nproc)"
           done
           ccache -s
@@ -372,7 +372,7 @@ jobs:
         run: |
           set -euo pipefail
           ccache -z
-          for target in AEEditor AERuntime AEPack AEAssetWorkload AEPrismTests; do
+          for target in AEditor AERuntime AEPack AEAssetWorkload AEPrismTests; do
             ./aebt build "$target" Windows Release -j4
           done
           ccache -s
@@ -494,7 +494,7 @@ jobs:
           ccache -z
           for abi in arm64-v8a x86_64; do
             AEBT_ANDROID_ABI="${abi}" ./aebt build AEAndroid Android Release -j"$(nproc)"
-            AEBT_ANDROID_ABI="${abi}" ./aebt build AEEditorAndroid Android Release -j"$(nproc)"
+            AEBT_ANDROID_ABI="${abi}" ./aebt build AEditorAndroid Android Release -j"$(nproc)"
           done
           ccache -s
       - name: Save the compiler cache

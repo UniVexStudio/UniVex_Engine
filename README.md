@@ -19,7 +19,7 @@ Production-grade real-time 3D engine and PRISM editor targeting Desktop (Linux, 
 xvfb-run -a ./.aebt/bin/Linux/Debug/AETests
 
 # Build the Editor
-./aebt build AEEditor Linux Release
+./aebt build AEditor Linux Release
 ```
 
 Afterlight Hub (the desktop launcher, Linux/Windows installers, and Android Hub APK host) is developed in its own standalone repository at [WestwardStudio/Afterlight_Hub](https://github.com/WestwardStudio/Afterlight_Hub) and integrates with engine `.aepackage` releases through the frozen contracts in [contracts/v2/](contracts/v2/README.md).
