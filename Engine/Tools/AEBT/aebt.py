@@ -146,6 +146,11 @@ ANDROID_EDITOR_ABI_VERSION_ENTRY = "AeEditorAbiVersion"
 # Optional static Linux UI libraries built when system packages are absent or AEBT_STATIC_LINUX_UI=1.
 LINUX_GLFW_REPO = ("glfw", "https://github.com/glfw/glfw.git", "3.4")
 LINUX_GLEW_REPO = ("glew", "https://github.com/Perlmint/glew-cmake.git", "glew-cmake-2.2.0")
+# Rust: the engine's Rust code is one crate built into a static library (Engine/Rust/ae_rust) and linked like the
+# other third-party static libraries. Each platform's Rust target triple (Android's come from ANDROID_ABI_TRIPLES).
+RUST_CRATE_DIRECTORY = ("Engine", "Rust", "ae_rust")
+RUST_LIBRARY_NAME = "libae_rust.a"
+RUST_PLATFORM_TRIPLES = {"Linux": "x86_64-unknown-linux-gnu", "Windows": "x86_64-pc-windows-gnu"}
 
 
 def select_for_platform(entries, platform):
@@ -671,6 +676,61 @@ class EngineBuilder:
 
         return [gen_dir, retarget_gen, ui_gen, editor_gen, vp_render_gen.parent, vp_render_gen]
 
+    def ensure_rust(self, toolchain, configuration: str) -> bool:
+        """Builds the engine's Rust crate into tp_lib/<platform>/libae_rust.a. Returns whether the library is there.
+
+        Without a Rust toolchain (or the target for this platform) the build goes on without Rust and says so, unless
+        AEBT_REQUIRE_RUST=1 (CI sets it) makes that an error. C++ code that uses the library is compiled only when
+        this returns True (AE_HAS_RUST=1).
+        """
+        crate = self.repo_root.joinpath(*RUST_CRATE_DIRECTORY)
+        if not (crate / "Cargo.toml").is_file():
+            return False
+        required = os.environ.get("AEBT_REQUIRE_RUST", "").strip() in ("1", "true", "yes")
+
+        def unavailable(reason: str) -> bool:
+            if required:
+                raise RuntimeError(f"[AEBT] Rust is required (AEBT_REQUIRE_RUST=1) but {reason}")
+            print(f"[AEBT] Warning: building without Rust: {reason}", flush=True)
+            return False
+
+        cargo = shutil.which("cargo")
+        if cargo is None:
+            home_cargo = Path.home() / ".cargo" / "bin" / ("cargo.exe" if os.name == "nt" else "cargo")
+            cargo = str(home_cargo) if home_cargo.is_file() else None
+        if cargo is None:
+            return unavailable("cargo was not found (install Rust from https://rustup.rs)")
+        triple = ANDROID_ABI_TRIPLES[toolchain.abi] if toolchain.is_android else RUST_PLATFORM_TRIPLES.get(toolchain.platform)
+        if triple is None:
+            return unavailable(f"there is no Rust target for {toolchain.platform}")
+        release = configuration in ("Release", "Shipping")
+        target_dir = self.repo_root / ".aebt" / "rust" / toolchain.output_dir
+        command = [cargo, "build", "--target", triple, "--target-dir", str(target_dir)]
+        if release:
+            command.append("--release")
+        if (crate / "Cargo.lock").is_file():
+            command.append("--locked")
+        env = dict(os.environ, CARGO_TERM_COLOR="never", CARGO_NET_OFFLINE="true")
+        print(f"[AEBT] Building Rust crate ae_rust ({triple}, {'release' if release else 'dev'})...", flush=True)
+        # Run in the crate's folder so its rust-toolchain.toml picks the pinned compiler.
+        result = subprocess.run(command, cwd=str(crate), env=env, capture_output=True, text=True)
+        if result.returncode != 0:
+            output = (result.stderr or result.stdout).strip()
+            hint = f" (install the target with: rustup target add {triple})" if "target may not be installed" in output else ""
+            if required:
+                print(output, flush=True)
+            last_line = output.splitlines()[-1] if output else "no output"
+            return unavailable(f"cargo failed{hint}: {last_line}")
+        built = target_dir / triple / ("release" if release else "debug") / RUST_LIBRARY_NAME
+        if not built.is_file():
+            return unavailable(f"cargo did not produce {built}")
+        tp_lib_dir = self.repo_root / ".aebt" / "tp_lib" / toolchain.output_dir
+        tp_lib_dir.mkdir(parents=True, exist_ok=True)
+        installed = tp_lib_dir / RUST_LIBRARY_NAME
+        if not installed.is_file() or installed.read_bytes() != built.read_bytes():
+            shutil.copyfile(built, installed)
+        return True
+
     def ensure_third_party(self, toolchain):
         platform = toolchain.platform
         tp_dir = self.repo_root / "ThirdParty"
@@ -934,6 +994,7 @@ class EngineBuilder:
             d.mkdir(parents=True, exist_ok=True)
 
         self.ensure_third_party(toolchain)
+        rust_ready = self.ensure_rust(toolchain, configuration)
         # Host-side test tools and fixtures are only built for the desktop.
         generated_includes = self.generate_prebuild_artifacts(aebt_root, None if toolchain.is_android else bin_dir)
         cache = BuildCache(cache_file)
@@ -941,6 +1002,12 @@ class EngineBuilder:
         # Refresh discovery in case new sources were generated, applying this platform's rules
         self.discover(platform)
         target = self.targets.get(target_name)
+
+        # C++ that calls the Rust library is compiled in only when the library was built.
+        if rust_ready:
+            for name in ("RustBridge", "CoreTests"):
+                if name in self.modules:
+                    self.modules[name].private_defs.append("AE_HAS_RUST=1")
 
         if "CoreTests" in self.modules:
             self.modules["CoreTests"].private_defs.extend([
@@ -1207,7 +1274,7 @@ class EngineBuilder:
                     all_libs.append(str(glib))
 
         # Third-party libraries
-        for tlib_name in ["libae_ufbx.a", "libae_basisu_encoder.a", "libae_basisu_transcoder.a", "libspirv-reflect-static.a"]:
+        for tlib_name in ["libae_ufbx.a", "libae_basisu_encoder.a", "libae_basisu_transcoder.a", "libspirv-reflect-static.a", RUST_LIBRARY_NAME]:
             tlib = tp_lib_dir / tlib_name
             if not tlib.exists() and platform == "Linux":
                 tlib = self.repo_root / "ThirdParty" / "lib" / tlib_name

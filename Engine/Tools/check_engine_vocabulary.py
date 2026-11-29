@@ -34,13 +34,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-SOURCE_EXTENSIONS = {".h", ".hpp", ".cpp", ".c", ".cc", ".cxx", ".inl"}
+SOURCE_EXTENSIONS = {".h", ".hpp", ".cpp", ".c", ".cc", ".cxx", ".inl", ".rs"}
 BUILD_EXTENSIONS = {".txt", ".cmake"}
 # Docs, tool scripts and icon files carry names too (an icon title or a README sentence is user-visible).
 DOC_EXTENSIONS = {".md", ".py", ".svg"}
 # Everything else that carries text and a name: build files, manifests, scripts, shaders, workflows.
 BRAND_EXTENSIONS = {".cs", ".yml", ".yaml", ".json", ".sh", ".bat", ".xml", ".gradle", ".java", ".glsl", ".in", ".inc",
-                    ".ini", ".txt", ".aeproject", ".aeproj", ".aescene"}
+                    ".ini", ".txt", ".aeproject", ".aeproj", ".aescene", ".toml"}
 
 # The engine is AfterlightEngine ("AE" in code, "ae_" in tool and file names) and the studio is Westward Studio. The
 # names it had before are gone for good: nothing reads them, so nothing may write or mention them. Built from pieces
@@ -56,7 +56,7 @@ BRAND_PATTERNS = (
     (re.compile(r"\." + "".join(("u", "v")) + r"(?=[a-z]{2})"), "an old file extension (now .ae*)"),
     (re.compile(r"(?<![A-Za-z0-9_.])" + "".join(("u", "v")) + r"(?=(?:model|scene|prefab|entity|project|bp|wbp|mat|material|tex|anim|animlib|audio|skel|shader|save|table|montage|font|bundle|package|settings|assetdb|blob|fx)(?![A-Za-z0-9_]))"), "an old extension name written without the dot (now ae*)"),
 )
-SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out", "_deps", ".uvbt", ".aebt", "ThirdParty"}
+SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out", "_deps", ".uvbt", ".aebt", "ThirdParty", "target"}
 
 # Names this engine has retired. Each entry is (old_name, what replaced it). Add to this list in
 # the same commit that performs a rename - that is the whole mechanism.

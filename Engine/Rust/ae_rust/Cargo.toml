@@ -1,0 +1,22 @@
+[package]
+name = "ae_rust"
+version = "0.1.0"
+edition = "2021"
+description = "AfterlightEngine's Rust code: a C ABI static library the C++ engine links."
+publish = false
+
+[lib]
+# A static library with a plain C ABI: no Rust allocations or types cross it, and C++ owns every buffer.
+crate-type = ["staticlib"]
+
+[dependencies]
+
+[profile.dev]
+# A panic stops the process on the spot; there is no unwinding through the C++ frames above.
+panic = "abort"
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
