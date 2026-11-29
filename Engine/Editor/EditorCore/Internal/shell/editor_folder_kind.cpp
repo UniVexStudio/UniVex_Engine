@@ -5,6 +5,8 @@
 #include <array>
 #include <cctype>
 #include <cstddef>
+#include <string>
+#include <string_view>
 
 namespace AE::Editor {
 namespace {
