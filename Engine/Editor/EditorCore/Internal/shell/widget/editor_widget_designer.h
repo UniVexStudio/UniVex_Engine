@@ -95,6 +95,8 @@ public:
     /// A picture from the Content Browser dropped on the canvas: its content path, and where (design
     /// pixels, the top-left of the widget to make).
     std::function<void(const std::string&, prism::Vec2)> onImageDropped;
+    /// A widget kind dragged out of the Palette and dropped on the canvas: its id, and where (design pixels).
+    std::function<void(const std::string&, prism::Vec2)> onPaletteDropped;
     /// Right click at a window position: the owner shows its menu (Align, Distribute ...).
     std::function<void(prism::Vec2)> onContextMenu;
     /// A group of selected widgets resized from the handles of the box around them: each one's new

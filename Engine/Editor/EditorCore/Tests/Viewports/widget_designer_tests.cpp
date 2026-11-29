@@ -649,5 +649,23 @@ TEST(WidgetDesignerViewTest, ResizingTheBoxAroundSeveralWidgetsScalesAllOfThem) 
     EXPECT_TRUE(finished);
 }
 
+TEST(WidgetDesignerViewTest, AWidgetDraggedOutOfThePaletteIsMadeWhereItIsDropped) {
+    DesignerFixture f;
+    std::string madeId;
+    prism::Vec2 madeAt{-1.0F, -1.0F};
+    f.designer.onPaletteDropped = [&](const std::string& id, const prism::Vec2 at) {
+        madeId = id;
+        madeAt = at;
+    };
+    const prism::Vec2 where = f.Window(prism::Vec2{800.0F, 500.0F});
+    EXPECT_TRUE(f.designer.onDragOver(MakeAssetDrop("Button", where, "ae.widget")));
+    EXPECT_TRUE(f.designer.onDrop(MakeAssetDrop("Button", where, "ae.widget")));
+    EXPECT_EQ(madeId, "Button");
+    EXPECT_NEAR(madeAt.x, 800.0F, 2.0F);
+    EXPECT_NEAR(madeAt.y, 500.0F, 2.0F);
+    // An empty id, or no handler, is refused.
+    EXPECT_FALSE(f.designer.onDragOver(MakeAssetDrop("", where, "ae.widget")));
+}
+
 } // namespace
 } // namespace AE::Editor

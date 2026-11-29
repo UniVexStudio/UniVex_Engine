@@ -1032,7 +1032,8 @@ bool WidgetDesignerView::onDragEnter(const prism::DragDropEvent& e) {
 
 bool WidgetDesignerView::onDragOver(const prism::DragDropEvent& e) {
     const std::string* path = e.operation && e.operation->tag() == "ae.content" ? e.operation->getPayload<std::string>() : nullptr;
-    const bool accepts = path != nullptr && IsDroppableImage(*path);
+    const std::string* widget = e.operation && e.operation->tag() == "ae.widget" ? e.operation->getPayload<std::string>() : nullptr;
+    const bool accepts = (path != nullptr && IsDroppableImage(*path)) || (widget != nullptr && !widget->empty());
     if (accepts) {
         const prism::Vec2 at = m_view.ToDesign(Viewport(), m_designW, m_designH, e.pos);
         if (!m_dropHot || at != m_dropAt) {
@@ -1056,7 +1057,18 @@ bool WidgetDesignerView::onDrop(const prism::DragDropEvent& e) {
     const bool accepted = onDragOver(e);
     m_dropHot = false;
     invalidate();
-    if (!accepted || !onImageDropped) {
+    if (!accepted) {
+        return false;
+    }
+    if (e.operation->tag() == "ae.widget") {
+        if (!onPaletteDropped) {
+            return false;
+        }
+        const prism::Vec2 spot{std::clamp(std::round(m_dropAt.x), 0.0F, m_designW), std::clamp(std::round(m_dropAt.y), 0.0F, m_designH)};
+        onPaletteDropped(*e.operation->getPayload<std::string>(), spot);
+        return true;
+    }
+    if (!onImageDropped) {
         return false;
     }
     // The picture's top-left lands where the cursor is, on whole design pixels, inside the canvas.

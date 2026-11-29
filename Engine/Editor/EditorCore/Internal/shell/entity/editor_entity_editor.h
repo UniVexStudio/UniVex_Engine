@@ -11,6 +11,7 @@
 #include "editor_view_toolbar.h"
 #include "editor_viewport_gizmos.h"
 #include "editor_widget_designer.h"
+#include "editor_widget_palette.h"
 #include "editor_asset_table.h"
 
 #include "entity.h"
@@ -252,6 +253,9 @@ private:
     std::shared_ptr<prism::Button> m_resolutionButton;
     void ShowResolutionMenu();
     void ShowWidgetPalette();
+    /// Every widget the Palette can make (the popup and the docked panel list the same).
+    [[nodiscard]] std::vector<WidgetPaletteEntry> BuildPaletteEntries();
+    std::shared_ptr<WidgetPalettePanel> m_palettePanel;
     /// The Stage tab (2): the widget's 3D world. 0 Designer, 1 Graph.
     bool m_stageMode = false;
     void SetWidgetPage(int page);

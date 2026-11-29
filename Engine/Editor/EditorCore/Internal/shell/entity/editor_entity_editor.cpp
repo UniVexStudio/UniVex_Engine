@@ -362,6 +362,11 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     m_componentsPanel = BuildComponents();
     auto detailsTabs = prism::make<prism::TabView>();
     detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details.Build()));
+    if (m_widgetMode) {
+        // The Palette, docked beside the Inspector: search it, click a widget to add it, or drag it onto the Designer.
+        m_palettePanel = prism::make<WidgetPalettePanel>([this] { return BuildPaletteEntries(); });
+        detailsTabs->addTab("Palette", prism::Icon::Plus, Panel(m_palettePanel));
+    }
     m_detailsPanel = detailsTabs;
     m_detailsTabs = detailsTabs;
     m_graphDetailsShown = false;
@@ -470,6 +475,24 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildTitleBar() {
                 m_detailsPanel->setVisible(!m_detailsPanel->visible());
             }
         }));
+        if (m_widgetMode && m_detailsTabs && m_palettePanel) {
+            // The Palette is the second tab beside the Inspector: choosing it shows the panel and that tab.
+            items.push_back(prism::MenuItem::Item("Palette", [this] {
+                if (m_detailsPanel) {
+                    m_detailsPanel->setVisible(true);
+                }
+                m_detailsTabs->setCurrent(m_detailsTabs->indexOf("Palette"));
+            }));
+        }
+        if (m_widgetMode) {
+            // The pages of the widget: what it looks like, what it does, the 3D world its 3D Views show.
+            items.push_back(prism::MenuItem::Sep());
+            items.push_back(prism::MenuItem::Item("Designer", [this] { SetWidgetPage(0); }));
+            items.push_back(prism::MenuItem::Item("Graph", [this] { SetWidgetPage(1); }));
+            prism::MenuItem stage = prism::MenuItem::Item("Stage", [this] { SetWidgetPage(2); });
+            stage.enabled = HasWidgetView3D();
+            items.push_back(std::move(stage));
+        }
         return items;
     }});
     desc.menus.push_back({"Tools", [this] {
@@ -705,6 +728,11 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
         };
         m_designer->onSelectionChanged = [this](const std::vector<Scene::Entity>& selection) { m_designerSelection = selection; };
         m_designer->onContextMenu = [this](const prism::Vec2 at) { ShowDesignerMenu(at); };
+        m_designer->onPaletteDropped = [this](const std::string& id, const prism::Vec2 at) {
+            if (m_palettePanel) {
+                m_palettePanel->Create(id, Math::Vector2{at.x, at.y});
+            }
+        };
         m_designer->onImageDropped = [this](const std::string& path, const prism::Vec2 at) { AddImageWidget(path, at); };
         m_designer->onResized = [this](const Scene::Entity entity, const prism::Rect rect, const bool finished) {
             ResizeWidget(entity, rect, finished);
@@ -2465,27 +2493,31 @@ namespace {
 
 } // namespace
 
-void EditorEntityEditor::ShowWidgetPalette() {
+std::vector<WidgetPaletteEntry> EditorEntityEditor::BuildPaletteEntries() {
     // The Palette: what a widget is built from, each with its own icon. A new widget goes into the
     // selected panel (a Vertical Box, a Scroll Box ...), else onto the Canvas at the first free
-    // place for its size - never on top of another.
-    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
-    Scene::Entity parent = DesignerParent();
-    bool intoPanel = false;
-    if (const Scene::Entity selected = m_editor.GetSelectedEntity(); em.IsAlive(selected)) {
-        if (const std::optional<WidgetKind> kind = ClassifyWidget(em, selected);
-            kind == WidgetKind::VerticalBox || kind == WidgetKind::HorizontalBox || kind == WidgetKind::WrapBox ||
-            kind == WidgetKind::ScrollBox) {
-            parent = selected;
-            intoPanel = true;
-        }
-    }
+    // place for its size - never on top of another. Where it goes is decided when it is made (a
+    // click or a drop), not when the list is built.
     // A shape is given where the widget goes.
     using Shape = std::function<void(Scene::IEntityManager&, Scene::Entity, Math::Vector2)>;
-    const auto place = [this, parent, intoPanel](const std::string& name, const SceneObjectKind kind, const Math::Vector2 size,
-                                                 const Shape& shape) {
+    const auto place = [this](const std::string& name, const SceneObjectKind kind, const Math::Vector2 size, const Shape& shape,
+                              const std::optional<Math::Vector2>& dropAt) {
+        Scene::IEntityManager& selectionEm = m_editor.m_services->GetEntityManager();
+        Scene::Entity parent = DesignerParent();
+        bool intoPanel = false;
+        if (const Scene::Entity selected = m_editor.GetSelectedEntity(); selectionEm.IsAlive(selected)) {
+            if (const std::optional<WidgetKind> selectedKind = ClassifyWidget(selectionEm, selected);
+                selectedKind == WidgetKind::VerticalBox || selectedKind == WidgetKind::HorizontalBox ||
+                selectedKind == WidgetKind::WrapBox || selectedKind == WidgetKind::ScrollBox) {
+                parent = selected;
+                intoPanel = true;
+            }
+        }
         Math::Vector2 at{64.0F, 64.0F};
-        if (intoPanel) {
+        if (dropAt.has_value()) {
+            // Dropped on the canvas: where the mouse let go (a panel it lands on takes it only through the selection).
+            at = *dropAt;
+        } else if (intoPanel) {
             // The panel lays it out; it starts at the panel's corner.
             if (m_designer) {
                 for (const WidgetDesignerView::Item& item : m_designer->Items()) {
@@ -2550,22 +2582,26 @@ void EditorEntityEditor::ShowWidgetPalette() {
             }
         };
     };
-    std::vector<prism::MenuItem> items;
-    const auto entry = [&items, place](const WidgetKind kind, const std::string& name, const SceneObjectKind objectKind,
-                                       const Math::Vector2 size, Shape shape) {
-        prism::MenuItem item =
-            prism::MenuItem::Item(WidgetKindLabel(kind), [place, name, objectKind, size, shape] { place(name, objectKind, size, shape); });
-        if (const EditorIcons::Image icon = WidgetIcon(kind, 16); icon) {
-            item.withImage(icon.pixels, icon.size);
-        }
-        items.push_back(std::move(item));
+    std::vector<WidgetPaletteEntry> entries;
+    std::string category;
+    const auto entry = [&entries, &category, place](const WidgetKind kind, const std::string& name, const SceneObjectKind objectKind,
+                                                    const Math::Vector2 size, Shape shape) {
+        WidgetPaletteEntry made;
+        made.id = name;
+        made.category = category;
+        made.kind = kind;
+        made.label = WidgetKindLabel(kind);
+        made.create = [place, name, objectKind, size, shape](const std::optional<Math::Vector2>& at) {
+            place(name, objectKind, size, shape, at);
+        };
+        entries.push_back(std::move(made));
     };
     const auto sized = [](auto component, const Math::Vector2 size) {
         component.rect.size = size;
         return component;
     };
 
-    items.push_back(prism::MenuItem::Header("COMMON"));
+    category = "COMMON";
     entry(WidgetKind::Text, "Text", SceneObjectKind::UIText, {170.0F, 30.0F},
           [](Scene::IEntityManager& entities, const Scene::Entity e, const Math::Vector2 at) {
               if (entities.HasComponent<Scene::UITextComponent>(e)) {
@@ -2595,7 +2631,7 @@ void EditorEntityEditor::ShowWidgetPalette() {
     spacer.alpha = 0.0F;
     entry(WidgetKind::Spacer, "Spacer", SceneObjectKind::UIImage, {40.0F, 40.0F}, image(spacer));
 
-    items.push_back(prism::MenuItem::Header("INPUT"));
+    category = "INPUT";
     entry(WidgetKind::CheckBox, "CheckBox", SceneObjectKind::UIImage, {28.0F, 28.0F},
           instead(sized(Scene::UICheckboxComponent{}, {28.0F, 28.0F})));
     Scene::UISliderComponent slider = sized(Scene::UISliderComponent{}, {260.0F, 24.0F});
@@ -2609,16 +2645,16 @@ void EditorEntityEditor::ShowWidgetPalette() {
     combo.selectedIndex = 0;
     entry(WidgetKind::ComboBox, "ComboBox", SceneObjectKind::UIImage, {220.0F, 32.0F}, instead(combo));
 
-    items.push_back(prism::MenuItem::Header("FEEDBACK"));
+    category = "FEEDBACK";
     Scene::UIProgressBarComponent bar = sized(Scene::UIProgressBarComponent{}, {320.0F, 24.0F});
     bar.value = 0.6F;
     entry(WidgetKind::ProgressBar, "ProgressBar", SceneObjectKind::UIImage, {320.0F, 24.0F}, instead(bar));
 
-    items.push_back(prism::MenuItem::Header("3D"));
+    category = "3D";
     entry(WidgetKind::View3D, "View3D", SceneObjectKind::UIImage, {360.0F, 480.0F},
           instead(sized(Scene::UIView3DComponent{}, {360.0F, 480.0F})));
 
-    items.push_back(prism::MenuItem::Header("PANEL"));
+    category = "PANEL";
     Scene::UILayoutContainerComponent vertical = sized(Scene::UILayoutContainerComponent{}, {260.0F, 300.0F});
     vertical.direction = Scene::UILayoutDirection::Vertical;
     vertical.padding = 8.0F;
@@ -2644,6 +2680,25 @@ void EditorEntityEditor::ShowWidgetPalette() {
               track.rect = Math::Rect{Math::Vector2{at.x + placed.rect.size.x - 12.0F, at.y}, Math::Vector2{12.0F, placed.rect.size.y}};
               entities.AddComponent<Scene::UIScrollbarComponent>(e, track);
           });
+    return entries;
+}
+
+void EditorEntityEditor::ShowWidgetPalette() {
+    // The popup form of the Palette (the + button): the same entries, grouped and searchable.
+    const std::vector<WidgetPaletteEntry> entries = BuildPaletteEntries();
+    std::vector<prism::MenuItem> items;
+    std::string category;
+    for (const WidgetPaletteEntry& entry : entries) {
+        if (entry.category != category) {
+            category = entry.category;
+            items.push_back(prism::MenuItem::Header(category));
+        }
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [create = entry.create] { create(std::nullopt); });
+        if (const EditorIcons::Image icon = WidgetIcon(entry.kind, 16); icon) {
+            item.withImage(icon.pixels, icon.size);
+        }
+        items.push_back(std::move(item));
+    }
     prism::showSearchMenu(std::move(items), m_addButton ? m_addButton->rect() : prism::Rect{}, prism::PopupPlacement::Below,
                           "Search widgets");
 }
