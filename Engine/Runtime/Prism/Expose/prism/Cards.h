@@ -79,13 +79,26 @@ private:
   ThemeColor m_color{&Theme::text};
 };
 
-// One item of a list: the card surface, a rail down its left edge in a colour that says how it is doing
-// (`setRail`), the hover shade, and a focus ring. Put a layout in it (setChild); a click on the card itself (not on a
-// control inside it) or Enter calls `onActivate`.
+// A small filled dot in front of a status ("Loaded", "Failed"): the colour says how it is doing, and the words next to it
+// say it too, so nothing is told by colour alone.
+class StatusDot : public Widget {
+public:
+  explicit StatusDot(ThemeColor colour = ThemeColor(&Theme::textDisabled), float diameter = 8.f) : m_colour(colour), m_d(diameter) {}
+  void setColour(ThemeColor c) { if (m_colour == c) return; m_colour = c; invalidate(); }
+  Vec2 measure(Vec2) override { return m_desired = constrain({m_d, m_d}); }
+  void paint(Canvas& c) override;
+  bool hitSelf() const override { return false; }
+private:
+  ThemeColor m_colour;
+  float m_d;
+};
+
+// One item of a list: the card surface (a step above the panel, so it needs no outline), the hover shade, and a focus
+// ring. Put a layout in it (setChild); a click on the card itself (not on a control inside it) or Enter calls
+// `onActivate`.
 class Card : public Border {
 public:
   Card();
-  void setRail(ThemeColor c) { if (m_rail == c) return; m_rail = c; invalidate(); }
   void setDimmed(bool d) { if (m_dimmed == d) return; m_dimmed = d; invalidate(); }
   Callback<> onActivate;
   void paint(Canvas& c) override;
@@ -98,7 +111,6 @@ public:
   bool focusable() const override { return static_cast<bool>(onActivate); }
   AccessRole accessRole() const override { return AccessRole::ListItem; }
 private:
-  ThemeColor m_rail{&Theme::borderStrong};
   bool m_pressed = false;
   bool m_dimmed = false;
 };

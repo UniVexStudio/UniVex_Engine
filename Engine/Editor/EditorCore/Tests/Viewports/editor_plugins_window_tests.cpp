@@ -59,6 +59,18 @@ TEST(EditorPluginsWindowTest, EveryPluginIsARowWithItsStateReasonAndHealth) {
     EXPECT_EQ(rows[4].summary, "On-screen buttons and sticks.") << "only the first line, for the list";
 }
 
+TEST(EditorPluginsWindowTest, TheRowCarriesTheNamedPictureFileOrNothing) {
+    Plugins::PluginInfo with = Make("a.with", "With", Plugins::PluginState::Loaded);
+    with.icon = std::filesystem::path("/plugins/with/thumb.png");
+    const Plugins::PluginInfo without = Make("a.without", "Without", Plugins::PluginState::Loaded);
+    const std::vector<Plugins::PluginInfo> plugins{with, without};
+    const std::vector<PluginRow> rows = MakePluginRows(plugins, "");
+    ASSERT_EQ(rows.size(), 2U);
+    EXPECT_EQ(rows[0].name, "With");
+    EXPECT_EQ(rows[0].icon, "/plugins/with/thumb.png");
+    EXPECT_TRUE(rows[1].icon.empty());
+}
+
 TEST(EditorPluginsWindowTest, AChangeWaitingForARestartShowsAsPending) {
     Plugins::PluginInfo loadedButNowOff = Make("a", "A", Plugins::PluginState::Loaded);
     loadedButNowOff.enabled = false;

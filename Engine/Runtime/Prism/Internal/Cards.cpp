@@ -102,20 +102,23 @@ void TextBlock::paint(Canvas& c) {
   }
 }
 
+// ------------------------------------------------------------------ StatusDot
+void StatusDot::paint(Canvas& c) {
+  const float d = std::min({m_d, m_rect.w, m_rect.h});
+  c.fillCircle({m_rect.x + m_rect.w * 0.5f, m_rect.y + m_rect.h * 0.5f}, d * 0.5f, enabled() ? m_colour.get() : theme().textDisabled);
+}
+
 // ------------------------------------------------------------------ Card
 Card::Card() {
   setBackground(&Theme::card);
-  setRadius(theme().radius * 2.f);
+  setRadius(theme().radiusCard);
 }
 
 void Card::paint(Canvas& c) {
   const Theme& t = theme();
-  const float r = t.radius * 2.f;
+  const float r = t.radiusCard;
   c.fillRoundRect(m_rect, r, t.card);
-  c.strokeRoundRect(m_rect, r, t.borderSoft);
   if (m_hovered && enabled()) c.fillRoundRect(m_rect, r, t.rowHover);
-  // The rail: how it is doing, readable from across the list.
-  c.fillRoundRect({m_rect.x + 1.f, m_rect.y + 6.f, 3.f, std::max(0.f, m_rect.h - 12.f)}, 1.5f, m_rail.get());
   paintChildren(c);
   if (m_dimmed) c.fillRoundRect(m_rect, r, Color(t.panel.r, t.panel.g, t.panel.b, 90));
   drawFocusRing(c, *this, m_rect, r);

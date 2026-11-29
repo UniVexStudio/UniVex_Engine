@@ -56,10 +56,6 @@ struct Theme {
   // Fonts
   Ref<Font> ui, medium, semibold, small, mono, monoLarge;
 
-  // A colour to tell one kind of thing from another (a category), the same for the same index, taken from the
-  // theme's own state colours so it follows the dark and light themes.
-  Color tint(size_t index) const;
-
   static Theme dark();
   static Theme light();
   void loadFonts(const std::string& assetDir);

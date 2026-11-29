@@ -210,6 +210,18 @@ void PluginManager::DiscoverFolder(const std::filesystem::path& folder, const st
     if (json.contains("url") && json["url"].is_string()) {
         info.url = json["url"].get<std::string>().substr(0U, 300U);
     }
+    if (json.contains("icon") && json["icon"].is_string() && !json["icon"].get<std::string>().empty()) {
+        const std::string name = json["icon"].get<std::string>();
+        if (!IsPlainFileName(name)) {
+            fail("the icon name must be a plain file name inside the plugin's folder");
+            return;
+        }
+        std::string extension = std::filesystem::path(name).extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" || extension == ".tga") {
+            info.icon = folder / name;
+        }
+    }
     info.experimental = json.contains("experimental") && json["experimental"].is_boolean() && json["experimental"].get<bool>();
     info.enabledByDefault = !(json.contains("enabledByDefault") && json["enabledByDefault"].is_boolean() && !json["enabledByDefault"].get<bool>());
     if (json.contains("platforms") && json["platforms"].is_array()) {

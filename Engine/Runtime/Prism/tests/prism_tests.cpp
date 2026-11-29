@@ -779,6 +779,8 @@ static void testEventRouting(Application& app) {
   CHECK(buttonClicks == 0);
 }
 
+static double contrastOf(Color a, Color b);
+
 static void testCards(Application& app) {
   SECTION("cards");
   app.hostResize(500, 300);
@@ -855,9 +857,9 @@ static void testCards(Application& app) {
   app.injectMouseButton(ap, MouseButton::Left, true);
   app.injectMouseButton(ap, MouseButton::Left, false);
   CHECK(acted == 1);
-  // The theme has a card surface and the tint follows it.
+  // The theme has a card surface, and a card is told apart from its panel without an outline.
   CHECK(Theme::dark().card.a == 255 && Theme::light().card.a == 255);
-  CHECK(!(Theme::dark().tint(0) == Theme::dark().tint(1)) && Theme::dark().tint(0) == Theme::dark().tint(6));
+  CHECK(contrastOf(Theme::dark().card, Theme::dark().panel) >= 1.15);
 }
 
 // Relative luminance and WCAG contrast of two colours.

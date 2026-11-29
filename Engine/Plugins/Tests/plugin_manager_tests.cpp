@@ -216,6 +216,34 @@ TEST_F(PluginManagerTest, TheManifestsCategoryAuthorUrlAndFlagsAreKept) {
     EXPECT_TRUE(plain->enabled);
 }
 
+TEST_F(PluginManagerTest, TheManifestsIconIsAFileInThePluginsFolder) {
+    MakePlugin("shown", R"({"id":"ae.shown","version":"1.0.0","icon":"thumb.PNG"})");
+    MakePlugin("odd", R"({"id":"ae.odd","version":"1.0.0","icon":"notes.txt"})");
+    MakePlugin("none", R"({"id":"ae.none","version":"1.0.0"})");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    const PluginInfo* shown = manager.Find("ae.shown");
+    ASSERT_NE(shown, nullptr);
+    EXPECT_EQ(shown->icon, root / "engine" / "shown" / "thumb.PNG") << "the file need not exist yet; the window shows a tile without it";
+    EXPECT_EQ(manager.Find("ae.odd")->icon, std::filesystem::path{}) << "not a picture kind: no icon, and no failure";
+    EXPECT_NE(manager.Find("ae.odd")->state, PluginState::Failed);
+    EXPECT_EQ(manager.Find("ae.none")->icon, std::filesystem::path{});
+}
+
+TEST_F(PluginManagerTest, AnIconNameThatLeavesThePluginsFolderIsRefused) {
+    MakePlugin("up", R"({"id":"ae.up","version":"1.0.0","icon":"../secret.png"})");
+    MakePlugin("deep", R"({"id":"ae.deep","version":"1.0.0","icon":"sub/thumb.png"})");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    for (const char* id : {"ae.up", "ae.deep"}) {
+        const PluginInfo* info = manager.Find(id);
+        ASSERT_NE(info, nullptr) << id;
+        EXPECT_EQ(info->state, PluginState::Failed);
+        EXPECT_NE(info->reason.find("icon"), std::string::npos);
+        EXPECT_TRUE(info->icon.empty());
+    }
+}
+
 TEST_F(PluginManagerTest, APluginOffByDefaultIsRememberedAsSwitchedOnAndRoundTrips) {
     MakePlugin("rich", R"({"id":"ae.rich","version":"2.0.0","enabledByDefault":false})");
     PluginManager manager;

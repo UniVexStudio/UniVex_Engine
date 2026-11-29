@@ -7,6 +7,8 @@
 #include "process_launcher.h"
 #include "editor_host.h"
 #include "editor_chrome.h"
+#include "editor_image_file.h"
+#include "editor_square_thumbnail.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -81,6 +83,7 @@ namespace {
     row.author = info.author;
     row.url = info.url;
     row.folder = info.directory.generic_string();
+    row.icon = info.icon.generic_string();
     row.status = StatusText(info.state);
     row.reason = info.reason;
     row.enabled = info.enabled;
@@ -290,6 +293,9 @@ PluginToggleAdvice AdviseToggle(const Plugins::PluginManager& manager, const std
 
 namespace {
 
+/// The side of a plugin's picture, in layout units. Every card has the same square, in every layout.
+constexpr float kThumbnailSide = 72.0F;
+
 /// Where a plugin stands, as the theme's own state colours (so the Light theme and JSON themes follow).
 [[nodiscard]] prism::ThemeColor HealthRole(const PluginHealth health) {
     switch (health) {
@@ -302,45 +308,81 @@ namespace {
     return prism::ThemeColor(&prism::Theme::textDisabled);
 }
 
-/// The same index for the same category every time: how a plugin's tile says what kind it is.
-[[nodiscard]] std::size_t CategoryIndex(const std::string& category) {
-    std::size_t hash = 1469598103U;
-    for (const unsigned char c : category) {
-        hash = (hash ^ c) * 16777619U;
+/// A large letter for the tile of a plugin with no picture; made once at the size it is drawn.
+[[nodiscard]] const prism::Font& InitialFont() {
+    static std::shared_ptr<prism::Font> font;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        const prism::Theme& t = prism::theme();
+        auto made = std::make_shared<prism::Font>(t.fontDir + "/fonts/Inter-SemiBold.otf", 30);
+        if (made->ok()) {
+            font = std::move(made);
+        }
     }
-    return hash;
+    return font ? *font : *prism::theme().semibold;
 }
 
-/// The tile of a card: a plug in the colour of the plugin's category (grey when it is off).
-class PluginGlyph final : public prism::Widget {
+/// The square a plugin shows: its picture centre-cropped (never stretched) and rounded, at the size the screen
+/// really draws it (so one picture pixel is one screen pixel), or, with no picture, a quiet tile with its first
+/// letter. The picture is made once per size, not on every paint.
+class PluginThumbnail final : public prism::Widget {
 public:
-    PluginGlyph(std::string category, const bool dim) : m_category(std::move(category)), m_dim(dim) { setFixedSize(64.0F, 64.0F); }
-    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{64.0F, 64.0F}); }
+    PluginThumbnail(std::shared_ptr<const ImageArgb> picture, std::string name, const bool dim)
+        : m_picture(std::move(picture)), m_name(std::move(name)), m_dim(dim) {
+        setFixedSize(kThumbnailSide, kThumbnailSide);
+    }
+    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{kThumbnailSide, kThumbnailSide}); }
     bool hitSelf() const override { return false; }
     void paint(prism::Canvas& c) override {
         const prism::Theme& t = prism::theme();
         const prism::Rect r = rect();
-        c.fillRoundRect(r, t.radius * 3.0F, t.field);
-        c.strokeRoundRect(r, t.radius * 3.0F, t.borderSoft);
-        const prism::Color tint = m_dim ? t.textDisabled : t.tint(CategoryIndex(m_category));
-        const prism::Vec2 mid{r.x + 32.0F, r.y + 30.0F};
-        c.fillRoundRect(prism::Rect{mid.x - 12.0F, mid.y - 2.0F, 24.0F, 20.0F}, 5.0F, tint);
-        c.fillRoundRect(prism::Rect{mid.x - 8.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
-        c.fillRoundRect(prism::Rect{mid.x + 3.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
-        c.line(prism::Vec2{mid.x, mid.y + 18.0F}, prism::Vec2{mid.x, mid.y + 28.0F}, tint, 3.0F);
+        const float radius = t.radiusCard;
+        if (m_picture != nullptr && m_picture->Valid()) {
+            const float scale = prism::Application::exists() ? std::max(0.5F, prism::Application::get().platform().dpiScale()) : 1.0F;
+            const int side = std::max(1, static_cast<int>(std::lround(r.w * scale)));
+            if (side != m_madeSide) {
+                m_made = MakeSquareThumbnail(*m_picture, side, radius * scale);
+                m_madeSide = side;
+            }
+            if (m_made.Valid()) {
+                c.blitBlend(m_made.pixels.data(), m_made.width, m_made.height, m_made.width, r);
+            }
+        } else {
+            c.fillRoundRect(r, radius, t.field);
+            std::string letter = m_name.empty() ? std::string("?") : m_name.substr(0U, 1U);
+            for (char& ch : letter) {
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            }
+            c.textIn(InitialFont(), r, letter, t.textDim, prism::HAlign::Center, false);
+        }
+        if (m_dim) {
+            c.fillRoundRect(r, radius, t.card.withAlpha(140));
+        }
     }
 
 private:
-    std::string m_category;
+    std::shared_ptr<const ImageArgb> m_picture;
+    std::string m_name;
     bool m_dim = false;
+    ImageArgb m_made;
+    int m_madeSide = 0;
 };
 
-/// A coloured line of small text (a category, a status) that gets its colour from the theme at paint time.
-[[nodiscard]] prism::Ref<prism::Label> SmallLine(std::string text, const prism::ThemeColor colour, const prism::HAlign align = prism::HAlign::Right) {
+[[nodiscard]] prism::Ref<prism::Label> SmallLine(std::string text, const prism::ThemeColor colour, const prism::HAlign align = prism::HAlign::Left) {
     auto label = prism::make<prism::Label>(std::move(text), prism::FontRole::Small);
     label->setColor(colour);
     label->setAlign(align);
     return label;
+}
+
+/// A slot that keeps its child at the top / middle of its row (Box::add replaces a child's own slot, so these are given
+/// to add, not set on the child first).
+[[nodiscard]] prism::Slot TopSlot(const prism::Margin pad = {}) {
+    return prism::Slot{0.0F, pad, prism::HAlign::Left, prism::VAlign::Top};
+}
+[[nodiscard]] prism::Slot MiddleSlot() {
+    return prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center};
 }
 
 struct CardHandlers {
@@ -349,60 +391,76 @@ struct CardHandlers {
     std::function<void(const std::string&)> showFolder;
 };
 
-/// One plugin as a card made of PRISM parts: the switch, the tile, the name with its tags, the description, what can
-/// be done with it, and on the right its version, author, category and status.
+/// One plugin as a card made of PRISM parts: the switch, the square picture, the name with its version and tag,
+/// the description, who made it and what it is for, what can be done with it, and how it is doing. No outline and
+/// no stripe: the card is a step lighter than the list, and the state is words next to a dot.
+/// `compact` puts the state under the text instead of beside it, for a narrow list.
 [[nodiscard]] prism::Ref<prism::Card> MakePluginCard(const PluginRow& row, const PluginDetails& details, const bool expanded,
+                                                     const bool compact, std::shared_ptr<const ImageArgb> picture,
                                                      const CardHandlers& handlers) {
+    const prism::Theme& t = prism::theme();
     const bool unsupported = row.state == Plugins::PluginState::Unsupported;
     auto card = prism::make<prism::Card>();
-    card->setPadding(prism::Margin(14.0F, 12.0F, 16.0F, 12.0F));
-    card->setRail(HealthRole(row.health));
-    card->setDimmed(row.health == PluginHealth::Off);
+    card->setPadding(prism::Margin(t.space4, t.space4, t.space5, t.space4));
     card->setTooltip(row.reason.empty() ? row.status : row.status + ": " + row.reason);
     card->onActivate = [id = row.id, expand = handlers.expand] { expand(id); };
 
-    auto content = prism::hbox(14.0F);
+    auto content = prism::hbox(t.space4);
 
     auto toggle = prism::make<prism::CheckBox>("", row.enabled && !unsupported);
     toggle->setEnabled(!unsupported);
     toggle->setAccessName("Switch " + row.name + (row.enabled ? " off" : " on"));
     toggle->onChange = [id = row.id, on = !row.enabled, handler = handlers.toggle](bool) { handler(id, on); };
-    toggle->slot.v = prism::VAlign::Top;
-    toggle->slot.pad = prism::Margin(0.0F, 2.0F, 0.0F, 0.0F);
-    content->add(toggle);
+    content->add(toggle, TopSlot(prism::Margin(0.0F, 2.0F, 0.0F, 0.0F)));
 
-    auto glyph = prism::make<PluginGlyph>(row.category, unsupported || row.health == PluginHealth::Off);
-    glyph->slot.v = prism::VAlign::Top;
-    content->add(glyph);
+    auto thumbnail = prism::make<PluginThumbnail>(std::move(picture), row.name, unsupported || row.health == PluginHealth::Off);
+    content->add(thumbnail, TopSlot());
 
-    auto body = prism::vbox(4.0F);
-    auto title = prism::hbox(8.0F);
+    // How it is doing: a dot and the words.
+    const auto makeStatus = [&] {
+        auto status = prism::hbox(t.space2 + 2.0F);
+        auto dot = prism::make<prism::StatusDot>(HealthRole(row.health));
+        status->add(dot, MiddleSlot());
+        status->add(SmallLine(row.status, prism::ThemeColor(&prism::Theme::text)), MiddleSlot());
+        return status;
+    };
+
+    auto body = prism::vbox(t.space2);
+    auto title = prism::hbox(t.space3);
     title->add(prism::make<prism::Label>(row.name, prism::FontRole::Semibold));
+    auto version = SmallLine(row.version, prism::ThemeColor(&prism::Theme::textDim));
+    title->add(version, MiddleSlot());
     if (row.experimental) {
         auto tag = prism::make<prism::Badge>("Experimental", prism::Badge::Tone::Warning);
-        tag->slot.v = prism::VAlign::Center;
-        title->add(tag);
+        title->add(tag, MiddleSlot());
     }
     body->add(title);
     auto description = prism::make<prism::TextBlock>(row.description.empty() ? std::string("No description.") : row.description,
-                                                     prism::FontRole::Small, expanded ? 0U : 3U);
+                                                     prism::FontRole::Small, expanded ? 0U : 2U);
     if (row.description.empty()) {
         description->setColor(prism::ThemeColor(&prism::Theme::textDim));
     }
     body->add(description);
     if (!row.reason.empty()) {
-        auto reason = prism::make<prism::TextBlock>(row.reason, prism::FontRole::Small, 3U);
+        auto reason = prism::make<prism::TextBlock>(row.reason, prism::FontRole::Small, expanded ? 0U : 3U);
         reason->setColor(HealthRole(row.health));
         body->add(reason);
     }
-    auto links = prism::hbox(14.0F);
+    // Who made it and what it is for.
+    auto meta = prism::hbox(t.space4);
+    meta->add(SmallLine(row.author.empty() ? row.source : row.author, prism::ThemeColor(&prism::Theme::textDim)));
+    meta->add(SmallLine(row.category, prism::ThemeColor(&prism::Theme::textDim)));
+    if (compact) {
+        meta->add(makeStatus());
+    }
+    body->add(meta, prism::Slot{0.0F, prism::Margin(0.0F, 2.0F, 0.0F, 0.0F)});
+    auto links = prism::hbox(t.space4);
     auto detailsLink = prism::make<prism::LinkButton>(expanded ? "Hide details" : "Details");
     detailsLink->onClick = [id = row.id, expand = handlers.expand] { expand(id); };
     auto folderLink = prism::make<prism::LinkButton>("Show folder");
     folderLink->onClick = [folder = row.folder, show = handlers.showFolder] { show(folder); };
     links->add(detailsLink);
     links->add(folderLink);
-    links->slot.pad = prism::Margin(0.0F, 4.0F, 0.0F, 0.0F);
     body->add(links);
     if (expanded) {
         std::vector<std::pair<std::string, std::string>> lines;
@@ -421,29 +479,22 @@ struct CardHandlers {
         for (std::size_t i = 0U; i < details.neededBy.size(); ++i) {
             lines.emplace_back(i == 0U ? "Needed by" : "", details.neededBy[i]);
         }
-        auto grid = prism::vbox(2.0F);
+        auto grid = prism::vbox(t.space1);
         for (const auto& [heading, value] : lines) {
-            auto line = prism::hbox(8.0F);
-            auto name = SmallLine(heading, prism::ThemeColor(&prism::Theme::textDim), prism::HAlign::Left);
+            auto line = prism::hbox(t.space3);
+            auto name = SmallLine(heading, prism::ThemeColor(&prism::Theme::textDim));
             name->setFixedWidth(84.0F);
             line->add(name);
             line->add(prism::make<prism::TextBlock>(value, prism::FontRole::Small), prism::Slot{1.0F});
             grid->add(line);
         }
-        grid->slot.pad = prism::Margin(0.0F, 8.0F, 0.0F, 0.0F);
-        body->add(grid);
+        body->add(grid, prism::Slot{0.0F, prism::Margin(0.0F, t.space3, 0.0F, 0.0F)});
     }
     content->add(body, prism::Slot{1.0F});
 
-    auto info = prism::vbox(2.0F);
-    info->setFixedWidth(150.0F);
-    info->add(SmallLine("Version " + row.version, prism::ThemeColor(&prism::Theme::text)));
-    info->add(SmallLine(row.author.empty() ? row.source : row.author, prism::ThemeColor(&prism::Theme::textDim)));
-    auto category = SmallLine(row.category, prism::ThemeColor(prism::theme().tint(CategoryIndex(row.category))));
-    info->add(category);
-    info->add(SmallLine(row.status, HealthRole(row.health)));
-    info->slot.v = prism::VAlign::Top;
-    content->add(info);
+    if (!compact) {
+        content->add(makeStatus(), TopSlot(prism::Margin(0.0F, 2.0F, 0.0F, 0.0F)));
+    }
 
     card->setChild(content);
     return card;
@@ -470,6 +521,31 @@ struct EditorPluginsWindow::Impl {
     std::shared_ptr<prism::Label> status;
     std::shared_ptr<prism::Label> notice;
     std::function<void()> requestClose;
+    /// Narrow list: each card puts its state under its text. Set from the list's width, see Frame().
+    bool compact = false;
+    /// Each plugin's picture, read from its folder once (null: it has none, or the file is not a picture).
+    std::map<std::string, std::shared_ptr<const ImageArgb>> pictures;
+
+    [[nodiscard]] std::shared_ptr<const ImageArgb> PictureOf(const PluginRow& row) {
+        if (row.icon.empty()) {
+            return nullptr;
+        }
+        const auto found = pictures.find(row.id);
+        if (found != pictures.end()) {
+            return found->second;
+        }
+        std::shared_ptr<const ImageArgb> picture;
+        if (const std::optional<ImageArgb> loaded = LoadImageFileArgb(std::filesystem::path(row.icon))) {
+            // Kept as the square the card shows, no larger than 256 px a side: the card makes the exact size from it.
+            const int side = std::min(std::min(loaded->width, loaded->height), 256);
+            ImageArgb square = MakeSquareThumbnail(*loaded, side, 0.0F);
+            if (square.Valid()) {
+                picture = std::make_shared<const ImageArgb>(std::move(square));
+            }
+        }
+        pictures[row.id] = picture;
+        return picture;
+    }
 
     void RebuildAll() {
         RebuildTree();
@@ -493,6 +569,8 @@ struct EditorPluginsWindow::Impl {
             prism::TreeNode* made = tree->addNode(parent, node.label, node.section ? prism::Icon::Folder : prism::Icon::Layers, id);
             made->badge = std::to_string(node.count);
             made->toggles = false;
+            made->hasTint = true;
+            made->tint = prism::theme().textDim;
             if (node.section && !node.scope.source.empty()) {
                 section = made;
             }
@@ -511,12 +589,28 @@ struct EditorPluginsWindow::Impl {
         cards->clearChildren();
         const std::vector<PluginRow> rows = MakePluginRows(manager.Plugins(), search, scope, filter, options);
         if (rows.empty()) {
-            auto none = prism::make<prism::Label>(manager.Plugins().empty()
-                                                      ? "No plugins yet. Use Add to start one, or put a folder with a plugin.json in the Plugins folder."
-                                                      : "No plugin matches. Change the search, the category or the Settings filters.",
-                                                  prism::FontRole::Regular);
-            none->setColor(prism::ThemeColor(&prism::Theme::textDim));
-            none->setPadding(prism::Margin(16.0F));
+            const bool nothingInstalled = manager.Plugins().empty();
+            const bool canCreate = !manager.SettingsFile().empty();
+            std::shared_ptr<prism::EmptyState> none;
+            if (nothingInstalled) {
+                none = prism::make<prism::EmptyState>(
+                    prism::Icon::Layers, "No plugins yet",
+                    "A plugin is a folder with a plugin.json and its library, in this project's Plugins folder or the engine's.",
+                    canCreate ? "New plugin" : "", [this] { NewPlugin(); });
+            } else {
+                none = prism::make<prism::EmptyState>(prism::Icon::Search, "No plugin matches",
+                                                      "Change the search, pick another category, or loosen the Settings filters.",
+                                                      "Clear search and filters", [this] {
+                                                          search.clear();
+                                                          if (searchBox) {
+                                                              searchBox->setText("");
+                                                          }
+                                                          filter = PluginFilter::All;
+                                                          scope = PluginScope{};
+                                                          RebuildAll();
+                                                      });
+            }
+            none->setFixedHeight(320.0F);
             cards->add(none);
         }
         CardHandlers handlers;
@@ -536,9 +630,8 @@ struct EditorPluginsWindow::Impl {
         };
         for (const PluginRow& row : rows) {
             const bool open = expanded.count(row.id) != 0U;
-            auto card = MakePluginCard(row, open ? MakePluginDetails(manager, row.id) : PluginDetails{}, open, handlers);
-            card->slot.pad = prism::Margin(0.0F, 0.0F, 0.0F, 6.0F);
-            cards->add(card);
+            auto card = MakePluginCard(row, open ? MakePluginDetails(manager, row.id) : PluginDetails{}, open, compact, PictureOf(row), handlers);
+            cards->add(card, prism::Slot{0.0F, prism::Margin(0.0F, 0.0F, 0.0F, prism::theme().space3)});
         }
         UpdateStatus();
         cards->relayout();
@@ -632,7 +725,7 @@ prism::Ref<prism::Widget> EditorPluginsWindow::Build() {
     tab->setFallbackIcon(prism::Icon::Layers);
 
     // The toolbar: Add, the search, Settings.
-    auto add = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Success);
+    auto add = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Primary);
     add->setTooltip("Start a new plugin in this project");
     add->onClick = [this, button = add.get()] {
         std::vector<prism::MenuItem> items;
@@ -801,6 +894,18 @@ void EditorPluginsWindow::Frame() {
     if (freshlyOpened || m_editor.m_pluginsFocusPending) {
         m_editor.m_pluginsFocusPending = false;
         m_host.FocusWindow(m_window);
+    }
+    // A narrow list puts each card's state under its text; a little hysteresis so a window dragged across the width
+    // does not flip back and forth.
+    if (m_impl != nullptr && m_impl->cards != nullptr) {
+        const float width = m_impl->cards->rect().w;
+        if (width > 0.0F) {
+            const bool wantCompact = m_impl->compact ? width < 700.0F : width < 640.0F;
+            if (wantCompact != m_impl->compact) {
+                m_impl->compact = wantCompact;
+                m_impl->RebuildCards();
+            }
+        }
     }
     m_host.RenderWindow(m_window, {});
 }

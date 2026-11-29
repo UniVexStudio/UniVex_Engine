@@ -48,6 +48,8 @@ struct PluginRow {
     std::string author;
     std::string url;
     std::string folder;
+    /// The picture file the manifest names (empty: none).
+    std::string icon;
     /// "Loaded", "Switched off", "Failed", "No library for this platform", "For other platforms", "Found".
     std::string status;
     std::string reason;

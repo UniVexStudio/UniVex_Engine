@@ -46,6 +46,9 @@ struct PluginInfo {
     std::string author;
     /// A page for the plugin (its documentation or its home).
     std::string url;
+    /// The picture the window shows for it: a file in its folder named by "icon" in the manifest (PNG, JPEG, BMP or TGA;
+    /// any shape, shown as a square). Empty: none named, or the file is not one of those kinds.
+    std::filesystem::path icon;
     /// Marked by its author as unfinished: the window asks before it is switched on.
     bool experimental = false;
     /// Whether it is on until the author switches it off (the usual), or off until switched on.

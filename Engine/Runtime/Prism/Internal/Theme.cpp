@@ -92,11 +92,6 @@ Theme Theme::light() {
   return t;
 }
 
-Color Theme::tint(size_t index) const {
-  const Color tints[] = {info, success, accent, highlight, axisY, axisZ};
-  return tints[index % (sizeof(tints) / sizeof(tints[0]))];
-}
-
 const std::vector<Theme::ColorToken>& Theme::colorTokens() {
   static const std::vector<ColorToken> v = {
 #define T(n) {#n, &Theme::n}
