@@ -309,6 +309,9 @@ def main() -> int:
         rel = path.relative_to(repo_root).as_posix()
         if rel == "Engine/Tools/check_engine_vocabulary.py":
             continue
+        for pattern, meaning in BRAND_PATTERNS:
+            if pattern.search(path.name):
+                violations.append(f"{rel}: the file name carries {meaning}.\n    Rename the file to the AfterlightEngine name.")
         try:
             lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
         except OSError:
