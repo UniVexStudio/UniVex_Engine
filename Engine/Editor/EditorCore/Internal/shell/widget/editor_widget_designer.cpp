@@ -233,6 +233,11 @@ void WidgetDesignerView::ActualSizeCanvas() {
     invalidate();
 }
 
+void WidgetDesignerView::SetSafeZone(const WidgetSafeZone zone) {
+    m_safeZone = zone;
+    invalidate();
+}
+
 void WidgetDesignerView::SetSnapping(const bool on) {
     m_snapping = on;
     m_guides.clear();
@@ -499,6 +504,22 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     }
     c.popClip();
 
+    // The safe zone: what lies outside it is shaded, and its edge is drawn.
+    if (m_safeZone != WidgetSafeZone::Off) {
+        c.pushClip(view);
+        const prism::Rect safe = SafeZoneRect(m_safeZone, m_designW, m_designH);
+        const prism::Color shade(10, 12, 16, 120);
+        const float sx = canvas.x + safe.x * s;
+        const float sy = canvas.y + safe.y * s;
+        const float sw = safe.w * s;
+        const float sh = safe.h * s;
+        c.fillRect(prism::Rect{canvas.x, canvas.y, canvas.w, sy - canvas.y}, shade);
+        c.fillRect(prism::Rect{canvas.x, sy + sh, canvas.w, canvas.bottom() - (sy + sh)}, shade);
+        c.fillRect(prism::Rect{canvas.x, sy, sx - canvas.x, sh}, shade);
+        c.fillRect(prism::Rect{sx + sw, sy, canvas.right() - (sx + sw), sh}, shade);
+        c.strokeRect(prism::Rect{sx, sy, sw, sh}, prism::Color(240, 200, 70, 200));
+        c.popClip();
+    }
     // Hover and selection on top: an outline, and handles on the selected one.
     c.pushClip(view);
     for (const Item& item : m_items) {

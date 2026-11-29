@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
+#include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "editor_widget_arrange.h"
+#include "editor_widget_safe_zone.h"
 
 namespace AE::Editor {
 namespace {
@@ -68,6 +70,40 @@ TEST(WidgetArrangeTest, AMarqueeTouchesWhatItOverlapsEvenALittle) {
     EXPECT_EQ(hit[0], 0U);
     EXPECT_EQ(hit[1], 1U);
     EXPECT_TRUE(RectsTouching(rects, prism::Rect{100.0F, 100.0F, 50.0F, 50.0F}).empty()) << "touching an edge only is not overlap";
+}
+
+TEST(WidgetSafeZoneTest, OffIsTheWholeScreenAndEachZoneKeepsRoomWhereItShould) {
+    const prism::Rect whole = SafeZoneRect(WidgetSafeZone::Off, 1920.0F, 1080.0F);
+    EXPECT_FLOAT_EQ(whole.x, 0.0F);
+    EXPECT_FLOAT_EQ(whole.w, 1920.0F);
+    EXPECT_FLOAT_EQ(whole.h, 1080.0F);
+
+    const prism::Rect tv = SafeZoneRect(WidgetSafeZone::Television, 1920.0F, 1080.0F);
+    EXPECT_FLOAT_EQ(tv.w, 1728.0F) << "90% of the width";
+    EXPECT_FLOAT_EQ(tv.h, 972.0F) << "90% of the height";
+    EXPECT_FLOAT_EQ(tv.x, 96.0F);
+    EXPECT_FLOAT_EQ(tv.y, 54.0F);
+
+    const prism::Rect landscape = SafeZoneRect(WidgetSafeZone::PhoneLandscape, 2340.0F, 1080.0F);
+    EXPECT_GT(landscape.x, 0.0F) << "room on the short sides";
+    EXPECT_FLOAT_EQ(landscape.y, 0.0F);
+    EXPECT_FLOAT_EQ(landscape.x + landscape.w, 2340.0F - landscape.x) << "the same on both sides";
+    EXPECT_LT(landscape.h, 1080.0F) << "and a little at the bottom for the gesture bar";
+
+    const prism::Rect portrait = SafeZoneRect(WidgetSafeZone::PhonePortrait, 1080.0F, 2340.0F);
+    EXPECT_GT(portrait.y, 0.0F);
+    EXPECT_FLOAT_EQ(portrait.x, 0.0F);
+    EXPECT_FLOAT_EQ(portrait.w, 1080.0F);
+    EXPECT_LT(portrait.y + portrait.h, 2340.0F);
+}
+
+TEST(WidgetSafeZoneTest, ANegativeOrZeroScreenGivesAnEmptyRectangleNotAnInvertedOne) {
+    const prism::Rect none = SafeZoneRect(WidgetSafeZone::Television, 0.0F, -5.0F);
+    EXPECT_GE(none.w, 0.0F);
+    EXPECT_GE(none.h, 0.0F);
+    for (const WidgetSafeZone zone : {WidgetSafeZone::Off, WidgetSafeZone::Television, WidgetSafeZone::PhoneLandscape, WidgetSafeZone::PhonePortrait}) {
+        EXPECT_GT(std::string(SafeZoneName(zone)).size(), 0U);
+    }
 }
 
 } // namespace

@@ -4,6 +4,7 @@
 #include "editor_widget_arrange.h"
 #include "editor_widget_canvas_view.h"
 #include "editor_widget_icons.h"
+#include "editor_widget_safe_zone.h"
 #include "editor_widget_snap.h"
 #include "entity.h"
 #include "prism/Widget.h"
@@ -102,6 +103,9 @@ public:
     [[nodiscard]] bool Snapping() const noexcept { return m_snapping; }
     void SetGridSize(float designPixels);
     [[nodiscard]] float GridSize() const noexcept { return m_grid; }
+    /// A safe-zone guide shaded over the canvas (the TV's title-safe area, a phone's cut-out ...).
+    void SetSafeZone(WidgetSafeZone zone);
+    [[nodiscard]] WidgetSafeZone SafeZone() const noexcept { return m_safeZone; }
     /// The guides shown while a widget is held (design pixels), empty when nothing is held.
     [[nodiscard]] const std::vector<WidgetSnapGuide>& Guides() const noexcept { return m_guides; }
     [[nodiscard]] const WidgetCanvasView& CanvasViewState() const noexcept { return m_view; }
@@ -157,6 +161,7 @@ private:
     prism::Vec2 m_marqueeNow{};
     std::vector<Scene::Entity> m_marqueeBase;
     WidgetCanvasView m_view;
+    WidgetSafeZone m_safeZone = WidgetSafeZone::Off;
     bool m_snapping = true;
     float m_grid = 0.0F;
     std::vector<WidgetSnapGuide> m_guides;

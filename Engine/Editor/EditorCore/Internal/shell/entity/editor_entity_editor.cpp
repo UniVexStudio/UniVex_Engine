@@ -2220,6 +2220,14 @@ void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
                                            [this] { m_designer->SetGridSize(m_designer->GridSize() > 0.0F ? 0.0F : 8.0F); }, "G"));
     items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
     items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+    std::vector<prism::MenuItem> zones;
+    for (const WidgetSafeZone zone : {WidgetSafeZone::Off, WidgetSafeZone::Television, WidgetSafeZone::PhoneLandscape,
+                                      WidgetSafeZone::PhonePortrait}) {
+        prism::MenuItem item = prism::MenuItem::Item(SafeZoneName(zone), [this, zone] { m_designer->SetSafeZone(zone); });
+        item.checked = m_designer->SafeZone() == zone;
+        zones.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sub("Safe zone guide", std::move(zones)));
     prism::showContextMenu(std::move(items), at);
 }
 
@@ -2268,6 +2276,15 @@ void EditorEntityEditor::ShowResolutionMenu() {
                                               [this, width, height] { SetDesignResolution(Math::Vector2{height, width}); }));
         items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
         items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+        // A guide over the canvas for the part of the screen that may be cut off or covered.
+        std::vector<prism::MenuItem> zones;
+        for (const WidgetSafeZone zone : {WidgetSafeZone::Off, WidgetSafeZone::Television, WidgetSafeZone::PhoneLandscape,
+                                          WidgetSafeZone::PhonePortrait}) {
+            prism::MenuItem item = prism::MenuItem::Item(SafeZoneName(zone), [this, zone] { m_designer->SetSafeZone(zone); });
+            item.checked = m_designer->SafeZone() == zone;
+            zones.push_back(std::move(item));
+        }
+        items.push_back(prism::MenuItem::Sub("Safe zone guide", std::move(zones)));
     }
     prism::showSearchMenu(std::move(items), m_resolutionButton ? m_resolutionButton->rect() : prism::Rect{}, prism::PopupPlacement::Below,
                           "Search sizes");
