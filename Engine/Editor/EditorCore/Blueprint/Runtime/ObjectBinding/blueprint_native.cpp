@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The value operations every Blueprint program runs on, interpreted or native, and the registry of
 // native programs.

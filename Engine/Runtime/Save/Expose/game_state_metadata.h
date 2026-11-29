@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@ namespace AE::Save {
 inline constexpr std::uint32_t kCurrentSavePayloadSchemaVersion = 1U;
 inline constexpr std::size_t kMaximumSaveNameBytes = 128U;
 
-/// Metadata section of a `.uvsave` file: timestamp, engine version, playtime — the spec's
+/// Metadata section of a `.aesave` file: timestamp, engine version, playtime — the spec's
 /// "Metadata (timestamp, version, playtime)" (Part 17). Carries engine version as four raw
 /// uint32 fields rather than reusing Core::Version: engine/save sits below engine/core in the
 /// dependency graph (EngineCore owns/constructs SaveGameSystem, never the reverse), so this
@@ -33,7 +33,7 @@ struct GameStateMetadata {
     std::uint32_t engineVersionPatch = 0;
     std::uint32_t engineVersionBuild = 0;
 
-    /// The `.uvsave` payload layout version this save was written with (independent of
+    /// The `.aesave` payload layout version this save was written with (independent of
     /// `engineVersion*` above). SaveGameSystem writes the current
     /// `kCurrentSavePayloadSchemaVersion`; Load dispatches this value through the bounded
     /// migration seam before scene deserialization.

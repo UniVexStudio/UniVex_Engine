@@ -1,6 +1,6 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// Load-bearing fixture for native_plugin_host_uve_tests: a real shared library whose descriptor
+// Load-bearing fixture for native_plugin_host_ae_tests: a real shared library whose descriptor
 // shape is fine but whose engine protocol the host does not speak. Loading it must fail ABI
 // negotiation, not descriptor validation.
 
@@ -18,7 +18,7 @@ const char* const kCapabilities[] = {"test.objects"};
 
 const AE::Plugins::NativePluginDescriptor kDescriptor{
     AE::Plugins::kNativePluginProtocolVersion,
-    "uve.test-plugin-bad-protocol",
+    "ae.test-plugin-bad-protocol",
     "Bad Protocol Fixture Plugin",
     1U,
     0U,
@@ -38,6 +38,6 @@ const AE::Plugins::NativePluginDescriptor kDescriptor{
 #define AE_TEST_PLUGIN_EXPORT
 #endif
 
-extern "C" AE_TEST_PLUGIN_EXPORT const AE::Plugins::NativePluginDescriptor* UveNativePluginEntry() {
+extern "C" AE_TEST_PLUGIN_EXPORT const AE::Plugins::NativePluginDescriptor* AeNativePluginEntry() {
     return &kDescriptor;
 }

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_icons.h"
@@ -29,7 +29,7 @@ class EditorHost;
 ///   [ (icon) Player 3D      | Player 3D                       ]
 ///   [        the summary    | the summary                     ]
 ///   [ (icon) Character 3D   | what it is for, what to add     ]
-///   [ ...                   | Makes: Player.uventity in <dir> ]
+///   [ ...                   | Makes: Player.aeentity in <dir> ]
 ///   [ status                              [Create] [Cancel]   ]
 ///
 /// The list is the content catalogue's entity classes; Create is Editor::CreateEntityClass.
@@ -51,7 +51,7 @@ public:
     void Cancel();
     [[nodiscard]] int PickedIndex() const noexcept;
     [[nodiscard]] const std::vector<std::string>& Shown() const noexcept { return m_shown; }
-    /// "Player.uventity   in Characters": the file Create would write for `itemId`.
+    /// "Player.aeentity   in Characters": the file Create would write for `itemId`.
     [[nodiscard]] std::string MakesText(std::string_view itemId) const;
     [[nodiscard]] EditorIcons& Icons() noexcept { return m_icons; }
 

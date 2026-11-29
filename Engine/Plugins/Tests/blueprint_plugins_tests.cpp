@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <fstream>
@@ -81,12 +81,12 @@ TEST(BlueprintPluginsTest, ApiCompatibilityAndManifestValidation) {
 TEST(BlueprintPluginsTest, RegistrationDependencyLoadAndUnload) {
     Plugins::BlueprintPluginManager manager;
 
-    auto basePlugin = std::make_shared<SampleBlueprintPlugin>("com.univex.base", std::vector<std::string>{},
+    auto basePlugin = std::make_shared<SampleBlueprintPlugin>("com.afterlight.base", std::vector<std::string>{},
                                                                  "plugin_base_answer");
     auto extPlugin = std::make_shared<SampleBlueprintPlugin>(
-        "com.univex.ext", std::vector<std::string>{"com.univex.base"}, "plugin_ext_value");
+        "com.afterlight.ext", std::vector<std::string>{"com.afterlight.base"}, "plugin_ext_value");
     auto incompatPlugin = std::make_shared<SampleBlueprintPlugin>(
-        "com.univex.future", std::vector<std::string>{}, "plugin_future_node",
+        "com.afterlight.future", std::vector<std::string>{}, "plugin_future_node",
         Plugins::BlueprintPluginApiVersion{2U, 0U, 0U});
 
     std::string err;
@@ -95,14 +95,14 @@ TEST(BlueprintPluginsTest, RegistrationDependencyLoadAndUnload) {
     EXPECT_FALSE(manager.RegisterExtension(incompatPlugin, &err));
 
     // Loading extPlugin automatically loads its dependency basePlugin first.
-    ASSERT_TRUE(manager.LoadPlugin("com.univex.ext", &err)) << err;
+    ASSERT_TRUE(manager.LoadPlugin("com.afterlight.ext", &err)) << err;
     EXPECT_EQ(basePlugin->loadCount, 1);
     EXPECT_EQ(extPlugin->loadCount, 1);
     EXPECT_EQ(manager.GetRegisteredNodes().size(), 2U);
     EXPECT_NE(manager.FindRegisteredNode("plugin_base_answer"), nullptr);
     EXPECT_NE(manager.FindRegisteredNode("plugin_ext_value"), nullptr);
 
-    ASSERT_TRUE(manager.UnloadPlugin("com.univex.ext"));
+    ASSERT_TRUE(manager.UnloadPlugin("com.afterlight.ext"));
     EXPECT_EQ(extPlugin->unloadCount, 1);
     EXPECT_EQ(manager.FindRegisteredNode("plugin_ext_value"), nullptr);
     EXPECT_NE(manager.FindRegisteredNode("plugin_base_answer"), nullptr);
@@ -111,12 +111,12 @@ TEST(BlueprintPluginsTest, RegistrationDependencyLoadAndUnload) {
 TEST(BlueprintPluginsTest, DiscoverManifestFilesFromDirectory) {
     const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("bp_plugins_discovery");
     Plugins::BlueprintPluginManifest manifest;
-    manifest.id = "com.univex.discovered";
+    manifest.id = "com.afterlight.discovered";
     manifest.displayName = "Discovered Plugin";
     manifest.author = "AfterlightEngine";
     manifest.providedNodeKeys = {"plugin_discovered_node"};
 
-    const std::filesystem::path manifestFile = scratchDir / "sample.uvbpplugin";
+    const std::filesystem::path manifestFile = scratchDir / "sample.aebpplugin";
     {
         std::ofstream out(manifestFile);
         out << Plugins::SerializeBlueprintPluginManifestJson(manifest);
@@ -125,7 +125,7 @@ TEST(BlueprintPluginsTest, DiscoverManifestFilesFromDirectory) {
     Plugins::BlueprintPluginManager manager;
     const auto discovered = manager.DiscoverManifests(scratchDir);
     ASSERT_EQ(discovered.size(), 1U);
-    EXPECT_EQ(discovered[0].id, "com.univex.discovered");
+    EXPECT_EQ(discovered[0].id, "com.afterlight.discovered");
     EXPECT_EQ(discovered[0].displayName, "Discovered Plugin");
 }
 

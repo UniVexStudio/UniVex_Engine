@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - a menu with a search field: the "+ Add" menus of an editor (the standard Add / Place Actors).
 #pragma once
 #include "Menu.h"

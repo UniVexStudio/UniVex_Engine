@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "render_queue.h"
@@ -44,9 +44,9 @@ protected:
     [[nodiscard]] RenderItem MakeItem(float sortDepth) {
         static int nextPathSuffix = 0;
         const Asset::AssetGuid meshGuid =
-            assetDatabase.Register("render_queue_tests_mesh_" + std::to_string(nextPathSuffix++) + ".uvmodel");
+            assetDatabase.Register("render_queue_tests_mesh_" + std::to_string(nextPathSuffix++) + ".aemodel");
         const Asset::AssetGuid materialGuid = assetDatabase.Register(
-            "render_queue_tests_material_" + std::to_string(nextPathSuffix++) + ".uvmat");
+            "render_queue_tests_material_" + std::to_string(nextPathSuffix++) + ".aemat");
         Asset::AssetHandle<Asset::MeshAsset> meshHandle =
             assetManager.Load<Asset::MeshAsset>(meshGuid, assetDatabase);
         Asset::AssetHandle<Asset::MaterialAsset> materialHandle =
@@ -60,9 +60,9 @@ protected:
     /// produce, since it registers a new asset every call.
     [[nodiscard]] RenderItem MakeItemOnMesh(float sortDepth, int meshIndex) {
         const Asset::AssetGuid meshGuid =
-            assetDatabase.Register("render_queue_tests_shared_mesh_" + std::to_string(meshIndex) + ".uvmodel");
+            assetDatabase.Register("render_queue_tests_shared_mesh_" + std::to_string(meshIndex) + ".aemodel");
         const Asset::AssetGuid materialGuid = assetDatabase.Register(
-            "render_queue_tests_shared_material_" + std::to_string(meshIndex) + ".uvmat");
+            "render_queue_tests_shared_material_" + std::to_string(meshIndex) + ".aemat");
         Asset::AssetHandle<Asset::MeshAsset> meshHandle =
             assetManager.Load<Asset::MeshAsset>(meshGuid, assetDatabase);
         Asset::AssetHandle<Asset::MaterialAsset> materialHandle =

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_details.h"
 #include "model_animations.h"
 
@@ -163,13 +163,13 @@ private:
     const auto has = [&](const char* kind) {
         return std::find(extensions.begin(), extensions.end(), std::string(kind)) != extensions.end();
     };
-    if (has(".uvmat") || has(".uvmaterial")) {
+    if (has(".aemat") || has(".aematerial")) {
         return AssetThumbnail::Kind::Material;
     }
-    if (has(".uvmodel")) {
+    if (has(".aemodel")) {
         return AssetThumbnail::Kind::Mesh;
     }
-    if (has(".uvtex") || has(".png")) {
+    if (has(".aetex") || has(".png")) {
         return AssetThumbnail::Kind::Texture;
     }
     return std::nullopt;
@@ -1059,9 +1059,9 @@ void EditorDetails::AddProperty(const int category, const Entry& entry, const Pr
         // the project's files of those kinds, Load... and Import....
         constexpr std::string_view kFilePrefix = "file:";
         // The environment's sky is a slot too: Empty keeps the procedural sky, a panorama (a published
-        // .uvtex or the source image) is sampled instead of it.
+        // .aetex or the source image) is sampled instead of it.
         const bool skySlot = property.customDrawerId == "sky:asset";
-        // The object's Blueprint, a slot too: a .uvbp of the project, or Empty.
+        // The object's Blueprint, a slot too: a .aebp of the project, or Empty.
         const bool scriptSlot = property.customDrawerId == "script-slot";
         if (skySlot || scriptSlot || property.customDrawerId.rfind(kFilePrefix, 0U) == 0U) {
             std::vector<std::string> extensions;
@@ -1264,7 +1264,7 @@ void EditorDetails::AddProperty(const int category, const Entry& entry, const Pr
                               lower(property.displayName).find("material") != std::string::npos;
         std::vector<std::string> extensions;
         if (material) {
-            extensions = {".uvmat", ".uvmaterial"};
+            extensions = {".aemat", ".aematerial"};
         } else if (property.customDrawerId.rfind("asset:", 0U) == 0U) {
             extensions = {"." + property.customDrawerId.substr(6U)};
         }

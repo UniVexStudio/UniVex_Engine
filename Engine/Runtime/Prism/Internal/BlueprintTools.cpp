@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - blueprint editor tools: Save / Load graph files and Find (search nodes, pins and values).
 #include "BlueprintInternal.h"
 #include "prism/Application.h"

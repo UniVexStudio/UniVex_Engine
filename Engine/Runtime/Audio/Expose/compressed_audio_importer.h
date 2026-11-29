@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 #include <cstddef>
 #include <cstdint>
@@ -17,7 +17,7 @@ inline constexpr std::size_t kMaximumEncodedAudioSourceBytes = 64U * 1024U * 102
 /// outAudio unchanged. Metadata with unknown duration is decoded with a hard output-frame cap.
 [[nodiscard]] bool DecodeEncodedAudio(std::span<const std::byte> bytes, EncodedAudioFormat format,
                                          Asset::AudioAsset &outAudio);
-/// Registers flac/mp3/ogg -> the existing .uvaudio envelope. Existing WAV behavior is unchanged.
+/// Registers flac/mp3/ogg -> the existing .aeaudio envelope. Existing WAV behavior is unchanged.
 /// Synchronous like other importers; callers serialize writes to the same destination.
 /// A failed read/decode/publication preserves any existing destination and cleans its temporary.
 void RegisterCompressedAudioImporters(Asset::IAssetImporter &importer);

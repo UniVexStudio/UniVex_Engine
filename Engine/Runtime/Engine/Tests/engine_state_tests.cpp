@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "engine_state.h"
@@ -7,7 +7,7 @@
 
 // EngineState's role as a formal, enforced lifecycle (invalid
 // transitions triggering AE_ASSERT) is exercised end-to-end against the
-// real EngineCore in engine_core_uve_tests.cpp — this file covers the
+// real EngineCore in engine_core_ae_tests.cpp — this file covers the
 // pure, state-machine-only logic in IsValidTransition()/ToString().
 
 namespace AE::Core::Tests {

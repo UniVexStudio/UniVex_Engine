@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_program.h"
@@ -25,7 +25,7 @@ namespace AE::Render::Shader::Tests {
 namespace {
 
 // Bounded busy-poll (never a fixed sleep), matching this codebase's established
-// WaitForTerminalState pattern (see tests/asset/asset_manager_uve_tests.cpp) - readiness only
+// WaitForTerminalState pattern (see tests/asset/asset_manager_ae_tests.cpp) - readiness only
 // advances when Update() is called, since ShaderManager's real compile step is
 // main-thread-driven, not automatic.
 [[nodiscard]] bool WaitUntilProgramReady(ShaderManager& shaderManager, const ShaderProgram& program,

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_template.h"
 
@@ -39,11 +39,11 @@ protected:
     [[nodiscard]] std::filesystem::path WriteStarterTemplate() {
         const std::filesystem::path directory = templatesRoot / "starter";
         WriteText(directory / "preview.png", "preview");
-        WriteText(directory / "Content" / "Materials" / "Floor.uvmat", "material");
+        WriteText(directory / "Content" / "Materials" / "Floor.aemat", "material");
         WriteText(directory / kProjectTemplateManifestFileName, R"({
-            "format": "uvtemplate", "schemaVersion": 1, "id": "starter", "displayName": "Starter",
+            "format": "aetemplate", "schemaVersion": 1, "id": "starter", "displayName": "Starter",
             "description": "With objects.", "previewImage": "preview.png", "contentDirectory": "Content",
-            "startupScenePath": "Maps/Main.uvscene",
+            "startupScenePath": "Maps/Main.aescene",
             "starterObjects": [
                 {"kind": "camera", "name": "Camera", "position": [0, 2, 6], "rotationDegrees": [-15, 0, 0]},
                 {"kind": "plane", "scale": [10, 1, 10]}
@@ -68,7 +68,7 @@ TEST_F(ProjectTemplateTest, Load_ReadsDescriptorAndStarterObjects) {
     EXPECT_EQ(projectTemplate.id, "starter");
     EXPECT_EQ(projectTemplate.displayName, "Starter");
     EXPECT_EQ(projectTemplate.previewImage.filename(), "preview.png");
-    EXPECT_EQ(projectTemplate.startupScenePath, std::filesystem::path("Maps/Main.uvscene"));
+    EXPECT_EQ(projectTemplate.startupScenePath, std::filesystem::path("Maps/Main.aescene"));
     ASSERT_EQ(projectTemplate.starterScene.objects.size(), 2U);
     EXPECT_EQ(projectTemplate.starterScene.objects[0].kind, "camera");
     EXPECT_FLOAT_EQ(projectTemplate.starterScene.objects[0].rotationDegrees.x, -15.0F);
@@ -81,17 +81,17 @@ TEST_F(ProjectTemplateTest, Load_RejectsMalformedAndEscapingDescriptors) {
     EXPECT_EQ(LoadProjectTemplate(templatesRoot / "broken").code, ProjectTemplateCode::InvalidDescriptor);
 
     WriteText(templatesRoot / "escape" / kProjectTemplateManifestFileName,
-                 R"({"format": "uvtemplate", "schemaVersion": 1, "id": "e", "displayName": "E",
+                 R"({"format": "aetemplate", "schemaVersion": 1, "id": "e", "displayName": "E",
                      "contentDirectory": "../outside"})");
     EXPECT_EQ(LoadProjectTemplate(templatesRoot / "escape").code, ProjectTemplateCode::InvalidPath);
 
     WriteText(templatesRoot / "future" / kProjectTemplateManifestFileName,
-                 R"({"format": "uvtemplate", "schemaVersion": 99, "id": "f", "displayName": "F"})");
+                 R"({"format": "aetemplate", "schemaVersion": 99, "id": "f", "displayName": "F"})");
     EXPECT_EQ(LoadProjectTemplate(templatesRoot / "future").code, ProjectTemplateCode::UnsupportedSchema);
 
     WriteText(templatesRoot / "badobject" / kProjectTemplateManifestFileName,
-                 R"({"format": "uvtemplate", "schemaVersion": 1, "id": "b", "displayName": "B",
-                     "startupScenePath": "Main.uvscene", "starterObjects": [{"kind": "cube", "position": [1, 2]}]})");
+                 R"({"format": "aetemplate", "schemaVersion": 1, "id": "b", "displayName": "B",
+                     "startupScenePath": "Main.aescene", "starterObjects": [{"kind": "cube", "position": [1, 2]}]})");
     EXPECT_EQ(LoadProjectTemplate(templatesRoot / "badobject").code, ProjectTemplateCode::InvalidDescriptor);
 
     EXPECT_EQ(LoadProjectTemplate(templatesRoot / "missing").code, ProjectTemplateCode::MissingDescriptor);
@@ -100,7 +100,7 @@ TEST_F(ProjectTemplateTest, Load_RejectsMalformedAndEscapingDescriptors) {
 TEST_F(ProjectTemplateTest, Discover_ListsValidTemplatesAndReportsTheRest) {
     static_cast<void>(WriteStarterTemplate());
     WriteText(templatesRoot / "blank" / kProjectTemplateManifestFileName,
-                 R"({"format": "uvtemplate", "schemaVersion": 1, "id": "blank", "displayName": "Blank"})");
+                 R"({"format": "aetemplate", "schemaVersion": 1, "id": "blank", "displayName": "Blank"})");
     WriteText(templatesRoot / "broken" / kProjectTemplateManifestFileName, "[]");
 
     const ProjectTemplateDiscovery discovery = DiscoverProjectTemplates(templatesRoot);
@@ -119,8 +119,8 @@ TEST_F(ProjectTemplateTest, Create_AssemblesProjectFromTemplate) {
 
     ASSERT_TRUE(created.IsCreated()) << created.message;
     const std::filesystem::path projectRoot = projectsRoot / "My Game";
-    EXPECT_EQ(created.projectFile, projectRoot / "My Game.uvproject");
-    EXPECT_TRUE(std::filesystem::is_regular_file(projectRoot / "Content" / "Materials" / "Floor.uvmat"));
+    EXPECT_EQ(created.projectFile, projectRoot / "My Game.aeproject");
+    EXPECT_TRUE(std::filesystem::is_regular_file(projectRoot / "Content" / "Materials" / "Floor.aemat"));
 
     const Platform::EditorProjectPackageLoadResult manifest =
         Platform::EditorProjectPackageCodec::Load(created.projectFile);
@@ -129,7 +129,7 @@ TEST_F(ProjectTemplateTest, Create_AssemblesProjectFromTemplate) {
     EXPECT_EQ(manifest.package->projectId.rfind("my-game-", 0U), 0U);
     EXPECT_EQ(manifest.package->engineVersion, (Platform::EditorProjectVersion{3U, 1U, 4U, 1U}));
     EXPECT_EQ(manifest.package->contentRoot, std::filesystem::path("Content"));
-    EXPECT_EQ(manifest.package->startupScenePath, std::filesystem::path("Maps/Main.uvscene"));
+    EXPECT_EQ(manifest.package->startupScenePath, std::filesystem::path("Maps/Main.aescene"));
 
     const StarterSceneLoadResult starter = LoadProjectStarterScene(projectRoot);
     ASSERT_EQ(starter.code, StarterSceneCode::Loaded) << starter.message;
@@ -167,7 +167,7 @@ TEST_F(ProjectTemplateTest, Create_RefusesNonEmptyDestinationWithoutTouchingIt) 
 
     EXPECT_EQ(created.code, ProjectCreationCode::DestinationNotEmpty);
     EXPECT_TRUE(std::filesystem::is_regular_file(projectsRoot / "Taken" / "keep.txt"));
-    EXPECT_FALSE(std::filesystem::exists(projectsRoot / "Taken" / "Taken.uvproject"));
+    EXPECT_FALSE(std::filesystem::exists(projectsRoot / "Taken" / "Taken.aeproject"));
 }
 
 TEST_F(ProjectTemplateTest, Create_AcceptsEmptyDestinationDirectory) {

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Raster fixtures for tests that need real image bytes rather than a mocked decoder: a model
 // importer is only proved to carry a texture if the texture it published decodes back to the

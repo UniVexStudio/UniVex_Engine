@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "compute_system.h"
@@ -354,13 +354,13 @@ TEST_F(ComputeSystemTest, ClearQueue_DropsQueuedDispatchesWithoutRecording) {
 // the engine-level API (skip cleanly without a display, like every GL test).
 // ---------------------------------------------------------------------------
 
-// Same rationale as Test/RHI/OpenGL/gl_render_device_uve_tests.cpp: this sandbox's Mesa/llvmpipe
+// Same rationale as Test/RHI/OpenGL/gl_render_device_ae_tests.cpp: this sandbox's Mesa/llvmpipe
 // GLX stack caps at OpenGL 4.5 Core, so the fixture requests 4.5 rather than the production
 // default 4.6 and isolates "no display available" as the only GTEST_SKIP() reason. Compute needs
 // desktop GL 4.3+, comfortably below the request.
 [[nodiscard]] Window::WindowDesc MakeComputeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "ae_compute_system_uve_tests";
+    desc.title = "ae_compute_system_ae_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;

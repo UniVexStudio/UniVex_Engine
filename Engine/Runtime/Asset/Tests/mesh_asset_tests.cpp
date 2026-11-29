@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_asset.h"
@@ -123,7 +123,7 @@ TEST(MeshAssetTest, TryGenerateMeshTangents_OverflowedSharedAccumulatorPreserves
 }
 
 TEST(MeshAssetTest, SaveThenLoad_RoundTripsByteExact) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_round_trip.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_round_trip.aemodel";
     std::filesystem::remove(path);
     const MeshAsset original = MakeTestMesh();
     ASSERT_TRUE(SaveMeshAsset(original, path));
@@ -152,9 +152,9 @@ TEST(MeshAssetTest, MeshAssetRoundTripsMaterialGuids) {
     // Foundation WP7: material references are a tagged trailing section - present only when the
     // mesh has any, read back verbatim, and absent from a mesh without materials so that file's
     // bytes stay exactly what they were before the field existed.
-    const std::filesystem::path withPath = "ae_mesh_asset_tests_materials.uvmodel";
-    const std::filesystem::path withoutPath = "ae_mesh_asset_tests_no_materials.uvmodel";
-    const std::filesystem::path legacyPath = "ae_mesh_asset_tests_legacy_bytes.uvmodel";
+    const std::filesystem::path withPath = "ae_mesh_asset_tests_materials.aemodel";
+    const std::filesystem::path withoutPath = "ae_mesh_asset_tests_no_materials.aemodel";
+    const std::filesystem::path legacyPath = "ae_mesh_asset_tests_legacy_bytes.aemodel";
     std::filesystem::remove(withPath);
     std::filesystem::remove(withoutPath);
     std::filesystem::remove(legacyPath);
@@ -318,7 +318,7 @@ TEST(MeshAssetTest, AccumulateMorphTargets_FailsAtomicallyOnWeightMismatch) {
 }
 
 TEST(MeshAssetTest, SaveThenLoad_RoundTripsMorphTargetsAndDefaultWeights) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_morph_round_trip.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_morph_round_trip.aemodel";
     std::filesystem::remove(path);
     const MeshAsset original = MakeMorphTestMesh();
     ASSERT_TRUE(SaveMeshAsset(original, path));
@@ -337,7 +337,7 @@ TEST(MeshAssetTest, SaveThenLoad_RoundTripsMorphTargetsAndDefaultWeights) {
 TEST(MeshAssetTest, SaveThenLoad_MeshWithoutShapesKeepsItsOldBytes) {
     // A static mesh must not grow a section just because the format learned about blend shapes:
     // that is what lets an older engine build read a newer file's geometry.
-    const std::filesystem::path path = "ae_mesh_asset_tests_static_bytes.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_static_bytes.aemodel";
     std::filesystem::remove(path);
     const MeshAsset mesh = MakeTestMesh();
     ASSERT_TRUE(SaveMeshAsset(mesh, path));
@@ -363,7 +363,7 @@ TEST(MeshAssetTest, SaveThenLoad_RoundTripsShapesOnASkinnedMesh) {
     }
     mesh.materialGuids = {AssetGuid{0x1234U}};
 
-    const std::filesystem::path path = "ae_mesh_asset_tests_skinned_morph.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_skinned_morph.aemodel";
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveMeshAsset(mesh, path));
 
@@ -378,7 +378,7 @@ TEST(MeshAssetTest, SaveThenLoad_RoundTripsShapesOnASkinnedMesh) {
 }
 
 TEST(MeshAssetTest, LoadMeshAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_wrong_kind.uvblob";
+    const std::filesystem::path path = "ae_mesh_asset_tests_wrong_kind.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 
@@ -403,7 +403,7 @@ TEST(MeshAssetTest, LoadMeshAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
 }
 
 TEST(MeshAssetTest, LoadMeshAsset_ImpossibleVertexCountFailsBeforeReserve) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_impossible_vertex_count.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_impossible_vertex_count.aemodel";
     std::filesystem::remove(path);
     const std::uint32_t impossibleVertexCount = std::numeric_limits<std::uint32_t>::max();
     std::vector<std::byte> payload(sizeof(impossibleVertexCount));
@@ -420,7 +420,7 @@ TEST(MeshAssetTest, LoadMeshAsset_ImpossibleVertexCountFailsBeforeReserve) {
 }
 
 TEST(MeshAssetTest, LoadMeshAsset_MissingFile_ReturnsFalse) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_nonexistent.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_nonexistent.aemodel";
     std::filesystem::remove(path);
 
     MeshAsset mesh;
@@ -428,7 +428,7 @@ TEST(MeshAssetTest, LoadMeshAsset_MissingFile_ReturnsFalse) {
 }
 
 TEST(MeshAssetTest, LoadMeshAsset_OutOfBoundsIndex_FailsAndLogsError) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_bad_index.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_bad_index.aemodel";
     std::filesystem::remove(path);
 
     MeshAsset invalidMesh = MakeTestMesh();
@@ -510,7 +510,7 @@ TEST(MeshAssetTest, Surfaces_ExplicitSplitAnswersPerSurfaceMaterial) {
 }
 
 TEST(MeshAssetTest, SaveThenLoad_RoundTripsSurfacesAndTheirMaterialSlots) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_surface_round_trip.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_surface_round_trip.aemodel";
     std::filesystem::remove(path);
     const MeshAsset original = MakeSurfaceTestMesh();
     ASSERT_TRUE(SaveMeshAsset(original, path));
@@ -529,8 +529,8 @@ TEST(MeshAssetTest, SaveThenLoad_MeshWithoutSurfacesKeepsItsOldBytes) {
     // Surfaces are an optional trailing section: a single-material mesh must keep producing the
     // exact bytes it always did, so an older build can still read the file and this one does not
     // grow every asset in the project.
-    const std::filesystem::path plainPath = "ae_mesh_asset_tests_no_surfaces_a.uvmodel";
-    const std::filesystem::path againPath = "ae_mesh_asset_tests_no_surfaces_b.uvmodel";
+    const std::filesystem::path plainPath = "ae_mesh_asset_tests_no_surfaces_a.aemodel";
+    const std::filesystem::path againPath = "ae_mesh_asset_tests_no_surfaces_b.aemodel";
     std::filesystem::remove(plainPath);
     std::filesystem::remove(againPath);
     const MeshAsset mesh = MakeSurfaceTestMesh();
@@ -584,7 +584,7 @@ TEST(MeshAssetTest, IsMeshSurfaceDataValid_EnforcesTilingAndSlotBounds) {
 }
 
 TEST(MeshAssetTest, LoadMeshAsset_OverlappingSurfaces_FailsAndLeavesMeshUntouched) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_bad_surfaces.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_bad_surfaces.aemodel";
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveMeshAsset(MakeSurfaceTestMesh(), path));
 
@@ -610,7 +610,7 @@ TEST(MeshAssetTest, LoadMeshAsset_OverlappingSurfaces_FailsAndLeavesMeshUntouche
 }
 
 TEST(MeshAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchingData) {
-    const std::filesystem::path path = "ae_mesh_asset_tests_end_to_end.uvmodel";
+    const std::filesystem::path path = "ae_mesh_asset_tests_end_to_end.aemodel";
     std::filesystem::remove(path);
     const MeshAsset original = MakeTestMesh();
     ASSERT_TRUE(SaveMeshAsset(original, path));

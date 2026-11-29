@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The settings inside each Animation Graph node, Godot style in the blueprint look: what one tunes
 // most, right on the node - the clip and its loop and speed, a blend's weight (or the parameter
@@ -157,7 +157,7 @@ std::vector<Asset::AssetGuid> EditorAnimGraphPanel::ClipChoices() const {
         Asset::IAssetDatabase& database = m_editor.m_services->GetAssetDatabase();
         std::vector<std::filesystem::path> project;
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind != Asset::ProjectFileEntryKind::Directory && entry.relativePath.extension() == ".uvanim") {
+            if (entry.kind != Asset::ProjectFileEntryKind::Directory && entry.relativePath.extension() == ".aeanim") {
                 project.push_back(snapshot.contentRoot / entry.relativePath);
             }
         }

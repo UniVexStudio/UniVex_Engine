@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "device_operations.h"
 #include "render_surface.h"
 #include "null_render_device.h"

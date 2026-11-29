@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - DeviceBackend: the integration point for YOUR graphics API (the engine's "Prism" renderer, Vulkan, D3D12, ...).
 //
 // Implement GpuDevice (eight small calls that map 1:1 onto any modern API) and wrap it:

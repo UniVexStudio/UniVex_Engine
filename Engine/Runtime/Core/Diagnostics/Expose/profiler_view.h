@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
 // Scope: the profiler panel's view model - the formatting and judgement the dock cannot
 // test from behind its drawing code. The dock prints rows; these builders decide them: durations
-// render human, spans sort by begin, counters collapse to latest-per-name. Zero uve/*
+// render human, spans sort by begin, counters collapse to latest-per-name. Zero ae/*
 // dependencies beyond the capture types themselves.
 //
 

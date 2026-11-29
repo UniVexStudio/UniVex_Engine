@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <fstream>
@@ -31,7 +31,7 @@ protected:
 };
 
 TEST_F(ProjectCheckerTest, Run_IsReadOnlyAndRendersStableTextAndJson) {
-    const std::filesystem::path scene = WriteEnvelope("valid.uvscene", Asset::AssetKind::Scene);
+    const std::filesystem::path scene = WriteEnvelope("valid.aescene", Asset::AssetKind::Scene);
     const std::string before = [] (const std::filesystem::path& path) {
         std::ifstream input(path, std::ios::binary);
         return std::string{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
@@ -48,20 +48,20 @@ TEST_F(ProjectCheckerTest, Run_IsReadOnlyAndRendersStableTextAndJson) {
     std::ifstream input(scene, std::ios::binary);
     const std::string after{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     EXPECT_EQ(before, after);
-    EXPECT_FALSE(std::filesystem::exists(m_root / ".uvassetdb"));
+    EXPECT_FALSE(std::filesystem::exists(m_root / ".aeassetdb"));
 }
 
 TEST_F(ProjectCheckerTest, Run_ResolvesRelativeAssetDatabasePathFromProjectRoot) {
     const std::filesystem::path databaseDirectory = m_root / "registry";
     ASSERT_TRUE(std::filesystem::create_directories(databaseDirectory));
-    const std::filesystem::path databasePath = databaseDirectory / "custom.uvassetdb";
+    const std::filesystem::path databasePath = databaseDirectory / "custom.aeassetdb";
     {
         std::ofstream databaseFile(databasePath);
         databaseFile << "malformed registry";
     }
 
     const ProjectCheckReport report =
-        ProjectChecker{}.Run(ProjectCheckOptions{m_root, "registry/custom.uvassetdb"});
+        ProjectChecker{}.Run(ProjectCheckOptions{m_root, "registry/custom.aeassetdb"});
     const auto iterator = std::find_if(report.diagnostics.begin(), report.diagnostics.end(),
                                        [&databasePath](const ProjectCheckDiagnostic& diagnostic) {
                                            return diagnostic.code == "registry.load.failed" &&
@@ -71,11 +71,11 @@ TEST_F(ProjectCheckerTest, Run_ResolvesRelativeAssetDatabasePathFromProjectRoot)
 }
 
 TEST_F(ProjectCheckerTest, Run_IsolatesCorruptFilesAndAggregatesIndependentDiagnostics) {
-    static_cast<void>(WriteEnvelope("good.uvscene", Asset::AssetKind::Scene));
-    static_cast<void>(WriteEnvelope("wrong.uvmodel", Asset::AssetKind::Blob));
+    static_cast<void>(WriteEnvelope("good.aescene", Asset::AssetKind::Scene));
+    static_cast<void>(WriteEnvelope("wrong.aemodel", Asset::AssetKind::Blob));
     {
-        std::ofstream corrupt(m_root / "broken.uvmodel", std::ios::binary);
-        corrupt << "not-a-uve-envelope";
+        std::ofstream corrupt(m_root / "broken.aemodel", std::ios::binary);
+        corrupt << "not-a-ae-envelope";
     }
 
     const ProjectCheckReport report = ProjectChecker{}.Run(ProjectCheckOptions{m_root, {}});
@@ -85,10 +85,10 @@ TEST_F(ProjectCheckerTest, Run_IsolatesCorruptFilesAndAggregatesIndependentDiagn
     bool foundWrongUnregistered = false;
     bool foundGoodUnregistered = false;
     for (const ProjectCheckDiagnostic& diagnostic : report.diagnostics) {
-        foundDecodeFailure |= diagnostic.code == "envelope.decode.failed" && diagnostic.path.filename() == "broken.uvmodel";
-        foundKindMismatch |= diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "wrong.uvmodel";
-        foundWrongUnregistered |= diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "wrong.uvmodel";
-        foundGoodUnregistered |= diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "good.uvscene";
+        foundDecodeFailure |= diagnostic.code == "envelope.decode.failed" && diagnostic.path.filename() == "broken.aemodel";
+        foundKindMismatch |= diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "wrong.aemodel";
+        foundWrongUnregistered |= diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "wrong.aemodel";
+        foundGoodUnregistered |= diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "good.aescene";
     }
     EXPECT_TRUE(foundDecodeFailure);
     EXPECT_TRUE(foundKindMismatch);
@@ -101,17 +101,17 @@ TEST_F(ProjectCheckerTest, Run_IsolatesCorruptFilesAndAggregatesIndependentDiagn
     }));
 }
 
-// The Inspector's "New Standard / ORM / Shader Material" writes `.uvmaterial`, which is as much a
-// material as an importer's `.uvmat`. Not knowing the extension meant the check skipped every
+// The Inspector's "New Standard / ORM / Shader Material" writes `.aematerial`, which is as much a
+// material as an importer's `.aemat`. Not knowing the extension meant the check skipped every
 // material an author created by hand - never decoding it, never reporting it unregistered - so a
 // corrupt one went unnoticed until something tried to draw with it.
 TEST_F(ProjectCheckerTest, Run_ChecksMaterialsWrittenByTheInspectorAsWellAsImportedOnes) {
-    static_cast<void>(WriteEnvelope("authored.uvmaterial", Asset::AssetKind::Material));
-    static_cast<void>(WriteEnvelope("imported.uvmat", Asset::AssetKind::Material));
-    static_cast<void>(WriteEnvelope("wrongkind.uvmaterial", Asset::AssetKind::Blob));
+    static_cast<void>(WriteEnvelope("authored.aematerial", Asset::AssetKind::Material));
+    static_cast<void>(WriteEnvelope("imported.aemat", Asset::AssetKind::Material));
+    static_cast<void>(WriteEnvelope("wrongkind.aematerial", Asset::AssetKind::Blob));
     {
-        std::ofstream corrupt(m_root / "corrupt.uvmaterial", std::ios::binary);
-        corrupt << "not-a-uve-envelope";
+        std::ofstream corrupt(m_root / "corrupt.aematerial", std::ios::binary);
+        corrupt << "not-a-ae-envelope";
     }
 
     const ProjectCheckReport report = ProjectChecker{}.Run(ProjectCheckOptions{m_root, {}});
@@ -121,8 +121,8 @@ TEST_F(ProjectCheckerTest, Run_ChecksMaterialsWrittenByTheInspectorAsWellAsImpor
     bool foundKindMismatch = false;
     bool foundDecodeFailure = false;
     for (const ProjectCheckDiagnostic& diagnostic : report.diagnostics) {
-        const bool wellFormedMaterial = diagnostic.path.filename() == "authored.uvmaterial" ||
-                                        diagnostic.path.filename() == "imported.uvmat";
+        const bool wellFormedMaterial = diagnostic.path.filename() == "authored.aematerial" ||
+                                        diagnostic.path.filename() == "imported.aemat";
         if (wellFormedMaterial) {
             // A material envelope of the right kind is accepted under either spelling, which is
             // what "the check knows this extension" means.
@@ -130,13 +130,13 @@ TEST_F(ProjectCheckerTest, Run_ChecksMaterialsWrittenByTheInspectorAsWellAsImpor
             EXPECT_NE(diagnostic.code, "envelope.decode.failed") << diagnostic.path.filename();
         }
         foundAuthoredUnregistered |=
-            diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "authored.uvmaterial";
+            diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "authored.aematerial";
         foundImportedUnregistered |=
-            diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "imported.uvmat";
+            diagnostic.code == "registry.file.unregistered" && diagnostic.path.filename() == "imported.aemat";
         foundKindMismatch |=
-            diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "wrongkind.uvmaterial";
+            diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "wrongkind.aematerial";
         foundDecodeFailure |=
-            diagnostic.code == "envelope.decode.failed" && diagnostic.path.filename() == "corrupt.uvmaterial";
+            diagnostic.code == "envelope.decode.failed" && diagnostic.path.filename() == "corrupt.aematerial";
     }
     EXPECT_TRUE(foundAuthoredUnregistered) << "the authored material is a supported asset, so it is reported";
     EXPECT_TRUE(foundImportedUnregistered);
@@ -145,16 +145,16 @@ TEST_F(ProjectCheckerTest, Run_ChecksMaterialsWrittenByTheInspectorAsWellAsImpor
 }
 
 TEST_F(ProjectCheckerTest, Run_ValidatesAllRegisteredEnvelopeAssetKindsCaseInsensitively) {
-    static_cast<void>(WriteEnvelope("player.uvbp", Asset::AssetKind::Blueprint));
+    static_cast<void>(WriteEnvelope("player.aebp", Asset::AssetKind::Blueprint));
     static_cast<void>(WriteEnvelope("sparks.UVFX", Asset::AssetKind::ParticleSystem));
-    static_cast<void>(WriteEnvelope("hero.uvskel", Asset::AssetKind::Skeleton));
-    static_cast<void>(WriteEnvelope("locomotion.uvanimlib", Asset::AssetKind::AnimationLibrary));
-    static_cast<void>(WriteEnvelope("attack.uvmontage", Asset::AssetKind::MotionMontage));
-    static_cast<void>(WriteEnvelope("combat.uvmontagelib", Asset::AssetKind::MontageLibrary));
-    static_cast<void>(WriteEnvelope("hud.uvwbp", Asset::AssetKind::Prefab));
-    static_cast<void>(WriteEnvelope("items.uvtable", Asset::AssetKind::DataTable));
-    static_cast<void>(WriteEnvelope("bgm.uvaudio", Asset::AssetKind::Audio));
-    static_cast<void>(WriteEnvelope("ui.uvfont", Asset::AssetKind::Font));
+    static_cast<void>(WriteEnvelope("hero.aeskel", Asset::AssetKind::Skeleton));
+    static_cast<void>(WriteEnvelope("locomotion.aeanimlib", Asset::AssetKind::AnimationLibrary));
+    static_cast<void>(WriteEnvelope("attack.aemontage", Asset::AssetKind::MotionMontage));
+    static_cast<void>(WriteEnvelope("combat.aemontagelib", Asset::AssetKind::MontageLibrary));
+    static_cast<void>(WriteEnvelope("hud.aewbp", Asset::AssetKind::Prefab));
+    static_cast<void>(WriteEnvelope("items.aetable", Asset::AssetKind::DataTable));
+    static_cast<void>(WriteEnvelope("bgm.aeaudio", Asset::AssetKind::Audio));
+    static_cast<void>(WriteEnvelope("ui.aefont", Asset::AssetKind::Font));
     static_cast<void>(WriteEnvelope("bad_bp.UVBP", Asset::AssetKind::Blob));
 
     const ProjectCheckReport report = ProjectChecker{}.Run(ProjectCheckOptions{m_root, {}});

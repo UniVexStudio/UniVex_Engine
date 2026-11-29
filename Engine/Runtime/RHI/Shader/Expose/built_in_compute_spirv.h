@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Baked SPIR-V for the built-in COMPUTE kernels, so the Vulkan backend can run the same
 // workloads the GL backend runs from GLSL text. Produced 2026-09-18 from the exact files named
 // below, with glslang (KhronosGroup/glslang @ vulkan-sdk-1.4.321.0, built in-sandbox - no system
 // shader toolchain is packaged here), and guarded by a test that recompiles nothing but DOES
 // assert these bytes still correspond to the current GLSL: see
-// Test/RHI/RenderSystems/compute_kernel_portability_uve_tests.cpp.
+// Test/RHI/RenderSystems/compute_kernel_portability_ae_tests.cpp.
 //
 // Regenerate with:
 //   glslang -G -S comp Engine/Runtime/RHI/Shader/built_in/<name>.glsl -o <name>.spv

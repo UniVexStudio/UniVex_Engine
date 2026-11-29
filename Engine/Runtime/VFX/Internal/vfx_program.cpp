@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_program.h"
 
@@ -625,8 +625,8 @@ bool CompileParticleEmitter(const Asset::ParticleSystemAsset& system,
             const std::string meshPath = ResolveStringInput(mod, *desc, "Mesh");
             if (meshPath.empty()) {
                 tables.Fail(mod.id, "Shape: Mesh Surface requires a mesh asset path.");
-            } else if (LowercaseExtension(meshPath) != ".uvmodel") {
-                tables.Fail(mod.id, "Shape: Mesh Surface mesh must be a .uvmodel asset.");
+            } else if (LowercaseExtension(meshPath) != ".aemodel") {
+                tables.Fail(mod.id, "Shape: Mesh Surface mesh must be a .aemodel asset.");
             } else if (!DoesAssetExist(meshPath, context)) {
                 tables.Fail(mod.id, "Shape: Mesh Surface mesh asset file is missing: " + meshPath);
             }
@@ -916,8 +916,8 @@ bool CompileParticleEmitter(const Asset::ParticleSystemAsset& system,
             mod.type == ParticleModuleType::RibbonRenderer) {
             const std::string tex = ResolveStringInput(mod, *desc, "Texture");
             if (!tex.empty()) {
-                if (LowercaseExtension(tex) != ".uvtex") {
-                    tables.Fail(mod.id, "Renderer texture must be a .uvtex asset: " + tex);
+                if (LowercaseExtension(tex) != ".aetex") {
+                    tables.Fail(mod.id, "Renderer texture must be a .aetex asset: " + tex);
                 } else if (!DoesAssetExist(tex, context)) {
                     tables.Fail(mod.id, "Renderer texture file is missing: " + tex);
                 }
@@ -925,8 +925,8 @@ bool CompileParticleEmitter(const Asset::ParticleSystemAsset& system,
             const std::string mat = ResolveStringInput(mod, *desc, "Material");
             if (!mat.empty()) {
                 const std::string ext = LowercaseExtension(mat);
-                if (ext != ".uvmat" && ext != ".uvmaterial") {
-                    tables.Fail(mod.id, "Renderer material must be a .uvmat or .uvmaterial asset: " + mat);
+                if (ext != ".aemat" && ext != ".aematerial") {
+                    tables.Fail(mod.id, "Renderer material must be a .aemat or .aematerial asset: " + mat);
                 } else if (!DoesAssetExist(mat, context)) {
                     tables.Fail(mod.id, "Renderer material file is missing: " + mat);
                 }
@@ -935,16 +935,16 @@ bool CompileParticleEmitter(const Asset::ParticleSystemAsset& system,
             const std::string mesh = ResolveStringInput(mod, *desc, "Mesh");
             if (mesh.empty()) {
                 tables.Fail(mod.id, "Mesh Renderer requires a mesh asset path.");
-            } else if (LowercaseExtension(mesh) != ".uvmodel") {
-                tables.Fail(mod.id, "Mesh Renderer mesh must be a .uvmodel asset.");
+            } else if (LowercaseExtension(mesh) != ".aemodel") {
+                tables.Fail(mod.id, "Mesh Renderer mesh must be a .aemodel asset.");
             } else if (!DoesAssetExist(mesh, context)) {
                 tables.Fail(mod.id, "Mesh Renderer mesh file is missing: " + mesh);
             }
             const std::string mat = ResolveStringInput(mod, *desc, "Material");
             if (!mat.empty()) {
                 const std::string ext = LowercaseExtension(mat);
-                if (ext != ".uvmat" && ext != ".uvmaterial") {
-                    tables.Fail(mod.id, "Mesh Renderer material must be a .uvmat or .uvmaterial asset: " + mat);
+                if (ext != ".aemat" && ext != ".aematerial") {
+                    tables.Fail(mod.id, "Mesh Renderer material must be a .aemat or .aematerial asset: " + mat);
                 } else if (!DoesAssetExist(mat, context)) {
                     tables.Fail(mod.id, "Mesh Renderer material file is missing: " + mat);
                 }

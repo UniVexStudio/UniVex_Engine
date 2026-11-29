@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@ namespace AE::Asset {
 
 /// Registers the bounded raw PNG source importer. The importer reads a caller-owned filesystem path,
 /// decodes supported PNG forms through DecodePngRgba8Image, persists one validated RGBA8
-/// TextureAsset as a .uvtex destination, and leaves AssetImporter responsible for database
+/// TextureAsset as a .aetex destination, and leaves AssetImporter responsible for database
 /// registration. It owns no VFS mounts, GPU resources, background work, or asset-manager state.
 void RegisterPngImporter(IAssetImporter& importer);
 

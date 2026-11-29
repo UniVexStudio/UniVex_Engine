@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor_icons.h"
@@ -76,7 +76,7 @@ public:
     [[nodiscard]] static std::string UniqueCurveName(const Asset::MotionMontageAsset& montage, const std::string& base);
     /// Asks for a name in a small dialog of this window; `done` gets it.
     void AskName(const std::string& title, const std::string& initial, std::function<void(const std::string&)> done);
-    /// The project's clips (content-relative .uvanim), for the Slot track's menus.
+    /// The project's clips (content-relative .aeanim), for the Slot track's menus.
     [[nodiscard]] std::vector<std::filesystem::path> ProjectClips() const;
     /// Adds the clip at `absolute` to the slot track at `index` (past the end: last).
     void AddClip(const std::filesystem::path& absolute, std::size_t index);

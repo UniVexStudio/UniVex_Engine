@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "save_game_system.h"
@@ -141,7 +141,7 @@ TEST_F(SaveGameSystemTest, SaveThenLoad_MultipleRootEntitiesWithHierarchy_RoundT
 TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsTruncatedAndTrailingWorldSections) {
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, GameStateMetadata{}));
-    const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_16.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
 
@@ -167,7 +167,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTrailingWorldSection) {
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(21, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_21.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_21.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> expandedPayload;
@@ -232,7 +232,7 @@ TEST_F(SaveGameSystemTest, GetSaveMetadata_ReturnsMetadataWithoutCreatingEntitie
 TEST_F(SaveGameSystemTest, GetSaveMetadata_RejectsEmbeddedSlotIdentityMismatch) {
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, GameStateMetadata{}));
-    const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_16.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
 
@@ -261,7 +261,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativeTimestampMetadata) {
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(18, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_18.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_18.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> payload = originalFile->second;
@@ -292,7 +292,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativePlaytimeMetadata) {
     metadata.playtimeSeconds = 100.0;
     ASSERT_TRUE(saveGameSystem.Save(17, entityManager, {entity}, metadata));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_17.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_17.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
     std::vector<std::byte> payload = originalFile->second;
@@ -411,7 +411,7 @@ TEST_F(SaveGameSystemTest, Load_TruncatedFile_ReturnsEmptyVectorWithoutCrashing)
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(6, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_06.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_06.aesave";
     ASSERT_TRUE(std::filesystem::exists(slotPath));
     std::error_code errorCode;
     std::filesystem::resize_file(slotPath, 10, errorCode);
@@ -425,7 +425,7 @@ TEST_F(SaveGameSystemTest, HasSave_RejectsTruncatedSlotAndListUsedSlotsHidesIt) 
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(12, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_12.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_12.aesave";
     std::error_code errorCode;
     std::filesystem::resize_file(slotPath, 10, errorCode);
     ASSERT_FALSE(errorCode);
@@ -438,7 +438,7 @@ TEST_F(SaveGameSystemTest, Load_PayloadWithBogusLengthPrefix_ReturnsEmptyVectorW
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(12, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_12.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_12.aesave";
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
@@ -459,7 +459,7 @@ TEST_F(SaveGameSystemTest, Load_WorldLengthUint64OverflowIsRejectedWithoutCrashi
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_15.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_15.aesave";
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
@@ -630,7 +630,7 @@ TEST_F(SaveGameSystemTest, SaveGameSystem_LoadsRegisteredVersionTransformAtomica
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_15.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_15.aesave";
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
@@ -678,7 +678,7 @@ TEST_F(SaveGameSystemTest, LegacyMetadataMigrationRunsBeforeDecodeForLoadAndMeta
     metadata.playtimeSeconds = 321.5;
     ASSERT_TRUE(saveGameSystem.Save(16, entityManager, {entity}, metadata));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_16.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_16.aesave";
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
@@ -740,7 +740,7 @@ TEST_F(SaveGameSystemTest, Load_SerializerExceptionReturnsEmptyAndCleansScratchF
     SaveGameSystem throwingLoadSystem(throwingSerializer, saveDirectory);
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(throwingLoadSystem.Load(22, loadedManager).empty());
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_22_scratch.uvscene"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_22_scratch.aescene"));
 }
 
 TEST_F(SaveGameSystemTest, SaveThenLoad_CurrentSchemaReportsNoMigrationRequired) {
@@ -760,7 +760,7 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
     const Entity entity = entityManager.CreateEntity();
     ASSERT_TRUE(saveGameSystem.Save(14, entityManager, {entity}, GameStateMetadata{}));
 
-    const std::filesystem::path slotPath = saveDirectory / "slot_14.uvsave";
+    const std::filesystem::path slotPath = saveDirectory / "slot_14.aesave";
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
@@ -796,7 +796,7 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
 
 TEST_F(SaveGameSystemTest, Save_RejectsWrongScratchAssetTypeBeforePublication) {
     const Entity entity = entityManager.CreateEntity();
-    const std::filesystem::path finalPath = saveDirectory / "slot_14.uvsave";
+    const std::filesystem::path finalPath = saveDirectory / "slot_14.aesave";
     ASSERT_TRUE(saveGameSystem.Save(14, entityManager, {entity}, GameStateMetadata{}));
     const auto priorFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(priorFile.has_value());
@@ -811,13 +811,13 @@ TEST_F(SaveGameSystemTest, Save_RejectsWrongScratchAssetTypeBeforePublication) {
     const auto afterFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(afterFile.has_value());
     EXPECT_EQ(afterFile->second, priorFile->second);
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_14_scratch.uvscene"));
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_14.uvsave.tmp"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_14_scratch.aescene"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_14.aesave.tmp"));
 }
 
 TEST_F(SaveGameSystemTest, Save_OversizedCompressedPayloadPreservesPriorSaveAndCleansScratch) {
     const Entity entity = entityManager.CreateEntity();
-    const std::filesystem::path finalPath = saveDirectory / "slot_15.uvsave";
+    const std::filesystem::path finalPath = saveDirectory / "slot_15.aesave";
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
     const auto priorFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(priorFile.has_value());
@@ -831,13 +831,13 @@ TEST_F(SaveGameSystemTest, Save_OversizedCompressedPayloadPreservesPriorSaveAndC
     const auto afterFile = Asset::ReadAeFile(finalPath);
     ASSERT_TRUE(afterFile.has_value());
     EXPECT_EQ(afterFile->second, priorFile->second);
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_15_scratch.uvscene"));
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_15.uvsave.tmp"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_15_scratch.aescene"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_15.aesave.tmp"));
 }
 
 TEST_F(SaveGameSystemTest, Save_SerializerExceptionPreservesPriorSaveAndCleansScratch) {
     const Entity entity = entityManager.CreateEntity();
-    const std::filesystem::path finalPath = saveDirectory / "slot_15.uvsave";
+    const std::filesystem::path finalPath = saveDirectory / "slot_15.aesave";
     ASSERT_TRUE(saveGameSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
     ASSERT_TRUE(std::filesystem::exists(finalPath));
 
@@ -847,8 +847,8 @@ TEST_F(SaveGameSystemTest, Save_SerializerExceptionPreservesPriorSaveAndCleansSc
     EXPECT_FALSE(throwingSystem.Save(15, entityManager, {entity}, GameStateMetadata{}));
     EXPECT_EQ(throwingSerializer.saveCallCount, 1);
     EXPECT_TRUE(std::filesystem::exists(finalPath));
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_15_scratch.uvscene"));
-    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_15.uvsave.tmp"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / ".slot_15_scratch.aescene"));
+    EXPECT_FALSE(std::filesystem::exists(saveDirectory / "slot_15.aesave.tmp"));
 }
 
 TEST_F(SaveGameSystemTest, Save_NegativePlaytimeMetadataFailsBeforeDirectoryMutation) {

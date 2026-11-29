@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -241,7 +241,7 @@ TEST_F(UIValueWidgetsTest, SaveThenLoad_ValueWidgets_RoundTripExactly) {
     barConfig.fillColor = Math::Vector3{0.9F, 0.2F, 0.2F};
     entityManager.AddComponent<Scene::UIProgressBarComponent>(bar, barConfig);
 
-    const std::filesystem::path path = "ae_scene_serializer_tests_value_widgets.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_value_widgets.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {slider, bar}, path, Scene::SceneAssetType::Scene));
 

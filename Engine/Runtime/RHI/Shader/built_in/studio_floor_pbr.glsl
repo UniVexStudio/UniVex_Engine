@@ -1,5 +1,5 @@
 #version 330 core
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // studio_floor_pbr.glsl - Dark studio cyclorama floor surface shader for preview viewports.
 // Evaluates procedural brushed basalt/concrete Albedo, Normal, and ORM maps with height-correlated

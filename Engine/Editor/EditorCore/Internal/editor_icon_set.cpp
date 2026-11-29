@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_icon_set.h"
 
@@ -16,7 +16,7 @@ namespace AE::Editor {
 
 namespace {
 
-#include "uve_editor_icon_set.inc"
+#include "ae_editor_icon_set.inc"
 
 [[nodiscard]] constexpr char ToLowerAscii(const char character) noexcept {
     return character >= 'A' && character <= 'Z' ? static_cast<char>(character - 'A' + 'a') : character;

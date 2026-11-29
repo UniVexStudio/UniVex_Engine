@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "material_asset.h"
@@ -78,7 +78,7 @@ TEST(MaterialAssetTest, DefaultConstruction_HasSensibleDefaults) {
 }
 
 TEST(MaterialAssetTest, SaveThenLoad_RoundTripsFieldExact) {
-    const std::filesystem::path path = "ae_material_asset_tests_round_trip.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_round_trip.aemat";
     std::filesystem::remove(path);
     const MaterialAsset original = MakeTestMaterial();
     ASSERT_TRUE(SaveMaterialAsset(original, path));
@@ -115,7 +115,7 @@ TEST(MaterialAssetTest, SaveThenLoad_RoundTripsFieldExact) {
 // or depth behaviour. Also checks the two non-default orientations (cull Front, depth Test off) -
 // a serializer that writes a field but reads back only "was it set" would pass a Back/true check.
 TEST(MaterialAssetTest, SaveThenLoad_RoundTripsTheRenderingStateFields) {
-    const std::filesystem::path path = "ae_material_asset_tests_round_trip_rendering_state.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_round_trip_rendering_state.aemat";
     std::filesystem::remove(path);
 
     MaterialAsset original = MakeTestMaterial();
@@ -163,7 +163,7 @@ TEST(MaterialAssetTest, SaveThenLoad_RoundTripsTheRenderingStateFields) {
 }
 
 TEST(MaterialAssetTest, SaveThenLoad_RoundTripsUvSetsAndTheDetailsSurfaceFields) {
-    const std::filesystem::path path = "ae_material_asset_tests_round_trip_uv_sets.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_round_trip_uv_sets.aemat";
     std::filesystem::remove(path);
 
     MaterialAsset original = MakeTestMaterial();
@@ -232,7 +232,7 @@ TEST(MaterialAssetTest, SaveThenLoad_RoundTripsUvSetsAndTheDetailsSurfaceFields)
 }
 
 TEST(MaterialAssetTest, SaveThenLoad_RoundTripsEveryKind) {
-    const std::filesystem::path path = "ae_material_asset_tests_round_trip_kind.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_round_trip_kind.aemat";
     for (const MaterialKind kind : {MaterialKind::Standard, MaterialKind::Orm, MaterialKind::Shader}) {
         std::filesystem::remove(path);
         MaterialAsset original = MakeTestMaterial();
@@ -247,7 +247,7 @@ TEST(MaterialAssetTest, SaveThenLoad_RoundTripsEveryKind) {
 }
 
 TEST(MaterialAssetTest, SaveMaterialAsset_WritesKindOnlyForNonStandardPresets) {
-    const std::filesystem::path path = "ae_material_asset_tests_kind_payload.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_kind_payload.aemat";
     std::filesystem::remove(path);
     MaterialAsset material = MakeTestMaterial();
     material.kind = MaterialKind::Standard;
@@ -271,7 +271,7 @@ TEST(MaterialAssetTest, SaveMaterialAsset_WritesKindOnlyForNonStandardPresets) {
 }
 
 TEST(MaterialAssetTest, SaveThenLoad_RoundTripsEachMapsOwnReading) {
-    const std::filesystem::path path = "ae_material_asset_tests_map_settings.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_map_settings.aemat";
     std::filesystem::remove(path);
     MaterialAsset original = MakeTestMaterial();
     MaterialMapSettings& albedo = original.Map(MaterialMap::Albedo);
@@ -293,7 +293,7 @@ TEST(MaterialAssetTest, SaveThenLoad_RoundTripsEachMapsOwnReading) {
 }
 
 TEST(MaterialAssetTest, SaveMaterialAsset_LeavesMapsOutWhenEveryMapReadsAsAuthored) {
-    const std::filesystem::path path = "ae_material_asset_tests_map_payload.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_map_payload.aemat";
     std::filesystem::remove(path);
     MaterialAsset material = MakeTestMaterial();
     ASSERT_TRUE(SaveMaterialAsset(material, path));
@@ -315,7 +315,7 @@ TEST(MaterialAssetTest, IsMaterialAssetValid_RejectsAMapStrengthOutsideZeroToOne
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_RejectsUnknownKind) {
-    const std::filesystem::path path = "ae_material_asset_tests_unknown_kind.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_unknown_kind.aemat";
     std::filesystem::remove(path);
     // Every required field is present, so the only reason this can fail is the unknown preset.
     const std::string invalidJson =
@@ -332,7 +332,7 @@ TEST(MaterialAssetTest, LoadMaterialAsset_RejectsUnknownKind) {
 }
 
 TEST(MaterialAssetTest, SaveMaterialAsset_RejectsInvalidValuesBeforeReplacingDestination) {
-    const std::filesystem::path path = "ae_material_asset_tests_invalid_save.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_invalid_save.aemat";
     std::filesystem::remove(path);
     const MaterialAsset original = MakeTestMaterial();
     ASSERT_TRUE(SaveMaterialAsset(original, path));
@@ -371,7 +371,7 @@ TEST(MaterialAssetTest, SaveMaterialAsset_RejectsInvalidValuesBeforeReplacingDes
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_RejectsOutOfRangeDecodedValuesBeforePublication) {
-    const std::filesystem::path path = "ae_material_asset_tests_invalid_values.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_invalid_values.aemat";
     std::filesystem::remove(path);
     const std::string invalidJson =
         R"({"albedoColor":{"x":1.0,"y":1.0,"z":1.0},"albedoTexture":0,"normalTexture":0,"metallic":2.0,"roughness":0.5,"aoTexture":0,"emissiveColor":{"x":0.0,"y":0.0,"z":0.0},"vertexShader":0,"fragmentShader":0,"isTransparent":false})";
@@ -387,7 +387,7 @@ TEST(MaterialAssetTest, LoadMaterialAsset_RejectsOutOfRangeDecodedValuesBeforePu
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_WrongAssetKind_FailsCleanlyAndLogsError) {
-    const std::filesystem::path path = "ae_material_asset_tests_wrong_kind.uvblob";
+    const std::filesystem::path path = "ae_material_asset_tests_wrong_kind.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 
@@ -413,7 +413,7 @@ TEST(MaterialAssetTest, LoadMaterialAsset_WrongAssetKind_FailsCleanlyAndLogsErro
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_MissingFile_ReturnsFalse) {
-    const std::filesystem::path path = "ae_material_asset_tests_nonexistent.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_nonexistent.aemat";
     std::filesystem::remove(path);
 
     MaterialAsset material;
@@ -421,7 +421,7 @@ TEST(MaterialAssetTest, LoadMaterialAsset_MissingFile_ReturnsFalse) {
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_MissingField_FailsAndLogsError) {
-    const std::filesystem::path path = "ae_material_asset_tests_missing_field.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_missing_field.aemat";
     std::filesystem::remove(path);
     const std::string incompleteJson = "{\"albedoColor\": {\"x\": 1.0, \"y\": 1.0, \"z\": 1.0}}";
     const auto* const jsonBytes = reinterpret_cast<const std::byte*>(incompleteJson.data());
@@ -450,7 +450,7 @@ TEST(MaterialAssetTest, LoadMaterialAsset_MissingField_FailsAndLogsError) {
 }
 
 TEST(MaterialAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchingData) {
-    const std::filesystem::path path = "ae_material_asset_tests_end_to_end.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_end_to_end.aemat";
     std::filesystem::remove(path);
     const MaterialAsset original = MakeTestMaterial();
     ASSERT_TRUE(SaveMaterialAsset(original, path));
@@ -483,7 +483,7 @@ TEST(MaterialAssetTest, EndToEnd_RegisterLoaderThenLoad_ReachesLoadedWithMatchin
 }
 
 TEST(MaterialAssetTest, LoadMaterialAsset_MissingBillboardMode_DefaultsToDisabled) {
-    const std::filesystem::path path = "ae_material_asset_tests_legacy_billboard.uvmat";
+    const std::filesystem::path path = "ae_material_asset_tests_legacy_billboard.aemat";
     std::filesystem::remove(path);
     const std::string legacyJson =
         R"({"albedoColor":{"x":1.0,"y":1.0,"z":1.0},"albedoTexture":0,"normalTexture":0,"metallic":0.0,"roughness":0.5,"aoTexture":0,"emissiveColor":{"x":0.0,"y":0.0,"z":0.0},"vertexShader":0,"fragmentShader":0,"isTransparent":false})";
@@ -557,7 +557,7 @@ TEST(MaterialAssetTest, ExtendedMaterialTextureAndImportSidecarRoundTripAndValid
     material.nextPassMaterial = AssetGuid{104U};
 
     EXPECT_TRUE(ShouldBucketMaterialTransparent(material));
-    const std::filesystem::path matPath = "ae_extended_material_asset_test.uvmat";
+    const std::filesystem::path matPath = "ae_extended_material_asset_test.aemat";
     std::filesystem::remove(matPath);
     ASSERT_TRUE(SaveMaterialAsset(material, matPath));
 
@@ -579,7 +579,7 @@ TEST(MaterialAssetTest, ExtendedMaterialTextureAndImportSidecarRoundTripAndValid
     EXPECT_EQ(EstimateImportedTextureMemoryBytes(64U, 64U, texSettings), 64U * 64U * 4U);
 
     const std::filesystem::path sidecarPath = GetImportSidecarPath("hero_mesh.fbx");
-    EXPECT_EQ(sidecarPath.filename(), "hero_mesh.fbx.uvimport");
+    EXPECT_EQ(sidecarPath.filename(), "hero_mesh.fbx.aeimport");
     AssetImportSidecar sidecar{};
     sidecar.importerVersion = "v2";
     sidecar.presetName = "CharacterHigh";

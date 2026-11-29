@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -20,15 +20,15 @@ namespace AE::Asset {
 [[nodiscard]] std::string NormalizeAssetPathExtension(const std::filesystem::path& path);
 
 /// Single authoritative mapping from a file extension (with or without leading '.', case-insensitive)
-/// to its expected `.uve*` envelope `AssetKind`. Returns `std::nullopt` for non-envelope files
+/// to its expected `.ae*` envelope `AssetKind`. Returns `std::nullopt` for non-envelope files
 /// (such as raw authoring sources or plain text/shader scripts).
 [[nodiscard]] std::optional<AssetKind> ExpectedAssetKindForExtension(std::string_view extension);
 
 /// Convenience overload inspecting `path.extension()`.
 [[nodiscard]] std::optional<AssetKind> ExpectedAssetKindForPath(const std::filesystem::path& path);
 
-/// True when `extension` (with or without leading '.', case-insensitive) names a native `.uve*`
-/// envelope asset that ships in cooked project content (excludes `.uvsave` and `.uvbundle`).
+/// True when `extension` (with or without leading '.', case-insensitive) names a native `.ae*`
+/// envelope asset that ships in cooked project content (excludes `.aesave` and `.aebundle`).
 [[nodiscard]] bool IsCookableNativeEnvelopeExtension(std::string_view extension);
 
 /// True when `extension` names a text/script/shader source file that ships in cooked project content

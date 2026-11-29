@@ -1,6 +1,6 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// The Entity Editor: one entity asset (.uventity / .uvprefab) opened on its own, in its own OS
+// The Entity Editor: one entity asset (.aeentity / .aeprefab) opened on its own, in its own OS
 // window, in a scene of its own (Core::DocumentScene) beside the level. Inside an
 // EntityDocumentScope the entity is the document - its scene, selection, undo and dirty state
 // stand in for the level's - so the Scene tree, the Inspector, gizmos and undo all work on the
@@ -51,7 +51,7 @@ namespace {
 
 /// A script slot that holds a node graph: a Blueprint Class, or a Widget Blueprint's own graph.
 [[nodiscard]] bool IsGraphScriptPath(const std::string_view path) noexcept {
-    return path.ends_with(".uvbp") || Asset::IsWidgetBlueprintPath(path);
+    return path.ends_with(".aebp") || Asset::IsWidgetBlueprintPath(path);
 }
 
 [[nodiscard]] std::optional<Asset::BlueprintAsset> DecodeGraphScript(const std::string_view path, const std::vector<std::byte>& bytes) {
@@ -611,7 +611,7 @@ std::size_t Editor::CompileEntityEditor() {
             }
             continue;
         }
-        base.message = "The script is not a Blueprint (.uvbp).";
+        base.message = "The script is not a Blueprint (.aebp).";
         problems.push_back(std::move(base));
     }
     {
@@ -695,8 +695,6 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
             if (components.is_object()) {
                 if (const auto h = components.find("HierarchyComponent"); h != components.end() && h->is_object()) {
                     hierarchyJson = &(*h);
-                } else if (const auto hl = components.find("HierarchyComponentUVE"); hl != components.end() && hl->is_object()) {
-                    hierarchyJson = &(*hl);
                 }
             }
             if (hierarchyJson == nullptr ||
@@ -704,10 +702,7 @@ std::vector<Editor::EntityFindRow> Editor::FindInEntityEditor(const std::string_
                 continue;
             }
             for (auto c = components.begin(); c != components.end(); ++c) {
-                std::string component = c.key();
-                if (component.size() > 3U && component.ends_with("UVE")) {
-                    component.resize(component.size() - 3U);
-                }
+                const std::string component = c.key();
                 if (component == "HierarchyComponent" || component == "NameComponent") {
                     continue;
                 }

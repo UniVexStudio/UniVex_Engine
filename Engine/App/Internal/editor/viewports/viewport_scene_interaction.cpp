@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "viewport_scene_interaction.h"
 
 #include <algorithm>
@@ -25,9 +25,9 @@
 #include "matrix4x4.h"
 #include "primitive_geometry.h"
 #include "primitive_mesh_component.h"
-#include "univex/gizmo/bone_shape.h"
-#include "univex/render/infinite_grid_renderer.h"
-#include "univex/render/selection_outline.h"
+#include "ae/gizmo/bone_shape.h"
+#include "ae/render/infinite_grid_renderer.h"
+#include "ae/render/selection_outline.h"
 #include "viewport_object_gizmos.h"
 #include "viewport_surface.h"
 #include "visibility_component.h"
@@ -46,7 +46,7 @@ constexpr float kNavClickSlopPixels = 4.0F;
 // Scene depth for the PRISM shell's overlays: each output texel is the nearest surface of a 2x2
 // block of the renderer's depth target, as the distance along the editor view's forward axis from
 // its eye (world units), or 1e30 where nothing was drawn.
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
 constexpr float kHostDepthMaxRangeMeters = 10000.0F;
 constexpr std::string_view kHostDepthFragmentShader = R"(#version 330 core
 uniform sampler2D uDepth;
@@ -169,7 +169,7 @@ void ViewportSceneInteraction::RestorePose(const ViewportCameraPose& pose) {
     m_camera.SetOrthographic(pose.orthographic);
 }
 
-univex::math::Vec3 ViewportSceneInteraction::NamedViewDirection(const Editor::Editor::ViewportView view) {
+ae::math::Vec3 ViewportSceneInteraction::NamedViewDirection(const Editor::Editor::ViewportView view) {
     using ViewportView = Editor::Editor::ViewportView;
     switch (view) {
         case ViewportView::Top: return {0.0F, 1.0F, 0.0F};
@@ -200,12 +200,12 @@ void ViewportSceneInteraction::FocusCameraOnEntity(const Scene::Entity entity) {
             m_editor.ComposeMarker3DFocusBookmark(entity)) {
         m_editor.NotifyViewportOrbited();
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromAeVector3(markerView->target));
+        m_camera.SetTarget(ae::integration::FromAeVector3(markerView->target));
         m_camera.SetYawPitch(markerView->yawRadians, markerView->pitchRadians);
         m_camera.SetDistance(markerView->distance);
     } else if (const std::optional<Math::Vector3> focusTarget = m_editor.ResolveEntityFocusTarget(entity)) {
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromAeVector3(*focusTarget));
+        m_camera.SetTarget(ae::integration::FromAeVector3(*focusTarget));
     }
 }
 
@@ -215,8 +215,8 @@ void ViewportSceneInteraction::ApplyOverlayState(ViewportSurface& surface,
     surface.SetShadingMode(overlayState.shadingMode);
     auto& renderPass = surface.RenderPass();
     auto& settings = renderPass.Settings();
-    settings.projection = overlayState.orthographic ? univex::viewport::ProjectionMode::Orthographic
-                                                    : univex::viewport::ProjectionMode::Perspective;
+    settings.projection = overlayState.orthographic ? ae::viewport::ProjectionMode::Orthographic
+                                                    : ae::viewport::ProjectionMode::Perspective;
     settings.viewEnvironment = true;
     m_camera.SetOrthographic(overlayState.orthographic);
 
@@ -229,12 +229,12 @@ void ViewportSceneInteraction::ApplyOverlayState(ViewportSurface& surface,
         FocusCameraOnEntity(overlayState.focusEntity);
     }
 
-    const univex::math::Vec3 viewAxis = NamedViewDirection(overlayState.view);
+    const ae::math::Vec3 viewAxis = NamedViewDirection(overlayState.view);
     surface.ApplyGridAppearance(m_editor, overlayState, overlayState.gridVisible && !suppressGrid,
-                                   univex::render::GridPlaneFacing(viewAxis.x, viewAxis.y, viewAxis.z));
+                                   ae::render::GridPlaneFacing(viewAxis.x, viewAxis.y, viewAxis.z));
 
     constexpr float kSelectionOutlineVisualScale = 0.20F;
-    renderPass.SetSelectionOutline(univex::render::SelectionOutlineSettings{
+    renderPass.SetSelectionOutline(ae::render::SelectionOutlineSettings{
         overlayState.selectionOutlineVisible, overlayState.selectionOutlineColor.r, overlayState.selectionOutlineColor.g,
         overlayState.selectionOutlineColor.b,
         overlayState.selectionOutlineThickness * kSelectionOutlineVisualScale});
@@ -243,20 +243,20 @@ void ViewportSceneInteraction::ApplyOverlayState(ViewportSurface& surface,
     surface.ApplyAxisPalette(m_editor, overlayState);
 
     const auto toVec3 = [](const std::array<float, 3>& value) {
-        return univex::math::Vec3{value[0], value[1], value[2]};
+        return ae::math::Vec3{value[0], value[1], value[2]};
     };
 
-    std::vector<univex::gizmo::BoneOverlay> bones;
+    std::vector<ae::gizmo::BoneOverlay> bones;
     bones.reserve(overlayState.bones.size());
     for (const auto& bone : overlayState.bones) {
-        bones.push_back(univex::gizmo::BoneOverlay{toVec3(bone.head), toVec3(bone.tail), toVec3(bone.side),
+        bones.push_back(ae::gizmo::BoneOverlay{toVec3(bone.head), toVec3(bone.tail), toVec3(bone.side),
                                                       bone.hasLink, toVec3(bone.linkFrom), bone.skeletonSelected,
                                                       bone.boneSelected, bone.hasColour, toVec3(bone.colour),
                                                       bone.jointOnly, bone.helper});
     }
     if (overlayState.hostDrawsGizmos) {
-        const univex::math::Vec3 view = univex::math::Normalize(m_camera.Target() - m_camera.Eye());
-        m_hostBonesMesh = univex::gizmo::BuildBoneMesh(bones, view);
+        const ae::math::Vec3 view = ae::math::Normalize(m_camera.Target() - m_camera.Eye());
+        m_hostBonesMesh = ae::gizmo::BuildBoneMesh(bones, view);
         renderPass.SetBones({});
     } else {
         m_hostBonesMesh.Clear();
@@ -268,16 +268,16 @@ void ViewportSceneInteraction::ApplyOverlayState(ViewportSurface& surface,
     constexpr float kColliderWireBlue = 0.45F;
     constexpr float kColliderWireWidthPixels = 1.5F;
     constexpr float kColliderHighlightWidthPixels = 2.5F;
-    const univex::math::Vec3 wireColour{kColliderWireRed, kColliderWireGreen, kColliderWireBlue};
-    const univex::math::Vec3 highlightColour{0.70F, 1.00F, 0.82F};
-    std::vector<univex::gizmo::GizmoLine> colliderLines;
+    const ae::math::Vec3 wireColour{kColliderWireRed, kColliderWireGreen, kColliderWireBlue};
+    const ae::math::Vec3 highlightColour{0.70F, 1.00F, 0.82F};
+    std::vector<ae::gizmo::GizmoLine> colliderLines;
     std::vector<bool> colliderOccluded;
     colliderLines.reserve(overlayState.colliderLines.size());
     colliderOccluded.reserve(overlayState.colliderLines.size());
     for (const auto& line : overlayState.colliderLines) {
-        const univex::math::Vec3 colour =
+        const ae::math::Vec3 colour =
             line.hasColour ? toVec3(line.colour) : (line.highlighted ? highlightColour : wireColour);
-        colliderLines.push_back(univex::gizmo::GizmoLine{toVec3(line.from), toVec3(line.to), colour,
+        colliderLines.push_back(ae::gizmo::GizmoLine{toVec3(line.from), toVec3(line.to), colour,
                                                          line.highlighted ? kColliderHighlightWidthPixels
                                                                           : kColliderWireWidthPixels});
         colliderOccluded.push_back(!line.xray);
@@ -392,7 +392,7 @@ void ViewportSceneInteraction::UpdateInteraction(const Editor::Editor::ViewportO
 
 void ViewportSceneInteraction::AdvanceCameraAndPublishFocus(const Editor::EditorViewportInput& input) {
     m_camera.Update(input.deltaTime);
-    const univex::math::Vec3 cameraFocus = m_camera.Target();
+    const ae::math::Vec3 cameraFocus = m_camera.Target();
     m_editor.SetViewportCameraFocus(Math::Vector3{cameraFocus.x, cameraFocus.y, cameraFocus.z});
 }
 
@@ -447,10 +447,10 @@ void ViewportSceneInteraction::ExportViewForHost(const Editor::Editor::ViewportO
                                                        const int height,
                                                        const bool wantOverlay) {
     auto& cam = overlayState.viewCamera;
-    const univex::math::Vec3 eye = m_camera.Eye();
-    const univex::math::Vec3 forward = univex::math::Normalize(m_camera.Target() - eye);
-    const univex::math::Vec3 right = univex::math::Normalize(univex::math::Cross(forward, m_camera.Up()));
-    const univex::math::Vec3 up = univex::math::Normalize(univex::math::Cross(right, forward));
+    const ae::math::Vec3 eye = m_camera.Eye();
+    const ae::math::Vec3 forward = ae::math::Normalize(m_camera.Target() - eye);
+    const ae::math::Vec3 right = ae::math::Normalize(ae::math::Cross(forward, m_camera.Up()));
+    const ae::math::Vec3 up = ae::math::Normalize(ae::math::Cross(right, forward));
     cam.valid = true;
     cam.eye = {eye.x, eye.y, eye.z};
     cam.forward = {forward.x, forward.y, forward.z};
@@ -473,12 +473,12 @@ void ViewportSceneInteraction::ExportViewForHost(const Editor::Editor::ViewportO
         return;
     }
 
-    const auto a3 = [](const univex::math::Vec3& v) { return std::array<float, 3>{v.x, v.y, v.z}; };
-    const auto append = [&](const univex::gizmo::GizmoMesh& mesh) {
-        for (const univex::gizmo::GizmoLine& line : mesh.lines) {
+    const auto a3 = [](const ae::math::Vec3& v) { return std::array<float, 3>{v.x, v.y, v.z}; };
+    const auto append = [&](const ae::gizmo::GizmoMesh& mesh) {
+        for (const ae::gizmo::GizmoLine& line : mesh.lines) {
             overlayState.gizmoLines.push_back({a3(line.a), a3(line.b), a3(line.color), line.widthPx});
         }
-        for (const univex::gizmo::GizmoTriangle& tri : mesh.triangles) {
+        for (const ae::gizmo::GizmoTriangle& tri : mesh.triangles) {
             overlayState.gizmoTriangles.push_back({a3(tri.a), a3(tri.b), a3(tri.c), a3(tri.color), tri.alpha});
         }
     };
@@ -491,7 +491,7 @@ void ViewportSceneInteraction::ExportViewForHost(const Editor::Editor::ViewportO
     // everywhere, so the part behind the mesh is drawn strongly rather than at the faint gizmo alpha.
     constexpr float kXrayColliderHiddenAlpha = 0.72F;
     for (std::size_t i = 0U; i < m_hostColliderLines.size(); ++i) {
-        const univex::gizmo::GizmoLine& line = m_hostColliderLines[i];
+        const ae::gizmo::GizmoLine& line = m_hostColliderLines[i];
         const bool occluded = i < m_hostColliderOccluded.size() ? m_hostColliderOccluded[i] : true;
         overlayState.gizmoLines.push_back({a3(line.a), a3(line.b), a3(line.color), line.widthPx, occluded,
                                            occluded ? -1.0F : kXrayColliderHiddenAlpha});
@@ -502,14 +502,14 @@ void ViewportSceneInteraction::ExportGridForHost(const ViewportSurface& surface,
                                                        const Editor::Editor::ViewportOverlayState& overlayState,
                                                        const bool want) {
     auto& out = overlayState.hostGrid;
-    const univex::render::GridSettings& grid = surface.RenderPass().Grid().Settings();
+    const ae::render::GridSettings& grid = surface.RenderPass().Grid().Settings();
     out.visible = want && surface.RenderPass().Settings().viewGrid;
     out.plane = static_cast<int>(grid.plane);
     out.baseSpacing = grid.baseSpacing;
     out.targetCellPixels = grid.targetCellPixels;
     out.lineWidth = grid.lineWidthPixels;
     out.axisWidth = grid.axisWidthPixels;
-    const auto rgb = [](const univex::render::GridColor& c) { return std::array<float, 3>{c.r, c.g, c.b}; };
+    const auto rgb = [](const ae::render::GridColor& c) { return std::array<float, 3>{c.r, c.g, c.b}; };
     out.thin = rgb(grid.thinColor);
     out.mid = rgb(grid.midColor);
     out.thick = rgb(grid.thickColor);
@@ -609,8 +609,8 @@ void ViewportSceneInteraction::ExportSceneDepthForHost(
     }
     glUniformMatrix4fv(m_hostDepthProgram->UniformLocation("uInvViewProj"), 1, GL_FALSE,
                        invViewProjColMajor.data());
-    const univex::math::Vec3 eye = m_camera.Eye();
-    const univex::math::Vec3 forward = univex::math::Normalize(m_camera.Target() - eye);
+    const ae::math::Vec3 eye = m_camera.Eye();
+    const ae::math::Vec3 forward = ae::math::Normalize(m_camera.Target() - eye);
     glUniform3f(m_hostDepthProgram->UniformLocation("uEye"), eye.x, eye.y, eye.z);
     glUniform3f(m_hostDepthProgram->UniformLocation("uForward"), forward.x, forward.y, forward.z);
     glUniform2f(m_hostDepthProgram->UniformLocation("uOutSize"), static_cast<float>(m_hostDepthWidth),
@@ -641,7 +641,7 @@ void ViewportSceneInteraction::ExportSceneDepthForHost(
     glPixelStorei(GL_PACK_ALIGNMENT, 4);
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_hostDepthFbo);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, m_hostDepthPbo[write]);
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
     glReadPixels(0, 0, m_hostDepthWidth, m_hostDepthHeight, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 #else
     glReadPixels(0, 0, m_hostDepthWidth, m_hostDepthHeight, GL_RED, GL_FLOAT, nullptr);
@@ -668,7 +668,7 @@ void ViewportSceneInteraction::ExportSceneDepthForHost(
     }
     if (readReady) {
         glBindBuffer(GL_PIXEL_PACK_BUFFER, m_hostDepthPbo[read]);
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
         if (const auto* const rows =
                 static_cast<const std::uint8_t*>(glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, bytes, GL_MAP_READ_BIT))) {
             overlayState.sceneDepth.resize(count);
@@ -754,7 +754,7 @@ void ViewportSceneInteraction::RenderSelectionOutlineOrMask(
 
     if (needsRebuild) {
         m_cachedSelectionTriangles =
-            univex::integration::CollectSelectionOutlineTriangles(m_entityManager, selected, active);
+            ae::integration::CollectSelectionOutlineTriangles(m_entityManager, selected, active);
         m_lastSelectedEntities = selected;
         m_lastSelectedEntity = active;
         m_lastSelectedSnapshots.clear();
@@ -774,7 +774,7 @@ void ViewportSceneInteraction::RenderSelectionOutlineOrMask(
 
     auto& renderPass = surface.RenderPass();
     if (overlayState.hostDrawsGizmos && !surface.PreferGpuSelectionOutline()) {
-        const univex::render::SelectionOutlineSettings& outline = renderPass.SelectionOutlineSettings();
+        const ae::render::SelectionOutlineSettings& outline = renderPass.SelectionOutlineSettings();
         std::uint64_t maskKey = 1469598103934665603ULL;
         const auto mixKey = [&maskKey](const void* data, const std::size_t size) {
             const auto* p = static_cast<const unsigned char*>(data);
@@ -782,7 +782,7 @@ void ViewportSceneInteraction::RenderSelectionOutlineOrMask(
                 maskKey = (maskKey ^ p[i]) * 1099511628211ULL;
             }
         };
-        const univex::math::Mat4 viewProjection =
+        const ae::math::Mat4 viewProjection =
             m_camera.ViewProjection(static_cast<float>(width) / static_cast<float>(std::max(height, 1)));
         mixKey(&viewProjection, sizeof(viewProjection));
         const int sizes[2] = {width, height};
@@ -840,9 +840,9 @@ std::optional<ViewportSceneInteraction::CameraFlightPose> ViewportSceneInteracti
     if (!(length > 1e-5F)) {
         return std::nullopt;
     }
-    const univex::math::Vec3 forward{f.x / length, f.y / length, f.z / length};
+    const ae::math::Vec3 forward{f.x / length, f.y / length, f.z / length};
     const float distance = std::max(1.0F, m_camera.Distance() * 0.25F);
-    const univex::math::Vec3 eye{world.worldPosition.x, world.worldPosition.y, world.worldPosition.z};
+    const ae::math::Vec3 eye{world.worldPosition.x, world.worldPosition.y, world.worldPosition.z};
     CameraFlightPose pose{};
     pose.target = eye + forward * distance;
     pose.distance = distance;
@@ -859,7 +859,7 @@ std::optional<ViewportSceneInteraction::CameraFlightPose> ViewportSceneInteracti
 }
 
 void ViewportSceneInteraction::UpdateSelectionGizmo() {
-    univex::math::Vec3 centroid{0.0F, 0.0F, 0.0F};
+    ae::math::Vec3 centroid{0.0F, 0.0F, 0.0F};
     int contributing = 0;
     for (const Scene::Entity entity : m_editor.GetSelectedEntities()) {
         if (entity == Scene::kInvalidEntity ||
@@ -867,7 +867,7 @@ void ViewportSceneInteraction::UpdateSelectionGizmo() {
             continue;
         }
         const auto& worldTransform = m_entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
-        centroid += univex::integration::FromAeVector3(worldTransform.worldPosition);
+        centroid += ae::integration::FromAeVector3(worldTransform.worldPosition);
         ++contributing;
     }
     if (contributing > 0) {
@@ -946,7 +946,7 @@ void ViewportSceneInteraction::UpdateSelectionFromMouse(
         return;
     }
 
-    const univex::integration::EntityPickResult pick = univex::integration::PickEntityAtPixel(
+    const ae::integration::EntityPickResult pick = ae::integration::PickEntityAtPixel(
         m_entityManager, m_camera, width, height, m_selectionPressX, m_selectionPressY);
 
     const bool extend = input.ctrl;
@@ -991,7 +991,7 @@ void ViewportSceneInteraction::CommitMarqueeSelection(const Editor::EditorViewpo
             bool matched = false;
             float px = 0.0F;
             float py = 0.0F;
-            if (univex::integration::ProjectWorldPointToPixel(m_camera, width, height, worldTransform.worldPosition,
+            if (ae::integration::ProjectWorldPointToPixel(m_camera, width, height, worldTransform.worldPosition,
                                                                  px, py)) {
                 if (px >= minX && px <= maxX && py >= minY && py <= maxY) {
                     matched = true;
@@ -1002,7 +1002,7 @@ void ViewportSceneInteraction::CommitMarqueeSelection(const Editor::EditorViewpo
                 const auto& primitive = m_entityManager.GetComponent<Scene::PrimitiveMeshComponent>(entity);
                 Math::Matrix4x4 worldMatrix{};
                 if (Scene::IsPrimitiveMeshComponentValid(primitive) &&
-                    univex::integration::TryComputeWorldMatrix(worldTransform, worldMatrix)) {
+                    ae::integration::TryComputeWorldMatrix(worldTransform, worldMatrix)) {
                     const Math::Aabb bounds =
                         Render::GetPrimitiveGeometry(primitive.kind).localBounds.Transform(worldMatrix);
                     float boxMinX = std::numeric_limits<float>::max();
@@ -1018,7 +1018,7 @@ void ViewportSceneInteraction::CommitMarqueeSelection(const Editor::EditorViewpo
                                                               cz == 0 ? bounds.min.z : bounds.max.z};
                                 float cornerX = 0.0F;
                                 float cornerY = 0.0F;
-                                if (univex::integration::ProjectWorldPointToPixel(m_camera, width, height, corner,
+                                if (ae::integration::ProjectWorldPointToPixel(m_camera, width, height, corner,
                                                                                      cornerX, cornerY)) {
                                     boxMinX = std::min(boxMinX, cornerX);
                                     boxMinY = std::min(boxMinY, cornerY);
@@ -1097,7 +1097,7 @@ void ViewportSceneInteraction::UpdateEntityContextToolbarFromMouse(const Editor:
         return;
     }
 
-    const univex::integration::EntityPickResult pick = univex::integration::PickEntityAtPixel(
+    const ae::integration::EntityPickResult pick = ae::integration::PickEntityAtPixel(
         m_entityManager, m_camera, width, height, m_contextToolbarPressX, m_contextToolbarPressY);
     if (!pick.hit) {
         m_editor.ClearEntityContextToolbar();
@@ -1112,7 +1112,7 @@ void ViewportSceneInteraction::UpdateEntityContextToolbarFromMouse(const Editor:
     const auto& worldTransform = m_entityManager.GetComponent<Scene::WorldTransformComponent>(pick.entity);
     float anchorPixelX = 0.0F;
     float anchorPixelY = 0.0F;
-    if (univex::integration::ProjectWorldPointToPixel(m_camera, width, height, worldTransform.worldPosition,
+    if (ae::integration::ProjectWorldPointToPixel(m_camera, width, height, worldTransform.worldPosition,
                                                          anchorPixelX, anchorPixelY)) {
         const float invScale = 1.0F / coordScale;
         m_editor.SetEntityContextToolbarAnchor(pick.entity, anchorPixelX * invScale, anchorPixelY * invScale);
@@ -1143,19 +1143,19 @@ void ViewportSceneInteraction::UpdateTouchControllerCamera(
 
     const bool hasMove = std::fabs(overlayState.touchMoveX) > 1e-3F || std::fabs(overlayState.touchMoveY) > 1e-3F ||
                          std::fabs(overlayState.touchMoveUp) > 1e-3F;
-    univex::math::Vec3 wanted{0.0F, 0.0F, 0.0F};
+    ae::math::Vec3 wanted{0.0F, 0.0F, 0.0F};
     if (hasMove) {
-        univex::math::Vec3 forward = univex::math::Normalize(m_camera.Target() - m_camera.Eye());
-        if (univex::math::Length(forward) < 0.001F) {
-            forward = univex::math::Vec3{0.0F, 0.0F, -1.0F};
+        ae::math::Vec3 forward = ae::math::Normalize(m_camera.Target() - m_camera.Eye());
+        if (ae::math::Length(forward) < 0.001F) {
+            forward = ae::math::Vec3{0.0F, 0.0F, -1.0F};
         }
-        const univex::math::Vec3 up{0.0F, 1.0F, 0.0F};
-        univex::math::Vec3 right = univex::math::Cross(forward, up);
-        right = univex::math::Length(right) < 0.001F ? univex::math::Vec3{1.0F, 0.0F, 0.0F}
-                                                     : univex::math::Normalize(right);
-        univex::math::Vec3 wish = forward * overlayState.touchMoveY + right * overlayState.touchMoveX +
+        const ae::math::Vec3 up{0.0F, 1.0F, 0.0F};
+        ae::math::Vec3 right = ae::math::Cross(forward, up);
+        right = ae::math::Length(right) < 0.001F ? ae::math::Vec3{1.0F, 0.0F, 0.0F}
+                                                     : ae::math::Normalize(right);
+        ae::math::Vec3 wish = forward * overlayState.touchMoveY + right * overlayState.touchMoveX +
                                   up * overlayState.touchMoveUp;
-        const float wishLen = univex::math::Length(wish);
+        const float wishLen = ae::math::Length(wish);
         if (wishLen > 1.0F) {
             wish = wish * (1.0F / wishLen);
         }
@@ -1164,10 +1164,10 @@ void ViewportSceneInteraction::UpdateTouchControllerCamera(
 
     const float blend = 1.0F - std::exp(-dt * 14.0F);
     m_touchMoveVelocity = m_touchMoveVelocity + (wanted - m_touchMoveVelocity) * blend;
-    if (univex::math::Length(m_touchMoveVelocity) > 0.001F) {
+    if (ae::math::Length(m_touchMoveVelocity) > 0.001F) {
         m_camera.Translate(m_touchMoveVelocity * dt);
     } else if (!hasMove) {
-        m_touchMoveVelocity = univex::math::Vec3{0.0F, 0.0F, 0.0F};
+        m_touchMoveVelocity = ae::math::Vec3{0.0F, 0.0F, 0.0F};
     }
 }
 
@@ -1210,7 +1210,7 @@ bool ViewportSceneInteraction::UpdateFlyCamera(const Editor::EditorViewportInput
         if (m_flying || m_flyArmed) {
             m_flying = false;
             m_flyArmed = false;
-            m_flyVelocity = univex::math::Vec3{0.0F, 0.0F, 0.0F};
+            m_flyVelocity = ae::math::Vec3{0.0F, 0.0F, 0.0F};
             m_editor.SetViewportFlying(false);
             m_editor.SetViewportFlyHeld(false);
         }
@@ -1245,15 +1245,15 @@ bool ViewportSceneInteraction::UpdateFlyCamera(const Editor::EditorViewportInput
         m_flySpeed = std::clamp(m_flySpeed * std::pow(1.25F, input.wheel), 0.25F, 500.0F);
     }
 
-    univex::math::Vec3 forward = univex::math::Normalize(m_camera.Target() - m_camera.Eye());
-    if (univex::math::Length(forward) < 0.001F) {
-        forward = univex::math::Vec3{0.0F, 0.0F, -1.0F};
+    ae::math::Vec3 forward = ae::math::Normalize(m_camera.Target() - m_camera.Eye());
+    if (ae::math::Length(forward) < 0.001F) {
+        forward = ae::math::Vec3{0.0F, 0.0F, -1.0F};
     }
-    const univex::math::Vec3 up{0.0F, 1.0F, 0.0F};
-    univex::math::Vec3 right = univex::math::Cross(forward, up);
-    right = univex::math::Length(right) < 0.001F ? univex::math::Vec3{1.0F, 0.0F, 0.0F}
-                                                 : univex::math::Normalize(right);
-    univex::math::Vec3 wish{0.0F, 0.0F, 0.0F};
+    const ae::math::Vec3 up{0.0F, 1.0F, 0.0F};
+    ae::math::Vec3 right = ae::math::Cross(forward, up);
+    right = ae::math::Length(right) < 0.001F ? ae::math::Vec3{1.0F, 0.0F, 0.0F}
+                                                 : ae::math::Normalize(right);
+    ae::math::Vec3 wish{0.0F, 0.0F, 0.0F};
     if (input.IsKeyDown(VpKey::W)) {
         wish = wish + forward;
     }
@@ -1272,16 +1272,16 @@ bool ViewportSceneInteraction::UpdateFlyCamera(const Editor::EditorViewportInput
     if (input.IsKeyDown(VpKey::Q)) {
         wish = wish - up;
     }
-    const float wishLength = univex::math::Length(wish);
+    const float wishLength = ae::math::Length(wish);
     const float speed = m_flySpeed * (input.shift ? 3.0F : 1.0F);
-    const univex::math::Vec3 wanted =
-        wishLength > 0.001F ? wish * (speed / wishLength) : univex::math::Vec3{0.0F, 0.0F, 0.0F};
+    const ae::math::Vec3 wanted =
+        wishLength > 0.001F ? wish * (speed / wishLength) : ae::math::Vec3{0.0F, 0.0F, 0.0F};
     const float dt = std::clamp(input.deltaTime, 0.0F, 0.1F);
     // cameraInertiaSmoothing is the velocity blend's time constant (s); 0 follows input instantly.
     const double smoothing = m_editor.GetExtendedPreferences().cameraInertiaSmoothing;
     const float blend = smoothing > 0.001 ? 1.0F - std::exp(-dt * static_cast<float>(2.1 / smoothing)) : 1.0F;
     m_flyVelocity = m_flyVelocity + (wanted - m_flyVelocity) * blend;
-    if (univex::math::Length(m_flyVelocity) > 0.0005F) {
+    if (ae::math::Length(m_flyVelocity) > 0.0005F) {
         m_camera.Translate(m_flyVelocity * dt);
     }
     return true;
@@ -1331,7 +1331,7 @@ void ViewportSceneInteraction::UpdateViewportBookmarkHotkeys(const Editor::Edito
             continue;
         }
         if (input.ctrl) {
-            const univex::math::Vec3 target = m_camera.Target();
+            const ae::math::Vec3 target = m_camera.Target();
             static_cast<void>(m_editor.SetViewportBookmark(
                 slot, Editor::EditorViewportBookmark{Math::Vector3{target.x, target.y, target.z},
                                                         m_camera.Yaw(), m_camera.Pitch(), m_camera.Distance()}));
@@ -1343,7 +1343,7 @@ void ViewportSceneInteraction::UpdateViewportBookmarkHotkeys(const Editor::Edito
         }
         m_editor.NotifyViewportOrbited();
         m_camera.CancelAnimation();
-        m_camera.SetTarget(univex::integration::FromAeVector3(bookmark->target));
+        m_camera.SetTarget(ae::integration::FromAeVector3(bookmark->target));
         m_camera.SetYawPitch(bookmark->yawRadians, bookmark->pitchRadians);
         m_camera.SetDistance(bookmark->distance);
     }
@@ -1360,10 +1360,10 @@ bool ViewportSceneInteraction::EnsureHostDepth(ViewportSurface& surface,
     }
     if (!m_hostDepthProgram.has_value()) {
         std::string error;
-        m_hostDepthProgram = univex::render::ShaderProgram::Build(
+        m_hostDepthProgram = ae::render::ShaderProgram::Build(
             ViewportSurface::kFullscreenTriangleVertexShader, kHostDepthFragmentShader, error);
         if (!m_hostDepthProgram.has_value()) {
-            AE_ERROR("uve_editor_app: viewport depth export shader build failed: {}", error);
+            AE_ERROR("ae_editor_app: viewport depth export shader build failed: {}", error);
             m_hostDepthFailed = true;
             return false;
         }
@@ -1371,7 +1371,7 @@ bool ViewportSceneInteraction::EnsureHostDepth(ViewportSurface& surface,
     if (surface.FullscreenVao() == 0U) {
         return false;
     }
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
     const int w = std::max(1, (width + 3) / 4);
     const int h = std::max(1, (height + 3) / 4);
 #else
@@ -1388,7 +1388,7 @@ bool ViewportSceneInteraction::EnsureHostDepth(ViewportSurface& surface,
         glGenFramebuffers(1, &m_hostDepthFbo);
     }
     glBindTexture(GL_TEXTURE_2D, m_hostDepthTexture);
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
 #else
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, w, h, 0, GL_RED, GL_FLOAT, nullptr);

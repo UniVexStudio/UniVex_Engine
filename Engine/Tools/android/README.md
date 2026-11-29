@@ -10,13 +10,13 @@ NDK 29 is required for the floating-point charconv support used by the engine. A
 through `ANDROID_NDK_HOME`, or `ANDROID_HOME` / `ANDROID_SDK_ROOT` with the NDK installed in it.
 
 ```sh
-python3 Engine/Tools/android/build_apk.py --sdk /path/to/android-sdk --build-dir /tmp/univex-android --abi arm64-v8a
-adb install -r /tmp/univex-android/univex-runtime-arm64-v8a.apk
-adb shell am start -n com.univex.runtime/com.univex.app.UniVexActivity
+python3 Engine/Tools/android/build_apk.py --sdk /path/to/android-sdk --build-dir /tmp/ae-android --abi arm64-v8a
+adb install -r /tmp/ae-android/ae-runtime-arm64-v8a.apk
+adb shell am start -n com.afterlight.runtime/com.afterlight.app.AEActivity
 ```
 
 Use `--abi x86_64` for an x86 emulator. `--native-lib` packages an existing
-`libunivex_android.so` instead of building it. The native library alone is
+`libae_android.so` instead of building it. The native library alone is
 `ANDROID_HOME=/path/to/android-sdk ./aebt build AEAndroid Android Release`, written to
 `.aebt/bin/Android/<abi>/Release/` (`AEBT_ANDROID_ABI` picks the ABI). Each ABI has its own build.
 The script verifies APK signatures and 16 KB ZIP alignment. The generated debug key belongs
@@ -45,7 +45,7 @@ this is a resource policy, not an FPS guarantee or proof of 3 GB device readines
 A reproducible smoke check is available for a booted test emulator/device:
 
 ```sh
-python3 Engine/Tools/android/smoke_runtime.py --adb /path/to/adb --serial emulator-5554 --apk /tmp/univex-android/univex-runtime-x86_64.apk --report /tmp/android-smoke.json --screenshot /tmp/android-runtime.png
+python3 Engine/Tools/android/smoke_runtime.py --adb /path/to/adb --serial emulator-5554 --apk /tmp/ae-android/ae-runtime-x86_64.apk --report /tmp/android-smoke.json --screenshot /tmp/android-runtime.png
 ```
 
 It requires actual GLES cube draws, touch receipt and engine consumption, and a pause/resume that
@@ -72,27 +72,27 @@ order it runs, because every step is a way an apk can come out wrong:
    target `AEAndroid` in Release. Build.cs entries qualified with `android:` or `desktop:` choose
    the Android sources and libraries. FreeType and libjpeg-turbo, which the desktop takes from the
    system, are fetched and built with the NDK's CMake toolchain the first time. The result is
-   `libunivex_android.so`, which the manifest names through `android.app.lib_name`.
+   `libae_android.so`, which the manifest names through `android.app.lib_name`.
 2. **Assets.** `Engine/Runtime/RHI/Shader/built_in` is staged as `assets/shaders`, because the runtime
    loads its shader sources from files rather than from the binary. With `--cooked-project`, the
    project's `runtimeFiles` list is copied into `assets/project` and written to
    `assets/project-files.txt`, which is the index the runtime extracts at startup.
 3. **Resources.** `aapt2 link` with `Engine/App/Android/AndroidManifest.xml` and the staged asset
-   directory produces an unsigned apk. The activity is `com.univex.app.UniVexActivity`
+   directory produces an unsigned apk. The activity is `com.afterlight.app.AEActivity`
    (`Engine/App/Android/java`), a `NativeActivity` that runs full screen: the system bars are hidden
    until a swipe from the edge, and the surface reaches under display cutouts, whose safe insets it
    keeps for native code (`ReadAndroidSafeArea`). `javac` and the build tools' `d8` turn it into
    `classes.dex`.
-4. **Libraries.** The stripped `libunivex_android.so` (with the C++ runtime linked in statically) is
-   written into `lib/<abi>/`, and every staged asset that `aapt2` skipped (it drops dotfiles such as `.uvassetdb`)
+4. **Libraries.** The stripped `libae_android.so` (with the C++ runtime linked in statically) is
+   written into `lib/<abi>/`, and every staged asset that `aapt2` skipped (it drops dotfiles such as `.aeassetdb`)
    is added to the archive. A missing cooked file fails the build here rather than the phone later.
 5. **Alignment and signature.** `zipalign -P 16` for 16 KB page alignment, a generated debug keystore
    (`android`/`android`) made with `keytool` if absent, then `apksigner sign` and `apksigner verify`.
    The key belongs to the build directory: this is local test signing, not a release signature.
 
-The output is `<build-dir>/univex-runtime-<abi>.apk`. Anything that is not that file - a stale
+The output is `<build-dir>/ae-runtime-<abi>.apk`. Anything that is not that file - a stale
 `--build-dir`, the other ABI's library, an unaligned archive - is a bug in the packaging step, which
-is why the workflow unpacks both apks and checks that `lib/<abi>/libunivex_android.so` is the one
+is why the workflow unpacks both apks and checks that `lib/<abi>/libae_android.so` is the one
 inside.
 
 ## A black screen
@@ -108,38 +108,38 @@ adb logcat -d -s AfterlightEngine:V '*:S'
 
 The markers in `main.cpp` say how far startup got:
 
-- `UVE_ANDROID_INIT_BEGIN` / `UVE_ANDROID_INIT_DONE` - the engine and its GLES context exist.
-- `UVE_ANDROID_LOAD_DONE` - resources and scene loading finished.
-- `UVE_ANDROID_COOKED_PROJECT_LOADED` - the packed project launched (cooked apks only).
-- `UVE_ANDROID_INITIALIZED`, then `UVE_ANDROID_RENDERED` - the first frame was presented.
-- `UVE_ANDROID_FAILED <reason>` - startup stopped, and the string after it is why. The window stays
+- `AE_ANDROID_INIT_BEGIN` / `AE_ANDROID_INIT_DONE` - the engine and its GLES context exist.
+- `AE_ANDROID_LOAD_DONE` - resources and scene loading finished.
+- `AE_ANDROID_COOKED_PROJECT_LOADED` - the packed project launched (cooked apks only).
+- `AE_ANDROID_INITIALIZED`, then `AE_ANDROID_RENDERED` - the first frame was presented.
+- `AE_ANDROID_FAILED <reason>` - startup stopped, and the string after it is why. The window stays
   black after this line by definition, because there is no engine left to draw into it.
-- `UVE_ANDROID_COOKED_PROJECT_REJECTED <reason>` - the packed project could not be prepared or
+- `AE_ANDROID_COOKED_PROJECT_REJECTED <reason>` - the packed project could not be prepared or
   activated. The runtime does not die on this: it falls back to its own touch-cube scene, so the
   phone shows something and the difference between "the runtime is broken" and "the content is
   broken" is visible both on the screen and in the log. On a cooked apk the smoke script treats this
   as a failure, because the apk exists to prove the project loads.
 
-The first marker missing tells you which stage failed. If `UVE_ANDROID_FAILED` never appears and
-`UVE_ANDROID_RENDERED` does, the engine is drawing and the frame is empty or invisible: no camera,
-geometry outside the frustum, or a clear colour the device shows as black. If `UVE_ANDROID_FAILED`
-appears before `UVE_ANDROID_INITIALIZED`, it is startup - missing shader assets, or a GLES driver that
+The first marker missing tells you which stage failed. If `AE_ANDROID_FAILED` never appears and
+`AE_ANDROID_RENDERED` does, the engine is drawing and the frame is empty or invisible: no camera,
+geometry outside the frustum, or a clear colour the device shows as black. If `AE_ANDROID_FAILED`
+appears before `AE_ANDROID_INITIALIZED`, it is startup - missing shader assets, or a GLES driver that
 would not give the engine a usable context or config.
 
 Two builds exist because those two failures are indistinguishable from a phone:
 
 ```sh
 # The runtime's own touch-cube scene. Black here means the runtime or the driver.
-python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp/univex-demo --abi arm64-v8a
+python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp/ae-demo --abi arm64-v8a
 
 # The same runtime with Samples/CookedRuntimeSmoke packed in. Renders here, black in the demo?
 # That is the content, not the engine.
-python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp/univex-cooked \
-    --native-lib .aebt/bin/Android/arm64-v8a/Release/libunivex_android.so \
-    --cooked-project Samples/CookedRuntimeSmoke/sample.uvproject --abi arm64-v8a
+python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir /tmp/ae-cooked \
+    --native-lib .aebt/bin/Android/arm64-v8a/Release/libae_android.so \
+    --cooked-project Samples/CookedRuntimeSmoke/sample.aeproject --abi arm64-v8a
 ```
 
-`smoke_runtime.py` fails a run whose device screen has no content, and greps for `UVE_ANDROID_FAILED`.
+`smoke_runtime.py` fails a run whose device screen has no content, and greps for `AE_ANDROID_FAILED`.
 Brightness alone would not catch it - a frame containing only the clear colour is uniformly dark but
 not black - so the check asks for contrast across a 10x10 sample grid: a frame with geometry in it
 has pixels that differ from the background, an empty one does not. That check is what turns "the
@@ -147,8 +147,8 @@ phone is black" into a failed run with a reason instead of another install.
 
 ## Cooked project content
 
-`build_apk.py --cooked-project /path/to/cooked/game.uvproject` embeds the exact runtime file index
-produced by `uve_pack --cook android`. Native startup streams those files into private storage and
+`build_apk.py --cooked-project /path/to/cooked/game.aeproject` embeds the exact runtime file index
+produced by `ae_pack --cook android`. Native startup streams those files into private storage and
 loads the manifest's startup scene with its rooted GUID catalog. The camera/material/texture content
 comes from the project. Without that option, the original touch demo remains available.
 

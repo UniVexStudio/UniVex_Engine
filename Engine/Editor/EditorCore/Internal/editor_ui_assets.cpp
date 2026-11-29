@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_ui_assets.h"
 
 #include <algorithm>
@@ -23,7 +23,7 @@ constexpr int kLogoHeight = 24;
 constexpr int kEditorIconWidth = 20;
 constexpr int kEditorIconHeight = 20;
 
-#include "univex_logo_display_bytes.inc"
+#include "ae_logo_display_bytes.inc"
 #include "ae_general_icon_bytes.inc"
 
 struct IconSource final {
@@ -164,7 +164,7 @@ bool EditorUiAssets::Initialize() noexcept {
         return true;
     }
 
-    m_logoTextureId = UploadTexture(univex_logo_ae_display_rgba.data(), kLogoWidth, kLogoHeight);
+    m_logoTextureId = UploadTexture(ae_logo_ae_display_rgba.data(), kLogoWidth, kLogoHeight);
     for (std::size_t index = 0U; index < kGeneralIconSources.size(); ++index) {
         m_generalIconTextureIds[index] = UploadTexture(kGeneralIconSources[index].pixels,
                                                            kEditorIconWidth, kEditorIconHeight);

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -82,7 +82,7 @@ struct BlueprintPluginValidationResult final {
     const BlueprintPluginManifest& manifest,
     BlueprintPluginApiVersion hostApiVersion = kCurrentBlueprintPluginApiVersion);
 
-/// Parses a `.uvbpplugin` JSON manifest text.
+/// Parses a `.aebpplugin` JSON manifest text.
 [[nodiscard]] std::optional<BlueprintPluginManifest> ParseBlueprintPluginManifestJson(std::string_view jsonText);
 
 /// Serializes a plugin manifest to JSON text.
@@ -104,7 +104,7 @@ public:
     explicit BlueprintPluginManager(
         BlueprintPluginApiVersion hostApiVersion = kCurrentBlueprintPluginApiVersion) noexcept;
 
-    /// Discovers `.uvbpplugin` manifest files in `directory` (non-recursive).
+    /// Discovers `.aebpplugin` manifest files in `directory` (non-recursive).
     [[nodiscard]] std::vector<BlueprintPluginManifest> DiscoverManifests(
         const std::filesystem::path& directory) const;
 

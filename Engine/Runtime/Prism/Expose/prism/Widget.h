@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - widget base class: two-pass layout (measure/arrange), painting, input routing.
 #pragma once
 #include "Canvas.h"

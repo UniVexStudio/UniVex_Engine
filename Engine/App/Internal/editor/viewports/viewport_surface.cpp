@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "viewport_surface.h"
 
 #include <algorithm>
@@ -293,13 +293,13 @@ bool ViewportSurface::PrepareFrame(const int width, const int height) {
     return EnsureGlewInitialized() && EnsureRenderPass() && EnsureFramebuffers(width, height);
 }
 
-const univex::render::StudioBackdropRenderer* ViewportSurface::StudioBackdrop() {
+const ae::render::StudioBackdropRenderer* ViewportSurface::StudioBackdrop() {
     if (!m_studioTried) {
         m_studioTried = true;
         std::string error;
-        m_studio = univex::render::StudioBackdropRenderer::Create(error);
+        m_studio = ae::render::StudioBackdropRenderer::Create(error);
         if (!m_studio.has_value()) {
-            AE_ERROR("uve_editor_app: studio backdrop unavailable: {}", error);
+            AE_ERROR("ae_editor_app: studio backdrop unavailable: {}", error);
         }
     }
     return m_studio.has_value() ? &*m_studio : nullptr;
@@ -332,7 +332,7 @@ bool ViewportSurface::HasActiveWorldEnvironment() const {
 }
 
 bool ViewportSurface::HasAuthoredDirectionalLight() const {
-    return univex::integration::HasAuthoredDirectionalLightNode(m_entityManager);
+    return ae::integration::HasAuthoredDirectionalLightNode(m_entityManager);
 }
 
 void ViewportSurface::SetShadingMode(const std::int32_t mode) {
@@ -379,12 +379,12 @@ void ViewportSurface::ApplyAxisPalette(Editor::Editor& editor,
         return;
     }
     if (overlayState.axisColorsValid) {
-        static_cast<void>(m_renderPass->SetAxisPalette(univex::viewport::AxisPalette{
-            univex::viewport::AxisRgb{overlayState.axisColorX.r, overlayState.axisColorX.g,
+        static_cast<void>(m_renderPass->SetAxisPalette(ae::viewport::AxisPalette{
+            ae::viewport::AxisRgb{overlayState.axisColorX.r, overlayState.axisColorX.g,
                                          overlayState.axisColorX.b},
-            univex::viewport::AxisRgb{overlayState.axisColorY.r, overlayState.axisColorY.g,
+            ae::viewport::AxisRgb{overlayState.axisColorY.r, overlayState.axisColorY.g,
                                          overlayState.axisColorY.b},
-            univex::viewport::AxisRgb{overlayState.axisColorZ.r, overlayState.axisColorZ.g,
+            ae::viewport::AxisRgb{overlayState.axisColorZ.r, overlayState.axisColorZ.g,
                                          overlayState.axisColorZ.b}}));
     } else {
         SeedEditorAxisColorsFromDefaults(editor);
@@ -394,7 +394,7 @@ void ViewportSurface::ApplyAxisPalette(Editor::Editor& editor,
 void ViewportSurface::ApplyGridAppearance(const Editor::Editor& editor,
                                                 const Editor::Editor::ViewportOverlayState& overlayState,
                                                 const bool visible,
-                                                const univex::render::GridPlane plane) {
+                                                const ae::render::GridPlane plane) {
     if (!m_renderPass.has_value()) {
         return;
     }
@@ -411,8 +411,8 @@ void ViewportSurface::ApplyGridAppearance(const Editor::Editor& editor,
     m_renderPass->SetGridPlane(plane);
 }
 
-univex::integration::EditorMeshLayerResult ViewportSurface::RenderSceneMeshLayer(
-    const univex::camera::OrbitCamera& camera,
+ae::integration::EditorMeshLayerResult ViewportSurface::RenderSceneMeshLayer(
+    const ae::camera::OrbitCamera& camera,
     const int width,
     const int height,
     const std::optional<Scene::Entity> lookThroughCamera) {
@@ -430,7 +430,7 @@ GLint ViewportSurface::BeginPass(const int width, const int height) {
     // the full viewport clears and fullscreen backdrop/mesh-blit/grid triangles are never clipped.
     glDisable(GL_SCISSOR_TEST);
     glDisable(GL_CULL_FACE);
-#if !defined(UNIVEX_GL_ES)
+#if !defined(AE_GL_ES)
     // OpenGL ES always rasterises multisampled targets with all their samples; desktop GL asks.
     if (m_msaaFbo != 0U) {
         glEnable(GL_MULTISAMPLE);
@@ -442,8 +442,8 @@ GLint ViewportSurface::BeginPass(const int width, const int height) {
     return previousFbo;
 }
 
-void ViewportSurface::BlitMeshLayer(const univex::integration::EditorMeshLayerResult& meshResult,
-                                          const univex::camera::OrbitCamera& camera,
+void ViewportSurface::BlitMeshLayer(const ae::integration::EditorMeshLayerResult& meshResult,
+                                          const ae::camera::OrbitCamera& camera,
                                           const int width,
                                           const int height) {
     if (meshResult.colorTextureId == 0U || !EnsureMeshBlitResources()) {
@@ -587,13 +587,13 @@ bool ViewportSurface::EnsureGlewInitialized() {
     if (m_glewInitialized) {
         return true;
     }
-#if defined(UNIVEX_GL_ES)
+#if defined(AE_GL_ES)
     // OpenGL ES functions come straight from the platform library: there is nothing to load.
     m_glewInitialized = true;
 #else
     glewExperimental = GL_TRUE;
     if (const GLenum status = glewInit(); status != GLEW_OK) {
-        AE_ERROR("uve_editor_app: glewInit failed for editor viewport: {}",
+        AE_ERROR("ae_editor_app: glewInit failed for editor viewport: {}",
                   reinterpret_cast<const char*>(glewGetErrorString(status)));
         return false;
     }
@@ -608,9 +608,9 @@ bool ViewportSurface::EnsureRenderPass() {
         return true;
     }
     std::string error;
-    m_renderPass = univex::app::ViewportRenderPass::Create(error);
+    m_renderPass = ae::app::ViewportRenderPass::Create(error);
     if (!m_renderPass.has_value()) {
-        AE_ERROR("uve_editor_app: viewport render pass init failed: {}", error);
+        AE_ERROR("ae_editor_app: viewport render pass init failed: {}", error);
         return false;
     }
     return true;
@@ -650,7 +650,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
                                          width, height);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_msaaDepthRb);
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-            AE_ERROR("uve_editor_app: viewport MSAA framebuffer incomplete");
+            AE_ERROR("ae_editor_app: viewport MSAA framebuffer incomplete");
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
             DestroyFramebuffers();
             return false;
@@ -674,7 +674,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, m_sceneDepthRb);
     }
     if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        AE_ERROR("uve_editor_app: viewport scene framebuffer incomplete");
+        AE_ERROR("ae_editor_app: viewport scene framebuffer incomplete");
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         DestroyFramebuffers();
         return false;
@@ -693,7 +693,7 @@ bool ViewportSurface::EnsureFramebuffers(const int width, const int height) {
     const bool complete = glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     if (!complete) {
-        AE_ERROR("uve_editor_app: viewport resolve framebuffer incomplete");
+        AE_ERROR("ae_editor_app: viewport resolve framebuffer incomplete");
         DestroyFramebuffers();
     }
     return complete;
@@ -738,11 +738,11 @@ bool ViewportSurface::EnsureMeshBlitResources() {
         return true;
     }
     std::string error;
-    m_meshBlitProgram = univex::render::ShaderProgram::Build(kFullscreenTriangleVertexShader,
+    m_meshBlitProgram = ae::render::ShaderProgram::Build(kFullscreenTriangleVertexShader,
                                                              kMeshBlitFragmentShader, error);
     if (!m_meshBlitProgram.has_value()) {
         m_meshBlitFailed = true;
-        AE_ERROR("uve_editor_app: viewport mesh blit shader build failed: {}", error);
+        AE_ERROR("ae_editor_app: viewport mesh blit shader build failed: {}", error);
         return false;
     }
     m_meshBlitUniforms.meshColor = m_meshBlitProgram->UniformLocation("uMeshColor");
@@ -764,10 +764,10 @@ bool ViewportSurface::EnsurePostAaResources() {
     }
     if (!m_postAaProgram.has_value()) {
         std::string error;
-        m_postAaProgram = univex::render::ShaderProgram::Build(kFullscreenTriangleVertexShader,
+        m_postAaProgram = ae::render::ShaderProgram::Build(kFullscreenTriangleVertexShader,
                                                                kPostAaCasFragmentShader, error);
         if (!m_postAaProgram.has_value()) {
-            AE_ERROR("uve_editor_app: viewport FXAA+CAS shader build failed: {}", error);
+            AE_ERROR("ae_editor_app: viewport FXAA+CAS shader build failed: {}", error);
             m_postAaFailed = true;
             return false;
         }
@@ -783,9 +783,9 @@ bool ViewportSurface::EnsurePostAaResources() {
 }
 
 void ViewportSurface::SeedEditorAxisColorsFromDefaults(Editor::Editor& editor) {
-    const univex::viewport::AxisPalette defaults;
+    const ae::viewport::AxisPalette defaults;
     using EditorAxisColor = Editor::Editor::ViewportAxisColor;
-    const auto toEditor = [](const univex::viewport::AxisRgb& color) {
+    const auto toEditor = [](const ae::viewport::AxisRgb& color) {
         return EditorAxisColor{color.r, color.g, color.b};
     };
     static_cast<void>(

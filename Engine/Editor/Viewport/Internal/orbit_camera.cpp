@@ -1,13 +1,13 @@
-#include "univex/camera/orbit_camera.h"
+#include "ae/camera/orbit_camera.h"
 
 #include <algorithm>
 #include <cmath>
 #include <numbers>
 
-namespace univex::camera {
+namespace ae::camera {
 
-using univex::math::Cross;
-using univex::math::Normalize;
+using ae::math::Cross;
+using ae::math::Normalize;
 
 namespace {
 constexpr Vec3 kWorldUp{0.f, 1.f, 0.f};
@@ -210,4 +210,4 @@ Mat4 OrbitCamera::InverseViewProjection(float aspect) const {
     return inverse.value_or(Mat4::Identity());
 }
 
-} // namespace univex::camera
+} // namespace ae::camera

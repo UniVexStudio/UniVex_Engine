@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "obj_material_import.h"
 
@@ -121,7 +121,7 @@ void ApplyObjSurfaceRanges(const std::vector<std::string>& publishedNames,
     mesh.surfaces = std::move(surfaces);
     if (!IsMeshSurfaceDataValid(mesh)) {
         // The ranges come from the same index buffer the mesh holds, so this cannot happen unless
-        // one of the two readers changed; refusing them keeps a broken table out of the .uvmodel.
+        // one of the two readers changed; refusing them keeps a broken table out of the .aemodel.
         AE_WARNING("{}: the {} converted surface ranges do not describe the index buffer; the mesh "
                     "publishes without them",
                     kObjImporterName, mesh.surfaces.size());
@@ -287,7 +287,7 @@ bool ImportObjMaterials(const std::string_view objSource, const std::filesystem:
             }
             const std::string stem =
                 MakeMaterialFileStem(modelStem, source.name, index, "material", usedStems);
-            const std::filesystem::path materialPath = destinationPath.parent_path() / (stem + ".uvmat");
+            const std::filesystem::path materialPath = destinationPath.parent_path() / (stem + ".aemat");
             if (!PublishAssetAtomically(
                     materialPath, kObjImporterName, kObjTemporarySuffix,
                     [&material](const std::filesystem::path& temporaryPath) {

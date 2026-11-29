@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -38,7 +38,7 @@ namespace {
 TEST(DataTablePipeline, BootstrapComposesImportAndTypedLoadServices) {
     const std::filesystem::path source = ::AE::Tests::ScratchRoot() / "ae_data_table_pipeline.csv";
     const std::filesystem::path destination =
-        ::AE::Tests::ScratchRoot() / "ae_data_table_pipeline.uvtable";
+        ::AE::Tests::ScratchRoot() / "ae_data_table_pipeline.aetable";
     static_cast<void>(std::filesystem::remove(source));
     static_cast<void>(std::filesystem::remove(destination));
     struct Cleanup final {

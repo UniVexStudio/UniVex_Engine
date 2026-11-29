@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_editor_services.h"
 
@@ -26,7 +26,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-constexpr std::string_view kClipboardSchema = "uve-blueprint-clipboard-v1";
+constexpr std::string_view kClipboardSchema = "ae-blueprint-clipboard-v1";
 
 [[nodiscard]] std::string LowerCopy(const std::string_view text) {
     std::string out;

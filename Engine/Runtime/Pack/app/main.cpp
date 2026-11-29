@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <iostream>
 #include <string_view>
@@ -12,7 +12,7 @@ constexpr int kUsageExitCode = 2;
 constexpr int kOperationalFailureExitCode = 3;
 
 void PrintUsage() {
-    std::cerr << "Usage: uve_pack --project <path-to.uvproject> --runtime <path-to-uve_runtime> "
+    std::cerr << "Usage: ae_pack --project <path-to.aeproject> --runtime <path-to-ae_runtime> "
                  "--output <distributable-folder> [--cook windows|android]\n";
 }
 
@@ -52,6 +52,6 @@ int main(int argc, char** argv) {
         std::cout << result.message << '\n';
         return kSuccessExitCode;
     }
-    std::cerr << "uve_pack failed: " << result.message << '\n';
+    std::cerr << "ae_pack failed: " << result.message << '\n';
     return kOperationalFailureExitCode;
 }

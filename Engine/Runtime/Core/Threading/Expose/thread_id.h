@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,7 +15,7 @@ namespace AE::Threading {
 ///
 /// The value is process-local (a `std::hash<std::thread::id>`): never persist it, never compare
 /// it across processes. Zero means unknown/unset, matching the profiler structs' default.
-/// `Core::Diagnostics` deliberately keeps raw `uint64` fields (that module has zero `uve/*`
+/// `Core::Diagnostics` deliberately keeps raw `uint64` fields (that module has zero `ae/*`
 /// dependencies by contract) — `Value()` is the bridge at its call sites.
 struct ThreadId final {
     std::uint64_t value = 0U;

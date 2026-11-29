@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "texture_asset.h"
@@ -464,7 +464,7 @@ namespace {
 /// a way around the limit the import path holds.
 constexpr std::uint64_t kMaximumSourceImageBytes = 64ULL * 1024ULL * 1024ULL;
 
-/// The source images a texture reference may name instead of a published `.uvtex`: the same five
+/// The source images a texture reference may name instead of a published `.aetex`: the same five
 /// forms the four decoders below read and the Inspector's picker offers.
 [[nodiscard]] bool IsSourceImageExtension(const std::string_view extension) noexcept {
     return extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||

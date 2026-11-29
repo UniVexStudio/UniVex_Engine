@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "physics_system.h"
@@ -789,7 +789,7 @@ TEST(DeterministicPhysicsTest, ComponentAttachOrderDoesNotChangeTheSimulation) {
     // would pass even without CanonicalizeCollisionPairs. It is here as an invariant lock on a
     // property the solver must not owe to a container's iteration order - the day that container
     // changes, the pair ORDER becomes observable (the solver is sequential), and this test is what
-    // notices. The canonicalization's own teeth are in deterministic_physics_uve_tests.cpp, where
+    // notices. The canonicalization's own teeth are in deterministic_physics_ae_tests.cpp, where
     // the sorting and the axis negation are asserted directly.
     BuildPile(first, false);
     BuildPile(second, true);

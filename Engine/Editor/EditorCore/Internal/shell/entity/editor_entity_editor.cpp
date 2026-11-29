@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_entity_editor.h"
 #include "editor_layout_store.h"
 #include "editor_object_menu.h"
@@ -738,7 +738,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
             m_editor.SelectEntity(problem.entity);
         }
         // A Blueprint's problem: its graph, with the node picked.
-        if (problem.scriptPath.ends_with(".uvbp")) {
+        if (problem.scriptPath.ends_with(".aebp")) {
             OpenBlueprint(problem.scriptPath, problem.entity);
             m_blueprintPanel.SelectNode(problem.blueprintNode);
         }
@@ -1205,7 +1205,7 @@ void EditorEntityEditor::ShowBlueprintMenu() {
         if (em.HasComponent<Scene::ScriptComponent>(entity)) {
             const std::string& path = em.GetComponent<Scene::ScriptComponent>(entity).scriptAssetPath;
             // A file deleted since names nothing: the object gets a new one.
-            if (path.ends_with(".uvbp") && BlueprintFileExists(path)) {
+            if (path.ends_with(".aebp") && BlueprintFileExists(path)) {
                 existing = path;
             }
         }
@@ -1274,7 +1274,7 @@ void EditorEntityEditor::ShowCreateBlueprint(const Scene::Entity target) {
         }
         *made = true;
         const std::filesystem::path dir = folders[static_cast<std::size_t>(std::clamp(f->selected(), 0, static_cast<int>(folders.size()) - 1))];
-        const std::filesystem::path file = Editor::MakeUniqueContentPath(dir, n->text(), ".uvbp");
+        const std::filesystem::path file = Editor::MakeUniqueContentPath(dir, n->text(), ".aebp");
         const std::string path = m_blueprintPanel.CreateFor(target, file);
         if (path.empty()) {
             m_editor.m_contentStatusMessage = "Could not create the Blueprint.";
@@ -2716,7 +2716,7 @@ void EditorEntityEditor::ShowClassSettings(const prism::Rect anchor) {
     grid->addRow(entity, "Objects", text(std::to_string(m_editor.CollectEntityEditorObjects().size())));
 
     const int project = grid->addCategory("Project", true);
-    if (!error && m_openPath.extension() == ".uventity") {
+    if (!error && m_openPath.extension() == ".aeentity") {
         const bool isDefault = m_editor.GetDefaultPlayerEntity() == relative.generic_string();
         auto player = prism::make<prism::CheckBox>("", isDefault);
         player->setTooltip("Play spawns this entity as the player");

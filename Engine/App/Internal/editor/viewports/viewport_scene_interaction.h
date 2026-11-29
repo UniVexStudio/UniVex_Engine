@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
-#include "univex/render/gl_api.h"
+#include "ae/render/gl_api.h"
 
 #include <array>
 #include <cstddef>
@@ -13,10 +13,10 @@
 #include "editor.h"
 #include "entity.h"
 #include "quaternion.h"
-#include "univex/camera/orbit_camera.h"
-#include "univex/gizmo/gizmo_geometry.h"
-#include "univex/render/selection_outline_renderer.h"
-#include "univex/render/shader_program.h"
+#include "ae/camera/orbit_camera.h"
+#include "ae/gizmo/gizmo_geometry.h"
+#include "ae/render/selection_outline_renderer.h"
+#include "ae/render/shader_program.h"
 #include "vector3.h"
 
 namespace AE::Scene {
@@ -29,7 +29,7 @@ class ViewportSurface;
 
 /// Snapshot of an editor orbit camera pose (used for Play-mode and Camera3D preview restoration).
 struct ViewportCameraPose final {
-    univex::math::Vec3 target{};
+    ae::math::Vec3 target{};
     float yaw = 0.0F;
     float pitch = 0.0F;
     float distance = 1.0F;
@@ -54,8 +54,8 @@ public:
     ViewportSceneInteraction(ViewportSceneInteraction&&) = delete;
     ViewportSceneInteraction& operator=(ViewportSceneInteraction&&) = delete;
 
-    [[nodiscard]] univex::camera::OrbitCamera& Camera() noexcept { return m_camera; }
-    [[nodiscard]] const univex::camera::OrbitCamera& Camera() const noexcept { return m_camera; }
+    [[nodiscard]] ae::camera::OrbitCamera& Camera() noexcept { return m_camera; }
+    [[nodiscard]] const ae::camera::OrbitCamera& Camera() const noexcept { return m_camera; }
     [[nodiscard]] bool IsPreviewingCamera() const noexcept { return m_previewing; }
 
     [[nodiscard]] ViewportCameraPose CapturePose() const noexcept;
@@ -119,11 +119,11 @@ public:
                                          int width,
                                          int height);
 
-    [[nodiscard]] static univex::math::Vec3 NamedViewDirection(Editor::Editor::ViewportView view);
+    [[nodiscard]] static ae::math::Vec3 NamedViewDirection(Editor::Editor::ViewportView view);
 
 private:
     struct CameraFlightPose final {
-        univex::math::Vec3 target{};
+        ae::math::Vec3 target{};
         float yaw = 0.0F;
         float pitch = 0.0F;
         float distance = 1.0F;
@@ -180,7 +180,7 @@ private:
 
     Editor::Editor& m_editor;
     Scene::IEntityManager& m_entityManager;
-    univex::camera::OrbitCamera m_camera;
+    ae::camera::OrbitCamera m_camera;
 
     std::uint32_t m_appliedViewRequestSerial = 0U;
     std::uint32_t m_appliedFocusRequestSerial = 0U;
@@ -195,8 +195,8 @@ private:
     bool m_flyArmed = false;
     bool m_flying = false;
     float m_flySpeed = 6.0F;
-    univex::math::Vec3 m_flyVelocity{0.0F, 0.0F, 0.0F};
-    univex::math::Vec3 m_touchMoveVelocity{0.0F, 0.0F, 0.0F};
+    ae::math::Vec3 m_flyVelocity{0.0F, 0.0F, 0.0F};
+    ae::math::Vec3 m_touchMoveVelocity{0.0F, 0.0F, 0.0F};
 
     bool m_selectionPressActive = false;
     bool m_marqueeActive = false;
@@ -206,10 +206,10 @@ private:
     float m_contextToolbarPressX = 0.0F;
     float m_contextToolbarPressY = 0.0F;
 
-    std::optional<univex::math::Vec3> m_gizmoPivot;
-    univex::gizmo::GizmoMesh m_hostOverlayMesh;
-    univex::gizmo::GizmoMesh m_hostBonesMesh;
-    std::vector<univex::gizmo::GizmoLine> m_hostColliderLines;
+    std::optional<ae::math::Vec3> m_gizmoPivot;
+    ae::gizmo::GizmoMesh m_hostOverlayMesh;
+    ae::gizmo::GizmoMesh m_hostBonesMesh;
+    std::vector<ae::gizmo::GizmoLine> m_hostColliderLines;
     std::vector<bool> m_hostColliderOccluded;
     std::size_t m_hostOverlayOccludedFrom = std::numeric_limits<std::size_t>::max();
 
@@ -221,12 +221,12 @@ private:
 
     std::vector<Scene::Entity> m_lastSelectedEntities;
     Scene::Entity m_lastSelectedEntity = Scene::kInvalidEntity;
-    std::vector<univex::render::SelectionOutlineVertex> m_cachedSelectionTriangles;
+    std::vector<ae::render::SelectionOutlineVertex> m_cachedSelectionTriangles;
     std::vector<std::uint8_t> m_lastMask;
     std::uint64_t m_lastMaskKey = 0U;
     std::vector<SelectedEntitySnapshot> m_lastSelectedSnapshots;
 
-    std::optional<univex::render::ShaderProgram> m_hostDepthProgram;
+    std::optional<ae::render::ShaderProgram> m_hostDepthProgram;
     bool m_hostDepthFailed = false;
     GLuint m_hostDepthFbo = 0U;
     GLuint m_hostDepthTexture = 0U;

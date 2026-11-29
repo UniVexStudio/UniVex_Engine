@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_rendering_nodes.h"
 
@@ -31,7 +31,7 @@ void RegisterRenderingBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out)
     b.Pure("get_camera_location", "Get Camera Location", "Camera", {}, {Pin{"Location", T::Vector, ""}}, {"camera.location()"}, "view position eye");
 
     // Surface material overrides
-    b.Action("set_material", "Set Material", "Rendering|Material", {Pin{"Material", T::String, "Materials/Red.uvmat"}}, "render.set_material({1})",
+    b.Action("set_material", "Set Material", "Rendering|Material", {Pin{"Material", T::String, "Materials/Red.aemat"}}, "render.set_material({1})",
              "material swap override change", "Draws every surface with that material (empty: its own again)");
     b.Action("set_transparency", "Set Transparency", "Rendering|Material", {Pin{"Transparency", T::Float, "0.5"}}, "render.set_transparency({1})",
              "fade opacity alpha see through", "0 solid, 1 invisible");

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <cmath>
@@ -723,18 +723,18 @@ TEST_F(Object3DDefinitionsTest, RenderInstanceFamilyComponentsRejectValuesTheySa
     surface = {};
     surface.surfaceMaterialOverridePaths.assign(kMaximumSurfaceMaterialOverrides, std::string{});
     EXPECT_TRUE(IsSurfaceInstanceComponentValid(surface));
-    surface.surfaceMaterialOverridePaths.push_back("one_too_many.uvmat");
+    surface.surfaceMaterialOverridePaths.push_back("one_too_many.aemat");
     EXPECT_FALSE(IsSurfaceInstanceComponentValid(surface));
     SurfaceInstanceComponent overfilled{};
-    overfilled.surfaceMaterialOverridePaths.assign(kMaximumSurfaceMaterialOverrides + 2U, "x.uvmat");
+    overfilled.surfaceMaterialOverridePaths.assign(kMaximumSurfaceMaterialOverrides + 2U, "x.aemat");
     EXPECT_EQ(SanitizeSurfaceInstanceComponent(overfilled).surfaceMaterialOverridePaths.size(),
               kMaximumSurfaceMaterialOverrides);
     // Trailing empties say what an absent entry says, so they are trimmed; interior ones mark the
     // surface they belong to and stay.
     SurfaceInstanceComponent trailing{};
-    trailing.surfaceMaterialOverridePaths = {"", "red.uvmat", "", ""};
+    trailing.surfaceMaterialOverridePaths = {"", "red.aemat", "", ""};
     EXPECT_EQ(SanitizeSurfaceInstanceComponent(trailing).surfaceMaterialOverridePaths,
-              (std::vector<std::string>{"", "red.uvmat"}));
+              (std::vector<std::string>{"", "red.aemat"}));
 
     EXPECT_FALSE(IsSurfaceInstance3DOutsideVisibilityRange(SurfaceInstanceComponent{}, 0.0F));
     EXPECT_FALSE(IsSurfaceInstance3DOutsideVisibilityRange(SurfaceInstanceComponent{}, 1000.0F));
@@ -811,7 +811,7 @@ TEST_F(Object3DDefinitionsTest, RenderInstanceFamilyComponentsRejectValuesTheySa
     EXPECT_FLOAT_EQ(SurfaceInstance3DOpacity(faded), 1.0F);
     EXPECT_FALSE(SurfaceInstance3DHasOverlay(SurfaceInstanceComponent{}));
     SurfaceInstanceComponent overlay{};
-    overlay.materialOverlayPath = "flash.uvmat";
+    overlay.materialOverlayPath = "flash.aemat";
     EXPECT_TRUE(SurfaceInstance3DHasOverlay(overlay));
     EXPECT_FLOAT_EQ(ApplySurfaceInstance3DOverlaySortBias(4.0F), 3.999F);
     EXPECT_TRUE(std::isnan(ApplySurfaceInstance3DOverlaySortBias(std::numeric_limits<float>::quiet_NaN())));

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <string_view>
@@ -38,11 +38,11 @@ TEST(SceneObjectRegistryTest, BuiltInDescriptors_AreStableUniqueAndRuntimeBound)
 }
 
 // Every registered SceneObjectKind value has a real backing type, reachable
-// directly from scene_object_uve.h's one aggregate include - no compatibility-alias facade layer
+// directly from scene_object_ae.h's one aggregate include - no compatibility-alias facade layer
 // exists anymore (it was removed once confirmed nothing in the codebase used the alias names;
 // every real consumer already reaches for the component/type name directly). This test just
 // confirms every real type is a genuine, complete class - i.e. actually defined, not merely
-// forward-declared - matching what scene_object_registry_uve.cpp's own runtimeOwner field claims.
+// forward-declared - matching what scene_object_registry_ae.cpp's own runtimeOwner field claims.
 TEST(SceneObjectRegistryTest, RealObjectTypes_AreReachableFromTheAggregateHeader) {
     static_assert(std::is_class_v<Entity>);                                 // Empty
     static_assert(std::is_class_v<AreaComponent>);                          // Area3D

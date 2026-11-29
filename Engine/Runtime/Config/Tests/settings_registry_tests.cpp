@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "settings_registry.h"
 
@@ -151,7 +151,7 @@ TEST(SettingDescriptorTest, ValidDescriptorsOfEveryTypeHaveNoProblem) {
     EXPECT_EQ(ValidateSettingDescriptor(MakeStringSetting("a.s", "abc", 3, "S", "Cat")), "");
     EXPECT_EQ(ValidateSettingDescriptor(MakeStringListSetting("a.list", {"first", "second"}, 3, 16,
                                                                     "List", "Cat")), "");
-    EXPECT_EQ(ValidateSettingDescriptor(MakeFilePathSetting("a.path", "Assets/Scene.uvscene", 256,
+    EXPECT_EQ(ValidateSettingDescriptor(MakeFilePathSetting("a.path", "Assets/Scene.aescene", 256,
                                                                   "Scene", "Project")), "");
     EXPECT_EQ(ValidateSettingDescriptor(MakeKeyBindingSetting("a.shortcut", "Ctrl+Shift+S",
                                                                      "Save", "Editor/Shortcuts")), "");
@@ -515,7 +515,7 @@ TEST_F(SettingsRegistryTest, ValuesSurviveASaveAndReload) {
     ASSERT_TRUE(registry.SetValue(store, "editor.grid.opacity", 0.125));
     ASSERT_TRUE(registry.SetValue(store, "editor.clear.color", SettingColor{1.0F, 0.0F, 0.5F, 0.75F}));
     ASSERT_TRUE(registry.SetValue(store, "render.quality", std::int64_t{0}));
-    const std::string path = "ae_settings_registry_roundtrip.uvsettings";
+    const std::string path = "ae_settings_registry_roundtrip.aesettings";
     ASSERT_TRUE(store.Save(path));
 
     ConfigManager reloaded;
@@ -538,7 +538,7 @@ TEST(ConfigManagerRemoveKeyTest, RemovesTheLeafAndPrunesObjectsLeftEmpty) {
     EXPECT_TRUE(store.HasKey("a.b"));
     EXPECT_TRUE(store.RemoveKey("a.d"));
     EXPECT_TRUE(store.RemoveKey("a.b"));
-    const std::string path = "ae_remove_key_pruned.uvsettings";
+    const std::string path = "ae_remove_key_pruned.aesettings";
     ASSERT_TRUE(store.Save(path));
     ConfigManager reloaded;
     ASSERT_TRUE(reloaded.Load(path));
@@ -635,8 +635,8 @@ protected:
         std::remove(invalidPath.c_str());
     }
 
-    const std::string path = "ae_settings_document_test.uvsettings";
-    const std::string invalidPath = "ae_settings_document_invalid_test.uvsettings";
+    const std::string path = "ae_settings_document_test.aesettings";
+    const std::string invalidPath = "ae_settings_document_invalid_test.aesettings";
     SettingsDocument document;
 };
 
@@ -699,7 +699,7 @@ TEST_F(SettingsDocumentTest, LoadsEveryHistoricalFixtureThroughForwardMigrationS
     };
 
     for (const Fixture& fixture : fixtures) {
-        const std::string fixturePath = "ae_settings_document_migration_" + fixture.name + ".uvsettings";
+        const std::string fixturePath = "ae_settings_document_migration_" + fixture.name + ".aesettings";
         std::remove(fixturePath.c_str());
         {
             std::ofstream file(fixturePath);
@@ -728,10 +728,10 @@ TEST_F(SettingsDocumentTest, LoadsEveryHistoricalFixtureThroughForwardMigrationS
 }
 
 TEST_F(SettingsDocumentTest, FailedFutureAndStepMigrationsLeaveTheLoadedDocumentUntouched) {
-    const std::string validPath = "ae_settings_document_version_current.uvsettings";
-    const std::string futurePath = "ae_settings_document_version_future.uvsettings";
-    const std::string invalidVersionPath = "ae_settings_document_version_invalid.uvsettings";
-    const std::string failedStepPath = "ae_settings_document_version_failed_step.uvsettings";
+    const std::string validPath = "ae_settings_document_version_current.aesettings";
+    const std::string futurePath = "ae_settings_document_version_future.aesettings";
+    const std::string invalidVersionPath = "ae_settings_document_version_invalid.aesettings";
+    const std::string failedStepPath = "ae_settings_document_version_failed_step.aesettings";
     for (const std::string& fixturePath : {validPath, futurePath, invalidVersionPath, failedStepPath}) {
         std::remove(fixturePath.c_str());
     }
@@ -794,7 +794,7 @@ TEST_F(SettingsDocumentTest, FailedFutureAndStepMigrationsLeaveTheLoadedDocument
 }
 
 TEST_F(SettingsDocumentTest, LoadingMigratesDeprecatedAliasToItsReplacement) {
-    const std::string aliasPath = "ae_settings_document_deprecated_alias.uvsettings";
+    const std::string aliasPath = "ae_settings_document_deprecated_alias.aesettings";
     std::remove(aliasPath.c_str());
     {
         std::ofstream file(aliasPath);
@@ -1092,7 +1092,7 @@ TEST_F(SettingsRegistryTest,
         MakeVector4Setting("rendering.viewport.margins", SettingVector4{1.0, 2.0, 3.0, 4.0},
                               0.0, 100.0, "Margins", "Rendering")));
     ASSERT_TRUE(registry.Register(MakeAssetReferenceSetting(
-        "rendering.environment.defaultResource", "Environments/default.uvenv", 256U,
+        "rendering.environment.defaultResource", "Environments/default.aeenv", 256U,
         "Default Environment", "Rendering/Environment")));
     ASSERT_TRUE(registry.Register(
         MakeLayerMaskSetting("physics.defaultCollisionMask", 0xFFFFFFFFU,
@@ -1118,11 +1118,11 @@ TEST_F(SettingsRegistryTest,
               (SettingVector4{5.0, 6.0, 7.0, 8.0}));
 
     ASSERT_TRUE(registry.SetValue(store, "rendering.environment.defaultResource",
-                                     std::string{"Environments/sky.uvenv"}));
+                                     std::string{"Environments/sky.aeenv"}));
     EXPECT_EQ(registry.GetString(store, "rendering.environment.defaultResource"),
-              "Environments/sky.uvenv");
+              "Environments/sky.aeenv");
     EXPECT_FALSE(registry.SetValue(store, "rendering.environment.defaultResource",
-                                      std::string{"../escape.uvenv"}));
+                                      std::string{"../escape.aeenv"}));
 
     ASSERT_TRUE(registry.SetValue(store, "physics.defaultCollisionMask", std::int64_t{0x00FFLL}));
     EXPECT_EQ(registry.GetLayerMask(store, "physics.defaultCollisionMask"), 0x00FFU);

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -173,7 +173,7 @@ struct GlFunctions {
     // to stay null there). Deliberately excluded from IsComplete() below, matching
     // glGetProgramBinary/glProgramBinary's precedent immediately above: an optional capability a
     // caller checks for null before using, not a hard requirement for a usable render device. See
-    // gl_error_check_uve.h for the manual glGetError()-polling fallback this engine relies on when
+    // gl_error_check_ae.h for the manual glGetError()-polling fallback this engine relies on when
     // this pointer isn't available (Phase 2e GL error checking).
     PFNGLDEBUGMESSAGECALLBACKPROC glDebugMessageCallback = nullptr;
 

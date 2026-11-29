@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Animation Graph's session, apart from how it is drawn: which AnimationGraph the Entity
 // Editor's dock shows, the skeleton its preview runs on, the preview itself (the tree stepped on

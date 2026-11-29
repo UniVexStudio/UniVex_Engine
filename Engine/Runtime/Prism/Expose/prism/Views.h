@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - data views: VirtualList base, TreeView, LogView, PropertyGrid, ColorField/ColorPicker, Dialog.
 #pragma once
 #include "Containers.h"

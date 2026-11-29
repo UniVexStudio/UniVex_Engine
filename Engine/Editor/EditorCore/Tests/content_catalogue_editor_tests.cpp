@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <filesystem>
@@ -129,26 +129,26 @@ TEST(ContentCatalogueTest, RecentKeepsFiveNewestFirstWithoutRepeats) {
 
 TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_names");
-    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".uventity"), root / "Hero.uventity");
-    std::ofstream(root / "Hero.uventity") << "x";
-    std::ofstream(root / "Hero 2.uventity") << "x";
-    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".uventity"), root / "Hero 3.uventity");
+    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aeentity"), root / "Hero.aeentity");
+    std::ofstream(root / "Hero.aeentity") << "x";
+    std::ofstream(root / "Hero 2.aeentity") << "x";
+    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aeentity"), root / "Hero 3.aeentity");
     // Folders take the same helper with an empty extension: the picker's + Folder.
     EXPECT_EQ(Editor::MakeUniqueContentPath(root, "New Folder", ""), root / "New Folder");
     std::filesystem::create_directories(root / "New Folder");
     EXPECT_EQ(Editor::MakeUniqueContentPath(root, "New Folder", ""), root / "New Folder 2");
 
-    const auto renamed = Editor::RenameContentFile(root / "Hero.uventity", "Player");
+    const auto renamed = Editor::RenameContentFile(root / "Hero.aeentity", "Player");
     ASSERT_TRUE(renamed.has_value());
-    EXPECT_EQ(*renamed, root / "Player.uventity");
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.uventity", "Hero 2").has_value()); // taken
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.uventity", "a/b").has_value());
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.uventity", "").has_value());
+    EXPECT_EQ(*renamed, root / "Player.aeentity");
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "Hero 2").has_value()); // taken
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "a/b").has_value());
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "").has_value());
 
-    const auto copy = Editor::DuplicateContentFile(root / "Player.uventity");
+    const auto copy = Editor::DuplicateContentFile(root / "Player.aeentity");
     ASSERT_TRUE(copy.has_value());
-    EXPECT_EQ(*copy, root / "Player 2.uventity");
-    EXPECT_TRUE(std::filesystem::is_regular_file(root / "Player.uventity"));
+    EXPECT_EQ(*copy, root / "Player 2.aeentity");
+    EXPECT_TRUE(std::filesystem::is_regular_file(root / "Player.aeentity"));
 }
 
 [[nodiscard]] Core::EngineConfig MakeCatalogueEditorConfig(const std::filesystem::path& root) {
@@ -157,7 +157,7 @@ TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
     config.logFilePath = root / "log.txt";
     config.settingsFilePath = root / "settings.json";
     config.assetDatabaseFilePath = root / "assets.json";
-    config.projectSettingsFilePath = root / "project.uvsettings";
+    config.projectSettingsFilePath = root / "project.aesettings";
     config.saveDirectoryPath = root / "saves";
     config.shaderCachePath = root / "shader_cache";
     config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
@@ -183,7 +183,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -192,7 +192,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
 
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
-        EXPECT_EQ(*created, content / "Character.uventity");
+        EXPECT_EQ(*created, content / "Character.aeentity");
         EXPECT_TRUE(std::filesystem::is_regular_file(*created));
         // Making the asset leaves the open scene alone.
         EXPECT_EQ(editor.GetDocumentRoots().size(), rootsBefore);
@@ -201,7 +201,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
 
         const auto second = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(second.has_value());
-        EXPECT_EQ(*second, content / "Character 2.uventity");
+        EXPECT_EQ(*second, content / "Character 2.aeentity");
         const auto folder = editor.CreateContentCatalogueItem("folder", content);
         ASSERT_TRUE(folder.has_value());
         EXPECT_TRUE(std::filesystem::is_directory(*folder));
@@ -233,15 +233,15 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
         EXPECT_EQ(Scene::ResolveSceneObjectKind(entityManager, redone), Kind::Character3D);
         EXPECT_EQ(ChildKinds(services, redone).size(), 0U);
 
-        EXPECT_EQ(editor.PlaceEntityAsset(root / "nothing.uventity"), Scene::kInvalidEntity);
+        EXPECT_EQ(editor.PlaceEntityAsset(root / "nothing.aeentity"), Scene::kInvalidEntity);
         EXPECT_EQ(editor.PlaceEntityAsset(root / "log.txt"), Scene::kInvalidEntity);
 
         EXPECT_TRUE(editor.GetDefaultPlayerEntity().empty());
-        ASSERT_TRUE(editor.SetDefaultPlayerEntity("Character.uventity"));
-        EXPECT_EQ(editor.GetDefaultPlayerEntity(), "Character.uventity");
+        ASSERT_TRUE(editor.SetDefaultPlayerEntity("Character.aeentity"));
+        EXPECT_EQ(editor.GetDefaultPlayerEntity(), "Character.aeentity");
         EXPECT_EQ(std::get<std::string>(*services.GetProjectSettings().GetValue(
                       Core::EngineProjectSettingId::kDefaultPlayerEntity)),
-                  "Character.uventity");
+                  "Character.aeentity");
         ASSERT_TRUE(editor.SetDefaultPlayerEntity({}));
         EXPECT_TRUE(editor.GetDefaultPlayerEntity().empty());
 
@@ -265,17 +265,17 @@ TEST(ContentCatalogueEditorTest, LibraryAssetCreatesAnEmptyAnimationLibrary) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("animation-library", content);
         ASSERT_TRUE(created.has_value());
-        EXPECT_EQ(*created, content / "Animation Library.uvanimlib");
+        EXPECT_EQ(*created, content / "Animation Library.aeanimlib");
         Asset::AnimationLibraryAsset library;
         EXPECT_TRUE(Asset::LoadAnimationLibraryAsset(*created, library));
         EXPECT_TRUE(library.entries.empty());
         const auto second = editor.CreateContentCatalogueItem("animation-library", content);
         ASSERT_TRUE(second.has_value());
-        EXPECT_EQ(*second, content / "Animation Library 2.uvanimlib");
+        EXPECT_EQ(*second, content / "Animation Library 2.aeanimlib");
         editor.Shutdown();
     }
     engine.Shutdown();
@@ -290,7 +290,7 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -309,7 +309,7 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
 
         ASSERT_TRUE(editor.CreateEntityClass("character"));
         EXPECT_FALSE(editor.IsEntityClassPickerOpen());
-        const std::filesystem::path created = content / "Character.uventity";
+        const std::filesystem::path created = content / "Character.aeentity";
         ASSERT_TRUE(std::filesystem::is_regular_file(created));
         // Made and opened in one step: the body is a file in Content and the document in the editor.
         EXPECT_TRUE(editor.IsEntityEditorOpen());
@@ -335,7 +335,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -356,7 +356,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
             return editor.SetSelectedLocalTransform(moved);
         };
 
-        EXPECT_FALSE(editor.OpenEntityEditor(root / "nothing.uventity"));
+        EXPECT_FALSE(editor.OpenEntityEditor(root / "nothing.aeentity"));
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
         EXPECT_TRUE(editor.IsEntityEditorOpen());
         EXPECT_EQ(editor.GetEntityEditorAssetPath(), *created);
@@ -373,7 +373,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.EnterPlayMode()) << "the scene plays, not an open entity";
         EXPECT_EQ(engine.GetSimulationExecutionMode(), Core::SimulationExecutionMode::Paused)
             << "an entity is edited as authored, not simulated";
-        EXPECT_FALSE(editor.OpenEntityEditor(content / "Other.uventity"));
+        EXPECT_FALSE(editor.OpenEntityEditor(content / "Other.aeentity"));
 
         // The entity is the top of the tree: new objects go under it, and it cannot be removed.
         editor.ClearSelection();
@@ -454,7 +454,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorClonedAssetSwitchAndSafeReturnToLev
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
@@ -530,12 +530,12 @@ Connections:  {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         const std::vector<std::filesystem::path> written = editor.ImportModelAnimations(source);
         ASSERT_EQ(written.size(), 1U);
         // One take: the animation is named after its file, not the DCC tool's take label.
-        EXPECT_EQ(written[0], content / "Anims" / "Hero.uvanim");
+        EXPECT_EQ(written[0], content / "Anims" / "Hero.aeanim");
         Asset::AnimationClipAsset clip;
         ASSERT_TRUE(Asset::LoadAnimationClipAsset(written[0], clip));
         EXPECT_EQ(clip.clipId, "Hero");
@@ -587,7 +587,7 @@ Connections:  {
         out << fbx;
     }
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -624,9 +624,9 @@ Connections:  {
             entityManager.GetComponent<Scene::AnimationSequencerComponent>(children[1]);
         EXPECT_NE(player.clip, Asset::kInvalidAssetGuid);
         EXPECT_EQ(player.loopMode, Scene::AnimationLoopMode::Loop);
-        EXPECT_TRUE(std::filesystem::exists(content / "Anims" / "Hero.uvanim")) << "one take: named after its file";
+        EXPECT_TRUE(std::filesystem::exists(content / "Anims" / "Hero.aeanim")) << "one take: named after its file";
         Asset::AnimationClipAsset imported;
-        ASSERT_TRUE(Asset::LoadAnimationClipAsset(content / "Anims" / "Hero.uvanim", imported));
+        ASSERT_TRUE(Asset::LoadAnimationClipAsset(content / "Anims" / "Hero.aeanim", imported));
         EXPECT_EQ(imported.clipId, "Hero") << "not the DCC tool's take label";
         EXPECT_EQ(player.library, std::vector<Asset::AssetGuid>{player.clip}) << "every take is on the player";
 
@@ -635,9 +635,9 @@ Connections:  {
         walk.clipId = "Walk";
         walk.durationSeconds = 1.0;
         walk.bones = {Asset::AnimationAssetBoneTrack{"Hips", {Asset::AnimationAssetSample{}}}};
-        ASSERT_TRUE(Asset::SaveAnimationClipAsset(walk, content / "Anims" / "Walk.uvanim"));
+        ASSERT_TRUE(Asset::SaveAnimationClipAsset(walk, content / "Anims" / "Walk.aeanim"));
         const Asset::AssetGuid run = player.clip;
-        ASSERT_TRUE(editor.AddClipToAnimationSequencer(children[1], content / "Anims" / "Walk.uvanim"));
+        ASSERT_TRUE(editor.AddClipToAnimationSequencer(children[1], content / "Anims" / "Walk.aeanim"));
         ASSERT_EQ(player.library.size(), 2U);
         EXPECT_EQ(player.library[0], run);
         EXPECT_EQ(player.clip, player.library[1]) << "the added clip plays";
@@ -693,7 +693,7 @@ Connections:  {
         out << fbx;
     }
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();
@@ -737,7 +737,7 @@ TEST(ContentCatalogueEditorTest, OutlinerFolderLockToggle) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         const Scene::Entity folder =
             editor.CreateDocumentSceneObject(Scene::Objects::SceneObjectKind::Folder);
@@ -770,14 +770,14 @@ TEST(ContentCatalogueEditorTest, ANewSceneIsItsViewportAndTheWorldFolderWaitsFor
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
 
         const auto created = editor.CreateContentCatalogueItem("viewport_3d", content);
         ASSERT_TRUE(created.has_value());
-        EXPECT_EQ(created->extension(), ".uvscene");
+        EXPECT_EQ(created->extension(), ".aescene");
         ASSERT_TRUE(editor.OpenSceneAsset(*created));
 
         // Root and Viewport, and nothing else: the empty "World" folder the old creation path made is
@@ -814,7 +814,7 @@ TEST(ContentCatalogueEditorTest, Creating3DLevelsMakesUniqueFilesAndOmits2DScene
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
 
@@ -822,11 +822,11 @@ TEST(ContentCatalogueEditorTest, Creating3DLevelsMakesUniqueFilesAndOmits2DScene
 
         const auto first = editor.CreateContentCatalogueItem("viewport_3d", content);
         ASSERT_TRUE(first.has_value());
-        EXPECT_EQ(first->filename().string(), "Viewport3D.uvscene");
+        EXPECT_EQ(first->filename().string(), "Viewport3D.aescene");
 
         const auto second = editor.CreateContentCatalogueItem("viewport_3d", content);
         ASSERT_TRUE(second.has_value());
-        EXPECT_EQ(second->filename().string(), "Viewport3D 2.uvscene");
+        EXPECT_EQ(second->filename().string(), "Viewport3D 2.aescene");
         EXPECT_TRUE(std::filesystem::is_regular_file(*second));
 
         std::ifstream solidFile(*first);
@@ -862,24 +862,24 @@ TEST(ContentCatalogueEditorTest, FolderAutoDetectAnimationLibraryIncludesOnlyDir
         return Asset::SaveAnimationClipAsset(clip, path);
     };
 
-    ASSERT_TRUE(writeClip(content / "Locomotion" / "Idle.uvanim", "idle", 1.0));
-    ASSERT_TRUE(writeClip(content / "Locomotion" / "Walk.uvanim", "walk", 0.8));
-    ASSERT_TRUE(writeClip(content / "Locomotion" / "Run.uvanim", "run", 0.6));
+    ASSERT_TRUE(writeClip(content / "Locomotion" / "Idle.aeanim", "idle", 1.0));
+    ASSERT_TRUE(writeClip(content / "Locomotion" / "Walk.aeanim", "walk", 0.8));
+    ASSERT_TRUE(writeClip(content / "Locomotion" / "Run.aeanim", "run", 0.6));
     {
         std::ofstream notes(content / "Locomotion" / "Notes.txt");
         notes << "not an animation";
     }
     // Nested subfolder animations MUST NOT be included when creating a library from "Locomotion".
-    ASSERT_TRUE(writeClip(content / "Locomotion" / "Combat" / "Slash.uvanim", "slash", 0.5));
-    ASSERT_TRUE(writeClip(content / "Locomotion" / "Combat" / "Block.uvanim", "block", 0.4));
+    ASSERT_TRUE(writeClip(content / "Locomotion" / "Combat" / "Slash.aeanim", "slash", 0.5));
+    ASSERT_TRUE(writeClip(content / "Locomotion" / "Combat" / "Block.aeanim", "block", 0.4));
     // A folder whose animations only live inside a child subfolder MUST report 0 direct clips.
-    ASSERT_TRUE(writeClip(content / "OnlySubfolders" / "Nested" / "Jump.uvanim", "jump", 0.7));
+    ASSERT_TRUE(writeClip(content / "OnlySubfolders" / "Nested" / "Jump.aeanim", "jump", 0.7));
 
     Core::EngineCore engine(MakeCatalogueEditorConfig(root));
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         ASSERT_TRUE(services.GetProjectFileIndex().Refresh(services.GetAssetDatabase()));
@@ -892,13 +892,13 @@ TEST(ContentCatalogueEditorTest, FolderAutoDetectAnimationLibraryIncludesOnlyDir
 
         const std::vector<std::filesystem::path> directClips = editor.CollectAnimationClipsInFolder("Locomotion");
         ASSERT_EQ(directClips.size(), 3U);
-        EXPECT_EQ(directClips[0].filename().string(), "Idle.uvanim");
-        EXPECT_EQ(directClips[1].filename().string(), "Run.uvanim");
-        EXPECT_EQ(directClips[2].filename().string(), "Walk.uvanim");
+        EXPECT_EQ(directClips[0].filename().string(), "Idle.aeanim");
+        EXPECT_EQ(directClips[1].filename().string(), "Run.aeanim");
+        EXPECT_EQ(directClips[2].filename().string(), "Walk.aeanim");
 
         const auto created = editor.CreateAnimationLibraryFromFolder("Locomotion");
         ASSERT_TRUE(created.has_value());
-        EXPECT_EQ(created->filename().string(), "Locomotion.uvanimlib");
+        EXPECT_EQ(created->filename().string(), "Locomotion.aeanimlib");
         EXPECT_TRUE(editor.IsAnimationLibraryWindowOpen());
         EXPECT_TRUE(editor.IsAnimationLibraryAddQueueActive());
 
@@ -916,10 +916,10 @@ TEST(ContentCatalogueEditorTest, FolderAutoDetectAnimationLibraryIncludesOnlyDir
         EXPECT_EQ(loaded.entries[1].name, "Run");
         EXPECT_EQ(loaded.entries[2].name, "Walk");
 
-        // Creating another library on the same folder picks a collision-free name ("Locomotion 2.uvanimlib").
+        // Creating another library on the same folder picks a collision-free name ("Locomotion 2.aeanimlib").
         const auto second = editor.CreateAnimationLibraryFromFolder("Locomotion");
         ASSERT_TRUE(second.has_value());
-        EXPECT_EQ(second->filename().string(), "Locomotion 2.uvanimlib");
+        EXPECT_EQ(second->filename().string(), "Locomotion 2.aeanimlib");
         while (editor.PollAnimationLibraryAddQueue(1U, 1.0)) {
         }
 
@@ -937,7 +937,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
     // 1. Skeletal clip with a very long animation name.
     const std::string longStem =
         "VeryLongCharacterLocomotionSprintForwardWithHeavyShieldAndSwordAnimation_Take001_MasterLoop";
-    const std::filesystem::path skelPath = content / "Clips" / (longStem + ".uvanim");
+    const std::filesystem::path skelPath = content / "Clips" / (longStem + ".aeanim");
     {
         Asset::AnimationClipAsset skel;
         skel.clipId = "sprint_heavy";
@@ -956,7 +956,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
         ASSERT_TRUE(Asset::SaveAnimationClipAsset(skel, skelPath));
     }
     // 2. Object-transform clip (no bones).
-    const std::filesystem::path objPath = content / "Clips" / "DoorSwing.uvanim";
+    const std::filesystem::path objPath = content / "Clips" / "DoorSwing.aeanim";
     {
         Asset::AnimationClipAsset obj;
         obj.clipId = "door_swing";
@@ -967,7 +967,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
         ASSERT_TRUE(Asset::SaveAnimationClipAsset(obj, objPath));
     }
     // 3. Facial morph-only clip (no bone or transform samples).
-    const std::filesystem::path morphPath = content / "Clips" / "Blink.uvanim";
+    const std::filesystem::path morphPath = content / "Clips" / "Blink.aeanim";
     {
         Asset::AnimationClipAsset morph;
         morph.clipId = "blink";
@@ -978,7 +978,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
         ASSERT_TRUE(Asset::SaveAnimationClipAsset(morph, morphPath));
     }
     // 4. Ephemeral clip that will be deleted after registration to simulate a missing file.
-    const std::filesystem::path vanishedPath = content / "Clips" / "Vanished.uvanim";
+    const std::filesystem::path vanishedPath = content / "Clips" / "Vanished.aeanim";
     {
         Asset::AnimationClipAsset temp;
         temp.clipId = "vanished";
@@ -992,7 +992,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), root / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& em = services.GetEntityManager();

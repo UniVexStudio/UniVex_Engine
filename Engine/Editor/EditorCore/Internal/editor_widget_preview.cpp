@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // The Widget Editor's 3D View preview. A 3D View shows an entity asset in the game (the runtime
 // stands it on a stage of its own); in the Designer the same asset stands in a small world of its
 // own beside the level and the widget - lit, on the studio floor, turning as it will in the game -

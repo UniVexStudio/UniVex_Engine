@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_core.h"
 
@@ -55,11 +55,11 @@ private:
     config.enableConsoleLogging = false;
     config.logFilePath = directory / "engine.log";
     config.threadPoolWorkerCount = 1U;
-    config.projectSettingsFilePath = directory / "project.uvsettings";
-    config.settingsFilePath = directory / "user.uvsettings";
-    config.platformSettingsFilePath = directory / "platform.uvsettings";
-    config.inputMapFilePath = directory / "project.uvinput";
-    config.assetDatabaseFilePath = directory / "assets.uvassetdb";
+    config.projectSettingsFilePath = directory / "project.aesettings";
+    config.settingsFilePath = directory / "user.aesettings";
+    config.platformSettingsFilePath = directory / "platform.aesettings";
+    config.inputMapFilePath = directory / "project.aeinput";
+    config.assetDatabaseFilePath = directory / "assets.aeassetdb";
     config.headless = true;
     return config;
 }

@@ -10,7 +10,7 @@
 #include <objbase.h>
 #include <shobjidl.h>
 #endif
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Content panel's making and managing of things: the "+ Add" catalogue (also opened by a
 // right-click on empty space), the right-click menu of a file, inline rename, and dragging an
@@ -125,11 +125,11 @@ inline constexpr GUID kIidIFileOpenDialog{
     if (!pickFolders) {
         static constexpr COMDLG_FILTERSPEC kFilters[] = {
             {L"All Supported Assets",
-             L"*.fbx;*.gltf;*.glb;*.obj;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr;*.wav;*.ogg;*.mp3;*.uvshader;*.glsl;*.uvanim"},
-            {L"3D Models & Animations (*.fbx;*.gltf;*.glb;*.obj;*.uvanim)", L"*.fbx;*.gltf;*.glb;*.obj;*.uvanim"},
+             L"*.fbx;*.gltf;*.glb;*.obj;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr;*.wav;*.ogg;*.mp3;*.aeshader;*.glsl;*.aeanim"},
+            {L"3D Models & Animations (*.fbx;*.gltf;*.glb;*.obj;*.aeanim)", L"*.fbx;*.gltf;*.glb;*.obj;*.aeanim"},
             {L"Images & Textures (*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr)", L"*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr"},
             {L"Audio (*.wav;*.ogg;*.mp3)", L"*.wav;*.ogg;*.mp3"},
-            {L"Shaders (*.uvshader;*.glsl)", L"*.uvshader;*.glsl"},
+            {L"Shaders (*.aeshader;*.glsl)", L"*.aeshader;*.glsl"},
             {L"All Files (*.*)", L"*.*"},
         };
         dialog->SetFileTypes(static_cast<UINT>(sizeof(kFilters) / sizeof(kFilters[0])), kFilters);
@@ -242,7 +242,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
         }
     }
     const std::string ext = LowerExtension(*target);
-    const bool isSceneOrEntityOrPrefab = (ext == ".uventity" || ext == ".uvprefab" || ext == ".uvscene");
+    const bool isSceneOrEntityOrPrefab = (ext == ".aeentity" || ext == ".aeprefab" || ext == ".aescene");
 
     if (m_entityEditSession.has_value() && m_entityEditSession->assetPath == file) {
         m_entityEditSession->assetPath = *target;
@@ -279,8 +279,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                     bool isRoot = true;
                     if (entityObj.contains("components") && entityObj["components"].is_object()) {
                         const auto& comps = entityObj["components"];
-                        const auto hIt = comps.contains("HierarchyComponent") ? comps.find("HierarchyComponent")
-                                                                              : comps.find("HierarchyComponentUVE");
+                        const auto hIt = comps.find("HierarchyComponent");
                         if (hIt != comps.end() && hIt->is_object() && hIt->contains("parentLocalId") &&
                             (*hIt)["parentLocalId"].get<std::int64_t>() >= 0) {
                             isRoot = false;
@@ -290,10 +289,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
                         if (!entityObj.contains("components") || !entityObj["components"].is_object()) {
                             entityObj["components"] = nlohmann::json::object();
                         }
-                        const char* nameKey = entityObj["components"].contains("NameComponentUVE") &&
-                                                      !entityObj["components"].contains("NameComponent")
-                                                  ? "NameComponentUVE"
-                                                  : "NameComponent";
+                        const char* const nameKey = "NameComponent";
                         if (!entityObj["components"].contains(nameKey) || !entityObj["components"][nameKey].is_object()) {
                             entityObj["components"][nameKey] = nlohmann::json::object();
                         }
@@ -351,7 +347,7 @@ SystemImportFolderPicker g_systemImportFolderPicker;
 
 [[nodiscard]] std::filesystem::path DefaultImportStartDirectory() {
 #if defined(__ANDROID__)
-    const char* const storage = std::getenv("UNIVEX_ANDROID_PUBLIC_STORAGE");
+    const char* const storage = std::getenv("AE_ANDROID_PUBLIC_STORAGE");
     const std::filesystem::path home = (storage != nullptr && *storage != '\0') ? std::filesystem::path(storage)
                                                                                 : std::filesystem::path("/storage/emulated/0");
     const std::filesystem::path downloads = home / "Download";
@@ -439,11 +435,11 @@ bool Editor::PromptImportFiles(const std::filesystem::path& targetDirectory) {
             ofn.nMaxFile = static_cast<DWORD>(buffer.size());
             ofn.lpstrTitle = L"Select Assets to Import";
             ofn.lpstrFilter =
-                L"All Supported Assets\0*.fbx;*.gltf;*.glb;*.obj;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr;*.wav;*.ogg;*.mp3;*.uvshader;*.glsl;*.uvanim\0"
-                L"3D Models & Animations (*.fbx;*.gltf;*.glb;*.obj;*.uvanim)\0*.fbx;*.gltf;*.glb;*.obj;*.uvanim\0"
+                L"All Supported Assets\0*.fbx;*.gltf;*.glb;*.obj;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr;*.wav;*.ogg;*.mp3;*.aeshader;*.glsl;*.aeanim\0"
+                L"3D Models & Animations (*.fbx;*.gltf;*.glb;*.obj;*.aeanim)\0*.fbx;*.gltf;*.glb;*.obj;*.aeanim\0"
                 L"Images & Textures (*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr)\0*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr\0"
                 L"Audio (*.wav;*.ogg;*.mp3)\0*.wav;*.ogg;*.mp3\0"
-                L"Shaders (*.uvshader;*.glsl)\0*.uvshader;*.glsl\0"
+                L"Shaders (*.aeshader;*.glsl)\0*.aeshader;*.glsl\0"
                 L"All Files (*.*)\0*.*\0\0";
             ofn.nFilterIndex = 1;
             // NOCHANGEDIR: the project's relative paths stay valid after browsing elsewhere.
@@ -494,7 +490,7 @@ bool Editor::PromptImportFiles(const std::filesystem::path& targetDirectory) {
     request.mode = FilePickerMode::Open;
     request.allowMultiSelect = true;
     request.title = "Import Assets";
-    request.extensions = {".fbx", ".gltf", ".glb", ".obj", ".uvanim", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr", ".wav", ".ogg", ".mp3", ".uvshader", ".glsl"};
+    request.extensions = {".fbx", ".gltf", ".glb", ".obj", ".aeanim", ".png", ".jpg", ".jpeg", ".tga", ".bmp", ".hdr", ".wav", ".ogg", ".mp3", ".aeshader", ".glsl"};
     request.onPick = [this, destDir](const std::filesystem::path& chosen) {
         static_cast<void>(ImportExternalFiles({chosen}, destDir));
     };
@@ -592,7 +588,7 @@ bool Editor::ImportExternalFiles(const std::vector<std::filesystem::path>& sourc
                     }
                     continue;
                 }
-                if (!std::filesystem::is_regular_file(entrySt) || it->path().extension() == ".uvcopy-tmp") {
+                if (!std::filesystem::is_regular_file(entrySt) || it->path().extension() == ".aecopy-tmp") {
                     continue;
                 }
                 const std::filesystem::path rel = std::filesystem::relative(it->path(), rawSrc, entryErr);
@@ -611,7 +607,7 @@ bool Editor::ImportExternalFiles(const std::vector<std::filesystem::path>& sourc
             }
         } else if (std::filesystem::is_regular_file(st)) {
             const std::string fname = rawSrc.filename().string();
-            if (fname.empty() || fname.front() == '.' || rawSrc.extension() == ".uvcopy-tmp") {
+            if (fname.empty() || fname.front() == '.' || rawSrc.extension() == ".aecopy-tmp") {
                 continue;
             }
             const std::filesystem::path destFile = destDir / rawSrc.filename();
@@ -695,7 +691,7 @@ void Editor::OpenCreateShaderModal(const std::filesystem::path& targetDirectory,
     if (fullDir.is_relative()) {
         fullDir = contentRoot / fullDir;
     }
-    const std::filesystem::path fullDefault = fullDir / "NewShader.uvshader";
+    const std::filesystem::path fullDefault = fullDir / "NewShader.aeshader";
     const std::filesystem::path relDefault = fullDefault.lexically_relative(contentRoot);
     m_createShaderModal.shaderPathText = (relDefault.empty() || *relDefault.begin() == "..") ? fullDefault.generic_string() : relDefault.generic_string();
 }

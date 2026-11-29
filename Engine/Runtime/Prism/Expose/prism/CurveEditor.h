@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Curve Editor & Keyframe Timeline.
 // Interactive cubic Bézier animation curve editor for properties and cinematics.
 #pragma once

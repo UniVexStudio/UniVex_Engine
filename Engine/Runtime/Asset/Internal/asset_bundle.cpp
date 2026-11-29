@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_bundle.h"
@@ -45,7 +45,7 @@ namespace {
     });
 }
 
-/// Reads and validates `bundlePath` as a `.uve*` envelope with `AssetKind::Bundle`, returning
+/// Reads and validates `bundlePath` as a `.ae*` envelope with `AssetKind::Bundle`, returning
 /// its payload bytes. Returns `std::nullopt` (already logged, by `ReadAeFile` or this
 /// function) if the file is invalid, unreadable, or not actually a bundle.
 [[nodiscard]] std::optional<std::vector<std::byte>> LoadBundlePayload(const std::filesystem::path& bundlePath) {

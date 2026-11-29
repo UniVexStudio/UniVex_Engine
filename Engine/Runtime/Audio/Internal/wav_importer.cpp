@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "wav_importer.h"
@@ -79,8 +79,8 @@ constexpr std::uint64_t kMaximumWavImporterSourceBytes = 64ULL * 1024ULL * 1024U
                                       const std::filesystem::path& destinationPath,
                                       const Asset::AssetImportSettings& /*settings*/) {
     try {
-        if (destinationPath.extension() != ".uvaudio") {
-            AE_ERROR("WavImporter: destination \"{}\" must use the .uvaudio extension",
+        if (destinationPath.extension() != ".aeaudio") {
+            AE_ERROR("WavImporter: destination \"{}\" must use the .aeaudio extension",
                       destinationPath.string());
             return false;
         }

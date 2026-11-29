@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -33,10 +33,10 @@ public:
             ::AE::Tests::ScratchRoot() / "ae_data_table_importer.csv",
             ::AE::Tests::ScratchRoot() / "ae_data_table_importer.tsv",
             ::AE::Tests::ScratchRoot() / "ae_data_table_importer.json",
-            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_csv.uvtable",
-            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_tsv.uvtable",
-            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_json.uvtable",
-            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_bad.uvtable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_csv.aetable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_tsv.aetable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_json.aetable",
+            ::AE::Tests::ScratchRoot() / "ae_data_table_importer_bad.aetable",
             ::AE::Tests::ScratchRoot() / "ae_data_table_importer_wrong.txt",
         };
         for (const std::filesystem::path& path : m_paths) {

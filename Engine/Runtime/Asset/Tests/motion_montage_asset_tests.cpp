@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "motion_montage_asset.h"
 #include "motion_montage_editing.h"
 
@@ -81,7 +81,7 @@ TEST(MotionMontageAssetTest, CurvesAreLinearAndClamped) {
 }
 
 TEST(MotionMontageAssetTest, SaveThenLoadRoundTrips) {
-    const std::filesystem::path path = "ae_motion_montage_round_trip.uvmontage";
+    const std::filesystem::path path = "ae_motion_montage_round_trip.aemontage";
     std::filesystem::remove(path);
     MotionMontageAsset montage = MakeAttack();
     static_cast<void>(AddMontageSection(montage, "Attack", 1.0));
@@ -143,7 +143,7 @@ TEST(MotionMontageAssetTest, NotifyColoursAndTrackNamesRoundTrip) {
     AddMontageNotify(montage, "hit", 0.5, 0U);
     montage.notifies.front().colour = 0xE05A5AU;
     SetMontageNotifyTrackName(montage, 0U, "Combat");
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / "ae_montage_colour_test.uvmontage";
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / "ae_montage_colour_test.aemontage";
     ASSERT_TRUE(SaveMotionMontageAsset(montage, path));
     MotionMontageAsset read;
     ASSERT_TRUE(LoadMotionMontageAsset(path, read));

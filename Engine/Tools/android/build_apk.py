@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Builds a AfterlightEngine Android app's native library with AEBT and packages a signed APK, without Gradle.
 
     python3 Engine/Tools/android/build_apk.py --sdk "$ANDROID_HOME" --build-dir build/android
 
 Each app in APPS names its AEBT target, manifest and the data it ships; every app runs in the
-UniVexActivity compiled from JAVA_SOURCES, with the resources (launcher icon) under RESOURCES. The APK is signed with a
+AEActivity compiled from JAVA_SOURCES, with the resources (launcher icon) under RESOURCES. The APK is signed with a
 local debug key (created on first use) unless --keystore is given.
 """
 import argparse
@@ -47,7 +47,7 @@ BUILT_IN_SHADERS = ("Engine", "Runtime", "RHI", "Shader", "built_in")
 # Lists every file under assets/ for apps that unpack their data at startup (AAssetManager cannot
 # list folders); read by the app's android_main.
 ASSET_INDEX = "asset-index.txt"
-# The activity every app runs in (UniVexActivity: full screen, display cutouts), compiled to dex.
+# The activity every app runs in (AEActivity: full screen, display cutouts), compiled to dex.
 JAVA_SOURCES = ("Engine", "App", "Android", "java")
 JAVA_RELEASE = "11"
 DEX_FILE = "classes.dex"
@@ -71,8 +71,8 @@ class AndroidApp:
 
 APPS = {
     "runtime": AndroidApp(
-        target="AEAndroid", library="univex_android", manifest=("Engine", "App", "Android", "AndroidManifest.xml"),
-        apk_prefix="univex-runtime", assets=((BUILT_IN_SHADERS, "shaders"),), accepts_cooked_project=True),
+        target="AEAndroid", library="ae_android", manifest=("Engine", "App", "Android", "AndroidManifest.xml"),
+        apk_prefix="ae-runtime", assets=((BUILT_IN_SHADERS, "shaders"),), accepts_cooked_project=True),
 }
 
 
@@ -92,7 +92,7 @@ def parse_version_tuple(text: str) -> tuple[int, int, int, int]:
 def read_source_version(app_name: str = "runtime") -> tuple[int, int, int, int]:
     """Reads the engine version tuple from engine_core.cpp."""
     if app_name != "runtime":
-        raise RuntimeError(f"Unsupported Android app '{app_name}' (UniVex Hub now builds in UniVexStudio/UniVex_Hub)")
+        raise RuntimeError(f"Unsupported Android app '{app_name}' (Afterlight Hub now builds in WestwardStudio/Afterlight_Hub)")
     source = REPO_ROOT.joinpath(*ENGINE_VERSION_SOURCE).read_text(encoding="utf-8")
     match = re.search(
         r"GetEngineVersion\s*\(\s*\)[^{]*\{\s*return\s+Version\s*\{\s*(\d+)U?\s*,\s*(\d+)U?\s*,\s*(\d+)U?\s*,\s*(\d+)U?\s*\}",
@@ -169,14 +169,14 @@ def main():
     parser.add_argument("--app", choices=sorted(APPS), default="runtime")
     parser.add_argument("--abi", choices=sorted(aebt.ANDROID_ABI_TRIPLES), default=aebt.ANDROID_DEFAULT_ABI)
     parser.add_argument("--native-lib", type=Path, help="Use this prebuilt native library instead of building it")
-    parser.add_argument("--cooked-project", type=Path, help="Cooked .uvproject to ship (runtime app)")
+    parser.add_argument("--cooked-project", type=Path, help="Cooked .aeproject to ship (runtime app)")
     parser.add_argument("--version", help="Override APK version (MAJOR.MINOR.PATCH[+build.BUILD])")
     parser.add_argument("--build-number", type=int, default=0,
                         help="Monotonic CI run number added to Android versionCode for seamless in-place updates")
     parser.add_argument("--debuggable", action="store_true",
                         help="Mark APK debuggable for CI emulator inspection (never use on release builds)")
     parser.add_argument("--keystore", type=Path, help="Release keystore; its passwords come from the "
-                        "UVE_ANDROID_KEYSTORE_PASSWORD and UVE_ANDROID_KEY_ALIAS environment variables")
+                        "AE_ANDROID_KEYSTORE_PASSWORD and AE_ANDROID_KEY_ALIAS environment variables")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     args = parser.parse_args()
     if args.sdk is None:
@@ -248,7 +248,7 @@ def main():
         package.write(dex, DEX_FILE)
         # The C++ runtime is linked statically, so the library is the only native file.
         package.write(stripped, f"lib/{args.abi}/lib{app.library}.so")
-        # aapt2 leaves out dotfiles (such as the .uvassetdb catalog); add whatever it skipped.
+        # aapt2 leaves out dotfiles (such as the .aeassetdb catalog); add whatever it skipped.
         existing = set(package.namelist())
         for asset in sorted(assets.rglob("*")):
             if asset.is_file():
@@ -264,11 +264,11 @@ def main():
     run(tools / "zipalign", "-f", "-P", ZIP_PAGE_ALIGNMENT_KB, ZIP_ALIGNMENT, unsigned, aligned)
     if args.keystore:
         keystore = args.keystore.resolve()
-        password = os.environ.get("UVE_ANDROID_KEYSTORE_PASSWORD")
-        alias = os.environ.get("UVE_ANDROID_KEY_ALIAS")
+        password = os.environ.get("AE_ANDROID_KEYSTORE_PASSWORD")
+        alias = os.environ.get("AE_ANDROID_KEY_ALIAS")
         if not password or not alias:
-            parser.error("--keystore needs UVE_ANDROID_KEYSTORE_PASSWORD and UVE_ANDROID_KEY_ALIAS")
-        signing = ["--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:UVE_ANDROID_KEYSTORE_PASSWORD"]
+            parser.error("--keystore needs AE_ANDROID_KEYSTORE_PASSWORD and AE_ANDROID_KEY_ALIAS")
+        signing = ["--ks", keystore, "--ks-key-alias", alias, "--ks-pass", "env:AE_ANDROID_KEYSTORE_PASSWORD"]
     else:
         keystore = build / DEBUG_KEYSTORE
         if not keystore.exists():

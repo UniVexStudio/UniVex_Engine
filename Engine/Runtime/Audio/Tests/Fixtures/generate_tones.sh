@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 # Self-authored mathematical test signals, NOT third-party recordings.
 # Reproduce with FFmpeg 7.0.2. FFmpeg is a fixture-generation tool only; no FFmpeg
 # binary or code is redistributed or linked into the engine. The generated data
@@ -16,6 +16,6 @@ for format in flac mp3 ogg; do
     "$ffmpeg" -hide_banner -loglevel error -f lavfi \
         -i 'sine=frequency=440:sample_rate=8000:duration=0.064' -ac 1 \
         -map_metadata -1 -fflags +bitexact -flags:a +bitexact \
-        -c:a "$codec" "${extra[@]}" -y "tone_uve.$format"
+        -c:a "$codec" "${extra[@]}" -y "tone_ae.$format"
 done
-sha256sum tone_uve.flac tone_uve.mp3 tone_uve.ogg
+sha256sum tone_ae.flac tone_ae.mp3 tone_ae.ogg

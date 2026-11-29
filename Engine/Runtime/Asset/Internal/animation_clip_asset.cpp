@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_clip_asset.h"
 #include "model_animations.h"
@@ -26,12 +26,12 @@ namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kAnimationSchema = "uve-animation-v2";
-constexpr std::string_view kAnimationSchemaV3 = "uve-animation-v3";
+constexpr std::string_view kAnimationSchema = "ae-animation-v2";
+constexpr std::string_view kAnimationSchemaV3 = "ae-animation-v3";
 /// v4 adds blend-shape weight tracks. Written only when a clip has them, so every clip that does
 /// not - which is all of them until facial animation is authored - stays byte-identical to v3.
-constexpr std::string_view kAnimationSchemaV4 = "uve-animation-v4";
-constexpr std::string_view kAnimationSchemaV1 = "uve-animation-v1";
+constexpr std::string_view kAnimationSchemaV4 = "ae-animation-v4";
+constexpr std::string_view kAnimationSchemaV1 = "ae-animation-v1";
 
 [[nodiscard]] bool IsFinitePose(const AnimationAssetPose& pose) noexcept {
     return Math::IsFinite(pose.position) && Math::IsFinite(pose.rotation) &&
@@ -557,7 +557,7 @@ AnimationClipSummary InspectAnimationClipFileSummary(const std::filesystem::path
 }
 
 bool LoadAnimationClipAsset(const std::filesystem::path& path, AnimationClipAsset& outClip) {
-    // A take kept inside a model ("Hero.uvmodel#Walk") is read from the model.
+    // A take kept inside a model ("Hero.aemodel#Walk") is read from the model.
     std::filesystem::path model;
     std::string take;
     if (SplitEmbeddedClipPath(path, model, take)) {

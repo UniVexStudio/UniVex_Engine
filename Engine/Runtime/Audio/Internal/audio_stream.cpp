@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_stream.h"
 
@@ -22,7 +22,7 @@ namespace AE::Audio {
 
 namespace {
 
-/// Payload header of a `.uvaudio` asset: `uint32` schema version, `uint16` channels, `uint32`
+/// Payload header of a `.aeaudio` asset: `uint32` schema version, `uint16` channels, `uint32`
 /// sampleRate, `uint64` sampleCount, all little-endian, immediately followed by the samples.
 constexpr std::size_t kAudioPayloadHeaderBytes =
     sizeof(std::uint32_t) + sizeof(std::uint16_t) + sizeof(std::uint32_t) + sizeof(std::uint64_t);
@@ -160,7 +160,7 @@ bool AudioFileStreamSource::Open() {
     // happily read them as the version field and shift every field after it by four bytes.
     constexpr std::array<char, 4> kMagic{'U', 'V', 'E', '\0'};
     if (std::memcmp(header.data(), kMagic.data(), kMagic.size()) != 0) {
-        AE_ERROR("AudioFileStreamSource: \"{}\" is not a .uve file", impl.path.string());
+        AE_ERROR("AudioFileStreamSource: \"{}\" is not a .aee file", impl.path.string());
         Close();
         return false;
     }

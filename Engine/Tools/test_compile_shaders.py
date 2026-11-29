@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Unit tests for Engine/Tools/compile_shaders.py."""
 
 import tempfile

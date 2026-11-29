@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -18,7 +18,7 @@ namespace AE::Plugins {
 // ---- The plugin side: protocol 1 ---------------------------------------------------
 //
 // A native plugin is a shared library (`.so`, `.dll`, `.dylib`) that exports ONE C symbol,
-// UveNativePluginEntry, returning a pointer to a static NativePluginDescriptor. The host
+// AeNativePluginEntry, returning a pointer to a static NativePluginDescriptor. The host
 // copies every string out of the descriptor before the plugin's initialize runs, so the plugin
 // owns that memory for exactly as long as the library stays loaded and the host never holds a
 // pointer into it afterwards.
@@ -28,7 +28,7 @@ namespace AE::Plugins {
 // and initialize/shutdown never throw (the host treats an exception as failure, but unwinding
 // through a foreign library is already undefined behaviour - do not rely on the catch).
 
-inline constexpr std::string_view kNativePluginEntrySymbol = "UveNativePluginEntry";
+inline constexpr std::string_view kNativePluginEntrySymbol = "AeNativePluginEntry";
 
 using NativePluginInitializeFn = int (*)();
 using NativePluginShutdownFn = void (*)();

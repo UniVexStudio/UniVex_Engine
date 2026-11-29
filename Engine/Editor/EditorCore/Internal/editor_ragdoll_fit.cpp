@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Feeds a ragdoll's collider fit with the model it belongs to: the skinned mesh under the model, its joints matched to
 // the skeleton's bones by name, in metres. The fit itself (Scene::FitRagdollBonesToMesh) and the per-joint regions

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "wav_importer.h"
@@ -65,7 +65,7 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
 
 TEST(WavImporterTest, Import_ValidPcm16PublishesAeAudioAndRegistersGuid) {
     const std::filesystem::path sourcePath = "ae_wav_importer_tests_triangle.wav";
-    const std::filesystem::path destinationPath = "ae_wav_importer_tests_triangle.uvaudio";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_triangle.aeaudio";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, BuildWav16({-32768, 0, 16384, 32767}));
 
@@ -95,7 +95,7 @@ TEST(WavImporterTest, Import_ValidPcm16PublishesAeAudioAndRegistersGuid) {
 
 TEST(WavImporterTest, Import_InvalidWavPreservesExistingDestinationAndDoesNotRegister) {
     const std::filesystem::path sourcePath = "ae_wav_importer_tests_invalid.wav";
-    const std::filesystem::path destinationPath = "ae_wav_importer_tests_existing.uvaudio";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_existing.aeaudio";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{'R'}, std::byte{'I'}, std::byte{'F'}});
     Asset::AudioAsset original{2U, 44100U, {-0.5F, 0.5F}};
@@ -118,7 +118,7 @@ TEST(WavImporterTest, Import_InvalidWavPreservesExistingDestinationAndDoesNotReg
 
 TEST(WavImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
     const std::filesystem::path sourcePath = "ae_wav_importer_tests_wrong_destination.wav";
-    const std::filesystem::path destinationPath = "ae_wav_importer_tests_wrong_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_wav_importer_tests_wrong_destination.aetex";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, BuildWav16({0, 1}));
 

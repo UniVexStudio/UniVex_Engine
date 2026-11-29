@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Inspector rows for a Blueprint's exported variables. The Blueprint decides which fields exist
 // and their types and defaults; the object stores only the values it changes, as text in

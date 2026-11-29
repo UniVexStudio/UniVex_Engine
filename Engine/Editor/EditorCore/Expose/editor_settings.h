@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -284,7 +284,7 @@ struct EditorExtendedPreferences final {
     bool scriptShowLineNumbers = true;
     std::int64_t scriptTabSize = 4;
     std::int64_t scriptWordWrapMode = 0; // 0=Off, 1=ViewportWidth, 2=WrapColumn
-    std::string scriptSyntaxTheme = "UniVex Dark";
+    std::string scriptSyntaxTheme = "AE Dark";
     bool scriptCodeCompletion = true;
     bool scriptMinimapEnabled = true;
     bool scriptFormatOnSave = false;

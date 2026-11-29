@@ -5,6 +5,6 @@ Demonstrates AfterlightEngine's physically-based rendering stack:
 - **Temporal Anti-Aliasing (TAA)** + **WBOIT** transparency
 - **HDR Reflection Probes** with 2-probe blending & L2 Spherical Harmonics
 - **Hybrid Global Illumination** (baked UV2 lightmap + L2 SH probe grid)
-- **Visual Material Graph** (`.uvmatgraph` compiled to PBR GLSL)
+- **Visual Material Graph** (`.aematgraph` compiled to PBR GLSL)
 
-Open `project.uvproj` in `EditorApp` to inspect and edit materials, reflection probes, and lighting live.
+Open `project.aeproj` in `EditorApp` to inspect and edit materials, reflection probes, and lighting live.

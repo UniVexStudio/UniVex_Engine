@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@
 
 namespace AE::Online {
 
-/// The Hub's own version, separate from any engine's. `uve_hub --version` prints it, and a release
+/// The Hub's own version, separate from any engine's. `ae_hub --version` prints it, and a release
 /// tag hub-v<version> must match it before an installer is published.
 inline constexpr Core::Version kHubVersion{0U, 1U, 1U, 0U};
 
@@ -30,26 +30,26 @@ inline constexpr std::size_t kSetupFooterBytes =
     kSha256DigestBytes + kSetupPayloadSizeBytes + kSetupPayloadMagic.size();
 
 /// Name of the Hub executable inside an installation, without the platform suffix.
-inline constexpr std::string_view kHubExecutableStem = "uve_hub";
+inline constexpr std::string_view kHubExecutableStem = "ae_hub";
 /// The setup program copies itself into the installation under this stem, to uninstall later.
-inline constexpr std::string_view kSetupExecutableStem = "uve_hub_setup";
+inline constexpr std::string_view kSetupExecutableStem = "ae_hub_setup";
 /// Name the installation folder gets under the platform's per-user programs folder.
-inline constexpr std::string_view kHubInstallFolderName = "UniVex Hub";
+inline constexpr std::string_view kHubInstallFolderName = "Afterlight Hub";
 /// Folder, inside an installation, holding the brand icons the payload carries.
 inline constexpr std::string_view kHubIconsDirectoryName = "icons";
 /// The icon applications menus and file managers show for the Hub and its project files.
-inline constexpr std::string_view kHubIconFileName = "univex-logo-256.png";
-inline constexpr std::string_view kHubWindowsIconFileName = "univex-logo.ico";
-/// Project files (.uvproject) open with the Hub under this media type.
-inline constexpr std::string_view kProjectMediaType = "application/x-univex-project";
-inline constexpr std::string_view kHubDisplayName = "UniVex Hub";
+inline constexpr std::string_view kHubIconFileName = "ae-logo-256.png";
+inline constexpr std::string_view kHubWindowsIconFileName = "ae-logo.ico";
+/// Project files (.aeproject) open with the Hub under this media type.
+inline constexpr std::string_view kProjectMediaType = "application/x-ae-project";
+inline constexpr std::string_view kHubDisplayName = "Afterlight Hub";
 /// What the Hub is, as applications menus describe it.
 inline constexpr std::string_view kHubDescription = "Create, open and manage AfterlightEngine projects and engine versions";
 /// How file managers name a project file's type.
 inline constexpr std::string_view kProjectTypeDisplayName = "AfterlightEngine Project";
 /// Who installed programs and the Windows Apps & features list name as the Hub's publisher.
-inline constexpr std::string_view kPublisher = "UniVex Studios";
-/// Windows file association: the program identifier .uvproject files point at.
+inline constexpr std::string_view kPublisher = "Westward Studio";
+/// Windows file association: the program identifier .aeproject files point at.
 inline constexpr std::string_view kProjectProgramId = "AfterlightEngine.Project";
 
 struct SetupPayloadLocation final {
@@ -82,8 +82,8 @@ struct HubSetupResult final {
                                               const std::filesystem::path& setupExecutable);
 
 /// Makes the installed Hub appear among the user's applications and opens project files with it: on
-/// Linux a desktop entry, a media type for .uvproject and their icons; on Windows a Start menu
-/// shortcut, an Apps & features entry and the .uvproject file association. `entriesRoot` stands in
+/// Linux a desktop entry, a media type for .aeproject and their icons; on Windows a Start menu
+/// shortcut, an Apps & features entry and the .aeproject file association. `entriesRoot` stands in
 /// for the per-user data folder (Linux) or Start menu folder (Windows) in isolated runs, where
 /// nothing system-wide is touched; empty uses the platform's own locations.
 [[nodiscard]] HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirectory,

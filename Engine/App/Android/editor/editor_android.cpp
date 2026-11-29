@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// The AfterlightEngine editor as an Android shared library. UniVex Hub loads it from an installed engine
-// package and calls UveEditorRun on the Hub's own activity; the editor takes over the activity's
+// The AfterlightEngine editor as an Android shared library. Afterlight Hub loads it from an installed engine
+// package and calls AeEditorRun on the Hub's own activity; the editor takes over the activity's
 // callbacks while it runs and gives them back by returning.
 
 #include <android/log.h>
@@ -16,11 +16,11 @@
 #include "editor.h"
 #include "editor_main.h"
 #include "prism/Application.h"
-#include "univex_android_editor_abi.h"
+#include "ae_android_editor_abi.h"
 
 namespace {
 
-inline constexpr const char* kEditorRenderedMarker = "UVE_EDITOR_RENDERED";
+inline constexpr const char* kEditorRenderedMarker = "AE_EDITOR_RENDERED";
 /// Folders of the engine package beside the editor library (Engine/Tools/package_engine.py).
 inline constexpr std::string_view kPrismAssetsDirectoryName = "prism_assets";
 inline constexpr std::string_view kShadersDirectory = "shaders";
@@ -31,13 +31,13 @@ inline constexpr int kEditorStartFailedExitCode = 1;
 } // namespace
 
 /// Reports the Android editor host ABI version implemented by this library (contracts/v2).
-extern "C" __attribute__((visibility("default"))) std::uint32_t UveEditorAbiVersion(void) {
-    return UVE_ANDROID_EDITOR_ABI_VERSION;
+extern "C" __attribute__((visibility("default"))) std::uint32_t AeEditorAbiVersion(void) {
+    return AE_ANDROID_EDITOR_ABI_VERSION;
 }
 
 /// The editor's entry point on Android (engine_install.h, kEditorAndroidEntryPoint): runs the
 /// editor on `app`'s activity with the given command line and returns its exit code.
-extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* const app, const int argc,
+extern "C" __attribute__((visibility("default"))) int AeEditorRun(android_app* const app, const int argc,
                                                                       char** const argv) {
     if (app == nullptr || argc < 1 || argv == nullptr) {
         return kEditorStartFailedExitCode;
@@ -83,11 +83,11 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
     platform.beforeFrame = [&activity](AE::Core::EngineCore& core) {
         return AE::AndroidHost::BeforeFrame(activity, core, kEditorRenderedMarker);
     };
-    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "UVE_EDITOR_STARTED");
+    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "AE_EDITOR_STARTED");
     // Import opens Android's own file manager directly (multi-select files and whole folders).
     static const std::vector<std::string> kImportExtensions{
-        ".fbx", ".gltf", ".glb", ".obj", ".uvanim", ".png", ".jpg", ".jpeg",
-        ".tga", ".bmp",  ".hdr", ".wav", ".ogg",    ".mp3", ".uvshader", ".glsl"};
+        ".fbx", ".gltf", ".glb", ".obj", ".aeanim", ".png", ".jpg", ".jpeg",
+        ".tga", ".bmp",  ".hdr", ".wav", ".ogg",    ".mp3", ".aeshader", ".glsl"};
     AE::Editor::SetSystemImportFilesPicker(
         [&activity](std::function<void(const std::vector<std::filesystem::path>&)> onPicked) {
             return AE::AndroidHost::StartMultiFilePick(
@@ -108,7 +108,7 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
     try {
         exitCode = AE::App::RunEditor(argc, argv, platform);
     } catch (const std::exception& error) {
-        __android_log_print(ANDROID_LOG_ERROR, AE::AndroidHost::kLogTag, "UVE_EDITOR_FAILED %s", error.what());
+        __android_log_print(ANDROID_LOG_ERROR, AE::AndroidHost::kLogTag, "AE_EDITOR_FAILED %s", error.what());
     }
     AE::Editor::SetSystemImportFilesPicker({});
     AE::Editor::SetSystemImportFolderPicker({});
@@ -118,7 +118,7 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
     activity.pendingMultiPick = nullptr;
     activity.pendingMultiPickError = nullptr;
     AE::AndroidHost::DetachEngine(activity);
-    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "UVE_EDITOR_STOPPED %d", exitCode);
+    __android_log_print(ANDROID_LOG_INFO, AE::AndroidHost::kLogTag, "AE_EDITOR_STOPPED %d", exitCode);
     return exitCode;
 }
 
@@ -126,7 +126,7 @@ extern "C" __attribute__((visibility("default"))) int UveEditorRun(android_app* 
 /// library never starts an activity of its own: opened directly, it says where it belongs and closes.
 extern "C" void android_main(android_app* const app) {
     __android_log_print(ANDROID_LOG_ERROR, AE::AndroidHost::kLogTag,
-                        "UVE_EDITOR_FAILED the editor library runs inside UniVex Hub, not on its own");
+                        "AE_EDITOR_FAILED the editor library runs inside Afterlight Hub, not on its own");
     ANativeActivity_finish(app->activity);
     AE::AndroidHost::DrainUntilDestroyed(app);
 }

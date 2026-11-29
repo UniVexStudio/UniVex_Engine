@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "montage_sequencer_component.h"
 #include "glfw_window_handle.h"
@@ -562,7 +562,7 @@ void Editor::BeginEditorPlayBootSplash() {
                 std::transform(extension.begin(), extension.end(), extension.begin(),
                                [](const unsigned char character) { return static_cast<char>(std::tolower(character)); });
                 bool imageRead = false;
-                if (extension == ".uvtex") {
+                if (extension == ".aetex") {
                     imageRead = Asset::LoadTextureAsset(canonicalImage, importedTexture);
                     if (imageRead) {
                         width = importedTexture.width;
@@ -967,7 +967,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
     }
     if (item->action == ContentCatalogueAction::MaterialAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvmat");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aemat");
         Asset::MaterialAsset mat{};
         mat.kind = Asset::MaterialKind::Standard;
         if (!Asset::SaveMaterialAsset(mat, path)) {
@@ -978,7 +978,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
     }
     if (item->action == ContentCatalogueAction::ShaderAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvshader");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aeshader");
         Asset::ShaderAsset shader{};
         shader.stage = Asset::ShaderStageKind::Fragment;
         shader.entryPointName = "main";
@@ -998,7 +998,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
     }
     if (item->action == ContentCatalogueAction::SceneAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvscene");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aescene");
         Scene::IEntityManager& entityManager = m_services->GetEntityManager();
         Scene::ISceneGraph& sceneGraph = m_services->GetSceneGraph();
         const Scene::Entity root = CreateObjectDefinitionEntityInternal(
@@ -1022,7 +1022,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
 
     if (item->action == ContentCatalogueAction::MontageAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvmontage");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aemontage");
         if (!Asset::SaveMotionMontageAsset(Asset::MotionMontageAsset{}, path)) {
             return std::nullopt;
         }
@@ -1032,7 +1032,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
 
     if (item->action == ContentCatalogueAction::MontageLibraryAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvmontagelib");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aemontagelib");
         Asset::MontageLibraryAsset library;
         library.libraryId = path.stem().generic_string().empty() ? std::string{"montages"} : path.stem().generic_string();
         if (!Asset::SaveMontageLibraryAsset(library, path)) {
@@ -1044,7 +1044,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
 
     if (item->action == ContentCatalogueAction::LibraryAsset) {
         const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvanimlib");
+        const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aeanimlib");
         Asset::AnimationLibraryAsset library;
         library.libraryId = path.stem().generic_string();
         if (library.libraryId.empty()) {
@@ -1063,7 +1063,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
     // The tree is built in the live entity manager, saved, and destroyed again in this call: it is
     // never a document object, never selected and never in the undo history.
     const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uventity");
+    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aeentity");
     Scene::IEntityManager& entityManager = m_services->GetEntityManager();
     Scene::ISceneGraph& sceneGraph = m_services->GetSceneGraph();
     std::vector<Scene::Entity> built;
@@ -1121,7 +1121,7 @@ std::optional<std::filesystem::path> Editor::CreateWidgetBlueprintAsset(const st
     }
     std::error_code error;
     std::filesystem::create_directories(directory, error);
-    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".uvwbp");
+    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aewbp");
     // The script slot names the file as the engine reads it: relative to the project root.
     std::string projectPath;
     if (const std::filesystem::path probe = m_services->GetFileSystem().ResolveRealPath("ae_root_probe"); !probe.empty()) {
@@ -1233,7 +1233,7 @@ Scene::Entity Editor::PlaceEntityAsset(const std::filesystem::path& path, Scene:
         m_contentStatusMessage = "Stop Play before placing " + fileName + ".";
         return Scene::kInvalidEntity;
     }
-    if ((extension != ".uventity" && extension != ".uvprefab") || !std::filesystem::is_regular_file(path, error)) {
+    if ((extension != ".aeentity" && extension != ".aeprefab") || !std::filesystem::is_regular_file(path, error)) {
         m_nextPlacementPoint.reset();
         m_contentStatusMessage = fileName + " is not an entity asset on disk.";
         return Scene::kInvalidEntity;
@@ -1427,7 +1427,7 @@ bool Editor::LoadScene() {
     if (sceneRoot != Scene::kInvalidEntity) {
         Scene::ISceneGraph& sceneGraph = m_services->GetSceneGraph();
 
-        // Strip any marker other than the one root this document keeps. A .uvscene is plain JSON
+        // Strip any marker other than the one root this document keeps. A .aescene is plain JSON
         // on disk, so a file can arrive carrying two of them - a badly resolved merge, a
         // hand-edit, a future tool - and the loop below would then reparent the second one UNDER
         // the first, leaving a root inside a root. That is not cosmetic: the editor refuses to
@@ -1468,7 +1468,7 @@ bool Editor::LoadScene() {
 
 bool Editor::OpenSceneAsset(const std::filesystem::path& path) {
     std::error_code error;
-    if (!IsAuthoringCommandAllowed() || path.empty() || path.extension() != ".uvscene" ||
+    if (!IsAuthoringCommandAllowed() || path.empty() || path.extension() != ".aescene" ||
         !std::filesystem::is_regular_file(path, error)) {
         return false;
     }
@@ -1648,7 +1648,7 @@ bool Editor::SetSelectedMeshSource(const Asset::AssetGuid model,
     std::optional<Scene::SceneSnapshot> createdSkeletonSnapshot;
     // A skinned mesh takes the bones of the model it now draws. When a rigged model is assigned to
     // a MeshInstance3D (e.g. under Player3D / Character3D / Entity), ensure a matching Skeleton3D
-    // loaded from its sibling .uvskel (A-pose once retargeted) stands beside it so the renderer
+    // loaded from its sibling .aeskel (A-pose once retargeted) stands beside it so the renderer
     // skins into the skeleton's rest pose instead of falling back to raw unskinned T-pose vertices.
     if (!shape.has_value() && model != Asset::kInvalidAssetGuid) {
         if (const std::optional<Asset::MeshAsset> meshAsset = LoadEntityMeshAsset(m_selectedEntity);
@@ -1656,7 +1656,7 @@ bool Editor::SetSelectedMeshSource(const Asset::AssetGuid model,
             const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
             std::filesystem::path resolvedModel = m_services->GetAssetDatabase().Resolve(model);
             std::error_code ec;
-            if (resolvedModel.extension() != ".uvmodel" || !std::filesystem::is_regular_file(resolvedModel, ec)) {
+            if (resolvedModel.extension() != ".aemodel" || !std::filesystem::is_regular_file(resolvedModel, ec)) {
                 const std::filesystem::path rel = resolvedModel.lexically_relative(project.contentRoot);
                 if (!rel.empty() && *rel.begin() != "..") {
                     const std::filesystem::path imported = GetImportedModelPath(rel);
@@ -1680,7 +1680,7 @@ bool Editor::SetSelectedMeshSource(const Asset::AssetGuid model,
                         cacheRoot.has_filename() ? cacheRoot.parent_path() : cacheRoot.parent_path().parent_path();
                     importedRoot /= "Imported";
                     const std::filesystem::path relToImported = resolvedModel.lexically_relative(importedRoot);
-                    if (!relToImported.empty() && *relToImported.begin() != ".." && relToImported.extension() == ".uvmodel") {
+                    if (!relToImported.empty() && *relToImported.begin() != ".." && relToImported.extension() == ".aemodel") {
                         std::filesystem::path sourceRel = relToImported;
                         sourceRel.replace_extension();
                         skelAssetPath = sourceRel.generic_string();
@@ -6036,77 +6036,77 @@ Editor::AssetTableItemType Editor::ClassifyAssetTableEntry(
     std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char character) {
         return static_cast<char>(std::tolower(character));
     });
-    if (extension == ".uvscene") {
+    if (extension == ".aescene") {
         return AssetTableItemType::Scene;
     }
-    if (extension == ".uvprefab") {
+    if (extension == ".aeprefab") {
         return AssetTableItemType::Prefab;
     }
-    if (extension == ".uventity") {
+    if (extension == ".aeentity") {
         return AssetTableItemType::Entity;
     }
-    if (extension == ".uvbundle") {
+    if (extension == ".aebundle") {
         return AssetTableItemType::Bundle;
     }
     // Model sources are shown as what they are - a mesh - and imported automatically behind the
     // scenes (see QueueModelAutoImports); a rigged one is relabelled Model by the caller, which
     // knows the file's contents.
-    if (extension == ".uvmodel" || IsModelSourcePath(entry.relativePath)) {
+    if (extension == ".aemodel" || IsModelSourcePath(entry.relativePath)) {
         return AssetTableItemType::Mesh;
     }
-    if (extension == ".uvtex") {
+    if (extension == ".aetex") {
         return AssetTableItemType::Texture;
     }
     // Raw, not-yet-imported source images. Godot-style engines preview these directly rather than
     // requiring an import step first; this repo already has standalone decoders for all four
-    // (uve/asset/{png,jpeg,bmp,tga}_metadata_uve.h) that GetTextureThumbnail() falls back to
-    // when the file isn't a `.uvtex` envelope. Reusing Texture rather than adding a new enum value
+    // (ae/asset/{png,jpeg,bmp,tga}_metadata_ae.h) that GetTextureThumbnail() falls back to
+    // when the file isn't a `.aetex` envelope. Reusing Texture rather than adding a new enum value
     // since both content-browser call sites already dispatch thumbnails on this exact type.
     if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||
         extension == ".tga") {
         return AssetTableItemType::Texture;
     }
-    if (extension == ".uvshader") {
+    if (extension == ".aeshader") {
         return AssetTableItemType::Shader;
     }
-    // Both spellings: everything now writes `.uvmat`, but a project made before the editor's "New Material"
-    // flow moved to it still holds `.uvmaterial` files, which must keep classifying as materials.
-    if (extension == ".uvmat" || extension == ".uvmaterial") {
+    // Both spellings: everything now writes `.aemat`, but a project made before the editor's "New Material"
+    // flow moved to it still holds `.aematerial` files, which must keep classifying as materials.
+    if (extension == ".aemat" || extension == ".aematerial") {
         return AssetTableItemType::Material;
     }
-    if (extension == ".uvsave") {
+    if (extension == ".aesave") {
         return AssetTableItemType::Save;
     }
-    if (extension == ".uvbp") {
+    if (extension == ".aebp") {
         return AssetTableItemType::Blueprint;
     }
-    if (extension == ".uvwbp") {
+    if (extension == ".aewbp") {
         return AssetTableItemType::WidgetBlueprint;
     }
     // A clip (a take imported from an FBX, or authored): the same Animation an animation-only
     // model source shows as.
-    if (extension == ".uvanim") {
+    if (extension == ".aeanim") {
         return AssetTableItemType::Animation;
     }
     // A library of clips: its own browser type so it opens in the Animation Library window.
-    if (extension == ".uvanimlib") {
+    if (extension == ".aeanimlib") {
         return AssetTableItemType::AnimationLibrary;
     }
-    if (extension == ".uvfx") {
+    if (extension == ".aefx") {
         return AssetTableItemType::ParticleSystem;
     }
-    if (extension == ".uvmontage") {
+    if (extension == ".aemontage") {
         return AssetTableItemType::MotionMontage;
     }
-    if (extension == ".uvmontagelib") {
+    if (extension == ".aemontagelib") {
         return AssetTableItemType::MontageLibrary;
     }
     // The envelope the audio importer writes, and every source format an importer can turn into
     // one: WAV, plus the compressed Ogg/Vorbis, MP3 and FLAC streams RegisterCompressedAudioImporters
-    // reads (compressed_audio_importer_uve.h). A container with no registered importer - .m4a, .aac,
+    // reads (compressed_audio_importer_ae.h). A container with no registered importer - .m4a, .aac,
     // .wma - deliberately stays a plain File: showing it as audio would promise playback the engine
     // cannot give it.
-    if (extension == ".uvaudio" || extension == ".wav" || extension == ".ogg" || extension == ".mp3" ||
+    if (extension == ".aeaudio" || extension == ".wav" || extension == ".ogg" || extension == ".mp3" ||
         extension == ".flac") {
         return AssetTableItemType::Audio;
     }
@@ -6266,7 +6266,7 @@ bool Editor::IsProjectPathFavorited(const std::filesystem::path& relativePath) c
 }
 
 std::filesystem::path Editor::GetSharedShelvesPath() const {
-    return m_services->GetProjectSettings().GetPath().parent_path() / "project.uvshelves";
+    return m_services->GetProjectSettings().GetPath().parent_path() / "project.aeshelves";
 }
 
 void Editor::LoadSharedShelves() {
@@ -6410,10 +6410,10 @@ bool DecodeRawImageThumbnailPixels(const std::filesystem::path& absolutePath, st
 }
 
 /// Decodes one texture a material references into the RGBA8 bytes a material preview samples,
-/// reusing the exact lookup GetTextureThumbnail uses: a `.uvtex` asset when the file is one,
+/// reusing the exact lookup GetTextureThumbnail uses: a `.aetex` asset when the file is one,
 /// otherwise a raw PNG/JPEG/BMP/TGA source (the formats the material inspector's texture picker
 /// accepts, which stay un-imported until something needs them). `rawImageSrgb` is the colour space
-/// assumed only for those raw sources; a `.uvtex` carries its own. A missing, unreadable or
+/// assumed only for those raw sources; a `.aetex` carries its own. A missing, unreadable or
 /// unsupported file simply leaves `outImage` invalid, and the preview falls back to the material's
 /// flat value for that slot - a preview must never hide the rest of a material because one map is
 /// broken.
@@ -6492,7 +6492,7 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
                                                                 static_cast<int>(texture.width),
                                                                 static_cast<int>(texture.height));
     } else {
-        // Not a `.uvtex` envelope - it may still be a raw, un-imported source image.
+        // Not a `.aetex` envelope - it may still be a raw, un-imported source image.
         std::uint32_t rawWidth = 0U;
         std::uint32_t rawHeight = 0U;
         std::vector<std::byte> rawPixels;
@@ -6709,7 +6709,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
         return look;
     };
 
-    if (extension == ".uventity" || extension == ".uvprefab") {
+    if (extension == ".aeentity" || extension == ".aeprefab") {
         // An entity: its meshes and primitives where it puts them, seen by the thumbnail's own
         // camera (its "Thumbnail Camera" when it has one) - never the viewport's.
         Asset::IAssetDatabase& assetDatabase = m_services->GetAssetDatabase();
@@ -6719,7 +6719,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
         };
         const auto pose = [&](Asset::MeshAsset& model, const std::filesystem::path& file) {
             std::filesystem::path skeletonFile = file;
-            skeletonFile.replace_extension(".uvskel");
+            skeletonFile.replace_extension(".aeskel");
             std::vector<MeshThumbnailBone> unused;
             const auto shown = m_thumbnailPoses.find(file.filename().generic_string());
             PoseMeshForThumbnail(model, skeletonFile, unused, shown != m_thumbnailPoses.end() ? &shown->second : nullptr);
@@ -6738,7 +6738,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
     } else if (Asset::LoadMeshAsset(absolutePath, mesh)) {
         // In its skeleton's rest pose (the A-pose once retargeted), with its bones drawn over it.
         std::filesystem::path skeletonFile = absolutePath;
-        skeletonFile.replace_extension(".uvskel");
+        skeletonFile.replace_extension(".aeskel");
         std::vector<MeshThumbnailBone> bones;
         PoseMeshForThumbnail(mesh, skeletonFile, bones);
         remember(skeletonFile);
@@ -6874,7 +6874,7 @@ std::filesystem::path Editor::GetImportedModelPath(const std::filesystem::path& 
     const std::filesystem::path cacheRoot = m_services->GetDerivedArtifactCache().GetCacheRoot();
     std::filesystem::path importedRoot = cacheRoot.has_filename() ? cacheRoot.parent_path() : cacheRoot.parent_path().parent_path();
     importedRoot /= "Imported";
-    return (importedRoot / relativeSource).concat(".uvmodel").lexically_normal();
+    return (importedRoot / relativeSource).concat(".aemodel").lexically_normal();
 }
 
 namespace {
@@ -6988,7 +6988,7 @@ std::filesystem::path Editor::FindAnimationClipSource(const std::filesystem::pat
         }
         const std::filesystem::path source(key);
         const std::string stem = source.stem().string();
-        // The longest stem wins: "Hero_Run.uvanim" is Hero_Run.fbx's own clip before a take of Hero.fbx.
+        // The longest stem wins: "Hero_Run.aeanim" is Hero_Run.fbx's own clip before a take of Hero.fbx.
         if (stem.size() > foundStemSize && source.parent_path().generic_string() == folder &&
             (clipStem == stem || clipStem.starts_with(stem + "_"))) {
             found = source;
@@ -7031,7 +7031,7 @@ namespace {
 [[nodiscard]] bool WasReducedEarlier(const std::filesystem::path& contentRoot, const std::filesystem::path& clip) {
     static std::mutex s_reducedMutex;
     static std::unordered_map<std::string, std::unordered_set<std::string>> s_reduced;
-    const std::filesystem::path backupRoot = contentRoot.parent_path() / ".uvcache" / "animation-backup";
+    const std::filesystem::path backupRoot = contentRoot.parent_path() / ".aecache" / "animation-backup";
     const std::string backupKey = backupRoot.generic_string();
     std::error_code error;
     const std::filesystem::path relative = std::filesystem::relative(clip, contentRoot, error);
@@ -7049,7 +7049,7 @@ namespace {
     std::error_code walkError;
     for (std::filesystem::recursive_directory_iterator walk(backupRoot, walkError), end; !walkError && walk != end;
          walk.increment(walkError)) {
-        if (walk->is_regular_file(walkError) && walk->path().extension() == ".uvanim") {
+        if (walk->is_regular_file(walkError) && walk->path().extension() == ".aeanim") {
             const std::filesystem::path rel = std::filesystem::relative(walk->path(), backupRoot, walkError);
             if (!walkError && rel.begin() != rel.end()) {
                 // <stamp>/<path in Content>: the part after the stamp folder.
@@ -7143,7 +7143,7 @@ struct ExtractedModelAnimations final {
     const std::string stem = absoluteSource.stem().string();
     const std::string prefix = stem + "_";
     const std::filesystem::path primaryDestination =
-        absoluteSource.parent_path() / (stem + ".uvanim");
+        absoluteSource.parent_path() / (stem + ".aeanim");
     const std::filesystem::file_time_type existingPrimary = std::filesystem::last_write_time(primaryDestination, error);
     if (!keepInModel && !error && existingPrimary >= sourceTime) {
         return result; // fast-path: primary clip already imported since FBX last changed
@@ -7154,7 +7154,7 @@ struct ExtractedModelAnimations final {
         if (keepInModel) {
             break;
         }
-        if (!entry.is_regular_file() || entry.path().extension() != ".uvanim") {
+        if (!entry.is_regular_file() || entry.path().extension() != ".aeanim") {
             continue;
         }
         const std::string entryStem = entry.path().stem().string();
@@ -7241,10 +7241,10 @@ struct ExtractedModelAnimations final {
 
     // Clean up any stale duplicate take001 files that might have been created previously
     {
-        const std::filesystem::path p1 = absoluteSource.parent_path() / "take001.uvanim";
-        const std::filesystem::path p2 = absoluteSource.parent_path() / "Take 001.uvanim";
-        const std::filesystem::path p3 = absoluteSource.parent_path() / (absoluteSource.stem().string() + "_Take 001.uvanim");
-        const std::filesystem::path p4 = absoluteSource.parent_path() / (absoluteSource.stem().string() + "_take001.uvanim");
+        const std::filesystem::path p1 = absoluteSource.parent_path() / "take001.aeanim";
+        const std::filesystem::path p2 = absoluteSource.parent_path() / "Take 001.aeanim";
+        const std::filesystem::path p3 = absoluteSource.parent_path() / (absoluteSource.stem().string() + "_Take 001.aeanim");
+        const std::filesystem::path p4 = absoluteSource.parent_path() / (absoluteSource.stem().string() + "_take001.aeanim");
         for (const auto& stale : {p1, p2, p3, p4}) {
             std::error_code rmErr;
             if (std::filesystem::exists(stale, rmErr)) {
@@ -7253,17 +7253,17 @@ struct ExtractedModelAnimations final {
         }
     }
 
-    // The animation is named after its file, everywhere: one take is "<FBX>.uvanim"; several are
-    // "<FBX>_<take>.uvanim", the take without its "Armature|"-style prefix. The DCC tool's own take
-    // label ("Take 001", an exporter's name) is suppressed or mapped to <FBX>.uvanim.
+    // The animation is named after its file, everywhere: one take is "<FBX>.aeanim"; several are
+    // "<FBX>_<take>.aeanim", the take without its "Armature|"-style prefix. The DCC tool's own take
+    // label ("Take 001", an exporter's name) is suppressed or mapped to <FBX>.aeanim.
     const auto clipPath = [&absoluteSource, &takes](const std::string& clipId) {
         if (takes.size() == 1U) {
-            return absoluteSource.parent_path() / (absoluteSource.stem().string() + ".uvanim");
+            return absoluteSource.parent_path() / (absoluteSource.stem().string() + ".aeanim");
         }
         const std::size_t bar = clipId.find_last_of('|');
         const std::string take = bar == std::string::npos ? clipId : clipId.substr(bar + 1U);
         if (IsGenericTakeName(take)) {
-            return absoluteSource.parent_path() / (absoluteSource.stem().string() + ".uvanim");
+            return absoluteSource.parent_path() / (absoluteSource.stem().string() + ".aeanim");
         }
         std::string safe;
         for (const char character : take) {
@@ -7272,7 +7272,7 @@ struct ExtractedModelAnimations final {
                               character == ' ';
             safe.push_back(keep ? character : '_');
         }
-        return absoluteSource.parent_path() / (absoluteSource.stem().string() + "_" + safe + ".uvanim");
+        return absoluteSource.parent_path() / (absoluteSource.stem().string() + "_" + safe + ".aeanim");
     };
     std::vector<std::filesystem::path> allDestinations;
     for (Asset::AnimationClipAsset clip : takes) {
@@ -7309,11 +7309,11 @@ struct ExtractedModelAnimations final {
             return written;
         }
         const std::string stem = absoluteSource.stem().string();
-        const std::filesystem::path backup = contentRoot.parent_path() / ".uvcache" / "animation-backup" / "moved-into-models";
+        const std::filesystem::path backup = contentRoot.parent_path() / ".aecache" / "animation-backup" / "moved-into-models";
         for (const std::string& take : embeddedTakes) {
             const std::filesystem::path embedded = Asset::MakeEmbeddedClipPath(importedModel, take);
             const std::filesystem::path loose =
-                absoluteSource.parent_path() / ((take == stem ? stem : stem + "_" + take) + ".uvanim");
+                absoluteSource.parent_path() / ((take == stem ? stem : stem + "_" + take) + ".aeanim");
             std::error_code looseError;
             if (std::filesystem::is_regular_file(loose, looseError)) {
                 const Asset::AssetGuid guid = database.Register(loose);
@@ -7457,7 +7457,7 @@ void HashString64(std::uint64_t& seed, const std::string_view text) noexcept {
         }
     }
     std::filesystem::path tempDestination = destination;
-    tempDestination += ".uvcopy-tmp";
+    tempDestination += ".aecopy-tmp";
     std::filesystem::remove(tempDestination, ec);
     ec.clear();
     std::filesystem::copy_file(source, tempDestination, std::filesystem::copy_options::overwrite_existing, ec);
@@ -7843,7 +7843,7 @@ bool Editor::PollExternalContentChangesNow() {
                     }
                     continue;
                 }
-                if (std::filesystem::is_regular_file(st) && it->path().extension() == ".uvcopy-tmp") {
+                if (std::filesystem::is_regular_file(st) && it->path().extension() == ".aecopy-tmp") {
                     continue;
                 }
                 const std::filesystem::path rel = std::filesystem::relative(it->path(), contentRoot, stErr);
@@ -7992,7 +7992,7 @@ void Editor::TickExternalContentWatcher() {
                                 }
                                 continue;
                             }
-                            if (std::filesystem::is_regular_file(st) && it->path().extension() == ".uvcopy-tmp") {
+                            if (std::filesystem::is_regular_file(st) && it->path().extension() == ".aecopy-tmp") {
                                 continue;
                             }
                             const std::filesystem::path rel = std::filesystem::relative(it->path(), contentRoot, stErr);
@@ -8162,8 +8162,8 @@ Asset::AssetGuid Editor::RegisterImportedModelArtifacts(const std::filesystem::p
                        [](const unsigned char character) { return static_cast<char>(std::tolower(character)); });
         // Everything an import publishes beside the mesh it converted. Registering a GUID twice is
         // how the database answers an existing path, so this is idempotent by construction.
-        if (extension == ".uvmat" || extension == ".uvmaterial" || extension == ".uvtex" ||
-            extension == ".uvskel") {
+        if (extension == ".aemat" || extension == ".aematerial" || extension == ".aetex" ||
+            extension == ".aeskel") {
             static_cast<void>(database.Register(it->path()));
         }
         it.increment(error);

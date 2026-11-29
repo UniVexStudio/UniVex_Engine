@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Calibrates the AfterlightEngine humanoid reference's A-pose from a rigged glTF binary (.glb).
 
 The reference keeps its own bone names, hierarchy, frames and lengths; only the limbs are turned

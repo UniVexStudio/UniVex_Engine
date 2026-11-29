@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "material_asset.h"
@@ -21,7 +21,7 @@ namespace AE::Asset {
 
 namespace {
 
-// Colors persist under the same "x"/"y"/"z" keys vectors always used: old .uvmat files load
+// Colors persist under the same "x"/"y"/"z" keys vectors always used: old .aemat files load
 // byte-identical, and the linear interpretation comes from the Color type, not the file.
 [[nodiscard]] nlohmann::json ColorToJson(const Math::Color& value) {
     return nlohmann::json{{"x", value.r}, {"y", value.g}, {"z", value.b}};

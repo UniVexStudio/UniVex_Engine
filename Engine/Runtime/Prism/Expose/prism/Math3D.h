@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - minimal 3D math for viewport tools (gizmos). Row-major 4x4, column vectors: p' = M * p.
 // Hosts with their own math types convert at the boundary (Vec3 is 3 floats, Mat4 is 16 floats, row-major).
 #pragma once

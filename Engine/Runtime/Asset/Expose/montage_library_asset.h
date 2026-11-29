@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -26,9 +26,9 @@ struct MontageLibraryEntry final {
     [[nodiscard]] bool operator==(const MontageLibraryEntry&) const noexcept = default;
 };
 
-/// A motion montage library (`.uvmontagelib`): a named, ordered collection of `.uvmontage` Animation
+/// A motion montage library (`.aemontagelib`): a named, ordered collection of `.aemontage` Animation
 /// Montages that MontageSequencers link to, beside their own slots - the montage counterpart of the
-/// AnimationSequencer's `.uvanimlib`.
+/// AnimationSequencer's `.aeanimlib`.
 struct MontageLibraryAsset final {
     std::string libraryId;
     std::vector<MontageLibraryEntry> entries;
@@ -41,13 +41,13 @@ struct MontageLibraryAsset final {
 /// NUL-free display name.
 [[nodiscard]] bool IsMontageLibraryAssetValid(const MontageLibraryAsset& library) noexcept;
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::MontageLibrary`, filling `outLibrary`.
+/// Loads `path` as a `.ae*` envelope with `AssetKind::MontageLibrary`, filling `outLibrary`.
 /// Returns false (logging the reason) if the file is missing/malformed, isn't actually an
 /// MontageLibrary asset, or fails validation.
 [[nodiscard]] bool LoadMontageLibraryAsset(const std::filesystem::path& path,
                                                 MontageLibraryAsset& outLibrary);
 
-/// Writes `library` to `path` as a `.uve*` envelope with `AssetKind::MontageLibrary`.
+/// Writes `library` to `path` as a `.ae*` envelope with `AssetKind::MontageLibrary`.
 /// Returns false (logging the reason) for an invalid descriptor or a file publication failure;
 /// invalid descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveMontageLibraryAsset(const MontageLibraryAsset& library,

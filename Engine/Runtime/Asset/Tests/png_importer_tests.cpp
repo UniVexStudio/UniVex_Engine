@@ -64,7 +64,7 @@ void WriteBytes(const std::filesystem::path& path, const std::vector<std::byte>&
 
 TEST(PngImporterTest, Import_DecodesPngToTextureEnvelopeAndRegistersGuid) {
     const std::filesystem::path sourcePath = "ae_png_importer_source.png";
-    const std::filesystem::path destinationPath = "ae_png_importer_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_png_importer_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, MakePngTwoByOneRgba8());
@@ -94,7 +94,7 @@ TEST(PngImporterTest, Import_DecodesPngToTextureEnvelopeAndRegistersGuid) {
 
 TEST(PngImporterTest, Import_TextureSettingsOverrideSrgbColorDefault) {
     const std::filesystem::path sourcePath = "ae_png_importer_settings_source.png";
-    const std::filesystem::path destinationPath = "ae_png_importer_settings_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_png_importer_settings_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, MakePngTwoByOneRgba8());
@@ -123,7 +123,7 @@ TEST(PngImporterTest, Import_TextureSettingsOverrideSrgbColorDefault) {
 #if defined(AE_HAS_BASIS_ENCODER) && AE_HAS_BASIS_ENCODER
 TEST(PngImporterTest, Import_CompressesDecodedMipChainToPortableBasisKtx2) {
     const std::filesystem::path sourcePath = "ae_png_importer_compressed_source.png";
-    const std::filesystem::path destinationPath = "ae_png_importer_compressed_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_png_importer_compressed_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, MakePngTwoByOneRgba8());
@@ -157,7 +157,7 @@ TEST(PngImporterTest, Import_CompressesDecodedMipChainToPortableBasisKtx2) {
 
 TEST(PngImporterTest, Import_InvalidPngPreservesExistingDestination) {
     const std::filesystem::path sourcePath = "ae_png_importer_invalid_source.png";
-    const std::filesystem::path destinationPath = "ae_png_importer_existing_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_png_importer_existing_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, {std::byte{0x01}, std::byte{0x02}, std::byte{0x03}});

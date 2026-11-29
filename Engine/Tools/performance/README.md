@@ -7,7 +7,7 @@ Use a fixed workload and the same build, machine and settings when comparing rep
 Inherited child-process output stays in the caller's terminal; JSON contains no environment dump.
 
 ```sh
-python3 Engine/Tools/performance/measure_process.py --runs 3 --timeout 60 --output /tmp/editor-process.json -- build/Engine/App/uve_editor --headless --frames 300
+python3 Engine/Tools/performance/measure_process.py --runs 3 --timeout 60 --output /tmp/editor-process.json -- build/Engine/App/ae_editor --headless --frames 300
 python3 -m unittest discover -s Engine/Tools/performance -p 'test_*.py'
 ```
 
@@ -20,14 +20,14 @@ completion or timeout. Do not use this tool for workloads that deliberately daem
 ## Frame-time percentiles
 
 `frame_report.py` measures frame time rather than process runtime. The engine writes one CSV
-row per frame when `UVE_FRAME_TRACE` names a path (bounded by `UVE_FRAME_TRACE_MAX`, default
+row per frame when `AE_FRAME_TRACE` names a path (bounded by `AE_FRAME_TRACE_MAX`, default
 20000 rows, written once at shutdown); the tool runs the command, collects those rows and
 reports p50/p95/p99, 1% low FPS and hitches over 2x the median, split by update, late update
 and render.
 
 ```sh
 python3 Engine/Tools/performance/frame_report.py --runs 3 --warmup-frames 60 --min-fps 60 \
-  --output /tmp/frame-time.json -- build/Engine/App/uve_runtime --headless --frames 1200
+  --output /tmp/frame-time.json -- build/Engine/App/ae_runtime --headless --frames 1200
 python3 Engine/Tools/performance/frame_report.py --runs 1 --output /tmp/after.json \
   --baseline /tmp/before.json --max-regression-percent 10 -- <command>
 ```

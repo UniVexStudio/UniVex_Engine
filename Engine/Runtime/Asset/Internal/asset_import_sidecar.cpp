@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "asset_import_sidecar.h"
 
@@ -11,7 +11,7 @@ namespace AE::Asset {
 
 std::filesystem::path GetImportSidecarPath(const std::filesystem::path& sourcePath) {
     std::filesystem::path sidecar = sourcePath;
-    sidecar += ".uvimport";
+    sidecar += ".aeimport";
     return sidecar;
 }
 

@@ -1,6 +1,6 @@
-#include "univex/render/gizmo_renderer.h"
+#include "ae/render/gizmo_renderer.h"
 
-#include "univex/camera/viewport_metrics.h"
+#include "ae/camera/viewport_metrics.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,10 +8,10 @@
 #include <utility>
 #include <vector>
 
-#include "univex/render/gizmo_shader_sources.h"
-#include "univex/render/overlay_raster_state_gl.h"
+#include "ae/render/gizmo_shader_sources.h"
+#include "ae/render/overlay_raster_state_gl.h"
 
-namespace univex::render {
+namespace ae::render {
 
 namespace {
 
@@ -31,11 +31,11 @@ constexpr float kOpaqueAlphaThreshold = 0.999f;
 }
 
 // Depth of a triangle's centroid along the view axis; larger is farther from the eye.
-[[nodiscard]] float CentroidDepth(const univex::gizmo::GizmoTriangle& tri, const Vec3& viewDirection) {
+[[nodiscard]] float CentroidDepth(const ae::gizmo::GizmoTriangle& tri, const Vec3& viewDirection) {
     const Vec3 centroid{(tri.a.x + tri.b.x + tri.c.x) / 3.f,
                         (tri.a.y + tri.b.y + tri.c.y) / 3.f,
                         (tri.a.z + tri.b.z + tri.c.z) / 3.f};
-    return univex::math::Dot(centroid, viewDirection);
+    return ae::math::Dot(centroid, viewDirection);
 }
 
 void PushLineVertex(std::vector<float>& out, const Vec3& current, const Vec3& other,
@@ -153,8 +153,8 @@ void GizmoRenderer::UploadAndDrawTriangles(const GizmoMesh& mesh, const GizmoDra
         // its 3 vertices - matches this mesh's own immediate/expanded style
         // (no shared vertex buffer to smooth across), and reads as the same
         // simple low-poly look the gizmo's flat colours already have.
-        const Vec3 normal = univex::math::Normalize(
-            univex::math::Cross(tri.b - tri.a, tri.c - tri.a));
+        const Vec3 normal = ae::math::Normalize(
+            ae::math::Cross(tri.b - tri.a, tri.c - tri.a));
         const Vec3 vividColor = VividGizmoColor(tri.color);
         for (const Vec3& p : {tri.a, tri.b, tri.c}) {
             vertices.insert(vertices.end(),
@@ -264,7 +264,7 @@ void GizmoRenderer::Draw(const GizmoMesh& mesh, const GizmoDrawParams& params) c
     RestoreOverlayRasterState(savedState);
 }
 
-float GizmoRenderer::ScaleForPixelRadius(const univex::camera::OrbitCamera& camera,
+float GizmoRenderer::ScaleForPixelRadius(const ae::camera::OrbitCamera& camera,
                                          int framebufferHeight,
                                          float gizmoPixelRadius,
                                          const Vec3& pivot) {
@@ -274,7 +274,7 @@ float GizmoRenderer::ScaleForPixelRadius(const univex::camera::OrbitCamera& came
     // holds its on-screen size wherever the selected object happens to be relative to the camera's
     // orbit target.
     const float worldPerPixel =
-        univex::camera::WorldPerPixelAtPoint(camera, framebufferHeight, pivot);
+        ae::camera::WorldPerPixelAtPoint(camera, framebufferHeight, pivot);
 
     // The gizmo's outermost handle sits ~1.9 gizmo units from the pivot, so
     // dividing by that turns "pixels to the outer edge" into a unit scale.
@@ -282,4 +282,4 @@ float GizmoRenderer::ScaleForPixelRadius(const univex::camera::OrbitCamera& came
     return (gizmoPixelRadius * worldPerPixel) / kGizmoOuterUnits;
 }
 
-} // namespace univex::render
+} // namespace ae::render

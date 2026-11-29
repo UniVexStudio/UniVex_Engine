@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <utility>
@@ -41,7 +41,7 @@ TEST(EditorDataTableRegistryBridge, RegistryIsAuthoritativeForCatalogAndPreview)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_registry_authority.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_authority.aescene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -90,7 +90,7 @@ TEST(EditorDataTableRegistryBridge, PreviewSelectionRejectsUnknownAndReflectsRem
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_registry_selection.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_selection.aescene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -129,7 +129,7 @@ TEST(EditorDataTableRegistryBridge, RegistryMutationAdvancesBridgeRevisionOnlyWh
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_registry_revision.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_revision.aescene");
         editor.Init();
         Asset::DataTableRegistry registry;
         EditorBridge bridge(editor, &registry);
@@ -159,7 +159,7 @@ TEST(EditorDataTableRegistryBridge, DispatchRoutesRevisionCheckedPreviewSelectio
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_registry_dispatch.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_dispatch.aescene");
         editor.Init();
         Asset::DataTableRegistry registry;
         ASSERT_TRUE(registry.Register(MakeTable("weapons", "pistol", 25)));
@@ -205,7 +205,7 @@ TEST(EditorDataTableRegistryBridge, DispatchRejectsPreviewSelectionWithoutRegist
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_registry_legacy_dispatch.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_registry_legacy_dispatch.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();

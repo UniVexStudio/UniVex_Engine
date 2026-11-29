@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <limits>
@@ -49,7 +49,7 @@ TEST(SceneComponentAuthoringTest, SetSelectedSceneComponent_CharacterControllerA
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "ae_scene_component_authoring_character_controller.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_component_authoring_character_controller.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -83,7 +83,7 @@ TEST(SceneComponentAuthoringTest, SetSelectedSceneComponent_UIComponentsAddEditR
     ASSERT_TRUE(engine.Load());
 
     {
-        Editor editor(engine.GetServices(), "ae_scene_component_authoring_ui.uvscene");
+        Editor editor(engine.GetServices(), "ae_scene_component_authoring_ui.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -129,7 +129,7 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryExportImportRoundTripsThePlaye
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_sequencer_library.uvscene");
+        Editor editor(engine.GetServices(), "ae_sequencer_library.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -140,7 +140,7 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryExportImportRoundTripsThePlaye
         animation.library = {Asset::AssetGuid{0xA11CEU}, Asset::AssetGuid{0xB22CEU}};
         ASSERT_TRUE(editor.SetSelectedSceneComponent(EditorSceneComponentKind::AnimationSequencer, animation));
 
-        const std::filesystem::path libraryPath = root / "Player Library.uvanimlib";
+        const std::filesystem::path libraryPath = root / "Player Library.aeanimlib";
         EXPECT_TRUE(editor.ExportAnimationSequencerToLibrary(entity, libraryPath));
         Asset::AnimationLibraryAsset library;
         ASSERT_TRUE(Asset::LoadAnimationLibraryAsset(libraryPath, library));
@@ -177,14 +177,14 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryLinkUnlinkAreUndoStepsAndMerge
     file.libraryId = "Link";
     file.entries.push_back({Asset::AssetGuid{0xB22CEU}, "Clip B"});
     file.entries.push_back({Asset::AssetGuid{0xC33CEU}, "Clip C"});
-    const std::filesystem::path libraryPath = root / "Link.uvanimlib";
+    const std::filesystem::path libraryPath = root / "Link.aeanimlib";
     ASSERT_TRUE(Asset::SaveAnimationLibraryAsset(file, libraryPath));
 
     Core::EngineCore engine(MakeSceneComponentAuthoringTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_sequencer_library_link.uvscene");
+        Editor editor(engine.GetServices(), "ae_sequencer_library_link.aescene");
         editor.Init();
         Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
         const Scene::Entity entity = editor.CreateDocumentEntity(EditorEntityKind::Empty);
@@ -199,7 +199,7 @@ TEST(SceneComponentAuthoringTest, AnimationLibraryLinkUnlinkAreUndoStepsAndMerge
         const Asset::AssetGuid linked =
             entityManager.GetComponent<Scene::AnimationSequencerComponent>(entity).libraryRef;
         EXPECT_NE(linked, Asset::AssetGuid{});
-        EXPECT_EQ(engine.GetServices().GetAssetDatabase().Resolve(linked).filename().string(), "Link.uvanimlib");
+        EXPECT_EQ(engine.GetServices().GetAssetDatabase().Resolve(linked).filename().string(), "Link.aeanimlib");
 
         EXPECT_TRUE(editor.UnlinkAnimationLibraryFromSequencer(entity));
         EXPECT_EQ(entityManager.GetComponent<Scene::AnimationSequencerComponent>(entity).libraryRef,

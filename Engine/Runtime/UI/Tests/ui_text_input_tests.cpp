@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <cstdint>
@@ -279,7 +279,7 @@ TEST_F(UITextInputTest, SaveThenLoad_TextInput_RoundTrip) {
     authored.scrollOffset = 10.0F;
     entityManager.AddComponent<Scene::UITextInputComponent>(field, authored);
 
-    const std::filesystem::path path = "ae_scene_serializer_tests_ui_text_input.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_text_input.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {field}, path, Scene::SceneAssetType::Scene));
 

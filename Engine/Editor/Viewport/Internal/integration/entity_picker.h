@@ -1,4 +1,4 @@
-// univex/integration/EntityPicker.h (private to this module - not under Expose/)
+// ae/integration/EntityPicker.h (private to this module - not under Expose/)
 // -----------------------------------------------------------------------
 // What the cursor is pointing at in the viewport.
 //
@@ -25,11 +25,11 @@
 #include "world_transform_component.h"
 #include "i_entity_manager.h"
 
-namespace univex::camera {
+namespace ae::camera {
 class OrbitCamera;
 }
 
-namespace univex::integration {
+namespace ae::integration {
 
 /// The world matrix for a clean world transform, composed the same way Renderer3D composes it
 /// for the very same entity - so what is picked or outlined is placed exactly where it is drawn.
@@ -50,7 +50,7 @@ struct EntityPickResult final {
 /// Built by unprojecting the near and far plane through OrbitCamera::InverseViewProjection, which
 /// is the identical reconstruction infinite_grid.vert performs per pixel - reusing that one
 /// formulation rather than deriving a second one that could drift from it.
-[[nodiscard]] AE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
+[[nodiscard]] AE::Math::Ray BuildCursorRay(const ae::camera::OrbitCamera& camera,
                                                   int viewportWidth, int viewportHeight,
                                                   float pixelX, float pixelY);
 
@@ -60,7 +60,7 @@ struct EntityPickResult final {
 /// or the projection is otherwise degenerate (w too close to zero), rather than silently returning
 /// a misleading {0, 0}. Used to anchor viewport-space UI (e.g. an entity context toolbar) to a
 /// world-space position.
-[[nodiscard]] bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
+[[nodiscard]] bool ProjectWorldPointToPixel(const ae::camera::OrbitCamera& camera,
                                                int viewportWidth, int viewportHeight,
                                                const AE::Math::Vector3& worldPoint,
                                                float& outPixelX, float& outPixelY);
@@ -83,8 +83,8 @@ struct EntityPickResult final {
 
 /// BuildCursorRay followed by PickEntityAlongRay - what the panel actually calls.
 [[nodiscard]] EntityPickResult PickEntityAtPixel(AE::Scene::IEntityManager& entityManager,
-                                                       const univex::camera::OrbitCamera& camera,
+                                                       const ae::camera::OrbitCamera& camera,
                                                        int viewportWidth, int viewportHeight,
                                                        float pixelX, float pixelY);
 
-} // namespace univex::integration
+} // namespace ae::integration

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_world_nodes.h"
 
@@ -13,7 +13,7 @@ void RegisterWorldBlueprintNodes(std::vector<Asset::BlueprintNodeType>& out) {
 
     // World: spawning, finding, removing
     b.ValuedAction("spawn_entity", "Spawn Entity", "World",
-                   {Pin{"Entity", T::String, "Entities/Cube.uventity"}, Pin{"Location", T::Vector, "0,0,0"}, Pin{"Rotation", T::Vector, "0,0,0"}},
+                   {Pin{"Entity", T::String, "Entities/Cube.aeentity"}, Pin{"Location", T::Vector, "0,0,0"}, Pin{"Rotation", T::Vector, "0,0,0"}},
                    {Pin{"Return Value", T::Object, ""}}, {"world.spawn({1}, {2}, {3})"}, "spawn actor create instantiate prefab",
                    "Makes an entity or prefab file's objects at a place");
     b.Action("destroy_object", "Destroy Object", "World", {Pin{"Object", T::Object, ""}}, "world.destroy({1})", "destroy actor remove delete kill",

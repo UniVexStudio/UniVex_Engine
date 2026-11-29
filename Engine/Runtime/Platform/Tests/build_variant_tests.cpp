@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "build_variant.h"
@@ -49,7 +49,7 @@ TEST(BuildVariantTest, CompileTimeFactsMatchThePublishedDefinitions) {
 
 TEST(BuildVariantTest, ShippingNeverCarriesLiveAssertions) {
     // The one combination that is silent, expensive and player-visible: shipping with assertion
-    // machinery still in the binary. It is also a compile error (build_variant_uve.h), so this test
+    // machinery still in the binary. It is also a compile error (build_variant_ae.h), so this test
     // exists to keep the property stated where a reader will look for behaviour rather than rules.
     if (kProfile == Profile::Shipping) {
         EXPECT_FALSE(kAssertionsEnabled);

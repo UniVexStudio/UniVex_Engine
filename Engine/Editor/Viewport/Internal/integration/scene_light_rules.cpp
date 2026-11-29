@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // The question the Viewport panel asks before it supplies a light of its own: does the document
 // light itself? It is answered by the light system's own extraction, never by a second opinion -
@@ -17,7 +17,7 @@
 #include "light_3d.h"
 #include "light_system.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
 bool HasContributingSceneLight(AE::Scene::IEntityManager& entityManager) {
     // The light system's own extraction, not a second opinion about what a light is: whatever it
@@ -97,4 +97,4 @@ bool HasAuthoredDirectionalLightNode(AE::Scene::IEntityManager& entityManager) {
     return authored;
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

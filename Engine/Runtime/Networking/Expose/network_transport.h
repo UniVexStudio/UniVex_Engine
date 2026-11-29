@@ -1,11 +1,11 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: the transport seam. This header owns the endpoint contract every transport speaks
-// (the in-memory loopback below, UDP sockets in network_udp_uve.h) plus the loopback itself:
+// (the in-memory loopback below, UDP sockets in network_udp_ae.h) plus the loopback itself:
 // two linked endpoints pushing copied datagrams through bounded FIFO queues. Sessions,
 // connections, timers, retransmission, and replication all live above this line; the reliable
-// window's framers (reliable_packet_window_uve.h) produce the bytes these endpoints carry, and
+// window's framers (reliable_packet_window_ae.h) produce the bytes these endpoints carry, and
 // the datagram cap below matches the window's payload bound so framed packets always fit.
 // Deliberately single-threaded: concurrent calls from two threads are a data race, and the
 // UDP endpoint keeps that rule (one thread per endpoint; copies share the socket, not a lock).

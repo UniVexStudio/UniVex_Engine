@@ -1,8 +1,8 @@
-#include "univex/render/overlay_raster_state_gl.h"
+#include "ae/render/overlay_raster_state_gl.h"
 
-#include "univex/render/gl_api.h"
+#include "ae/render/gl_api.h"
 
-namespace univex::render {
+namespace ae::render {
 
 namespace {
 
@@ -99,4 +99,4 @@ void EnableOverlayDepthWrite() {
     glDepthMask(GL_TRUE);
 }
 
-} // namespace univex::render
+} // namespace ae::render

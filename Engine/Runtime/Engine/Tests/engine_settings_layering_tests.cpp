@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "engine_project_settings.h"
 
@@ -585,7 +585,7 @@ TEST(EngineSettingsLayeringTest, ContactShadowControlsHaveDefaultsBoundsAndPlatf
     // The upper bound is not a taste call: kContactShadowMaxStepCount caps the pass's fixed
     // sample loop, and a setting that offered more would be silently clamped at render time with no
     // visible reason. The constant lives in the RHI layer this suite does not link, so the number is
-    // spelled here; Test/RHI/RenderSystems/contact_shadows_uve_tests.cpp pins the constant itself.
+    // spelled here; Test/RHI/RenderSystems/contact_shadows_ae_tests.cpp pins the constant itself.
     const Config::SettingDescriptor* const stepsDescriptor = registry.Find(Id::kContactShadowsSteps);
     ASSERT_NE(stepsDescriptor, nullptr);
     ASSERT_TRUE(stepsDescriptor->minimum.has_value());
@@ -890,14 +890,14 @@ TEST(EngineSettingsLayeringTest, RejectsInvalidTypedCliValueAndPreservesPlatform
 
 TEST(EngineSettingsLayeringTest, ResolvesPlatformSettingsPathAndHonorsExplicitOverride) {
     EngineConfig config{};
-    config.settingsFilePath = std::filesystem::path{"User"} / "settings.uvsettings";
+    config.settingsFilePath = std::filesystem::path{"User"} / "settings.aesettings";
 
     const std::filesystem::path generatedPath = GetPlatformSettingsFilePath(config);
     EXPECT_EQ(generatedPath.filename(), config.settingsFilePath.filename());
     EXPECT_EQ(generatedPath.parent_path().parent_path().filename(), "platforms");
     EXPECT_EQ(generatedPath.parent_path().parent_path().parent_path(), config.settingsFilePath.parent_path());
 
-    config.platformSettingsFilePath = std::filesystem::path{"Overrides"} / "desktop.uvsettings";
+    config.platformSettingsFilePath = std::filesystem::path{"Overrides"} / "desktop.aesettings";
     EXPECT_EQ(GetPlatformSettingsFilePath(config), config.platformSettingsFilePath);
 }
 
@@ -946,12 +946,12 @@ TEST(EngineSettingsLayeringTest,
     ASSERT_TRUE(registry.SetValue(project, "rendering.shadows.atlasSize", std::int64_t{8192}));
     ASSERT_TRUE(registry.SetValue(project, "rendering.gi.ssrEnabled", true));
     ASSERT_TRUE(registry.SetValue(project, "rendering.postProcessing.colorGradingLutAsset",
-                                     std::string{"Content/LUTs/film.uvtex"}));
+                                     std::string{"Content/LUTs/film.aetex"}));
     ASSERT_TRUE(registry.SetValue(project, "rendering.textures.defaultAnisotropy", std::int64_t{16}));
     ASSERT_TRUE(registry.SetValue(project, "rendering.environment.defaultWorldEnvironmentAsset",
-                                     std::string{"Content/Env/default.uvenv"}));
+                                     std::string{"Content/Env/default.aeenv"}));
     ASSERT_TRUE(registry.SetValue(project, "physics.materials.defaultAsset",
-                                     std::string{"Content/Physics/default.uvphysmat"}));
+                                     std::string{"Content/Physics/default.aephysmat"}));
     ASSERT_TRUE(registry.SetValue(project, "accessibility.runtime.uiScale", 1.5));
     ASSERT_TRUE(registry.SetValue(project, "privacy.telemetry.crashReportPolicy", std::int64_t{2}));
 
@@ -964,10 +964,10 @@ TEST(EngineSettingsLayeringTest,
     EXPECT_EQ(config.msaa3dSamples, 4);
     EXPECT_EQ(config.shadowAtlasSize, 8192);
     EXPECT_TRUE(config.ssrEnabled);
-    EXPECT_EQ(config.colorGradingLutAsset, "Content/LUTs/film.uvtex");
+    EXPECT_EQ(config.colorGradingLutAsset, "Content/LUTs/film.aetex");
     EXPECT_EQ(config.defaultAnisotropyLevel, 16);
-    EXPECT_EQ(config.defaultWorldEnvironmentAsset, "Content/Env/default.uvenv");
-    EXPECT_EQ(config.defaultPhysicsMaterialAsset, "Content/Physics/default.uvphysmat");
+    EXPECT_EQ(config.defaultWorldEnvironmentAsset, "Content/Env/default.aeenv");
+    EXPECT_EQ(config.defaultPhysicsMaterialAsset, "Content/Physics/default.aephysmat");
     EXPECT_DOUBLE_EQ(config.runtimeUiScale, 1.5);
     EXPECT_EQ(config.crashReportSubmissionPolicy, 2);
 }

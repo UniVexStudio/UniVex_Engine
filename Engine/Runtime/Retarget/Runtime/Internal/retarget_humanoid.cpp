@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "retarget_humanoid.h"
 
@@ -23,7 +23,7 @@ namespace {
 
 #include "humanoid_reference_json.inc"
 
-constexpr const char* kFormat = "uve-humanoid-v1";
+constexpr const char* kFormat = "ae-humanoid-v1";
 /// A-pose: how far below level the arms hang.
 constexpr float kArmDropRadians = 0.7853982F;
 
@@ -346,7 +346,7 @@ std::optional<HumanoidReference> ParseHumanoidReference(const std::string_view t
     try {
         const nlohmann::json root = nlohmann::json::parse(text);
         if (root.value("format", std::string{}) != kFormat) {
-            SetError(error, "not a uve-humanoid-v1 file");
+            SetError(error, "not a ae-humanoid-v1 file");
             return std::nullopt;
         }
         HumanoidReference reference;

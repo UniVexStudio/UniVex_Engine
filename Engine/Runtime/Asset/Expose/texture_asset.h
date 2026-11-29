@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -53,7 +53,7 @@ struct TextureMipLevel {
     [[nodiscard]] bool operator==(const TextureMipLevel&) const = default;
 };
 
-/// The CPU-side, engine-native representation of a `.uvtex` asset. Raw assets store level 0 in
+/// The CPU-side, engine-native representation of a `.aetex` asset. Raw assets store level 0 in
 /// `pixels` and levels 1..N in `mipLevels`. Basis assets store a portable KTX2 bitstream in
 /// `basisKtx2Data` instead. Texture arrays, cubemaps, and volumes remain separate later increments.
 struct TextureAsset {
@@ -85,16 +85,16 @@ struct TextureAsset {
 /// bytes of every additional mip level.
 [[nodiscard]] bool IsTextureAssetValid(const TextureAsset& texture) noexcept;
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::Texture`, filling `outTexture`. Both the
+/// Loads `path` as a `.ae*` envelope with `AssetKind::Texture`, filling `outTexture`. Both the
 /// original metadata-free payload and the current versioned payload are accepted. Legacy payloads
 /// receive the neutral `Linear`/`Generic` metadata defaults.
 [[nodiscard]] bool LoadTextureAsset(const std::filesystem::path& path, TextureAsset& outTexture);
 
-/// Writes `texture` to `path` as a versioned `.uve*` texture payload. Invalid descriptors are
+/// Writes `texture` to `path` as a versioned `.ae*` texture payload. Invalid descriptors are
 /// rejected before opening the destination; publication failures are reported and return false.
 [[nodiscard]] bool SaveTextureAsset(const TextureAsset& texture, const std::filesystem::path& path);
 
-/// Loads `path` for a consumer that only holds a reference to a texture: a published `.uvtex` is
+/// Loads `path` for a consumer that only holds a reference to a texture: a published `.aetex` is
 /// read exactly as LoadTextureAsset reads it, and a raw PNG/JPEG/BMP/TGA source image is decoded
 /// here and given a mip chain on the spot.
 ///
@@ -125,7 +125,7 @@ struct TextureAsset {
 /// OpenGL tangent-space convention the lit shader samples), so the map is not flipped for DirectX.
 ///
 /// The result is RGBA8, linear, usage Normal, with a full box-filtered mip chain: directly
-/// saveable as a `.uvtex` and interchangeable with an imported normal map. `outNormal` is left
+/// saveable as a `.aetex` and interchangeable with an imported normal map. `outNormal` is left
 /// untouched when the source is not RGBA8, has no pixels, or `strength` is out of range.
 [[nodiscard]] bool DeriveNormalTexture(const TextureAsset& source, float strength,
                                           TextureAsset& outNormal);

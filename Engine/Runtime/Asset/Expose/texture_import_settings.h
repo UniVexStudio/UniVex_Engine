@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -37,7 +37,7 @@ struct TextureImportSettings final : AssetImportSettings {
     TextureMipmapFilter mipFilter = TextureMipmapFilter::Box;
     std::uint32_t maxMipLevels = 0U;
     // Compression is opt-in until the editor exposes the quality/memory preview; opting in
-    // produces one portable Basis/KTX2 payload, not a platform-specific .uvtex variant.
+    // produces one portable Basis/KTX2 payload, not a platform-specific .aetex variant.
     TextureCompressionMode compressionMode = TextureCompressionMode::None;
     std::uint8_t compressionQuality = 85U; // Basis quality [0,100]
     std::uint8_t compressionEffort = 5U;   // Basis effort [0,10]

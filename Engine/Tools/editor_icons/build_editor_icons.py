@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Regenerates the editor's built-in icons from icons.py.
 
 For every registered icon this writes:

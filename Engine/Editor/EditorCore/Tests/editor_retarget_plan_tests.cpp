@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <string>
@@ -23,7 +23,7 @@ using Retarget::RetargetAnimationState;
 struct PlanFixture {
     fs::path dir = Tests::MakeTestCaseDirectory();
     TPoseRig rig;
-    fs::path model = dir / "hero.uvmodel";
+    fs::path model = dir / "hero.aemodel";
     std::vector<fs::path> animations;
 
     PlanFixture() {
@@ -34,7 +34,7 @@ struct PlanFixture {
         Asset::AnimationClipAsset done = MakeClip(rig, "done");
         done.conformed = true;
         for (const auto& [name, clip] : {std::pair{"idle", fresh}, std::pair{"old", noSkeleton}, std::pair{"done", done}}) {
-            const fs::path path = dir / (std::string{name} + ".uvanim");
+            const fs::path path = dir / (std::string{name} + ".aeanim");
             EXPECT_TRUE(Asset::SaveAnimationClipAsset(clip, path));
             animations.push_back(path);
         }
@@ -82,9 +82,9 @@ TEST(RetargetPlanTest, EachAnimationSaysWhetherItWillBeConformedAndWhyNot) {
 
 TEST(RetargetPlanTest, ACharacterThatCannotBeReadCannotBeGenerated) {
     const PlanFixture fixture;
-    const RetargetPlan missing = PlanRetarget(fixture.dir / "nobody.uvmodel", fixture.animations);
+    const RetargetPlan missing = PlanRetarget(fixture.dir / "nobody.aemodel", fixture.animations);
     EXPECT_FALSE(missing.modelReadable);
-    EXPECT_NE(missing.modelError.find("nobody.uvmodel"), std::string::npos);
+    EXPECT_NE(missing.modelError.find("nobody.aemodel"), std::string::npos);
     EXPECT_FALSE(missing.CanGenerate());
     EXPECT_TRUE(missing.joints.empty());
 
@@ -92,7 +92,7 @@ TEST(RetargetPlanTest, ACharacterThatCannotBeReadCannotBeGenerated) {
     Asset::MeshAsset plain = MakeMesh(fixture.rig);
     plain.joints.clear();
     plain.skinningInfluences.clear();
-    const fs::path prop = fixture.dir / "prop.uvmodel";
+    const fs::path prop = fixture.dir / "prop.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(plain, prop));
     const RetargetPlan staticPlan = PlanRetarget(prop, fixture.animations);
     EXPECT_FALSE(staticPlan.modelReadable);
@@ -121,7 +121,7 @@ TEST(RetargetPlanTest, EmbeddedAnimationsAreDiscoveredEvenWhenCharacterIsAlready
     request.useBrain = false;
     ASSERT_TRUE(Retarget::RetargetFiles(request, Retarget::GetHumanoidReference()).ok);
 
-    // Embed 10 un-conformed takes into the already-conformed .uvmodel.
+    // Embed 10 un-conformed takes into the already-conformed .aemodel.
     std::vector<Asset::AnimationClipAsset> takes;
     for (std::size_t i = 0U; i < 10U; ++i) {
         takes.push_back(MakeClip(fixture.rig, "Take_" + std::to_string(i)));

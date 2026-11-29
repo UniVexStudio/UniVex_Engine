@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -306,12 +306,12 @@ struct ParticleModuleDescriptor final {
 /// Returns true iff `system` satisfies every structural, range, name, parameter and catalog rule.
 [[nodiscard]] bool IsParticleSystemAssetValid(const ParticleSystemAsset& system) noexcept;
 
-/// Saves `system` to `path` as a `.uvfx` envelope (`AssetKind::ParticleSystem`), omitting inputs
+/// Saves `system` to `path` as a `.aefx` envelope (`AssetKind::ParticleSystem`), omitting inputs
 /// that match their module default.
 [[nodiscard]] bool SaveParticleSystemAsset(const ParticleSystemAsset& system,
                                               const std::filesystem::path& path);
 
-/// Loads `path` as a `.uvfx` envelope (`AssetKind::ParticleSystem`), validating schema and contents
+/// Loads `path` as a `.aefx` envelope (`AssetKind::ParticleSystem`), validating schema and contents
 /// before modifying `outSystem`.
 [[nodiscard]] bool LoadParticleSystemAsset(const std::filesystem::path& path,
                                               ParticleSystemAsset& outSystem);

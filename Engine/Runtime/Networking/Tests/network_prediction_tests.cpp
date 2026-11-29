@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "network_prediction.h"
 
@@ -382,7 +382,7 @@ TEST(NetworkPredictionTest, GapTimeout_SkipsUnfillableWaits) {
     EXPECT_EQ(harness.server.LastAppliedTick(), 10U);
 }
 
-// The production stepper (character_prediction_uve.h): the real character intent plus
+// The production stepper (character_prediction_ae.h): the real character intent plus
 // kinematic integration, with the jump's liftoff packed into the prediction.
 [[nodiscard]] PredictionStepper MoverStepper() {
     return Scene::MakeCharacterPredictionStepper(Scene::CharacterControllerComponent{},

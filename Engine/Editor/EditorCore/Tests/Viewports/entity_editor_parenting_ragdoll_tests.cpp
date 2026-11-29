@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <typeindex>
@@ -42,7 +42,7 @@ namespace {
     Core::EngineConfig config{};
     config.headless = true;
     config.projectContentRoot = content;
-    config.projectSettingsFilePath = scratch / "project.uvsettings";
+    config.projectSettingsFilePath = scratch / "project.aesettings";
     config.assetDatabaseFilePath = scratch / "assets.json";
     config.logFilePath = scratch / "log.txt";
     config.settingsFilePath = scratch / "settings.json";
@@ -87,7 +87,7 @@ TEST(EntityEditorParentingRagdollTest, CreateDocumentSceneObject_ParentsUnderSel
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
 
@@ -157,7 +157,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateAndPreview_StepsRagdollOnStudioFl
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
 
@@ -280,7 +280,7 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("character", content);
@@ -392,7 +392,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateWithEntityDrive_KeepsTheSkeletonS
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), scratch / "main.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 100U, &engine);
         editor.SetDocumentSceneFactory([&engine] { return engine.CreateDocumentScene(); });
         editor.Init();
         const auto created = editor.CreateContentCatalogueItem("character", content);

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ambisonic_stream_source.h"
 
@@ -265,7 +265,7 @@ TEST(AmbisonicStreamSourceTest, ASourceThatOverrunsItsWindowIsDroppedRatherThanR
 }
 
 TEST(AmbisonicStreamSourceTest, FourChannelFilesAreReadableAsStreams) {
-    const std::filesystem::path path = AE::Tests::MakeTestCaseDirectory("four-channel") / "bed.uvaudio";
+    const std::filesystem::path path = AE::Tests::MakeTestCaseDirectory("four-channel") / "bed.aeaudio";
     Asset::AudioAsset asset;
     asset.channels = 4U;
     asset.sampleRate = 48000U;
@@ -283,7 +283,7 @@ TEST(AmbisonicStreamSourceTest, FourChannelFilesAreReadableAsStreams) {
 }
 
 TEST(AmbisonicStreamSourceTest, AFileBackedBedPlaysThroughTheAudioSystemAndLoops) {
-    const std::filesystem::path path = AE::Tests::MakeTestCaseDirectory("bed") / "loop.uvaudio";
+    const std::filesystem::path path = AE::Tests::MakeTestCaseDirectory("bed") / "loop.aeaudio";
     Asset::AudioAsset asset;
     asset.channels = 4U;
     asset.sampleRate = 48000U;

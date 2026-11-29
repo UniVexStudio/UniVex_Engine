@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """
 AfterlightEngine Actual Headless Frame Renderer
 Renders an actual 3D viewport frame using OpenGL (via Mesa llvmpipe + EGL surfaceless),
@@ -550,7 +550,7 @@ gl.glReadPixels(0, 0, WIDTH, HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixel_buffer)
 
 # Export image
 output_dir = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[2]
-output_path = output_dir / "univex_actual_render.png"
+output_path = output_dir / "ae_actual_render.png"
 
 raw_bytes = bytes(pixel_buffer)
 img = Image.frombytes("RGBA", (WIDTH, HEIGHT), raw_bytes)

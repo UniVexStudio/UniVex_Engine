@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - icon pipeline: SVG sources -> multi-DPI coverage atlas -> tinted draw.
 // Icons are authored as SVG (path data + viewBox), baked once per scale into a single packed atlas
 // (8-bit coverage) and drawn tinted at any colour. Baking is deterministic, so the atlas can also be

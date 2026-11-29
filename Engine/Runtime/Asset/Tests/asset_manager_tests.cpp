@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_manager.h"
@@ -177,7 +177,7 @@ TEST_F(AssetManagerTest, Load_ResolverExceptionBecomesFailedHandleAndCompletionE
 }
 
 TEST_F(AssetManagerTest, Reload_ResolverExceptionPreservesLoadedValueAndReportsFailure) {
-    const std::filesystem::path path = "ae_asset_manager_tests_resolver_exception.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_resolver_exception.aeblob";
     std::filesystem::remove(path);
     const std::string text = "resolver exception keeps this value";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
@@ -216,7 +216,7 @@ TEST_F(AssetManagerTest, Load_MissingLoaderReturnsFailedHandleWithoutWorkerSubmi
 }
 
 TEST_F(AssetManagerTest, Load_RealFile_BecomesReadyWithMatchingBytes) {
-    const std::filesystem::path path = "ae_asset_manager_tests_basic.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_basic.aeblob";
     std::filesystem::remove(path);
     const std::string text = "hello asset manager";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
@@ -238,7 +238,7 @@ TEST_F(AssetManagerTest, Load_RealFile_BecomesReadyWithMatchingBytes) {
 TEST_F(AssetManagerTest, Reload_WhileLoading_RunsAgainAndEndsWithTheNewFile) {
     // A tool rewrote the file while it was being loaded: the reload asked for meanwhile is not
     // dropped, so the asset ends up holding the new file, not the one the running load read.
-    const std::filesystem::path path = "ae_asset_manager_tests_queued_reload.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_queued_reload.aeblob";
     std::filesystem::remove(path);
     const auto write = [&path](const std::string& text) {
         const auto* const bytes = reinterpret_cast<const std::byte*>(text.data());
@@ -281,7 +281,7 @@ TEST_F(AssetManagerTest, Reload_WhileLoading_RunsAgainAndEndsWithTheNewFile) {
 }
 
 TEST_F(AssetManagerTest, Load_CalledTwiceForSameGuid_LoadsOnlyOnce) {
-    const std::filesystem::path path = "ae_asset_manager_tests_shared.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_shared.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -304,7 +304,7 @@ TEST_F(AssetManagerTest, Load_CalledTwiceForSameGuid_LoadsOnlyOnce) {
 }
 
 TEST_F(AssetManagerTest, CollectGarbage_DoesNotUnloadWhileAnotherHandleIsAlive) {
-    const std::filesystem::path path = "ae_asset_manager_tests_refcount.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_refcount.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -324,7 +324,7 @@ TEST_F(AssetManagerTest, CollectGarbage_DoesNotUnloadWhileAnotherHandleIsAlive) 
 }
 
 TEST_F(AssetManagerTest, CollectGarbage_UnloadsOnceLastHandleIsReleased) {
-    const std::filesystem::path path = "ae_asset_manager_tests_gc.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_gc.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -362,7 +362,7 @@ TEST_F(AssetManagerTest, Load_UnknownGuid_BecomesFailedAndLogsError) {
 }
 
 TEST_F(AssetManagerTest, Load_LoaderRejectsExistingFile_ReportsReasonAndSuccessfulReloadClearsIt) {
-    const std::filesystem::path path = "ae_asset_manager_tests_failure_reason.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_failure_reason.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -383,7 +383,7 @@ TEST_F(AssetManagerTest, Load_LoaderRejectsExistingFile_ReportsReasonAndSuccessf
 }
 
 TEST_F(AssetManagerTest, LoaderExceptionFailsInitialLoadAndPreservesLastKnownGoodDataOnReload) {
-    const std::filesystem::path path = "ae_asset_manager_tests_loader_exception.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_loader_exception.aeblob";
     std::filesystem::remove(path);
     const std::string text = "stable asset";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
@@ -430,7 +430,7 @@ TEST_F(AssetManagerTest, LoaderExceptionFailsInitialLoadAndPreservesLastKnownGoo
 }
 
 TEST_F(AssetManagerTest, Reload_FailurePreservesLastKnownGoodDataAndReportsReason) {
-    const std::filesystem::path path = "ae_asset_manager_tests_last_known_good.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_last_known_good.aeblob";
     std::filesystem::remove(path);
     const std::string text = "last known good";
     const auto* const textBytes = reinterpret_cast<const std::byte*>(text.data());
@@ -459,7 +459,7 @@ TEST_F(AssetManagerTest, Reload_FailurePreservesLastKnownGoodDataAndReportsReaso
 }
 
 TEST_F(AssetManagerTest, LoadCompletion_PublishesAssetLoadCompletedEvent) {
-    const std::filesystem::path path = "ae_asset_manager_tests_event.uvblob";
+    const std::filesystem::path path = "ae_asset_manager_tests_event.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
     const AssetGuid guid = assetDatabase.Register(path);

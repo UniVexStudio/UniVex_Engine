@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "Support/test_scratch.h"
@@ -38,7 +38,7 @@ namespace {
 /// SetUp() below fails loudly rather than silently reusing the directory if they somehow do.
 [[nodiscard]] std::filesystem::path MakeScratchRoot() {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    return std::filesystem::temp_directory_path() / "uve_tests" /
+    return std::filesystem::temp_directory_path() / "ae_tests" /
            (std::to_string(CurrentProcessId()) + "_" + std::to_string(stamp));
 }
 
@@ -71,7 +71,7 @@ public:
         // A failing run's scratch directory is evidence. Keeping it costs a little disk under
         // /tmp and saves reproducing the failure just to see what was on disk. A crashing process
         // never reaches this at all, which is the other reason every root lives under one
-        // "uve_tests" parent: orphans are removable in a single command.
+        // "ae_tests" parent: orphans are removable in a single command.
         if (::testing::UnitTest::GetInstance()->Failed()) {
             std::cerr << "[  SCRATCH ] kept for inspection: " << ScratchRoot() << '\n';
             return;

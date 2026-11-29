@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // The Blueprint slot: the Inspector row that says which Blueprint an object runs, and the commands behind
 // it - Quick Load, Load and Clear.
 //
-// An object's gameplay is one Blueprint (`.uvbp`), the asset its Script component names. Quick Load and Load
+// An object's gameplay is one Blueprint (`.aebp`), the asset its Script component names. Quick Load and Load
 // point the object at a Blueprint that already exists.
 
 #include "editor.h"
@@ -29,7 +29,7 @@ namespace AE::Editor {
 namespace {
 
 constexpr std::string_view kScriptFolder = "scripts";
-constexpr std::string_view kBlueprintExtension = ".uvbp";
+constexpr std::string_view kBlueprintExtension = ".aebp";
 
 /// The Script component's declared path property, through which every slot edit goes so it is one
 /// undo entry exactly like any other property edit.
@@ -55,13 +55,13 @@ struct ScriptPathProperty final {
 
 std::string Editor::DescribeScriptAssetProblem(const std::string& path) const {
     if (path.empty()) {
-        return "Enter the path of a Blueprint, such as scripts/player.uvbp.";
+        return "Enter the path of a Blueprint, such as scripts/player.aebp.";
     }
     if (!Scene::IsScriptAssetPathValid(path)) {
         return "Use a project-relative path: no drive, no leading '/', no '..'.";
     }
     if (!Scene::Script::IsBlueprintPath(path)) {
-        return "A Blueprint is a file ending in .uvbp.";
+        return "A Blueprint is a file ending in .aebp.";
     }
     if (!ReadProjectTextFile(path).has_value()) {
         return "There is no file at this path.";

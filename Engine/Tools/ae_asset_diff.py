@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Version-control-friendly AfterlightEngine asset diff, textconv, and 3-way merge driver.
 
-Supports JSON-backed AfterlightEngine assets (`.uvscene`, `.uvmaterial`, `.uvprefab`, `.uvmatgraph`, etc.)
-and binary `.uve*` envelope headers (`AEA` magic, version, asset kind, payload SHA-256).
+Supports JSON-backed AfterlightEngine assets (`.aescene`, `.aematerial`, `.aeprefab`, `.aematgraph`, etc.)
+and binary `.ae*` envelope headers (`AE` magic, version, asset kind, payload SHA-256).
 
 Git setup example:
-  git config diff.uve.textconv "python3 Engine/Tools/ae_asset_diff.py textconv"
-  git config merge.uve.driver "python3 Engine/Tools/ae_asset_diff.py merge %O %A %B %A"
+  git config diff.aee.textconv "python3 Engine/Tools/ae_asset_diff.py textconv"
+  git config merge.aee.driver "python3 Engine/Tools/ae_asset_diff.py merge %O %A %B %A"
 """
 
 from __future__ import annotations
@@ -31,11 +31,11 @@ def inspect_asset_file(path: Path) -> Dict[str, Any]:
         pass
 
     # Check binary AfterlightEngine envelope header (`AE` magic).
-    if len(raw) >= 12 and raw[:3] == b"UVE":
-        magic = raw[:4].decode("ascii", errors="replace")
+    if len(raw) >= 12 and raw[:4] == b"AE\0\0":
+        magic = raw[:2].decode("ascii", errors="replace")
         version, kind = struct.unpack_from("<II", raw, 4)
         return {
-            "format": "uve_binary_envelope",
+            "format": "ae_binary_envelope",
             "magic": magic,
             "version": version,
             "kind": kind,
@@ -43,7 +43,7 @@ def inspect_asset_file(path: Path) -> Dict[str, Any]:
             "sha256": hashlib.sha256(raw).hexdigest(),
         }
 
-    # Fallback: UTF-8 line-oriented text asset (e.g. `.uvmatgraph`).
+    # Fallback: UTF-8 line-oriented text asset (e.g. `.aematgraph`).
     try:
         text = raw.decode("utf-8")
         return {"format": "text", "lines": text.splitlines()}

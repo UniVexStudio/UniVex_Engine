@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "engine_version.h"
@@ -26,7 +26,7 @@ TEST(VersionTest, EqualityOperators_CompareAllComponents) {
 
 TEST(VersionTest, EngineCore_ReturnsExpectedVersionConstant) {
     const Version version = EngineCore::GetEngineVersion();
-    EXPECT_EQ(version, (Version{0, 5, 6, 0}));
+    EXPECT_EQ(version, (Version{0, 5, 7, 0}));
 }
 
 } // namespace

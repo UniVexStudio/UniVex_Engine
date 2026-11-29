@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 // Every constant below is a raw string literal transcribed byte-for-byte from its corresponding
 // .glsl file under engine/render/shader/built_in/ - kept in sync by convention, enforced by
-// tests/render/shader/built_in_shaders_parity_uve_tests.cpp (reads the real file and asserts
+// tests/render/shader/built_in_shaders_parity_ae_tests.cpp (reads the real file and asserts
 // exact equality against the constant here). Used automatically by ShaderManager as a fallback
 // when the corresponding virtual path isn't reachable (see ShaderProgramDesc's doc comment).
 
@@ -2948,7 +2948,7 @@ const float kAtlasShadowBiasMetersPerUnit = 20.0;
 /// A perspective projection's depth slope varies by orders of magnitude along one ray, so a constant
 /// normalized-depth bias is either acne beside the near plane or metres of peter-panning out at the
 /// light's range - and the same light is both, depending on where the surface is. Mirror of
-/// ShadowDepthSlope in light_shadow_planner_uve.h; the unit tests pin the two together.
+/// ShadowDepthSlope in light_shadow_planner_ae.h; the unit tests pin the two together.
 float AtlasShadowDepthBias(vec2 depthRange, float projectionDepth, float normalDotLight) {
     float nearPlane = max(depthRange.x, 0.01);
     float farPlane = max(depthRange.y, nearPlane + 0.1);
@@ -3022,7 +3022,7 @@ float SpotShadowFactor(int lightIndex, vec3 normal, vec3 lightDirection) {
 /// The six cube faces, in the order +X, -X, +Y, -Y, +Z, -Z.
 ///
 /// Explicit constants rather than a runtime basis build: `PointLightShadowFaceTable` in
-/// shadow_atlas_manager_uve.h holds the same six triples, and the renderer rasterizes each face
+/// shadow_atlas_manager_ae.h holds the same six triples, and the renderer rasterizes each face
 /// through exactly the one this shader samples with. A seam that lands on the wrong face reads as a
 /// plausible shadow instead of as a bug, so the two tables are pinned together by tests.
 void PointShadowFaceBasis(int faceIndex, out vec3 faceRight, out vec3 faceUp,
@@ -3057,7 +3057,7 @@ int PointShadowFace(vec3 direction) {
 
 /// `[0, 1]` projection depth a point at `axisDistance` along the face axis writes.
 ///
-/// Mirror of `PointShadowProjectionDepth` in light_shadow_planner_uve.h, which the CPU uses to
+/// Mirror of `PointShadowProjectionDepth` in light_shadow_planner_ae.h, which the CPU uses to
 /// predict the same number with the light's own near/far. Both are the inverse of the
 /// `AtlasShadowDepthBias` linearization.
 float PointShadowProjectionDepth(vec2 depthRange, float axisDistance) {
@@ -4157,7 +4157,7 @@ const std::string_view kMeshSkinSource = R"GLSLSRC(#version 430 core
 // which GLSL has no portable equivalent for (float64 is an optional Vulkan feature absent from
 // whole classes of hardware). Rather than accept a permanent ~1 ULP disagreement on roughly one
 // vertex in six, the CPU skinning path uses a float-accumulating transform of its own - see
-// TransformPointFloat in mesh_skinning_uve.cpp. That is what makes an exact comparison possible
+// TransformPointFloat in mesh_skinning_ae.cpp. That is what makes an exact comparison possible
 // here at all.
 
 layout(local_size_x = 64) in;
@@ -5798,7 +5798,7 @@ void main() {
 )GLSLSRC";
 
 const std::string_view kStudioFloorPbrSource = R"GLSLSRC(#version 330 core
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // studio_floor_pbr.glsl - Dark studio cyclorama floor surface shader for preview viewports.
 // Evaluates procedural brushed basalt/concrete Albedo, Normal, and ORM maps with height-correlated

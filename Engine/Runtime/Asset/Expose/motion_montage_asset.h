@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "asset_guid.h"
@@ -11,7 +11,7 @@
 
 namespace AE::Asset {
 
-/// An Motion Montage (`.uvmontage`), the standard montage: a timed piece of animation a character
+/// An Motion Montage (`.aemontage`), the standard montage: a timed piece of animation a character
 /// plays on top of what it is doing - an attack, a reload, an emote.
 ///
 ///   time ->   0 ........................................................ length
@@ -137,7 +137,7 @@ struct MotionMontageAsset final {
 
 [[nodiscard]] bool IsMotionMontageAssetValid(const MotionMontageAsset& montage) noexcept;
 
-/// Loads a `.uvmontage` envelope (AssetKind::MotionMontage, JSON payload). Output is
+/// Loads a `.aemontage` envelope (AssetKind::MotionMontage, JSON payload). Output is
 /// published only after the payload parses and validates.
 [[nodiscard]] bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsset& outMontage);
 

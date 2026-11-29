@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "font_asset.h"
 
@@ -14,7 +14,7 @@
 namespace AE::Asset {
 namespace {
 
-/// `.uvfont` payload version. The payload is [u32 version][u32 name bytes][name][u32 data
+/// `.aefont` payload version. The payload is [u32 version][u32 name bytes][name][u32 data
 /// bytes][data], all integers little-endian via the binary-buffer codec.
 inline constexpr std::uint32_t kFontPayloadVersion = 1U;
 

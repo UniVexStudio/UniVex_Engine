@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "data_table_importer.h"
 
@@ -43,8 +43,8 @@ enum class DataTableSourceFormat : std::uint8_t {
                                              const DataTableSourceFormat format) {
     const auto* const settings = dynamic_cast<const DataTableImportSettings*>(&baseSettings);
     if (settings == nullptr || settings->tableName.empty() || settings->columns.empty() ||
-        destinationPath.extension() != ".uvtable") {
-        AE_ERROR("DataTableImporter: missing schema settings or invalid .uvtable destination");
+        destinationPath.extension() != ".aetable") {
+        AE_ERROR("DataTableImporter: missing schema settings or invalid .aetable destination");
         return false;
     }
 

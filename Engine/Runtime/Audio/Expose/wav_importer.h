@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -9,7 +9,7 @@ namespace AE::Audio {
 
 /// Registers the bounded raw PCM16 WAV importer for `.wav`. The importer decodes through the
 /// decoder-independent WAV/PCM16 contracts, persists one normalized interleaved AudioAsset as a
-/// `.uvaudio` envelope, and owns no stream cursor, mixer, voice, device, or platform backend.
+/// `.aeaudio` envelope, and owns no stream cursor, mixer, voice, device, or platform backend.
 void RegisterWavImporter(AE::Asset::IAssetImporter& importer);
 
 } // namespace AE::Audio

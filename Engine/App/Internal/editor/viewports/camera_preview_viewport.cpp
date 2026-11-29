@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "camera_preview_viewport.h"
 
 #include <algorithm>
@@ -34,7 +34,7 @@ std::uint64_t CameraPreviewViewport::Render(const Math::Vector2& availableSize,
     m_surface.RenderPass().Settings().viewGrid = false;
     m_surface.ApplyPreviewLighting(overlayState, true);
 
-    const univex::integration::EditorMeshLayerResult meshResult =
+    const ae::integration::EditorMeshLayerResult meshResult =
         m_surface.RenderSceneMeshLayer(m_fallbackCamera, width, height, lookThroughCamera);
 
     overlayState.viewCamera.valid = false;

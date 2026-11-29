@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "material_asset.h"
@@ -62,7 +62,7 @@ public:
     void RevealFile(const std::filesystem::path& absolutePath);
 
     /// Drag payload tag for a content item (the payload is its content-relative path).
-    static constexpr const char* kDragTag = "uve.content";
+    static constexpr const char* kDragTag = "ae.content";
 
     /// How the sidebar and the items share the Asset Table.
     enum class SplitMode : std::uint8_t { SideBySide = 0, Stacked, ItemsOnly, SidebarOnly };
@@ -108,7 +108,7 @@ private:
     void CreateWidgetBlueprint();
     void OpenBlueprint(const std::filesystem::path& full);
     void OpenEntry(std::size_t entryIndex);
-    /// Right-click a clip > Create Montage: AM_<clip>.uvmontage beside it, the clip on its slot
+    /// Right-click a clip > Create Montage: AM_<clip>.aemontage beside it, the clip on its slot
     /// track, opened in the Motion Montage Editor.
     void CreateMontageFromClip(const std::filesystem::path& clipPath);
     /// Puts the montage in the library (made when it does not exist yet).

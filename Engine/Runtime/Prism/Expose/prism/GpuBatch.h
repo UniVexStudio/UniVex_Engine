@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - GPU batching: turns a DrawList into vertex/index buffers + draw batches that ANY graphics API can render.
 //
 // A backend (OpenGL reference in GlBackend.cpp, or your own over another API) does only this per frame:

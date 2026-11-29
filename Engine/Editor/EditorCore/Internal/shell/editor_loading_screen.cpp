@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_loading_screen.h"
 
 #include "prism/Canvas.h"
@@ -258,7 +258,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
     const float topY = std::floor(r.y + (r.h - blockHeight) * 0.5F);
     const float centerX = r.x + r.w * 0.5F;
 
-    // Real univex_logo.png centered cleanly above title & progress.
+    // Real ae_logo.png centered cleanly above title & progress.
     const prism::Rect markRect{std::floor(centerX - logoSide * 0.5F), topY, logoSide, logoSide};
     PaintMark(c, markRect, a);
 

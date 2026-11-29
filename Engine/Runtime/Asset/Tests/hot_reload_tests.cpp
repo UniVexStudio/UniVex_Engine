@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "hot_reload.h"
@@ -86,7 +86,7 @@ TEST_F(HotReloadTest, ReadyIsPublishedOnlyAfterTrackingCompletes) {
     } tracking(hotReload);
     AssetManager manager(threadPool,eventSystem,&tracking);
     manager.RegisterLoader<BlobAsset>([](const auto&,auto& data) { data.resize(8); return true; });
-    auto handle=manager.Load<BlobAsset>(assetDatabase.Register("tracking-publication.uvblob"),assetDatabase);
+    auto handle=manager.Load<BlobAsset>(assetDatabase.Register("tracking-publication.aeblob"),assetDatabase);
     const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
     while(!tracking.entered.try_wait() && std::chrono::steady_clock::now()<deadline) std::this_thread::yield();
     const bool entered=tracking.entered.try_wait();
@@ -100,7 +100,7 @@ TEST_F(HotReloadTest, ReadyIsPublishedOnlyAfterTrackingCompletes) {
 }
 
 TEST_F(HotReloadTest, Poll_DetectsOnDiskChange_ReloadsAssetAndPublishesEvent) {
-    const std::filesystem::path path = "ae_hot_reload_tests_change.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_change.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -146,7 +146,7 @@ TEST_F(HotReloadTest, Poll_DetectsOnDiskChange_ReloadsAssetAndPublishesEvent) {
 }
 
 TEST_F(HotReloadTest, Poll_InvalidDeltaTimes_DoNotMutateAccumulatorOrTriggerReload) {
-    const std::filesystem::path path = "ae_hot_reload_tests_invalid_delta.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_invalid_delta.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -188,7 +188,7 @@ TEST_F(HotReloadTest, Poll_BelowConfiguredInterval_NeverReloads) {
     AssetManager localAssetManager(threadPool, eventSystem, &localHotReload);
     localAssetManager.RegisterLoader<BlobAsset>(LoadBlob);
 
-    const std::filesystem::path path = "ae_hot_reload_tests_below_interval.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_below_interval.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);
@@ -211,7 +211,7 @@ TEST_F(HotReloadTest, Poll_BelowConfiguredInterval_NeverReloads) {
 }
 
 TEST_F(HotReloadTest, Poll_TrackedFileDeleted_LogsWarningAndDoesNotCrash) {
-    const std::filesystem::path path = "ae_hot_reload_tests_deleted.uvblob";
+    const std::filesystem::path path = "ae_hot_reload_tests_deleted.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("version1")));
     const AssetGuid guid = assetDatabase.Register(path);

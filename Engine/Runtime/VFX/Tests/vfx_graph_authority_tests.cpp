@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // The VFX emitter graph is the single source of truth for what an emitter does: only modules wired
 // into their stage's chain are compiled, wires and values change the compiled program, and every
@@ -395,7 +395,7 @@ TEST(VfxGraphAuthorityTest, DetachedModulesSurviveSaveLoadAndGraphRebuild) {
     system.emitters[0].detached.push_back(spare);
     ASSERT_TRUE(Asset::IsParticleSystemAssetValid(system));
 
-    const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_roundtrip.uvfx");
+    const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_roundtrip.aefx");
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(system, path));
     ParticleSystemAsset loaded;
     ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, loaded));
@@ -464,7 +464,7 @@ TEST(VfxGraphAuthorityTest, DeletingOneWirePreservesRemainingUpstreamDetachedCha
         EXPECT_FALSE(hasChainWire(rebuilt, s1, s2));
 
         // Save -> load -> rebuild must preserve detached links while keeping them out of compiled ops.
-        const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_chain_middle.uvfx");
+        const std::filesystem::path path = ::AE::Tests::ScratchPath("detached_chain_middle.aefx");
         ASSERT_TRUE(Asset::SaveParticleSystemAsset(edited, path));
         ParticleSystemAsset reloaded;
         ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, reloaded));
@@ -566,7 +566,7 @@ TEST(VfxGraphAuthorityTest, StageOutputNodePositionsAndOriginPlacementSurviveRou
     EXPECT_NEAR(edited.emitters[0].emitterUpdate.front().graphY, 0.0F, 1.0e-2F);
 
     // Save -> load -> rebuild graph: all 4 stage output nodes AND the (0, 0) module keep their exact positions.
-    const std::filesystem::path path = ::AE::Tests::ScratchPath("stage_nodes_and_origin.uvfx");
+    const std::filesystem::path path = ::AE::Tests::ScratchPath("stage_nodes_and_origin.aefx");
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(edited, path));
     ParticleSystemAsset reloaded;
     ASSERT_TRUE(Asset::LoadParticleSystemAsset(path, reloaded));

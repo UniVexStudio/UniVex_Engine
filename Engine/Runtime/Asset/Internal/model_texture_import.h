@@ -1,13 +1,13 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Texture acquisition shared by the model importers that publish materials beside their model
 // (glTF/GLB today, OBJ/MTL next to it). The FBX importer could only resolve textures somebody had
 // already imported; a GLB carries its images inside the file and an OBJ only names a PNG next to
-// it, so both need to turn source bytes into a registered `.uvtex` themselves, or the model
+// it, so both need to turn source bytes into a registered `.aetex` themselves, or the model
 // arrives with material slots that point at nothing and renders grey.
 //
 // This header owns exactly that step: decode (PNG/JPEG), build the mip chain through the shared
-// texture pipeline, publish `<destination-dir>/<stem>.uvtex` atomically, and register it. It does
+// texture pipeline, publish `<destination-dir>/<stem>.aetex` atomically, and register it. It does
 // not parse model files, decide which slot a texture belongs to, or touch the GPU.
 
 #pragma once
@@ -34,7 +34,7 @@ struct ModelTextureImportOptions final {
 };
 
 /// Decodes one image blob (PNG or JPEG, chosen by its own signature) and publishes it as a
-/// registered `.uvtex` in `destinationPath`'s directory, named from `textureStem`. Returns the
+/// registered `.aetex` in `destinationPath`'s directory, named from `textureStem`. Returns the
 /// registered GUID, or `kInvalidAssetGuid` after logging why the blob could not become a
 /// texture. Nothing is published when the image is rejected, so a failed texture never leaves a
 /// half-written asset behind for the material to reference.
@@ -47,7 +47,7 @@ struct ModelTextureImportOptions final {
                                                       IAssetDatabase& assetDatabase);
 
 /// Resolves a texture file named by a model source into a texture GUID. An already imported
-/// sibling `.uvtex` with that stem wins (re-imports therefore keep their GUIDs); otherwise the file
+/// sibling `.aetex` with that stem wins (re-imports therefore keep their GUIDs); otherwise the file
 /// is read from `sourceDirectory`, decoded and published beside the model exactly as
 /// ImportModelTextureBytes does. Paths that leave `sourceDirectory` - absolute, drive-qualified,
 /// or containing `..` - are refused rather than followed, because a model file is untrusted input.

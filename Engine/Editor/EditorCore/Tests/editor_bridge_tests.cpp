@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <filesystem>
@@ -20,11 +20,11 @@ namespace {
 [[nodiscard]] Core::EngineConfig MakeBridgeTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_editor_bridge_tests.log";
-    config.settingsFilePath = "uve_editor_bridge_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_editor_bridge_tests_assets.json";
-    config.saveDirectoryPath = "uve_editor_bridge_tests_saves";
-    config.shaderCachePath = "uve_editor_bridge_tests_shader_cache";
+    config.logFilePath = "ae_editor_bridge_tests.log";
+    config.settingsFilePath = "ae_editor_bridge_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_editor_bridge_tests_assets.json";
+    config.saveDirectoryPath = "ae_editor_bridge_tests_saves";
+    config.shaderCachePath = "ae_editor_bridge_tests_shader_cache";
     config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
@@ -35,7 +35,7 @@ namespace {
 }
 
 TEST(EditorBridgeTest, AssetTableImportCapability_ReportsRawParserBoundaryForSelectedEntry) {
-    const std::filesystem::path contentRoot = "uve_editor_bridge_content_import_capability";
+    const std::filesystem::path contentRoot = "ae_editor_bridge_content_import_capability";
     std::filesystem::remove_all(contentRoot);
     std::filesystem::create_directories(contentRoot);
     {
@@ -60,7 +60,7 @@ TEST(EditorBridgeTest, AssetTableImportCapability_ReportsRawParserBoundaryForSel
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_content_import_capability.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_content_import_capability.aescene");
         editor.Init();
         EditorBridge bridge(editor);
 
@@ -146,11 +146,11 @@ TEST(EditorBridgeTest, AssetTableImportCapability_ReportsRawParserBoundaryForSel
 }
 
 TEST(EditorBridgeTest, AssetTableAnimationEnvelope_ReportsTypedImporterAuthority) {
-    const std::filesystem::path contentRoot = "uve_editor_bridge_animation_asset";
+    const std::filesystem::path contentRoot = "ae_editor_bridge_animation_asset";
     std::filesystem::remove_all(contentRoot);
     std::filesystem::create_directories(contentRoot);
     {
-        std::ofstream fixture(contentRoot / "walk.uvanim", std::ios::binary);
+        std::ofstream fixture(contentRoot / "walk.aeanim", std::ios::binary);
         ASSERT_TRUE(fixture.is_open());
         fixture << "typed animation envelope placeholder";
     }
@@ -161,7 +161,7 @@ TEST(EditorBridgeTest, AssetTableAnimationEnvelope_ReportsTypedImporterAuthority
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_animation_asset.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_animation_asset.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -179,7 +179,7 @@ TEST(EditorBridgeTest, AssetTableAnimationEnvelope_ReportsTypedImporterAuthority
         select.requestId = 2U;
         select.expectedRevision = refreshed.snapshot.revision;
         select.kind = EditorBridgeRequestKind::SelectAssetTableEntry;
-        select.contentEntryPath = "walk.uvanim";
+        select.contentEntryPath = "walk.aeanim";
         const EditorBridgeResponse selected = bridge.Dispatch(select);
         ASSERT_TRUE(selected.applied);
         ASSERT_TRUE(selected.snapshot.assetTable.importAction.hasSelection);
@@ -213,7 +213,7 @@ TEST(EditorBridgeTest, Snapshot_ObservesNativeEditorChangesAndIncrementsRevision
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_native_state.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_native_state.aescene");
         editor.Init();
         EditorBridge bridge(editor);
 
@@ -242,7 +242,7 @@ TEST(EditorBridgeTest, Dispatch_RejectsStaleMutationAfterNativeEditorChange) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stale_request.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stale_request.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -268,7 +268,7 @@ TEST(EditorBridgeTest, Dispatch_RoutesCreateNameUndoRedoThroughNativeCommands) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_commands.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_commands.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeSnapshot snapshot = bridge.GetSnapshot();
@@ -317,7 +317,7 @@ TEST(EditorBridgeTest, Dispatch_RejectsUnsupportedProtocolAndInvalidEntityWithou
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_rejection.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_rejection.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot snapshot = bridge.GetSnapshot();
@@ -353,7 +353,7 @@ TEST(EditorBridgeTest, Snapshot_CopiesHierarchyInspectorAndNativePanelSessionSta
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_panel_snapshot.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_panel_snapshot.aescene");
         editor.Init();
         EditorBridge bridge(editor);
 
@@ -379,7 +379,7 @@ TEST(EditorBridgeTest, Snapshot_CopiesHierarchyInspectorAndNativePanelSessionSta
         EXPECT_EQ(snapshot.hierarchy.entries[0].displayLabel, "SceneRoot");
         EXPECT_EQ(snapshot.hierarchy.entries[0].depth, 0U);
         EXPECT_EQ(snapshot.hierarchy.entries[0].childCount, 1U);
-        EXPECT_EQ(snapshot.hierarchy.entries[1].displayLabel, "uve_editor_bridge_panel_snapshot"); // the open level's asset name
+        EXPECT_EQ(snapshot.hierarchy.entries[1].displayLabel, "ae_editor_bridge_panel_snapshot"); // the open level's asset name
         EXPECT_EQ(snapshot.hierarchy.entries[2].displayLabel, "World");
         EXPECT_EQ(snapshot.hierarchy.entries[2].depth, 2U);
         EXPECT_EQ(snapshot.hierarchy.entries[3].entity, (EditorBridgeEntityRef{root.index, root.generation}));
@@ -468,7 +468,7 @@ TEST(EditorBridgeTest, Snapshot_BoundsCopiedPanelRowsWithoutClaimingDeletion) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_panel_bound.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_panel_bound.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         for (std::size_t index = 0U; index < kEditorBridgeMaximumPanelEntries + 1U; ++index) {

@@ -1,18 +1,18 @@
-// Internal/BoneShape.cpp - see univex/gizmo/BoneShape.h.
-#include "univex/gizmo/bone_shape.h"
+// Internal/BoneShape.cpp - see ae/gizmo/BoneShape.h.
+#include "ae/gizmo/bone_shape.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
 
-namespace univex::gizmo {
+namespace ae::gizmo {
 namespace {
 
-using univex::math::Cross;
-using univex::math::Dot;
-using univex::math::Length;
-using univex::math::Normalize;
+using ae::math::Cross;
+using ae::math::Dot;
+using ae::math::Length;
+using ae::math::Normalize;
 
 /// A unit vector perpendicular to `axis`, preferring `hint` projected off the axis.
 [[nodiscard]] Vec3 Perpendicular(const Vec3& axis, const Vec3& hint) {
@@ -158,4 +158,4 @@ GizmoMesh BuildBoneMesh(const std::vector<BoneOverlay>& bones, const Vec3& viewD
     return shadow;
 }
 
-} // namespace univex::gizmo
+} // namespace ae::gizmo

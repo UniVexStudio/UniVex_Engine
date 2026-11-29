@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -18,7 +18,7 @@ struct CacheEntry {
     std::vector<std::byte> payload;
 };
 
-/// Returns `<cachePath>/<platform>/<contentHash as 16 lowercase hex digits>.uvshadercache` — the
+/// Returns `<cachePath>/<platform>/<contentHash as 16 lowercase hex digits>.aeshadercache` — the
 /// platform subdirectory (`"linux"`/`"windows"`/`"macos"`) is chosen at compile time, mirroring
 /// engine/platform's own `#if defined(...)` idiom. Never touches the filesystem itself (no
 /// existence check, no directory creation) — purely a deterministic path computation, so it's
@@ -28,7 +28,7 @@ struct CacheEntry {
 
 /// Reads and validates the small binary envelope this cache uses (an 8-byte magic + a
 /// format-version field this module owns entirely, distinct from and not to be confused with the
-/// engine's `.uve*` asset envelope — this is pure derived data, never a shippable asset). Returns
+/// engine's `.ae*` asset envelope — this is pure derived data, never a shippable asset). Returns
 /// `std::nullopt` (never throws) for a missing file, a bad magic/version, or a truncated payload —
 /// every one of these is an ordinary cache miss to the caller, not a hard error.
 [[nodiscard]] std::optional<CacheEntry> ReadCacheEntry(const std::filesystem::path& filePath);

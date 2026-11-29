@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -30,7 +30,7 @@
 
 /// AE_DEBUG is the profile's assertion switch, deliberately not `NDEBUG`. CMake's stock
 /// RelWithDebInfo flags define `NDEBUG`, so deriving from it would strip the assertions out of the
-/// Development profile - the one people actually playtest with. `build_variant_uve.h` above makes
+/// Development profile - the one people actually playtest with. `build_variant_ae.h` above makes
 /// the profile mandatory, so there is no unconfigured case left to fall back to: a translation
 /// unit that reaches this line was built with the definitions the profile table publishes.
 #define AE_DEBUG AE_PROFILE_ASSERTIONS_ENABLED

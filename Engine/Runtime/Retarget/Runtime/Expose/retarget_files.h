@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -18,9 +18,9 @@ namespace AE::Retarget {
 /// What to conform: one character and the animations to play on it. Everything is changed where
 /// it is (no copies), after the originals are saved under `backupRoot`.
 struct RetargetFilesRequest final {
-    /// The character, a `.uvmodel` with a skin.
+    /// The character, a `.aemodel` with a skin.
     std::filesystem::path model;
-    /// The animations, `.uvanim` clips that carry their rest skeleton (imported from an FBX).
+    /// The animations, `.aeanim` clips that carry their rest skeleton (imported from an FBX).
     std::vector<std::filesystem::path> animations;
     /// Where backups go; each run makes a folder of its own inside it (for example
     /// `<content>/.retarget-backup`).

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -16,7 +16,7 @@ namespace AE::Render {
 /// its window and made its GL context current — GlRenderDevice never creates, destroys, or
 /// activates a GL context itself (see docs/CODING_STANDARDS.md, "WindowManager owns the GL
 /// context lifecycle"); it only loads GL function pointers (via the engine's shared proc-table
-/// loader, uve/rhi_opengl/gl_functions_uve.h — see that header for why it is public) and issues
+/// loader, ae/rhi_opengl/gl_functions_ae.h — see that header for why it is public) and issues
 /// GL calls against the context that already exists. Every GL header beyond that one contract
 /// header (`<GL/gl.h>`, `<GL/glext.h>`) and every GLuint/GLenum type is otherwise confined
 /// to engine/render/src/ — this header, like every other public IRenderDevice consumer's, only

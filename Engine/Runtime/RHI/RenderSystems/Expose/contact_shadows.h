@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -30,7 +30,7 @@
 /// `contact_shadow.glsl` implements this contract; the functions below are the CPU mirror of exactly
 /// the same arithmetic (schedule, occlusion rule, visibility mapping) so the algorithm can be tested
 /// without a GPU. The two must be changed together - the tests in
-/// Test/RHI/RenderSystems/contact_shadows_uve_tests.cpp pin the CPU half against an analytically
+/// Test/RHI/RenderSystems/contact_shadows_ae_tests.cpp pin the CPU half against an analytically
 /// known scene, which is what keeps the pair honest.
 namespace AE::Render {
 

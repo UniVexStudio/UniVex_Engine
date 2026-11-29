@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include <cstdint>
@@ -16,7 +16,7 @@ namespace AE::App::Viewports {
 
 /// Entity Editor 3D authoring viewport (`entity_viewport`).
 ///
-/// Composes `ViewportSurface` and `ViewportSceneInteraction` for isolated `.uventity` and
+/// Composes `ViewportSurface` and `ViewportSceneInteraction` for isolated `.aeentity` and
 /// Widget 3D Stage authoring, completely decoupled from Play-in-Editor hooks and Game HUD passes.
 class EntityViewport final {
 public:

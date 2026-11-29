@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include <gtest/gtest.h>
 
 #include "animation_clip_asset.h"
@@ -42,7 +42,7 @@ namespace {
 TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
     const std::filesystem::path dir = std::filesystem::temp_directory_path() / "ae_model_takes_test";
     std::filesystem::create_directories(dir);
-    const std::filesystem::path model = dir / "Hero.uvmodel";
+    const std::filesystem::path model = dir / "Hero.aemodel";
     ASSERT_TRUE(SaveMeshAsset(Triangle(), model));
     EXPECT_TRUE(ListModelAnimations(model).empty()) << "a model saved before takes has none";
 
@@ -59,7 +59,7 @@ TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
     EXPECT_EQ(mesh.vertices.size(), 3U);
     EXPECT_TRUE(mesh.joints.empty());
 
-    // "Hero.uvmodel#Run" is a clip like any file.
+    // "Hero.aemodel#Run" is a clip like any file.
     AnimationClipAsset run;
     ASSERT_TRUE(LoadAnimationClipAsset(MakeEmbeddedClipPath(model, "Run"), run));
     EXPECT_EQ(run.clipId, "Run");
@@ -84,7 +84,7 @@ TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
     EXPECT_TRUE(SplitEmbeddedClipPath(MakeEmbeddedClipPath(model, "A Take"), file, take));
     EXPECT_EQ(take, "A Take");
     EXPECT_EQ(file, model);
-    EXPECT_FALSE(SplitEmbeddedClipPath(dir / "Walk.uvanim", file, take));
+    EXPECT_FALSE(SplitEmbeddedClipPath(dir / "Walk.aeanim", file, take));
     std::filesystem::remove_all(dir);
 }
 
@@ -92,7 +92,7 @@ TEST(ModelAnimationsTest, TakesLiveInTheModelAndReadByTheirPath) {
 } // namespace AE::Asset
 
 TEST(ModelAnimationsTest, DisplayNameReadsModelAndTake) {
-    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Hero.fbx.uvmodel#Walk"), "Hero / Walk");
-    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Jogging.fbx.uvmodel#Jogging"), "Jogging");
-    EXPECT_EQ(AE::Asset::AssetDisplayName("Content/Run.uvanim"), "Run");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Hero.fbx.aemodel#Walk"), "Hero / Walk");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Imported/Jogging.fbx.aemodel#Jogging"), "Jogging");
+    EXPECT_EQ(AE::Asset::AssetDisplayName("Content/Run.aeanim"), "Run");
 }

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Reactive & Dynamic Attribute<T>.
 // Holds either a constant value or a dynamic getter callback (polled lazily).
 #pragma once

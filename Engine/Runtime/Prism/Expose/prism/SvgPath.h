@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Vector Icon & SVG Path definition.
 // Supports programmatic construction and SVG path data parsing (M, L, H, V, C, S, Q, T, Z).
 #pragma once

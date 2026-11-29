@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
-// What the AfterlightEngine activity (Engine/App/Android/java/com/univex/app/UniVexActivity.java) reports to
+// What the AfterlightEngine activity (Engine/App/Android/java/com/afterlight/app/AEActivity.java) reports to
 // native code about the screen it runs full screen on.
 
 #include <optional>
@@ -25,7 +25,7 @@ struct AndroidSafeArea final {
     friend bool operator==(const AndroidSafeArea&, const AndroidSafeArea&) = default;
 };
 
-/// Well-known Android external storage directories reported by UniVexActivity.
+/// Well-known Android external storage directories reported by AEActivity.
 struct AndroidStoragePaths final {
     std::string publicStorageRoot;
     std::string publicDocuments;
@@ -54,34 +54,34 @@ void RequestAndroidAllFilesAccess(ANativeActivity* activity);
 /// function key, or Java unreachable). Attaches the thread to Java for the call.
 [[nodiscard]] unsigned int AndroidKeyCharacter(ANativeActivity* activity, int action, int keyCode, int metaState);
 
-/// Opens Android's file picker (UniVexActivity.pickFile). False when the activity has none.
+/// Opens Android's file picker (AEActivity.pickFile). False when the activity has none.
 [[nodiscard]] bool StartAndroidFilePick(ANativeActivity* activity);
 /// The outcome of the last pick: nothing while it runs, an empty string when it was cancelled,
 /// "error:<reason>" when it failed, else the path of the picked document copied into the app's
 /// cache. Returned once.
 [[nodiscard]] std::optional<std::string> TakeAndroidPickedFile(ANativeActivity* activity);
-/// Opens Android's multi-select file picker (UniVexActivity.pickFiles). False when unavailable.
+/// Opens Android's multi-select file picker (AEActivity.pickFiles). False when unavailable.
 [[nodiscard]] bool StartAndroidMultiFilePick(ANativeActivity* activity);
-/// Opens Android's folder tree picker (UniVexActivity.pickFolder). False when unavailable.
+/// Opens Android's folder tree picker (AEActivity.pickFolder). False when unavailable.
 [[nodiscard]] bool StartAndroidFolderPick(ANativeActivity* activity);
 /// The outcome of the last multi-file or folder pick: nullopt while running, empty string when
 /// cancelled, "error:<reason>" on failure, else '\x1E'-separated staged cache paths. Returned once.
 [[nodiscard]] std::optional<std::string> TakeAndroidPickedPaths(ANativeActivity* activity);
 
-/// Reads plain text from Android's system clipboard (UniVexActivity.getClipboardText), or empty
+/// Reads plain text from Android's system clipboard (AEActivity.getClipboardText), or empty
 /// optional when the activity does not provide it.
 [[nodiscard]] std::optional<std::string> ReadAndroidClipboard(ANativeActivity* activity);
-/// Copies plain text to Android's system clipboard (UniVexActivity.setClipboardText).
+/// Copies plain text to Android's system clipboard (AEActivity.setClipboardText).
 void WriteAndroidClipboard(ANativeActivity* activity, const char* text);
 
-/// Returns a .uvproject path passed to UniVexActivity via Intent extra "project" once, or empty.
+/// Returns a .aeproject path passed to AEActivity via Intent extra "project" once, or empty.
 [[nodiscard]] std::string TakeAndroidLaunchProject(ANativeActivity* activity);
 
-/// Shows or hides the soft keyboard via UniVexActivity's IME InputConnection view. Returns false
-/// if the activity is not a UniVexActivity (caller may fall back to ANativeActivity_showSoftInput).
+/// Shows or hides the soft keyboard via AEActivity's IME InputConnection view. Returns false
+/// if the activity is not a AEActivity (caller may fall back to ANativeActivity_showSoftInput).
 [[nodiscard]] bool SetAndroidSoftKeyboard(ANativeActivity* activity, bool visible);
 
-/// Drains queued IME events ("T:<utf8>" or "K:<androidKeyCode>") emitted by UniVexActivity's
+/// Drains queued IME events ("T:<utf8>" or "K:<androidKeyCode>") emitted by AEActivity's
 /// InputConnection since the previous call.
 [[nodiscard]] std::vector<std::string> DrainAndroidImeEvents(ANativeActivity* activity);
 

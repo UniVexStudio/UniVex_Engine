@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_importer.h"
@@ -69,7 +69,7 @@ TEST_F(AssetImporterTest, ClassifySource_ReportsAuthorityAndRawParserBoundary) {
     constexpr std::array<ClassificationCase, 15> kCases = {{
         {"Readme.TXT", AssetImportSourceKind::PlainText, "txt", true, false,
          "built-in text parser is registered"},
-        {"Character.UVMODEL", AssetImportSourceKind::MeshEnvelope, "uvmodel", true, false,
+        {"Character.UVMODEL", AssetImportSourceKind::MeshEnvelope, "aemodel", true, false,
          "built-in generic copy importer is registered"},
         {"Walk.UVANIM", AssetImportSourceKind::AnimationEnvelope, "uvanim", true, false,
          "built-in generic copy importer is registered"},
@@ -210,9 +210,9 @@ TEST_F(AssetImporterTest, Import_GenericImporter_CopiesFileAndRegistersGuid) {
 }
 
 TEST_F(AssetImporterTest, Import_GenericImporter_CreatesMissingDestinationDirectories) {
-    const std::filesystem::path sourcePath = "ae_asset_importer_nested_source.uvmodel";
+    const std::filesystem::path sourcePath = "ae_asset_importer_nested_source.aemodel";
     const std::filesystem::path destinationDirectory = "ae_asset_importer_nested_destination";
-    const std::filesystem::path destinationPath = destinationDirectory / "nested" / "asset.uvmodel";
+    const std::filesystem::path destinationPath = destinationDirectory / "nested" / "asset.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove_all(destinationDirectory);
     WriteFixtureFile(sourcePath, "typed AE envelope import");
@@ -341,7 +341,7 @@ TEST(AssetImportSettingsTest, TextImportSettings_CacheVersionIsStable) {
 
 TEST_F(AssetImporterTest, Import_TypedAEEnvelopeExtensions_CopyAndRegisterGuid) {
     constexpr std::array<std::string_view, 4> kTypedEnvelopeExtensions = {
-        ".uvmodel", ".uvtex", ".uvshader", ".uvmat"};
+        ".aemodel", ".aetex", ".aeshader", ".aemat"};
 
     for (const std::string_view extension : kTypedEnvelopeExtensions) {
         const std::filesystem::path sourcePath =
@@ -378,7 +378,7 @@ TEST_F(AssetImporterTest, Import_RawShaderSource_InfersStageAndPublishesTypedEnv
         const std::filesystem::path sourcePath =
             std::string("ae_asset_importer_raw_shader_source") + std::string(expected.extension);
         const std::filesystem::path destinationPath =
-            std::string("ae_asset_importer_raw_shader_destination") + std::string(expected.extension) + ".uvshader";
+            std::string("ae_asset_importer_raw_shader_destination") + std::string(expected.extension) + ".aeshader";
         std::filesystem::remove(sourcePath);
         std::filesystem::remove(destinationPath);
         WriteFixtureFile(sourcePath, "#version 450\nvoid main() {}\n");
@@ -399,7 +399,7 @@ TEST_F(AssetImporterTest, Import_RawShaderSource_InfersStageAndPublishesTypedEnv
 
 TEST_F(AssetImporterTest, Import_RawShaderSource_RejectsEmptySourceAndPreservesDestination) {
     const std::filesystem::path sourcePath = "ae_asset_importer_raw_shader_empty.vert";
-    const std::filesystem::path destinationPath = "ae_asset_importer_raw_shader_empty.uvshader";
+    const std::filesystem::path destinationPath = "ae_asset_importer_raw_shader_empty.aeshader";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteFixtureFile(destinationPath, "prior typed shader");

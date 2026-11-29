@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - TransformGizmo: engine-facing 3D manipulator (move / rotate / scale / universal move+rotate / dot handles).
 //
 // The gizmo owns no scene. Each frame the host gives it a camera and the target's world matrix; the gizmo

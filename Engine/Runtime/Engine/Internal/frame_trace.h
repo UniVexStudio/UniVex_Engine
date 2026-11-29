@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,9 +11,9 @@ namespace AE::Core {
 
 /// Frame-time trace for benchmarking: one CSV row per frame, written once at Flush().
 ///
-/// Disabled unless the environment variable UVE_FRAME_TRACE names the CSV path, so an ordinary
+/// Disabled unless the environment variable AE_FRAME_TRACE names the CSV path, so an ordinary
 /// run pays one cached bool load per frame. Rows are buffered in memory (bounded by
-/// UVE_FRAME_TRACE_MAX, default 20000) and written in a single pass during shutdown, which keeps
+/// AE_FRAME_TRACE_MAX, default 20000) and written in a single pass during shutdown, which keeps
 /// file I/O out of the frames being measured.
 class FrameTrace final {
 public:

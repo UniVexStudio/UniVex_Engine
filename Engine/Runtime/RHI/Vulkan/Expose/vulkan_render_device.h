@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // VulkanRenderDevice — the engine's second real IRenderDevice backend and the milestone-1
 // (M1) "bootstrap" of the approved modern-GPU path. M1 scope is
@@ -180,7 +180,7 @@ public:
     /// `windowManager` must be the engine's real window manager (headless
     /// NullWindowManager deliberately cannot satisfy this — Vulkan is a windowed backend
     /// in this build). It is queried via RTTI for the Window::IVulkanWindowSurface
-    /// capability (see i_vulkan_window_surface_uve.h for why an interface + dynamic_cast and
+    /// capability (see i_vulkan_window_surface_ae.h for why an interface + dynamic_cast and
     /// not a virtual on IWindowManager itself): implementations without it — the Android
     /// window manager, stubs, test doubles — immediately disqualify the backend. Pass a
     /// reference instead of the raw IVulkanWindowSurface to preserve the established

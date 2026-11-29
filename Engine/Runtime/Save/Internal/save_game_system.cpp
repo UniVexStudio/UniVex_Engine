@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "save_game_system.h"
@@ -51,18 +51,18 @@ namespace {
 }
 
 [[nodiscard]] std::filesystem::path SlotFilePath(const std::filesystem::path& saveDirectory, int slotIndex) {
-    return saveDirectory / (SlotFileStem(slotIndex) + ".uvsave");
+    return saveDirectory / (SlotFileStem(slotIndex) + ".aesave");
 }
 
 /// The atomic-write staging path Save() writes to before renaming over SlotFilePath().
 [[nodiscard]] std::filesystem::path TempSaveFilePath(const std::filesystem::path& saveDirectory, int slotIndex) {
-    return saveDirectory / (SlotFileStem(slotIndex) + ".uvsave.tmp");
+    return saveDirectory / (SlotFileStem(slotIndex) + ".aesave.tmp");
 }
 
-/// The scratch `.uvscene`-shaped file Save()/Load() bounce world-state JSON through, to
+/// The scratch `.aescene`-shaped file Save()/Load() bounce world-state JSON through, to
 /// reuse Scene::ISceneSerializer without exposing its private per-component JSON table.
 [[nodiscard]] std::filesystem::path ScratchScenePath(const std::filesystem::path& saveDirectory, int slotIndex) {
-    return saveDirectory / ("." + SlotFileStem(slotIndex) + "_scratch.uvscene");
+    return saveDirectory / ("." + SlotFileStem(slotIndex) + "_scratch.aescene");
 }
 
 class ScratchFileCleanup final {
@@ -102,9 +102,7 @@ private:
     try {
         const nlohmann::json json = nlohmann::json::parse(text);
         GameStateMetadata metadata;
-        metadata.savedAtUnixSeconds = json.contains("savedAtUnixSeconds")
-                                          ? json.at("savedAtUnixSeconds").get<std::int64_t>()
-                                          : json.at("savedAtUnixSecondsUVE").get<std::int64_t>();
+        metadata.savedAtUnixSeconds = json.at("savedAtUnixSeconds").get<std::int64_t>();
         metadata.engineVersionMajor = json.at("engineVersionMajor").get<std::uint32_t>();
         metadata.engineVersionMinor = json.at("engineVersionMinor").get<std::uint32_t>();
         metadata.engineVersionPatch = json.at("engineVersionPatch").get<std::uint32_t>();
@@ -134,7 +132,7 @@ private:
     }
 }
 
-/// Builds a `.uvsave` payload: `metadataJsonLength uint32`, `metadataJsonBytes`,
+/// Builds a `.aesave` payload: `metadataJsonLength uint32`, `metadataJsonBytes`,
 /// `worldJsonLength uint64`, `worldJsonBytes` — the *only* function that touches this fixed
 /// layout, so a future increment can wrap this function's output (and SplitSavePayload's
 /// input) through a compressor/encryptor without touching anything else in this file.
@@ -148,7 +146,7 @@ private:
     return CompressSavePayload(payload);
 }
 
-/// Splits a `.uvsave` payload back into its metadata and world JSON byte sections. Returns
+/// Splits a `.aesave` payload back into its metadata and world JSON byte sections. Returns
 /// false (no logging — callers attach path/slot context) on any truncation, bounds, or trailing-byte failure.
 [[nodiscard]] bool SplitSavePayload(const std::vector<std::byte>& payload,
                                         std::vector<std::byte>& outMetadataJsonBytes,
@@ -167,7 +165,7 @@ private:
     return offset == payload.size();
 }
 
-/// Reads only the metadata section of a `.uvsave` payload — never copies the (potentially much
+/// Reads only the metadata section of a `.aesave` payload — never copies the (potentially much
 /// larger) world JSON bytes, keeping GetSaveMetadata() cheap relative to a full Load().
 [[nodiscard]] bool SplitSaveMetadataOnly(const std::vector<std::byte>& payload,
                                              std::vector<std::byte>& outMetadataJsonBytes) {

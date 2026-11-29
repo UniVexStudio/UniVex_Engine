@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - monotonic bump allocator for per-frame scratch memory.
 // Steady-state frames reuse pre-allocated blocks with zero OS/heap allocations.
 #pragma once

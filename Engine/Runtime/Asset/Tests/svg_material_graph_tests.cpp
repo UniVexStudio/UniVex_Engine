@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -49,7 +49,7 @@ TEST(MaterialGraphCompilerTest, CompilesGraphDetectsCyclesAndRoundTripsFile) {
 
     // Save and reload round-trip.
     const std::filesystem::path tmp =
-        std::filesystem::temp_directory_path() / "ae_test_matgraph.uvmatgraph";
+        std::filesystem::temp_directory_path() / "ae_test_matgraph.aematgraph";
     ASSERT_TRUE(SaveMaterialGraphAsset(graph, tmp));
     MaterialGraphAsset reloaded{};
     ASSERT_TRUE(LoadMaterialGraphAsset(tmp, reloaded));

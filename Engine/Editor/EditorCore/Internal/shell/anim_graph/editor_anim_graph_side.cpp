@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Animation Graph side panel while a State Machine or a Blend Space is open: everything about
 // the picked transition (its conditions, exit phase, start, fade and curve, interruptible, on,

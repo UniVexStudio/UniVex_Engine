@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The world a script reaches through the engine: traces against real colliders, messages to
 // other scripts, removal at the end of the frame (self-removal included), and save slots.
@@ -36,10 +36,10 @@ Core::EngineConfig MakeServicesTestConfig() {
     config.enableConsoleLogging = false;
     config.logFilePath = "ae_script_services_tests.log";
     config.threadPoolWorkerCount = 2;
-    config.settingsFilePath = "ae_script_services_tests.uvsettings";
-    config.assetDatabaseFilePath = "ae_script_services_tests.uvassetdb";
-    config.projectSettingsFilePath = "ae_script_services_tests.project.uvsettings";
-    config.inputMapFilePath = "ae_script_services_tests.project.uvinput";
+    config.settingsFilePath = "ae_script_services_tests.aesettings";
+    config.assetDatabaseFilePath = "ae_script_services_tests.aeassetdb";
+    config.projectSettingsFilePath = "ae_script_services_tests.project.aesettings";
+    config.inputMapFilePath = "ae_script_services_tests.project.aeinput";
     config.headless = true;
     return config;
 }
@@ -87,7 +87,7 @@ TEST(ScriptServicesTest, TracesMessagesRemovalAndSaveSlotsWorkThroughTheEngine) 
         shooterGraph.Exec(shot, coins).Exec(coins, write).Exec(write, destroy);
         shooterGraph.Wire(doomed, 0U, destroy, 1U).Exec(destroy, destroySelf);
     }
-    ASSERT_TRUE(fileSystem.WriteFile("shooter.uvbp", shooterGraph.Bytes()));
+    ASSERT_TRUE(fileSystem.WriteFile("shooter.aebp", shooterGraph.Bytes()));
     ::AE::Tests::TestGraph listenerGraph;
     listenerGraph.Var("heard", PinType::String, "").Var("from", PinType::String, "");
     {
@@ -96,7 +96,7 @@ TEST(ScriptServicesTest, TracesMessagesRemovalAndSaveSlotsWorkThroughTheEngine) 
         const std::uint32_t from = listenerGraph.Node("set_variable", {}, "from");
         listenerGraph.Exec(event, heard).Exec(heard, from).Wire(event, 1U, heard, 1U).Wire(event, 2U, from, 1U);
     }
-    ASSERT_TRUE(fileSystem.WriteFile("listener.uvbp", listenerGraph.Bytes()));
+    ASSERT_TRUE(fileSystem.WriteFile("listener.aebp", listenerGraph.Bytes()));
     ::AE::Tests::TestGraph doomedGraph;
     doomedGraph.Var("x", PinType::Int, "0");
     {
@@ -105,7 +105,7 @@ TEST(ScriptServicesTest, TracesMessagesRemovalAndSaveSlotsWorkThroughTheEngine) 
         const std::uint32_t bye = doomedGraph.Node("call_custom_event_on", {"", "", "Bye", "Doomed"});
         doomedGraph.Exec(destroyed, bye).Wire(target, 0U, bye, 1U);
     }
-    ASSERT_TRUE(fileSystem.WriteFile("doomed.uvbp", doomedGraph.Bytes()));
+    ASSERT_TRUE(fileSystem.WriteFile("doomed.aebp", doomedGraph.Bytes()));
 
     const auto make = [&](const std::string& name, const std::string& script, const Math::Vector3 at) {
         const Scene::Entity entity = entities.CreateEntity();
@@ -120,9 +120,9 @@ TEST(ScriptServicesTest, TracesMessagesRemovalAndSaveSlotsWorkThroughTheEngine) 
     };
     const Scene::Entity floor = make("Floor", "", Math::Vector3{0.0F, -2.0F, 0.0F});
     entities.AddComponent<Scene::ColliderComponent>(floor, Scene::ColliderComponent{});
-    const Scene::Entity shooter = make("Shooter", "shooter.uvbp", Math::Vector3{});
-    const Scene::Entity listener = make("Listener", "listener.uvbp", Math::Vector3{10.0F, 0.0F, 0.0F});
-    const Scene::Entity doomed = make("Doomed", "doomed.uvbp", Math::Vector3{20.0F, 0.0F, 0.0F});
+    const Scene::Entity shooter = make("Shooter", "shooter.aebp", Math::Vector3{});
+    const Scene::Entity listener = make("Listener", "listener.aebp", Math::Vector3{10.0F, 0.0F, 0.0F});
+    const Scene::Entity doomed = make("Doomed", "doomed.aebp", Math::Vector3{20.0F, 0.0F, 0.0F});
 
     for (int frame = 0; frame < 30 && entities.IsAlive(shooter); ++frame) {
         engine.TickFrame();

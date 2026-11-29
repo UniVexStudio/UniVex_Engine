@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -10,7 +10,7 @@ namespace AE::Asset {
 /// AssetBundle is the concrete, engine-standard implementation of IAssetBundle. Holds no
 /// persistent members of its own (same "stateless, dependencies passed per-call" shape as
 /// SceneSerializer) — the payload layout (entry count, then per-entry
-/// guid/name/data-length/data) is entirely private to asset_bundle_uve.cpp.
+/// guid/name/data-length/data) is entirely private to asset_bundle_ae.cpp.
 class AssetBundle final : public IAssetBundle {
 public:
     AssetBundle() = default;

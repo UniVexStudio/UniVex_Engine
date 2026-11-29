@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -21,7 +21,7 @@ inline constexpr std::string_view kProjectTemplatesDirectoryName = "project_temp
 inline constexpr std::string_view kDefaultProjectContentDirectoryName = "Content";
 /// The descriptor every template directory carries.
 inline constexpr std::string_view kProjectTemplateManifestFileName = "template.json";
-inline constexpr std::string_view kProjectTemplateFormat = "uvtemplate";
+inline constexpr std::string_view kProjectTemplateFormat = "aetemplate";
 inline constexpr std::uint32_t kCurrentProjectTemplateSchemaVersion = 1U;
 /// Upper bound on a template descriptor's size; a descriptor is a short JSON document.
 inline constexpr std::uintmax_t kMaximumProjectTemplateManifestBytes = 1024U * 1024U;
@@ -30,7 +30,7 @@ inline constexpr std::size_t kMaximumStarterObjects = 256U;
 
 /// File, in the root of a newly created project, listing the objects its startup scene begins
 /// with. The editor builds that scene from it the first time the project opens, then removes it.
-inline constexpr std::string_view kProjectStarterSceneFileName = "starter_scene.uvstarter";
+inline constexpr std::string_view kProjectStarterSceneFileName = "starter_scene.aestarter";
 inline constexpr std::string_view kProjectStarterSceneFormat = "uvstarter";
 inline constexpr std::uint32_t kCurrentProjectStarterSceneSchemaVersion = 1U;
 

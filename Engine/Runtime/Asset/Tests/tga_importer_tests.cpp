@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <cstdint>
@@ -42,7 +42,7 @@ void WriteBytes(const std::filesystem::path& path, const std::vector<std::byte>&
 
 TEST(TgaImporterTest, Import_DecodesTgaToTextureEnvelopeAndRegistersGuid) {
     const std::filesystem::path sourcePath = "ae_tga_importer_source.tga";
-    const std::filesystem::path destinationPath = "ae_tga_importer_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_tga_importer_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, MakeTga24OneByOne());
@@ -68,7 +68,7 @@ TEST(TgaImporterTest, Import_DecodesTgaToTextureEnvelopeAndRegistersGuid) {
 
 TEST(TgaImporterTest, Import_InvalidTgaPreservesExistingDestination) {
     const std::filesystem::path sourcePath = "ae_tga_importer_invalid_source.tga";
-    const std::filesystem::path destinationPath = "ae_tga_importer_existing_destination.uvtex";
+    const std::filesystem::path destinationPath = "ae_tga_importer_existing_destination.aetex";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, {std::byte{0x01}, std::byte{0x02}, std::byte{0x03}});
@@ -92,7 +92,7 @@ TEST(TgaImporterTest, Import_InvalidTgaPreservesExistingDestination) {
 
 TEST(TgaImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
     const std::filesystem::path sourcePath = "ae_tga_importer_wrong_destination.tga";
-    const std::filesystem::path destinationPath = "ae_tga_importer_wrong_destination.uvmodel";
+    const std::filesystem::path destinationPath = "ae_tga_importer_wrong_destination.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteBytes(sourcePath, MakeTga24OneByOne());

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "hot_reload.h"
 #include <algorithm>
 #include <atomic>
@@ -90,7 +90,7 @@ class HotReloadBackendTest : public ::testing::Test {
 TEST_F(HotReloadBackendTest, ForcedPollingDebouncesAndPublishesRealReloadedData) {
     Configure(HotReloadPreference::Polling);
     EXPECT_EQ(reload->GetBackend(), HotReloadBackend::Polling);
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -111,7 +111,7 @@ TEST_F(HotReloadBackendTest, ForcedPollingDebouncesAndPublishesRealReloadedData)
 }
 TEST_F(HotReloadBackendTest, DeleteThenRecreateWithIdenticalMetadataReloadsWithoutDestroyingLastGoodData) {
     Configure(HotReloadPreference::Polling);
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -129,7 +129,7 @@ TEST_F(HotReloadBackendTest, DeleteThenRecreateWithIdenticalMetadataReloadsWitho
 }
 TEST_F(HotReloadBackendTest, RepeatedTrackDoesNotEraseObservedChanges) {
     Configure(HotReloadPreference::Polling);
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -141,7 +141,7 @@ TEST_F(HotReloadBackendTest, RepeatedTrackDoesNotEraseObservedChanges) {
 }
 TEST_F(HotReloadBackendTest, DatabaseRelocationPreservesGuidAndNoticesRename) {
     Configure(HotReloadPreference::Automatic);
-    const auto path = root / "before.uvblob", after = root / "after.uvblob";
+    const auto path = root / "before.aeblob", after = root / "after.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -153,7 +153,7 @@ TEST_F(HotReloadBackendTest, DatabaseRelocationPreservesGuidAndNoticesRename) {
 }
 TEST_F(HotReloadBackendTest, RequestsAreSortedAndUntrackedFilesDoNotTriggerFurtherReloads) {
     Configure(HotReloadPreference::Automatic);
-    const auto aPath = root / "a.uvblob", bPath = root / "b.uvblob";
+    const auto aPath = root / "a.aeblob", bPath = root / "b.aeblob";
     const auto a = Load(aPath), b = Load(bPath);
     ASSERT_TRUE(a);
     ASSERT_TRUE(b);
@@ -179,7 +179,7 @@ TEST_F(HotReloadBackendTest, NativeSameSizeSameTimestampWritesAreDetectedAndCoal
     Configure(HotReloadPreference::Automatic);
     if (reload->GetBackend() != HotReloadBackend::Inotify)
         GTEST_SKIP() << "Native inotify unavailable; polling is covered separately";
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -206,7 +206,7 @@ TEST_F(HotReloadBackendTest, RealNativeQueueOverflowRescansLostSameMetadataWrite
     std::size_t limit = 0U;
     if (!(limitFile >> limit) || limit == 0U || limit > 65536U)
         GTEST_SKIP() << "Kernel queue outside bounded fixture range 1..65536";
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -227,7 +227,7 @@ TEST_F(HotReloadBackendTest, RealNativeQueueOverflowRescansLostSameMetadataWrite
 }
 TEST_F(HotReloadBackendTest, ChangeDuringAnInFlightLoadRemainsPending) {
     Configure(HotReloadPreference::Polling);
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -269,7 +269,7 @@ TEST_F(HotReloadBackendTest, ChangeDuringAnInFlightLoadRemainsPending) {
 }
 TEST_F(HotReloadBackendTest, EpochTimestampIsNotAnUninitializedSentinel) {
     Configure(HotReloadPreference::Polling);
-    const auto path = root / "asset.uvblob";
+    const auto path = root / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     const auto epoch = std::filesystem::file_time_type{};
@@ -285,7 +285,7 @@ TEST_F(HotReloadBackendTest, NativeDirectoryReplacementRearmsAndRescans) {
         GTEST_SKIP() << "Native inotify unavailable";
     const auto directory = root / "watched";
     ASSERT_TRUE(std::filesystem::create_directory(directory));
-    const auto path = directory / "asset.uvblob";
+    const auto path = directory / "asset.aeblob";
     const auto guid = Load(path);
     ASSERT_TRUE(guid);
     Poll();
@@ -304,7 +304,7 @@ TEST_F(HotReloadBackendTest, NativeSymlinkTargetDirectoryIsAlsoWatched) {
     if (reload->GetBackend() != HotReloadBackend::Inotify)
         GTEST_SKIP() << "Native inotify unavailable";
     ASSERT_TRUE(std::filesystem::create_directory(root / "target"));
-    const auto target = root / "target/data.uvblob", alias = root / "alias.uvblob";
+    const auto target = root / "target/data.aeblob", alias = root / "alias.aeblob";
     ASSERT_TRUE(WriteBlob(target, std::byte{1}));
     std::error_code error;
     std::filesystem::create_symlink(target, alias, error);

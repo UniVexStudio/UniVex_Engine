@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -21,7 +21,7 @@ namespace AE::Render {
 /// ILightSystem::ExtractActiveLights's own doc comment), not a distance- or
 /// importance-based selection. A compile-time constant, not an EngineConfig field — mirrors
 /// the existing fixed-texture-slot-constant precedent (kAlbedoTextureSlot etc. in
-/// renderer_3d_uve.cpp) rather than adding runtime configurability nobody asked for.
+/// renderer_3d_ae.cpp) rather than adding runtime configurability nobody asked for.
 constexpr std::size_t kMaxLights = 16;
 
 /// One light slot's data for this frame, extracted by ILightSystem::ExtractActiveLights().

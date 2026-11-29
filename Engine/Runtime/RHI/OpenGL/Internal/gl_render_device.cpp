@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gl_render_device.h"
@@ -80,7 +80,7 @@ void* EglProcAddressBridge(const char* name) {
     return address;
 }
 #else
-// Bridges GLFW's proc-address lookup (GLFWglproc, a void(*)(void)) to gl_functions_uve.h's
+// Bridges GLFW's proc-address lookup (GLFWglproc, a void(*)(void)) to gl_functions_ae.h's
 // injected `void* (*)(const char*)` shape, so the loader itself never needs to include GLFW.
 void* GlfwProcAddressBridge(const char* name) {
     return reinterpret_cast<void*>(glfwGetProcAddress(name));

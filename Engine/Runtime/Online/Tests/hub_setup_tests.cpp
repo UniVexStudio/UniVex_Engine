@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hub_setup.h"
 
@@ -128,7 +128,7 @@ TEST_F(HubSetupTest, InstallsUpgradesRegistersAndUninstalls) {
 #if !defined(_WIN32)
     // Desktop entry, media type for project files, and the two icons.
     EXPECT_EQ(countFiles(), 4U);
-    std::ifstream desktop(entries / "applications" / "univex-hub.desktop");
+    std::ifstream desktop(entries / "applications" / "ae-hub.desktop");
     const std::string entryText{std::istreambuf_iterator<char>(desktop), std::istreambuf_iterator<char>()};
     EXPECT_NE(entryText.find(std::string("MimeType=") + std::string(kProjectMediaType)), std::string::npos);
     EXPECT_NE(entryText.find(" %f"), std::string::npos);

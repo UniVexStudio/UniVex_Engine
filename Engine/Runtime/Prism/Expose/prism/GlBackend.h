@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - OpenGL 3.3+ reference render backend. No window-system dependency: the host creates the GL context,
 // makes it current on the calling thread, and passes a function loader (e.g. SDL_GL_GetProcAddress, glfwGetProcAddress,
 // wglGetProcAddress). Use this file and GpuBatch.h as the worked example for a backend over your own graphics API:

@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-AfterlightEngine and UniVex Hub include, link against, or bundle the third-party libraries, fonts, and runtime components listed below. Each component remains under its own license.
+AfterlightEngine and Afterlight Hub include, link against, or bundle the third-party libraries, fonts, and runtime components listed below. Each component remains under its own license.
 
 When you ship a game or application built with AfterlightEngine, keep this file (or the applicable notices below) in your product documentation or credits.
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // An entity file's thumbnail scene: its meshes and primitives gathered into one mesh, each where the
 // entity's transforms put it, so the thumbnail renderer frames and shades them with its own camera.
 #include "editor_entity_thumbnail.h"
@@ -116,10 +116,6 @@ bool BuildEntityThumbnailScene(const std::filesystem::path& entityFile, Asset::I
     std::vector<std::int64_t> order;
     const auto findComp = [](const nlohmann::json& components, const char* name) -> const nlohmann::json* {
         if (const auto it = components.find(name); it != components.end() && it->is_object()) {
-            return &(*it);
-        }
-        const std::string legacy = std::string(name) + "UVE";
-        if (const auto it = components.find(legacy); it != components.end() && it->is_object()) {
             return &(*it);
         }
         return nullptr;

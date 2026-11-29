@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "prefab_system.h"
@@ -468,7 +468,7 @@ TEST_F(PrefabSystemTest, SaveThenInstantiate_ProducesEntityWithSameComponentValu
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{11}, Asset::AssetGuid{12}});
 
-    const std::filesystem::path prefabPath = "ae_prefab_tests_oak.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_oak.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -492,7 +492,7 @@ TEST_F(PrefabSystemTest, SaveThenInstantiate_ProducesEntityWithSameComponentValu
 TEST_F(PrefabSystemTest, InstantiateWithRevision_StampsRevisionAndRejectsZero) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{13}, Asset::AssetGuid{14}});
-    const std::filesystem::path prefabPath = "ae_prefab_tests_revision.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_revision.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -517,7 +517,7 @@ TEST_F(PrefabSystemTest, InstantiateTwice_ProducesIndependentEntities) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<Rigid3DComponent>(source, Rigid3DComponent{1.0F, false});
 
-    const std::filesystem::path prefabPath = "ae_prefab_tests_independent.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_independent.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
 
@@ -538,7 +538,7 @@ TEST_F(PrefabSystemTest, Instantiate_InvalidParentFailsBeforeEntityMutation) {
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{21}, Asset::AssetGuid{22}});
     sceneGraph.AttachTransform(entityManager, source, TransformComponent{});
 
-    const std::filesystem::path prefabPath = "ae_prefab_tests_invalid_parent.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_invalid_parent.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
     const std::size_t entityCountBefore = entityManager.GetEntityCount();
@@ -559,7 +559,7 @@ TEST_F(PrefabSystemTest, Instantiate_WithParent_ReparentsNewRoot) {
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{21}, Asset::AssetGuid{22}});
     sceneGraph.AttachTransform(entityManager, source, TransformComponent{});
 
-    const std::filesystem::path prefabPath = "ae_prefab_tests_reparent.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_reparent.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
 
@@ -577,7 +577,7 @@ TEST_F(PrefabSystemTest, Instantiate_WithParent_AttachesTransformToTransformless
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{23}, Asset::AssetGuid{24}});
 
-    const std::filesystem::path prefabPath = "ae_prefab_tests_transformless_parent.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_tests_transformless_parent.aeprefab";
     std::filesystem::remove(prefabPath);
     const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
     ASSERT_NE(guid, Asset::kInvalidAssetGuid);
@@ -618,7 +618,7 @@ TEST_F(PrefabSystemTest, NestedPrefab_PreservesSourceGuidWithoutRecursiveReinsta
     const Entity innerSource = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(innerSource, MeshComponent{Asset::AssetGuid{31}, Asset::AssetGuid{32}});
     sceneGraph.AttachTransform(entityManager, innerSource, TransformComponent{});
-    const std::filesystem::path innerPath = "ae_prefab_tests_inner.uvprefab";
+    const std::filesystem::path innerPath = "ae_prefab_tests_inner.aeprefab";
     std::filesystem::remove(innerPath);
     const Asset::AssetGuid innerGuid =
         prefabSystem.SavePrefab(entityManager, assetDatabase, innerSource, innerPath);
@@ -629,7 +629,7 @@ TEST_F(PrefabSystemTest, NestedPrefab_PreservesSourceGuidWithoutRecursiveReinsta
         prefabSystem.Instantiate(entityManager, sceneGraph, assetDatabase, innerGuid, outerRoot);
     ASSERT_NE(innerInstance, kInvalidEntity);
 
-    const std::filesystem::path outerPath = "ae_prefab_tests_outer.uvprefab";
+    const std::filesystem::path outerPath = "ae_prefab_tests_outer.aeprefab";
     std::filesystem::remove(outerPath);
     const Asset::AssetGuid outerGuid =
         prefabSystem.SavePrefab(entityManager, assetDatabase, outerRoot, outerPath);
@@ -659,7 +659,7 @@ TEST_F(PrefabSystemTest, NestedPrefab_PreservesSourceGuidWithoutRecursiveReinsta
 
 TEST_F(PrefabSystemTest, SavePrefab_RegistrationExceptionFailsClosed) {
     const Entity source = entityManager.CreateEntity();
-    const std::filesystem::path path = "ae_prefab_tests_registration_exception.uvprefab";
+    const std::filesystem::path path = "ae_prefab_tests_registration_exception.aeprefab";
     std::filesystem::remove(path);
     ThrowingPrefabAssetDatabase throwingDatabase;
     throwingDatabase.throwOnRegister = true;
@@ -684,7 +684,7 @@ TEST_F(PrefabSystemTest, Instantiate_ResolutionUnknownExceptionFailsBeforeEntity
 
 TEST_F(PrefabSystemTest, SavePrefab_InvalidRegistrationFailsBeforeRegistrySave) {
     const Entity source = entityManager.CreateEntity();
-    const std::filesystem::path path = "ae_prefab_tests_invalid_registration.uvprefab";
+    const std::filesystem::path path = "ae_prefab_tests_invalid_registration.aeprefab";
     std::filesystem::remove(path);
     RejectingPrefabAssetDatabase rejectingDatabase;
 
@@ -699,7 +699,7 @@ TEST_F(PrefabSystemTest, SavePrefab_SamePathTwice_KeepsGuidStable) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{41}, Asset::AssetGuid{42}});
 
-    const std::filesystem::path path = "ae_prefab_tests_stable_guid.uvprefab";
+    const std::filesystem::path path = "ae_prefab_tests_stable_guid.aeprefab";
     std::filesystem::remove(path);
 
     const Asset::AssetGuid firstGuid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, path);

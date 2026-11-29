@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // FBX import publication tests (Foundation WP7). The fixtures are the same ASCII FBX 7.4 shape
 // the converter tests use: one floor quad plus materials. What is under test here is the step
-// after conversion - one `.uvmat` per material beside the `.uvmodel`, texture references that
+// after conversion - one `.aemat` per material beside the `.aemodel`, texture references that
 // resolve ONLY to textures somebody actually imported, and GUIDs that survive a re-import.
 
 #include "asset_importer.h"
@@ -185,7 +185,7 @@ protected:
     [[nodiscard]] static std::vector<std::filesystem::path> PublishedMaterials() {
         std::vector<std::filesystem::path> materials;
         for (const auto& entry : std::filesystem::directory_iterator(kScratchDirectory)) {
-            if (entry.path().extension() == ".uvmat") {
+            if (entry.path().extension() == ".aemat") {
                 materials.push_back(entry.path());
             }
         }
@@ -198,7 +198,7 @@ protected:
 
 TEST_F(FbxImporterTest, FbxImportPublishesOneUvmatPerMaterial) {
     const std::filesystem::path source = Scratch("crate.fbx");
-    const std::filesystem::path destination = Scratch("crate.uvmodel");
+    const std::filesystem::path destination = Scratch("crate.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kTwoMaterials),
                                        kFloorConnections));
 
@@ -215,8 +215,8 @@ TEST_F(FbxImporterTest, FbxImportPublishesOneUvmatPerMaterial) {
 
     const std::filesystem::path redPath = database.Resolve(mesh.materialGuids[0]);
     const std::filesystem::path bluePath = database.Resolve(mesh.materialGuids[1]);
-    EXPECT_EQ(redPath.filename(), "crate.Red_Paint.uvmat") << "<model-stem>.<sanitised-name>.uvmat";
-    EXPECT_EQ(bluePath.filename(), "crate.Blue.uvmat");
+    EXPECT_EQ(redPath.filename(), "crate.Red_Paint.aemat") << "<model-stem>.<sanitised-name>.aemat";
+    EXPECT_EQ(bluePath.filename(), "crate.Blue.aemat");
     EXPECT_EQ(PublishedMaterials().size(), 2U);
 
     MaterialAsset red;
@@ -235,7 +235,7 @@ TEST_F(FbxImporterTest, FbxFacesGroupedByMaterialPublishSlotsTheModelCanDraw) {
     // which of those became a slot, because it is the one publishing them. Blue is file material 1
     // and Red is 0, so a table that skipped that remap would shade the model the wrong way round.
     const std::filesystem::path source = Scratch("two_faces.fbx");
-    const std::filesystem::path destination = Scratch("two_faces.uvmodel");
+    const std::filesystem::path destination = Scratch("two_faces.aemodel");
     WriteFixture(source, MakeFbx(std::string(kTwoMaterialFaces) + std::string(kTwoMaterials),
                                        kTwoMaterialFacesConnections));
 
@@ -243,8 +243,8 @@ TEST_F(FbxImporterTest, FbxFacesGroupedByMaterialPublishSlotsTheModelCanDraw) {
     MeshAsset mesh;
     ASSERT_TRUE(LoadMeshAsset(destination, mesh));
     ASSERT_EQ(mesh.materialGuids.size(), 2U);
-    EXPECT_EQ(database.Resolve(mesh.materialGuids[0]).filename(), "two_faces.Red_Paint.uvmat");
-    EXPECT_EQ(database.Resolve(mesh.materialGuids[1]).filename(), "two_faces.Blue.uvmat");
+    EXPECT_EQ(database.Resolve(mesh.materialGuids[0]).filename(), "two_faces.Red_Paint.aemat");
+    EXPECT_EQ(database.Resolve(mesh.materialGuids[1]).filename(), "two_faces.Blue.aemat");
 
     ASSERT_EQ(mesh.surfaces.size(), 2U);
     EXPECT_EQ(mesh.surfaces[0], (MeshSurface{0U, 6U, 1U}));
@@ -253,7 +253,7 @@ TEST_F(FbxImporterTest, FbxFacesGroupedByMaterialPublishSlotsTheModelCanDraw) {
 
 TEST_F(FbxImporterTest, FbxImportWithoutMaterialsPublishesOnlyTheModel) {
     const std::filesystem::path source = Scratch("plain.fbx");
-    const std::filesystem::path destination = Scratch("plain.uvmodel");
+    const std::filesystem::path destination = Scratch("plain.aemodel");
     WriteFixture(source, MakeFbx(kFloorGeometry, kFloorConnections));
     ASSERT_NE(importer.Import(source, destination, database), kInvalidAssetGuid);
     MeshAsset mesh;
@@ -264,13 +264,13 @@ TEST_F(FbxImporterTest, FbxImportWithoutMaterialsPublishesOnlyTheModel) {
 
 TEST_F(FbxImporterTest, FbxImportResolvesSiblingTextureGuid) {
     const std::filesystem::path source = Scratch("steel.fbx");
-    const std::filesystem::path destination = Scratch("steel.uvmodel");
+    const std::filesystem::path destination = Scratch("steel.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kTexturedMaterial),
                                        std::string(kFloorConnections) + std::string(kTexturedConnections)));
-    // The texture was imported earlier (its published .uvtex sits beside the model and is
+    // The texture was imported earlier (its published .aetex sits beside the model and is
     // registered); a same-stem texture elsewhere must not be confused with it.
-    const AssetGuid elsewhere = database.Register("some_other_folder/steel_diffuse.uvtex");
-    const AssetGuid sibling = database.Register(Scratch("steel_diffuse.uvtex"));
+    const AssetGuid elsewhere = database.Register("some_other_folder/steel_diffuse.aetex");
+    const AssetGuid sibling = database.Register(Scratch("steel_diffuse.aetex"));
     ASSERT_NE(sibling, kInvalidAssetGuid);
     ASSERT_NE(sibling, elsewhere);
 
@@ -286,7 +286,7 @@ TEST_F(FbxImporterTest, FbxImportResolvesSiblingTextureGuid) {
 
 TEST_F(FbxImporterTest, FbxImportLeavesUnresolvedTextureEmptyWithDiagnostic) {
     const std::filesystem::path source = Scratch("steel.fbx");
-    const std::filesystem::path destination = Scratch("steel.uvmodel");
+    const std::filesystem::path destination = Scratch("steel.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kTexturedMaterial),
                                        std::string(kFloorConnections) + std::string(kTexturedConnections)));
     const std::size_t registeredBefore = database.GetRegisteredAssets().size();
@@ -301,13 +301,13 @@ TEST_F(FbxImporterTest, FbxImportLeavesUnresolvedTextureEmptyWithDiagnostic) {
     EXPECT_EQ(database.GetRegisteredAssets().size(), registeredBefore + 2U)
         << "exactly the model and its material were registered - no texture record was invented";
     for (const AssetRecord& record : database.GetRegisteredAssets()) {
-        EXPECT_NE(record.path.extension(), ".uvtex");
+        EXPECT_NE(record.path.extension(), ".aetex");
     }
 }
 
 TEST_F(FbxImporterTest, FbxImportIsIdempotentAcrossReimport) {
     const std::filesystem::path source = Scratch("crate.fbx");
-    const std::filesystem::path destination = Scratch("crate.uvmodel");
+    const std::filesystem::path destination = Scratch("crate.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kTwoMaterials),
                                        kFloorConnections));
     const AssetGuid firstModel = importer.Import(source, destination, database);
@@ -328,16 +328,16 @@ TEST_F(FbxImporterTest, FbxImportIsIdempotentAcrossReimport) {
 } // namespace
 TEST_F(FbxImporterTest, ARiggedModelPublishesItsRigBesideIt) {
     // Engines split a Skeletal Mesh from its Skeleton for a reason: one rig, shared. The published
-    // `.uvskel` has to name the same joints, in the same order, with the same rest pose the model
+    // `.aeskel` has to name the same joints, in the same order, with the same rest pose the model
     // carries - otherwise a clip made for one and played on the other finds nothing.
     const std::filesystem::path source = Scratch("hero.fbx");
-    const std::filesystem::path destination = Scratch("hero.uvmodel");
+    const std::filesystem::path destination = Scratch("hero.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kSkinnedFloor),
                                        std::string(kFloorConnections) + std::string(kSkinnedFloorConnections)));
 
     ASSERT_NE(importer.Import(source, destination, database), kInvalidAssetGuid);
 
-    const std::filesystem::path skeletonPath = Scratch("hero.uvskel");
+    const std::filesystem::path skeletonPath = Scratch("hero.aeskel");
     ASSERT_TRUE(std::filesystem::is_regular_file(skeletonPath)) << "a rigged model publishes its rig";
 
     SkeletonAsset skeleton;
@@ -362,30 +362,30 @@ TEST_F(FbxImporterTest, AStaticModelPublishesNoRig) {
     // Nothing to share: a static mesh has no bones, and writing an empty skeleton asset would only
     // teach the asset table to offer a rig with nothing in it.
     const std::filesystem::path source = Scratch("crate.fbx");
-    const std::filesystem::path destination = Scratch("crate.uvmodel");
+    const std::filesystem::path destination = Scratch("crate.aemodel");
     WriteFixture(source, MakeFbx(kFloorGeometry, kFloorConnections));
 
     ASSERT_NE(importer.Import(source, destination, database), kInvalidAssetGuid);
-    EXPECT_FALSE(std::filesystem::exists(Scratch("crate.uvskel")));
+    EXPECT_FALSE(std::filesystem::exists(Scratch("crate.aeskel")));
 }
 
 TEST_F(FbxImporterTest, ARigsReimportKeepsTheSameSkeletonFile) {
     // The rig is rewritten in place, not duplicated, so its GUID survives - the property every clip
     // that points at it depends on.
     const std::filesystem::path source = Scratch("hero.fbx");
-    const std::filesystem::path destination = Scratch("hero.uvmodel");
+    const std::filesystem::path destination = Scratch("hero.aemodel");
     WriteFixture(source, MakeFbx(std::string(kFloorGeometry) + std::string(kSkinnedFloor),
                                        std::string(kFloorConnections) + std::string(kSkinnedFloorConnections)));
 
     ASSERT_NE(importer.Import(source, destination, database), kInvalidAssetGuid);
-    const AssetGuid first = database.Register(Scratch("hero.uvskel"));
+    const AssetGuid first = database.Register(Scratch("hero.aeskel"));
     ASSERT_NE(importer.Import(source, destination, database), kInvalidAssetGuid);
-    const AssetGuid second = database.Register(Scratch("hero.uvskel"));
+    const AssetGuid second = database.Register(Scratch("hero.aeskel"));
     EXPECT_EQ(first, second);
 
     std::size_t skeletonCount = 0U;
     for (const auto& entry : std::filesystem::directory_iterator(kScratchDirectory)) {
-        if (entry.path().extension() == ".uvskel") {
+        if (entry.path().extension() == ".aeskel") {
             ++skeletonCount;
         }
     }

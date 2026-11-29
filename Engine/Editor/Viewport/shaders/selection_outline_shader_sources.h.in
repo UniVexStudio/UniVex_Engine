@@ -7,14 +7,14 @@
 // -----------------------------------------------------------------------
 #pragma once
 
-namespace univex::render::shaders {
+namespace ae::render::shaders {
 
-inline constexpr const char* kSelectionMaskVertexSource = R"UNIVEX_GLSL(@UNIVEX_SELECTION_MASK_VERT@)UNIVEX_GLSL";
+inline constexpr const char* kSelectionMaskVertexSource = R"AE_GLSL(@AE_SELECTION_MASK_VERT@)AE_GLSL";
 
-inline constexpr const char* kSelectionMaskFragmentSource = R"UNIVEX_GLSL(@UNIVEX_SELECTION_MASK_FRAG@)UNIVEX_GLSL";
+inline constexpr const char* kSelectionMaskFragmentSource = R"AE_GLSL(@AE_SELECTION_MASK_FRAG@)AE_GLSL";
 
-inline constexpr const char* kSelectionOutlineVertexSource = R"UNIVEX_GLSL(@UNIVEX_SELECTION_OUTLINE_VERT@)UNIVEX_GLSL";
+inline constexpr const char* kSelectionOutlineVertexSource = R"AE_GLSL(@AE_SELECTION_OUTLINE_VERT@)AE_GLSL";
 
-inline constexpr const char* kSelectionOutlineFragmentSource = R"UNIVEX_GLSL(@UNIVEX_SELECTION_OUTLINE_FRAG@)UNIVEX_GLSL";
+inline constexpr const char* kSelectionOutlineFragmentSource = R"AE_GLSL(@AE_SELECTION_OUTLINE_FRAG@)AE_GLSL";
 
-} // namespace univex::render::shaders
+} // namespace ae::render::shaders

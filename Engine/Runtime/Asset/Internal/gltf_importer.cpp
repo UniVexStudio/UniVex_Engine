@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gltf_importer.h"
@@ -264,7 +264,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
 ///
 /// A glTF mesh carries ONE OR MORE primitives, and every primitive is an independent vertex/index
 /// run with its own material - which is exactly a surface. They are merged into the one vertex and
-/// index buffer a `.uvmodel` holds, and each primitive's range is recorded as a surface so the
+/// index buffer a `.aemodel` holds, and each primitive's range is recorded as a surface so the
 /// renderer can draw each with its own material without splitting the asset into several files or
 /// buffers. A single-primitive mesh records no surfaces at all: it is the implicit
 /// whole-buffer surface, which keeps its serialized bytes identical to what this importer always
@@ -389,7 +389,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
         if (part.vertices.size() > kMaximumIndexableCount - merged.vertices.size() ||
             part.indices.size() > kMaximumIndexableCount - merged.indices.size()) {
             AE_ERROR("GltfImporter: the mesh's primitives exceed the addressable vertex or index "
-                      "count of a .uvmodel");
+                      "count of a .aemodel");
             return false;
         }
         const auto vertexOffset = static_cast<std::uint32_t>(merged.vertices.size());
@@ -436,8 +436,8 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
                                        const AssetImportSettings& settings) {
     const MeshImportSettings meshSettings = ResolveMeshImportSettings(settings);
     try {
-        if (destinationPath.extension() != ".uvmodel") {
-            AE_ERROR("GltfImporter: destination \"{}\" must use the .uvmodel extension",
+        if (destinationPath.extension() != ".aemodel") {
+            AE_ERROR("GltfImporter: destination \"{}\" must use the .aemodel extension",
                       destinationPath.string());
             return false;
         }
@@ -461,7 +461,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
             return false;
         }
         // Materials and their textures are published BEFORE the mesh so a failure never leaves a
-        // .uvmodel pointing at materials that do not exist. An unusable material is not a reason to
+        // .aemodel pointing at materials that do not exist. An unusable material is not a reason to
         // lose the geometry: it is skipped with a diagnostic and the mesh publishes untextured.
         Detail::GltfMaterialImportResult materials;
         if (!Detail::ImportGltfMaterials(document, buffer, sourcePath, destinationPath, assetDatabase,
@@ -497,7 +497,7 @@ constexpr std::uint32_t kInvalidGltfMaterialIndex = 0xFFFFFFFFU;
 
 void RegisterGltfImporter(IAssetImporter& importer) {
     // Database-aware: the importer publishes the primitive's material and its textures beside the
-    // model and needs their GUIDs before it writes the .uvmodel that references them.
+    // model and needs their GUIDs before it writes the .aemodel that references them.
     importer.RegisterDatabaseAwareImporter("gltf", &ImportGltfSource);
     importer.RegisterDatabaseAwareImporter("glb", &ImportGltfSource);
 }

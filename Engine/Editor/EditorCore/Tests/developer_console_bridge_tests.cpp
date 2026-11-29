@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "engine_core.h"
 #include "editor_bridge.h"
 
@@ -27,7 +27,7 @@ TEST(EditorDeveloperConsoleBridge, RoutesBoundedCommandsAndCopiesGeneration) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_developer_console_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_developer_console_bridge.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -83,7 +83,7 @@ TEST(EditorDeveloperConsoleBridge, CopiesReadOnlyDataTableCatalogAndAdvancesRevi
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_catalog_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_catalog_bridge.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -119,7 +119,7 @@ TEST(EditorDeveloperConsoleBridge, CopiesBoundedDataTablePreviewAsReadOnlyFacts)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_data_table_preview_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_data_table_preview_bridge.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         const EditorBridgeSnapshot initial = bridge.GetSnapshot();
@@ -157,7 +157,7 @@ TEST(EditorDeveloperConsoleBridge, RoutesDiscoveryFilterAndHistoryThroughNamedRe
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_developer_console_discovery_bridge.uvscene");
+        Editor editor(engine.GetServices(), "ae_developer_console_discovery_bridge.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeSnapshot snapshot = bridge.GetSnapshot();

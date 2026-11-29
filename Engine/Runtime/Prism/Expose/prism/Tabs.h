@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - TabView: a tab strip over switchable pages (docked-panel look).
 // Tabs can be reordered and dragged between TabViews that share a non-empty `dockGroup`.
 #pragma once

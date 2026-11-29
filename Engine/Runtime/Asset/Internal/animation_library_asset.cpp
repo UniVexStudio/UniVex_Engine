@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_library_asset.h"
 
@@ -17,7 +17,7 @@ namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kAnimationLibrarySchema = "uve-animation-library-v1";
+constexpr std::string_view kAnimationLibrarySchema = "ae-animation-library-v1";
 
 } // namespace
 

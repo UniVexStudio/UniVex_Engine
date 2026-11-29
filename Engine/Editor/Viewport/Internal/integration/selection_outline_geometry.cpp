@@ -14,13 +14,13 @@
 #include "matrix4x4.h"
 #include "primitive_geometry.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
 using AE::Scene::Entity;
 
-std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
+std::vector<ae::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
     AE::Scene::IEntityManager& entityManager, const std::vector<Entity>& selection, const Entity active) {
-    std::vector<univex::render::SelectionOutlineVertex> triangles;
+    std::vector<ae::render::SelectionOutlineVertex> triangles;
     if (selection.empty()) {
         return triangles;
     }
@@ -45,8 +45,8 @@ std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTrian
         if (!entityManager.IsAlive(selected)) {
             continue;
         }
-        const float weight = selected == active ? univex::render::kSelectionOutlineActiveWeight
-                                                : univex::render::kSelectionOutlineOtherWeight;
+        const float weight = selected == active ? ae::render::kSelectionOutlineActiveWeight
+                                                : ae::render::kSelectionOutlineOtherWeight;
         std::vector<Entity> pending{selected};
         while (!pending.empty()) {
             const Entity current = pending.back();
@@ -87,10 +87,10 @@ std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTrian
         for (std::size_t index = 0; index < indexCount; ++index) {
             const AE::Math::Vector3 world =
                 AE::Math::TransformPoint(worldMatrix, geometry.vertices[geometry.indices[index]].position);
-            triangles.push_back(univex::render::SelectionOutlineVertex{world.x, world.y, world.z, weight});
+            triangles.push_back(ae::render::SelectionOutlineVertex{world.x, world.y, world.z, weight});
         }
     }
     return triangles;
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

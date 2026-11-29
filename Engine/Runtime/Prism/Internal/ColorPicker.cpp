@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Color picker implementation (square/wheel plane, RGB/HSV/I/A channels, Linear view, floating window).
 #include "prism/ColorPicker.h"
 #include "prism/Docking.h"

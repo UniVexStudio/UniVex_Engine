@@ -2,10 +2,10 @@
 //                                AfterlightEngine
 //
 // AfterlightEngine (AE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -153,7 +153,7 @@ struct EngineConfig {
     /// missing file at this path is not an error (see
     /// IConfigManager::Load()) — a first-run engine has no settings
     /// file yet.
-    std::filesystem::path settingsFilePath = ".uvsettings";
+    std::filesystem::path settingsFilePath = ".aesettings";
 
     /// Optional path to an active-target override file. When empty, EngineCore loads
     /// `<settingsFilePath parent>/platforms/<target>/<settingsFilePath filename>` if present;
@@ -165,11 +165,11 @@ struct EngineConfig {
     /// read during Init(). Valid project values override this struct's base values; user,
     /// per-platform and command-line layers may override them in turn. A missing file changes
     /// nothing.
-    std::filesystem::path projectSettingsFilePath = "project.uvsettings";
+    std::filesystem::path projectSettingsFilePath = "project.aesettings";
 
     /// Path of the project's input map (see Core::InputMapDocument), read during Init() and
     /// registered with the input system. A missing file is an empty map, not an error.
-    std::filesystem::path inputMapFilePath = "project.uvinput";
+    std::filesystem::path inputMapFilePath = "project.aeinput";
 
     /// Raw startup argument tokens (excluding the program path) that
     /// CommandLine parses during Init(). Populated by main() from
@@ -184,7 +184,7 @@ struct EngineConfig {
     /// missing file at this path is not an error (see
     /// IAssetDatabase::Load()) — a first-run project has no asset
     /// registry yet.
-    std::filesystem::path assetDatabaseFilePath = ".uvassetdb";
+    std::filesystem::path assetDatabaseFilePath = ".aeassetdb";
     bool cookedAssetPaths = false;
     /// Optional admission limit for counted CPU asset payloads, not a process/GPU memory cap.
     std::size_t assetResidentBudgetBytes = 0;
@@ -195,7 +195,7 @@ struct EngineConfig {
     /// change AssetDatabase ownership, import behavior, or VFS mounts.
     std::filesystem::path projectContentRoot = "assets/";
     /// The project directory, mounted at the root of the virtual file system at the lowest
-    /// priority, so a project-relative path such as "scripts/player.uvbp" - what a Script
+    /// priority, so a project-relative path such as "scripts/player.aebp" - what a Script
     /// component stores - resolves to the same file the editor wrote. The default is the working
     /// directory, which is exactly where the editor already saves scenes, workspaces and scripts
     /// when nothing else is mounted, so mounting it moves no file. Empty disables the mount.
@@ -561,7 +561,7 @@ struct EngineConfig {
     bool inputVirtualKeyboardAutoShow = true;
     bool inputAccumulatedPolling = true;
     std::string inputDefaultActionSet = "gameplay";
-    std::string inputUserRebindsPath = "user_input.uvinput";
+    std::string inputUserRebindsPath = "user_input.aeinput";
 
     std::int64_t audioDriverPreference = 0;
     std::int64_t audioSampleRate = 48000;
@@ -777,10 +777,10 @@ struct EngineConfig {
     bool telemetryAnalyticsOptIn = false;
     std::int64_t crashReportSubmissionPolicy = 0; // 0=AskEachTime, 1=Always, 2=Never
     bool anonymousUsageStatsOptIn = false;
-    /// Opt-in lightweight UI-host mode (used by UniVex Hub & Setup): installs a zero-cost no-op
+    /// Opt-in lightweight UI-host mode (used by Afterlight Hub & Setup): installs a zero-cost no-op
     /// IRenderer3D instead of compiling 3D shaders and allocating shadow/post-process targets.
     bool skip3dRenderer = false;
-    /// Opt-in silent UI-host mode (used by UniVex Hub & Setup): uses NullAudioDevice directly
+    /// Opt-in silent UI-host mode (used by Afterlight Hub & Setup): uses NullAudioDevice directly
     /// instead of opening an OS audio backend stream (miniaudio/AAudio).
     bool skipAudio = false;
 };

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -42,7 +42,7 @@ struct PrefabRefreshResult final {
     const std::filesystem::path& path);
 
 /// IPrefabSystem is a thin layer over ISceneSerializer providing the "reusable entity
-/// template" workflow the master spec names (Part 7.3): save a subtree as a `.uvprefab`, then
+/// template" workflow the master spec names (Part 7.3): save a subtree as a `.aeprefab`, then
 /// instantiate independent copies of it later. Overrides are whole-component: an instantiated
 /// entity is an ordinary live ECS entity, so any later AddComponent/RemoveComponent/
 /// GetComponent-mutation on it *is* the override — there is no separate override-tracking

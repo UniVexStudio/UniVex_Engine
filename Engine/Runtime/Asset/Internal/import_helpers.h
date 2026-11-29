@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared building blocks for the raw-file format importers (BMP/TGA/PNG/JPEG/OBJ/MTL/glTF and the
 // shader-source importer). Before this header existed, every importer owned a private copy of the
@@ -42,7 +42,7 @@ namespace AE::Asset::Detail {
 
 /// Foundation WP7: turns a texture filename authored inside a model file (FBX today, MTL when it
 /// adopts this) into the GUID of an ALREADY IMPORTED texture, or `kInvalidAssetGuid`.
-/// The only evidence accepted is a registered `.uvtex` record whose stem equals the authored
+/// The only evidence accepted is a registered `.aetex` record whose stem equals the authored
 /// file's stem and whose directory is the destination's directory (the import's siblings):
 /// first match in the database's deterministic order wins. Nothing is registered, created or
 /// guessed - an unresolved reference stays empty and the caller reports it, because inventing a
@@ -60,7 +60,7 @@ namespace AE::Asset::Detail {
                                        const TextureImportSettings& settings,
                                        TextureAsset& outTexture);
 
-/// Publishes an image carried inside another file as a `.uvtex`, through the same decode -> mip
+/// Publishes an image carried inside another file as a `.aetex`, through the same decode -> mip
 /// chain -> validate -> atomic-publish path an image on disk takes, so a texture that arrived inside
 /// a model is indistinguishable from one the author imported by hand.
 [[nodiscard]] bool PublishEmbeddedTexture(const std::filesystem::path& destinationPath,

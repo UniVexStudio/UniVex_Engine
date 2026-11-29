@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "display_mode_validation.h"
 namespace AE::Window {
 bool ValidateDisplayModeDesc(const DisplayModeDesc& desc) noexcept {

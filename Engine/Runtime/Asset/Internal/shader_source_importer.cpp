@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "shader_source_importer.h"
 
@@ -86,7 +86,7 @@ constexpr std::string_view kShaderTemporarySuffix = ".ae_shader_tmp";
                                          const std::filesystem::path& destinationPath,
                                          const AssetImportSettings& /*settings*/) {
     if (NormalizeShaderExtension(destinationPath.extension().string()) != "uvshader") {
-        AE_ERROR("ShaderSourceImporter: destination \"{}\" must use the .uvshader extension",
+        AE_ERROR("ShaderSourceImporter: destination \"{}\" must use the .aeshader extension",
                   destinationPath.string());
         return false;
     }

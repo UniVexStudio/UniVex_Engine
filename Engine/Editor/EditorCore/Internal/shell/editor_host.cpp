@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_host.h"
 #include "editor_layout_store.h"
 
@@ -934,7 +934,7 @@ EditorHost::Window* EditorHost::Find(const int id) const {
 namespace {
 
 /// The AfterlightEngine mark every PRISM window shows in its title bar, inside PRISM's asset directory.
-inline constexpr std::string_view kBrandMarkFile = "images/univex_logo.png";
+inline constexpr std::string_view kBrandMarkFile = "images/ae_logo.png";
 
 /// Hands the brand mark to PRISM; a missing or unreadable image leaves the title bars without one.
 void LoadBrandMark(const std::filesystem::path& file) {

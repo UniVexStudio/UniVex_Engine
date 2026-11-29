@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the pathfinder: which polygons a search may use, what a complete path looks like
 // compared to a truncated one, and - the case that matters most to a follower - whether the path

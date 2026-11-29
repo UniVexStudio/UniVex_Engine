@@ -7,9 +7,9 @@ Repo-local development and CI utilities (no longer a placeholder - each tool bel
 Enforces the two-math-libraries boundary documented in
 `Engine/Editor/Viewport/Internal/integration/MathConversions.h`:
 
-- `univex/math` (the Viewport's OpenGL-facing math kit) may only be included under
+- `ae/math` (the Viewport's OpenGL-facing math kit) may only be included under
   `Engine/Editor/Viewport/`, `Engine/App/`, and `Engine/Editor/EditorApp/`.
-- `uve/math` (the engine-wide math library) may only enter the Viewport through its
+- `ae/math` (the engine-wide math library) may only enter the Viewport through its
   engine-bridge layer, `Engine/Editor/Viewport/Internal/integration/`.
 
 Runs standalone (`python3 Engine/Tools/check_math_boundary.py`) and as a step in
@@ -60,7 +60,7 @@ release page.
 | GLEW 2.2 in `GLEW_OSMESA` mode | `Perlmint/glew-cmake` (pre-generated `glew.c`) | The editor viewport's `glewInit()` resolves through `OSMesaGetProcAddress`. |
 | SwiftShader Vulkan 1.3 CPU ICD + loader | `@sparticuz/chromium` npm tarball (`bin/swiftshader.tar.br`) | The only prebuilt Linux Vulkan implementation on a reachable host; it is Chromium's bundled copy. `VK_ICD_FILENAMES` points at it. |
 
-The script is idempotent (each step checks its install artefact), writes `~/.univex_env`
+The script is idempotent (each step checks its install artefact), writes `~/.ae_env`
 and sources it from `~/.bashrc`. The env file carries more than PATH:
 
 - `CMAKE_PREFIX_PATH`, `PKG_CONFIG_PATH`, `LD_LIBRARY_PATH`, `M4` - the usual prefix wiring.
@@ -78,20 +78,20 @@ and sources it from `~/.bashrc`. The env file carries more than PATH:
 
 Afterwards configure with the legacy `FindOpenGL` mode (there is no GLVND `libOpenGL`/`libGLX`
 here, only the OSMesa-backed `libGL.so`); `AE_HAS_DESKTOP_GL` turns on and every GL-gated
-target - `ae_rhi_opengl`, the GLFW `WindowManager`, `univex_viewport_gl`, the editor -
+target - `ae_rhi_opengl`, the GLFW `WindowManager`, `ae_viewport_gl`, the editor -
 compiles and runs headless:
 
 ```sh
-source ~/.univex_env
+source ~/.ae_env
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DAE_BUILD_TESTS=ON \
       -DCMAKE_PREFIX_PATH="$HOME/toolchain" -DOpenGL_GL_PREFERENCE=LEGACY \
       -DOPENGL_INCLUDE_DIR="$HOME/toolchain/include" -DOPENGL_gl_LIBRARY="$HOME/toolchain/lib/libGL.so"
 cmake --build build -j2            # 2 vCPU / 3.8 GB RAM box: -j2 keeps the C++23 TUs from swapping
 ctest --test-dir build --output-on-failure -j2
-cd /tmp && "$OLDPWD/build/Engine/Editor/Viewport/univex_headless_capture" --out /tmp/frame.ppm --width 640 --height 400
+cd /tmp && "$OLDPWD/build/Engine/Editor/Viewport/ae_headless_capture" --out /tmp/frame.ppm --width 640 --height 400
 ```
 
-(`univex_headless_capture` writes `frame.ppm` into the *current* directory when `--out` is
+(`ae_headless_capture` writes `frame.ppm` into the *current* directory when `--out` is
 omitted and silently ignores unknown flags, so run it from `/tmp` - the repository root carries
 a committed reference `frame.ppm`.)
 
@@ -108,23 +108,23 @@ framebuffer to a PPM on the frames you name, and can request a window close so p
 without a frame limit still exit cleanly:
 
 ```sh
-source ~/.univex_env
-mkdir -p /tmp/editor_run && cd /tmp/editor_run        # the editor writes Content/, .uvsettings, logs into cwd
-UVE_FRAMEDUMP=/tmp/editor_run/editor.ppm UVE_FRAMEDUMP_FRAMES=12 \
-  LD_PRELOAD="$HOME/toolchain/lib/libae_framedump.so" "$REPO/build/Engine/App/uve_editor" --frames 12   # REPO = your checkout
+source ~/.ae_env
+mkdir -p /tmp/editor_run && cd /tmp/editor_run        # the editor writes Content/, .aesettings, logs into cwd
+AE_FRAMEDUMP=/tmp/editor_run/editor.ppm AE_FRAMEDUMP_FRAMES=12 \
+  LD_PRELOAD="$HOME/toolchain/lib/libae_framedump.so" "$REPO/build/Engine/App/ae_editor" --frames 12   # REPO = your checkout
 python3 -c "from PIL import Image; Image.open('/tmp/editor_run/editor.ppm').save('/tmp/editor_run/editor.png')"
 ```
 
-`UVE_FRAMEDUMP_FRAMES` takes `12`, `4,8,30` or `every:10` (several frames -> `editor_0012.ppm`
-etc.); `UVE_FRAMEDUMP_CLOSE=N` closes the window after swap N (for `univex_editor`,
-`univex_viewport_demo`, the runtime). Budget ~2 s per 1280x720 editor frame on softpipe; the
+`AE_FRAMEDUMP_FRAMES` takes `12`, `4,8,30` or `every:10` (several frames -> `editor_0012.ppm`
+etc.); `AE_FRAMEDUMP_CLOSE=N` closes the window after swap N (for `ae_editor`,
+`ae_viewport_demo`, the runtime). Budget ~2 s per 1280x720 editor frame on softpipe; the
 first dumped frame should be >= 3, so the panels have drawn through a full frame and the
 viewport's render target has something in it. Two things the toolchain does to make this work, both in the script: `libGL.so.1` is a
 tiny GLX shim over OSMesa (`glXGetProcAddressARB` -> `OSMesaGetProcAddress`) because generic GL
 loaders refuse a `libGL` without it - the editor's UI silently never
 initialised before that - and `libGL.so` is a GNU ld script that links both the shim and
 `libOSMesa.so.8`. For *driving* the editor rather than just looking at it,
-`uve_editor --bridge-stdio` already exposes the editor's commands over JSON-RPC without any
+`ae_editor --bridge-stdio` already exposes the editor's commands over JSON-RPC without any
 window.
 
 Caveats: softpipe is a pure-CPU rasterizer (no LLVM JIT), so GL work is correct but slow -

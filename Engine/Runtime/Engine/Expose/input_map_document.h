@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -11,7 +11,7 @@
 
 namespace AE::Core {
 
-/// The project's input map: its named actions and their bindings, kept in project.uvinput beside
+/// The project's input map: its named actions and their bindings, kept in project.aeinput beside
 /// the project settings and committed with the project. EngineCore reads it at startup and
 /// registers every action with the input system, so gameplay code asks for "jump", never for Space.
 ///

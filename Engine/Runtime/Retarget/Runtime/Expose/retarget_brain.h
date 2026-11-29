@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -67,7 +67,7 @@ public:
     /// bone at most (the surest first).
     [[nodiscard]] std::vector<BonePrediction> Predict(const RetargetSkeleton& rig, const HumanoidReference& reference) const;
 
-    /// The weights as text (a `.uvbrain` file), and back. Read refuses a brain for another reference.
+    /// The weights as text (a `.aebrain` file), and back. Read refuses a brain for another reference.
     [[nodiscard]] std::string Write() const;
     [[nodiscard]] bool Read(std::string_view text, const HumanoidReference& reference);
 
@@ -101,7 +101,7 @@ private:
 [[nodiscard]] HumanoidMatch MatchHumanoidWithBrain(const RetargetSkeleton& rig, const HumanoidReference& reference,
                                                         const RigBrain& brain, float minimumConfidence = 0.7F);
 
-/// A project's mapped rigs (what it learned from), as text (`Saved/RigBrain/samples.uvbrain`), and back.
+/// A project's mapped rigs (what it learned from), as text (`Saved/RigBrain/samples.aebrain`), and back.
 [[nodiscard]] std::string WriteRigBrainSamples(const std::vector<RigBrainSample>& samples);
 [[nodiscard]] std::vector<RigBrainSample> ReadRigBrainSamples(std::string_view text);
 

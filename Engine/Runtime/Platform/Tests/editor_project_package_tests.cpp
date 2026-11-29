@@ -15,12 +15,12 @@ namespace {
 
 class EditorProjectPackageTest : public ::testing::Test {
 protected:
-    void SetUp() override { packagePath = ::AE::Tests::MakeTestCaseDirectory() / "package.uvproject"; }
+    void SetUp() override { packagePath = ::AE::Tests::MakeTestCaseDirectory() / "package.aeproject"; }
 
     [[nodiscard]] EditorProjectPackage MakePackage() const {
         EditorProjectPackage package;
         package.revision = 4U;
-        package.projectId = "univex-demo-01";
+        package.projectId = "ae-demo-01";
         package.displayName = "AfterlightEngine Demo";
         package.engineVersion = {0U, 1U, 0U, 42U};
         package.productMetadata.name = "Astro Build";
@@ -28,13 +28,13 @@ protected:
         package.productMetadata.description = "A compact sample project.";
         package.productMetadata.version = "2.3.1-beta";
         package.productMetadata.buildNumber = 42U;
-        package.applicationSettings.publisherName = "UniVex Studios";
-        package.applicationSettings.copyrightLine = "Copyright (c) 2026 UniVex Studios.";
+        package.applicationSettings.publisherName = "Westward Studio";
+        package.applicationSettings.copyrightLine = "Copyright (c) 2026 Westward Studio.";
         package.applicationSettings.applicationIdentifiersByTarget = {
             {"linux", "com.example.astro"}, {"windows", "com.example.astro"}};
         package.applicationSettings.iconPathsByTarget["linux"] = {{64U, "icons/linux-64.png"},
                                                                     {128U, "icons/linux-128.png"}};
-        package.applicationSettings.splashImagePath = "branding/splash.uvtex";
+        package.applicationSettings.splashImagePath = "branding/splash.aetex";
         package.applicationSettings.splashBackgroundColor = {0.05F, 0.1F, 0.2F, 1.0F};
         package.applicationSettings.splashFadeSeconds = 0.5;
         package.applicationSettings.splashMinimumDisplaySeconds = 2.0;
@@ -83,8 +83,8 @@ protected:
         package.applicationSettings.windowTitleFormat = "{projectName} ({sceneName})";
         package.applicationSettings.appendSceneNameInEditorPlayMode = true;
         package.contentRoot = "assets";
-        package.assetDatabasePath = ".uvassetdb";
-        package.settingsPath = ".uvsettings";
+        package.assetDatabasePath = ".aeassetdb";
+        package.settingsPath = ".aesettings";
         return package;
     }
 
@@ -282,27 +282,27 @@ TEST_F(EditorProjectPackageTest, ApplyUpdate_RejectsNonNewerReplacementWithoutMu
 
 TEST_F(EditorProjectPackageTest, SaveAndLoad_RoundTripsStartupScenePath) {
     EditorProjectPackage expected = MakePackage();
-    expected.startupScenePath = "scenes/main.uvscene";
+    expected.startupScenePath = "scenes/main.aescene";
 
     ASSERT_TRUE(EditorProjectPackageCodec::Save(packagePath, expected).IsAccepted());
     const EditorProjectPackageLoadResult loadResult = EditorProjectPackageCodec::Load(packagePath);
 
     ASSERT_TRUE(loadResult.IsAccepted()) << loadResult.result.message;
-    EXPECT_EQ(loadResult.package->startupScenePath, "scenes/main.uvscene");
+    EXPECT_EQ(loadResult.package->startupScenePath, "scenes/main.aescene");
 }
 
 TEST_F(EditorProjectPackageTest, Load_DefaultsMissingStartupScenePathToEmptyForOlderFiles) {
-    // Simulates an older .uvproject file written before productMetadata and startupScenePath
+    // Simulates an older .aeproject file written before productMetadata and startupScenePath
     // existed - neither key is present, not merely set to an empty value.
-    const nlohmann::json legacyJson{{"format", "uvproject"},
+    const nlohmann::json legacyJson{{"format", "aeproject"},
                                     {"schemaVersion", kCurrentEditorProjectSchemaVersion},
                                     {"revision", 1U},
                                     {"projectId", "legacy-project"},
                                     {"displayName", "Legacy"},
                                     {"engineVersion", {{"major", 0U}, {"minor", 1U}, {"patch", 0U}, {"build", 1U}}},
                                     {"contentRoot", "assets"},
-                                    {"assetDatabasePath", ".uvassetdb"},
-                                    {"settingsPath", ".uvsettings"}};
+                                    {"assetDatabasePath", ".aeassetdb"},
+                                    {"settingsPath", ".aesettings"}};
     {
         std::ofstream output(packagePath, std::ios::binary | std::ios::trunc);
         output << legacyJson.dump();
@@ -330,7 +330,7 @@ TEST_F(EditorProjectPackageTest, Validate_RejectsTraversalStartupScenePathButAll
     EditorProjectPackage package = MakePackage();
     EXPECT_TRUE(EditorProjectPackageCodec::Validate(package).IsAccepted());
 
-    package.startupScenePath = "../outside.uvscene";
+    package.startupScenePath = "../outside.aescene";
     EXPECT_EQ(EditorProjectPackageCodec::Validate(package).code, EditorProjectPackageCode::InvalidPath);
 }
 
@@ -350,15 +350,15 @@ TEST_F(EditorProjectPackageTest, SaveAndLoad_RoundTripsAllRendererProfiles) {
 }
 
 TEST_F(EditorProjectPackageTest, Load_DefaultsMissingRendererProfileAndRejectsUnknownProfile) {
-    const nlohmann::json legacyJson{{"format", "uvproject"},
+    const nlohmann::json legacyJson{{"format", "aeproject"},
                                     {"schemaVersion", kCurrentEditorProjectSchemaVersion},
                                     {"revision", 1U},
                                     {"projectId", "legacy-renderer-default"},
                                     {"displayName", "Legacy"},
                                     {"engineVersion", {{"major", 0U}, {"minor", 1U}, {"patch", 0U}, {"build", 1U}}},
                                     {"contentRoot", "assets"},
-                                    {"assetDatabasePath", ".uvassetdb"},
-                                    {"settingsPath", ".uvsettings"}};
+                                    {"assetDatabasePath", ".aeassetdb"},
+                                    {"settingsPath", ".aesettings"}};
     {
         std::ofstream output(packagePath, std::ios::binary | std::ios::trunc);
         output << legacyJson.dump();

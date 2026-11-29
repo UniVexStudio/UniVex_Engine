@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Runtime UI & Game HUD Profile.
 // Provides game HUD overlays (Compass strip, Crosshair, Health/Shield bars, Action prompts),
 // directional focus navigation for gamepads/keyboards, and safe-zone constraints.

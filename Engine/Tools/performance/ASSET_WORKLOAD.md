@@ -1,11 +1,11 @@
 # Cooked content and demand-loading measurements
 
-Build `uve_pack`, `uve_runtime`, and `uve_asset_workload` with CMake. Run from the repository:
+Build `ae_pack`, `ae_runtime`, and `ae_asset_workload` with CMake. Run from the repository:
 
 ```sh
-build/Engine/Runtime/Pack/uve_asset_workload --create-fixture /tmp/asset-source
-build/Engine/Runtime/Pack/uve_pack --project /tmp/asset-source/sample.uvproject --runtime build/Engine/App/uve_runtime --output /tmp/asset-cooked --cook android
-python3 Engine/Tools/performance/measure_process.py --runs 3 --timeout 120 --output /tmp/asset-rss.json -- build/Engine/Runtime/Pack/uve_asset_workload /tmp/asset-cooked/.uvassetdb /tmp/asset-cooked /tmp/asset-load.json
+build/Engine/Runtime/Pack/ae_asset_workload --create-fixture /tmp/asset-source
+build/Engine/Runtime/Pack/ae_pack --project /tmp/asset-source/sample.aeproject --runtime build/Engine/App/ae_runtime --output /tmp/asset-cooked --cook android
+python3 Engine/Tools/performance/measure_process.py --runs 3 --timeout 120 --output /tmp/asset-rss.json -- build/Engine/Runtime/Pack/ae_asset_workload /tmp/asset-cooked/.aeassetdb /tmp/asset-cooked /tmp/asset-load.json
 ```
 
 `--cook windows` caps texture axes at 2048 and defaults CPU asset residency to 256 MiB.
@@ -16,12 +16,12 @@ resizing. HDR metadata and precision remain intact. Profiles never change GUIDs.
 
 The cooker consumes **imported native assets**, not original model/image authoring formats. Run the
 existing importer first. It validates the native assets, includes scripts/shader includes/application
-resources, omits raw authoring files, and writes a relative `.uvassetdb` plus `cooked.json`.
+resources, omits raw authoring files, and writes a relative `.aeassetdb` plus `cooked.json`.
 Unused authoring-source registry entries are omitted; runtime GUIDs targeting those sources are rejected.
 Registered missing native files or missing GUID dependencies fail the cook. All native assets are retained;
 this is not unused-content reachability stripping or world partitioning. Output must be fresh.
 
-Launch a relocated package with `uve_runtime --project game.uvproject`. The cooked catalog resolves
+Launch a relocated package with `ae_runtime --project game.aeproject`. The cooked catalog resolves
 against the package root, independently of working directory or the original author's machine.
 The engine's existing asynchronous `Load<T>(guid, database)` is the demand-loading API. Handles
 pin data; duplicate requests share a record. Release all handles and collect to unload. A finite
@@ -47,7 +47,7 @@ large real game. Run representative game scenes on actual reference hardware for
 For Android:
 
 ```sh
-python3 Engine/Tools/android/build_apk.py --sdk /path/to/sdk --build-dir /tmp/android-build --abi arm64-v8a --cooked-project /tmp/asset-cooked/sample.uvproject
+python3 Engine/Tools/android/build_apk.py --sdk /path/to/sdk --build-dir /tmp/android-build --abi arm64-v8a --cooked-project /tmp/asset-cooked/sample.aeproject
 ```
 
 The builder adds a bounded file index and cooked content. Native startup streams files into private
@@ -56,8 +56,8 @@ loads the packaged startup scene. No source project, network access or external-
 is needed. Without `--cooked-project`, the existing demo remains available. APK signing is still the
 local debug workflow; store/release signing is separate.
 
-The portable Windows editor distribution also includes `uve_pack.exe`, `uve_runtime.exe` and
-`uve_asset_workload.exe`. Cooked Windows exports copy runtime DLLs colocated with the supplied
+The portable Windows editor distribution also includes `ae_pack.exe`, `ae_runtime.exe` and
+`ae_asset_workload.exe`. Cooked Windows exports copy runtime DLLs colocated with the supplied
 runtime executable. Supply the runtime from that portable distribution (or stage its dependent
 DLLs beside a custom-built runtime); the packager does not search arbitrary system directories.
 Windows CI cooks the fixture and launches the exported runtime after relocating the source.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -53,8 +53,8 @@ private:
     [[nodiscard]] prism::Ref<prism::Widget> BuildStatusBar();
     void ShowPlayerMenu();
     void ShowClipMenu();
-    /// Load Library: import a project's .uvanimlib into this player's list (or link it live).
-    /// Export Library: this player's animations to a new .uvanimlib, named in a dialog.
+    /// Load Library: import a project's .aeanimlib into this player's list (or link it live).
+    /// Export Library: this player's animations to a new .aeanimlib, named in a dialog.
     void ExportLibrary();
     void ShowSettingsMenu();
     /// A file dropped on the panel: a library is loaded, a clip is added.

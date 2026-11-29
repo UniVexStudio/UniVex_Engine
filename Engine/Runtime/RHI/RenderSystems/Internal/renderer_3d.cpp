@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "renderer_3d.h"
@@ -363,7 +363,7 @@ struct MaterialGpuResources {
     std::shared_ptr<Shader::ShaderProgram> program;
     /// True only when this material's own vertex source actually declares the instancing
     /// contract. Instancing is OPT-IN per material and DETECTED, never assumed: material shaders
-    /// come from `.uvshader` assets a project authors, so most of them know nothing about
+    /// come from `.aeshader` assets a project authors, so most of them know nothing about
     /// gl_InstanceID. Drawing such a material with instanceCount > 1 would not fail - it would
     /// silently stack every instance on top of the first one's uModel, which looks like missing
     /// objects rather than like a bug in the renderer.
@@ -838,7 +838,7 @@ void DestroyBufferIfValid(IRenderDevice& renderDevice, const BufferHandle buffer
 }
 
 /// MeshVertex's binary layout (position, normal, UV, tangent, handedness — see
-/// mesh_asset_uve.h), described once here for CreatePipeline(). MeshVertex is a
+/// mesh_asset_ae.h), described once here for CreatePipeline(). MeshVertex is a
 /// standard-layout aggregate of Math::Vector3 (itself standard-layout) and floats, so offsetof()
 /// is well-defined.
 const std::vector<VertexAttribute>& MeshVertexLayout() {
@@ -1101,7 +1101,7 @@ struct Renderer3D::Impl {
     std::shared_ptr<Shader::ShaderProgram> toneMappingProgram;
     /// Fog-free variant of the tone mapper (ShaderProgramDesc::extraDefines AE_TM_LEAN).
     std::shared_ptr<Shader::ShaderProgram> toneMappingLeanProgram;
-    /// UVE_TONE_MAPPING_LEAN=0 forces the full tone mapper, so the lean variant can be A/B'd
+    /// AE_TONE_MAPPING_LEAN=0 forces the full tone mapper, so the lean variant can be A/B'd
     /// on target hardware without rebuilding.
     bool toneMappingLeanAllowed = true;
     std::shared_ptr<Shader::ShaderProgram> proceduralSkyProgram;
@@ -2514,7 +2514,7 @@ struct Renderer3D::Impl {
         }
         ++lastFrameDiagnostics.meshUploads;
 
-        // Asset loaders derive tangents for legacy `.uvmodel` payloads, but runtime/custom mesh
+        // Asset loaders derive tangents for legacy `.aemodel` payloads, but runtime/custom mesh
         // loaders may construct MeshAsset directly. Regenerate into this one-time GPU-upload copy
         // so every material draw has the canonical TBN input without mutating shared asset data.
         std::vector<Asset::MeshVertex> vertices = mesh->vertices;
@@ -2815,7 +2815,7 @@ struct Renderer3D::Impl {
             return nullptr;
         }
 
-        // `.uvshader` assets are envelope files rather than raw GLSL files, so their already
+        // `.aeshader` assets are envelope files rather than raw GLSL files, so their already
         // decoded source is supplied as the manager fallback and the root virtual path stays empty.
         // Includes inside that source still use the normal virtual include paths and participate in
         // program-level dependency tracking; AssetReloaded events invalidate root shader assets.
@@ -5345,7 +5345,7 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
         leanDesc.debugName = "ToneMappingLean";
         leanDesc.extraDefines.emplace_back("AE_TM_LEAN", "1");
         m_impl->toneMappingLeanProgram = shaderManager.CreateProgram(leanDesc);
-        if (const char* const leanOverride = std::getenv("UVE_TONE_MAPPING_LEAN")) {
+        if (const char* const leanOverride = std::getenv("AE_TONE_MAPPING_LEAN")) {
             m_impl->toneMappingLeanAllowed = std::string_view{leanOverride} != "0";
         }
     }
@@ -6530,7 +6530,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         frameUniforms.lightShadowEnabled[slot] = 1;
         // (near, far) for the shader's world-space bias conversion. See ShadowLinearDepth /
         // ShadowDepthSlope - the CPU and GPU halves of one formula, pinned together by
-        // light_shadow_planner_uve_tests.cpp.
+        // light_shadow_planner_ae_tests.cpp.
         frameUniforms.lightShadowDepthRanges[slot] =
             Math::Vector2{assignment.nearPlane, assignment.farPlane};
         if (assignment.isPoint) {

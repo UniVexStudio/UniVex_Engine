@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -14,7 +14,7 @@ namespace AE::Window {
 
 /// WindowManager is the concrete, GLFW3-backed implementation of IWindowManager — the only
 /// backend that ever actually calls glfwInit/glfwCreateWindow/glfwMakeContextCurrent/
-/// glfwTerminate. Every GLFW type and header is confined to window_manager_uve.cpp (PIMPL); this
+/// glfwTerminate. Every GLFW type and header is confined to window_manager_ae.cpp (PIMPL); this
 /// header never includes GLFW/glfw3.h, matching the codebase's established third-party-library
 /// confinement discipline (ConfigManager's nlohmann::json PIMPL).
 /// Owns the entire GL context lifecycle: glfwInit() (refcounted static — only the first live
@@ -57,7 +57,7 @@ public:
     [[nodiscard]] void* GetNativeWindowHandle() const noexcept override;
     [[nodiscard]] std::string_view GetBackendName() const noexcept override;
 
-    // IVulkanWindowSurface (implemented in window_manager_uve.cpp): GLFW WSI forwarding for a
+    // IVulkanWindowSurface (implemented in window_manager_ae.cpp): GLFW WSI forwarding for a
     // Vulkan backend's surface needs, expressed entirely in opaque handles — Vulkan SDK headers
     // never enter this module, mirroring the GL-header confinement the audit called for.
     // EngineCore queries this interface via dynamic_cast when a Vulkan render device is

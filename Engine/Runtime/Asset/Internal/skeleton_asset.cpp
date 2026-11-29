@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "skeleton_asset.h"
 
@@ -18,7 +18,7 @@ namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kSkeletonSchema = "uve-skeleton-v1";
+constexpr std::string_view kSkeletonSchema = "ae-skeleton-v1";
 
 [[nodiscard]] Json ToVectorJson(const Math::Vector3& value) {
     return Json::array({value.x, value.y, value.z});

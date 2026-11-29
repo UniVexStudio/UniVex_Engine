@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "two_bone_ik_pass.h"
 
@@ -37,7 +37,7 @@ protected:
     [[nodiscard]] Entity MakeSkeleton(const Entity parent) {
         const Entity skeleton = entityManager.CreateEntity();
         Skeleton3DComponent component;
-        component.skeletonAssetPath = "assets/archer.uvskel";
+        component.skeletonAssetPath = "assets/archer.aeskel";
         SkeletonBone hips;
         hips.name = "Hips";
         SkeletonBone upperArm;

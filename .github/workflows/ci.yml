@@ -1,4 +1,4 @@
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #
 # Everything AfterlightEngine checks and releases, in one file:
 #
@@ -10,10 +10,10 @@
 #   Release / Android    The Android engine runtime and in-process editor shared library (arm64-v8a + x86_64)
 #                        with strict ELF symbol isolation verified against contracts/v2.
 #   All CI Checks        Aggregate gate that passes only when all 4 jobs above succeeded.
-#   Publish the release  Release only, after everything above passed: .uvpackage archives + .sha256 files.
+#   Publish the release  Release only, after everything above passed: .aepackage archives + .sha256 files.
 #
-# UniVex Hub (desktop installers and signed Android Hub APK) builds and releases independently from
-# UniVexStudio/UniVex_Hub against the shared v2 contracts under contracts/v2/.
+# Afterlight Hub (desktop installers and signed Android Hub APK) builds and releases independently from
+# WestwardStudio/Afterlight_Hub against the shared v2 contracts under contracts/v2/.
 #
 # Two kinds of release, both made by the same jobs:
 #
@@ -42,9 +42,9 @@
 name: CI
 
 env:
-  UNIVEX_DIAGNOSTIC_ARTIFACTS: ${{ vars.DIAGNOSTIC_ARTIFACTS == 'true' }}
+  AE_DIAGNOSTIC_ARTIFACTS: ${{ vars.DIAGNOSTIC_ARTIFACTS == 'true' }}
   ENGINE_FEED_FILE: Engine/Distribution/engine_feed.json
-  DEV_RELEASES_REPOSITORY: ${{ vars.DEV_RELEASES_REPOSITORY || 'UniVexStudio/UniVexReleases-Dev' }}
+  DEV_RELEASES_REPOSITORY: ${{ vars.DEV_RELEASES_REPOSITORY || 'WestwardStudio/AfterlightReleases-Dev' }}
   # True for a run that publishes: a push to master (a development build) or a version tag.
   IS_RELEASE: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v') }}
 
@@ -149,14 +149,14 @@ jobs:
 
       - name: Cooked project smoke test & RSS budget gate
         run: |
-          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_asset_workload --create-fixture /tmp/uve-ci-cook-source
-          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_pack --project /tmp/uve-ci-cook-source/sample.uvproject --runtime ./.aebt/bin/Linux/${{ matrix.mode }}/uve_runtime --output /tmp/uve-ci-cooked --cook android
-          mv /tmp/uve-ci-cook-source /tmp/uve-ci-cook-source-unavailable
-          ./.aebt/bin/Linux/${{ matrix.mode }}/uve_asset_workload /tmp/uve-ci-cooked/.uvassetdb /tmp/uve-ci-cooked /tmp/uve-ci-asset-load.json
-          cd /tmp/uve-ci-cooked
-          ./uve_runtime --headless --project sample.uvproject --frames 3
+          ./.aebt/bin/Linux/${{ matrix.mode }}/ae_asset_workload --create-fixture /tmp/ae-ci-cook-source
+          ./.aebt/bin/Linux/${{ matrix.mode }}/ae_pack --project /tmp/ae-ci-cook-source/sample.aeproject --runtime ./.aebt/bin/Linux/${{ matrix.mode }}/ae_runtime --output /tmp/ae-ci-cooked --cook android
+          mv /tmp/ae-ci-cook-source /tmp/ae-ci-cook-source-unavailable
+          ./.aebt/bin/Linux/${{ matrix.mode }}/ae_asset_workload /tmp/ae-ci-cooked/.aeassetdb /tmp/ae-ci-cooked /tmp/ae-ci-asset-load.json
+          cd /tmp/ae-ci-cooked
+          ./ae_runtime --headless --project sample.aeproject --frames 3
           cd "${{ github.workspace }}"
-          python3 Engine/Tools/performance/measure_process.py --runs 2 --timeout 30 --max-peak-mib 512 --output /tmp/uve-ci-runtime-perf.json -- /tmp/uve-ci-cooked/uve_runtime --headless --project /tmp/uve-ci-cooked/sample.uvproject --frames 3
+          python3 Engine/Tools/performance/measure_process.py --runs 2 --timeout 30 --max-peak-mib 512 --output /tmp/ae-ci-runtime-perf.json -- /tmp/ae-ci-cooked/ae_runtime --headless --project /tmp/ae-ci-cooked/sample.aeproject --frames 3
 
       - name: Surface build errors as annotations
         if: failure()
@@ -193,7 +193,7 @@ jobs:
 
       - name: PRISM UI tests
         # PRISM's own harness: unit checks, fuzzing and golden visual regression (tests/golden).
-        run: ./.aebt/bin/Linux/${{ matrix.mode }}/uve_prism_tests Engine/Runtime/Prism/assets
+        run: ./.aebt/bin/Linux/${{ matrix.mode }}/ae_prism_tests Engine/Runtime/Prism/assets
 
       - name: Verify the Vulkan device tests actually ran
         run: |
@@ -221,7 +221,7 @@ jobs:
           fi
 
       - name: Upload test log
-        if: failure() && env.UNIVEX_DIAGNOSTIC_ARTIFACTS == 'true'
+        if: failure() && env.AE_DIAGNOSTIC_ARTIFACTS == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: test-log-${{ matrix.mode }}
@@ -243,7 +243,7 @@ jobs:
 
   # ---------------------------------------------------------------------------------------------
   # Release / <platform>: the engine (editor, runtime, packer) in Release. Built on every push;
-  # packaged as univex-engine-<version>-<platform>.uvpackage on every run and published on release.
+  # packaged as afterlight-engine-<version>-<platform>.aepackage on every run and published on release.
   # ---------------------------------------------------------------------------------------------
   release-linux:
     name: Release / Linux
@@ -291,17 +291,17 @@ jobs:
           bin=.aebt/bin/Linux/Release
           # A tag names its version; a master or PR build uses the built engine version.
           tag="${GITHUB_REF_NAME}"
-          [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/uve_editor" --version)-beta"
+          [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/ae_editor" --version)-beta"
           python3 Engine/Tools/package_engine.py --bin "$bin" --target linux --tag "${tag}" --output dist
           echo "release-tag=${tag}" >> "${GITHUB_OUTPUT}"
       - name: Verify extracted Linux engine package
         run: |
           set -euo pipefail
-          pkg=$(ls dist/univex-engine-*-linux.uvpackage)
+          pkg=$(ls dist/afterlight-engine-*-linux.aepackage)
           extract="${RUNNER_TEMP}/linux-engine-extracted"
           rm -rf "${extract}" && mkdir -p "${extract}"
           tar -xzf "${pkg}" -C "${extract}"
-          for exe in uve_editor uve_runtime uve_pack; do
+          for exe in ae_editor ae_runtime ae_pack; do
             ldd "${extract}/${exe}" | tee "/tmp/ldd-${exe}.txt"
             if grep -q 'not found' "/tmp/ldd-${exe}.txt"; then
               echo "::error::Extracted ${exe} has unresolved shared libraries."
@@ -310,12 +310,12 @@ jobs:
           done
           test -d "${extract}/shaders"
           test -d "${extract}/prism_assets"
-          "${extract}/uve_editor" --bridge-stdio < /dev/null
-          .aebt/bin/Linux/Release/uve_asset_workload --create-fixture "${RUNNER_TEMP}/cook-src"
-          "${extract}/uve_pack" --project "${RUNNER_TEMP}/cook-src/sample.uvproject" \
-            --runtime "${extract}/uve_runtime" --output "${RUNNER_TEMP}/cooked"
+          "${extract}/ae_editor" --bridge-stdio < /dev/null
+          .aebt/bin/Linux/Release/ae_asset_workload --create-fixture "${RUNNER_TEMP}/cook-src"
+          "${extract}/ae_pack" --project "${RUNNER_TEMP}/cook-src/sample.aeproject" \
+            --runtime "${extract}/ae_runtime" --output "${RUNNER_TEMP}/cooked"
           rm -rf "${RUNNER_TEMP}/cook-src"
-          "${RUNNER_TEMP}/cooked/uve_runtime" --headless --project "${RUNNER_TEMP}/cooked/sample.uvproject" --frames 3
+          "${RUNNER_TEMP}/cooked/ae_runtime" --headless --project "${RUNNER_TEMP}/cooked/sample.aeproject" --frames 3
       - name: Hand the release files to the publish job
         if: env.IS_RELEASE == 'true'
         uses: actions/upload-artifact@v4
@@ -383,10 +383,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p package/AfterlightEngine-Editor/Content/Viewport
-          cp .aebt/bin/Windows/Release/uve_editor.exe package/AfterlightEngine-Editor/
-          cp .aebt/bin/Windows/Release/uve_runtime.exe package/AfterlightEngine-Editor/
-          cp .aebt/bin/Windows/Release/uve_pack.exe package/AfterlightEngine-Editor/
-          cp .aebt/bin/Windows/Release/uve_asset_workload.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/ae_editor.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/ae_runtime.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/ae_pack.exe package/AfterlightEngine-Editor/
+          cp .aebt/bin/Windows/Release/ae_asset_workload.exe package/AfterlightEngine-Editor/
           cp -r .aebt/bin/Windows/Release/prism_assets package/AfterlightEngine-Editor/
           cp -r Engine/Runtime/RHI/Shader/built_in package/AfterlightEngine-Editor/shaders
           python - <<'PY'
@@ -410,22 +410,22 @@ jobs:
                   shutil.copy2(source, target)
                   pending.append(target)
           PY
-          printf '@echo off\r\nstart "" /D "%%~dp0" "%%~dp0uve_editor.exe"\r\n' > package/AfterlightEngine-Editor/Start-Editor.bat
+          printf '@echo off\r\nstart "" /D "%%~dp0" "%%~dp0ae_editor.exe"\r\n' > package/AfterlightEngine-Editor/Start-Editor.bat
       - name: PRISM UI tests
         shell: msys2 {0}
-        run: ./.aebt/bin/Windows/Release/uve_prism_tests.exe Engine/Runtime/Prism/assets
+        run: ./.aebt/bin/Windows/Release/ae_prism_tests.exe Engine/Runtime/Prism/assets
       - name: Verify executable starts
         shell: msys2 {0}
         run: |
           cd package/AfterlightEngine-Editor
-          objdump -p ./uve_editor.exe > /tmp/editor-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/editor-pe.txt
-          objdump -p ./uve_runtime.exe > /tmp/runtime-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/runtime-pe.txt
-          objdump -p ./uve_pack.exe > /tmp/pack-pe.txt && grep -q 'Subsystem.*Windows CUI' /tmp/pack-pe.txt
-          ./uve_editor.exe --bridge-stdio < /dev/null
-          ./uve_asset_workload.exe --create-fixture ../cook-source
-          ./uve_pack.exe --project ../cook-source/sample.uvproject --runtime ./uve_runtime.exe --output ../cooked --cook windows
+          objdump -p ./ae_editor.exe > /tmp/editor-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/editor-pe.txt
+          objdump -p ./ae_runtime.exe > /tmp/runtime-pe.txt && grep -q 'Subsystem.*Windows GUI' /tmp/runtime-pe.txt
+          objdump -p ./ae_pack.exe > /tmp/pack-pe.txt && grep -q 'Subsystem.*Windows CUI' /tmp/pack-pe.txt
+          ./ae_editor.exe --bridge-stdio < /dev/null
+          ./ae_asset_workload.exe --create-fixture ../cook-source
+          ./ae_pack.exe --project ../cook-source/sample.aeproject --runtime ./ae_runtime.exe --output ../cooked --cook windows
           mv ../cook-source ../source-unavailable
-          ../cooked/uve_runtime.exe --headless --project ../cooked/sample.uvproject --frames 3
+          ../cooked/ae_runtime.exe --headless --project ../cooked/sample.aeproject --frames 3
       - name: Package the engine
         if: env.IS_RELEASE == 'true'
         shell: msys2 {0}
@@ -433,7 +433,7 @@ jobs:
           set -euo pipefail
           bin=.aebt/bin/Windows/Release
           tag="${GITHUB_REF_NAME}"
-          [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/uve_editor.exe" --version | tr -d '\r')-beta"
+          [ "${GITHUB_REF_TYPE}" = "tag" ] || tag="v$("$bin/ae_editor.exe" --version | tr -d '\r')-beta"
           python Engine/Tools/package_engine.py --bin "$bin" --target windows --tag "${tag}" --output dist
       - name: Hand the release files to the publish job
         if: env.IS_RELEASE == 'true'
@@ -445,7 +445,7 @@ jobs:
           retention-days: 7
 
   # Builds the Android engine (runtime + in-process Hub editor) for arm64-v8a and x86_64, verifies
-  # ELF symbol isolation, and stages both ABI builds for ABI-aware .uvpackage packaging.
+  # ELF symbol isolation, and stages both ABI builds for ABI-aware .aepackage packaging.
   release-android:
     name: Release / Android
     runs-on: ubuntu-latest
@@ -518,15 +518,15 @@ jobs:
             # Verify ELF symbol isolation: only entry points are exported dynamically.
             exported=$("${ndk_bin}/llvm-nm" -D --defined-only "${stage}/${editor_lib}" | awk '{print $3}')
             echo "Exported symbols in ${abi}/${editor_lib}: ${exported}"
-            if ! printf '%s\n' "${exported}" | grep -qx 'UveEditorRun'; then
-              echo "::error::${abi}/${editor_lib} does not export UveEditorRun."
+            if ! printf '%s\n' "${exported}" | grep -qx 'AeEditorRun'; then
+              echo "::error::${abi}/${editor_lib} does not export AeEditorRun."
               exit 1
             fi
-            if ! printf '%s\n' "${exported}" | grep -qx 'UveEditorAbiVersion'; then
-              echo "::error::${abi}/${editor_lib} does not export UveEditorAbiVersion."
+            if ! printf '%s\n' "${exported}" | grep -qx 'AeEditorAbiVersion'; then
+              echo "::error::${abi}/${editor_lib} does not export AeEditorAbiVersion."
               exit 1
             fi
-            unexpected=$(printf '%s\n' "${exported}" | grep -Ev '^(UveEditorRun|UveEditorAbiVersion|ANativeActivity_onCreate|_edata|_end|__bss_start)$' || true)
+            unexpected=$(printf '%s\n' "${exported}" | grep -Ev '^(AeEditorRun|AeEditorAbiVersion|ANativeActivity_onCreate|_edata|_end|__bss_start)$' || true)
             if [ -n "${unexpected}" ]; then
               echo "::error::${abi}/${editor_lib} leaks unexpected dynamic symbols: ${unexpected}"
               exit 1
@@ -579,7 +579,7 @@ jobs:
           exit "${failed}"
 
   # ---------------------------------------------------------------------------------------------
-  # Release only: one GitHub Release with engine .uvpackage archives + .sha256 checksums.
+  # Release only: one GitHub Release with engine .aepackage archives + .sha256 checksums.
   # ---------------------------------------------------------------------------------------------
   publish:
     name: Publish the release

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -152,7 +152,7 @@ struct ParticleProgram final {
     std::vector<VfxGradientTable> gradientTables;
 };
 
-/// Optional external filesystem context used to resolve relative `.uvtex`, `.uvmodel` and material paths.
+/// Optional external filesystem context used to resolve relative `.aetex`, `.aemodel` and material paths.
 struct VfxCompileContext final {
     std::filesystem::path projectRoot;
 };

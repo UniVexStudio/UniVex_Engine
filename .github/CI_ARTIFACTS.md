@@ -8,14 +8,14 @@ Every push to `master` is a development release, and a tag `v<version>` is a ver
 Every job builds as on any check; the Release jobs then package what they built, and
 **Publish the release** puts the engine packages into one GitHub Release:
 
-- `univex-engine-<version>-<linux|windows|android-arm64-v8a|android-x86_64>.uvpackage` - the engine,
-  per platform. The Android packages ship the in-process editor library (`uve_editor`) and Android
-  runtime library (`libunivex_android.so`), which UniVex Hub loads via `dlopen` per `contracts/v2/`;
+- `afterlight-engine-<version>-<linux|windows|android-arm64-v8a|android-x86_64>.aepackage` - the engine,
+  per platform. The Android packages ship the in-process editor library (`ae_editor`) and Android
+  runtime library (`libae_android.so`), which Afterlight Hub loads via `dlopen` per `contracts/v2/`;
   `Release / Android` builds and verifies ELF symbol isolation, and `Publish the release` packages
   them with the release's tag.
 
-each with a `.sha256` beside it. UniVex Hub installers (`UniVexHubSetup-*`, `.deb`, and signed
-`UniVexHub-*.apk`) are built and released separately from `UniVexStudio/UniVex_Hub`. The files
+each with a `.sha256` beside it. Afterlight Hub installers (`AfterlightHubSetup-*`, `.deb`, and signed
+`AfterlightHub-*.apk`) are built and released separately from `WestwardStudio/Afterlight_Hub`. The files
 travel between jobs as artifacts, which are deleted once the release is published (and kept for
 seven days if publishing fails, so the builds are not lost).
 

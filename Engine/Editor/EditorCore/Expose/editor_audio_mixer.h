@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -17,7 +17,7 @@ namespace AE::Editor {
 /// The audio authoring tool's model: what a mixer row says, how a bus's level is shown, and what
 /// the attenuation curve looks like.
 ///
-/// WHY THIS IS ITS OWN FILE, the same reason editor_render_stats_uve.h is: the numbers, the
+/// WHY THIS IS ITS OWN FILE, the same reason editor_render_stats_ae.h is: the numbers, the
 /// formatting and the "is this worth flagging" judgement are the parts that can be wrong, and none
 /// of them need a UI. The dock draws what this returns, so a mixer bug is reproducible in a unit
 /// test rather than only by opening the editor and watching a bar.
@@ -39,7 +39,7 @@ struct EditorAudioMixerRow final {
     float peak = 0.0F;
     float rms = 0.0F;
     /// `peak` on the meter's own dBFS scale, and the same thing as a 0..1 bar - both computed by
-    /// audio_meter_uve.h so the panel and every other consumer agree.
+    /// audio_meter_ae.h so the panel and every other consumer agree.
     float peakDecibels = Audio::kAudioMeterFloorDb;
     float levelNormalized = 0.0F;
     /// The text a panel prints: "-inf dB", "-12.3 dB".

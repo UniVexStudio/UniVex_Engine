@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -213,7 +213,7 @@ private:
     std::shared_ptr<prism::Widget> m_componentsPanel;
     std::shared_ptr<prism::Widget> m_detailsPanel;
 
-    /// Widget mode: the open file is a Widget Blueprint (.uvwbp). The centre is the Designer (its
+    /// Widget mode: the open file is a Widget Blueprint (.aewbp). The centre is the Designer (its
     /// screen drawn as the game draws it) or the widget's Graph; the sub row switches them; "+"
     /// is the widget Palette.
     bool m_widgetMode = false;

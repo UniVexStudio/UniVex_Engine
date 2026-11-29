@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Click-to-select picking. The cases that matter are not "does a ray hit a box" - they are the
 // ones that decide whether the feature feels right: that the exact geometry test actually earns
@@ -14,7 +14,7 @@
 #include "integration/entity_picker.h"
 #include "integration/selection_outline_geometry.h"
 
-#include "univex/camera/orbit_camera.h"
+#include "ae/camera/orbit_camera.h"
 
 #include "editor_internal_entity_component.h"
 #include "primitive_mesh_component.h"
@@ -27,8 +27,8 @@
 namespace {
 
 using namespace AE;
-using univex::integration::EntityPickResult;
-using univex::integration::PickEntityAlongRay;
+using ae::integration::EntityPickResult;
+using ae::integration::PickEntityAlongRay;
 
 [[nodiscard]] Core::EngineConfig MakePickerTestConfig() {
     Core::EngineConfig config{};
@@ -188,12 +188,12 @@ TEST_F(EntityPickerTest, CursorRayThroughTheCentrePixelSelectsWhatTheCameraIsLoo
     static_cast<void>(SpawnPrimitive(Services(), Scene::PrimitiveMeshKind::Cube,
                                         Math::Vector3{40.0F, 0.0F, 0.0F}, 1.0F));
 
-    univex::camera::OrbitCamera camera; // default orbit target is the origin, where `framed` sits
+    ae::camera::OrbitCamera camera; // default orbit target is the origin, where `framed` sits
     camera.SetDistance(12.0F);
 
     constexpr int kWidth = 1280;
     constexpr int kHeight = 800;
-    const EntityPickResult centre = univex::integration::PickEntityAtPixel(
+    const EntityPickResult centre = ae::integration::PickEntityAtPixel(
         Entities(), camera, kWidth, kHeight, static_cast<float>(kWidth) * 0.5F,
         static_cast<float>(kHeight) * 0.5F);
 
@@ -201,21 +201,21 @@ TEST_F(EntityPickerTest, CursorRayThroughTheCentrePixelSelectsWhatTheCameraIsLoo
     EXPECT_EQ(centre.entity, framed);
 
     // A corner pixel looks past everything in this scene.
-    EXPECT_FALSE(univex::integration::PickEntityAtPixel(Entities(), camera, kWidth, kHeight, 2.0F, 2.0F).hit);
+    EXPECT_FALSE(ae::integration::PickEntityAtPixel(Entities(), camera, kWidth, kHeight, 2.0F, 2.0F).hit);
 }
 
 TEST_F(EntityPickerTest, OrthographicCursorRaySelectsDistantObjectsWithinSymmetricOrthoDepth) {
     const Scene::Entity distantCube =
         SpawnPrimitive(Services(), Scene::PrimitiveMeshKind::Cube, Math::Vector3{-120.0F, 0.0F, 0.0F}, 2.0F);
 
-    univex::camera::OrbitCamera camera;
+    ae::camera::OrbitCamera camera;
     camera.SetYawPitch(0.0F, 0.0F);
     camera.SetDistance(12.0F);
     camera.SetOrthographic(true);
 
     constexpr int kWidth = 1280;
     constexpr int kHeight = 800;
-    const EntityPickResult centre = univex::integration::PickEntityAtPixel(
+    const EntityPickResult centre = ae::integration::PickEntityAtPixel(
         Entities(), camera, kWidth, kHeight, static_cast<float>(kWidth) * 0.5F,
         static_cast<float>(kHeight) * 0.5F);
 
@@ -227,14 +227,14 @@ TEST_F(EntityPickerTest, OrthographicCursorRaySelectsDistantObjectsWithinSymmetr
 // orbit target) must project to the centre pixel, the same point CursorRayThroughTheCentrePixel...
 // above picks through.
 TEST(EntityScreenProjectorTest, PointAtCameraTargetProjectsToViewportCentre) {
-    univex::camera::OrbitCamera camera; // default orbit target is the origin
+    ae::camera::OrbitCamera camera; // default orbit target is the origin
     camera.SetDistance(12.0F);
 
     constexpr int kWidth = 1280;
     constexpr int kHeight = 800;
     float pixelX = 0.0F;
     float pixelY = 0.0F;
-    ASSERT_TRUE(univex::integration::ProjectWorldPointToPixel(
+    ASSERT_TRUE(ae::integration::ProjectWorldPointToPixel(
         camera, kWidth, kHeight, Math::Vector3{0.0F, 0.0F, 0.0F}, pixelX, pixelY));
 
     EXPECT_NEAR(pixelX, static_cast<float>(kWidth) * 0.5F, 0.5F);
@@ -242,7 +242,7 @@ TEST(EntityScreenProjectorTest, PointAtCameraTargetProjectsToViewportCentre) {
 }
 
 TEST(EntityScreenProjectorTest, PointBehindCameraReturnsFalse) {
-    univex::camera::OrbitCamera camera; // eye sits behind the target along -forward
+    ae::camera::OrbitCamera camera; // eye sits behind the target along -forward
     camera.SetDistance(12.0F);
 
     // Twice the eye's own distance further back along the same axis is guaranteed behind it.
@@ -251,7 +251,7 @@ TEST(EntityScreenProjectorTest, PointBehindCameraReturnsFalse) {
 
     float pixelX = 0.0F;
     float pixelY = 0.0F;
-    EXPECT_FALSE(univex::integration::ProjectWorldPointToPixel(camera, 1280, 800, behindCamera,
+    EXPECT_FALSE(ae::integration::ProjectWorldPointToPixel(camera, 1280, 800, behindCamera,
                                                                    pixelX, pixelY));
 }
 
@@ -259,7 +259,7 @@ TEST(EntityScreenProjectorTest, PointBehindCameraReturnsFalse) {
 // point projected to a pixel, then re-unprojected as a cursor ray through that same pixel, must
 // have the ray pass back through (close to) the original point.
 TEST(EntityScreenProjectorTest, ProjectedPixelRoundTripsThroughBuildCursorRay) {
-    univex::camera::OrbitCamera camera;
+    ae::camera::OrbitCamera camera;
     camera.SetDistance(12.0F);
 
     constexpr int kWidth = 1280;
@@ -268,11 +268,11 @@ TEST(EntityScreenProjectorTest, ProjectedPixelRoundTripsThroughBuildCursorRay) {
 
     float pixelX = 0.0F;
     float pixelY = 0.0F;
-    ASSERT_TRUE(univex::integration::ProjectWorldPointToPixel(camera, kWidth, kHeight, original,
+    ASSERT_TRUE(ae::integration::ProjectWorldPointToPixel(camera, kWidth, kHeight, original,
                                                                   pixelX, pixelY));
 
     const Math::Ray ray =
-        univex::integration::BuildCursorRay(camera, kWidth, kHeight, pixelX, pixelY);
+        ae::integration::BuildCursorRay(camera, kWidth, kHeight, pixelX, pixelY);
     const Math::Vector3 toOriginal = original - ray.origin;
     const float projectionLength = toOriginal.x * ray.direction.x + toOriginal.y * ray.direction.y +
                                    toOriginal.z * ray.direction.z;
@@ -287,8 +287,8 @@ TEST(EntityScreenProjectorTest, ProjectedPixelRoundTripsThroughBuildCursorRay) {
 
 // ---- selection outline geometry --------------------------------------------------------------
 
-using univex::integration::CollectSelectionOutlineTriangles;
-using univex::render::SelectionOutlineVertex;
+using ae::integration::CollectSelectionOutlineTriangles;
+using ae::render::SelectionOutlineVertex;
 
 [[nodiscard]] std::size_t CubeIndexCount() {
     const std::size_t count = Render::GetPrimitiveGeometry(Scene::PrimitiveMeshKind::Cube).indices.size();
@@ -309,7 +309,7 @@ TEST_F(EntityPickerTest, SelectionOutline_IsTheSelectedMeshInWorldSpaceAtFullStr
         // Half extent 0.5 scaled by 2 around x = 3: the unselected cube at x = -5 contributes nothing.
         EXPECT_GE(vertex.x, 2.0F - 1e-4F);
         EXPECT_LE(vertex.x, 4.0F + 1e-4F);
-        EXPECT_FLOAT_EQ(vertex.weight, univex::render::kSelectionOutlineActiveWeight);
+        EXPECT_FLOAT_EQ(vertex.weight, ae::render::kSelectionOutlineActiveWeight);
     }
 }
 
@@ -335,7 +335,7 @@ TEST_F(EntityPickerTest, SelectionOutline_TakesMeshesBelowASelectedObjectAndDims
     ASSERT_EQ(both.size(), CubeIndexCount() * 2U);
     std::size_t dim = 0U;
     for (const SelectionOutlineVertex& vertex : both) {
-        if (vertex.weight == univex::render::kSelectionOutlineOtherWeight) {
+        if (vertex.weight == ae::render::kSelectionOutlineOtherWeight) {
             ++dim;
             EXPECT_GT(vertex.x, 4.0F);
         }
@@ -348,7 +348,7 @@ TEST_F(EntityPickerTest, SelectionOutline_TakesMeshesBelowASelectedObjectAndDims
         CollectSelectionOutlineTriangles(entityManager, {child, group}, group);
     ASSERT_EQ(overlap.size(), CubeIndexCount());
     for (const SelectionOutlineVertex& vertex : overlap) {
-        EXPECT_FLOAT_EQ(vertex.weight, univex::render::kSelectionOutlineActiveWeight);
+        EXPECT_FLOAT_EQ(vertex.weight, ae::render::kSelectionOutlineActiveWeight);
     }
 }
 

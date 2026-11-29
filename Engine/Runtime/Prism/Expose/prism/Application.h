@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - application object: window (SDL2), event loop, focus/capture, popups, timers, tooltips.
 #pragma once
 #include "Platform.h"

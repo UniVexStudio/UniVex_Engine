@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,7 +7,7 @@
 namespace AE::Asset {
 
 /// Registers the bounded raw BMP source importer. It decodes supported 24/32-bit uncompressed BMP
-/// forms into copied RGBA8 pixels, persists one validated TextureAsset as a `.uvtex` destination,
+/// forms into copied RGBA8 pixels, persists one validated TextureAsset as a `.aetex` destination,
 /// and leaves AssetImporter responsible for database registration. It owns no GPU resources,
 /// background work, or asset-manager state.
 void RegisterBmpImporter(IAssetImporter& importer);

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The editor's commands - everything it can do by name - and the three ways to reach them:
 // keyboard shortcuts, the menu bar, and the command palette (Ctrl+Shift+P). A command is declared

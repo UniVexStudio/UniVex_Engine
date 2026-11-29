@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Scene Hierarchy panel: the outliner tree, its filter, rename-in-place, and the
 // drag-and-drop reparenting that goes with it.
 //
-// Split out of editor_uve.cpp, which had grown past seven thousand lines with twenty-eight draw
+// Split out of editor_ae.cpp, which had grown past seven thousand lines with twenty-eight draw
 // methods in it - a file where fixing one panel means scrolling past every other. The methods are
 // still Editor members and are declared in the same header they always were: they read and
 // write nine pieces of editor state (selection, the rename buffer, the filter, panel visibility),
@@ -132,7 +132,7 @@ bool Editor::OpenHierarchyRowTarget(const Scene::Entity entity) {
         }
     }
     if (entityManager.HasComponent<Scene::OutlinerViewport3DComponent>(entity)) {
-        // The Viewport row is the level itself, so opening it means opening its .uvscene. A
+        // The Viewport row is the level itself, so opening it means opening its .aescene. A
         // document with unsaved work is not reloaded from disk: a double-click must never be able
         // to throw away edits. The click is still consumed, so it cannot fall through to a rename.
         if (m_activeScenePath.empty()) {

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -16,7 +16,7 @@ class IEntityManager;
 
 struct Kinematic3DComponent final {
     /// Where the body is going, in metres per second, in the entity's own local axes. The mover
-    /// drives the body at this velocity every fixed step (see Physics/kinematic_body_uve.h).
+    /// drives the body at this velocity every fixed step (see Physics/kinematic_body_ae.h).
     Math::Vector3 targetVelocity{};
     /// How quickly the body reaches `targetVelocity`: 1 (the authored default) is at speed on the
     /// first step, lower values ease in over roughly a second, and 0 never eases on its own -

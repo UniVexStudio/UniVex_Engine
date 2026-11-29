@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -13,7 +13,7 @@ class SettingsDocument;
 
 /// ConfigManager is the concrete, engine-standard implementation of
 /// IConfigManager, backed by nlohmann::json. The JSON library is
-/// entirely confined to config_manager_uve.cpp via the private Impl
+/// entirely confined to config_manager_ae.cpp via the private Impl
 /// PIMPL — this header, and every consumer of ConfigManager, never sees
 /// the nlohmann::json type (see docs/CODING_STANDARDS.md's dependency
 /// confinement note).

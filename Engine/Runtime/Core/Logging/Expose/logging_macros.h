@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -58,7 +58,7 @@ AE_INLINE void LogToActiveInstance(
 ///
 /// The threshold is `AE_COMPILED_LOG_LEVEL`, which the build profile sets from its own runtime
 /// default - so nothing that would have been printed disappears, and a build variant cannot
-/// disagree with itself about what it emits (build_variant_uve.h turns that into a compile error).
+/// disagree with itself about what it emits (build_variant_ae.h turns that into a compile error).
 /// Every profile except shipping sets 0, which compiles the macros back to the plain logging
 /// call and leaves behaviour exactly as it was.
 ///

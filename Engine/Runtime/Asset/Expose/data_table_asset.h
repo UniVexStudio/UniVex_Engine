@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -8,7 +8,7 @@
 
 namespace AE::Asset {
 
-/// Persists one validated DataTable as a JSON payload inside the universal `.uve*` envelope.
+/// Persists one validated DataTable as a JSON payload inside the universal `.ae*` envelope.
 /// Save never mutates the caller; Load validates into a temporary table before replacement.
 /// The functions are synchronous and not thread-safe with respect to the supplied DataTable.
 [[nodiscard]] bool SaveDataTableAsset(const DataTable& table, const std::filesystem::path& path);

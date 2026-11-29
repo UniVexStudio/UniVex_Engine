@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "ui_anchors.h"
 
@@ -184,7 +184,7 @@ TEST_F(UIAnchorsTest, SaveThenLoad_Anchor_RoundTripsExactly) {
     entityManager.AddComponent<Scene::UIButtonComponent>(entity, button);
     Anchor(entity, {0.0F, 1.0F}, {1.0F, 1.0F}, {8.0F, -40.0F}, {-8.0F, -8.0F});
 
-    const std::filesystem::path path = "ae_scene_serializer_tests_ui_anchor.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_anchor.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 

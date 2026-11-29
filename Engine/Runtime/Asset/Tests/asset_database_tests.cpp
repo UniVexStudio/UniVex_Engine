@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_database.h"
@@ -47,14 +47,14 @@ TEST(AssetDatabaseTest, GetRegisteredAssets_EmptyDatabase_ReturnsEmptySnapshot) 
 }
 
 TEST(AssetDatabaseTest, GetRegisteredAssets_SortsLexicallyThenByGuid) {
-    const std::filesystem::path fixturePath = "ae_asset_database_tests_snapshot_sort.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_snapshot_sort.aeassetdb";
     WriteFixtureFile(
         fixturePath,
         R"({
-            "0000000000000020": "assets/same.uvprefab",
-            "0000000000000010": "assets/same.uvprefab",
-            "0000000000000030": "assets/zebra.uvprefab",
-            "0000000000000040": "assets/apple.uvprefab"
+            "0000000000000020": "assets/same.aeprefab",
+            "0000000000000010": "assets/same.aeprefab",
+            "0000000000000030": "assets/zebra.aeprefab",
+            "0000000000000040": "assets/apple.aeprefab"
         })");
 
     AssetDatabase database;
@@ -62,13 +62,13 @@ TEST(AssetDatabaseTest, GetRegisteredAssets_SortsLexicallyThenByGuid) {
     const std::vector<AssetRecord> records = database.GetRegisteredAssets();
 
     ASSERT_EQ(records.size(), 4U);
-    EXPECT_EQ(records[0].path, std::filesystem::path("assets/apple.uvprefab"));
+    EXPECT_EQ(records[0].path, std::filesystem::path("assets/apple.aeprefab"));
     EXPECT_EQ(records[0].guid, AssetGuid{0x40U});
-    EXPECT_EQ(records[1].path, std::filesystem::path("assets/same.uvprefab"));
+    EXPECT_EQ(records[1].path, std::filesystem::path("assets/same.aeprefab"));
     EXPECT_EQ(records[1].guid, AssetGuid{0x10U});
-    EXPECT_EQ(records[2].path, std::filesystem::path("assets/same.uvprefab"));
+    EXPECT_EQ(records[2].path, std::filesystem::path("assets/same.aeprefab"));
     EXPECT_EQ(records[2].guid, AssetGuid{0x20U});
-    EXPECT_EQ(records[3].path, std::filesystem::path("assets/zebra.uvprefab"));
+    EXPECT_EQ(records[3].path, std::filesystem::path("assets/zebra.aeprefab"));
     EXPECT_EQ(records[3].guid, AssetGuid{0x30U});
 
     std::filesystem::remove(fixturePath);
@@ -76,34 +76,34 @@ TEST(AssetDatabaseTest, GetRegisteredAssets_SortsLexicallyThenByGuid) {
 
 TEST(AssetDatabaseTest, GetRegisteredAssets_ReturnsSnapshotIsolatedFromLaterRegistration) {
     AssetDatabase database;
-    const AssetGuid initialGuid = database.Register("assets/initial.uvprefab");
+    const AssetGuid initialGuid = database.Register("assets/initial.aeprefab");
     const std::vector<AssetRecord> snapshot = database.GetRegisteredAssets();
 
-    static_cast<void>(database.Register("assets/later.uvprefab"));
+    static_cast<void>(database.Register("assets/later.aeprefab"));
 
     ASSERT_EQ(snapshot.size(), 1U);
     EXPECT_EQ(snapshot.front().guid, initialGuid);
-    EXPECT_EQ(snapshot.front().path, std::filesystem::path("assets/initial.uvprefab"));
+    EXPECT_EQ(snapshot.front().path, std::filesystem::path("assets/initial.aeprefab"));
     EXPECT_EQ(database.GetRegisteredAssets().size(), 2U);
 }
 
 TEST(AssetDatabaseTest, Register_SamePathTwice_ReturnsSameGuid) {
     AssetDatabase database;
-    const AssetGuid first = database.Register("meshes/cube.uvmodel");
-    const AssetGuid second = database.Register("meshes/cube.uvmodel");
+    const AssetGuid first = database.Register("meshes/cube.aemodel");
+    const AssetGuid second = database.Register("meshes/cube.aemodel");
     EXPECT_EQ(first, second);
 }
 
 TEST(AssetDatabaseTest, Relocate_KeepsTheGuidAtTheNewPath) {
     AssetDatabase db;
-    const AssetGuid run = db.Register("anims/Run.uvanim");
-    const AssetGuid walk = db.Register("anims/Walk.uvanim");
-    ASSERT_TRUE(db.Relocate(run, "anims/Sprint.uvanim"));
-    EXPECT_EQ(db.Resolve(run), std::filesystem::path("anims/Sprint.uvanim"));
-    EXPECT_EQ(db.Register("anims/Sprint.uvanim"), run) << "the new path is the same asset";
-    EXPECT_NE(db.Register("anims/Run.uvanim"), run) << "the old path is free again";
-    EXPECT_FALSE(db.Relocate(walk, "anims/Sprint.uvanim")) << "taken by another asset";
-    EXPECT_FALSE(db.Relocate(AssetGuid{12345U}, "anims/X.uvanim")) << "unknown guid";
+    const AssetGuid run = db.Register("anims/Run.aeanim");
+    const AssetGuid walk = db.Register("anims/Walk.aeanim");
+    ASSERT_TRUE(db.Relocate(run, "anims/Sprint.aeanim"));
+    EXPECT_EQ(db.Resolve(run), std::filesystem::path("anims/Sprint.aeanim"));
+    EXPECT_EQ(db.Register("anims/Sprint.aeanim"), run) << "the new path is the same asset";
+    EXPECT_NE(db.Register("anims/Run.aeanim"), run) << "the old path is free again";
+    EXPECT_FALSE(db.Relocate(walk, "anims/Sprint.aeanim")) << "taken by another asset";
+    EXPECT_FALSE(db.Relocate(AssetGuid{12345U}, "anims/X.aeanim")) << "unknown guid";
 }
 
 TEST(AssetDatabaseTest, RelocateMovedContent_RepointsEntriesToTheCurrentContentFolder) {
@@ -111,26 +111,26 @@ TEST(AssetDatabaseTest, RelocateMovedContent_RepointsEntriesToTheCurrentContentF
     std::filesystem::remove_all(root);
     const std::filesystem::path content = root / "NewHome" / "Content";
     std::filesystem::create_directories(content / "Props");
-    { std::ofstream(content / "Props" / "crate.uventity") << "x"; }
-    { std::ofstream(content / "Props" / "taken.uventity") << "x"; }
+    { std::ofstream(content / "Props" / "crate.aeentity") << "x"; }
+    { std::ofstream(content / "Props" / "taken.aeentity") << "x"; }
 
     AssetDatabase database;
     // An absolute path that does not exist, as the project's old home would not any more.
     const std::filesystem::path oldContent = root / "OldHome" / "MyGame" / "Content";
     // Registered while the project lived somewhere else: gone from there, present under today's Content.
-    const AssetGuid moved = database.Register(oldContent / "Props" / "crate.uventity");
+    const AssetGuid moved = database.Register(oldContent / "Props" / "crate.aeentity");
     // A relative entry belongs to its own package root, never to the process directory.
-    const AssetGuid relative = database.Register("Content/Props/crate.uventity");
+    const AssetGuid relative = database.Register("Content/Props/crate.aeentity");
     // The file at its current place already belongs to another GUID: this one is left alone.
-    const AssetGuid owner = database.Register(content / "Props" / "taken.uventity");
-    const AssetGuid duplicate = database.Register(oldContent / "Props" / "taken.uventity");
+    const AssetGuid owner = database.Register(content / "Props" / "taken.aeentity");
+    const AssetGuid duplicate = database.Register(oldContent / "Props" / "taken.aeentity");
 
     EXPECT_EQ(database.RelocateMovedContent(content), 1U);
-    EXPECT_EQ(database.Resolve(moved), (content / "Props" / "crate.uventity").lexically_normal());
-    EXPECT_EQ(database.Resolve(relative), std::filesystem::path{"Content/Props/crate.uventity"});
-    EXPECT_EQ(database.Resolve(owner), (content / "Props" / "taken.uventity").lexically_normal());
-    EXPECT_EQ(database.Resolve(duplicate), (oldContent / "Props" / "taken.uventity").lexically_normal());
-    EXPECT_EQ(database.Register(content / "Props" / "crate.uventity"), moved)
+    EXPECT_EQ(database.Resolve(moved), (content / "Props" / "crate.aeentity").lexically_normal());
+    EXPECT_EQ(database.Resolve(relative), std::filesystem::path{"Content/Props/crate.aeentity"});
+    EXPECT_EQ(database.Resolve(owner), (content / "Props" / "taken.aeentity").lexically_normal());
+    EXPECT_EQ(database.Resolve(duplicate), (oldContent / "Props" / "taken.aeentity").lexically_normal());
+    EXPECT_EQ(database.Register(content / "Props" / "crate.aeentity"), moved)
         << "the new path now maps back to the same GUID";
     EXPECT_EQ(database.RelocateMovedContent(content), 0U) << "nothing left to move";
     std::filesystem::remove_all(root);
@@ -138,21 +138,21 @@ TEST(AssetDatabaseTest, RelocateMovedContent_RepointsEntriesToTheCurrentContentF
 
 TEST(AssetDatabaseTest, Register_DifferentPaths_ReturnDifferentGuids) {
     AssetDatabase database;
-    const AssetGuid first = database.Register("meshes/cube.uvmodel");
-    const AssetGuid second = database.Register("meshes/sphere.uvmodel");
+    const AssetGuid first = database.Register("meshes/cube.aemodel");
+    const AssetGuid second = database.Register("meshes/sphere.aemodel");
     EXPECT_NE(first, second);
 }
 
 TEST(AssetDatabaseTest, Register_EquivalentLexicalPaths_ReturnSameGuidAndNormalizedStoredPath) {
     AssetDatabase database;
-    const AssetGuid first = database.Register("meshes/generated/../cube.uvmodel");
-    const AssetGuid second = database.Register("meshes/cube.uvmodel");
+    const AssetGuid first = database.Register("meshes/generated/../cube.aemodel");
+    const AssetGuid second = database.Register("meshes/cube.aemodel");
 
     EXPECT_EQ(first, second);
-    EXPECT_EQ(database.Resolve(first), std::filesystem::path("meshes/cube.uvmodel"));
+    EXPECT_EQ(database.Resolve(first), std::filesystem::path("meshes/cube.aemodel"));
     const std::vector<AssetRecord> records = database.GetRegisteredAssets();
     ASSERT_EQ(records.size(), 1U);
-    EXPECT_EQ(records.front().path, std::filesystem::path("meshes/cube.uvmodel"));
+    EXPECT_EQ(records.front().path, std::filesystem::path("meshes/cube.aemodel"));
 }
 
 TEST(AssetDatabaseTest, Register_StableRelativePath_IsIndependentOfCurrentWorkingDirectory) {
@@ -172,22 +172,22 @@ TEST(AssetDatabaseTest, Register_StableRelativePath_IsIndependentOfCurrentWorkin
         AssetDatabase database;
         std::filesystem::current_path(firstWorkingDirectory, errorCode);
         ASSERT_FALSE(errorCode);
-        const AssetGuid firstGuid = database.Register("assets/tree.uvprefab");
+        const AssetGuid firstGuid = database.Register("assets/tree.aeprefab");
 
         std::filesystem::current_path(secondWorkingDirectory, errorCode);
         ASSERT_FALSE(errorCode);
-        const AssetGuid secondGuid = database.Register("assets/tree.uvprefab");
+        const AssetGuid secondGuid = database.Register("assets/tree.aeprefab");
 
         EXPECT_EQ(firstGuid, secondGuid);
-        EXPECT_EQ(database.Resolve(firstGuid), std::filesystem::path("assets/tree.uvprefab"));
+        EXPECT_EQ(database.Resolve(firstGuid), std::filesystem::path("assets/tree.aeprefab"));
     }
     std::filesystem::remove_all(fixtureRoot);
 }
 
 TEST(AssetDatabaseTest, Resolve_RoundTripsRegisteredPath) {
     AssetDatabase database;
-    const AssetGuid guid = database.Register("prefabs/tree.uvprefab");
-    EXPECT_EQ(database.Resolve(guid), std::filesystem::path("prefabs/tree.uvprefab"));
+    const AssetGuid guid = database.Register("prefabs/tree.aeprefab");
+    EXPECT_EQ(database.Resolve(guid), std::filesystem::path("prefabs/tree.aeprefab"));
 }
 
 TEST(AssetDatabaseTest, Resolve_UnknownGuid_ReturnsEmptyPath) {
@@ -197,47 +197,47 @@ TEST(AssetDatabaseTest, Resolve_UnknownGuid_ReturnsEmptyPath) {
 
 TEST(AssetDatabaseTest, HasGuid_TrueForRegisteredFalseOtherwise) {
     AssetDatabase database;
-    const AssetGuid guid = database.Register("prefabs/rock.uvprefab");
+    const AssetGuid guid = database.Register("prefabs/rock.aeprefab");
     EXPECT_TRUE(database.HasGuid(guid));
     EXPECT_FALSE(database.HasGuid(AssetGuid{999}));
     EXPECT_FALSE(database.HasGuid(kInvalidAssetGuid));
 }
 
 TEST(AssetDatabaseTest, Load_LegacyEquivalentPathAliases_UsesSmallestGuidForFutureRegistration) {
-    const std::filesystem::path fixturePath = "ae_asset_database_tests_legacy_aliases.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_legacy_aliases.aeassetdb";
     WriteFixtureFile(
         fixturePath,
         R"({
-            "0000000000000020": "assets/generated/../tree.uvprefab",
-            "0000000000000010": "assets/tree.uvprefab"
+            "0000000000000020": "assets/generated/../tree.aeprefab",
+            "0000000000000010": "assets/tree.aeprefab"
         })");
 
     AssetDatabase database;
     ASSERT_TRUE(database.Load(fixturePath));
-    EXPECT_EQ(database.Register("assets/tree.uvprefab"), AssetGuid{0x10U});
-    EXPECT_EQ(database.Register("assets/./tree.uvprefab"), AssetGuid{0x10U});
+    EXPECT_EQ(database.Register("assets/tree.aeprefab"), AssetGuid{0x10U});
+    EXPECT_EQ(database.Register("assets/./tree.aeprefab"), AssetGuid{0x10U});
 
     const std::vector<AssetRecord> records = database.GetRegisteredAssets();
     ASSERT_EQ(records.size(), 2U);
-    EXPECT_EQ(records[0].path, std::filesystem::path("assets/tree.uvprefab"));
-    EXPECT_EQ(records[1].path, std::filesystem::path("assets/tree.uvprefab"));
+    EXPECT_EQ(records[0].path, std::filesystem::path("assets/tree.aeprefab"));
+    EXPECT_EQ(records[1].path, std::filesystem::path("assets/tree.aeprefab"));
     std::filesystem::remove(fixturePath);
 }
 
 TEST(AssetDatabaseTest, SaveThenLoad_RoundTripsThroughDisk) {
-    const std::filesystem::path savePath = "ae_asset_database_tests_roundtrip.uvassetdb";
+    const std::filesystem::path savePath = "ae_asset_database_tests_roundtrip.aeassetdb";
     std::filesystem::remove(savePath);
 
     AssetGuid guid{};
     {
         AssetDatabase writer;
-        guid = writer.Register("prefabs/tree.uvprefab");
+        guid = writer.Register("prefabs/tree.aeprefab");
         ASSERT_TRUE(writer.Save(savePath));
     }
 
     AssetDatabase reader;
     ASSERT_TRUE(reader.Load(savePath));
-    EXPECT_EQ(reader.Resolve(guid), std::filesystem::path("prefabs/tree.uvprefab"));
+    EXPECT_EQ(reader.Resolve(guid), std::filesystem::path("prefabs/tree.aeprefab"));
 
     std::filesystem::remove(savePath);
 }
@@ -250,7 +250,7 @@ TEST(AssetDatabaseTest, Load_MissingFile_LogsWarning) {
     logger.AddSink(std::move(memorySink));
 
     AssetDatabase database;
-    EXPECT_FALSE(database.Load("ae_asset_database_tests_nonexistent.uvassetdb"));
+    EXPECT_FALSE(database.Load("ae_asset_database_tests_nonexistent.aeassetdb"));
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
     const bool foundWarning =
@@ -264,19 +264,19 @@ TEST(AssetDatabaseTest, Load_MissingFile_LogsWarning) {
 }
 
 TEST(AssetDatabaseTest, Load_MalformedJson_PreservesPreviousRegistryAndSaveTarget) {
-    const std::filesystem::path previousPath = "ae_asset_database_tests_previous_target.uvassetdb";
-    const std::filesystem::path malformedPath = "ae_asset_database_tests_malformed_target.uvassetdb";
+    const std::filesystem::path previousPath = "ae_asset_database_tests_previous_target.aeassetdb";
+    const std::filesystem::path malformedPath = "ae_asset_database_tests_malformed_target.aeassetdb";
     std::filesystem::remove(previousPath);
     std::filesystem::remove(malformedPath);
 
     AssetDatabase database;
-    const AssetGuid stableGuid = database.Register("assets/stable.uvasset");
+    const AssetGuid stableGuid = database.Register("assets/stable.aeasset");
     ASSERT_TRUE(database.Save(previousPath));
     WriteFixtureFile(malformedPath, "{ not valid json");
 
     EXPECT_FALSE(database.Load(malformedPath));
     EXPECT_TRUE(database.HasGuid(stableGuid));
-    const AssetGuid laterGuid = database.Register("assets/later.uvasset");
+    const AssetGuid laterGuid = database.Register("assets/later.aeasset");
     ASSERT_TRUE(database.Save());
 
     AssetDatabase reader;
@@ -290,7 +290,7 @@ TEST(AssetDatabaseTest, Load_MalformedJson_PreservesPreviousRegistryAndSaveTarge
 }
 
 TEST(AssetDatabaseTest, Load_MalformedJson_ReturnsFalseAndLogsError) {
-    const std::filesystem::path fixturePath = "ae_asset_database_tests_malformed.uvassetdb";
+    const std::filesystem::path fixturePath = "ae_asset_database_tests_malformed.aeassetdb";
     WriteFixtureFile(fixturePath, "{ not valid json");
 
     Debug::Logger logger;

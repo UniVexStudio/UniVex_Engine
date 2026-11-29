@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -15,7 +15,7 @@ namespace AE::Memory {
 /// calling through a base-class pointer/reference. `sourceFile`/`sourceLine` are required so a
 /// tracked allocator can report a meaningful call site in leak reports; pass `__FILE__`/
 /// `__LINE__` directly, or prefer the `AE_CONSTRUCT(allocator, Type, ...)` macro
-/// (`allocator_utils_uve.h`), which captures them automatically the same way `AE_LOG` does.
+/// (`allocator_utils_ae.h`), which captures them automatically the same way `AE_LOG` does.
 /// Thread-safety: implementations document their own contract individually; none of the
 /// concrete AE allocators are thread-safe by themselves (see each class's doc comment) — wrap
 /// external synchronization around a shared instance if multiple threads must share one.

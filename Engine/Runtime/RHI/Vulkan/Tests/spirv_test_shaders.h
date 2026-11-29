@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Test-only baked SPIR-V for VulkanRenderDeviceTest. Produced 2026-09-17 from the two GLSL
 // snippets below (kept beside the bytes they generated so a reader never has to trust the

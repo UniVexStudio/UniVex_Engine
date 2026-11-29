@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_manager.h"
@@ -31,7 +31,7 @@ namespace AE::Render::Shader::Tests {
 namespace {
 
 // Bounded busy-poll (never a fixed sleep), matching this codebase's established
-// WaitForTerminalState pattern (see tests/asset/asset_manager_uve_tests.cpp). Readiness only
+// WaitForTerminalState pattern (see tests/asset/asset_manager_ae_tests.cpp). Readiness only
 // advances when Update() is called (the background job just does file I/O/preprocessing; the
 // real "compile" and the ready-flag flip both happen inside Update(), on the calling thread).
 template <typename T>
@@ -338,7 +338,7 @@ TEST_F(ShaderManagerTest, CreateSource_IncludeDirectiveOnRealDisk_ResolvesThroug
     std::filesystem::create_directories(tempDirectory / "inc");
     {
         std::ofstream includeFile(tempDirectory / "inc" / "common.glsl");
-        includeFile << "vec3 uveTestHelper() { return vec3(1.0); }\n";
+        includeFile << "vec3 aeTestHelper() { return vec3(1.0); }\n";
     }
     {
         std::ofstream mainFile(tempDirectory / "main.glsl");
@@ -354,7 +354,7 @@ TEST_F(ShaderManagerTest, CreateSource_IncludeDirectiveOnRealDisk_ResolvesThroug
 
     const std::shared_ptr<ShaderSource> source = shaderManager->CreateSource(desc);
     ASSERT_TRUE(WaitUntilReady(*shaderManager, *source));
-    EXPECT_NE(source->GetResolvedSource().find("uveTestHelper"), std::string::npos);
+    EXPECT_NE(source->GetResolvedSource().find("aeTestHelper"), std::string::npos);
 }
 
 TEST_F(ShaderManagerTest, HotReload_FileChangeOnDisk_TriggersRecompileWithNewResolvedSource) {
@@ -432,7 +432,7 @@ TEST_F(ShaderManagerTest, NullRenderDeviceBackend_NeverReportsBinaryCacheHit) {
 }
 
 // Guards against the built-in .glsl files under Engine/Runtime/RHI/Shader/built_in/ ever
-// drifting from their embedded C++ string fallback counterparts (see built_in_shaders_uve.cpp's
+// drifting from their embedded C++ string fallback counterparts (see built_in_shaders_ae.cpp's
 // generation note) - both must be used by the engine at different times (real file when
 // reachable, embedded string otherwise) and are expected to be byte-identical. Assumes the
 // process's current working directory is the repository root, matching every other relative
@@ -456,7 +456,7 @@ TEST_P(BuiltInShaderParityTest, EmbeddedSource_IsByteIdenticalToPhysicalFile) {
     if (!fileContent.has_value()) {
         GTEST_SKIP() << "Could not read " << fullPath
                      << " - this parity test assumes the process's working directory is the "
-                        "repository root (run ctest/uve_tests from there to exercise it).";
+                        "repository root (run ctest/ae_tests from there to exercise it).";
     }
     EXPECT_EQ(*fileContent, embeddedSource);
 }

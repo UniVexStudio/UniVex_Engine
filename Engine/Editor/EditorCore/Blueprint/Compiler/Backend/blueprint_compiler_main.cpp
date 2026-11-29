@@ -1,8 +1,8 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // aebc: compiles a Blueprint notation file to C++23 for a release build.
 //
-//     aebc --host <object.uvhost> --out <script.bpn.cpp> <script.bpn>
+//     aebc --host <object.aehost> --out <script.bpn.cpp> <script.bpn>
 //
 // The host file describes what the object offers (see DescribedHost). Problems are printed as
 // `file:line:column: message` and the exit code is non-zero; nothing is written then.
@@ -31,7 +31,7 @@ namespace {
 }
 
 int Usage() {
-    std::cerr << "usage: aebc --host <object.uvhost> --out <script.bpn.cpp> <script.bpn>\n";
+    std::cerr << "usage: aebc --host <object.aehost> --out <script.bpn.cpp> <script.bpn>\n";
     return 2;
 }
 

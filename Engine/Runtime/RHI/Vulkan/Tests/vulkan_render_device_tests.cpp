@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Vulkan M1 bootstrap device tests. Two tiers, exactly like the GL device suite this is
-// modelled on (gl_render_device_uve_tests.cpp): tests that interrogate the *capability
+// modelled on (gl_render_device_ae_tests.cpp): tests that interrogate the *capability
 // boundary* run in every environment (they deliberately never need a Vulkan runtime), while
 // tests that bring up a real Vulkan device GTEST_SKIP() when the host lacks the two normal
 // host dependencies — a display for GLFW to create the window against, and a Vulkan ICD (CI
@@ -45,7 +45,7 @@ namespace {
 
 [[nodiscard]] Window::WindowDesc MakeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "ae_vulkan_render_device_uve_tests";
+    desc.title = "ae_vulkan_render_device_ae_tests";
     desc.width = 64;
     desc.height = 64;
     // Vulkan ignores the GL hint fields entirely — WindowManager only uses them for the
@@ -4708,7 +4708,7 @@ TEST_F(VulkanRenderDeviceTest, CubemapCaptureAndSample_RendersPerFaceColors) {
     // staging uploads land) asserts the uploaded set while modern devices assert the cleared
     // set — deterministic pixels on both, no eyeball needed.
     if (kCubeStripFragmentSpirv.empty()) {
-        GTEST_SKIP() << "cube-strip fragment SPIR-V not baked yet (see spirv_test_shaders_uve.h)";
+        GTEST_SKIP() << "cube-strip fragment SPIR-V not baked yet (see spirv_test_shaders_ae.h)";
     }
     // Uploaded set (dark, one solid 4x4 face each, level-major): what classic asserts.
     const std::uint8_t uploadedFaces[6][4] = {

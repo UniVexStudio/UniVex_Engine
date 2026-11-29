@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -82,7 +82,7 @@ struct PostProcessSettings final {
     std::uint32_t ssaoQuality = 2U;
     bool ssaoBlurEnabled = true;
 
-    /// Screen-space contact shadows (see contact_shadows_uve.h). Off by default: the pass refines an
+    /// Screen-space contact shadows (see contact_shadows_ae.h). Off by default: the pass refines an
     /// existing shadow map with a depth-buffer march, so a project opts in once it has shadows worth
     /// refining, and the cost stays out of every frame that has not asked for it.
     bool contactShadowsEnabled = false;

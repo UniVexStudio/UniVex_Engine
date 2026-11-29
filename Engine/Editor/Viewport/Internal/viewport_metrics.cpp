@@ -1,12 +1,12 @@
-#include "univex/camera/viewport_metrics.h"
+#include "ae/camera/viewport_metrics.h"
 
 #include <algorithm>
 #include <cmath>
 
-namespace univex::camera {
+namespace ae::camera {
 
-using univex::math::Dot;
-using univex::math::Normalize;
+using ae::math::Dot;
+using ae::math::Normalize;
 
 float WorldPerPixelAtPoint(const OrbitCamera& camera, int framebufferHeight,
                               const Vec3& worldPoint) {
@@ -27,4 +27,4 @@ float WorldPerPixelAtOrbitTarget(const OrbitCamera& camera, int framebufferHeigh
     return WorldPerPixelAtPoint(camera, framebufferHeight, camera.Target());
 }
 
-} // namespace univex::camera
+} // namespace ae::camera

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -27,15 +27,12 @@ struct SceneContentUpgradeReport final {
 };
 
 /// The component name an older document's `name` means today: retired names map to their
-/// replacements, and the old "UVE" suffix is dropped. Names already current come back unchanged.
+/// replacements. Names already current come back unchanged.
 [[nodiscard]] std::string_view CanonicalSceneComponentName(std::string_view name) noexcept;
 
-/// Brings every `.uvscene`, `.uvprefab` and `.uventity` under `contentRoot` to the current document
+/// Brings every `.aescene`, `.aeprefab` and `.aeentity` under `contentRoot` to the current document
 /// form, so assets authored with an older engine keep working after an engine update:
-///   * component keys written under a retired name (or with the old "UVE" suffix) are renamed to
-///     the current name;
-///   * asset paths inside the document that still use a legacy `.uve*` extension are rewritten to
-///     the `.uv*` name the content migration renamed those files to.
+///   * component keys written under a retired name are renamed to the current name.
 /// The document is otherwise left exactly as it was - unknown components are not dropped - so the
 /// pass is safe on content this engine cannot fully read. A file is only rewritten when something
 /// changed; the original is first copied under `backupRoot`, mirroring its path below the content

@@ -1,4 +1,4 @@
-#include "univex/render/shader_program.h"
+#include "ae/render/shader_program.h"
 
 #include <string>
 #include <utility>
@@ -6,7 +6,7 @@
 
 #include "prism/GlBackend.h"
 
-namespace univex::render {
+namespace ae::render {
 
 namespace {
 
@@ -127,4 +127,4 @@ void ShaderProgram::SetMat4(const std::string& name, const float* columnMajor16)
     glUniformMatrix4fv(UniformLocation(name), 1, GL_FALSE, columnMajor16);
 }
 
-} // namespace univex::render
+} // namespace ae::render

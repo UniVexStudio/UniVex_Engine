@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 # AEBuildTool (AEBT) Launcher for Linux / macOS
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

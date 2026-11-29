@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The metadata-driven half of the Inspector: one drawer per declared component type, built from
 // what the type says about itself rather than from a hand-written form per type.
@@ -11,7 +11,7 @@
 // collider's extents and a rigid body's mass were not editable at all.
 //
 // Here a component declares its properties once (Engine/Runtime/Scene/Internal/
-// scene_component_metadata_uve.cpp) and the Inspector reads the declaration. The number of cases
+// scene_component_metadata_ae.cpp) and the Inspector reads the declaration. The number of cases
 // this file handles is bounded by the engine's value types - about a dozen - not by its component
 // types. A new component becomes fully inspectable by being declared, and nothing here changes.
 //
@@ -120,7 +120,7 @@ void Editor::ApplyPendingComponentChange() {
 
 namespace {
 
-/// "file:uvaudio,wav" -> {".uvaudio", ".wav"}.
+/// "file:uvaudio,wav" -> {".aeaudio", ".wav"}.
 [[nodiscard]] std::vector<std::string> FileDrawerExtensions(std::string_view drawerId) {
     constexpr std::string_view kPrefix = "file:";
     if (drawerId.size() <= kPrefix.size()) {
@@ -161,13 +161,13 @@ Asset::AssetGuid Editor::PublishTextureSource(const std::filesystem::path& absol
     std::string extension = absolutePath.extension().string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](const unsigned char character) { return static_cast<char>(std::tolower(character)); });
-    if (extension == ".uvtex") {
+    if (extension == ".aetex") {
         return database.Register(absolutePath);
     }
     // The published form of this source, beside it - where the model importers publish a model's
     // textures too, and where the picker already looks for it when deciding which row to offer.
     const std::filesystem::path publishedPath =
-        absolutePath.parent_path() / (absolutePath.stem().string() + ".uvtex");
+        absolutePath.parent_path() / (absolutePath.stem().string() + ".aetex");
     if (std::filesystem::is_regular_file(publishedPath, error)) {
         return database.Register(publishedPath);
     }
@@ -281,7 +281,7 @@ bool Editor::ReimportTexture(const std::filesystem::path& source, const Asset::T
     if (!Asset::SaveImportSidecar(sidecar, sidecarPath)) {
         return false;
     }
-    const std::filesystem::path publishedPath = source.parent_path() / (source.stem().string() + ".uvtex");
+    const std::filesystem::path publishedPath = source.parent_path() / (source.stem().string() + ".aetex");
     Asset::IAssetDatabase& database = m_services->GetAssetDatabase();
     const Asset::AssetGuid imported = m_services->GetAssetImporter().Import(source, publishedPath, database, settings);
     if (imported == Asset::kInvalidAssetGuid) {
@@ -302,7 +302,7 @@ Asset::AssetGuid Editor::PublishModelSource(const std::filesystem::path& absolut
     std::string extension = absolutePath.extension().string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
                    [](const unsigned char character) { return static_cast<char>(std::tolower(character)); });
-    if (extension == ".uvmodel") {
+    if (extension == ".aemodel") {
         static_cast<void>(RegisterImportedModelArtifacts(absolutePath));
         return database.Register(absolutePath);
     }
@@ -314,7 +314,7 @@ Asset::AssetGuid Editor::PublishModelSource(const std::filesystem::path& absolut
 
     // A source outside the project must come inside it first. The converted mesh is keyed on the
     // content-relative path, so a file imported straight from the Desktop would convert to a
-    // .uvmodel outside the project - a mesh that works today and is gone the moment the project
+    // .aemodel outside the project - a mesh that works today and is gone the moment the project
     // folder is moved or shared.
     const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
     const auto contentRelative = [](const std::filesystem::path& path, const std::filesystem::path& base) {
@@ -343,7 +343,7 @@ Asset::AssetGuid Editor::PublishModelSource(const std::filesystem::path& absolut
     }
 
     const std::filesystem::path importedPath = GetImportedModelPath(relative);
-    // If the imported .uvmodel is already present and up to date, reuse it directly without
+    // If the imported .aemodel is already present and up to date, reuse it directly without
     // triggering a full project file index rescan and thumbnail flush.
     if (std::filesystem::is_regular_file(importedPath, error)) {
         std::error_code timeError;
@@ -364,7 +364,7 @@ Asset::AssetGuid Editor::PublishModelSource(const std::filesystem::path& absolut
         return Asset::kInvalidAssetGuid;
     }
     static_cast<void>(RegisterImportedModelArtifacts(importedPath));
-    // The source is new to Content, and the .uvmodel is new to the project; both must appear now,
+    // The source is new to Content, and the .aemodel is new to the project; both must appear now,
     // not on the next rescan, or the author sees a slot pointing at something that is not listed.
     RefreshProjectFileIndex();
     return imported;
@@ -395,7 +395,7 @@ std::optional<Asset::AssetGuid> Editor::DeriveNormalMapForAlbedo(const Asset::As
     // Beside the picture and named after it, so the map is an asset the author can see, move and
     // edit like any other, and so picking the same picture again reuses the map it produced.
     const std::filesystem::path normalPath =
-        albedoPath.parent_path() / (albedoPath.stem().string() + "_normal.uvtex");
+        albedoPath.parent_path() / (albedoPath.stem().string() + "_normal.aetex");
     std::error_code error;
     if (!std::filesystem::is_regular_file(normalPath, error)) {
         Asset::TextureAsset normal;
@@ -500,8 +500,8 @@ std::optional<Asset::MeshAsset> Editor::LoadEntityMeshAsset(const Scene::Entity 
     }
     std::filesystem::path resolved = m_services->GetAssetDatabase().Resolve(meshComponent.meshGuid);
     std::error_code ec;
-    if (resolved.extension() != ".uvmodel" || !std::filesystem::is_regular_file(resolved, ec)) {
-        // A model source (.glb/.fbx/...) draws through the .uvmodel the importer wrote; resolve
+    if (resolved.extension() != ".aemodel" || !std::filesystem::is_regular_file(resolved, ec)) {
+        // A model source (.glb/.fbx/...) draws through the .aemodel the importer wrote; resolve
         // that the same way the skin and material paths do.
         const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
         const std::filesystem::path relative = resolved.lexically_relative(project.contentRoot);

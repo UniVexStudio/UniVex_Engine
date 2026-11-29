@@ -16,7 +16,7 @@ colour and code editors, transform gizmo), and the blueprint graph editor with i
 Requires FreeType (Debian/Ubuntu `libfreetype-dev`, MSYS2 `mingw-w64-ucrt-x86_64-freetype`).
 
     ./aebt build AEPrismTests Linux Release
-    ./.aebt/bin/Linux/Release/uve_prism_tests Engine/Runtime/Prism/assets
+    ./.aebt/bin/Linux/Release/ae_prism_tests Engine/Runtime/Prism/assets
 
 `PRISM_UPDATE_GOLDEN=1` re-records the goldens after an intentional visual change.
 

@@ -7,7 +7,7 @@ Thank you for your interest in contributing to the **AfterlightEngine**! This do
 ## 1. Core Principles & Architecture
 
 - **No Third-Party Commercial Engine Names**: By engine policy, do not reference or benchmark proprietary commercial game engines by name in codebase documentation, comments, commit messages, or PRs. Refer to architectural concepts generically (e.g., "current-generation standards", "analytic two-bone IK", "forward+ clustered shading").
-- **Strict Module Boundary Discipline**: Keep runtime dependencies cleanly separated. Core modules (`ae_core`, `ae_math`, `ae_memory`, `ae_entity`) must not depend on higher-level systems (`ae_render`, `ae_scene`, `uve_editor`).
+- **Strict Module Boundary Discipline**: Keep runtime dependencies cleanly separated. Core modules (`ae_core`, `ae_math`, `ae_memory`, `ae_entity`) must not depend on higher-level systems (`ae_render`, `ae_scene`, `ae_editor`).
 - **One Truth per Concept**: Component definitions belong in `Engine/Runtime/Component`. Node definitions and object recipes belong in `Engine/Runtime/Objects`. Do not duplicate component structs across directories.
 - **Survey Before Authoring**: Review existing implementations and `docs/ARCHITECTURE_GUIDE.md` before introducing new systems or abstractions.
 
@@ -52,7 +52,7 @@ Thank you for your interest in contributing to the **AfterlightEngine**! This do
    - `docs(subsystem): short description`
    - `test(subsystem): short description`
 3. **Checklist Before Submitting**:
-   - [ ] Verified against the existing test suite (`./.aebt/bin/Linux/Debug/AETests` and `uve_prism_tests`).
+   - [ ] Verified against the existing test suite (`./.aebt/bin/Linux/Debug/AETests` and `ae_prism_tests`).
    - [ ] All new tests pass cleanly.
    - [ ] Zero compiler warnings (`AEBT_WERROR=1`).
    - [ ] Filled out all sections of `.github/PULL_REQUEST_TEMPLATE.md`.
@@ -61,10 +61,10 @@ Thank you for your interest in contributing to the **AfterlightEngine**! This do
 
 ## 5. Contributor License Agreement (CLA)
 
-Because AfterlightEngine and UniVex Hub are source-available, submitting a pull request, patch, commit, asset, or other contribution ("Contribution") to UniVex Studios means you agree to the following terms:
+Because AfterlightEngine and Afterlight Hub are source-available, submitting a pull request, patch, commit, asset, or other contribution ("Contribution") to Westward Studio means you agree to the following terms:
 
 - **Ownership**: You keep copyright ownership of your original Contribution.
-- **Copyright license**: You grant UniVex Studios a perpetual, worldwide, non-exclusive, irrevocable, royalty-free, transferable, and sublicensable license to reproduce, modify, prepare derivative works of, publicly display, publicly perform, distribute, and relicense your Contribution (in whole or in part) under the [AfterlightEngine & Hub EULA](LICENSE) and any future license terms adopted by UniVex Studios.
-- **Patent license**: You grant UniVex Studios and recipients of AfterlightEngine software a perpetual, worldwide, non-exclusive, irrevocable, royalty-free patent license to make, use, sell, offer to sell, import, and otherwise transfer your Contribution, covering only the patent claims you control that are necessarily infringed by your Contribution alone or in combination with the project.
+- **Copyright license**: You grant Westward Studio a perpetual, worldwide, non-exclusive, irrevocable, royalty-free, transferable, and sublicensable license to reproduce, modify, prepare derivative works of, publicly display, publicly perform, distribute, and relicense your Contribution (in whole or in part) under the [AfterlightEngine & Hub EULA](LICENSE) and any future license terms adopted by Westward Studio.
+- **Patent license**: You grant Westward Studio and recipients of AfterlightEngine software a perpetual, worldwide, non-exclusive, irrevocable, royalty-free patent license to make, use, sell, offer to sell, import, and otherwise transfer your Contribution, covering only the patent claims you control that are necessarily infringed by your Contribution alone or in combination with the project.
 - **Right to submit**: You represent that the Contribution is your original work (or that you have permission from your employer or copyright holder to submit it under these terms) and that, to your knowledge, it does not infringe third-party intellectual property rights.
 - **No warranty**: Unless required by applicable law or agreed to in writing, your Contribution is provided "as is", without warranties or conditions of any kind.

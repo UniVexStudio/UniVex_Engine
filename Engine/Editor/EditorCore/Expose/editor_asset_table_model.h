@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -53,7 +53,7 @@ private:
 /// A named, hand-picked list of files and folders from anywhere in the project. Items are
 /// project-relative paths; an item that is no longer on disk is not shown but is kept, the same
 /// as a pinned path, so a file that has not been scanned yet is not lost. A shared shelf belongs
-/// to the team and lives in the project (project.uvshelves); the rest are one person's.
+/// to the team and lives in the project (project.aeshelves); the rest are one person's.
 struct ContentShelf final {
     std::string name;
     std::vector<std::filesystem::path> items;
@@ -91,7 +91,7 @@ private:
     std::vector<ContentShelf> m_shelves;
 };
 
-/// The team's shelves as the text of project.uvshelves (JSON); personal shelves are left out.
+/// The team's shelves as the text of project.aeshelves (JSON); personal shelves are left out.
 [[nodiscard]] std::string WriteSharedShelvesText(const ContentShelves& shelves);
 /// Replaces the shared shelves in `shelves` with those in `text`. The file comes from someone
 /// else, so an item that is absolute or climbs out with ".." is skipped, and a shelf whose name

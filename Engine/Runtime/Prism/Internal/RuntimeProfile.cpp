@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Runtime UI & Game HUD Profile Implementation.
 #include "prism/RuntimeProfile.h"
 #include "prism/Application.h"

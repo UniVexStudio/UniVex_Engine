@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "android_activity.h"
 
@@ -9,7 +9,7 @@ namespace AE::Window {
 
 namespace {
 
-/// The fields UniVexActivity keeps the safe area in.
+/// The fields AEActivity keeps the safe area in.
 inline constexpr const char* kSafeInsetLeftField = "safeInsetLeft";
 inline constexpr const char* kSafeInsetTopField = "safeInsetTop";
 inline constexpr const char* kSafeInsetRightField = "safeInsetRight";

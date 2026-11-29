@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include <filesystem>
 
 #include <gtest/gtest.h>
@@ -9,7 +9,7 @@
 namespace AE::Asset {
 
 TEST(MontageLibraryAssetTest, SaveThenLoadRoundTrips) {
-    const std::filesystem::path path = "ae_montage_library_round_trip.uvmontagelib";
+    const std::filesystem::path path = "ae_montage_library_round_trip.aemontagelib";
     std::filesystem::remove(path);
     MontageLibraryAsset library;
     library.libraryId = "Combat";

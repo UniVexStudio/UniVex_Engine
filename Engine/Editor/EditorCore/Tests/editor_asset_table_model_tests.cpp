@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -19,15 +19,15 @@ namespace {
     return Asset::ProjectFileEntry{path, Asset::ProjectFileEntryKind::File, std::nullopt};
 }
 
-/// A small project: Content/{Sea/{Models/{Characters,Environment}, Audio, rock.uvmodel, Wave.uvtex}, Readme.txt}
+/// A small project: Content/{Sea/{Models/{Characters,Environment}, Audio, rock.aemodel, Wave.aetex}, Readme.txt}
 [[nodiscard]] std::vector<Asset::ProjectFileEntry> Project() {
     return {File("Readme.txt"),
             Folder("Sea"),
-            File("Sea/rock.uvmodel"),
-            File("Sea/Wave.uvtex"),
+            File("Sea/rock.aemodel"),
+            File("Sea/Wave.aetex"),
             Folder("Sea/Models"),
             Folder("Sea/Models/Characters"),
-            File("Sea/Models/Characters/Diver.uventity"),
+            File("Sea/Models/Characters/Diver.aeentity"),
             Folder("Sea/Models/Environment"),
             Folder("Sea/Audio"),
             File("Sea/Audio/waves.wav")};
@@ -45,7 +45,7 @@ namespace {
 TEST(AssetTableModelTest, AFolderListsItsChildrenFoldersFirstThenByNameIgnoringCase) {
     const auto entries = Project();
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "Sea", "")),
-              (std::vector<std::string>{"Sea/Audio", "Sea/Models", "Sea/rock.uvmodel", "Sea/Wave.uvtex"}));
+              (std::vector<std::string>{"Sea/Audio", "Sea/Models", "Sea/rock.aemodel", "Sea/Wave.aetex"}));
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "")), (std::vector<std::string>{"Sea", "Readme.txt"}));
     EXPECT_TRUE(ListContentFolder(entries, "Sea/Models/Environment", "").empty());
 }
@@ -54,13 +54,13 @@ TEST(AssetTableModelTest, ASearchLooksThroughEveryFolderBelowByNameOnly) {
     const auto entries = Project();
     // "wav" finds the texture and the sound, deep or not, but not the folder "Sea" that holds them.
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "wav")),
-              (std::vector<std::string>{"Sea/Wave.uvtex", "Sea/Audio/waves.wav"})); // "wave." before "waves"
+              (std::vector<std::string>{"Sea/Wave.aetex", "Sea/Audio/waves.wav"})); // "wave." before "waves"
     // Every word has to match; order does not matter.
-    EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "uvtex WA")), (std::vector<std::string>{"Sea/Wave.uvtex"}));
+    EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "uvtex WA")), (std::vector<std::string>{"Sea/Wave.aetex"}));
     // Only below the folder on screen.
     EXPECT_TRUE(ListContentFolder(entries, "Sea/Models", "wav").empty());
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "Sea/Models", "diver")),
-              (std::vector<std::string>{"Sea/Models/Characters/Diver.uventity"}));
+              (std::vector<std::string>{"Sea/Models/Characters/Diver.aeentity"}));
     // Spaces alone are no search.
     EXPECT_EQ(ListContentFolder(entries, "Sea", "   "), ListContentFolder(entries, "Sea", ""));
 }
@@ -123,16 +123,16 @@ TEST(AssetTableModelTest, ShelvesHaveUniqueNamesAndHoldEachItemOnce) {
     EXPECT_EQ(shelves.Create("Props"), "Props");
     EXPECT_EQ(shelves.Create("Props"), "Props 2");
     EXPECT_EQ(shelves.Create(""), "Shelf");
-    EXPECT_TRUE(shelves.AddItem("Props", "Sea/rock.uvmodel"));
-    EXPECT_FALSE(shelves.AddItem("Props", "Sea/rock.uvmodel"));
-    EXPECT_FALSE(shelves.AddItem("Missing", "Sea/rock.uvmodel"));
-    EXPECT_TRUE(shelves.Contains("Props", "Sea/rock.uvmodel"));
+    EXPECT_TRUE(shelves.AddItem("Props", "Sea/rock.aemodel"));
+    EXPECT_FALSE(shelves.AddItem("Props", "Sea/rock.aemodel"));
+    EXPECT_FALSE(shelves.AddItem("Missing", "Sea/rock.aemodel"));
+    EXPECT_TRUE(shelves.Contains("Props", "Sea/rock.aemodel"));
     EXPECT_FALSE(shelves.Rename("Props 2", "Props"));
     EXPECT_FALSE(shelves.Rename("Props 2", ""));
     EXPECT_TRUE(shelves.Rename("Props 2", "Characters"));
     EXPECT_NE(shelves.Find("Characters"), nullptr);
-    EXPECT_TRUE(shelves.RemoveItem("Props", "Sea/rock.uvmodel"));
-    EXPECT_FALSE(shelves.Contains("Props", "Sea/rock.uvmodel"));
+    EXPECT_TRUE(shelves.RemoveItem("Props", "Sea/rock.aemodel"));
+    EXPECT_FALSE(shelves.Contains("Props", "Sea/rock.aemodel"));
     EXPECT_TRUE(shelves.Remove("Shelf"));
     EXPECT_FALSE(shelves.Remove("Shelf"));
     EXPECT_EQ(shelves.GetAll().size(), 2U);
@@ -141,21 +141,21 @@ TEST(AssetTableModelTest, ShelvesHaveUniqueNamesAndHoldEachItemOnce) {
 TEST(AssetTableModelTest, AShelfFollowsARenamedFolderAndListsOnlyWhatExists) {
     ContentShelves shelves;
     const std::string name = shelves.Create("Divers");
-    ASSERT_TRUE(shelves.AddItem(name, "Sea/Models/Characters/Diver.uventity"));
+    ASSERT_TRUE(shelves.AddItem(name, "Sea/Models/Characters/Diver.aeentity"));
     ASSERT_TRUE(shelves.AddItem(name, "Sea/Models"));
-    ASSERT_TRUE(shelves.AddItem(name, "Gone/old.uvmodel"));
-    ASSERT_TRUE(shelves.AddItem(name, "Sea/rock.uvmodel"));
+    ASSERT_TRUE(shelves.AddItem(name, "Gone/old.aemodel"));
+    ASSERT_TRUE(shelves.AddItem(name, "Sea/rock.aemodel"));
 
     const auto entries = Project();
     // Shelf order, missing files left out, and the search applies.
     EXPECT_EQ(Names(entries, ListContentShelf(entries, *shelves.Find(name), "")),
-              (std::vector<std::string>{"Sea/Models/Characters/Diver.uventity", "Sea/Models", "Sea/rock.uvmodel"}));
+              (std::vector<std::string>{"Sea/Models/Characters/Diver.aeentity", "Sea/Models", "Sea/rock.aemodel"}));
     EXPECT_EQ(Names(entries, ListContentShelf(entries, *shelves.Find(name), "rock")),
-              (std::vector<std::string>{"Sea/rock.uvmodel"}));
+              (std::vector<std::string>{"Sea/rock.aemodel"}));
 
     shelves.MovePath("Sea/Models", "Sea/Meshes");
-    const std::vector<std::filesystem::path> expected{"Sea/Meshes/Characters/Diver.uventity", "Sea/Meshes",
-                                                      "Gone/old.uvmodel", "Sea/rock.uvmodel"};
+    const std::vector<std::filesystem::path> expected{"Sea/Meshes/Characters/Diver.aeentity", "Sea/Meshes",
+                                                      "Gone/old.aemodel", "Sea/rock.aemodel"};
     EXPECT_EQ(shelves.Find(name)->items, expected);
 }
 
@@ -188,7 +188,7 @@ TEST(AssetTableModelTest, TeamAndPersonalShelvesAreKeptApart) {
 TEST(AssetTableModelTest, TheTeamFileHoldsOnlyTeamShelvesAndReadsBack) {
     ContentShelves written;
     ASSERT_EQ(written.Create("Props", true), "Props");
-    ASSERT_TRUE(written.AddItem("Props", "Sea/rock.uvmodel"));
+    ASSERT_TRUE(written.AddItem("Props", "Sea/rock.aemodel"));
     ASSERT_TRUE(written.AddItem("Props", "Sea/Models"));
     ASSERT_EQ(written.Create("Mine"), "Mine");
     const std::string text = WriteSharedShelvesText(written);
@@ -200,7 +200,7 @@ TEST(AssetTableModelTest, TheTeamFileHoldsOnlyTeamShelvesAndReadsBack) {
     ASSERT_TRUE(ReadSharedShelvesText(text, read, error)) << error;
     ASSERT_NE(read.Find("Props"), nullptr);
     EXPECT_TRUE(read.Find("Props")->shared);
-    EXPECT_EQ(read.Find("Props")->items, (std::vector<std::filesystem::path>{"Sea/rock.uvmodel", "Sea/Models"}));
+    EXPECT_EQ(read.Find("Props")->items, (std::vector<std::filesystem::path>{"Sea/rock.aemodel", "Sea/Models"}));
     ASSERT_NE(read.Find("Scratch"), nullptr);
     EXPECT_FALSE(read.Find("Scratch")->shared);
     EXPECT_EQ(read.GetAll().size(), 2U);
@@ -209,16 +209,16 @@ TEST(AssetTableModelTest, TheTeamFileHoldsOnlyTeamShelvesAndReadsBack) {
 TEST(AssetTableModelTest, ATeamShelfWinsANameAndThePersonalOneIsRenamed) {
     ContentShelves shelves;
     ASSERT_EQ(shelves.Create("Props"), "Props");
-    ASSERT_TRUE(shelves.AddItem("Props", "mine.uvmodel"));
+    ASSERT_TRUE(shelves.AddItem("Props", "mine.aemodel"));
     std::string error;
-    ASSERT_TRUE(ReadSharedShelvesText(R"({"version":1,"shelves":[{"name":"Props","items":["team.uvmodel"]}]})",
+    ASSERT_TRUE(ReadSharedShelvesText(R"({"version":1,"shelves":[{"name":"Props","items":["team.aemodel"]}]})",
                                          shelves, error));
     ASSERT_NE(shelves.Find("Props"), nullptr);
     EXPECT_TRUE(shelves.Find("Props")->shared);
-    EXPECT_TRUE(shelves.Contains("Props", "team.uvmodel"));
+    EXPECT_TRUE(shelves.Contains("Props", "team.aemodel"));
     ASSERT_NE(shelves.Find("Props 2"), nullptr);
     EXPECT_FALSE(shelves.Find("Props 2")->shared);
-    EXPECT_TRUE(shelves.Contains("Props 2", "mine.uvmodel"));
+    EXPECT_TRUE(shelves.Contains("Props 2", "mine.aemodel"));
 }
 
 TEST(AssetTableModelTest, TheTeamFileIsReadWarily) {
@@ -233,12 +233,12 @@ TEST(AssetTableModelTest, TheTeamFileIsReadWarily) {
 
     // Paths that leave the content folder are skipped; the rest of the file still loads.
     ASSERT_TRUE(ReadSharedShelvesText(
-        R"({"version":1,"shelves":[{"name":"S","items":["../../etc/passwd","/abs/x","a/../../b","ok/file.uvtex",7,""]},)"
+        R"({"version":1,"shelves":[{"name":"S","items":["../../etc/passwd","/abs/x","a/../../b","ok/file.aetex",7,""]},)"
         R"({"name":"S","items":["dupe"]},{"items":["nameless"]}]})",
         shelves, error))
         << error;
     ASSERT_NE(shelves.Find("S"), nullptr);
-    EXPECT_EQ(shelves.Find("S")->items, (std::vector<std::filesystem::path>{"ok/file.uvtex"}));
+    EXPECT_EQ(shelves.Find("S")->items, (std::vector<std::filesystem::path>{"ok/file.aetex"}));
     EXPECT_EQ(shelves.GetAll().size(), 2U); // S and Mine; the repeated S and the nameless one are dropped
 }
 
@@ -246,10 +246,10 @@ TEST(AssetTableModelTest, TheTreeListingHoldsEverythingBelow) {
     const auto entries = Project();
     EXPECT_EQ(Names(entries, ListContentTree(entries, "Sea/Models", "")),
               (std::vector<std::string>{"Sea/Models/Characters", "Sea/Models/Environment",
-                                        "Sea/Models/Characters/Diver.uventity"}));
+                                        "Sea/Models/Characters/Diver.aeentity"}));
     EXPECT_EQ(ListContentTree(entries, "", "").size(), entries.size());
     EXPECT_EQ(Names(entries, ListContentTree(entries, "Sea", "wav")),
-              (std::vector<std::string>{"Sea/Wave.uvtex", "Sea/Audio/waves.wav"}));
+              (std::vector<std::string>{"Sea/Wave.aetex", "Sea/Audio/waves.wav"}));
 }
 
 TEST(AssetTableModelTest, DetailsSortKeepsFoldersFirstAndFallsBackToTheName) {
@@ -300,66 +300,66 @@ TEST(AssetTableModelTest, BoardLanesGroupFilesByKind) {
     EXPECT_EQ(lanes[2].first, "Texture");
 }
 
-const std::vector<std::string> kShown{"a.uvanim", "b.uvanim", "c.uvanim", "d.uvanim", "e.uvanim"};
+const std::vector<std::string> kShown{"a.aeanim", "b.aeanim", "c.aeanim", "d.aeanim", "e.aeanim"};
 
 TEST(ContentSelectionTest, APlainClickPicksOnlyThatItem) {
     ContentSelection selection;
-    selection.Click(kShown, "b.uvanim", false, false);
-    selection.Click(kShown, "d.uvanim", false, false);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"d.uvanim"}));
+    selection.Click(kShown, "b.aeanim", false, false);
+    selection.Click(kShown, "d.aeanim", false, false);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"d.aeanim"}));
 }
 
 TEST(ContentSelectionTest, ControlClickAddsAndRemovesOneItem) {
     ContentSelection selection;
-    selection.Click(kShown, "a.uvanim", false, false);
-    selection.Click(kShown, "c.uvanim", true, false);
-    selection.Click(kShown, "e.uvanim", true, false);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.uvanim", "c.uvanim", "e.uvanim"}));
-    selection.Click(kShown, "c.uvanim", true, false);
-    EXPECT_FALSE(selection.Contains("c.uvanim"));
-    EXPECT_TRUE(selection.Contains("a.uvanim"));
+    selection.Click(kShown, "a.aeanim", false, false);
+    selection.Click(kShown, "c.aeanim", true, false);
+    selection.Click(kShown, "e.aeanim", true, false);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.aeanim", "c.aeanim", "e.aeanim"}));
+    selection.Click(kShown, "c.aeanim", true, false);
+    EXPECT_FALSE(selection.Contains("c.aeanim"));
+    EXPECT_TRUE(selection.Contains("a.aeanim"));
 }
 
 TEST(ContentSelectionTest, ShiftClickPicksTheRunFromTheAnchorInEitherDirection) {
     ContentSelection selection;
-    selection.Click(kShown, "b.uvanim", false, false);
-    selection.Click(kShown, "d.uvanim", false, true);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"b.uvanim", "c.uvanim", "d.uvanim"}));
+    selection.Click(kShown, "b.aeanim", false, false);
+    selection.Click(kShown, "d.aeanim", false, true);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"b.aeanim", "c.aeanim", "d.aeanim"}));
     // The anchor stays at b: shift-clicking above it swaps the run rather than adding to it.
-    selection.Click(kShown, "a.uvanim", false, true);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.uvanim", "b.uvanim"}));
+    selection.Click(kShown, "a.aeanim", false, true);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.aeanim", "b.aeanim"}));
     // Shrinking works from the same end.
-    selection.Click(kShown, "e.uvanim", false, true);
+    selection.Click(kShown, "e.aeanim", false, true);
     EXPECT_EQ(selection.Items().size(), 4U);
-    EXPECT_FALSE(selection.Contains("a.uvanim"));
+    EXPECT_FALSE(selection.Contains("a.aeanim"));
 }
 
 TEST(ContentSelectionTest, ControlShiftAddsTheRunToWhatIsPicked) {
     ContentSelection selection;
-    selection.Click(kShown, "a.uvanim", false, false);
-    selection.Click(kShown, "c.uvanim", true, false);
-    selection.Click(kShown, "e.uvanim", true, true);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.uvanim", "c.uvanim", "d.uvanim", "e.uvanim"}));
+    selection.Click(kShown, "a.aeanim", false, false);
+    selection.Click(kShown, "c.aeanim", true, false);
+    selection.Click(kShown, "e.aeanim", true, true);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.aeanim", "c.aeanim", "d.aeanim", "e.aeanim"}));
 }
 
 TEST(ContentSelectionTest, ShiftWithoutAnAnchorOrForAnItemNotShownActsAsAPlainClick) {
     ContentSelection selection;
-    selection.Click(kShown, "c.uvanim", false, true);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"c.uvanim"}));
-    selection.Click(kShown, "zzz.uvanim", false, true);
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"zzz.uvanim"}));
+    selection.Click(kShown, "c.aeanim", false, true);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"c.aeanim"}));
+    selection.Click(kShown, "zzz.aeanim", false, true);
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"zzz.aeanim"}));
 }
 
 TEST(ContentSelectionTest, KeepOnlyDropsItemsThatAreGoneAndClearForgetsTheAnchor) {
     ContentSelection selection;
-    selection.Click(kShown, "a.uvanim", false, false);
-    selection.Click(kShown, "d.uvanim", false, true);
+    selection.Click(kShown, "a.aeanim", false, false);
+    selection.Click(kShown, "d.aeanim", false, true);
     ASSERT_EQ(selection.Items().size(), 4U);
-    selection.KeepOnly(std::vector<std::string>{"a.uvanim", "d.uvanim"});
-    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.uvanim", "d.uvanim"}));
+    selection.KeepOnly(std::vector<std::string>{"a.aeanim", "d.aeanim"});
+    EXPECT_EQ(selection.Items(), (std::vector<std::string>{"a.aeanim", "d.aeanim"}));
     selection.Clear();
     EXPECT_TRUE(selection.IsEmpty());
-    selection.Click(kShown, "c.uvanim", false, true);
+    selection.Click(kShown, "c.aeanim", false, true);
     EXPECT_EQ(selection.Items().size(), 1U) << "no anchor after clearing: a plain click";
 }
 

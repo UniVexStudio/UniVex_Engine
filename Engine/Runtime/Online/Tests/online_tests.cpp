@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <array>
@@ -115,7 +115,7 @@ inline constexpr Core::Version kPackagedVersion{2U, 1U, 0U, 3U};
 [[nodiscard]] std::filesystem::path WriteEnginePackage(const std::filesystem::path& directory,
                                                           const Core::Version& version = kPackagedVersion) {
     TarGzWriter writer;
-    const std::string manifest = std::string(R"({"format":"uvengine","schemaVersion":1,"version":")") +
+    const std::string manifest = std::string(R"({"format":"aeengine","schemaVersion":1,"version":")") +
                                  version.ToString() + R"(","channel":"beta","target":")" +
                                  std::string(Platform::GetApplicationTarget()) + "\"}";
     writer.AddFile(std::string(kEngineManifestFileName), manifest);
@@ -265,7 +265,7 @@ TEST(EngineReleaseFeedTest, PackageNamesRoundTrip) {
     const Core::Version version{1U, 2U, 3U, 4U};
     EXPECT_EQ(ParseEnginePackageName(EnginePackageName(version, "linux"), "linux"), version);
     EXPECT_FALSE(ParseEnginePackageName(EnginePackageName(version, "linux"), "windows").has_value());
-    EXPECT_FALSE(ParseEnginePackageName("something.uvpackage", "linux").has_value());
+    EXPECT_FALSE(ParseEnginePackageName("something.aepackage", "linux").has_value());
 }
 
 TEST(EngineReleaseFeedTest, ParsesReleasesForThisTargetNewestFirst) {
@@ -327,9 +327,9 @@ TEST(EngineReleaseFeedTest, FetchReportsOfflineNotFoundBusyAndOnline) {
 TEST(EngineReleaseFeedTest, LoadsFeedSourceAndRejectsInsecureOnes) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("feed");
     std::ofstream(root / "good.json")
-        << R"({"format":"uvenginefeed","schemaVersion":1,"owner":"studio","repository":"engine"})";
+        << R"({"format":"aeenginefeed","schemaVersion":1,"owner":"studio","repository":"engine"})";
     std::ofstream(root / "insecure.json")
-        << R"({"format":"uvenginefeed","schemaVersion":1,"apiRoot":"http://x","owner":"a","repository":"b"})";
+        << R"({"format":"aeenginefeed","schemaVersion":1,"apiRoot":"http://x","owner":"a","repository":"b"})";
     const std::optional<EngineFeedSource> good = LoadEngineFeedSource(root / "good.json");
     ASSERT_TRUE(good.has_value());
     EXPECT_EQ(good->apiRoot, kDefaultFeedApiRoot);
@@ -401,7 +401,7 @@ TEST(EngineLibraryTest, ReimportingLocalPackageAtomicallyReplacesExistingInstall
 
     const auto writeCustom = [&](const std::string& filename, const std::string& payload) {
         TarGzWriter writer;
-        const std::string manifest = std::string(R"({"format":"uvengine","schemaVersion":1,"version":")") +
+        const std::string manifest = std::string(R"({"format":"aeengine","schemaVersion":1,"version":")") +
                                      kPackagedVersion.ToString() + R"(","channel":"beta","target":")" +
                                      std::string(Platform::GetEnginePackageTarget()) + "\"}";
         writer.AddFile(std::string(kEngineManifestFileName), manifest);
@@ -411,8 +411,8 @@ TEST(EngineLibraryTest, ReimportingLocalPackageAtomicallyReplacesExistingInstall
         return path;
     };
 
-    const std::filesystem::path v1 = writeCustom("dev-v1.uvpackage", "editor-v1");
-    const std::filesystem::path v2 = writeCustom("dev-v2.uvpackage", "editor-v2");
+    const std::filesystem::path v1 = writeCustom("dev-v1.aepackage", "editor-v1");
+    const std::filesystem::path v2 = writeCustom("dev-v2.aepackage", "editor-v2");
     ASSERT_TRUE(InstallLocalEnginePackage(v1, engines).installed);
     const std::filesystem::path installedEditor = engines / kPackagedVersion.ToString() / editorFile;
     EXPECT_EQ(ReadText(installedEditor), "editor-v1");
@@ -435,7 +435,7 @@ TEST(EngineLibraryTest, TargetCompatibilityMatchesCurrentPlatform) {
 
 TEST(EngineLibraryTest, ImportsRenamedPackageWithoutChecksumAsUnverified) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("import_unverified");
-    const std::filesystem::path renamed = root / "my-engine-copy.uvpackage";
+    const std::filesystem::path renamed = root / "my-engine-copy.aepackage";
     std::filesystem::rename(WriteEnginePackage(root), renamed);
 
     const EngineInstallOutcome outcome = InstallLocalEnginePackage(renamed, root / "Engines");

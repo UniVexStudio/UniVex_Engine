@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The Timeline's track list and its blend-shape preview, kept out of the panel's drawing code.
 //
@@ -115,7 +115,7 @@ struct TimelineMorphWrite final {
 ///
 /// Deliberately two callables rather than a reference to a scene: the resolve below is then a pure
 /// function over "names and weights", which is what makes it testable, and the panel supplies the
-/// real scene (a subtree walk and a `.uvmodel` read) behind them.
+/// real scene (a subtree walk and a `.aemodel` read) behind them.
 struct TimelineMorphScene final {
     std::function<std::optional<Scene::Entity>(std::string_view node)> entityForNode;
     std::function<std::span<const std::string>(Scene::Entity entity)> targetNames;

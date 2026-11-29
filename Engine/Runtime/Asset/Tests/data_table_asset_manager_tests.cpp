@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -44,8 +44,8 @@ namespace {
 
 class TemporaryDataTableAsset final {
 public:
-    TemporaryDataTableAsset() : m_valid("ae_data_table_manager_valid.uvtable"),
-                                   m_wrongKind("ae_data_table_manager_wrong_kind.uvtable") {
+    TemporaryDataTableAsset() : m_valid("ae_data_table_manager_valid.aetable"),
+                                   m_wrongKind("ae_data_table_manager_wrong_kind.aetable") {
         static_cast<void>(std::filesystem::remove(m_valid));
         static_cast<void>(std::filesystem::remove(m_wrongKind));
     }

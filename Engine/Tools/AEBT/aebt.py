@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """AEBuildTool (AEBT) - Standalone C# Engine Build System Runner.
 
 Discovers *.Build.cs and *.Target.cs files, resolves the module dependency DAG,
@@ -141,8 +141,8 @@ ANDROID_PAGE_SIZE_BYTES = 16384
 ANDROID_SYSTEM_LIBRARIES = ["android", "log", "EGL", "GLESv3", "m", "dl"]
 # The entry points Android loads dynamically (NativeActivity glue and Hub's dlopen editor entry).
 ANDROID_ACTIVITY_ENTRY = "ANativeActivity_onCreate"
-ANDROID_EDITOR_ENTRY = "UveEditorRun"
-ANDROID_EDITOR_ABI_VERSION_ENTRY = "UveEditorAbiVersion"
+ANDROID_EDITOR_ENTRY = "AeEditorRun"
+ANDROID_EDITOR_ABI_VERSION_ENTRY = "AeEditorAbiVersion"
 # Optional static Linux UI libraries built when system packages are absent or AEBT_STATIC_LINUX_UI=1.
 LINUX_GLFW_REPO = ("glfw", "https://github.com/glfw/glfw.git", "3.4")
 LINUX_GLEW_REPO = ("glew", "https://github.com/Perlmint/glew-cmake.git", "glew-cmake-2.2.0")
@@ -569,14 +569,14 @@ class EngineBuilder:
         editor_gen.mkdir(parents=True, exist_ok=True)
 
         # 3. Editor icons
-        editor_icons_inc = editor_gen / "uve_editor_icon_set.inc"
+        editor_icons_inc = editor_gen / "ae_editor_icon_set.inc"
         embed_icons_script = self.repo_root / "Engine" / "Tools" / "editor_icons" / "embed_editor_icons.py"
         icons_dir = self.repo_root / "Engine" / "Editor" / "EditorCore" / "assets" / "icons"
         if embed_icons_script.exists() and icons_dir.is_dir() and needs_regen(editor_icons_inc, [embed_icons_script, *icons_dir.glob("*")]):
             subprocess.run([sys.executable, str(embed_icons_script), str(editor_icons_inc), str(icons_dir)], check=True)
 
         # 5. Viewport Shaders
-        vp_render_gen = gen_dir / "univex" / "render"
+        vp_render_gen = gen_dir / "ae" / "render"
         vp_render_gen.mkdir(parents=True, exist_ok=True)
         vp_shaders = self.repo_root / "Engine" / "Editor" / "Viewport" / "shaders"
 
@@ -585,8 +585,8 @@ class EngineBuilder:
         grid_srcs = [grid_in, vp_shaders / "infinite_grid.vert", vp_shaders / "infinite_grid.frag"]
         if grid_in.exists() and vp_shaders.is_dir() and needs_regen(grid_out, grid_srcs):
             text = grid_in.read_text(encoding="utf-8")
-            text = text.replace("@UNIVEX_GRID_VERT_SOURCE@", (vp_shaders / "infinite_grid.vert").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_GRID_FRAG_SOURCE@", (vp_shaders / "infinite_grid.frag").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GRID_VERT_SOURCE@", (vp_shaders / "infinite_grid.vert").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GRID_FRAG_SOURCE@", (vp_shaders / "infinite_grid.frag").read_text(encoding="utf-8"))
             grid_out.write_text(text, encoding="utf-8")
 
         gizmo_in = vp_shaders / "gizmo_shader_sources.h.in"
@@ -595,10 +595,10 @@ class EngineBuilder:
                       vp_shaders / "gizmo_solid.vert", vp_shaders / "gizmo_solid.frag"]
         if gizmo_in.exists() and vp_shaders.is_dir() and needs_regen(gizmo_out, gizmo_srcs):
             text = gizmo_in.read_text(encoding="utf-8")
-            text = text.replace("@UNIVEX_GIZMO_LINE_VERT@", (vp_shaders / "gizmo_line.vert").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_GIZMO_LINE_FRAG@", (vp_shaders / "gizmo_line.frag").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_GIZMO_SOLID_VERT@", (vp_shaders / "gizmo_solid.vert").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_GIZMO_SOLID_FRAG@", (vp_shaders / "gizmo_solid.frag").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GIZMO_LINE_VERT@", (vp_shaders / "gizmo_line.vert").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GIZMO_LINE_FRAG@", (vp_shaders / "gizmo_line.frag").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GIZMO_SOLID_VERT@", (vp_shaders / "gizmo_solid.vert").read_text(encoding="utf-8"))
+            text = text.replace("@AE_GIZMO_SOLID_FRAG@", (vp_shaders / "gizmo_solid.frag").read_text(encoding="utf-8"))
             gizmo_out.write_text(text, encoding="utf-8")
 
         sel_in = vp_shaders / "selection_outline_shader_sources.h.in"
@@ -607,10 +607,10 @@ class EngineBuilder:
                     vp_shaders / "selection_outline.vert", vp_shaders / "selection_outline.frag"]
         if sel_in.exists() and vp_shaders.is_dir() and needs_regen(sel_out, sel_srcs):
             text = sel_in.read_text(encoding="utf-8")
-            text = text.replace("@UNIVEX_SELECTION_MASK_VERT@", (vp_shaders / "selection_mask.vert").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_SELECTION_MASK_FRAG@", (vp_shaders / "selection_mask.frag").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_SELECTION_OUTLINE_VERT@", (vp_shaders / "selection_outline.vert").read_text(encoding="utf-8"))
-            text = text.replace("@UNIVEX_SELECTION_OUTLINE_FRAG@", (vp_shaders / "selection_outline.frag").read_text(encoding="utf-8"))
+            text = text.replace("@AE_SELECTION_MASK_VERT@", (vp_shaders / "selection_mask.vert").read_text(encoding="utf-8"))
+            text = text.replace("@AE_SELECTION_MASK_FRAG@", (vp_shaders / "selection_mask.frag").read_text(encoding="utf-8"))
+            text = text.replace("@AE_SELECTION_OUTLINE_VERT@", (vp_shaders / "selection_outline.vert").read_text(encoding="utf-8"))
+            text = text.replace("@AE_SELECTION_OUTLINE_FRAG@", (vp_shaders / "selection_outline.frag").read_text(encoding="utf-8"))
             sel_out.write_text(text, encoding="utf-8")
 
         # 6. Test artifacts (co-located inside module Tests/ and Engine/Editor/EditorCore/Blueprint/Testing/)
@@ -659,7 +659,7 @@ class EngineBuilder:
                 subprocess.run(cmd, check=True)
 
             # Generate native Blueprint script sources
-            host_file = bp_native_dir / "fake_object.uvhost"
+            host_file = bp_native_dir / "fake_object.aehost"
             script_names = ["player.bpn", "math.bpn", "waits.bpn", "errors.bpn", "methods.bpn", "collections.bpn"]
             gen_script_dir = bp_native_dir / "generated"
             gen_script_dir.mkdir(parents=True, exist_ok=True)
@@ -1006,7 +1006,7 @@ class EngineBuilder:
             "-pthread"
         ]
         if toolchain.is_android:
-            # Isolate internal symbols so dlopen(uve_editor) never collides with libunivex_hub.so.
+            # Isolate internal symbols so dlopen(ae_editor) never collides with libae_hub.so.
             base_cflags.append("-fvisibility=hidden")
             if configuration in ("Release", "Shipping"):
                 base_cflags += ["-ffunction-sections", "-fdata-sections"]

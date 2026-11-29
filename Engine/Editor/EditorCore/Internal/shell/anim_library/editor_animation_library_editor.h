@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "prism/Widget.h"
@@ -86,7 +86,7 @@ private:
 ///   [ + Add Animation | Remove | Rename | search | 12 clips | status ]
 ///   [ tiles: icon, name, length and frames                          ]
 ///
-/// Every edit is written to the `.uvanimlib` at once (a failed write puts the list back), so
+/// Every edit is written to the `.aeanimlib` at once (a failed write puts the list back), so
 /// there is nothing to save and nothing to lose on close.
 class EditorAnimationLibraryWindow final {
 public:

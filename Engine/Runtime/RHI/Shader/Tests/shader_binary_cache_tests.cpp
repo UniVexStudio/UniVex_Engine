@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_binary_cache.h"
@@ -19,7 +19,7 @@ TEST(ShaderBinaryCacheTest, GetCacheFilePath_IncludesPlatformSubdirectoryAndHexH
     const std::string pathString = path.generic_string();
 
     EXPECT_NE(pathString.find("shader_cache/"), std::string::npos);
-    EXPECT_NE(pathString.find("0123456789abcdef.uvshadercache"), std::string::npos);
+    EXPECT_NE(pathString.find("0123456789abcdef.aeshadercache"), std::string::npos);
 }
 
 TEST(ShaderBinaryCacheTest, GetCacheFilePath_DifferentHashes_ProduceDifferentPaths) {
@@ -27,11 +27,11 @@ TEST(ShaderBinaryCacheTest, GetCacheFilePath_DifferentHashes_ProduceDifferentPat
 }
 
 TEST(ShaderBinaryCacheTest, ReadCacheEntry_MissingFile_ReturnsNullopt) {
-    EXPECT_FALSE(ReadCacheEntry("ae_shader_binary_cache_tests_does_not_exist.uvshadercache").has_value());
+    EXPECT_FALSE(ReadCacheEntry("ae_shader_binary_cache_tests_does_not_exist.aeshadercache").has_value());
 }
 
 TEST(ShaderBinaryCacheTest, WriteThenReadCacheEntry_RoundTripsPayloadAndFormat) {
-    const std::filesystem::path path = "ae_shader_binary_cache_tests_round_trip/linux/aaaa.uvshadercache";
+    const std::filesystem::path path = "ae_shader_binary_cache_tests_round_trip/linux/aaaa.aeshadercache";
     std::filesystem::remove_all("ae_shader_binary_cache_tests_round_trip");
 
     const std::vector<std::byte> payload = {std::byte{0x01}, std::byte{0x02}, std::byte{0x03}, std::byte{0xFF}};
@@ -47,7 +47,7 @@ TEST(ShaderBinaryCacheTest, WriteThenReadCacheEntry_RoundTripsPayloadAndFormat) 
 }
 
 TEST(ShaderBinaryCacheTest, WriteCacheEntry_CreatesParentDirectoriesAsNeeded) {
-    const std::filesystem::path path = "ae_shader_binary_cache_tests_mkdirs/nested/dir/x.uvshadercache";
+    const std::filesystem::path path = "ae_shader_binary_cache_tests_mkdirs/nested/dir/x.aeshadercache";
     std::filesystem::remove_all("ae_shader_binary_cache_tests_mkdirs");
 
     const std::vector<std::byte> payload = {std::byte{0x7A}};
@@ -58,7 +58,7 @@ TEST(ShaderBinaryCacheTest, WriteCacheEntry_CreatesParentDirectoriesAsNeeded) {
 }
 
 TEST(ShaderBinaryCacheTest, ReadCacheEntry_BadMagic_ReturnsNulloptRatherThanCrashing) {
-    const std::filesystem::path path = "ae_shader_binary_cache_tests_bad_magic.uvshadercache";
+    const std::filesystem::path path = "ae_shader_binary_cache_tests_bad_magic.aeshadercache";
     {
         std::ofstream file(path, std::ios::binary);
         file << "NOT-A-VALID-CACHE-FILE-HEADER";
@@ -69,7 +69,7 @@ TEST(ShaderBinaryCacheTest, ReadCacheEntry_BadMagic_ReturnsNulloptRatherThanCras
 }
 
 TEST(ShaderBinaryCacheTest, ReadCacheEntry_TruncatedPayload_ReturnsNulloptRatherThanCrashing) {
-    const std::filesystem::path path = "ae_shader_binary_cache_tests_truncated/linux/x.uvshadercache";
+    const std::filesystem::path path = "ae_shader_binary_cache_tests_truncated/linux/x.aeshadercache";
     std::filesystem::remove_all("ae_shader_binary_cache_tests_truncated");
     ASSERT_TRUE(WriteCacheEntry(path, 1, std::vector<std::byte>{std::byte{1}, std::byte{2}, std::byte{3}}));
 
@@ -81,7 +81,7 @@ TEST(ShaderBinaryCacheTest, ReadCacheEntry_TruncatedPayload_ReturnsNulloptRather
 }
 
 TEST(ShaderBinaryCacheTest, WriteThenReadCacheEntry_EmptyPayload_RoundTrips) {
-    const std::filesystem::path path = "ae_shader_binary_cache_tests_empty_payload/linux/x.uvshadercache";
+    const std::filesystem::path path = "ae_shader_binary_cache_tests_empty_payload/linux/x.aeshadercache";
     std::filesystem::remove_all("ae_shader_binary_cache_tests_empty_payload");
     ASSERT_TRUE(WriteCacheEntry(path, 42, {}));
 

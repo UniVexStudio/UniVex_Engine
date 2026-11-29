@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Opening, changing and saving the project's input map (drawn by the PRISM shell's
 // EditorInputMapWindow).

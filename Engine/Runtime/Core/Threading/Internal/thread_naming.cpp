@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // _GNU_SOURCE arrives via target_compile_definitions in this module's CMakeLists (Linux only):
 // glibc exposes pthread_setname_np/getname_np only with it.

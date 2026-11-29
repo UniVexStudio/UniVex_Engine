@@ -3,10 +3,10 @@
 //                                AfterlightEngine
 //
 // AfterlightEngine (AE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -22,7 +22,6 @@
 #include "frame_pacing.h"
 #include "frame_trace.h"
 #include "render_backend_selection.h"
-#include "legacy_extension_migration.h"
 #include "png_metadata.h"
 
 #include <algorithm>
@@ -418,7 +417,7 @@ void EngineCore::RegisterBuiltInAssetLoaders() {
     m_assetManager->RegisterLoader<Asset::MeshAsset>(&Asset::LoadMeshAsset,
         [](const Asset::MeshAsset& value) { return Asset::AssetResidentBytes(value); });
     // The source-aware reader, not the strict envelope one: a material's texture slot may name the
-    // PNG the author picked as easily as a published .uvtex, and a loader that only understands the
+    // PNG the author picked as easily as a published .aetex, and a loader that only understands the
     // envelope turns the first case into the white fallback - a surface showing its flat colour
     // where its albedo map should be. Cook-time and pack tools keep the strict reader, because a
     // cooked project must reference published textures only.
@@ -456,17 +455,6 @@ void EngineCore::Init() {
 
     AE_INFO("EngineCore: initializing AfterlightEngine {}", GetEngineVersion().ToString());
 
-    // Projects saved before the .uve* -> .uv* rename are moved over before anything reads them:
-    // the config files by name, the content folder file by file, then the asset registry's paths.
-    const std::filesystem::path platformSettingsPath = GetPlatformSettingsFilePath(m_config);
-    const std::array<const std::filesystem::path*, 5U> settingsFiles{
-        &m_config.projectSettingsFilePath, &m_config.settingsFilePath, &platformSettingsPath, &m_config.inputMapFilePath,
-        &m_config.assetDatabaseFilePath};
-    for (const std::filesystem::path* const file : settingsFiles) {
-        static_cast<void>(Asset::MigrateLegacyFile(*file));
-    }
-    static_cast<void>(Asset::MigrateLegacyContent(m_config.projectContentRoot));
-    static_cast<void>(Asset::RewriteLegacyExtensionsInTextFile(m_config.assetDatabaseFilePath));
     UpgradeProjectContentIfNeeded();
 
     // Load the project and user stores before constructing any system that consumes the effective
@@ -2085,7 +2073,7 @@ std::optional<EngineCore::ScriptFile> EngineCore::LoadScriptFile(const std::stri
         file.hash = (file.hash ^ static_cast<std::uint8_t>(byte)) * 0x100000001b3ULL;
     }
     const std::string stem = std::filesystem::path(path).stem().string();
-    if (path.ends_with(".uvbp")) {
+    if (path.ends_with(".aebp")) {
         // A Blueprint Class: compiled straight from its graph.
         std::optional<Asset::BlueprintAsset> blueprint = Asset::DecodeBlueprintAsset(*bytes);
         if (!blueprint.has_value()) {
@@ -2156,7 +2144,7 @@ void EngineCore::ReconcileBlueprintInstances() {
                 if (!component.scriptAssetPath.empty() && (reported == m_scriptReconcileFailedEntities.end() ||
                                                            reported->second != component.scriptAssetPath)) {
                     m_scriptReconcileFailedEntities.insert_or_assign(entity, component.scriptAssetPath);
-                    AE_WARNING("EngineCore: script \"{}\" is not a Blueprint (.uvbp) and will not run",
+                    AE_WARNING("EngineCore: script \"{}\" is not a Blueprint (.aebp) and will not run",
                              component.scriptAssetPath);
                 }
                 return;
@@ -2315,7 +2303,7 @@ namespace {
             clean.push_back(c);
         }
     }
-    return clean.empty() ? std::string{} : "Saved/" + clean + ".uvsave";
+    return clean.empty() ? std::string{} : "Saved/" + clean + ".aesave";
 }
 
 /// Game data as text: a header line, then one `key<TAB>value` line each, with `\`, tab and
@@ -5615,7 +5603,7 @@ EngineServices& EngineCore::GetServices() {
 }
 
 Version EngineCore::GetEngineVersion() noexcept {
-    return Version{0, 5, 6, 0};
+    return Version{0, 5, 7, 0};
 }
 
 

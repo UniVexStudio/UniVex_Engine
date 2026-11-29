@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "animation_clip_asset.h"
@@ -25,7 +25,7 @@ class EditorSequencerPanel;
 /// selection (snapped to frames), drag on empty space for a box; double-click the Events row to add
 /// or rename an event; right-click for the menu; Delete, Ctrl+C / Ctrl+V, K, Space, the arrows,
 /// Home / End, Ctrl+Z / Ctrl+Y and Ctrl+S while it has focus. The wheel scrolls the rows, Ctrl +
-/// wheel zooms around the mouse and Shift + wheel pans. A .uvanim dropped here joins the player.
+/// wheel zooms around the mouse and Shift + wheel pans. A .aeanim dropped here joins the player.
 class KeyframeView final : public prism::Widget {
 public:
     explicit KeyframeView(EditorSequencerPanel& panel) : m_panel(panel) {}

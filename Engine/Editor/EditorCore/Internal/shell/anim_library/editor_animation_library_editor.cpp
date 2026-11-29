@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_animation_library_editor.h"
 
 #include "editor.h"
@@ -102,7 +102,7 @@ void AnimationLibraryGrid::paint(prism::Canvas& c) {
     c.fillRect(rect(), t.window);
     if (m_tiles.empty()) {
         c.textIn(*t.ui, prism::Rect{rect().x, rect().y + rect().h * 0.4F, rect().w, 22.0F},
-                 "No clips yet: + Add Animation, or drop .uvanim files here from the Asset Table.", t.textDim,
+                 "No clips yet: + Add Animation, or drop .aeanim files here from the Asset Table.", t.textDim,
                  prism::HAlign::Center, true);
     }
     for (std::size_t i = 0U; i < m_tiles.size(); ++i) {
@@ -236,7 +236,7 @@ bool AnimationLibraryGrid::onDragOver(const prism::DragDropEvent& e) {
     const std::string* path = e.operation && e.operation->tag() == EditorAssetTable::kDragTag
                                   ? e.operation->getPayload<std::string>()
                                   : nullptr;
-    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".uvanim";
+    const bool accepts = path != nullptr && std::filesystem::path{*path}.extension() == ".aeanim";
     if (accepts != m_dropHot) {
         m_dropHot = accepts;
         invalidate();
@@ -619,7 +619,7 @@ void EditorAnimationLibraryWindow::ShowAddMenu(const prism::Rect anchor) {
             continue;
         }
         const std::u8string extU8 = entry.relativePath.extension().generic_u8string();
-        if (Lower(std::string(reinterpret_cast<const char*>(extU8.data()), extU8.size())) != ".uvanim") {
+        if (Lower(std::string(reinterpret_cast<const char*>(extU8.data()), extU8.size())) != ".aeanim") {
             continue;
         }
         if (entry.registeredAssetGuid.has_value() && existingGuids.contains(entry.registeredAssetGuid->value)) {

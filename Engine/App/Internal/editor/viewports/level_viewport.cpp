@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "level_viewport.h"
 
 #include <algorithm>
@@ -134,7 +134,7 @@ std::uint64_t LevelViewport::Render(const Math::Vector2& availableSize,
 
     m_surface.ApplyPreviewLighting(overlayState, !gameWorkspaceActive);
 
-    const univex::integration::EditorMeshLayerResult meshResult =
+    const ae::integration::EditorMeshLayerResult meshResult =
         m_surface.RenderSceneMeshLayer(m_interaction.Camera(), width, height, lookThroughCamera);
 
     const bool wantOverlay = !gameWorkspaceActive && !m_interaction.IsPreviewingCamera();
@@ -236,19 +236,19 @@ void LevelViewport::UpdatePlayCapturedCamera(const Editor::EditorViewportInput& 
         entityManager.HasComponent<Scene::WorldTransformComponent>(player)) {
         const auto& wt = entityManager.GetComponent<Scene::WorldTransformComponent>(player);
         if (Math::IsFinite(wt.worldPosition) && wt.worldPosition.y > kPlayFollowLowestY) {
-            camera.SetTarget(univex::math::Vec3{wt.worldPosition.x, wt.worldPosition.y + 1.2F, wt.worldPosition.z});
+            camera.SetTarget(ae::math::Vec3{wt.worldPosition.x, wt.worldPosition.y + 1.2F, wt.worldPosition.z});
         }
         return;
     }
 
-    univex::math::Vec3 forward = univex::math::Normalize(camera.Target() - camera.Eye());
-    if (univex::math::Length(forward) < 0.001F) {
-        forward = univex::math::Vec3{0.0F, 0.0F, -1.0F};
+    ae::math::Vec3 forward = ae::math::Normalize(camera.Target() - camera.Eye());
+    if (ae::math::Length(forward) < 0.001F) {
+        forward = ae::math::Vec3{0.0F, 0.0F, -1.0F};
     }
-    const univex::math::Vec3 up{0.0F, 1.0F, 0.0F};
-    const univex::math::Vec3 right = univex::math::Normalize(univex::math::Cross(forward, up));
+    const ae::math::Vec3 up{0.0F, 1.0F, 0.0F};
+    const ae::math::Vec3 right = ae::math::Normalize(ae::math::Cross(forward, up));
 
-    univex::math::Vec3 moveDir{0.0F, 0.0F, 0.0F};
+    ae::math::Vec3 moveDir{0.0F, 0.0F, 0.0F};
     if (input.IsKeyDown(VpKey::W)) {
         moveDir = moveDir + forward;
     }
@@ -268,7 +268,7 @@ void LevelViewport::UpdatePlayCapturedCamera(const Editor::EditorViewportInput& 
         moveDir = moveDir - up;
     }
 
-    const float moveLen = univex::math::Length(moveDir);
+    const float moveLen = ae::math::Length(moveDir);
     if (moveLen > 0.001F) {
         const float flySpeed =
             (input.IsKeyDown(VpKey::LeftShift) ? 22.0F : 8.0F) * std::max(0.001F, input.deltaTime);
@@ -298,9 +298,9 @@ bool LevelViewport::EnsureUIOverlayResources() {
     }
     std::string error;
     m_uiOverlayProgram =
-        univex::render::ShaderProgram::Build(kUIOverlayVertexShader, kUIOverlayFragmentShader, error);
+        ae::render::ShaderProgram::Build(kUIOverlayVertexShader, kUIOverlayFragmentShader, error);
     if (!m_uiOverlayProgram.has_value()) {
-        AE_ERROR("uve_editor_app: game UI overlay shader build failed: {}", error);
+        AE_ERROR("ae_editor_app: game UI overlay shader build failed: {}", error);
         return false;
     }
     glGenVertexArrays(1, &m_uiOverlayVao);

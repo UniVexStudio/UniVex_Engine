@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "bone_attachment_pass.h"
@@ -35,7 +35,7 @@ protected:
     [[nodiscard]] Entity MakeSkeleton(const Entity parent) {
         const Entity skeleton = entityManager.CreateEntity();
         Skeleton3DComponent component;
-        component.skeletonAssetPath = "assets/character.uvskel";
+        component.skeletonAssetPath = "assets/character.aeskel";
         component.bones = {SkeletonBone{"root", -1, {}, {}, {1.0F, 1.0F, 1.0F}},
                            SkeletonBone{"hand", 0, {0.5F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
         entityManager.AddComponent<Skeleton3DComponent>(skeleton, component);

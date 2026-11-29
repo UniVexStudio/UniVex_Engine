@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "audio_stream.h"
 
@@ -165,13 +165,13 @@ TEST(AudioStreamRingBufferTest, MonoFramesStayOneSampleWide) {
     EXPECT_FLOAT_EQ(frame[0], -0.5F);
 }
 
-// --- The file-backed source: a `.uvaudio` streamed window by window. ---
+// --- The file-backed source: a `.aeaudio` streamed window by window. ---
 
 class AudioFileStreamSourceTest : public ::testing::Test {
 protected:
     void SetUp() override {
         directory = AE::Tests::MakeTestCaseDirectory("audio_stream");
-        path = directory / "tone.uvaudio";
+        path = directory / "tone.aeaudio";
     }
 
     void WriteAsset(const std::uint16_t channels, const std::uint32_t sampleRate,
@@ -236,7 +236,7 @@ TEST_F(AudioFileStreamSourceTest, SeeksAnywhereInsideTheClipAndRefusesPastTheEnd
 }
 
 TEST_F(AudioFileStreamSourceTest, RefusesAMissingFileWithoutThrowing) {
-    AudioFileStreamSource source{directory / "absent.uvaudio"};
+    AudioFileStreamSource source{directory / "absent.aeaudio"};
     EXPECT_FALSE(source.Open());
     EXPECT_FALSE(source.IsOpen());
     std::vector<float> window;

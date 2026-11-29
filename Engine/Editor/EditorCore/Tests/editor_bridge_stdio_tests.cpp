@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <cstdint>
@@ -26,11 +26,11 @@ using Json = nlohmann::json;
 [[nodiscard]] Core::EngineConfig MakeBridgeStdioTestConfig() {
     Core::EngineConfig config{};
     config.headless = true;
-    config.logFilePath = "uve_editor_bridge_stdio_tests.log";
-    config.settingsFilePath = "uve_editor_bridge_stdio_tests_settings.json";
-    config.assetDatabaseFilePath = "uve_editor_bridge_stdio_tests_assets.json";
-    config.saveDirectoryPath = "uve_editor_bridge_stdio_tests_saves";
-    config.shaderCachePath = "uve_editor_bridge_stdio_tests_shader_cache";
+    config.logFilePath = "ae_editor_bridge_stdio_tests.log";
+    config.settingsFilePath = "ae_editor_bridge_stdio_tests_settings.json";
+    config.assetDatabaseFilePath = "ae_editor_bridge_stdio_tests_assets.json";
+    config.saveDirectoryPath = "ae_editor_bridge_stdio_tests_saves";
+    config.shaderCachePath = "ae_editor_bridge_stdio_tests_shader_cache";
     config.shaderSourceRealDirectory = ::AE::Tests::RepositoryRoot() / "Engine/Runtime/RHI/Shader/built_in";
     config.shaderSourceMountPrefix = "shaders";
     return config;
@@ -72,7 +72,7 @@ TEST(EditorBridgeStdioTest, Serve_HandshakesAndRoutesExistingBridgeDispatch) {
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_roundtrip.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_roundtrip.aescene");
         editor.Init();
         const Scene::Entity meshEntity = editor.CreateDocumentEntity(EditorEntityKind::Cube);
         ASSERT_NE(meshEntity, Scene::kInvalidEntity);
@@ -172,7 +172,7 @@ TEST(EditorBridgeStdioTest, Serve_RoutesRegistryBackedDataTablePreviewSelection)
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_data_table_selection.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_data_table_selection.aescene");
         editor.Init();
         Asset::DataTableRegistry registry;
         Asset::DataTable table("weapons");
@@ -221,7 +221,7 @@ TEST(EditorBridgeStdioTest, Serve_ReportsIncompatibleHelloWithoutMutatingEditorS
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_incompatible.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_incompatible.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeStdioServer server(bridge);
@@ -254,7 +254,7 @@ TEST(EditorBridgeStdioTest, Serve_RejectsMalformedJsonWithoutDispatchingEditorSt
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_invalid_json.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_invalid_json.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeStdioServer server(bridge);
@@ -290,7 +290,7 @@ TEST(EditorBridgeStdioTest, Serve_RejectsZeroLengthFrameBeforeDispatchingEditorS
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_invalid_frame.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_invalid_frame.aescene");
         editor.Init();
         EditorBridge bridge(editor);
         EditorBridgeStdioServer server(bridge);
@@ -321,7 +321,7 @@ TEST(EditorBridgeStdioTest, Serve_ClassifiesTruncatedAndOversizedFramesBeforeDis
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_frame_classification.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_frame_classification.aescene");
         editor.Init();
         EditorBridge bridge(editor);
 
@@ -369,13 +369,13 @@ TEST(EditorBridgeStdioTest, Serve_ClassifiesTruncatedAndOversizedFramesBeforeDis
 }
 
 TEST(EditorBridgeStdioTest, Serve_SerializesPrefabRevisionSnapshot) {
-    const std::filesystem::path prefabPath = "uve_editor_bridge_stdio_prefab.uvprefab";
+    const std::filesystem::path prefabPath = "ae_editor_bridge_stdio_prefab.aeprefab";
     std::filesystem::remove(prefabPath);
     Core::EngineCore engine(MakeBridgeStdioTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "uve_editor_bridge_stdio_prefab.uvscene");
+        Editor editor(engine.GetServices(), "ae_editor_bridge_stdio_prefab.aescene");
         editor.Init();
         Core::EngineServices& services = engine.GetServices();
         Scene::IEntityManager& entityManager = services.GetEntityManager();

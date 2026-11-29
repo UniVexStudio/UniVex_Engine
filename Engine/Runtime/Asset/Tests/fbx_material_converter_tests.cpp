@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // FBX material conversion tests. The fixtures are ASCII FBX 7.4 files written the way the mesh
 // converter's own tests write them, so the reader is exercised through the vendored ufbx parser

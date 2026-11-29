@@ -9,10 +9,10 @@
 // -----------------------------------------------------------------------
 #pragma once
 
-namespace univex::render::shaders {
+namespace ae::render::shaders {
 
-inline constexpr const char* kInfiniteGridVertexSource = R"UNIVEX_GLSL(@UNIVEX_GRID_VERT_SOURCE@)UNIVEX_GLSL";
+inline constexpr const char* kInfiniteGridVertexSource = R"AE_GLSL(@AE_GRID_VERT_SOURCE@)AE_GLSL";
 
-inline constexpr const char* kInfiniteGridFragmentSource = R"UNIVEX_GLSL(@UNIVEX_GRID_FRAG_SOURCE@)UNIVEX_GLSL";
+inline constexpr const char* kInfiniteGridFragmentSource = R"AE_GLSL(@AE_GRID_FRAG_SOURCE@)AE_GLSL";
 
-} // namespace univex::render::shaders
+} // namespace ae::render::shaders

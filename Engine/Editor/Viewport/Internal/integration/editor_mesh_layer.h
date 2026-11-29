@@ -1,4 +1,4 @@
-// univex/integration/EditorMeshLayer.h (private to this module - not under include/)
+// ae/integration/EditorMeshLayer.h (private to this module - not under include/)
 // -----------------------------------------------------------------------
 // Bridges the real, already-tested Renderer3D mesh/material/lit-shader pipeline into the
 // editor Viewport panel, so what the panel shows is the engine's own render of the live scene.
@@ -21,7 +21,7 @@
 #include "entity.h"
 #include "preview_lighting.h"
 
-namespace univex::camera {
+namespace ae::camera {
 class OrbitCamera;
 }
 
@@ -29,7 +29,7 @@ namespace AE::Scene {
 class IEntityManager;
 }
 
-namespace univex::integration {
+namespace ae::integration {
 
 /// Native GL texture names of one EditorMeshLayer::Render() call's output. The colour
 /// image carries per-pixel coverage in its alpha (1 where the renderer drew, 0 where it did not),
@@ -88,7 +88,7 @@ public:
     /// than failing the frame - a scene camera an author just deleted mid-Play shouldn't blank the
     /// panel.
     [[nodiscard]] EditorMeshLayerResult Render(
-        const univex::camera::OrbitCamera& camera, std::uint32_t width, std::uint32_t height,
+        const ae::camera::OrbitCamera& camera, std::uint32_t width, std::uint32_t height,
         std::optional<AE::Scene::Entity> gameCameraOverride = std::nullopt);
 
     /// Editor preview lighting for this frame (see Scene::PreviewLightingFrame).
@@ -104,10 +104,10 @@ public:
 private:
     [[nodiscard]] AE::Scene::Entity CreateCameraProxyEntity();
     [[nodiscard]] AE::Scene::Entity CreateHeadlightEntity();
-    void SyncCameraFromOrbit(const univex::camera::OrbitCamera& camera, float aspectRatio);
+    void SyncCameraFromOrbit(const ae::camera::OrbitCamera& camera, float aspectRatio);
     /// Returns whether it wrote a transform this frame (so the caller knows the scene graph
     /// needs updating when the camera-sync path that normally does it is skipped).
-    [[nodiscard]] bool SyncHeadlight(const univex::camera::OrbitCamera& camera);
+    [[nodiscard]] bool SyncHeadlight(const ae::camera::OrbitCamera& camera);
     [[nodiscard]] bool EnsureTargets(std::uint32_t width, std::uint32_t height);
     void DestroyTargets();
 
@@ -122,4 +122,4 @@ private:
     bool previewLightingSet_ = false;
 };
 
-} // namespace univex::integration
+} // namespace ae::integration

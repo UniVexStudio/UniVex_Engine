@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -85,7 +85,7 @@ struct AmbisonicRotation final {
 /// Degenerate input is not a rotation at all. Rather than synthesize a random orientation, this
 /// returns the identity: the field plays unrotated, which is the one answer that is always safe.
 /// Callers that want to refuse the update outright ask IsAmbisonicListenerBasisValid() first;
-/// the adapter in ambisonic_stream_source_uve.h does exactly that.
+/// the adapter in ambisonic_stream_source_ae.h does exactly that.
 [[nodiscard]] inline AmbisonicRotation ComputeAmbisonicRotation(const Math::Vector3& listenerForward,
                                                                      const Math::Vector3& listenerUp) noexcept {
     if (!IsAmbisonicListenerBasisValid(listenerForward, listenerUp)) return AmbisonicRotation{};

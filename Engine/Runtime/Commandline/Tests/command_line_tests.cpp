@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "command_line.h"
@@ -81,7 +81,7 @@ TEST(CommandLineTest, MixedFlags_HubStyleInvocation_ParsesAllCorrectly) {
 }
 
 TEST(CommandLineTest, ArgcArgvConstructor_SkipsProgramPath_MatchesVectorConstructor) {
-    const char* rawArgs[] = {"/usr/bin/uve_runtime", "--project", "MyGame", "--server"};
+    const char* rawArgs[] = {"/usr/bin/ae_runtime", "--project", "MyGame", "--server"};
     const int argc = static_cast<int>(std::size(rawArgs));
     const CommandLine commandLine(argc, const_cast<char**>(rawArgs));
 
@@ -92,7 +92,7 @@ TEST(CommandLineTest, ArgcArgvConstructor_SkipsProgramPath_MatchesVectorConstruc
 }
 
 TEST(CommandLineTest, ArgcArgvConstructor_ArgcOne_NoArgumentsBeyondProgramPath) {
-    const char* rawArgs[] = {"/usr/bin/uve_runtime"};
+    const char* rawArgs[] = {"/usr/bin/ae_runtime"};
     const int argc = static_cast<int>(std::size(rawArgs));
     const CommandLine commandLine(argc, const_cast<char**>(rawArgs));
 

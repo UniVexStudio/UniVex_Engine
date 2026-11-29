@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_montage_editor.h"
 #include "editor_layout_store.h"
 #include "editor_fit_width.h"
@@ -79,7 +79,7 @@ std::vector<std::filesystem::path> EditorMontageEditor::ProjectClips() const {
     std::vector<std::filesystem::path> clips;
     const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
     for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-        if (entry.kind != Asset::ProjectFileEntryKind::Directory && entry.relativePath.extension() == ".uvanim") {
+        if (entry.kind != Asset::ProjectFileEntryKind::Directory && entry.relativePath.extension() == ".aeanim") {
             clips.push_back(snapshot.contentRoot / entry.relativePath);
         }
     }
@@ -504,7 +504,7 @@ void EditorMontageEditor::ShowPreviewMenu() {
     const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
     bool any = false;
     for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-        if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".uventity") {
+        if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aeentity") {
             continue;
         }
         any = true;
@@ -757,7 +757,7 @@ void EditorMontageEditor::RebuildDetails() {
         int current = 0;
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".uventity") {
+            if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aeentity") {
                 continue;
             }
             const Asset::AssetGuid guid = m_editor.m_services->GetAssetDatabase().Register(snapshot.contentRoot / entry.relativePath);

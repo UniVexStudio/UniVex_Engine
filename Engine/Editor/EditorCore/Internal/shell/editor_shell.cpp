@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_shell.h"
 #include "editor_layout_store.h"
 #include "editor_shortcut_keys.h"
@@ -519,7 +519,7 @@ prism::Ref<prism::Widget> EditorShell::BuildTitleBar() {
     desc.menus.push_back({"Help", [] {
         return std::vector<prism::MenuItem>{
             prism::MenuItem::Item("AE Editor Reference", {}).disabled(),
-            prism::MenuItem::Item("About UNIVEX Engine", {}).disabled(),
+            prism::MenuItem::Item("About AfterlightEngine", {}).disabled(),
         };
     }});
     desc.compactMenuTail = [] {
@@ -853,8 +853,8 @@ namespace {
 bool EditorShell::CanPlaceDroppedContent(const std::string& relativePath) const {
     const std::filesystem::path relative(relativePath);
     const std::string extension = LowerExtension(relative);
-    return extension == ".uventity" || extension == ".uvprefab" || extension == ".uvmodel" ||
-           extension == ".uvanim" || Editor::IsModelSourcePath(relative);
+    return extension == ".aeentity" || extension == ".aeprefab" || extension == ".aemodel" ||
+           extension == ".aeanim" || Editor::IsModelSourcePath(relative);
 }
 
 bool EditorShell::PlaceDroppedContent(const std::string& relativePath, const Scene::Entity parent,
@@ -864,12 +864,12 @@ bool EditorShell::PlaceDroppedContent(const std::string& relativePath, const Sce
     const std::filesystem::path relative(relativePath);
     const std::string extension = LowerExtension(relative);
     const std::filesystem::path clipSource =
-        extension == ".uvanim" ? m_editor.FindAnimationClipSource(relative) : std::filesystem::path{};
+        extension == ".aeanim" ? m_editor.FindAnimationClipSource(relative) : std::filesystem::path{};
     m_editor.m_contentStatusMessage.clear();
     Scene::Entity placed = Scene::kInvalidEntity;
-    if (extension == ".uventity" || extension == ".uvprefab") {
+    if (extension == ".aeentity" || extension == ".aeprefab") {
         placed = m_editor.PlaceEntityAsset(snapshot.contentRoot / relative, parent);
-    } else if (Editor::IsModelSourcePath(relative) || extension == ".uvmodel") {
+    } else if (Editor::IsModelSourcePath(relative) || extension == ".aemodel") {
         placed = m_editor.PlaceModelSource(relative, parent);
     } else if (!clipSource.empty()) {
         // The Asset Table lists an animation-only file as its clips: one places the file, playing it.
@@ -1102,7 +1102,7 @@ void EditorShell::ShowAddMenu(const Scene::Entity explicitParent) {
     {
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".uventity") {
+            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".aeentity") {
                 continue;
             }
             const std::filesystem::path absolute = snapshot.contentRoot / entry.relativePath;

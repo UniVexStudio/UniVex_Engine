@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -7,6 +7,6 @@
 namespace AE::Render {
 
 // Convenience alias / header export for Renderer3DFrameDiagnostics.
-// Canonical definition is declared in i_renderer_3d_uve.h alongside IRenderer3D.
+// Canonical definition is declared in i_renderer_3d_ae.h alongside IRenderer3D.
 
 } // namespace AE::Render

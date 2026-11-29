@@ -3,11 +3,11 @@
   "target": "android",
   "assetBudgetBytes": 134217728,
   "runtimeFiles": [
-    "content/main.uvscene",
-    "content/surface.uvmat",
-    "content/surface.uvtex",
-    "sample.uvproject",
-    ".uvassetdb",
+    "content/main.aescene",
+    "content/surface.aemat",
+    "content/surface.aetex",
+    "sample.aeproject",
+    ".aeassetdb",
     "cooked.json"
   ],
   "sourceBytes": 1496,

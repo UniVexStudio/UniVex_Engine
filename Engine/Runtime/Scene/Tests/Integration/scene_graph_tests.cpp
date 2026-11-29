@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_graph.h"
@@ -1237,7 +1237,7 @@ TEST_F(SceneGraphTest, Update_RedirectsFollowAChainOfRedirects) {
 }
 
 TEST_F(SceneGraphTest, Update_ARedirectCycleFallsBackInsteadOfHanging) {
-    // Nothing prevents an author pointing two objects at each other, and a .uvscene can be
+    // Nothing prevents an author pointing two objects at each other, and a .aescene can be
     // hand-edited into one. The resolver must terminate and must not pick an arbitrary winner:
     // falling back to the transform-parent answer leaves the entities visible and predictable.
     const Entity first = entityManager.CreateEntity();

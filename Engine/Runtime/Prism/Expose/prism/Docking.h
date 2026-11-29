@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Docking: edge-drop splitting of tab areas, floating panel windows, and a reusable floating window.
 #pragma once
 #include "Containers.h"

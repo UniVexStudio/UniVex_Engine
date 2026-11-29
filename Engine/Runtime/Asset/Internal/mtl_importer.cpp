@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mtl_importer.h"
@@ -23,8 +23,8 @@ constexpr std::string_view kMtlTemporarySuffix = ".ae_mtl_tmp";
 [[nodiscard]] bool ImportMtlSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& /*settings*/) {
-    if (destinationPath.extension() != ".uvmat") {
-        AE_ERROR("MtlImporter: destination \"{}\" must use the .uvmat extension",
+    if (destinationPath.extension() != ".aemat") {
+        AE_ERROR("MtlImporter: destination \"{}\" must use the .aemat extension",
                   destinationPath.string());
         return false;
     }

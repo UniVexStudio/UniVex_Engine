@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_binary_cache.h"
@@ -41,7 +41,7 @@ template <typename TValue>
 std::filesystem::path GetCacheFilePath(const std::filesystem::path& cachePath, std::uint64_t contentHash) {
     std::array<char, 17> hexDigits{};
     std::snprintf(hexDigits.data(), hexDigits.size(), "%016llx", static_cast<unsigned long long>(contentHash));
-    return cachePath / kPlatformDirectory / (std::string(hexDigits.data()) + ".uvshadercache");
+    return cachePath / kPlatformDirectory / (std::string(hexDigits.data()) + ".aeshadercache");
 }
 
 std::optional<CacheEntry> ReadCacheEntry(const std::filesystem::path& filePath) {

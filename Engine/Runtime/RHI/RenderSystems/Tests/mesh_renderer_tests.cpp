@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_renderer.h"
@@ -111,8 +111,8 @@ protected:
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_VisibleOpaqueEntity_AppearsInOpaqueBucket) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_opaque.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_opaque.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_opaque.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_opaque.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -125,8 +125,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_VisibleOpaqueEntity_AppearsInOpaqueB
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_VisibleTransparentEntity_AppearsInTransparentBucket) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/true);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_transparent.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_transparent.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_transparent.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_transparent.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -139,8 +139,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_VisibleTransparentEntity_AppearsInTr
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_EntityOutsideFrustum_Excluded) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.aemat");
     // Behind the camera, matching CameraSystemTest's own "behindCameraBox" fixture.
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -158,8 +158,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_EntityOutsideFrustum_Excluded) {
 // texture looked like before.
 TEST_F(MeshRendererTest, ExtractRenderQueue_ObjectWithoutItsOwnMaterial_DrawsWithTheMeshesMaterial) {
     const Asset::AssetGuid materialGuid =
-        assetDatabase.Register("mesh_renderer_tests_mesh_owned_material.uvmat");
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_mesh_owned.uvmodel");
+        assetDatabase.Register("mesh_renderer_tests_mesh_owned_material.aemat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_mesh_owned.aemodel");
     assetManager.RegisterLoader<Asset::MeshAsset>(
         [materialGuid](const std::filesystem::path&, Asset::MeshAsset& mesh) {
             mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
@@ -183,7 +183,7 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_ObjectWithoutItsOwnMaterial_DrawsWit
 // The other half of the same rule: a mesh with no material of its own still belongs to the
 // unmaterialed path, so the two paths never both draw it and never both skip it.
 TEST_F(MeshRendererTest, ExtractRenderQueue_MeshWithNoMaterialOfItsOwn_StaysOffTheMaterialedPath) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_bare.uvmodel");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_bare.aemodel");
     assetManager.RegisterLoader<Asset::MeshAsset>([](const std::filesystem::path&, Asset::MeshAsset& mesh) {
         mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
                                                                Math::Vector3{0.5F, 0.5F, 0.5F});
@@ -253,8 +253,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_MaterialWithoutMesh_Asserts) {
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_NonFiniteWorldTransform_IsCountedAndSkipped) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_nonfinite.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_nonfinite.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_nonfinite.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_nonfinite.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
     // Construct a malformed cache fixture; ordinary live cache access is read-only.
@@ -279,8 +279,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_FailedAssetLoad_IsCountedAndSkipped)
         [](const std::filesystem::path&, Asset::MeshAsset&) { return false; });
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [](const std::filesystem::path&, Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_failed.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_failed.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_failed.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_failed.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Asset::AssetHandle<Asset::MeshAsset> meshHandle =
         assetManager.Load<Asset::MeshAsset>(meshGuid, assetDatabase);
@@ -307,8 +307,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_FailedAssetLoad_IsCountedAndSkipped)
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_MixOfVisibleAndCulledEntities_OnlyVisibleOneIncluded) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_mixed.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_mixed.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_mixed.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_mixed.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{1000.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -336,8 +336,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_AssetNotReadyYet_ExcludedThenInclude
             return true;
         });
 
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_gate.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_gate.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_gate.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_gate.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Math::Frustum frustum = MakeTestFrustum();
     Asset::AssetHandle<Asset::MaterialAsset> materialHandle =
@@ -381,8 +381,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_AssetNotReadyYet_ExcludedThenInclude
 
 TEST_F(MeshRendererTest, BuildAndCull_ProducesTheSameQueueAsSingleStepExtraction) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_equiv.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_equiv.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_equiv.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_equiv.aemat");
     // A mix of in-frustum and out-of-frustum entities, so the comparison covers the cull verdict
     // rather than just agreeing that everything is visible.
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -417,8 +417,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_IsIndependentOfAnyFrustum) {
     // set, because a shadow cascade's frustum may well contain it - dropping it at build time
     // would delete shadows cast by off-screen geometry, which is the classic version of this bug.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_offscreen.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 500.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -442,8 +442,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_OneSetFeedsManyFrustaWithoutBeing
     // must not move the handles out of it. A second cull returning fewer items would mean the
     // shadow cascades silently lose casters after the first one runs.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_reuse.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_reuse.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_reuse.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_reuse.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -20.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -477,8 +477,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_DifferentFrustaSelectDifferentSub
     // Proves the cull is genuinely per-frustum rather than baked in at build time - which is what
     // would happen if visibility leaked into the shared step.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_subset.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_subset.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_subset.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_subset.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -516,8 +516,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_FrustumCullingFreezeKeepsOffFrust
     // off-frustum candidate reaches the queue it would otherwise be dropped from. It is per-cull
     // state, so clearing it again must restore culling on the very next call.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_freeze.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_freeze.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_freeze.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_freeze.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -546,8 +546,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_ReusedAcrossFrames_DoesNotAccumulate
     // Renderer3D holds one set for the lifetime of the renderer, so appending instead of
     // clearing would re-render every frame the scene has ever had.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_frames.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_frames.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_frames.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_frames.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -570,8 +570,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_CountersDescribeTheSceneNotTheVie
     // half-assigned component is a component bug and trips AE_ASSERT before extraction sees it.
     // Hence two counted references for the one entity.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_counters.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_counters.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_counters.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_counters.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -12.0F}, Asset::kInvalidAssetGuid,
                       Asset::kInvalidAssetGuid);
@@ -619,8 +619,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_EmptySetClearsTheQueue) {
 
 TEST_F(MeshRendererTest, PlacementCache_SecondBuildOfAStaticScene_IsAllHits) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_static.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_static.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_static.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_static.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{4.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -642,8 +642,8 @@ TEST_F(MeshRendererTest, PlacementCache_HitProducesTheSamePlacementAsARecompute)
     // The claim is that a hit is indistinguishable from a recompute. Anything less and the cache
     // is trading correctness for speed, which is not a trade worth making.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_same.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_same.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_same.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_same.aemat");
     MakeMeshEntity(Math::Vector3{1.5F, -2.5F, -12.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -673,8 +673,8 @@ TEST_F(MeshRendererTest, PlacementCache_MovedEntity_IsRecomputedNotReused) {
     // THE test. A stale placement renders an object at last frame's position with no error
     // anywhere - exactly the silent failure a cache introduces if invalidation is wrong.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_moved.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_moved.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_moved.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_moved.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -701,8 +701,8 @@ TEST_F(MeshRendererTest, PlacementCache_TinyMovement_StillInvalidates) {
     // The key is an identity test, not a tolerance test. A sub-millimetre move must still miss -
     // a cache that rounds is a cache that drifts, and the error accumulates invisibly.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_tiny.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_tiny.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_tiny.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_tiny.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -724,8 +724,8 @@ TEST_F(MeshRendererTest, PlacementCache_RotationAndScaleAreBothPartOfTheKey) {
     // Position is the obvious field to key on and the easy one to get right. Rotation and scale
     // change the world bounds just as much and are easy to forget.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_rs.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_rs.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_rs.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_rs.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -763,9 +763,9 @@ TEST_F(MeshRendererTest, PlacementCache_SwappedMesh_InvalidatesEvenWhenTheTransf
     // A stationary entity whose mesh guid changes. The transform is untouched, so a transform-only
     // key would happily serve the old mesh's bounds forever.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid firstMesh = assetDatabase.Register("mesh_renderer_tests_cache_swap_a.uvmodel");
-    const Asset::AssetGuid secondMesh = assetDatabase.Register("mesh_renderer_tests_cache_swap_b.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_swap.uvmat");
+    const Asset::AssetGuid firstMesh = assetDatabase.Register("mesh_renderer_tests_cache_swap_a.aemodel");
+    const Asset::AssetGuid secondMesh = assetDatabase.Register("mesh_renderer_tests_cache_swap_b.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_swap.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, firstMesh, materialGuid);
     WaitUntilAssetsReady(firstMesh, materialGuid);
     WaitUntilAssetsReady(secondMesh, materialGuid);
@@ -785,8 +785,8 @@ TEST_F(MeshRendererTest, PlacementCache_DestroyedEntity_IsPrunedNotRetained) {
     // Unbounded growth turns a cache into a leak. A long-running streaming world must not retain
     // an entry for every entity it has ever shown.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_prune.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_prune.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_prune.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_prune.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity doomed = MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -806,8 +806,8 @@ TEST_F(MeshRendererTest, PlacementCache_SurvivesManyFramesWithoutGrowing) {
     // The steady state a real frame loop lives in: same scene, many frames. The cache must reach a
     // fixed size and stay there, all hits.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_steady.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_steady.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_steady.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_steady.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -828,8 +828,8 @@ TEST_F(MeshRendererTest, PlacementCache_DoesNotChangeTheQueueAnyFrameProduces) {
     // downstream. A frame served entirely from cache must cull to exactly the queue an uncached
     // frame would.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_queue.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_queue.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cache_queue.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cache_queue.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -30.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 50.0F}, meshGuid, materialGuid);
@@ -859,8 +859,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EntitiesSharingAssets_EachOwnAUsable
     // later entities would receive an empty handle - which would not fail to compile, and would
     // not fail any test that only renders one entity.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_shared.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_shared.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_shared.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_shared.aemat");
     constexpr int kSharedEntityCount = 4;
     for (int index = 0; index < kSharedEntityCount; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -893,8 +893,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_SharedFailedAsset_IsCountedOncePerEn
         [](const std::filesystem::path&, Asset::MeshAsset&) { return false; });
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [](const std::filesystem::path&, Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_sharedfail.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_sharedfail.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_sharedfail.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_sharedfail.aemat");
     constexpr int kBlockedEntityCount = 3;
     for (int index = 0; index < kBlockedEntityCount; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -929,8 +929,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_AssetBecomingReady_IsObservedOnTheNe
     // a mesh that was pending during one build must be drawable on the next without anything else
     // in the scene changing.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_becomesready.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_becomesready.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_becomesready.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_becomesready.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
 
     // Built before waiting: the loads are in flight, so this build sees them pending.
@@ -955,8 +955,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_DistinctAssetsPerEntity_AreEachResol
     std::vector<Asset::AssetGuid> materialGuids;
     for (int index = 0; index < kDistinctEntityCount; ++index) {
         const std::string suffix = std::to_string(index);
-        meshGuids.push_back(assetDatabase.Register("mesh_renderer_tests_distinct" + suffix + ".uvmodel"));
-        materialGuids.push_back(assetDatabase.Register("mesh_renderer_tests_distinct" + suffix + ".uvmat"));
+        meshGuids.push_back(assetDatabase.Register("mesh_renderer_tests_distinct" + suffix + ".aemodel"));
+        materialGuids.push_back(assetDatabase.Register("mesh_renderer_tests_distinct" + suffix + ".aemat"));
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -10.0F}, meshGuids.back(),
                           materialGuids.back());
     }
@@ -986,8 +986,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_ClusteredAndUnclustered_ProduceTh
     // answer. A cluster box that is too tight silently drops visible geometry, which is the exact
     // bug no rendering test with one entity in front of the camera would ever catch.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cluster.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cluster.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_cluster.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_cluster.aemat");
     // Spread well past one cluster (64) and well outside the frustum, so clusters are genuinely
     // rejected rather than all trivially accepted.
     constexpr int kSpreadEntityCount = 400;
@@ -1033,8 +1033,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_ClustersCoverEveryCandidateExactlyOn
     // would duplicate one candidate and lose another. Sizes alone would still add up, so this
     // checks the ranges partition the list: contiguous, non-overlapping, covering all of it.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_partition.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_partition.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_partition.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_partition.aemat");
     constexpr int kPartitionEntityCount = 150;
     for (int index = 0; index < kPartitionEntityCount; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -1058,8 +1058,8 @@ TEST_F(MeshRendererTest, BuildSpatialClusters_ClusterBoundsEncloseEveryMember) {
     // The rejection is only sound if the enclosing box really encloses. This asserts the invariant
     // the cull depends on, rather than inferring it from a visible-count that happened to match.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_enclose.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_enclose.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_enclose.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_enclose.aemat");
     constexpr int kEncloseEntityCount = 200;
     for (int index = 0; index < kEncloseEntityCount; ++index) {
         const float x = static_cast<float>((index * 17) % 90) - 45.0F;
@@ -1091,8 +1091,8 @@ TEST_F(MeshRendererTest, BuildSpatialClusters_ReorderingDoesNotDisturbAssetHandl
     // that copied instead of moved, or that left a moved-from element behind, would show up as a
     // handle that no longer resolves - while sizes and bounds all still looked right.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_reorder.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_reorder.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_reorder.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_reorder.aemat");
     constexpr int kReorderEntityCount = 100;
     for (int index = 0; index < kReorderEntityCount; ++index) {
         const float x = static_cast<float>((index * 41) % 60) - 30.0F;
@@ -1117,8 +1117,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EntitiesSharingAssets_ShareOneAssetP
     // Four entities on one mesh and one material must produce exactly one entry, and every
     // candidate must point at it.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_onepair.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_onepair.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_onepair.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_onepair.aemat");
     constexpr int kSharedEntityCount = 4;
     for (int index = 0; index < kSharedEntityCount; ++index) {
         MakeMeshEntity(Math::Vector3{static_cast<float>(index), 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -1144,9 +1144,9 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_SameMeshDifferentMaterials_GetSepara
     // check would still pass, because both entities would still draw. The material would just be
     // silently wrong.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_twomat.uvmodel");
-    const Asset::AssetGuid firstMaterialGuid = assetDatabase.Register("mesh_renderer_tests_twomat_a.uvmat");
-    const Asset::AssetGuid secondMaterialGuid = assetDatabase.Register("mesh_renderer_tests_twomat_b.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_twomat.aemodel");
+    const Asset::AssetGuid firstMaterialGuid = assetDatabase.Register("mesh_renderer_tests_twomat_a.aemat");
+    const Asset::AssetGuid secondMaterialGuid = assetDatabase.Register("mesh_renderer_tests_twomat_b.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, firstMaterialGuid);
     MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, secondMaterialGuid);
     WaitUntilAssetsReady(meshGuid, firstMaterialGuid);
@@ -1182,8 +1182,8 @@ TEST_F(MeshRendererTest, BuildSpatialClusters_ReorderingKeepsEachCandidatePointi
     std::vector<Asset::AssetGuid> materialGuids;
     for (int index = 0; index < kDistinctEntityCount; ++index) {
         const std::string suffix = std::to_string(index);
-        meshGuids.push_back(assetDatabase.Register("mesh_renderer_tests_pairtravel" + suffix + ".uvmodel"));
-        materialGuids.push_back(assetDatabase.Register("mesh_renderer_tests_pairtravel" + suffix + ".uvmat"));
+        meshGuids.push_back(assetDatabase.Register("mesh_renderer_tests_pairtravel" + suffix + ".aemodel"));
+        materialGuids.push_back(assetDatabase.Register("mesh_renderer_tests_pairtravel" + suffix + ".aemat"));
         // Spread widely so the Morton ordering genuinely permutes them rather than leaving the
         // creation order intact - a reorder that does nothing would not test anything.
         const float x = static_cast<float>((index * 37) % 60) - 30.0F;
@@ -1222,8 +1222,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_QueueItemsOutliveTheVisibilitySet
     // own theirs. This drives that directly: build a queue, destroy the set, collect garbage, and
     // require the queue's handles to still resolve.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_outlive.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_outlive.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_outlive.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_outlive.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1250,8 +1250,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_HiddenEntitiesAreSkippedBeforeAnyWor
     // else - this asserts it produces no candidate at all rather than a candidate that is later
     // culled, which would still have paid to build it.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_hidden.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_hidden.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_hidden.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_hidden.aemat");
     const Scene::Entity shown = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity hidden = MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -1275,8 +1275,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_VisibleInHierarchyIsWhatCounts_NotTh
     // hidden has visible == true and visibleInHierarchy == false, and reading the wrong one draws
     // exactly the objects the author just hid.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_inherited.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_inherited.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_inherited.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_inherited.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1295,8 +1295,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EntitiesWithoutTheComponentStillRend
     // The component is optional and most entities will never carry one. If its absence were read
     // as hidden, every existing scene would go blank.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_novis.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_novis.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_novis.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_novis.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1311,8 +1311,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_InterpolatedPoseIsDrawnBetweenTheTwo
     // The payoff. At alpha 0.5 the candidate must sit halfway between the two recorded poses, not
     // at the newest one - which is what the renderer drew before and what produced the stutter.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1338,8 +1338,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_AlphaZeroDrawsThePreviousPoseAndOneD
     // The two boundaries have to be exact, or an object visibly jumps at the moment a fixed step
     // lands - which is precisely the artefact interpolation is supposed to remove.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_ends.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_ends.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_ends.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_ends.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1367,8 +1367,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EntitiesWithoutInterpolationDrawAtTh
     // The component is optional and most entities will never carry one. They must be unaffected by
     // a non-zero alpha, or switching interpolation on would move the whole static world.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_none.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_none.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_none.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_none.aemat");
     MakeMeshEntity(Math::Vector3{3.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1387,8 +1387,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_InterpolationDoesNotDefeatThePlaceme
     // frame for every moving object and hand all of that back. A second build with a different
     // alpha but the same simulated pose must still hit.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_cache.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_cache.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_cache.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_cache.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1417,8 +1417,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_InterpolationDoesNotDefeatThePlaceme
 TEST_F(MeshRendererTest, BuildVisibilitySet_InterpolationOffUsesTheSimulatedPose) {
     // Off must reach all the way through to the drawn position, not merely be recorded.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_off.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_off.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_interp_off.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_interp_off.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{8.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1445,8 +1445,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_LodGroupPastItsChainIsDroppedBeforeA
     // is culled later. The gate sits ahead of asset resolution and placement, so the object costs
     // a subtraction and a length and nothing else.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lod.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lod.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lod.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lod.aemat");
     const Scene::Entity near = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, meshGuid, materialGuid);
     const Scene::Entity far = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -500.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -1470,8 +1470,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_LodLevelIsResolvedForVisibleEntities
     // currentLevel is what a future mesh swap indexes by and what the Inspector shows. Resolving
     // it only on the cull path would leave it correct exactly when nobody can see the object.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodlevel.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodlevel.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodlevel.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodlevel.aemat");
     // Default chain is 10/25/60/120 - this sits in level 2.
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -40.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
@@ -1493,9 +1493,9 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_LodGroupDrawsTheMeshOfTheResolvedLev
     // first threshold, and the set must resolve, place and bucket the LEVEL 1 mesh instead. Without
     // this, a resolved level would be a number nothing draws with.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid fullDetailMesh = assetDatabase.Register("mesh_renderer_tests_lodswap_full.uvmodel");
-    const Asset::AssetGuid levelOneMesh = assetDatabase.Register("mesh_renderer_tests_lodswap_level1.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodswap.uvmat");
+    const Asset::AssetGuid fullDetailMesh = assetDatabase.Register("mesh_renderer_tests_lodswap_full.aemodel");
+    const Asset::AssetGuid levelOneMesh = assetDatabase.Register("mesh_renderer_tests_lodswap_level1.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodswap.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -5.0F}, fullDetailMesh, materialGuid);
     WaitUntilAssetsReady(fullDetailMesh, materialGuid);
@@ -1540,8 +1540,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_LodGroupDrawsTheMeshOfTheResolvedLev
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_LodBiasKeepsDetailFurtherAndDropsItSooner) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodbias.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodbias.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodbias.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodbias.aemat");
     // Default chain last threshold is 120 m. 200 m is past it; bias 2 makes it look like 100 m.
     const Scene::Entity keep = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -200.0F}, meshGuid, materialGuid);
     const Scene::Entity drop = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -80.0F}, meshGuid, materialGuid);
@@ -1570,8 +1570,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_TheCameraPositionIsWhatDistanceIsMea
     // object that would otherwise be past the chain is back in range - which is the whole point
     // of a draw distance and trivially easy to get wrong by measuring from the wrong point.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodcam.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodcam.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_lodcam.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_lodcam.aemat");
     const Scene::Entity entity = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -200.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
     entityManager.AddComponent<Scene::LodGroup3DComponent>(
@@ -1593,8 +1593,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EntitiesWithoutALodGroupAreNeverDist
     // The component is opt-in. Without one, an entity draws at any distance - otherwise adding
     // LOD support to the engine would silently impose a draw distance on every existing scene.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_nolod.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_nolod.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_nolod.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_nolod.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -9000.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -1613,8 +1613,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_PartitionCellOutsideTheBudgetIsCulle
     // live=false (the engine put its cell outside the budget) is culled and counted in
     // partitionCulledEntities so authored hiding and the vis-budget never blur together.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_wp.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_wp.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_wp.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_wp.aemat");
 
     const Scene::Entity partition = entityManager.CreateEntity();
     Scene::TransformComponent partitionTransform;
@@ -1669,8 +1669,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_InactiveRegionSkipsItsInteriorWithIt
     // regionCulledEntities - "nobody is inside" never blurs with streaming-budget or authored
     // hiding counts.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_vr.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_vr.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_vr.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_vr.aemat");
 
     const Scene::Entity region = entityManager.CreateEntity();
     Scene::TransformComponent regionTransform;
@@ -1722,8 +1722,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_AMeshThatPeeksAroundTheWallStillDraw
             Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F}, Math::Vector3{8.0F, 0.5F, 0.5F});
         return true;
     });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ_peek.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ_peek.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ_peek.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ_peek.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1749,8 +1749,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MeshBehindAnOccluderIsCulledInItsOwn
     // lands in occlusionCulledEntities, while its twin off the silhouette still draws - hiding
     // never spills past the box the author painted.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1784,8 +1784,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_CameraMoveReanswersOcclusionWithNoSt
     // whole scene this very build: what was hidden shows, what was free-space hides - with no
     // teleport-stale possibility by construction.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ2.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ2.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ2.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ2.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1816,8 +1816,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_DisabledOccluderCoversNothing) {
     // The eye-toggle on the wall: disabled means the box paints nothing into the frame, the
     // same way an enabled=false on the region releases its members - fail open, measured.
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ3.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ3.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ3.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ3.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1843,8 +1843,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_AnyOfSeveralWallsHidesOnce) {
     // Composition is a plain OR: a corridor of two walls hides the mesh exactly once in the
     // counter (not once per wall - the stats would otherwise lie about scene content).
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ4.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ4.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_occ4.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_occ4.aemat");
 
     for (const float wallZ : {-4.0F, -6.0F}) {
         const Scene::Entity wall = entityManager.CreateEntity();
@@ -1869,8 +1869,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_AnyOfSeveralWallsHidesOnce) {
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_SurfaceVisibilityRangeCullsInItsOwnCounter) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_range.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_range.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_range.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_range.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
@@ -1894,8 +1894,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_SurfaceVisibilityRangeCullsInItsOwnC
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_DefaultSurfaceInstanceDoesNotImposeADrawDistance) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_default.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_default.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_default.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_default.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -9000.0F}, meshGuid, materialGuid);
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, Scene::SurfaceInstanceComponent{});
@@ -1910,8 +1910,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_DefaultSurfaceInstanceDoesNotImposeA
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_IgnoreOcclusionKeepsAMeshBehindTheWall) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_occ.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_occ.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_occ.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_occ.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1937,8 +1937,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_IgnoreOcclusionKeepsAMeshBehindTheWa
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_ExtraCullMarginLetsACoveredMeshPeek) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_margin.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_margin.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_margin.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_margin.aemat");
 
     const Scene::Entity wall = entityManager.CreateEntity();
     Scene::TransformComponent wallTransform;
@@ -1975,13 +1975,13 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MaterialOverrideReplacesTheMeshMater
         material.isTransparent = path.generic_string().find("override") != std::string::npos;
         return true;
     });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_ov.uvmodel");
-    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_surf_ov_base.uvmat");
-    const Asset::AssetGuid overrideMaterial = assetDatabase.Register("mesh_renderer_tests_surf_ov_override.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_ov.aemodel");
+    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_surf_ov_base.aemat");
+    const Asset::AssetGuid overrideMaterial = assetDatabase.Register("mesh_renderer_tests_surf_ov_override.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, baseMaterial);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "mesh_renderer_tests_surf_ov_override.uvmat";
+    surface.materialOverridePath = "mesh_renderer_tests_surf_ov_override.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, baseMaterial);
     WaitUntilAssetsReady(meshGuid, overrideMaterial);
@@ -1994,12 +1994,12 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MaterialOverrideReplacesTheMeshMater
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_MissingMaterialOverrideDoesNotFallBackToTheMeshMaterial) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_miss.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_miss.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_surf_miss.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_surf_miss.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "does_not_exist.uvmat";
+    surface.materialOverridePath = "does_not_exist.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2014,10 +2014,10 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MissingMaterialOverrideDoesNotFallBa
 // the object rather than to the model: two MeshInstance3Ds sharing one imported mesh can shade the
 // same surface differently. Only the overridden surface changes; the rest keep the mesh's material.
 TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideReplacesOnlyThatSurface) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps_mesh.uvmodel");
-    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps_zero.uvmat");
-    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps_one.uvmat");
-    const Asset::AssetGuid override = assetDatabase.Register("mesh_renderer_tests_ps_override.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps_mesh.aemodel");
+    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps_zero.aemat");
+    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps_one.aemat");
+    const Asset::AssetGuid override = assetDatabase.Register("mesh_renderer_tests_ps_override.aemat");
     assetManager.RegisterLoader<Asset::MeshAsset>(
         [slotZero, slotOne](const std::filesystem::path&, Asset::MeshAsset& mesh) {
             mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
@@ -2033,7 +2033,7 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideReplacesOnlyThatSu
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.surfaceMaterialOverridePaths = {"", "mesh_renderer_tests_ps_override.uvmat"};
+    surface.surfaceMaterialOverridePaths = {"", "mesh_renderer_tests_ps_override.aemat"};
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, slotZero);
     WaitUntilAssetsReady(meshGuid, slotOne);
@@ -2065,11 +2065,11 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideReplacesOnlyThatSu
 // The two levels are not alternatives: a whole-object override is one material for every surface,
 // so it outranks the per-surface list exactly the way it outranks the mesh's own materials.
 TEST_F(MeshRendererTest, BuildVisibilitySet_WholeObjectOverrideOutranksPerSurfaceOverrides) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps2_mesh.uvmodel");
-    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps2_zero.uvmat");
-    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps2_one.uvmat");
-    const Asset::AssetGuid whole = assetDatabase.Register("mesh_renderer_tests_ps2_whole.uvmat");
-    const Asset::AssetGuid perSurface = assetDatabase.Register("mesh_renderer_tests_ps2_surface.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps2_mesh.aemodel");
+    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps2_zero.aemat");
+    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps2_one.aemat");
+    const Asset::AssetGuid whole = assetDatabase.Register("mesh_renderer_tests_ps2_whole.aemat");
+    const Asset::AssetGuid perSurface = assetDatabase.Register("mesh_renderer_tests_ps2_surface.aemat");
     assetManager.RegisterLoader<Asset::MeshAsset>(
         [slotZero, slotOne](const std::filesystem::path&, Asset::MeshAsset& mesh) {
             mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
@@ -2085,8 +2085,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_WholeObjectOverrideOutranksPerSurfac
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "mesh_renderer_tests_ps2_whole.uvmat";
-    surface.surfaceMaterialOverridePaths = {"mesh_renderer_tests_ps2_surface.uvmat", ""};
+    surface.materialOverridePath = "mesh_renderer_tests_ps2_whole.aemat";
+    surface.surfaceMaterialOverridePaths = {"mesh_renderer_tests_ps2_surface.aemat", ""};
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     for (const Asset::AssetGuid guid : {slotZero, slotOne, whole, perSurface}) {
         WaitUntilAssetsReady(meshGuid, guid);
@@ -2105,12 +2105,12 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_WholeObjectOverrideOutranksPerSurfac
 }
 
 // A per-surface override that no longer resolves must not quietly fall back to the mesh material:
-// the author asked for a specific material, and drawing something else makes a moved .uvmaterial
+// the author asked for a specific material, and drawing something else makes a moved .aematerial
 // look like it still applies. The other surface still draws.
 TEST_F(MeshRendererTest, BuildVisibilitySet_MissingPerSurfaceOverrideDropsOnlyThatSurface) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps3_mesh.uvmodel");
-    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps3_zero.uvmat");
-    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps3_one.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps3_mesh.aemodel");
+    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps3_zero.aemat");
+    const Asset::AssetGuid slotOne = assetDatabase.Register("mesh_renderer_tests_ps3_one.aemat");
     assetManager.RegisterLoader<Asset::MeshAsset>(
         [slotZero, slotOne](const std::filesystem::path&, Asset::MeshAsset& mesh) {
             mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
@@ -2126,7 +2126,7 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MissingPerSurfaceOverrideDropsOnlyTh
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.surfaceMaterialOverridePaths = {"does_not_exist_surface.uvmat", ""};
+    surface.surfaceMaterialOverridePaths = {"does_not_exist_surface.aemat", ""};
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, slotZero);
     WaitUntilAssetsReady(meshGuid, slotOne);
@@ -2144,9 +2144,9 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MissingPerSurfaceOverrideDropsOnlyTh
 // A mesh with ONE implicit surface still has surface 0 to override: a single-material model does
 // not need an explicit split for the instance to shade it differently.
 TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideWorksOnAnImplicitSingleSurface) {
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps4_mesh.uvmodel");
-    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps4_zero.uvmat");
-    const Asset::AssetGuid override = assetDatabase.Register("mesh_renderer_tests_ps4_override.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ps4_mesh.aemodel");
+    const Asset::AssetGuid slotZero = assetDatabase.Register("mesh_renderer_tests_ps4_zero.aemat");
+    const Asset::AssetGuid override = assetDatabase.Register("mesh_renderer_tests_ps4_override.aemat");
     assetManager.RegisterLoader<Asset::MeshAsset>(
         [slotZero](const std::filesystem::path&, Asset::MeshAsset& mesh) {
             mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{0.0F, 0.0F, 0.0F},
@@ -2161,7 +2161,7 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideWorksOnAnImplicitS
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.surfaceMaterialOverridePaths = {"mesh_renderer_tests_ps4_override.uvmat"};
+    surface.surfaceMaterialOverridePaths = {"mesh_renderer_tests_ps4_override.aemat"};
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, slotZero);
     WaitUntilAssetsReady(meshGuid, override);
@@ -2178,7 +2178,7 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_PerSurfaceOverrideWorksOnAnImplicitS
               override);
 }
 
-// The override path the Inspector writes is relative to the content root ("Materials/M.uvmaterial"),
+// The override path the Inspector writes is relative to the content root ("Materials/M.aematerial"),
 // while the asset database stores whatever path it was registered with ("assets/Materials/..."). A
 // lookup that only compares whole strings never matches, which is exactly why an override authored
 // in the editor used to do nothing. The suffix match closes that gap.
@@ -2190,15 +2190,15 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OverridePathResolvesAgainstAContentR
     });
     assetManager.RegisterLoader<Asset::MaterialAsset>(
         [](const std::filesystem::path&, Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("assets/Models/ae_ps5.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("assets/Models/ae_ps5.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("assets/Models/ae_ps5.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("assets/Models/ae_ps5.aemat");
     const Asset::AssetGuid overrideGuid =
-        assetDatabase.Register("assets/Materials/ae_ps5_override.uvmat");
+        assetDatabase.Register("assets/Materials/ae_ps5_override.aemat");
 
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "Materials/ae_ps5_override.uvmat";
+    surface.materialOverridePath = "Materials/ae_ps5_override.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, overrideGuid);
@@ -2215,8 +2215,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OverridePathResolvesAgainstAContentR
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_OffLayerMeshesAreCulledInTheirOwnCounter) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_layer.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_layer.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_layer.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_layer.aemat");
     const Scene::Entity onLayer =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity offLayer =
@@ -2240,8 +2240,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OffLayerMeshesAreCulledInTheirOwnCou
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_DefaultLayerOneDrawsOnAnUnfilteredView) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_default.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_default.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_default.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_default.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2259,8 +2259,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_DefaultLayerOneDrawsOnAnUnfilteredVi
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_SortingOffsetPushesTransparentDepthBack) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/true);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_sort.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_sort.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_sort.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_sort.aemat");
     const Scene::Entity plain =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity pushed =
@@ -2298,8 +2298,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_SortByOriginUsesTheObjectOriginNotTh
         material.isTransparent = false;
         return true;
     });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_origin.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_origin.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_origin.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_origin.aemat");
     const Scene::Entity byCenter =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity byOrigin =
@@ -2321,8 +2321,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_SortByOriginUsesTheObjectOriginNotTh
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_RenderItemCarriesTheInstanceLayers) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_item_layers.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_item_layers.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_ri_item_layers.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_ri_item_layers.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::RenderInstanceComponent instance{};
@@ -2338,8 +2338,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_RenderItemCarriesTheInstanceLayers) 
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_ShadowModeIsCarriedOnTheCandidate) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow.aemat");
     const Scene::Entity off =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity only =
@@ -2373,8 +2373,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_ShadowModeIsCarriedOnTheCandidate) {
 
 TEST_F(MeshRendererTest, CullVisibilitySetInto_OffIsDroppedFromTheShadowPass) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_off.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_off.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_off.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_off.aemat");
     const Scene::Entity off =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity on =
@@ -2401,8 +2401,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_OffIsDroppedFromTheShadowPass) {
 
 TEST_F(MeshRendererTest, CullVisibilitySetInto_ShadowsOnlyIsDroppedFromTheColourView) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_only.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_only.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_only.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_shadow_only.aemat");
     const Scene::Entity only =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity on =
@@ -2428,8 +2428,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_ShadowsOnlyIsDroppedFromTheColour
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_SurfaceTransparencyMovesAnOpaqueMaterialToTheTransparentBucket) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade.aemat");
     const Scene::Entity faded =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
@@ -2446,8 +2446,8 @@ TEST_F(MeshRendererTest, ExtractRenderQueue_SurfaceTransparencyMovesAnOpaqueMate
 
 TEST_F(MeshRendererTest, ExtractRenderQueue_FullyTransparentSurfaceIsDroppedFromTheColourView) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_invisible.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_invisible.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_invisible.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_invisible.aemat");
     const Scene::Entity invisible =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const Scene::Entity solid =
@@ -2480,14 +2480,14 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OverlayAddsASecondColourPassThatDoes
     });
     assetManager.RegisterLoader<Asset::MaterialAsset>([](const std::filesystem::path&,
                                                               Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay.uvmodel");
-    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_si_overlay_base.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay.aemodel");
+    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_si_overlay_base.aemat");
     const Asset::AssetGuid overlayMaterial =
-        assetDatabase.Register("mesh_renderer_tests_si_overlay_flash.uvmat");
+        assetDatabase.Register("mesh_renderer_tests_si_overlay_flash.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, baseMaterial);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverlayPath = "mesh_renderer_tests_si_overlay_flash.uvmat";
+    surface.materialOverlayPath = "mesh_renderer_tests_si_overlay_flash.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, baseMaterial);
     WaitUntilAssetsReady(meshGuid, overlayMaterial);
@@ -2523,12 +2523,12 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_OverlayAddsASecondColourPassThatDoes
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_MissingOverlayKeepsTheBaseMesh) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_miss.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_miss.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_miss.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_miss.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverlayPath = "does_not_exist_overlay.uvmat";
+    surface.materialOverlayPath = "does_not_exist_overlay.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 
@@ -2541,14 +2541,14 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_MissingOverlayKeepsTheBaseMesh) {
 
 TEST_F(MeshRendererTest, CullVisibilitySetInto_OverlaySortsCloserThanItsHost) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/true);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_sort.uvmodel");
-    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_si_overlay_sort_base.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_overlay_sort.aemodel");
+    const Asset::AssetGuid baseMaterial = assetDatabase.Register("mesh_renderer_tests_si_overlay_sort_base.aemat");
     const Asset::AssetGuid overlayMaterial =
-        assetDatabase.Register("mesh_renderer_tests_si_overlay_sort_flash.uvmat");
+        assetDatabase.Register("mesh_renderer_tests_si_overlay_sort_flash.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, baseMaterial);
     Scene::SurfaceInstanceComponent surface{};
-    surface.materialOverlayPath = "mesh_renderer_tests_si_overlay_sort_flash.uvmat";
+    surface.materialOverlayPath = "mesh_renderer_tests_si_overlay_sort_flash.aemat";
     entityManager.AddComponent<Scene::SurfaceInstanceComponent>(entity, surface);
     WaitUntilAssetsReady(meshGuid, baseMaterial);
     WaitUntilAssetsReady(meshGuid, overlayMaterial);
@@ -2572,8 +2572,8 @@ TEST_F(MeshRendererTest, CullVisibilitySetInto_OverlaySortsCloserThanItsHost) {
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_SelfFadeKeepsAMeshInTheMarginAndScalesOpacity) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_range.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_range.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_range.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_range.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
@@ -2599,8 +2599,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_SelfFadeKeepsAMeshInTheMarginAndScal
 
 TEST_F(MeshRendererTest, BuildVisibilitySet_DisabledFadeStillHardCutsAtTheRangeEnd) {
     RegisterImmediateLoaders(/*materialIsTransparent=*/false);
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_off.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_off.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_off.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_si_fade_off.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Scene::SurfaceInstanceComponent surface{};
@@ -2629,8 +2629,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_DisabledBillboardKeepsTheAuthoredPos
     });
     assetManager.RegisterLoader<Asset::MaterialAsset>([](const std::filesystem::path&,
                                                               Asset::MaterialAsset&) { return true; });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_off.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_off.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_off.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_off.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Math::Quaternion yaw{};
@@ -2662,8 +2662,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_EnabledBillboardPointsLocalZAtTheCam
         material.billboardMode = Asset::MaterialBillboardMode::Enabled;
         return true;
     });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_on.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_on.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_on.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_on.aemat");
     const Scene::Entity entity =
         MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     Math::Quaternion yaw{};
@@ -2699,8 +2699,8 @@ TEST_F(MeshRendererTest, BuildVisibilitySet_YBillboardIgnoresCameraHeight) {
         material.billboardMode = Asset::MaterialBillboardMode::Y;
         return true;
     });
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_y.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_y.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("mesh_renderer_tests_billboard_y.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("mesh_renderer_tests_billboard_y.aemat");
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     WaitUntilAssetsReady(meshGuid, materialGuid);
 

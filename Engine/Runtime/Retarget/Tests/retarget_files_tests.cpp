@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <filesystem>
@@ -33,11 +33,11 @@ struct FilesFixture {
     RetargetFilesRequest request;
 
     FilesFixture() {
-        request.model = dir / "hero.uvmodel";
+        request.model = dir / "hero.aemodel";
         request.backupRoot = dir / ".retarget-backup";
         EXPECT_TRUE(Asset::SaveMeshAsset(MakeMesh(rig), request.model));
         for (const char* name : {"idle", "walk"}) {
-            const fs::path path = dir / (std::string{name} + ".uvanim");
+            const fs::path path = dir / (std::string{name} + ".aeanim");
             EXPECT_TRUE(Asset::SaveAnimationClipAsset(MakeClip(rig, name), path));
             request.animations.push_back(path);
         }
@@ -95,8 +95,8 @@ TEST(RetargetFilesTest, RetargetFiles_ConformsTheModelAndEveryAnimationInPlace) 
 TEST(RetargetFilesTest, RetargetFiles_ConformsTheMeshNodesPublishedBesideTheCharacterToo) {
     FilesFixture fixture;
     // A character imported from a file with several mesh nodes has a model per node beside it.
-    const fs::path body = fixture.dir / "hero.part-Body.uvmodel";
-    const fs::path joints = fixture.dir / "hero.part-Joints.uvmodel";
+    const fs::path body = fixture.dir / "hero.part-Body.aemodel";
+    const fs::path joints = fixture.dir / "hero.part-Joints.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(MakeMesh(fixture.rig), body));
     ASSERT_TRUE(Asset::SaveMeshAsset(MakeMesh(fixture.rig), joints));
     const RetargetFilesResult result = RetargetFiles(fixture.request, GetHumanoidReference(), {});
@@ -139,7 +139,7 @@ TEST(RetargetFilesTest, RetargetFiles_LeavesAnimationsItCannotConformAloneWithAR
     const std::string walkBefore = ReadAll(fixture.request.animations[1]);
     Asset::AnimationClipAsset done = MakeClip(fixture.rig, "run");
     done.conformed = true;
-    const fs::path runPath = fixture.dir / "run.uvanim";
+    const fs::path runPath = fixture.dir / "run.aeanim";
     ASSERT_TRUE(Asset::SaveAnimationClipAsset(done, runPath));
     fixture.request.animations.push_back(runPath);
 
@@ -158,10 +158,10 @@ TEST(RetargetFilesTest, RetargetFiles_LeavesAnimationsItCannotConformAloneWithAR
 TEST(RetargetFilesTest, RetargetFiles_ChangesNothingWhenTheCharacterCannotBeConformed) {
     FilesFixture fixture;
     const std::string idleBefore = ReadAll(fixture.request.animations[0]);
-    fixture.request.model = fixture.dir / "missing.uvmodel";
+    fixture.request.model = fixture.dir / "missing.aemodel";
     const RetargetFilesResult result = RetargetFiles(fixture.request, GetHumanoidReference());
     EXPECT_FALSE(result.ok);
-    EXPECT_NE(result.error.find("missing.uvmodel"), std::string::npos) << result.error;
+    EXPECT_NE(result.error.find("missing.aemodel"), std::string::npos) << result.error;
     EXPECT_EQ(ReadAll(fixture.request.animations[0]), idleBefore);
     EXPECT_FALSE(fs::exists(fixture.request.backupRoot));
 
@@ -169,7 +169,7 @@ TEST(RetargetFilesTest, RetargetFiles_ChangesNothingWhenTheCharacterCannotBeConf
     Asset::MeshAsset plain = MakeMesh(fixture.rig);
     plain.joints.clear();
     plain.skinningInfluences.clear();
-    fixture.request.model = fixture.dir / "prop.uvmodel";
+    fixture.request.model = fixture.dir / "prop.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(plain, fixture.request.model));
     EXPECT_FALSE(RetargetFiles(fixture.request, GetHumanoidReference()).ok);
     EXPECT_EQ(ReadAll(fixture.request.animations[0]), idleBefore);
@@ -178,7 +178,7 @@ TEST(RetargetFilesTest, RetargetFiles_ChangesNothingWhenTheCharacterCannotBeConf
 TEST(RetargetFilesTest, RetargetFiles_ConformsFiftyEmbeddedAnimationsInOneWriteAndRestoresOnUndo) {
     const fs::path dir = Tests::MakeTestCaseDirectory();
     const TPoseRig rig;
-    const fs::path model = dir / "hero.uvmodel";
+    const fs::path model = dir / "hero.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(MakeMesh(rig), model));
 
     constexpr std::size_t kTakeCount = 50U;
@@ -217,14 +217,14 @@ TEST(RetargetFilesTest, RetargetFiles_ConformsFiftyEmbeddedAnimationsInOneWriteA
         EXPECT_EQ(afterTakes[i].bones[1].bone, "Hips");
     }
 
-    // Sibling .uvskel was created in the A-pose.
+    // Sibling .aeskel was created in the A-pose.
     fs::path skelPath = model;
-    skelPath.replace_extension(".uvskel");
+    skelPath.replace_extension(".aeskel");
     Asset::SkeletonAsset skel;
     ASSERT_TRUE(Asset::LoadSkeletonAsset(skelPath, skel));
     EXPECT_FALSE(skel.joints.empty());
 
-    // Undo restores the .uvmodel (including all 50 pre-retarget takes) byte-for-byte and removes .uvskel.
+    // Undo restores the .aemodel (including all 50 pre-retarget takes) byte-for-byte and removes .aeskel.
     std::string restoreError;
     ASSERT_TRUE(RestoreRetargetBackup(result.backupDir, &restoreError)) << restoreError;
     EXPECT_EQ(ReadAll(model), modelBefore);
@@ -234,7 +234,7 @@ TEST(RetargetFilesTest, RetargetFiles_ConformsFiftyEmbeddedAnimationsInOneWriteA
 TEST(RetargetFilesTest, RetargetFiles_ConformsEmbeddedTakesOnlyOnAlreadyConformedModelAndBacksUpModel) {
     const fs::path dir = Tests::MakeTestCaseDirectory();
     const TPoseRig rig;
-    const fs::path model = dir / "hero.uvmodel";
+    const fs::path model = dir / "hero.aemodel";
     ASSERT_TRUE(Asset::SaveMeshAsset(MakeMesh(rig), model));
 
     // Step 1: conform the character mesh alone first.
@@ -244,7 +244,7 @@ TEST(RetargetFilesTest, RetargetFiles_ConformsEmbeddedTakesOnlyOnAlreadyConforme
     firstReq.useBrain = false;
     ASSERT_TRUE(RetargetFiles(firstReq, GetHumanoidReference()).ok);
 
-    // Step 2: embed 10 un-conformed takes into the already-conformed .uvmodel.
+    // Step 2: embed 10 un-conformed takes into the already-conformed .aemodel.
     std::vector<Asset::AnimationClipAsset> rawTakes;
     RetargetFilesRequest takesReq;
     takesReq.backupRoot = dir / ".backup-takes";
@@ -273,7 +273,7 @@ TEST(RetargetFilesTest, RetargetFiles_ConformsEmbeddedTakesOnlyOnAlreadyConforme
         EXPECT_TRUE(clip.conformed);
     }
 
-    // Undo restores the real backing .uvmodel file byte-for-byte.
+    // Undo restores the real backing .aemodel file byte-for-byte.
     std::string restoreError;
     ASSERT_TRUE(RestoreRetargetBackup(result.backupDir, &restoreError)) << restoreError;
     EXPECT_EQ(ReadAll(model), modelBeforeTakes);
@@ -289,7 +289,7 @@ TEST(RetargetFilesTest, RetargetFiles_StreamsLargeBatchOfLooseAnimationsWithRigC
     std::vector<std::string> originals;
     originals.reserve(kClipCount);
     for (std::size_t i = 0U; i < kClipCount; ++i) {
-        const fs::path clipPath = dir / ("anim_" + std::to_string(i) + ".uvanim");
+        const fs::path clipPath = dir / ("anim_" + std::to_string(i) + ".aeanim");
         ASSERT_TRUE(Asset::SaveAnimationClipAsset(MakeClip(rig, "anim_" + std::to_string(i)), clipPath));
         if (i == 0U || i == kClipCount - 1U) {
             originals.push_back(ReadAll(clipPath));

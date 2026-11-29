@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_registry.h"
 
@@ -26,7 +26,7 @@ protected:
     void TearDown() override { std::filesystem::remove_all(root); }
 
     [[nodiscard]] std::filesystem::path MakeProjectFile(const std::string& name) const {
-        const std::filesystem::path file = root / name / (name + ".uvproject");
+        const std::filesystem::path file = root / name / (name + ".aeproject");
         std::filesystem::create_directories(file.parent_path());
         std::ofstream(file) << "{}";
         return file;

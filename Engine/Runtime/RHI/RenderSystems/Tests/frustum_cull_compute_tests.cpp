@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "frustum_cull_compute.h"
@@ -208,7 +208,7 @@ TEST_F(FrustumCullComputeTest, Cull_ReusesItsBuffersUntilItMustGrow) {
 
 [[nodiscard]] Window::WindowDesc MakeCullTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "ae_frustum_cull_compute_uve_tests";
+    desc.title = "ae_frustum_cull_compute_ae_tests";
     desc.width = 64;
     desc.height = 64;
     // This sandbox's Mesa/llvmpipe GLX stack caps at 4.5 Core; compute needs only 4.3.

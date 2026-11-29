@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -14,7 +14,7 @@ struct MaterialAsset;
 namespace AE::Editor {
 
 /// One decoded 8-bit RGBA image a material preview samples from. The editor decodes a material's
-/// texture references itself (`.uvtex` assets, plus the raw PNG/JPEG/BMP/TGA sources the material
+/// texture references itself (`.aetex` assets, plus the raw PNG/JPEG/BMP/TGA sources the material
 /// picker also accepts) and hands the bytes to the renderer, so this module never touches the
 /// asset database or a file path.
 struct MaterialThumbnailImage final {
@@ -22,7 +22,7 @@ struct MaterialThumbnailImage final {
     int width = 0;
     int height = 0;
     /// Whether the bytes are display-encoded (sRGB) rather than linear. Albedo and emissive maps
-    /// are sRGB; normal, metallic-roughness and occlusion maps are linear data. A `.uvtex` asset's
+    /// are sRGB; normal, metallic-roughness and occlusion maps are linear data. A `.aetex` asset's
     /// own colour space decides; only raw source images fall back to the caller's hint.
     bool srgb = true;
 
@@ -57,7 +57,7 @@ struct MaterialThumbnailTextures final {
 /// with flat single-light Lambert shading and no material, because a mesh asset's own material
 /// associations are a runtime concern. A material preview needs the opposite - one fixed shape
 /// and full material fidelity - so the two share only the engine's GL loader contract
-/// (uve/rhi_opengl/gl_functions_uve.h) and the same GL state save/restore discipline, not code.
+/// (ae/rhi_opengl/gl_functions_ae.h) and the same GL state save/restore discipline, not code.
 /// The sphere, shader, studio rig and render target are fixed; only the material inputs change.
 ///
 /// Fidelity notes: the preview honours albedo (colour, texture, UV scale/offset), metallic,
@@ -100,12 +100,12 @@ public:
                                                     const MaterialThumbnailTextures& textures, int width,
                                                     int height);
 
-    /// Opaque - defined only in material_thumbnail_renderer_uve.cpp, which is the sole translation
+    /// Opaque - defined only in material_thumbnail_renderer_ae.cpp, which is the sole translation
     /// unit allowed to name its members. Public (rather than private) purely so that file's own
     /// free helper functions can take a `GlState&` parameter; nothing outside that .cpp can form
     /// more than a pointer/reference to this incomplete type. Keeps every GL type (function-pointer
     /// typedefs, GLuint) out of this public header, matching this codebase's established GL-header
-    /// confinement discipline (see uve/rhi_opengl/gl_functions_uve.h, the shared loader contract
+    /// confinement discipline (see ae/rhi_opengl/gl_functions_ae.h, the shared loader contract
     /// this renderer draws through).
     struct GlState;
 

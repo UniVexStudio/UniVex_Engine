@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_component_metadata.h"
 
@@ -386,7 +386,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                      {
                          WithTooltip(WithCustomDrawer(Declare<&MeshComponent::meshGuid>(
                                                                 "meshGuid", "Mesh", kPropertyTypeAssetGuid),
-                                                            "asset:uvmodel"),
+                                                            "asset:aemodel"),
                                         "An imported model. Import a .glb or .gltf (Blender: File > Export > "
                                         "glTF 2.0) from the Asset Table."),
                          WithTooltip(WithCustomDrawer(Declare<&MeshComponent::materialGuid>(
@@ -964,7 +964,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                                             0.01, 3600.0, 0.01),
                                WithTooltip(Declare<&ParticleEmitterComponent::systemAssetPath>(
                                                   "systemAssetPath", "Particle System", kPropertyTypeString),
-                                              "Optional .uvfx particle system asset. Empty keeps the simple built-in emitter."),
+                                              "Optional .aefx particle system asset. Empty keeps the simple built-in emitter."),
                                WithTooltip(Declare<&ParticleEmitterComponent::autoPlay>(
                                                   "autoPlay", "Auto Play", kPropertyTypeBool),
                                               "Start playing the Particle System automatically when the scene starts."),
@@ -2177,10 +2177,10 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
             {
                 WithTooltip(WithCustomDrawer(Declare<&P::clip>("clip", "Clip", kPropertyTypeAssetGuid),
                                                    "asset:uvanim"),
-                               "The .uvanim clip to play."),
+                               "The .aeanim clip to play."),
                 WithTooltip(WithCustomDrawer(Declare<&P::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
                                                    "asset:uvanimlib"),
-                               "A .uvanimlib whose clips this player also offers, live: editing the file changes what the Timeline offers."),
+                               "A .aeanimlib whose clips this player also offers, live: editing the file changes what the Timeline offers."),
                 WithTooltip(Declare<&P::autoplay>("autoplay", "Autoplay", kPropertyTypeBool),
                                "Starts playing as soon as the scene runs."),
                 InGroup(WithTooltip(WithRange(Declare<&P::speed>("speed", "Speed", kPropertyTypeFloat),
@@ -2227,7 +2227,7 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
     };
     constexpr const char* kMontageTip =
         "An Motion Montage this object can play. Its script plays it by the file's name: "
-        "montage.play(\"Attack\") plays Attack.uvmontage.";
+        "montage.play(\"Attack\") plays Attack.aemontage.";
     AddValidated<MontageSequencerComponent, &IsMontageSequencerComponentValid>(
         entries,
         MakeEntry("component.montage_sequencer", "MontageSequencerComponent", "MontageSequencer", kSectionOrderTypeSpecific,
@@ -2242,7 +2242,7 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
                 InGroup(montageSlot(Declare<&MP::montage8>("montage8", "Montage 8", kPropertyTypeAssetGuid), kMontageTip), "Montages"),
                 WithTooltip(WithCustomDrawer(Declare<&MP::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
                                                    "asset:uvmontagelib"),
-                               "A .uvmontagelib whose montages this player also plays by name, live: editing the file changes "
+                               "A .aemontagelib whose montages this player also plays by name, live: editing the file changes "
                                "what it offers."),
                 InGroup(DeclareRuntimeState<&MP::playingName>("playingName", "Playing", kPropertyTypeString), "State"),
             }));
@@ -2607,7 +2607,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
                          Declare<&UIView3DComponent::rect>("rect", "Rect", kPropertyTypeRect),
                          WithTooltip(WithCustomDrawer(Declare<&UIView3DComponent::assetPath>(
                                                                 "assetPath", "Shows", kPropertyTypeString),
-                                                            "file:uventity,uvprefab"),
+                                                            "file:aeentity,uvprefab"),
                                         "The entity asset shown in 3D: a character, a weapon, a car ..."),
                          InGroup(Declare<&UIView3DComponent::cameraDistance>("cameraDistance", "Distance",
                                                                                      kPropertyTypeFloat),

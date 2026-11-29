@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <cmath>
@@ -206,7 +206,7 @@ TEST(RetargetHumanoidTest, WriteAndParseHumanoidReference_RoundTrip) {
 
     EXPECT_FALSE(ParseHumanoidReference(R"({"format":"something-else","bones":[]})", &error).has_value());
     EXPECT_FALSE(ParseHumanoidReference(
-                     R"({"format":"uve-humanoid-v1","bones":[{"name":"Root","parent":"","position":[0,0],"rotation":[0,0,0,1]}]})",
+                     R"({"format":"ae-humanoid-v1","bones":[{"name":"Root","parent":"","position":[0,0],"rotation":[0,0,0,1]}]})",
                      &error)
                      .has_value());
     EXPECT_FALSE(ParseHumanoidReference("not json", &error).has_value());

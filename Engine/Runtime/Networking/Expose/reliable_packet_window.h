@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope boundary - read before concluding that this module is dead code.
@@ -6,9 +6,9 @@
 // This is a wire-format library: it encodes and decodes reliable packet headers and bounded
 // payload fragments, and nothing more. It has no caller inside Engine/ by design, because the
 // engine currently ships no socket transport - the only transport is the in-memory loopback
-// seam (uve/network/network_transport_uve.h); there is no socket, peer, connection, or timer
+// seam (ae/network/network_transport_ae.h); there is no socket, peer, connection, or timer
 // layer anywhere in the tree (grep for socket(/sendto(/recvfrom( across Engine/ returns nothing).
-// The only in-tree consumer is Test/Network/reliable_packet_window_uve_tests.cpp, which is the
+// The only in-tree consumer is Test/Network/reliable_packet_window_ae_tests.cpp, which is the
 // intended one: the helpers are pure and stateless, so tests are their natural driver.
 //
 // Every function below repeats the same contract in its own doc comment - "owns no socket, timer,

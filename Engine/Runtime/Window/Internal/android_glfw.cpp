@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // The part of the GLFW API the editor host and the launchers use, answered on Android by the one
 // activity surface. The EGL context and buffer swaps belong to AndroidWindowManager; this file

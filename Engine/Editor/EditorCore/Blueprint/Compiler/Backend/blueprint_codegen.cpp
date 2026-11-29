@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Bytecode to C++. Each chunk becomes one function; each instruction becomes a block of straight
 // C++ that calls the same value operations as the interpreter (blueprint_native.h), with jumps

@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "integration/editor_mesh_layer.h"
 
 #include "integration/math_conversions.h"
-#include "univex/camera/orbit_camera.h"
+#include "ae/camera/orbit_camera.h"
 
 #include "color.h"
 #include "quaternion.h"
@@ -22,9 +22,9 @@
 #include "directional_light_3d.h"
 #include "i_scene_graph.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
-// univex::math <-> AE::Math conversions come from integration/MathConversions.h - the single,
+// ae::math <-> AE::Math conversions come from integration/MathConversions.h - the single,
 // documented boundary between this module's own OpenGL-facing math kit and the engine-wide
 // AE::Math library (see that header for what may and may not cross the wall).
 
@@ -76,7 +76,7 @@ void EditorMeshLayer::SetPreviewLighting(const AE::Scene::PreviewLightingFrame& 
     previewLightingSet_ = true;
 }
 
-bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
+bool EditorMeshLayer::SyncHeadlight(const ae::camera::OrbitCamera& camera) {
     AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
     if (!entityManager.IsAlive(headlightEntity_)) {
         headlightEntity_ = CreateHeadlightEntity();
@@ -126,12 +126,12 @@ bool EditorMeshLayer::SyncHeadlight(const univex::camera::OrbitCamera& camera) {
         return false; // no point orienting a light that contributes nothing
     }
 
-    const univex::math::Vec3 backward =
-        univex::math::Normalize(camera.Eye() - camera.Target());
-    const univex::math::Vec3 cameraUp = camera.Up();
-    const univex::math::Vec3 right = univex::math::Normalize(univex::math::Cross(cameraUp, backward));
-    const univex::math::Vec3 offsetBackward =
-        univex::math::Normalize(backward + right * 0.40F + cameraUp * 0.55F);
+    const ae::math::Vec3 backward =
+        ae::math::Normalize(camera.Eye() - camera.Target());
+    const ae::math::Vec3 cameraUp = camera.Up();
+    const ae::math::Vec3 right = ae::math::Normalize(ae::math::Cross(cameraUp, backward));
+    const ae::math::Vec3 offsetBackward =
+        ae::math::Normalize(backward + right * 0.40F + cameraUp * 0.55F);
 
     AE::Math::Quaternion rotation{};
     if (!AE::Math::TryMakeLookAt(ToAeVector3(offsetBackward), ToAeVector3(cameraUp),
@@ -156,7 +156,7 @@ EditorMeshLayer::~EditorMeshLayer() {
     }
 }
 
-void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& camera,
+void EditorMeshLayer::SyncCameraFromOrbit(const ae::camera::OrbitCamera& camera,
                                                 const float aspectRatio) {
     static_cast<void>(aspectRatio); // CameraSystem derives aspect from the render target itself.
     AE::Scene::IEntityManager& entityManager = services_.GetEntityManager();
@@ -178,12 +178,12 @@ void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& cam
     cameraComponent.orthographicSize = camera.OrthographicHalfHeight();
     cameraComponent.current = false;
 
-    // CameraSystem treats local -Z as forward (see camera_system_uve.cpp), so the rotation
+    // CameraSystem treats local -Z as forward (see camera_system_ae.cpp), so the rotation
     // must point local +Z along the eye-to-target "backward" vector for local -Z to land on the
     // real look direction - TryMakeLookAt's own doc comment states the +Z convention directly.
-    univex::math::Vec3 eye = camera.Eye();
-    const univex::math::Vec3 target = camera.Target();
-    const univex::math::Vec3 backward{eye.x - target.x, eye.y - target.y, eye.z - target.z};
+    ae::math::Vec3 eye = camera.Eye();
+    const ae::math::Vec3 target = camera.Target();
+    const ae::math::Vec3 backward{eye.x - target.x, eye.y - target.y, eye.z - target.z};
     if (ortho) {
         // CameraComponent requires nearPlane > 0, whereas zooming in orthographic mode moves
         // OrbitCamera::Eye() close to Target(). Backing the proxy camera up along the view axis
@@ -191,7 +191,7 @@ void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& cam
         // directional shadow or light fade range.
         const float orthoPullback =
             std::max(camera.Distance() * 2.0F, camera.OrthographicHalfHeight() * 4.0F);
-        const univex::math::Vec3 backDir = univex::math::Normalize(backward);
+        const ae::math::Vec3 backDir = ae::math::Normalize(backward);
         eye = eye + backDir * orthoPullback;
         cameraComponent.nearPlane = camera.NearPlane();
         cameraComponent.farPlane = camera.FarPlane() + orthoPullback;
@@ -199,7 +199,7 @@ void EditorMeshLayer::SyncCameraFromOrbit(const univex::camera::OrbitCamera& cam
         cameraComponent.nearPlane = camera.NearPlane();
         cameraComponent.farPlane = camera.FarPlane();
     }
-    const univex::math::Vec3 cameraUp = camera.Up();
+    const ae::math::Vec3 cameraUp = camera.Up();
     AE::Math::Quaternion rotation{};
     if (!AE::Math::TryMakeLookAt(ToAeVector3(backward), ToAeVector3(cameraUp), rotation)) {
         rotation = AE::Math::Quaternion{};
@@ -257,7 +257,7 @@ void EditorMeshLayer::DestroyTargets() {
     targetHeight_ = 0U;
 }
 
-EditorMeshLayerResult EditorMeshLayer::Render(const univex::camera::OrbitCamera& camera,
+EditorMeshLayerResult EditorMeshLayer::Render(const ae::camera::OrbitCamera& camera,
                                                        const std::uint32_t width, const std::uint32_t height,
                                                        const std::optional<AE::Scene::Entity> gameCameraOverride) {
     if (width == 0U || height == 0U || !EnsureTargets(width, height)) {
@@ -312,4 +312,4 @@ EditorMeshLayerResult EditorMeshLayer::Render(const univex::camera::OrbitCamera&
                                     glRenderDevice->GetNativeTextureId(depthTarget_)};
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

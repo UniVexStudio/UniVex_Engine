@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "png_importer.h"
@@ -28,8 +28,8 @@ constexpr std::string_view kPngTemporarySuffix = ".ae_png_tmp";
 [[nodiscard]] bool ImportPngSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& settings) {
-    if (destinationPath.extension() != ".uvtex") {
-        AE_ERROR("PngImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
+    if (destinationPath.extension() != ".aetex") {
+        AE_ERROR("PngImporter: destination \"{}\" must use the .aetex extension", destinationPath.string());
         return false;
     }
 

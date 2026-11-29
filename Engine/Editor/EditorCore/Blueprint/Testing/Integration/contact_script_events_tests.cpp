@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Whole-engine contact edges: collision and Area3D overlap transitions reach both parties'
 // scripts as `collision_enter/exit` / `overlap_enter/exit`, each carrying the other object's
@@ -38,10 +38,10 @@ Core::EngineConfig MakeHeadlessTestConfig() {
     config.enableConsoleLogging = false;
     config.logFilePath = "ae_contact_script_events_tests.log";
     config.threadPoolWorkerCount = 2;
-    config.settingsFilePath = "ae_contact_script_events_tests.uvsettings";
-    config.assetDatabaseFilePath = "ae_contact_script_events_tests.uvassetdb";
-    config.projectSettingsFilePath = "ae_contact_script_events_tests.project.uvsettings";
-    config.inputMapFilePath = "ae_contact_script_events_tests.project.uvinput";
+    config.settingsFilePath = "ae_contact_script_events_tests.aesettings";
+    config.assetDatabaseFilePath = "ae_contact_script_events_tests.aeassetdb";
+    config.projectSettingsFilePath = "ae_contact_script_events_tests.project.aesettings";
+    config.inputMapFilePath = "ae_contact_script_events_tests.project.aeinput";
     config.headless = true;
     return config;
 }
@@ -77,20 +77,20 @@ TEST(ContactScriptEventsTest, CollisionScriptEvents_BothBodiesHearEnterThenExitW
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
-    WriteMountedScript(fileSystem, "bump.uvbp", MakeContactCounter("event_collision_enter", "event_collision_exit"));
+    WriteMountedScript(fileSystem, "bump.aebp", MakeContactCounter("event_collision_enter", "event_collision_exit"));
 
     // Two unit boxes half-overlapping: A is named, B is deliberately not, so A hears "".
     const Scene::Entity boxA = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, boxA, Scene::TransformComponent{});
     entityManager.AddComponent<Scene::ColliderComponent>(boxA, Scene::ColliderComponent{});
     entityManager.AddComponent<Scene::NameComponent>(boxA, Scene::NameComponent{"BoxA"});
-    entityManager.AddComponent<Scene::ScriptComponent>(boxA, Scene::ScriptComponent{"bump.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(boxA, Scene::ScriptComponent{"bump.aebp"});
     const Scene::Entity boxB = entityManager.CreateEntity();
     Scene::TransformComponent overlapTransform;
     overlapTransform.localPosition = Math::Vector3{0.5F, 0.0F, 0.0F};
     sceneGraph.AttachTransform(entityManager, boxB, overlapTransform);
     entityManager.AddComponent<Scene::ColliderComponent>(boxB, Scene::ColliderComponent{});
-    entityManager.AddComponent<Scene::ScriptComponent>(boxB, Scene::ScriptComponent{"bump.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(boxB, Scene::ScriptComponent{"bump.aebp"});
 
     const auto startedAt = std::chrono::steady_clock::now();
     while (std::chrono::steady_clock::now() - startedAt < std::chrono::seconds(5)) {
@@ -140,20 +140,20 @@ TEST(ContactScriptEventsTest, OverlapScriptEvents_AreaAndBodyHearEnterThenExit) 
     std::filesystem::remove_all(mountDirectory);
     std::filesystem::create_directories(mountDirectory);
     fileSystem.MountDirectory("", mountDirectory, 0);
-    WriteMountedScript(fileSystem, "zone.uvbp", MakeContactCounter("event_overlap_enter", "event_overlap_exit"));
+    WriteMountedScript(fileSystem, "zone.aebp", MakeContactCounter("event_overlap_enter", "event_overlap_exit"));
 
     const Scene::Entity zone = entityManager.CreateEntity();
     sceneGraph.AttachTransform(entityManager, zone, Scene::TransformComponent{});
     entityManager.AddComponent<Scene::AreaComponent>(zone, Scene::AreaComponent{});
     entityManager.AddComponent<Scene::NameComponent>(zone, Scene::NameComponent{"Zone"});
-    entityManager.AddComponent<Scene::ScriptComponent>(zone, Scene::ScriptComponent{"zone.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(zone, Scene::ScriptComponent{"zone.aebp"});
     const Scene::Entity player = entityManager.CreateEntity();
     Scene::TransformComponent insideTransform;
     insideTransform.localPosition = Math::Vector3{0.5F, 0.0F, 0.0F};
     sceneGraph.AttachTransform(entityManager, player, insideTransform);
     entityManager.AddComponent<Scene::ColliderComponent>(player, Scene::ColliderComponent{});
     entityManager.AddComponent<Scene::NameComponent>(player, Scene::NameComponent{"Player"});
-    entityManager.AddComponent<Scene::ScriptComponent>(player, Scene::ScriptComponent{"zone.uvbp"});
+    entityManager.AddComponent<Scene::ScriptComponent>(player, Scene::ScriptComponent{"zone.aebp"});
 
     const auto startedAt = std::chrono::steady_clock::now();
     while (std::chrono::steady_clock::now() - startedAt < std::chrono::seconds(5)) {

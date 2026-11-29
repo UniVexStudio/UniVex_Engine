@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -38,7 +38,7 @@ void AccumulateShL2Sample(SphericalHarmonicsL2& sh, const Math::Vector3& dir,
 [[nodiscard]] SphericalHarmonicsL2 BlendShL2(const SphericalHarmonicsL2& a,
                                                    const SphericalHarmonicsL2& b, float t) noexcept;
 
-/// Persisted baked reflection probe payload (`.uvprobe` file).
+/// Persisted baked reflection probe payload (`.aeprobe` file).
 struct BakedReflectionProbeAsset final {
     std::uint32_t faceSize = 0U;
     SphericalHarmonicsL2 diffuseSh{};

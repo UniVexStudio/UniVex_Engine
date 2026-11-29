@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "ae_file_envelope.h"
@@ -33,7 +33,7 @@ TEST(AeFileEnvelopeTest, IsAeFilePayloadSizeValid_EnforcesMaximumWithoutAllocati
 }
 
 TEST(AeFileEnvelopeTest, WriteThenRead_RoundTripsPayloadAndAssetKind) {
-    const std::filesystem::path path = "ae_file_envelope_tests_roundtrip.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_roundtrip.aeblob";
     std::filesystem::remove(path);
 
     const std::vector<std::byte> payload = MakePayload("hello universe");
@@ -49,7 +49,7 @@ TEST(AeFileEnvelopeTest, WriteThenRead_RoundTripsPayloadAndAssetKind) {
 }
 
 TEST(AeFileEnvelopeTest, WriteThenRead_EmptyPayload_RoundTrips) {
-    const std::filesystem::path path = "ae_file_envelope_tests_empty.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_empty.aeblob";
     std::filesystem::remove(path);
 
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Bundle, {}));
@@ -62,7 +62,7 @@ TEST(AeFileEnvelopeTest, WriteThenRead_EmptyPayload_RoundTrips) {
 }
 
 TEST(AeFileEnvelopeTest, WriteThenRead_SaveAssetKind_RoundTrips) {
-    const std::filesystem::path path = "ae_file_envelope_tests_save.uvsave";
+    const std::filesystem::path path = "ae_file_envelope_tests_save.aesave";
     std::filesystem::remove(path);
 
     const std::vector<std::byte> payload = MakePayload("save payload bytes");
@@ -83,7 +83,7 @@ TEST(AeFileEnvelopeTest, ReadAeFile_MissingFile_ReturnsNulloptAndLogsError) {
     Debug::MemorySink* const memorySinkPtr = memorySink.get();
     logger.AddSink(std::move(memorySink));
 
-    const auto result = ReadAeFile("ae_file_envelope_tests_nonexistent.uvblob");
+    const auto result = ReadAeFile("ae_file_envelope_tests_nonexistent.aeblob");
     EXPECT_FALSE(result.has_value());
 
     const std::vector<Debug::LogMessage> messages = memorySinkPtr->GetMessages();
@@ -97,7 +97,7 @@ TEST(AeFileEnvelopeTest, ReadAeFile_MissingFile_ReturnsNulloptAndLogsError) {
 }
 
 TEST(AeFileEnvelopeTest, ReadAeFile_BadMagic_ReturnsNulloptAndLogsError) {
-    const std::filesystem::path path = "ae_file_envelope_tests_bad_magic.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_magic.aeblob";
     {
         std::ofstream file(path, std::ios::binary);
         file << "NOT A VALID AE FILE";
@@ -125,7 +125,7 @@ TEST(AeFileEnvelopeTest, ReadAeFile_BadMagic_ReturnsNulloptAndLogsError) {
 }
 
 TEST(AeFileEnvelopeTest, WriteAeFile_InvalidAssetKindPreservesExistingDestination) {
-    const std::filesystem::path path = "ae_file_envelope_tests_invalid_write_kind.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_invalid_write_kind.aeblob";
     std::filesystem::remove(path);
     const std::vector<std::byte> originalPayload = MakePayload("original");
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, originalPayload));
@@ -139,7 +139,7 @@ TEST(AeFileEnvelopeTest, WriteAeFile_InvalidAssetKindPreservesExistingDestinatio
 }
 
 TEST(AeFileEnvelopeTest, ReadAeFile_InvalidAssetKind_ReturnsNullopt) {
-    const std::filesystem::path path = "ae_file_envelope_tests_bad_asset_kind.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_asset_kind.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("data")));
 
@@ -156,7 +156,7 @@ TEST(AeFileEnvelopeTest, ReadAeFile_InvalidAssetKind_ReturnsNullopt) {
 }
 
 TEST(AeFileEnvelopeTest, ReadAeFile_UnsupportedCompression_ReturnsNulloptAndLogsError) {
-    const std::filesystem::path path = "ae_file_envelope_tests_bad_compression.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_bad_compression.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, MakePayload("data")));
 
@@ -192,7 +192,7 @@ TEST(AeFileEnvelopeTest, ReadAeFile_UnsupportedCompression_ReturnsNulloptAndLogs
 }
 
 TEST(AeFileEnvelopeTest, ReadAeFile_OversizedDeclaredPayload_ReturnsNulloptWithoutAllocating) {
-    const std::filesystem::path path = "ae_file_envelope_tests_oversized_payload.uvblob";
+    const std::filesystem::path path = "ae_file_envelope_tests_oversized_payload.aeblob";
     std::filesystem::remove(path);
     ASSERT_TRUE(WriteAeFile(path, AssetKind::Blob, {}));
 

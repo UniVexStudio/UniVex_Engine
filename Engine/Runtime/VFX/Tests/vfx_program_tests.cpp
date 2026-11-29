@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "vfx_program.h"
 
@@ -93,7 +93,7 @@ TEST(VfxProgramTest, ReportsAllRequiredCompileErrors) {
         EXPECT_TRUE(HasSeverity(messages, ParticleCompileMessage::Severity::Error));
     }
 
-    // 5. SpriteRenderer / RibbonRenderer texture non-.uvtex or missing file
+    // 5. SpriteRenderer / RibbonRenderer texture non-.aetex or missing file
     {
         auto sys = MakeCompilableBaseSystem();
         sys.emitters[0].render[0].strings["Texture"] = "not_a_texture.png";
@@ -102,7 +102,7 @@ TEST(VfxProgramTest, ReportsAllRequiredCompileErrors) {
     }
     {
         auto sys = MakeCompilableBaseSystem();
-        sys.emitters[0].render[0].strings["Texture"] = "missing_spark.uvtex";
+        sys.emitters[0].render[0].strings["Texture"] = "missing_spark.aetex";
         EXPECT_FALSE(CompileParticleEmitter(sys, 0U, program, messages));
         EXPECT_TRUE(HasSeverity(messages, ParticleCompileMessage::Severity::Error, 3U, true));
     }
@@ -117,7 +117,7 @@ TEST(VfxProgramTest, ReportsAllRequiredCompileErrors) {
     {
         auto sys = MakeCompilableBaseSystem();
         auto shape = MakeDefaultParticleModule(31U, ParticleModuleType::ShapeMeshSurface);
-        shape.strings["Mesh"] = "missing.uvmodel";
+        shape.strings["Mesh"] = "missing.aemodel";
         sys.emitters[0].particleSpawn.push_back(std::move(shape));
         EXPECT_FALSE(CompileParticleEmitter(sys, 0U, program, messages));
         EXPECT_TRUE(HasSeverity(messages, ParticleCompileMessage::Severity::Error, 31U, true));
@@ -197,13 +197,13 @@ TEST(VfxProgramTest, ReportsAllRequiredCompileWarnings) {
 TEST(VfxProgramTest, AllocatesMinimalAttributeMaskAndValidatesExistingTexture) {
     const auto dir = ::AE::Tests::MakeTestCaseDirectory("prog-tex");
     {
-        std::ofstream texFile(dir / "spark.uvtex", std::ios::binary);
+        std::ofstream texFile(dir / "spark.aetex", std::ios::binary);
         texFile << "stub";
     }
 
     auto sys = MakeCompilableBaseSystem();
     sys.emitters[0].particleSpawn.push_back(MakeDefaultParticleModule(5U, ParticleModuleType::ShapePoint));
-    sys.emitters[0].render[0].strings["Texture"] = "spark.uvtex";
+    sys.emitters[0].render[0].strings["Texture"] = "spark.aetex";
 
     ParticleProgram program;
     std::vector<ParticleCompileMessage> messages;

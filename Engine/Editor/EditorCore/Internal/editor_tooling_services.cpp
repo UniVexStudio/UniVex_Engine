@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_tooling_services.h"
 
@@ -34,9 +34,9 @@ namespace {
 }
 
 [[nodiscard]] bool IsSearchableAssetExt(const std::string& ext) {
-    return ext == ".uvscene" || ext == ".uvmaterial" || ext == ".uvprefab" ||
-           ext == ".uvmatgraph" || ext == ".uvbp" || ext == ".uvfx" || ext == ".uvanim" ||
-           ext == ".json" || ext == ".glsl" || ext == ".uvproject";
+    return ext == ".aescene" || ext == ".aematerial" || ext == ".aeprefab" ||
+           ext == ".aematgraph" || ext == ".aebp" || ext == ".aefx" || ext == ".aeanim" ||
+           ext == ".json" || ext == ".glsl" || ext == ".aeproject";
 }
 
 } // namespace
@@ -122,7 +122,7 @@ std::vector<std::string> EditorAssetDependencyIndex::FindUnusedAssets(
     std::vector<std::string> unused;
     for (const std::string& asset : allAssets) {
         const std::string ext = ToLowerCopy(std::filesystem::path(asset).extension().string());
-        if (ext == ".uvscene" || ext == ".uvproject") {
+        if (ext == ".aescene" || ext == ".aeproject") {
             continue; // Root entry points are never flagged as unused.
         }
         const auto it = m_reverse.find(asset);

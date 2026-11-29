@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - internal helpers shared by the BlueprintGraph translation units (not installed).
 #pragma once
 #include "prism/BlueprintGraph.h"

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -203,7 +203,7 @@ TEST_F(UINineSliceTest, SaveThenLoad_SliceConfig_RoundTripsExactly) {
     image.sliceUVMax = {0.1F, 0.2F};
     entityManager.AddComponent<Scene::UIImageComponent>(entity, image);
 
-    const std::filesystem::path path = "ae_scene_serializer_tests_ui_nine_slice.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_nine_slice.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {entity}, path, Scene::SceneAssetType::Scene));
 

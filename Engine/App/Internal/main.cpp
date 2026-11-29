@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include <algorithm>
@@ -48,10 +48,10 @@ namespace {
     std::ostringstream output;
     output << "AfterlightEngine Runtime\n\n"
               "Usage:\n"
-              "  uve_runtime --project <file.uvproject> [options]\n"
-              "  uve_runtime --help\n\n"
+              "  ae_runtime --project <file.aeproject> [options]\n"
+              "  ae_runtime --help\n\n"
               "Application options:\n"
-              "  --project <path>  Load the named .uvproject and its configured startup scene.\n"
+              "  --project <path>  Load the named .aeproject and its configured startup scene.\n"
               "  --help, -h        Show this command-line reference.\n\n"
               "Engine settings (bool values may be omitted to mean true):\n";
 
@@ -217,7 +217,7 @@ struct ProjectBootSplashOverlay final {
     if (!splashImagePath.empty()) {
         std::filesystem::path canonicalSplashImagePath;
         if (!IsContainedExistingResource(setup.contentRoot, splashImagePath, canonicalSplashImagePath)) {
-            std::cerr << "uve_runtime: warning: the configured boot image must be a regular file under the project content root; "
+            std::cerr << "ae_runtime: warning: the configured boot image must be a regular file under the project content root; "
                          "showing the background color only\n";
             splashImagePath.clear();
         } else {
@@ -229,7 +229,7 @@ struct ProjectBootSplashOverlay final {
         std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char value) {
             return static_cast<char>(std::tolower(value));
         });
-        if (extension == ".uvtex") {
+        if (extension == ".aetex") {
             splashTextureGuid = services.GetAssetDatabase().Register(splashImagePath);
         } else {
             std::error_code error;
@@ -243,7 +243,7 @@ struct ProjectBootSplashOverlay final {
                 const auto processId = static_cast<unsigned long long>(getpid());
 #endif
                 const std::filesystem::path derivedTexturePath =
-                    derivedDirectory / ("boot_splash_" + std::to_string(processId) + ".uvtex");
+                    derivedDirectory / ("boot_splash_" + std::to_string(processId) + ".aetex");
                 splashTextureGuid = services.GetAssetImporter().Import(
                     splashImagePath, derivedTexturePath, services.GetAssetDatabase());
             }
@@ -252,7 +252,7 @@ struct ProjectBootSplashOverlay final {
             overlay.textureHandle.emplace(services.GetAssetManager().Load<AE::Asset::TextureAsset>(
                 splashTextureGuid, services.GetAssetDatabase()));
         } else {
-            std::cerr << "uve_runtime: warning: the configured boot image could not be imported; "
+            std::cerr << "ae_runtime: warning: the configured boot image could not be imported; "
                          "showing the background color only\n";
         }
     }
@@ -414,12 +414,12 @@ int main(int argc, char** argv) {
     const auto projectFlagIt = std::find(config.commandLineArgs.begin(), config.commandLineArgs.end(), "--project");
     if (projectFlagIt != config.commandLineArgs.end()) {
         if (std::count(config.commandLineArgs.begin(), config.commandLineArgs.end(), "--project") != 1) {
-            std::cerr << "uve_runtime: --project may only be supplied once\n";
+            std::cerr << "ae_runtime: --project may only be supplied once\n";
             return 2;
         }
         const auto projectPathIt = std::next(projectFlagIt);
         if (projectPathIt == config.commandLineArgs.end() || projectPathIt->starts_with("--")) {
-            std::cerr << "uve_runtime: --project requires a path to a .uvproject file\n";
+            std::cerr << "ae_runtime: --project requires a path to a .aeproject file\n";
             return 2;
         }
         const std::filesystem::path projectPath = *projectPathIt;
@@ -430,11 +430,11 @@ int main(int argc, char** argv) {
             const auto value = std::next(frames);
             if (value == config.commandLineArgs.end() ||
                 std::count(config.commandLineArgs.begin(),config.commandLineArgs.end(),"--frames") != 1) {
-                std::cerr << "uve_runtime: --frames requires one positive integer\n"; return 2;
+                std::cerr << "ae_runtime: --frames requires one positive integer\n"; return 2;
             }
             const auto parsed = std::from_chars(value->data(),value->data()+value->size(),frameLimit);
             if (parsed.ec != std::errc{} || parsed.ptr != value->data()+value->size() || frameLimit < 1 || frameLimit > 216000) {
-                std::cerr << "uve_runtime: --frames must be between 1 and 216000\n"; return 2;
+                std::cerr << "ae_runtime: --frames must be between 1 and 216000\n"; return 2;
             }
             config.commandLineArgs.erase(frames,std::next(value));
         }
@@ -442,7 +442,7 @@ int main(int argc, char** argv) {
         const AE::Pack::ProjectRuntimeSetupResult setupResult =
             AE::Pack::PrepareProjectRuntime(projectPath, config);
         if (!setupResult.IsReady()) {
-            std::cerr << "uve_runtime: " << setupResult.message << '\n';
+            std::cerr << "ae_runtime: " << setupResult.message << '\n';
             return 1;
         }
 
@@ -451,15 +451,15 @@ int main(int argc, char** argv) {
             const AE::Platform::SingleInstanceLockResult lockResult =
                 instanceLock.Acquire(config.applicationIdentifier, config.userDataDirectoryPath);
             if (lockResult.code == AE::Platform::SingleInstanceLockCode::AlreadyRunning) {
-                std::cerr << "uve_runtime: " << lockResult.message << '\n';
+                std::cerr << "ae_runtime: " << lockResult.message << '\n';
                 return 2;
             }
             if (lockResult.code == AE::Platform::SingleInstanceLockCode::Failed) {
-                std::cerr << "uve_runtime: " << lockResult.message << '\n';
+                std::cerr << "ae_runtime: " << lockResult.message << '\n';
                 return 1;
             }
             if (lockResult.code == AE::Platform::SingleInstanceLockCode::Unsupported) {
-                std::cerr << "uve_runtime: warning: " << lockResult.message << '\n';
+                std::cerr << "ae_runtime: warning: " << lockResult.message << '\n';
             }
         }
 
@@ -475,7 +475,7 @@ int main(int argc, char** argv) {
                         crashDirectory.begin(), crashDirectory.end(),
                         [](const std::filesystem::path& component) { return component == ".."; });
                     if (escapesUserData) {
-                        std::cerr << "uve_runtime: warning: crash dump path escapes user data; handler not installed\n";
+                        std::cerr << "ae_runtime: warning: crash dump path escapes user data; handler not installed\n";
                     } else {
                         crashDirectory = effectiveConfig.userDataDirectoryPath / crashDirectory;
                     }
@@ -484,7 +484,7 @@ int main(int argc, char** argv) {
                     const AE::Platform::CrashReporterResult crashResult =
                         crashReporter.Install(crashDirectory, effectiveConfig.applicationIdentifier);
                     if (!crashResult.IsInstalled()) {
-                        std::cerr << "uve_runtime: warning: " << crashResult.message << '\n';
+                        std::cerr << "ae_runtime: warning: " << crashResult.message << '\n';
                     }
                 }
             }
@@ -496,7 +496,7 @@ int main(int argc, char** argv) {
             const AE::Pack::ProjectLaunchResult launchResult =
                 AE::Pack::LoadAndActivateProjectScene(engine, *setupResult.setup);
             if (!launchResult.IsAccepted()) {
-                std::cerr << "uve_runtime: " << launchResult.message << '\n';
+                std::cerr << "ae_runtime: " << launchResult.message << '\n';
                 engine.Shutdown();
                 return 1;
             }
@@ -525,15 +525,15 @@ int main(int argc, char** argv) {
             engine.Shutdown();
             return 0;
         } catch (const std::exception& exception) {
-            std::cerr << "uve_runtime: unhandled exception: " << exception.what() << '\n';
+            std::cerr << "ae_runtime: unhandled exception: " << exception.what() << '\n';
         } catch (...) {
-            std::cerr << "uve_runtime: unhandled non-standard exception\n";
+            std::cerr << "ae_runtime: unhandled non-standard exception\n";
         }
         if (engine.GetState() == AE::Core::EngineState::Running) {
             try {
                 engine.Shutdown();
             } catch (...) {
-                std::cerr << "uve_runtime: shutdown also failed while recovering from an exception\n";
+                std::cerr << "ae_runtime: shutdown also failed while recovering from an exception\n";
             }
         }
         return AE::Core::EngineCore::kUnhandledExceptionExitCode;

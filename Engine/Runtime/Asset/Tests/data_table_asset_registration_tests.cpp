@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -28,7 +28,7 @@ namespace {
 class TemporaryRegistrationFiles final {
 public:
     TemporaryRegistrationFiles() {
-        for (const std::string name : {"valid.uvtable", "wrong_kind.uvtable", "wrong_extension.txt"}) {
+        for (const std::string name : {"valid.aetable", "wrong_kind.aetable", "wrong_extension.txt"}) {
             m_paths.emplace_back(::AE::Tests::ScratchRoot() / ("ae_data_table_registration_" + name));
             static_cast<void>(std::filesystem::remove(m_paths.back()));
         }
@@ -78,7 +78,7 @@ TEST(DataTableAssetRegistration, RejectsInvalidFilesBeforeChangingDatabase) {
     EXPECT_FALSE(RegisterDataTableAsset(database, files.WrongExtension()).has_value());
     EXPECT_FALSE(RegisterDataTableAsset(database,
                                            ::AE::Tests::ScratchRoot() /
-                                               "ae_data_table_registration_missing.uvtable").has_value());
+                                               "ae_data_table_registration_missing.aetable").has_value());
     EXPECT_TRUE(database.GetRegisteredAssets().empty());
 }
 

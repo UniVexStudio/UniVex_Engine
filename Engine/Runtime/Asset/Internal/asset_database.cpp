@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_database.h"
@@ -48,7 +48,7 @@ namespace {
 /// contract ConfigManager's save path uses.
 [[nodiscard]] bool SaveDocumentToFile(const nlohmann::json& document, const std::filesystem::path& path) {
     std::filesystem::path tempPath = path;
-    tempPath += ".uvdb.tmp";
+    tempPath += ".aedb.tmp";
     {
         std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
         if (!file.is_open()) {
@@ -171,8 +171,8 @@ std::size_t AssetDatabase::RelocateMovedContent(const std::filesystem::path& con
             error.clear(); // present, or unknowable (permission): not "moved"
             continue;
         }
-        // The tail after the LAST folder named like the content root: "D:/Old/MyGame/Content/Props/a.uventity"
-        // becomes "Props/a.uventity" under today's content root.
+        // The tail after the LAST folder named like the content root: "D:/Old/MyGame/Content/Props/a.aeentity"
+        // becomes "Props/a.aeentity" under today's content root.
         std::vector<std::filesystem::path> parts(storedPath.begin(), storedPath.end());
         std::size_t anchorIndex = parts.size();
         for (std::size_t index = 0U; index < parts.size(); ++index) {

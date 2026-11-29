@@ -919,7 +919,7 @@ const float kAtlasShadowBiasMetersPerUnit = 20.0;
 /// A perspective projection's depth slope varies by orders of magnitude along one ray, so a constant
 /// normalized-depth bias is either acne beside the near plane or metres of peter-panning out at the
 /// light's range - and the same light is both, depending on where the surface is. Mirror of
-/// ShadowDepthSlope in light_shadow_planner_uve.h; the unit tests pin the two together.
+/// ShadowDepthSlope in light_shadow_planner_ae.h; the unit tests pin the two together.
 float AtlasShadowDepthBias(vec2 depthRange, float projectionDepth, float normalDotLight) {
     float nearPlane = max(depthRange.x, 0.01);
     float farPlane = max(depthRange.y, nearPlane + 0.1);
@@ -993,7 +993,7 @@ float SpotShadowFactor(int lightIndex, vec3 normal, vec3 lightDirection) {
 /// The six cube faces, in the order +X, -X, +Y, -Y, +Z, -Z.
 ///
 /// Explicit constants rather than a runtime basis build: `PointLightShadowFaceTable` in
-/// shadow_atlas_manager_uve.h holds the same six triples, and the renderer rasterizes each face
+/// shadow_atlas_manager_ae.h holds the same six triples, and the renderer rasterizes each face
 /// through exactly the one this shader samples with. A seam that lands on the wrong face reads as a
 /// plausible shadow instead of as a bug, so the two tables are pinned together by tests.
 void PointShadowFaceBasis(int faceIndex, out vec3 faceRight, out vec3 faceUp,
@@ -1028,7 +1028,7 @@ int PointShadowFace(vec3 direction) {
 
 /// `[0, 1]` projection depth a point at `axisDistance` along the face axis writes.
 ///
-/// Mirror of `PointShadowProjectionDepth` in light_shadow_planner_uve.h, which the CPU uses to
+/// Mirror of `PointShadowProjectionDepth` in light_shadow_planner_ae.h, which the CPU uses to
 /// predict the same number with the light's own near/far. Both are the inverse of the
 /// `AtlasShadowDepthBias` linearization.
 float PointShadowProjectionDepth(vec2 depthRange, float axisDistance) {

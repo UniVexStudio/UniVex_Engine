@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - framework overlays drawn above everything: toast notifications and the widget inspector.
 #include "prism/Application.h"
 #include "prism/Icons.h"

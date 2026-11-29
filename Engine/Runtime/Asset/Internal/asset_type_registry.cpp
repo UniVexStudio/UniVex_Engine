@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "asset_type_registry.h"
 
@@ -16,12 +16,12 @@ struct EnvelopeExtensionEntry final {
 };
 
 constexpr std::array<EnvelopeExtensionEntry, 21> kEnvelopeExtensionTable{{
-    {"uvscene", AssetKind::Scene, AssetImportSourceKind::SceneEnvelope, true},
+    {"aescene", AssetKind::Scene, AssetImportSourceKind::SceneEnvelope, true},
     {"uvprefab", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
-    {"uventity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
+    {"aeentity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
     {"uvwbp", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
     {"uvbundle", AssetKind::Bundle, AssetImportSourceKind::Unknown, false},
-    {"uvmodel", AssetKind::Mesh, AssetImportSourceKind::MeshEnvelope, true},
+    {"aemodel", AssetKind::Mesh, AssetImportSourceKind::MeshEnvelope, true},
     {"uvtex", AssetKind::Texture, AssetImportSourceKind::TextureEnvelope, true},
     {"uvshader", AssetKind::Shader, AssetImportSourceKind::ShaderEnvelope, true},
     {"uvmat", AssetKind::Material, AssetImportSourceKind::MaterialEnvelope, true},
@@ -40,11 +40,11 @@ constexpr std::array<EnvelopeExtensionEntry, 21> kEnvelopeExtensionTable{{
 }};
 
 constexpr std::array<std::string_view, 19> kBuiltInGenericEnvelopeExtensions{{
-    "uvscene",
+    "aescene",
     "uvprefab",
-    "uventity",
+    "aeentity",
     "uvwbp",
-    "uvmodel",
+    "aemodel",
     "uvtex",
     "uvshader",
     "uvmat",

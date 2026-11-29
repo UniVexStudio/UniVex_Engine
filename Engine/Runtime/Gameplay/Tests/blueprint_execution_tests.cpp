@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <algorithm>
 #include <cstdint>
@@ -323,7 +323,7 @@ TEST_F(BlueprintTest, AFileRoundTripsAndABadOneIsRefused) {
     blueprint.nodes[1].inputValues = {"", "tick"};
     blueprint.wires = {BlueprintWire{1U, 0U, 2U, 0U}};
     blueprint.comments.push_back(Asset::BlueprintComment{"Movement", 10.0F, 20.0F, 300.0F, 200.0F, 0x112233FFU});
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_blueprint_round_trip_test.uvbp";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_blueprint_round_trip_test.aebp";
     ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, file));
     BlueprintAsset read;
     ASSERT_TRUE(Asset::LoadBlueprintAsset(file, read));
@@ -513,7 +513,7 @@ TEST_F(BlueprintTest, ServicesSpawnDestroyTraceEmitAndKeepGameData) {
     BlueprintAsset blueprint;
     blueprint.variables = {{"hitDistance", BlueprintPinType::Float, "0", false}};
     BlueprintNode spawn = Node(2U, "spawn_entity");
-    spawn.inputValues = {"", "Entities/Crate.uventity", "1,2,3", "0,0,0"};
+    spawn.inputValues = {"", "Entities/Crate.aeentity", "1,2,3", "0,0,0"};
     BlueprintNode trace = Node(3U, "line_trace");
     trace.inputValues = {"", "0,10,0", "0,-10,0"};
     BlueprintNode call = Node(5U, "call_custom_event");
@@ -531,7 +531,7 @@ TEST_F(BlueprintTest, ServicesSpawnDestroyTraceEmitAndKeepGameData) {
     const Running run = Run(blueprint, self, &services);
     ASSERT_NE(run.instance, nullptr);
     ASSERT_TRUE(run.instance->RaiseEvent("ready", {})) << run.instance->GetLastError();
-    EXPECT_EQ(spawnedPath, "Entities/Crate.uventity");
+    EXPECT_EQ(spawnedPath, "Entities/Crate.aeentity");
     EXPECT_EQ(run.Field("hitDistance"), Blueprint::Value{4.0});
     // Moved by Set Object Location to the trace's end.
     EXPECT_FLOAT_EQ(entityManager.GetComponent<TransformComponent>(spawned).localPosition.y, -10.0F);
@@ -591,7 +591,7 @@ TEST_F(BlueprintTest, ObjectsFindTheirTagsChildrenAndEachOther) {
     EXPECT_EQ(call("world.find_tag", {std::string("Nobody")}), Blueprint::Value{Blueprint::ObjectRef{}});
     EXPECT_EQ(call("world.is_valid", {Blueprint::Value{Blueprint::ObjectRef{}}}), Blueprint::Value{false});
     // Without services the world calls fail closed.
-    EXPECT_EQ(call("world.spawn", {std::string("x.uventity"), Blueprint::Vec3Value{}, Blueprint::Vec3Value{}}),
+    EXPECT_EQ(call("world.spawn", {std::string("x.aeentity"), Blueprint::Vec3Value{}, Blueprint::Vec3Value{}}),
               Blueprint::Value{Blueprint::ObjectRef{}});
     EXPECT_EQ(call("game.quit", {}), Blueprint::Value{false});
     EXPECT_EQ(call("math.select_string", {false, std::string("A"), std::string("B")}), Blueprint::Value{std::string("B")});
@@ -623,8 +623,8 @@ TEST_F(BlueprintTest, EffectsLookClipsAndWalkingReachTheirComponents) {
     EXPECT_EQ(sound, "Sounds/Hit.wav@3d");
     EXPECT_EQ(call("camera.shake", {0.5, 1.0}), Blueprint::Value{true});
     EXPECT_DOUBLE_EQ(shake, 0.5);
-    EXPECT_EQ(call("render.set_material", {std::string("Materials/Red.uvmat")}), Blueprint::Value{true});
-    EXPECT_EQ(entityManager.GetComponent<SurfaceInstanceComponent>(self).materialOverridePath, "Materials/Red.uvmat");
+    EXPECT_EQ(call("render.set_material", {std::string("Materials/Red.aemat")}), Blueprint::Value{true});
+    EXPECT_EQ(entityManager.GetComponent<SurfaceInstanceComponent>(self).materialOverridePath, "Materials/Red.aemat");
     EXPECT_EQ(call("render.set_transparency", {2.0}), Blueprint::Value{true});
     EXPECT_FLOAT_EQ(entityManager.GetComponent<SurfaceInstanceComponent>(self).transparency, 1.0F) << "clamped";
     // Without the game's files a clip is played by the one it has.

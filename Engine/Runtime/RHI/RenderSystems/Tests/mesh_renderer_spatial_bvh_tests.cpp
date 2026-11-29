@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "mesh_renderer.h"
 
@@ -108,8 +108,8 @@ protected:
 
 TEST_F(MeshRendererSpatialBvhTest, OffScreenEntities_PrunedEarlyWithoutPlacementCacheOrLayerChecks) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_prune_test.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_prune_test.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_prune_test.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_prune_test.aemat");
 
     // Entity 1: in front of the camera (Z = -10, inside frustum near=1..far=100)
     const Scene::Entity visibleEntity =
@@ -156,8 +156,8 @@ TEST_F(MeshRendererSpatialBvhTest, OffScreenEntities_PrunedEarlyWithoutPlacement
 
 TEST_F(MeshRendererSpatialBvhTest, ManyOffScreenEntities_ZeroPlacementCachePollution) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_crowd.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_crowd.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_crowd.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_crowd.aemat");
 
     // 5 visible entities
     std::vector<Scene::Entity> visibleEntities;
@@ -202,8 +202,8 @@ TEST_F(MeshRendererSpatialBvhTest, ManyOffScreenEntities_ZeroPlacementCachePollu
 
 TEST_F(MeshRendererSpatialBvhTest, VisibleEntities_PreservedAndClusteredCorrectly) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_cluster.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_cluster.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_cluster.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_cluster.aemat");
 
     // Create 12 visible entities spread in a grid in front of camera
     std::vector<Scene::Entity> createdEntities;
@@ -251,8 +251,8 @@ TEST_F(MeshRendererSpatialBvhTest, VisibleEntities_PreservedAndClusteredCorrectl
 
 TEST_F(MeshRendererSpatialBvhTest, DynamicMovement_UpdatesSpatialIndexAndVisibility) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_move.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_move.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_move.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_move.aemat");
 
     // Entity starts off-screen behind the camera (+200 Z)
     const Scene::Entity movingEntity =
@@ -315,8 +315,8 @@ TEST_F(MeshRendererSpatialBvhTest, DynamicMovement_UpdatesSpatialIndexAndVisibil
 
 TEST_F(MeshRendererSpatialBvhTest, MultiFrustum_RetainsEntitiesInAnyActiveFrustum) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_multi.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_multi.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_multi.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_multi.aemat");
 
     // Camera view points down -Z
     const Math::Frustum mainCameraFrustum = MakeCameraFrustum();
@@ -368,8 +368,8 @@ TEST_F(MeshRendererSpatialBvhTest, MultiFrustum_RetainsEntitiesInAnyActiveFrustu
 
 TEST_F(MeshRendererSpatialBvhTest, BoundingRegion_QueriesOnlyEntitiesInSpatialBox) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_region.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_region.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_region.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_region.aemat");
 
     const auto entityInside =
         MakeMeshEntity(Math::Vector3{10.0F, 10.0F, 10.0F}, meshGuid, materialGuid);
@@ -396,8 +396,8 @@ TEST_F(MeshRendererSpatialBvhTest, BoundingRegion_QueriesOnlyEntitiesInSpatialBo
 
 TEST_F(MeshRendererSpatialBvhTest, EntityRemoval_UpdatesBvhTopology) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_remove.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_remove.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_remove.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_remove.aemat");
 
     const auto entity1 = MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     const auto entity2 = MakeMeshEntity(Math::Vector3{2.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
@@ -424,8 +424,8 @@ TEST_F(MeshRendererSpatialBvhTest, EntityRemoval_UpdatesBvhTopology) {
 
 TEST_F(MeshRendererSpatialBvhTest, FrustumTestsDisabled_PreservesAllEntities) {
     RegisterImmediateLoaders();
-    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_compat.uvmodel");
-    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_compat.uvmat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("bvh_compat.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("bvh_compat.aemat");
 
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
     MakeMeshEntity(Math::Vector3{0.0F, 0.0F, 500.0F}, meshGuid, materialGuid);

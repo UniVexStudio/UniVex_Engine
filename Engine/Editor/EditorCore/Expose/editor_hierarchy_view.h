@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -31,7 +31,7 @@ enum class HierarchyTreeLines {
 };
 
 /// How the hierarchy panel looks and responds. Every field is an editor preference
-/// (editor_settings_uve.cpp); apart from showTypeName, which came with object types, the defaults
+/// (editor_settings_ae.cpp); apart from showTypeName, which came with object types, the defaults
 /// are how the panel behaved before they existed.
 struct HierarchyViewSettings final {
     bool revealSelection = true;

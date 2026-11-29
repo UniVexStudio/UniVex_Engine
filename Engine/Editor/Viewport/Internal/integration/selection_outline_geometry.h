@@ -1,4 +1,4 @@
-// univex/integration/SelectionOutlineGeometry.h (private to this module - not under Expose/)
+// ae/integration/SelectionOutlineGeometry.h (private to this module - not under Expose/)
 // -----------------------------------------------------------------------
 // The triangles the selection outline is drawn from.
 //
@@ -13,9 +13,9 @@
 
 #include "entity.h"
 #include "i_entity_manager.h"
-#include "univex/render/selection_outline.h"
+#include "ae/render/selection_outline.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
 /// World-space triangles, three vertices each, of every selected mesh and of every mesh below a
 /// selected object - selecting a group outlines what is in it. Vertices of `active`, and of what is
@@ -25,8 +25,8 @@ namespace univex::integration {
 /// Skipped, matching what the renderer draws and the picker can hit: entities without a clean
 /// world transform or a valid PrimitiveMeshComponent, objects hidden in the hierarchy, and the
 /// editor's own internal entities.
-[[nodiscard]] std::vector<univex::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
+[[nodiscard]] std::vector<ae::render::SelectionOutlineVertex> CollectSelectionOutlineTriangles(
     AE::Scene::IEntityManager& entityManager, const std::vector<AE::Scene::Entity>& selection,
     AE::Scene::Entity active);
 
-} // namespace univex::integration
+} // namespace ae::integration

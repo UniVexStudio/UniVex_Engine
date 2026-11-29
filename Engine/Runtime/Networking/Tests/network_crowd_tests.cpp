@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // The crowd soak: N clients storming the lobby and the relay under a seeded script,
 // proving the spine holds together at scale. Determinism (same seed, same stats),

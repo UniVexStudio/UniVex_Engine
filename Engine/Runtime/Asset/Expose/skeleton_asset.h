@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -63,12 +63,12 @@ struct SkeletonAsset final {
 /// source reader's job, and this bridge does not silently rename a bone a clip already tracks.
 [[nodiscard]] SkeletonAsset MakeSkeletonAsset(const GltfSkeleton& source, std::string skeletonId);
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::Skeleton`, filling `outSkeleton`.
+/// Loads `path` as a `.ae*` envelope with `AssetKind::Skeleton`, filling `outSkeleton`.
 /// Returns false (logging the reason) if the file is missing/malformed, isn't actually a
 /// Skeleton asset, or fails validation.
 [[nodiscard]] bool LoadSkeletonAsset(const std::filesystem::path& path, SkeletonAsset& outSkeleton);
 
-/// Writes `skeleton` to `path` as a `.uve*` envelope with `AssetKind::Skeleton`. Returns false
+/// Writes `skeleton` to `path` as a `.ae*` envelope with `AssetKind::Skeleton`. Returns false
 /// (logging the reason) for an invalid descriptor or a file publication failure; invalid
 /// descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveSkeletonAsset(const SkeletonAsset& skeleton, const std::filesystem::path& path);

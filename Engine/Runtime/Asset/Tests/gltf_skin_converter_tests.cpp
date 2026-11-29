@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <bit>
 #include <cstddef>
@@ -316,7 +316,7 @@ TEST(GltfSkinConverterTest, DocumentParseConvertsAndRoundTripsSkeleton) {
     ASSERT_EQ(result.joints.size(), 2U);
     EXPECT_FLOAT_EQ(result.joints[1].inverseBindMatrix.m[0][3], 4.0F);
 
-    const std::filesystem::path path = TestPath("ae_gltf_skin_skeleton_round_trip.uvskel");
+    const std::filesystem::path path = TestPath("ae_gltf_skin_skeleton_round_trip.aeskel");
     std::filesystem::remove(path);
     ASSERT_TRUE(SaveSkeletonAsset(result.skeleton, path));
     SkeletonAsset reloaded;

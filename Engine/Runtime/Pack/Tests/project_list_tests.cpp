@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "project_list.h"
 
@@ -25,7 +25,7 @@ inline constexpr Core::Version kEngine{1U, 4U, 0U, 0U};
 [[nodiscard]] ProjectRegistryEntry Entry(const char* name, const std::int64_t opened,
                                                const Platform::EditorProjectVersion version, const bool favorite) {
     ProjectRegistryEntry entry;
-    entry.projectFile = std::filesystem::path("/projects") / name / (std::string(name) + ".uvproject");
+    entry.projectFile = std::filesystem::path("/projects") / name / (std::string(name) + ".aeproject");
     entry.displayName = name;
     entry.lastOpenedUnixSeconds = opened;
     entry.engineVersion = version;
@@ -117,11 +117,11 @@ TEST(EngineInstallTest, FindsEditorBesideTheLauncher) {
 }
 
 TEST(EngineInstallTest, EditorArgumentsOpenTheProject) {
-    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.uvproject"),
-              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.uvproject"}));
-    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.uvproject", "/r/projects.uvregistry"),
-              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.uvproject",
-                                        std::string(kEditorProjectRegistryOption), "/r/projects.uvregistry"}));
+    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.aeproject"),
+              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.aeproject"}));
+    EXPECT_EQ(MakeEditorLaunchArguments("/p/Game.aeproject", "/r/projects.aeregistry"),
+              (std::vector<std::string>{std::string(kEditorProjectOption), "/p/Game.aeproject",
+                                        std::string(kEditorProjectRegistryOption), "/r/projects.aeregistry"}));
 }
 
 #if !defined(_WIN32)

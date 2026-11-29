@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 //
 // Scope: client-side prediction and server reconciliation for many pawns - ROADMAP section 6's
@@ -47,7 +47,7 @@
 // ticks monotonic throughout.
 //
 // The production Gameplay adapter landed beside the character mover
-// (Objects/3D/Physics character_prediction_uve.h: component <-> PredictedState, the real
+// (Objects/3D/Physics character_prediction_ae.h: component <-> PredictedState, the real
 // intent plus kinematic integration as the stepper, per-step tick/sync drivers with pawn
 // overloads, and a mover refusal for tagged bodies so the two never double-step).
 //

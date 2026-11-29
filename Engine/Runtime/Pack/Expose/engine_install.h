@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -15,10 +15,10 @@ namespace AE::Pack {
 /// File stem of the editor executable inside an engine installation. On Android, where an app runs
 /// no second program, the file of that name is the editor as a shared library, which the Hub loads
 /// and calls through kEditorAndroidEntryPoint.
-inline constexpr std::string_view kEditorExecutableStem = "uve_editor";
+inline constexpr std::string_view kEditorExecutableStem = "ae_editor";
 /// The C function an Android editor library exports:
-/// int UveEditorRun(android_app* app, int argc, char** argv), which returns the editor's exit code.
-inline constexpr std::string_view kEditorAndroidEntryPoint = "UveEditorRun";
+/// int AeEditorRun(android_app* app, int argc, char** argv), which returns the editor's exit code.
+inline constexpr std::string_view kEditorAndroidEntryPoint = "AeEditorRun";
 /// Editor options a launcher passes; they match the editor's own command line.
 inline constexpr std::string_view kEditorProjectOption = "--project";
 inline constexpr std::string_view kEditorProjectRegistryOption = "--project-registry";

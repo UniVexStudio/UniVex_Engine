@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -12,7 +12,7 @@ namespace AE::Render::Shader {
 /// WindowManager).
 struct ShaderManagerConfig {
     /// Directory the on-disk program-binary cache is stored under (a per-platform subdirectory
-    /// is appended automatically — see Detail's shader_binary_cache_uve.h).
+    /// is appended automatically — see Detail's shader_binary_cache_ae.h).
     std::filesystem::path cachePath = "shader_cache/";
 
     /// Run source preprocessing and GPU compile/link in the Create* call instead of queuing

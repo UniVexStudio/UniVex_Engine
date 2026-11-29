@@ -15,7 +15,7 @@ namespace AE::Asset {
 
 namespace {
 
-constexpr std::array<char, 4> kAeMagic{'U', 'V', 'E', '\0'};
+constexpr std::array<char, 4> kAeMagic{'A', 'E', '\0', '\0'};
 constexpr std::uint32_t kEnvelopeVersion = 1;
 constexpr std::uint32_t kCompressionMethodNone = 0;
 constexpr std::uint64_t kMaximumPayloadBytes = kMaximumAeFilePayloadBytes;
@@ -46,7 +46,7 @@ std::vector<std::byte> EncodeAeFileEnvelope(const AssetKind assetType,
     const auto* const magicBytes = reinterpret_cast<const std::byte*>(kAeMagic.data());
     envelope.insert(envelope.end(), magicBytes, magicBytes + kAeMagic.size());
     // All header integers are little-endian by format: byte-identical to the old host-order
-    // writes on every little-endian target (all of them), so existing .uve files decode unchanged.
+    // writes on every little-endian target (all of them), so existing .aee files decode unchanged.
     Utilities::AppendUint32Le(envelope, kEnvelopeVersion);
     Utilities::AppendUint32Le(envelope, static_cast<std::uint32_t>(assetType));
     Utilities::AppendUint32Le(envelope, kCompressionMethodNone);
@@ -60,7 +60,7 @@ DecodeAeFileEnvelope(const std::vector<std::byte>& envelope, const std::string_v
     const std::string source = SourceDescription(sourceDescription);
     if (envelope.size() < kAeMagic.size() ||
         std::memcmp(envelope.data(), kAeMagic.data(), kAeMagic.size()) != 0) {
-        AE_ERROR("AeFileEnvelope: \"{}\" is not a valid .uve file (bad magic)", source);
+        AE_ERROR("AeFileEnvelope: \"{}\" is not a valid .aee file (bad magic)", source);
         return std::nullopt;
     }
 

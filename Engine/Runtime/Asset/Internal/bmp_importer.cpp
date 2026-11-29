@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "bmp_importer.h"
 
@@ -27,8 +27,8 @@ constexpr std::string_view kBmpTemporarySuffix = ".ae_bmp_tmp";
 [[nodiscard]] bool ImportBmpSource(const std::filesystem::path& sourcePath,
                                       const std::filesystem::path& destinationPath,
                                       const AssetImportSettings& settings) {
-    if (destinationPath.extension() != ".uvtex") {
-        AE_ERROR("BmpImporter: destination \"{}\" must use the .uvtex extension", destinationPath.string());
+    if (destinationPath.extension() != ".aetex") {
+        AE_ERROR("BmpImporter: destination \"{}\" must use the .aetex extension", destinationPath.string());
         return false;
     }
     std::vector<std::byte> sourceBytes;

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -30,7 +30,7 @@ void RemoveFiles(const std::initializer_list<std::filesystem::path>& paths) {
 
 TEST(TtfImporterTest, Import_ValidTtfPublishesUvfontAndRegistersGuid) {
     const std::filesystem::path sourcePath = "ae_ttf_importer_tests_face.ttf";
-    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_face.uvfont";
+    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_face.aefont";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{0x00}, std::byte{0x01}, std::byte{0x00}, std::byte{0x00},
                                        std::byte{0xAA}, std::byte{0xBB}});
@@ -56,7 +56,7 @@ TEST(TtfImporterTest, Import_ValidTtfPublishesUvfontAndRegistersGuid) {
 
 TEST(TtfImporterTest, Import_NonFontSourceFailsClosedWithoutRegistering) {
     const std::filesystem::path sourcePath = "ae_ttf_importer_tests_text.ttf";
-    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_text.uvfont";
+    const std::filesystem::path destinationPath = "ae_ttf_importer_tests_text.aefont";
     RemoveFiles({sourcePath, destinationPath});
     WriteBytes(sourcePath, {std::byte{'n'}, std::byte{'o'}, std::byte{'t'}, std::byte{'a'},
                                        std::byte{'f'}, std::byte{'o'}, std::byte{'n'}, std::byte{'t'}});

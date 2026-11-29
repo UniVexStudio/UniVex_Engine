@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <limits>
 
@@ -82,7 +82,7 @@ TEST(Expanded3DObjectComponentsTest, ExplicitSkeletonAssetBindingIsFailureAtomic
     EXPECT_TRUE(skeleton.bones.empty());
     EXPECT_EQ(skeleton.enabled, original.enabled);
 
-    EXPECT_FALSE(TryBindExplicitSkeleton3DAsset(skeleton, "assets/character.uvskel", {}));
+    EXPECT_FALSE(TryBindExplicitSkeleton3DAsset(skeleton, "assets/character.aeskel", {}));
     EXPECT_EQ(skeleton.skeletonAssetPath, original.skeletonAssetPath);
     EXPECT_TRUE(skeleton.bones.empty());
 }
@@ -94,8 +94,8 @@ TEST(Expanded3DObjectComponentsTest, ExplicitSkeletonAssetBindingHydratesOnlySup
         SkeletonBone{"hand", 0, {1.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
 
     EXPECT_TRUE(TryBindExplicitSkeleton3DAsset(
-        skeleton, "assets/character.uvskel", authoredBones));
-    EXPECT_EQ(skeleton.skeletonAssetPath, "assets/character.uvskel");
+        skeleton, "assets/character.aeskel", authoredBones));
+    EXPECT_EQ(skeleton.skeletonAssetPath, "assets/character.aeskel");
     ASSERT_EQ(skeleton.bones.size(), authoredBones.size());
     EXPECT_EQ(skeleton.bones[0].name, authoredBones[0].name);
     EXPECT_EQ(skeleton.bones[1].name, authoredBones[1].name);
@@ -128,7 +128,7 @@ TEST(Expanded3DObjectComponentsTest, BoneAttachmentBecomesResolvableOnlyWithExpl
 /// A two-bone rig: a root at the skeleton's origin and a hand half a metre along the root's X.
 [[nodiscard]] Skeleton3DComponent TwoBoneRig() {
     Skeleton3DComponent skeleton;
-    skeleton.skeletonAssetPath = "assets/character.uvskel";
+    skeleton.skeletonAssetPath = "assets/character.aeskel";
     skeleton.bones = {SkeletonBone{"root", -1, {}, {}, {1.0F, 1.0F, 1.0F}},
                       SkeletonBone{"hand", 0, {0.5F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
     return skeleton;
@@ -1681,7 +1681,7 @@ TEST(MeshAndPrimitiveNodePoliciesTest, MeshInstanceBoxSphereAndPlanePolicies) {
         Asset::kInvalidAssetGuid, Asset::AssetGuid{22ULL}));
 
     SurfaceInstanceComponent surface{};
-    surface.materialOverridePath = "materials/override.uvmaterial";
+    surface.materialOverridePath = "materials/override.aematerial";
     EXPECT_TRUE(MeshInstance3D::HasSurfaceMaterialOverride(&surface));
     EXPECT_TRUE(MeshInstance3D::ParticipatesInPass(&surface, /*shadowPass=*/false));
     EXPECT_TRUE(MeshInstance3D::ParticipatesInPass(&surface, /*shadowPass=*/true));
@@ -1690,13 +1690,13 @@ TEST(MeshAndPrimitiveNodePoliciesTest, MeshInstanceBoxSphereAndPlanePolicies) {
     SurfaceInstanceComponent perSurface{};
     EXPECT_FALSE(MeshInstance3D::HasPerSurfaceMaterialOverride(&perSurface));
     EXPECT_FALSE(MeshInstance3D::HasPerSurfaceMaterialOverride(nullptr));
-    perSurface.surfaceMaterialOverridePaths = {"", "materials/slot_one.uvmaterial"};
+    perSurface.surfaceMaterialOverridePaths = {"", "materials/slot_one.aematerial"};
     EXPECT_TRUE(MeshInstance3D::HasPerSurfaceMaterialOverride(&perSurface));
     EXPECT_TRUE(MeshInstance3D::SurfaceMaterialOverridePath(perSurface, 0U).empty());
     EXPECT_EQ(MeshInstance3D::SurfaceMaterialOverridePath(perSurface, 1U),
-              "materials/slot_one.uvmaterial");
+              "materials/slot_one.aematerial");
     EXPECT_TRUE(MeshInstance3D::SurfaceMaterialOverridePath(perSurface, 2U).empty());
-    perSurface.materialOverridePath = "materials/all.uvmaterial";
+    perSurface.materialOverridePath = "materials/all.aematerial";
     EXPECT_TRUE(MeshInstance3D::SurfaceMaterialOverridePath(perSurface, 1U).empty());
     EXPECT_FALSE(MeshInstance3D::HasPerSurfaceMaterialOverride(&perSurface));
 
@@ -1779,7 +1779,7 @@ TEST(LightAudioParticleAndScriptNodePoliciesTest, DomainRulesMatchRuntimeSystems
     // Script
     ScriptComponent script{};
     EXPECT_FALSE(Script::HasScriptPath(script));
-    script.scriptAssetPath = "scripts/player_controller.uvbp";
+    script.scriptAssetPath = "scripts/player_controller.aebp";
     EXPECT_TRUE(Script::HasScriptPath(script));
     EXPECT_TRUE(Script::IsRunnableBlueprint(script));
     ASSERT_TRUE(Script::TrySetExportedProperty(script, "moveSpeed", "6.5"));
@@ -1809,7 +1809,7 @@ TEST(MarkerLevelStreamerNavAndAnimationNodePoliciesTest, DomainHelpersRespectCon
 
     // LevelStreamer3D
     LevelStreamer3DComponent streamer{};
-    streamer.levelPath = "levels/dungeon.uvscene";
+    streamer.levelPath = "levels/dungeon.aescene";
     streamer.loadDistance = 100.0F;
     streamer.unloadDistance = 150.0F;
     streamer.enabled = true;

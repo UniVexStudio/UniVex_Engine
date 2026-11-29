@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "frame_trace.h"
 
@@ -9,7 +9,7 @@ namespace AE::Core {
 namespace {
 
 [[nodiscard]] std::size_t ReadMaximumFrames() {
-    const char* const raw = std::getenv("UVE_FRAME_TRACE_MAX");
+    const char* const raw = std::getenv("AE_FRAME_TRACE_MAX");
     if (raw == nullptr || *raw == '\0') {
         return FrameTrace::kDefaultMaximumFrames;
     }
@@ -29,7 +29,7 @@ FrameTrace& FrameTrace::Instance() {
 }
 
 FrameTrace::FrameTrace() : m_maximumFrames(ReadMaximumFrames()) {
-    const char* const path = std::getenv("UVE_FRAME_TRACE");
+    const char* const path = std::getenv("AE_FRAME_TRACE");
     if (path == nullptr || *path == '\0') {
         return;
     }

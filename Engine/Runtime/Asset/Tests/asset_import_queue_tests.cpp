@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "asset_import_queue.h"
 
@@ -281,7 +281,7 @@ TEST_F(AssetImportQueueTest, Cache_HitsForMatchingBytesAndInvalidatesOutOfBandDe
 
 TEST_F(AssetImportQueueTest, DataTableSettingsFingerprintForcesCacheMissWhenSchemaChanges) {
     const std::filesystem::path source = root / "weapons.csv";
-    const std::filesystem::path destination = contentRoot / "weapons.uvtable";
+    const std::filesystem::path destination = contentRoot / "weapons.aetable";
     WriteFixtureFile(source, "id,damage\npistol,25\n");
     std::filesystem::create_directories(contentRoot);
 

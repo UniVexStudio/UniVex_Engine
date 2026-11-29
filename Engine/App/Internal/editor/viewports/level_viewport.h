@@ -1,7 +1,7 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
-#include "univex/render/gl_api.h"
+#include "ae/render/gl_api.h"
 
 #include <cstdint>
 #include <optional>
@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "editor.h"
-#include "univex/render/shader_program.h"
+#include "ae/render/shader_program.h"
 #include "vector2.h"
 #include "viewport_scene_interaction.h"
 #include "viewport_surface.h"
@@ -75,7 +75,7 @@ private:
     std::optional<ViewportCameraPose> m_poseBeforePlay;
 
     GLuint m_uiFontAtlasTexture = 0U;
-    std::optional<univex::render::ShaderProgram> m_uiOverlayProgram;
+    std::optional<ae::render::ShaderProgram> m_uiOverlayProgram;
     GLuint m_uiOverlayVao = 0U;
     GLuint m_uiOverlayVbo = 0U;
     std::vector<float> m_uiOverlayVertices;

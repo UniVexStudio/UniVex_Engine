@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -44,7 +44,7 @@ public:
     [[nodiscard]] const ShaderCompileDiagnostics& GetDiagnostics() const noexcept { return m_diagnostics; }
 
     /// FNV-1a hash of the resolved source + stage + entry point + backend/GL-version identity —
-    /// the program-binary cache key (see Detail's shader_binary_cache_uve.h).
+    /// the program-binary cache key (see Detail's shader_binary_cache_ae.h).
     [[nodiscard]] std::uint64_t GetContentHash() const noexcept { return m_contentHash; }
 
 private:

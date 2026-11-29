@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Brush definitions for styled rendering.
 // Supports solid colors, rounded boxes, outlines, linear gradients (V/H), and 9-slice images.
 #pragma once

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -17,7 +17,7 @@ namespace AE::Asset::Tests {
 namespace {
 
 [[nodiscard]] std::filesystem::path TestPath(const std::string& suffix) {
-    return ::AE::Tests::ScratchRoot() / ("ae_data_table_asset_" + suffix + ".uvtable");
+    return ::AE::Tests::ScratchRoot() / ("ae_data_table_asset_" + suffix + ".aetable");
 }
 
 [[nodiscard]] DataTable MakeTable(const std::string& name, const std::string& rowId,

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "jpeg_importer.h"
@@ -30,8 +30,8 @@ constexpr std::string_view kJpegTemporarySuffix = ".ae_jpeg_tmp";
                                        const std::filesystem::path& destinationPath,
                                        const AssetImportSettings& settings) {
     try {
-        if (destinationPath.extension() != ".uvtex") {
-            AE_ERROR("JpegImporter: destination \"{}\" must use the .uvtex extension",
+        if (destinationPath.extension() != ".aetex") {
+            AE_ERROR("JpegImporter: destination \"{}\" must use the .aetex extension",
                       destinationPath.string());
             return false;
         }

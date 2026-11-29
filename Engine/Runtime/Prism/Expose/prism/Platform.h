@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - platform abstraction. A host (game engine, SDL window, test harness) implements Platform
 // so the framework never talks to an OS directly.
 #pragma once

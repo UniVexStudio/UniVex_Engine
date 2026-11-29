@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -34,7 +34,7 @@ void InvokeForEachCallback(TFunc& callback, Entity entity, const std::vector<voi
 
 /// IEntityManager is the archetype ECS interface: entity lifecycle (create/destroy),
 /// component attachment, and multi-component queries. Mirrors IEventSystem's exact shape
-/// (engine/events/include/uve/events/i_event_system_uve.h) — public, non-virtual member
+/// (engine/events/include/ae/events/i_event_system_ae.h) — public, non-virtual member
 /// templates for compile-time type safety at call sites, routing through protected pure-virtual
 /// type-erased primitives a concrete implementation provides. Component types are identified by
 /// std::type_index(typeid(T)), the same mechanism IEventSystem already uses, rather than a

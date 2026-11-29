@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Checks that the names the Python tools write match the names the engine reads.
 
 The packaging tools, the build tool and the release workflow lay files out for the Hub, the setup
@@ -30,7 +30,7 @@ HEADERS = (
 )
 TARGETS_DIR = "Engine/Source/Targets"
 ENGINE_FEED = "Engine/Distribution/engine_feed.json"
-ANDROID_ABI_CONTRACT_HEADER = "contracts/v2/univex_android_editor_abi.h"
+ANDROID_ABI_CONTRACT_HEADER = "contracts/v2/ae_android_editor_abi.h"
 
 # `inline constexpr <type> kName = <value>;` where the value is a string, an unsigned integer, or
 # the name of another constant.
@@ -132,15 +132,15 @@ class SharedNamesTest(unittest.TestCase):
         editor = (REPO_ROOT / "Engine/App/Android/editor/editor_android.cpp").read_text(encoding="utf-8")
         abi_header = (REPO_ROOT / ANDROID_ABI_CONTRACT_HEADER).read_text(encoding="utf-8")
         self.assertIn(f'kShadersDirectory = "{package_engine.SHADERS_DIRECTORY}"', editor)
-        self.assertIn('#define UVE_ANDROID_EDITOR_ABI_VERSION 2U', abi_header)
-        self.assertIn('#define UVE_ANDROID_EDITOR_ENTRY_SYMBOL "UveEditorRun"', abi_header)
-        self.assertIn('#define UVE_ANDROID_EDITOR_ABI_VERSION_SYMBOL "UveEditorAbiVersion"', abi_header)
-        self.assertIn('kEditorAndroidEntryPoint = "UveEditorRun"',
+        self.assertIn('#define AE_ANDROID_EDITOR_ABI_VERSION 2U', abi_header)
+        self.assertIn('#define AE_ANDROID_EDITOR_ENTRY_SYMBOL "AeEditorRun"', abi_header)
+        self.assertIn('#define AE_ANDROID_EDITOR_ABI_VERSION_SYMBOL "AeEditorAbiVersion"', abi_header)
+        self.assertIn('kEditorAndroidEntryPoint = "AeEditorRun"',
                       (REPO_ROOT / "Engine/Runtime/Pack/Expose/engine_install.h").read_text(encoding="utf-8"))
-        self.assertIn("UveEditorRun(", editor)
-        self.assertIn("UveEditorAbiVersion(", editor)
-        self.assertEqual(aebt.ANDROID_EDITOR_ENTRY, "UveEditorRun")
-        self.assertEqual(aebt.ANDROID_EDITOR_ABI_VERSION_ENTRY, "UveEditorAbiVersion")
+        self.assertIn("AeEditorRun(", editor)
+        self.assertIn("AeEditorAbiVersion(", editor)
+        self.assertEqual(aebt.ANDROID_EDITOR_ENTRY, "AeEditorRun")
+        self.assertEqual(aebt.ANDROID_EDITOR_ABI_VERSION_ENTRY, "AeEditorAbiVersion")
 
     def test_android_icon(self) -> None:
         # Every manifest's launcher icon must be among the resources build_apk.py compiles.

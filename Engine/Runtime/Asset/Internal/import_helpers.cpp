@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "import_helpers.h"
 
@@ -192,7 +192,7 @@ AssetGuid ResolveImportedSiblingTextureGuid(const std::filesystem::path& destina
     AssetGuid fallbackGuid = kInvalidAssetGuid;
 
     for (const AssetRecord& record : assetDatabase.GetRegisteredAssets()) {
-        if (record.path.extension() != ".uvtex") {
+        if (record.path.extension() != ".aetex") {
             continue;
         }
         const std::string recStem = record.path.stem().string();

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -25,7 +25,7 @@ inline constexpr float kMaximumUIView3DSizePixels = 4096.0F;
 /// Thread-safety: value type; trivially safe to copy/move.
 struct UIView3DComponent final {
     Math::Rect rect{Math::Vector2{0.0F, 0.0F}, Math::Vector2{360.0F, 480.0F}};
-    /// The entity asset shown (`.uventity` or `.uvprefab`, as the project reads it). Empty shows nothing.
+    /// The entity asset shown (`.aeentity` or `.aeprefab`, as the project reads it). Empty shows nothing.
     std::string assetPath;
     /// The camera: how far from the asset, the height it looks at, its tilt and its lens.
     float cameraDistance = 3.6F;

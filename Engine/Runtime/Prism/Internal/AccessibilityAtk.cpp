@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - AT-SPI bridge (Linux): publishes the accessibility tree over D-Bus through ATK + atk-bridge, so Orca,
 // accerciser and any AT-SPI client can read names / roles / states / extents, run actions and edit values.
 #if defined(PRISM_HAS_ATK)

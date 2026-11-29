@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "frustum_cull_indirect.h"
@@ -20,7 +20,7 @@ namespace {
 
 constexpr std::size_t kFrustumPlaneCount = 6U;
 
-/// See the identical helper in frustum_cull_compute_uve.cpp: the RHI takes each backend's own
+/// See the identical helper in frustum_cull_compute_ae.cpp: the RHI takes each backend's own
 /// shader language, and runtime GLSL->SPIR-V translation is still an open ROADMAP item.
 [[nodiscard]] std::string SelectKernelSource(const IRenderDevice& device,
                                                 const std::string_view glslSource,

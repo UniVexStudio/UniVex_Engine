@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -15,16 +15,16 @@
 
 namespace AE::Scene {
 
-/// The `assetType` field of the universal .uve* binary envelope (see ISceneSerializer),
+/// The `assetType` field of the universal .ae* binary envelope (see ISceneSerializer),
 /// distinguishing a whole-scene save from a single-prefab-subtree save. The saved JSON payload
 /// shape is identical either way — this is purely a file-type marker for tooling. An alias for
-/// `Asset::AssetKind` rather than its own enum: every `.uve*` file shares one global asset-
-/// kind numbering (see `engine/asset/include/uve/asset/ae_file_envelope_uve.h`), so `Scene`/
+/// `Asset::AssetKind` rather than its own enum: every `.ae*` file shares one global asset-
+/// kind numbering (see `engine/asset/include/ae/asset/ae_file_envelope_ae.h`), so `Scene`/
 /// `Prefab` can never collide with a value some other asset kind (e.g. `AssetBundle`'s
 /// `Bundle`) also uses.
 using SceneAssetType = Asset::AssetKind;
 
-/// An in-memory universal `.uve*` envelope containing one or more scene roots and every descendant.
+/// An in-memory universal `.ae*` envelope containing one or more scene roots and every descendant.
 /// It deliberately uses the same envelope, component registration, and file-local hierarchy-id rules
 /// as Save()/Load(), allowing editor history to restore fresh entity handles without temporary
 /// files. `assetType` is retained beside the bytes as a caller-visible intent check; Restore()
@@ -35,11 +35,11 @@ struct SceneSnapshot final {
 };
 
 /// ISceneSerializer saves/loads entity subtrees (an entity plus every descendant reachable
-/// via HierarchyComponent) to/from the universal `.uve*` binary envelope: magic `"UVE\0"`,
+/// via HierarchyComponent) to/from the universal `.ae*` binary envelope: magic `"AE\0"`,
 /// `version uint32`, `assetType uint32`, `compressionMethod uint32` (`0 = None` — the only value
 /// implemented this increment), `payloadLength uint64`, then that many bytes of UTF-8 JSON. Used
-/// directly for `.uvscene` (potentially many root entities) and, via PrefabSystem, for
-/// `.uvprefab` (always one root) — the payload format is identical either way.
+/// directly for `.aescene` (potentially many root entities) and, via PrefabSystem, for
+/// `.aeprefab` (always one root) — the payload format is identical either way.
 /// `WorldTransformComponent` is never serialized (it's derived/cached; SceneGraph
 /// recomputes it after load) and `HierarchyComponent.parent` is written as a file-local id,
 /// never a raw runtime `Entity` (which is only meaningful within one process's session).

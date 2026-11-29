@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "particle_compute_simulation.h"
@@ -231,7 +231,7 @@ TEST_F(ParticleComputeSimulationTest, Simulate_ReusesItsBufferAcrossFramesUntilI
 
 [[nodiscard]] Window::WindowDesc MakeParticleComputeWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "ae_particle_compute_simulation_uve_tests";
+    desc.title = "ae_particle_compute_simulation_ae_tests";
     desc.width = 64;
     desc.height = 64;
     // This sandbox's Mesa/llvmpipe GLX stack caps at 4.5 Core; compute needs only 4.3.

@@ -1,7 +1,7 @@
 {
-  "format": "uvenginefeed",
+  "format": "aeenginefeed",
   "schemaVersion": 1,
   "apiRoot": "https://api.github.com",
-  "owner": "UniVexStudio",
-  "repository": "UniVexReleases"
+  "owner": "WestwardStudio",
+  "repository": "AfterlightReleases"
 }

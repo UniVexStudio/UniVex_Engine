@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "skeleton_asset.h"
 
@@ -94,7 +94,7 @@ TEST(SkeletonAssetTest, AModelSkeletonBecomesAStandaloneSkeletonUnchanged) {
 }
 
 TEST(SkeletonAssetTest, SaveThenLoad_RoundTripsJointsVerbatim) {
-    const std::filesystem::path path = TestPath("ae_skeleton_asset_round_trip.uvskel");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_round_trip.aeskel");
     std::filesystem::remove(path);
     const SkeletonAsset original = MakeValidSkeleton();
     ASSERT_TRUE(SaveSkeletonAsset(original, path));
@@ -113,7 +113,7 @@ TEST(SkeletonAssetTest, SaveThenLoad_RoundTripsJointsVerbatim) {
 }
 
 TEST(SkeletonAssetTest, SaveRejectsInvalidSkeletonWithoutPublishingDestination) {
-    const std::filesystem::path path = TestPath("ae_skeleton_asset_invalid.uvskel");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_invalid.aeskel");
     std::filesystem::remove(path);
     SkeletonAsset skeleton = MakeValidSkeleton();
     skeleton.skeletonId.clear();
@@ -189,9 +189,9 @@ TEST(SkeletonAssetTest, ValidationRejects_BadPoses) {
 }
 
 TEST(SkeletonAssetTest, LoadRejects_WrongKindEnvelope) {
-    // A clip envelope is structurally a valid .uve file but the wrong kind — and saving it
+    // A clip envelope is structurally a valid .aee file but the wrong kind — and saving it
     // proves the Animation path is undisturbed by the new Skeleton kind beside it.
-    const std::filesystem::path path = TestPath("ae_skeleton_asset_wrong_kind.uvanim");
+    const std::filesystem::path path = TestPath("ae_skeleton_asset_wrong_kind.aeanim");
     std::filesystem::remove(path);
     AnimationClipAsset clip;
     clip.clipId = "walk";
@@ -205,20 +205,20 @@ TEST(SkeletonAssetTest, LoadRejects_WrongKindEnvelope) {
 }
 
 TEST(SkeletonAssetTest, LoadRejects_MalformedPayload) {
-    const std::filesystem::path garbage = TestPath("ae_skeleton_asset_garbage.uvskel");
+    const std::filesystem::path garbage = TestPath("ae_skeleton_asset_garbage.aeskel");
     std::filesystem::remove(garbage);
     {
         std::ofstream stream(garbage, std::ios::binary);
-        stream << "not a uve file";
+        stream << "not a ae file";
     }
     SkeletonAsset skeleton;
     EXPECT_FALSE(LoadSkeletonAsset(garbage, skeleton));
 
     // Right kind, wrong bytes: proves Skeleton flows through the envelope bound (a stale
     // Animation-capped bound would reject the kind before the payload is even inspected).
-    const std::filesystem::path badJson = TestPath("ae_skeleton_asset_bad_json.uvskel");
+    const std::filesystem::path badJson = TestPath("ae_skeleton_asset_bad_json.aeskel");
     std::filesystem::remove(badJson);
-    const std::string payload = "{\"schema\":\"uve-skeleton-v1\"}"; // no skeletonId/joints
+    const std::string payload = "{\"schema\":\"ae-skeleton-v1\"}"; // no skeletonId/joints
     const auto* const bytes = reinterpret_cast<const std::byte*>(payload.data());
     ASSERT_TRUE(
         WriteAeFile(badJson, AssetKind::Skeleton, std::vector<std::byte>(bytes, bytes + payload.size())));

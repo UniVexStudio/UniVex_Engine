@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // GL/glew.h (pulled in via GlApi.h) must be included before anything that might transitively pull
 // <GLFW/glfw3.h>, or GLFW's own bundled GL header conflicts with GLEW's - see GlApi.h's own
 // comment. Nothing else in this file currently drags in GLFW, but this ordering is cheap
 // insurance and matches every other translation unit in Engine/Editor/Viewport that mixes the two.
-#include "univex/render/gl_api.h"
+#include "ae/render/gl_api.h"
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
@@ -53,13 +53,13 @@ namespace {
 
 /// File name of the editor log. Without a project it is written to the working directory; with one
 /// it moves under the project's log directory (see PrepareProjectEditor).
-inline constexpr std::string_view kEditorLogFileName = "uve_editor.log";
+inline constexpr std::string_view kEditorLogFileName = "ae_editor.log";
 /// Built-in shader sources packaged beside the editor executable.
 inline constexpr std::string_view kShadersDirectoryName = "shaders";
 /// The level the editor opens when neither --scene nor the project's startup scene names one,
 /// relative to the content root.
 inline constexpr std::string_view kDefaultViewportFolder = "Viewport";
-inline constexpr std::string_view kDefaultViewportSceneFile = "Viewport.uvscene";
+inline constexpr std::string_view kDefaultViewportSceneFile = "Viewport.aescene";
 
 [[nodiscard]] std::filesystem::path EditorExecutableDirectory(const char* const argv0) {
 #if !defined(__ANDROID__)
@@ -73,7 +73,7 @@ inline constexpr std::string_view kDefaultViewportSceneFile = "Viewport.uvscene"
     return error ? std::filesystem::current_path(error) : executable.parent_path();
 }
 /// Where levels were saved before the Viewport asset existed, relative to the working directory.
-inline constexpr std::string_view kLegacyEditorSceneFile = "editor_scene.uvscene";
+inline constexpr std::string_view kLegacyEditorSceneFile = "editor_scene.aescene";
 inline constexpr std::string_view kProjectOption = AE::Pack::kEditorProjectOption;
 /// Accepts upgrading an older project to this engine without asking, for runs with no one to ask.
 inline constexpr std::string_view kUpgradeProjectOption = "--upgrade-project";
@@ -89,7 +89,7 @@ inline constexpr int kInvalidCommandLineExitCode = 2;
 inline constexpr int kProjectUnavailableExitCode = 1;
 
 struct EditorLaunchOptions final {
-    /// The `.uvproject` to author. Empty keeps the working-directory layout.
+    /// The `.aeproject` to author. Empty keeps the working-directory layout.
     std::filesystem::path projectFile;
     /// Registry that records the opened project; empty uses the current user's registry.
     std::filesystem::path projectRegistry;
@@ -99,7 +99,7 @@ struct EditorLaunchOptions final {
     bool printVersion = false;
     /// Set when the command line cannot be acted on; the editor reports it and exits.
     std::optional<std::string> error;
-    /// Empty means the project's default Viewport: Content/Viewport/Viewport.uvscene.
+    /// Empty means the project's default Viewport: Content/Viewport/Viewport.aescene.
     std::filesystem::path scenePath;
     std::optional<int> frameLimit;
     std::optional<std::uint32_t> glMajor;
@@ -112,7 +112,7 @@ struct EditorLaunchOptions final {
     bool prismUi = true;
     /// After the last frame (--frames), save the PRISM editor frame as PNG here.
     std::filesystem::path prismScreenshot;
-    /// Automation aids for checking the Entity Editor (used with --frames): open this `.uventity`
+    /// Automation aids for checking the Entity Editor (used with --frames): open this `.aeentity`
     /// once the editor is up, start its Simulate preview, and after the last frame save the Entity
     /// Editor window as PNG.
     std::filesystem::path openEntity;
@@ -207,7 +207,7 @@ struct EditorLaunchOptions final {
                 return options;
             }
             if (index + 1 >= argc || std::string_view{argv[index + 1]}.starts_with("--")) {
-                options.error = std::string(kProjectOption) + " requires a path to a .uvproject file";
+                options.error = std::string(kProjectOption) + " requires a path to a .aeproject file";
                 return options;
             }
             options.projectFile = argv[++index];
@@ -299,7 +299,7 @@ void ShowProjectUpgradeDialog(const AE::Pack::ProjectEditorSetup& project, bool&
         const AE::Scene::Entity entity =
             kind.has_value() ? editor.CreateDocumentEntity(*kind) : AE::Scene::kInvalidEntity;
         if (entity == AE::Scene::kInvalidEntity) {
-            AE_WARNING("uve_editor: the starter object kind '{}' cannot be created", object.kind);
+            AE_WARNING("ae_editor: the starter object kind '{}' cannot be created", object.kind);
             placedAll = false;
             continue;
         }
@@ -308,7 +308,7 @@ void ShowProjectUpgradeDialog(const AE::Pack::ProjectEditorSetup& project, bool&
         const bool keepsDefaultName = !entities.HasComponent<AE::Scene::NameComponent>(entity) ||
                                       entities.GetComponent<AE::Scene::NameComponent>(entity).name == object.name;
         if (!object.name.empty() && !keepsDefaultName && !editor.SetSelectedEntityName(object.name)) {
-            AE_WARNING("uve_editor: the starter object name '{}' is not usable", object.name);
+            AE_WARNING("ae_editor: the starter object name '{}' is not usable", object.name);
         }
         if (entities.HasComponent<AE::Scene::TransformComponent>(entity)) {
             auto& transform = entities.GetComponent<AE::Scene::TransformComponent>(entity);
@@ -330,18 +330,18 @@ void ShowProjectUpgradeDialog(const AE::Pack::ProjectEditorSetup& project, bool&
 
 } // namespace
 
-/// Starts the standalone AfterlightEngine Editor Foundation v1. `--project <file.uvproject>` opens that
+/// Starts the standalone AfterlightEngine Editor Foundation v1. `--project <file.aeproject>` opens that
 /// project: its content root, settings, input map and asset database replace the working-directory
 /// defaults, and its startup scene is the level opened when `--scene` is not given. A project saved
 /// with a newer engine beyond the compatibility policy is refused; an older one asks before it is
-/// upgraded, unless `--upgrade-project` accepts in advance (headless runs never ask). `--scene <path>` selects the `.uvscene`
+/// upgraded, unless `--upgrade-project` accepts in advance (headless runs never ask). `--scene <path>` selects the `.aescene`
 /// document. `--frames <n>` bounds a run for automation, while the normal windowed invocation runs
 /// until the user closes the editor. `--gl-version <major.minor>` overrides the requested desktop
 /// OpenGL version for an explicitly chosen platform capability (for example virtual-display CI).
 /// `--headless` keeps the editor's non-visual lifecycle usable in CI and defaults to a single frame.
 /// `--bridge-stdio` always implies headless mode and runs a framed JSON-RPC bridge server instead
 /// of constructing native GLFW presentation for this process.
-/// `--open-entity <file.uventity>` opens that entity in the Entity Editor a short while after start-up,
+/// `--open-entity <file.aeentity>` opens that entity in the Entity Editor a short while after start-up,
 /// `--entity-simulate` then starts its Simulate preview, and `--entity-screenshot <png>` saves the
 /// Entity Editor window after the last frame; all three are meant for a bounded `--frames` run.
 ///
@@ -359,7 +359,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         AE::Platform::AttachParentConsoleForCli();
     }
     if (options.error.has_value()) {
-        std::cerr << "uve_editor: " << *options.error << '\n';
+        std::cerr << "ae_editor: " << *options.error << '\n';
         return kInvalidCommandLineExitCode;
     }
     if (options.printVersion) {
@@ -415,7 +415,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             AE::Pack::PrepareProjectEditor(options.projectFile, AE::Core::EngineCore::GetEngineVersion(),
                                                config);
         if (!setupResult.IsReady()) {
-            std::cerr << "uve_editor: " << setupResult.message << '\n';
+            std::cerr << "ae_editor: " << setupResult.message << '\n';
             return kProjectUnavailableExitCode;
         }
         project = std::move(setupResult.setup);
@@ -443,7 +443,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
                     effectiveConfig.crashDumpDirectory.is_absolute()
                         ? effectiveConfig.crashDumpDirectory
                         : (effectiveConfig.userDataDirectoryPath / effectiveConfig.crashDumpDirectory);
-                static_cast<void>(crashReporter.Install(dumpDir, "uve_editor"));
+                static_cast<void>(crashReporter.Install(dumpDir, "ae_editor"));
             }
         }
         if (!engine.Load()) {
@@ -460,7 +460,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             }
         }
 
-        // The level is a Viewport asset in the Asset Table: Content/Viewport/Viewport.uvscene
+        // The level is a Viewport asset in the Asset Table: Content/Viewport/Viewport.aescene
         // unless --scene or the project's startup scene names another. Outside a project, a level
         // saved at the old working-directory default moves there once.
         bool createDefaultViewport = false;
@@ -509,7 +509,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         editor.Init();
         if (project.has_value() &&
             project->compatibility.verdict == AE::Pack::ProjectCompatibilityVerdict::NewerCompatible) {
-            AE_WARNING("uve_editor: {}", project->compatibility.message);
+            AE_WARNING("ae_editor: {}", project->compatibility.message);
         }
 
         std::optional<std::filesystem::path> registryFile;
@@ -518,11 +518,11 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             registryFile = options.projectRegistry.empty() ? AE::Pack::DefaultProjectRegistryFile(&registryError)
                                                            : std::optional<std::filesystem::path>(options.projectRegistry);
             if (!registryFile.has_value()) {
-                AE_WARNING("uve_editor: the recent-projects list is unavailable: {}", registryError);
+                AE_WARNING("ae_editor: the recent-projects list is unavailable: {}", registryError);
             } else if (const AE::Pack::ProjectRegistryResult recorded =
                            AE::Pack::RecordProjectOpened(*registryFile, project->projectFile, project->package);
                        !recorded.IsApplied()) {
-                AE_WARNING("uve_editor: could not record the project in the recent-projects list: {}",
+                AE_WARNING("ae_editor: could not record the project in the recent-projects list: {}",
                             recorded.message);
             }
         }
@@ -539,7 +539,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             const AE::Platform::EditorProjectPackageResult recorded =
                 AE::Pack::RecordProjectEngineVersion(project->projectFile, engineVersion);
             if (!recorded.IsAccepted()) {
-                AE_WARNING("uve_editor: could not record the engine version in {}: {}",
+                AE_WARNING("ae_editor: could not record the engine version in {}: {}",
                             project->projectFile.string(), recorded.message);
                 return;
             }
@@ -587,7 +587,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
                 const AE::Pack::StarterSceneLoadResult starter =
                     AE::Pack::LoadProjectStarterScene(project->projectRoot);
                 if (starter.code == AE::Pack::StarterSceneCode::Invalid) {
-                    AE_WARNING("uve_editor: {}", starter.message);
+                    AE_WARNING("ae_editor: {}", starter.message);
                 } else if (starter.code == AE::Pack::StarterSceneCode::Loaded) {
                     static_cast<void>(PopulateStarterScene(
                         editor, engine.GetServices().GetEntityManager(), starter.scene));
@@ -597,7 +597,7 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             // The default Viewport asset exists from the start.
             if (editor.SaveScene() && starterSceneBuilt &&
                 !AE::Pack::RemoveProjectStarterScene(project->projectRoot)) {
-                AE_WARNING("uve_editor: could not remove the consumed starter scene from {}",
+                AE_WARNING("ae_editor: could not remove the consumed starter scene from {}",
                             project->projectRoot.string());
             }
         }
@@ -713,11 +713,11 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
             }
             if (framesRun == kOpenEntityFrame && !options.openEntity.empty() &&
                 !editor.OpenEntityEditor(options.openEntity)) {
-                std::fprintf(stderr, "uve_editor: could not open the entity \"%s\"\n",
+                std::fprintf(stderr, "ae_editor: could not open the entity \"%s\"\n",
                              options.openEntity.string().c_str());
             }
             if (framesRun == kSimulateEntityFrame && options.entitySimulate && !editor.PlayEntitySimulation()) {
-                std::fprintf(stderr, "uve_editor: could not start the entity simulation\n");
+                std::fprintf(stderr, "ae_editor: could not start the entity simulation\n");
             }
             editor.Tick();
             engine.TickFrame();
@@ -725,10 +725,10 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         }
 
         if (!options.prismScreenshot.empty() && !editor.SavePrismScreenshot(options.prismScreenshot)) {
-            std::fprintf(stderr, "uve_editor: could not save the PRISM screenshot\n");
+            std::fprintf(stderr, "ae_editor: could not save the PRISM screenshot\n");
         }
         if (!options.entityScreenshot.empty() && !editor.SaveEntityEditorScreenshot(options.entityScreenshot)) {
-            std::fprintf(stderr, "uve_editor: could not save the Entity Editor screenshot\n");
+            std::fprintf(stderr, "ae_editor: could not save the Entity Editor screenshot\n");
         }
         engine.SetPostRenderCallback({});
         if (viewportHost != nullptr) {
@@ -742,10 +742,10 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         engine.Shutdown();
         return 0;
     } catch (const std::exception& exception) {
-        AE_FATAL("uve_editor_app: unhandled exception escaped the editor lifecycle - shutting down: {}",
+        AE_FATAL("ae_editor_app: unhandled exception escaped the editor lifecycle - shutting down: {}",
                    exception.what());
     } catch (...) {
-        AE_FATAL("uve_editor_app: unhandled non-std::exception escaped the editor lifecycle - shutting down");
+        AE_FATAL("ae_editor_app: unhandled non-std::exception escaped the editor lifecycle - shutting down");
     }
 
     // Reached only via one of the catches above. Only safe to call Shutdown() if the engine had
@@ -757,11 +757,11 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         try {
             engine.Shutdown();
         } catch (const std::exception& exception) {
-            AE_FATAL("uve_editor_app: engine.Shutdown() itself threw while recovering from the exception "
+            AE_FATAL("ae_editor_app: engine.Shutdown() itself threw while recovering from the exception "
                        "above: {}",
                        exception.what());
         } catch (...) {
-            AE_FATAL("uve_editor_app: engine.Shutdown() itself threw a non-std::exception while recovering "
+            AE_FATAL("ae_editor_app: engine.Shutdown() itself threw a non-std::exception while recovering "
                        "from the exception above");
         }
     }

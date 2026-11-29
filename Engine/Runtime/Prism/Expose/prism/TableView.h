@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - TableView: virtualized multi-column list with column headers, sorting, resizing and reordering,
 // variable row heights and horizontal scrolling. Data is supplied through callbacks (model stays in the host).
 #pragma once

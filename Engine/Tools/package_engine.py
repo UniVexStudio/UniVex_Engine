@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Packages a built engine for the Hub's engine feed.
 
 The package is a gzip-compressed ustar archive holding the engine's executables and the PRISM
 assets, with an engine.json manifest at its root. Project templates ship with the Hub, not here. Beside it goes a .sha256 file with
 the archive's digest. The names and the manifest match what the Hub reads (Engine/Runtime/Online):
 
-    univex-engine-<version>-<target>.uvpackage          (a gzip-compressed tar archive)
-    univex-engine-<version>-<target>.uvpackage.sha256
+    afterlight-engine-<version>-<target>.aepackage          (a gzip-compressed tar archive)
+    afterlight-engine-<version>-<target>.aepackage.sha256
 
 Only regular files and directories are archived, because the Hub refuses anything else.
 
@@ -29,16 +29,16 @@ import tarfile
 import tempfile
 from pathlib import Path
 
-PACKAGE_PREFIX = "univex-engine-"
-PACKAGE_EXTENSION = ".uvpackage"  # a gzip-compressed tar archive
+PACKAGE_PREFIX = "afterlight-engine-"
+PACKAGE_EXTENSION = ".aepackage"  # a gzip-compressed tar archive
 CHECKSUM_SUFFIX = ".sha256"
 MANIFEST_NAME = "engine.json"
-MANIFEST_FORMAT = "uvengine"
+MANIFEST_FORMAT = "aeengine"
 MANIFEST_SCHEMA_VERSION = 1
 BETA_TAG_SUFFIX = "-beta"
-EDITOR_STEM = "uve_editor"
-RUNTIME_STEM = "uve_runtime"
-PACK_STEM = "uve_pack"
+EDITOR_STEM = "ae_editor"
+RUNTIME_STEM = "ae_runtime"
+PACK_STEM = "ae_pack"
 EXECUTABLE_STEMS = (EDITOR_STEM, RUNTIME_STEM, PACK_STEM)
 PRISM_ASSETS_DIRECTORY = "prism_assets"
 DATA_DIRECTORIES = (PRISM_ASSETS_DIRECTORY,)
@@ -65,7 +65,7 @@ ANDROID_ELF_MACHINES = {
     "x86_64": 62,      # EM_X86_64
 }
 ANDROID_EDITOR_LIBRARY = f"lib{EDITOR_STEM}.so"
-ANDROID_RUNTIME_LIBRARY = "libunivex_android.so"
+ANDROID_RUNTIME_LIBRARY = "libae_android.so"
 # The engine's built-in shader sources, read from files at run time (as the Android APKs ship them).
 SHADERS_DIRECTORY = "shaders"
 SHADERS_SOURCE = ("Engine", "Runtime", "RHI", "Shader", "built_in")
@@ -414,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--skip-version-check", action="store_true",
                         help="do not run the editor to compare its version with the tag (cross builds)")
     parser.add_argument("--require-runtime", action="store_true",
-                        help="fail if libunivex_android.so is absent from an Android build directory")
+                        help="fail if libae_android.so is absent from an Android build directory")
     args = parser.parse_args(argv)
     try:
         archive = build_package(args.bin, args.target, args.tag, args.output, not args.skip_version_check,

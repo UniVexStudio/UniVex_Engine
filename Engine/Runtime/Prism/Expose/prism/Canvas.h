@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - software 2D rasterizer. All UI (and the demo viewport) is drawn through this.
 #pragma once
 #include "Core.h"

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the *length* of the path a search returns, not just for whether it stays on the mesh: an
 // implementation can hug every polygon boundary, never leave the walkable region, and still lead an

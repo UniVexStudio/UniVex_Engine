@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "mesh_skinning.h"
@@ -346,7 +346,7 @@ TEST(MeshSkinningTest, TrySkinMesh_RefusesStaticMeshesAndMismatchedMatrixCounts)
 TEST(MeshSkinningTest, SaveAndLoad_RoundTripSkinningData) {
     const MeshAsset original = MakeSkinnedMesh();
     const std::filesystem::path path =
-        ::AE::Tests::ScratchRoot() / "ae_skinned_roundtrip.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_skinned_roundtrip.aemodel";
     ASSERT_TRUE(SaveMeshAsset(original, path));
 
     MeshAsset loaded;
@@ -399,7 +399,7 @@ TEST(MeshSkinningTest, StaticMeshBytes_AreUnchangedByTheSkinningSection) {
                                              6U * sizeof(float);
 
     const std::filesystem::path path =
-        ::AE::Tests::ScratchRoot() / "ae_static_compat.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_static_compat.aemodel";
     ASSERT_TRUE(SaveMeshAsset(staticMesh, path));
     const std::uintmax_t fileBytes = std::filesystem::file_size(path);
 
@@ -424,7 +424,7 @@ TEST(MeshSkinningTest, Load_RejectsStructurallyInvalidSkinningDataWithoutTouchin
     bad.skinningInfluences[0].joints[0] = 7U; // no such joint
 
     const std::filesystem::path path =
-        ::AE::Tests::ScratchRoot() / "ae_bad_skinning.uvmodel";
+        ::AE::Tests::ScratchRoot() / "ae_bad_skinning.aemodel";
     ASSERT_TRUE(SaveMeshAsset(bad, path));
 
     MeshAsset loaded;

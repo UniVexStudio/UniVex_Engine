@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -16,7 +16,7 @@ namespace AE::Pack {
 
 /// Directory under the per-user data root where AfterlightEngine tools keep the user's own data.
 inline constexpr std::string_view kToolsUserDataDirectoryName = "AfterlightEngine";
-inline constexpr std::string_view kProjectRegistryFileName = "projects.uvregistry";
+inline constexpr std::string_view kProjectRegistryFileName = "projects.aeregistry";
 inline constexpr std::string_view kProjectRegistryFormat = "uvregistry";
 inline constexpr std::uint32_t kCurrentProjectRegistrySchemaVersion = 1U;
 /// How many projects that are not favorites the registry remembers unless the user chose otherwise.

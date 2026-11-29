@@ -10,7 +10,7 @@ import struct
 import time
 
 # The runtime APK's package and the activity it starts in (Engine/App/Android/AndroidManifest.xml).
-RUNTIME_ACTIVITY = 'com.univex.runtime/com.univex.app.UniVexActivity'
+RUNTIME_ACTIVITY = 'com.afterlight.runtime/com.afterlight.app.AEActivity'
 
 
 def main():
@@ -49,7 +49,7 @@ def main():
 
     def process_is_running():
         try:
-            return bool(adb('shell', 'pidof', 'com.univex.runtime').strip())
+            return bool(adb('shell', 'pidof', 'com.afterlight.runtime').strip())
         except (subprocess.SubprocessError, OSError):
             return False
 
@@ -68,14 +68,14 @@ def main():
             # A rejected cooked project still starts - the runtime falls back to its own scene - so
             # waiting for the loaded marker would sit here until the timeout with the answer already
             # on the device. Fail on it now, with the reason the runtime gave.
-            if 'UVE_ANDROID_COOKED_PROJECT_REJECTED' in text:
+            if 'AE_ANDROID_COOKED_PROJECT_REJECTED' in text:
                 reason = next(line for line in text.splitlines()
-                              if 'UVE_ANDROID_COOKED_PROJECT_REJECTED' in line)
+                              if 'AE_ANDROID_COOKED_PROJECT_REJECTED' in line)
                 raise RuntimeError('The runtime rejected the cooked project: ' + reason.strip())
             # Same reasoning for a stopped runtime: waiting out the timeout for a marker that
             # cannot arrive turns "startup failed, here is why" into "something is missing".
-            if marker != 'UVE_ANDROID_FAILED' and 'UVE_ANDROID_FAILED' in text:
-                reason = next(line for line in text.splitlines() if 'UVE_ANDROID_FAILED' in line)
+            if marker != 'AE_ANDROID_FAILED' and 'AE_ANDROID_FAILED' in text:
+                reason = next(line for line in text.splitlines() if 'AE_ANDROID_FAILED' in line)
                 raise RuntimeError('The runtime stopped: ' + reason.strip())
             if text.count(marker) >= minimum:
                 print(marker, flush=True)
@@ -158,9 +158,9 @@ def main():
                         if not (blue > green + 10 and green > red + 10 and blue > 80):
                             time.sleep(1)
                             continue
-                        report['checks'].append('UVE_ANDROID_VISIBLE_PIXELS')
-                    report['checks'].append('UVE_ANDROID_SCREEN_WITH_CONTENT')
-                    print(f'UVE_ANDROID_SCREEN_WITH_CONTENT range={brightest - darkest}', flush=True)
+                        report['checks'].append('AE_ANDROID_VISIBLE_PIXELS')
+                    report['checks'].append('AE_ANDROID_SCREEN_WITH_CONTENT')
+                    print(f'AE_ANDROID_SCREEN_WITH_CONTENT range={brightest - darkest}', flush=True)
                     return
             time.sleep(1)
         if not readable:
@@ -172,35 +172,35 @@ def main():
 
     def assert_no_failure_marker():
         text = logs()
-        if 'UVE_ANDROID_FAILED' in text:
-            reason = next(line for line in text.splitlines() if 'UVE_ANDROID_FAILED' in line)
+        if 'AE_ANDROID_FAILED' in text:
+            reason = next(line for line in text.splitlines() if 'AE_ANDROID_FAILED' in line)
             raise RuntimeError('The runtime reported a startup failure: ' + reason.strip())
-        report['checks'].append('UVE_ANDROID_NO_FAILURE')
+        report['checks'].append('AE_ANDROID_NO_FAILURE')
 
     try:
         if adb('shell', 'getprop', 'sys.boot_completed').strip() != '1':
             report['blocked'] = 'Android boot has not completed'
             return 2
         adb('install', '--no-incremental', '-r', str(args.apk.resolve()), timeout=max(60, args.timeout))
-        adb('shell', 'am', 'force-stop', 'com.univex.runtime')
+        adb('shell', 'am', 'force-stop', 'com.afterlight.runtime')
         # Fresh test log for this dedicated device session.
         adb('logcat', '-c')
         adb('shell', 'am', 'start', '-n', RUNTIME_ACTIVITY)
-        wait_for('UVE_ANDROID_INITIALIZED')
+        wait_for('AE_ANDROID_INITIALIZED')
         if args.expect_cooked_project:
-            wait_for('UVE_ANDROID_COOKED_PROJECT_LOADED')
-        wait_for('UVE_ANDROID_RENDERED')
+            wait_for('AE_ANDROID_COOKED_PROJECT_LOADED')
+        wait_for('AE_ANDROID_RENDERED')
         adb('shell', 'input', 'swipe', '160', '300', '160', '300', '1500')
-        wait_for('UVE_ANDROID_TOUCH action=0')
-        wait_for('UVE_ANDROID_TOUCH action=1')
-        wait_for('UVE_ANDROID_TOUCH_APPLIED active=1')
-        wait_for('UVE_ANDROID_TOUCH_APPLIED active=0')
+        wait_for('AE_ANDROID_TOUCH action=0')
+        wait_for('AE_ANDROID_TOUCH action=1')
+        wait_for('AE_ANDROID_TOUCH_APPLIED active=1')
+        wait_for('AE_ANDROID_TOUCH_APPLIED active=0')
         adb('shell', 'input', 'keyevent', 'KEYCODE_HOME')
-        wait_for('UVE_ANDROID_PAUSED')
+        wait_for('AE_ANDROID_PAUSED')
         adb('shell', 'am', 'start', '-n', RUNTIME_ACTIVITY)
-        wait_for('UVE_ANDROID_RESUMED', 2)
-        text = wait_for('UVE_ANDROID_RENDERED', 2)
-        if text.count('UVE_ANDROID_INITIALIZED') != 1:
+        wait_for('AE_ANDROID_RESUMED', 2)
+        text = wait_for('AE_ANDROID_RENDERED', 2)
+        if text.count('AE_ANDROID_INITIALIZED') != 1:
             raise RuntimeError('Engine was recreated instead of retaining its scene')
         # Android does not have to destroy the window when the app goes home. On a device that keeps
         # it, the surface was never detached, so "wait for the reattach" is waiting for an event the
@@ -208,16 +208,16 @@ def main():
         # runtime was doing nothing wrong. What has to be true is conditional: if the surface went
         # away it must come back, and either way the resumed scene has to draw again (the wait above
         # is what proves the drawing).
-        if 'UVE_ANDROID_SURFACE_DETACHED' in text:
-            if 'UVE_ANDROID_SURFACE_ATTACHED' not in text:
+        if 'AE_ANDROID_SURFACE_DETACHED' in text:
+            if 'AE_ANDROID_SURFACE_ATTACHED' not in text:
                 raise RuntimeError('The surface was detached on pause and never reattached')
-            report['checks'].append('UVE_ANDROID_SURFACE_ATTACHED')
+            report['checks'].append('AE_ANDROID_SURFACE_ATTACHED')
         else:
-            report['checks'].append('UVE_ANDROID_SURFACE_KEPT')
+            report['checks'].append('AE_ANDROID_SURFACE_KEPT')
         assert_no_failure_marker()
         wait_for_screen_with_content()
         if args.memory_report:
-            memory = adb('shell', 'dumpsys', 'meminfo', 'com.univex.runtime')
+            memory = adb('shell', 'dumpsys', 'meminfo', 'com.afterlight.runtime')
             if 'TOTAL' not in memory:
                 raise RuntimeError('Native process memory report unavailable')
             args.memory_report.parent.mkdir(parents=True, exist_ok=True)
@@ -233,15 +233,15 @@ def main():
         if args.expect_cooked_project:
             # The extracted content is replaced on process startup; application data must survive.
             marker = 'files/user-data/cooked-smoke-marker'
-            adb('shell', 'run-as', 'com.univex.runtime', 'touch', marker)
-            adb('shell', 'am', 'force-stop', 'com.univex.runtime')
+            adb('shell', 'run-as', 'com.afterlight.runtime', 'touch', marker)
+            adb('shell', 'am', 'force-stop', 'com.afterlight.runtime')
             adb('shell', 'am', 'start', '-n', RUNTIME_ACTIVITY)
-            wait_for('UVE_ANDROID_COOKED_PROJECT_LOADED', 2)
-            wait_for('UVE_ANDROID_RENDERED', 3)
-            adb('shell', 'run-as', 'com.univex.runtime', 'cat', marker)
-            report['checks'].append('UVE_ANDROID_PERSISTENT_DATA_PRESERVED')
+            wait_for('AE_ANDROID_COOKED_PROJECT_LOADED', 2)
+            wait_for('AE_ANDROID_RENDERED', 3)
+            adb('shell', 'run-as', 'com.afterlight.runtime', 'cat', marker)
+            report['checks'].append('AE_ANDROID_PERSISTENT_DATA_PRESERVED')
         adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
-        wait_for('UVE_ANDROID_DESTROYED')
+        wait_for('AE_ANDROID_DESTROYED')
         report['passed'] = True
         annotate('notice', f'passed {len(report["checks"])} checks, screen lit')
         return 0

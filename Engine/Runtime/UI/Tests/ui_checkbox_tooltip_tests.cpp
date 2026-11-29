@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstdint>
 #include <filesystem>
@@ -250,7 +250,7 @@ TEST_F(UICheckboxTooltipTest, SaveThenLoad_CheckboxAndTooltip_RoundTrip) {
     tooltip.visibleThisFrame = true;
     entityManager.AddComponent<Scene::UITooltipComponent>(tip, tooltip);
 
-    const std::filesystem::path path = "ae_scene_serializer_tests_ui_checktip.uvscene";
+    const std::filesystem::path path = "ae_scene_serializer_tests_ui_checktip.aescene";
     std::filesystem::remove(path);
     ASSERT_TRUE(serializer.Save(entityManager, {box, tip}, path, Scene::SceneAssetType::Scene));
 

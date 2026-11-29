@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -71,7 +71,7 @@ struct HumanoidReference final {
 [[nodiscard]] std::optional<HumanoidReference> BuildHumanoidReference(const RetargetSkeleton& source,
                                                                            std::string* error = nullptr);
 
-/// The reference as JSON ("uve-humanoid-v1"), and back. Parsing checks the skeleton and indices.
+/// The reference as JSON ("ae-humanoid-v1"), and back. Parsing checks the skeleton and indices.
 [[nodiscard]] std::string WriteHumanoidReference(const HumanoidReference& reference);
 [[nodiscard]] std::optional<HumanoidReference> ParseHumanoidReference(std::string_view json,
                                                                            std::string* error = nullptr);

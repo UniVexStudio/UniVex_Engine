@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "data_table_asset_registration.h"
 
@@ -10,8 +10,8 @@ namespace AE::Asset {
 
 std::optional<AssetGuid> RegisterDataTableAsset(IAssetDatabase& database,
                                                       const std::filesystem::path& path) {
-    if (path.empty() || path.extension() != ".uvtable") {
-        AE_ERROR("DataTableAssetRegistration: path must use the .uvtable extension");
+    if (path.empty() || path.extension() != ".aetable") {
+        AE_ERROR("DataTableAssetRegistration: path must use the .aetable extension");
         return std::nullopt;
     }
 

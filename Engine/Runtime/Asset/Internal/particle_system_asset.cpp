@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_system_asset.h"
 
@@ -24,7 +24,7 @@ namespace {
 
 using Json = nlohmann::json;
 
-constexpr std::string_view kParticleSystemSchema = "uve-particle-system-v1";
+constexpr std::string_view kParticleSystemSchema = "ae-particle-system-v1";
 constexpr std::size_t kMaximumParticleMathNodes = 256U;
 constexpr std::size_t kMaximumParticleComments = 256U;
 

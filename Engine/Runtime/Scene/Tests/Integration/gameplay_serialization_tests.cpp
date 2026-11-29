@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "scene_serializer.h"
 
@@ -186,9 +186,9 @@ TEST_F(GameplaySerializationTest, Cinematic_RoundTripThroughCaptureRestore) {
     ASSERT_TRUE(AddCinematicCameraKey(cinematic, 10.0, Math::Vector3{4.0F, 5.0F, 6.0F},
                                          Math::Quaternion{}));
     ASSERT_TRUE(AddCinematicAnimationKey(cinematic, 2.0, actor, Asset::AssetGuid{12345U}));
-    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 3.0, "sfx/boom.uvaudio", 0.5F));
+    ASSERT_TRUE(AddCinematicAudioKey(cinematic, 3.0, "sfx/boom.aeaudio", 0.5F));
     ASSERT_TRUE(AddCinematicAudioKey(
-        cinematic, CinematicAudioKey{4.0, "sfx/door.uvaudio", 0.8F, true,
+        cinematic, CinematicAudioKey{4.0, "sfx/door.aeaudio", 0.8F, true,
                                         Math::Vector3{1.0F, 2.0F, 3.0F}, 2.0F, 40.0F}));
     entityManager.AddComponent<CinematicComponent>(source, cinematic);
 

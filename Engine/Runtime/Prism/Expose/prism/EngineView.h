@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - EngineView: a rectangle that belongs to the host engine (a 3D viewport, a game view, a video).
 //
 //  Image mode  the host supplies pixels (CPU path); PRISM scales them into the rectangle.

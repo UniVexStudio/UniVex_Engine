@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - accessibility roles (semantic meaning of a widget, independent of how it is drawn).
 #pragma once
 namespace prism {

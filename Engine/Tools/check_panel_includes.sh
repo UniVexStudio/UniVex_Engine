@@ -3,7 +3,7 @@
 # facility it names, instead of relying on one arriving transitively through a UI header or a
 # component header.
 #
-# WHY THIS EXISTS. Splitting editor_uve.cpp into per-panel files moved code away from the
+# WHY THIS EXISTS. Splitting editor_ae.cpp into per-panel files moved code away from the
 # includes it had been quietly borrowing. A missing <cstring> compiled cleanly here - even under
 # -Wall -Wextra - because another header happened to pull it in, and broke CI's build instead.
 # A compiler cannot warn about an include you got away with; this can.

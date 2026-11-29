@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "compressed_audio_importer.h"
 #include <algorithm>
 #include <atomic>
@@ -33,7 +33,7 @@ ma_encoding_format NativeFormat(const EncodedAudioFormat format) noexcept {
 bool ImportEncoded(const std::filesystem::path &source, const std::filesystem::path &destination,
                       const EncodedAudioFormat format) {
     try {
-        if (destination.extension() != ".uvaudio")
+        if (destination.extension() != ".aeaudio")
             return false;
         std::ifstream input(source, std::ios::binary | std::ios::ate);
         if (!input)

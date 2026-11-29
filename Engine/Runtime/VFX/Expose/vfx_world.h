@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -103,7 +103,7 @@ public:
     /// Returns an empty path if no regular file is found.
     [[nodiscard]] std::filesystem::path ResolveAssetPath(std::string_view assetPath) const;
 
-    /// Loads (or reuses cached) `.uvfx` asset from disk, compiles and spawns a playing instance.
+    /// Loads (or reuses cached) `.aefx` asset from disk, compiles and spawns a playing instance.
     [[nodiscard]] VfxHandle Spawn(std::string_view assetPath,
                                         const VfxOwner& owner = {},
                                         std::uint64_t attachEntityKey = 0ULL,
@@ -130,7 +130,7 @@ public:
     bool SetParameterBool(VfxHandle handle, std::string_view name, bool value);
     bool SetParameterInt(VfxHandle handle, std::string_view name, std::int32_t value);
 
-    /// Checks disk modification times on all cached `.uvfx` assets; reloads, validates, recompiles,
+    /// Checks disk modification times on all cached `.aefx` assets; reloads, validates, recompiles,
     /// and restarts active instances using any modified asset. Invalid reloads keep old instances.
     std::size_t PollHotReload();
 

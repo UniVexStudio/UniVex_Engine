@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "particle_system_asset.h"
 
@@ -88,7 +88,7 @@ namespace {
 
 TEST(ParticleSystemAssetTest, RoundTripsEveryModuleType) {
     const auto dir = ::AE::Tests::MakeTestCaseDirectory("every-module");
-    const std::filesystem::path assetPath = dir / "VFX_EveryModule.uvfx";
+    const std::filesystem::path assetPath = dir / "VFX_EveryModule.aefx";
 
     ParticleSystemAsset original;
     original.duration = 5.5F;
@@ -384,7 +384,7 @@ TEST(ParticleSystemAssetTest, RejectsEachInvalidCase) {
 
 TEST(ParticleSystemAssetTest, RoundTripsStageNodePositionsDetachedLinksAndOriginPlacement) {
     const auto dir = ::AE::Tests::MakeTestCaseDirectory("stage-detached-links");
-    const std::filesystem::path assetPath = dir / "VFX_GraphLayout.uvfx";
+    const std::filesystem::path assetPath = dir / "VFX_GraphLayout.aefx";
 
     ParticleSystemAsset original;
     ParticleEmitterAsset em;
@@ -418,9 +418,9 @@ TEST(ParticleSystemAssetTest, RoundTripsStageNodePositionsDetachedLinksAndOrigin
     EXPECT_TRUE(loaded.emitters[0].stageNodePositions[3].placed);
 
     // Legacy JSON without stageNodes / detachedLinks / at still loads cleanly with defaults.
-    const std::filesystem::path legacyPath = dir / "VFX_Legacy.uvfx";
+    const std::filesystem::path legacyPath = dir / "VFX_Legacy.aefx";
     const std::string legacyJson =
-        R"({"schema":"uve-particle-system-v1","emitters":[{"name":"Legacy","emitterUpdate":[{"id":1,"type":"SpawnRate"}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
+        R"({"schema":"ae-particle-system-v1","emitters":[{"name":"Legacy","emitterUpdate":[{"id":1,"type":"SpawnRate"}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
     const auto* bytes = reinterpret_cast<const std::byte*>(legacyJson.data());
     ASSERT_TRUE(WriteAeFile(legacyPath, AssetKind::ParticleSystem, {bytes, bytes + legacyJson.size()}));
     ParticleSystemAsset legacyLoaded;
@@ -438,8 +438,8 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
     const auto dir = ::AE::Tests::MakeTestCaseDirectory("bad-schema-kind");
 
     {
-        const std::filesystem::path wrongKindPath = dir / "wrong_kind.uvfx";
-        const std::string json = R"({"schema":"uve-particle-system-v1","emitters":[{"name":"A"}]})";
+        const std::filesystem::path wrongKindPath = dir / "wrong_kind.aefx";
+        const std::string json = R"({"schema":"ae-particle-system-v1","emitters":[{"name":"A"}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
         ASSERT_TRUE(WriteAeFile(wrongKindPath, AssetKind::Blueprint, {bytes, bytes + json.size()}));
         ParticleSystemAsset out;
@@ -447,7 +447,7 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
     }
 
     {
-        const std::filesystem::path wrongSchemaPath = dir / "wrong_schema.uvfx";
+        const std::filesystem::path wrongSchemaPath = dir / "wrong_schema.aefx";
         const std::string json = R"({"schema":"unknown-v99","emitters":[{"name":"A"}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
         ASSERT_TRUE(
@@ -457,9 +457,9 @@ TEST(ParticleSystemAssetTest, RejectsWrongSchemaAndKind) {
     }
 
     {
-        const std::filesystem::path unknownInputPath = dir / "unknown_input.uvfx";
+        const std::filesystem::path unknownInputPath = dir / "unknown_input.aefx";
         const std::string json =
-            R"({"schema":"uve-particle-system-v1","emitters":[{"name":"A","emitterUpdate":[{"id":1,"type":"SpawnRate","floats":{"Bogus":{"constant":5}}}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
+            R"({"schema":"ae-particle-system-v1","emitters":[{"name":"A","emitterUpdate":[{"id":1,"type":"SpawnRate","floats":{"Bogus":{"constant":5}}}],"render":[{"id":2,"type":"SpriteRenderer"}]}]})";
         const auto* bytes = reinterpret_cast<const std::byte*>(json.data());
         ASSERT_TRUE(
             WriteAeFile(unknownInputPath, AssetKind::ParticleSystem, {bytes, bytes + json.size()}));

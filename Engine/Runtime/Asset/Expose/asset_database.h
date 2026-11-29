@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -11,7 +11,7 @@ namespace AE::Asset {
 
 /// AssetDatabase is the concrete, engine-standard implementation of IAssetDatabase,
 /// backed by nlohmann::json exactly like ConfigManager (engine/config/) — the JSON library
-/// is entirely confined to asset_database_uve.cpp via the private Impl PIMPL, so this header
+/// is entirely confined to asset_database_ae.cpp via the private Impl PIMPL, so this header
 /// (and every consumer) never sees nlohmann::json. The on-disk format is a flat JSON object
 /// mapping each GUID's hex string to its registered file path.
 /// Thread-safety: thread-safe. Every method is guarded by an internal mutex — safe to call

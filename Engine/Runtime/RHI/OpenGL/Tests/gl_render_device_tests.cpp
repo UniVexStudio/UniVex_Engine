@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "gl_render_device.h"
@@ -44,12 +44,12 @@
 namespace AE::Render::Tests {
 namespace {
 
-// Same rationale as tests/window/window_manager_uve_tests.cpp: this sandbox's Mesa/llvmpipe GLX
+// Same rationale as tests/window/window_manager_ae_tests.cpp: this sandbox's Mesa/llvmpipe GLX
 // stack caps at OpenGL 4.5 Core, so tests explicitly request 4.5 rather than the production
 // default (4.6) to isolate "no display available" as the only GTEST_SKIP() reason.
 [[nodiscard]] Window::WindowDesc MakeTestWindowDesc() {
     Window::WindowDesc desc;
-    desc.title = "ae_gl_render_device_uve_tests";
+    desc.title = "ae_gl_render_device_ae_tests";
     desc.width = 64;
     desc.height = 64;
     desc.glVersionMajor = 4;
@@ -121,7 +121,7 @@ void main() {
 }
 
 // Needs a real (possibly virtual, e.g. Xvfb) GL context. Every test's fixture checks this at
-// SetUp() and calls GTEST_SKIP() with a clear message if unavailable, so the same uve_tests
+// SetUp() and calls GTEST_SKIP() with a clear message if unavailable, so the same ae_tests
 // binary runs cleanly with or without a display attached.
 class GlRenderDeviceTest : public ::testing::Test {
 protected:
@@ -3438,7 +3438,7 @@ TEST_F(GlRenderDeviceTest, CommandBuffer_SetUniformCalls_OnBoundPipeline_DoNotCr
 
 // Phase 3 (ViewportManager): BeginRenderPass's viewportOverride must isolate each pane via
 // GL_SCISSOR_TEST, not just glViewport - glClear() ignores glViewport() but respects the scissor
-// rect. Without that scissor-test pairing (see ApplyViewport in gl_command_buffer_uve.cpp),
+// rect. Without that scissor-test pairing (see ApplyViewport in gl_command_buffer_ae.cpp),
 // clearing the second pane would silently wipe out the first pane already drawn to the shared
 // default framebuffer. This test renders two flat-colored fullscreen-triangle passes into two
 // disjoint viewportOverride rects on the default framebuffer and reads back a pixel from each

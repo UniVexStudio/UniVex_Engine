@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "miniaudio_audio_device.h"
 
@@ -28,7 +28,7 @@ namespace {
 }
 
 [[nodiscard]] std::filesystem::path ScratchAeAudio(const char* name) {
-    return std::filesystem::path{std::string{name} + ".miniaudio_tests.uvaudio"};
+    return std::filesystem::path{std::string{name} + ".miniaudio_tests.aeaudio"};
 }
 
 void RemoveScratch(std::initializer_list<std::filesystem::path> paths) {
@@ -38,7 +38,7 @@ void RemoveScratch(std::initializer_list<std::filesystem::path> paths) {
     }
 }
 
-/// Writes a real .uvaudio asset through the engine's own envelope writer - the exact format
+/// Writes a real .aeaudio asset through the engine's own envelope writer - the exact format
 /// CreateVoice() will load back.
 [[nodiscard]] std::filesystem::path WriteTestClip(
     const char* name, const std::vector<float>& interleavedSamples, const std::uint16_t channels = 1U,
@@ -84,7 +84,7 @@ TEST(MiniaudioAudioDeviceTest, CreateVoice_MissingAssetReturnsInvalidHandle) {
     const auto device = MiniaudioAudioDevice::Create(TestOptions());
     ASSERT_NE(device, nullptr);
     AudioVoiceDesc desc;
-    desc.audioAssetPath = "definitely_missing_clip.miniaudio_tests.uvaudio";
+    desc.audioAssetPath = "definitely_missing_clip.miniaudio_tests.aeaudio";
     EXPECT_EQ(device->CreateVoice(desc), kInvalidVoiceHandle);
 }
 

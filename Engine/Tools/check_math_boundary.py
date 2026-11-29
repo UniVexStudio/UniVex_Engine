@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Enforces the two-math-libraries boundary (2026-09-17 audit finding).
 
 Two math libraries coexist deliberately:
 
-  * univex::math  - Engine/Editor/Viewport's own OpenGL-facing kit (Expose/univex/math):
+  * ae::math  - Engine/Editor/Viewport's own OpenGL-facing kit (Expose/ae/math):
                     column-major Mat4, OpenGL clip-space projections. Must stay inside the
                     Viewport and the two app targets that legitimately drive a viewport.
   * AE::Math     - Engine/Runtime/Core/Math's engine-wide kit (row-major, Vulkan-style
@@ -23,21 +23,21 @@ from pathlib import Path
 SOURCE_EXTENSIONS = {".h", ".hpp", ".cpp", ".c", ".cc", ".cxx", ".inl"}
 SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out"}
 
-# Directories allowed to #include "univex/math": the Viewport module itself plus the two app
+# Directories allowed to #include "ae/math": the Viewport module itself plus the two app
 # layer targets that wire a viewport into a real process. Everything else is engine land and
 # must use AE::Math exclusively.
-UNIVEX_MATH_ALLOWED_PREFIXES = (
+AE_MATH_ALLOWED_PREFIXES = (
     "Engine/Editor/Viewport/",
     "Engine/App/",
     "Engine/Editor/EditorApp/",
 )
 
-# Inside the Viewport itself, only the engine-bridge layer may #include "uve/math" - and the
+# Inside the Viewport itself, only the engine-bridge layer may #include "AE/math" - and the
 # intent is that all such crossings go through integration/MathConversions.h.
 AE_MATH_ALLOWED_IN_VIEWPORT_PREFIX = "Engine/Editor/Viewport/Internal/integration/"
 
-UNIVEX_MATH_INCLUDE = re.compile(r'#\s*include\s*[<"]univex/math/')
-AE_MATH_INCLUDE = re.compile(r'#\s*include\s*[<"]uve/math/')
+VIEWPORT_MATH_INCLUDE = re.compile(r'#\s*include\s*[<"]ae/math/')
+AE_MATH_INCLUDE = re.compile(r'#\s*include\s*[<"]AE/math/')
 
 
 def iter_source_files(repo_root: Path):
@@ -58,13 +58,13 @@ def main() -> int:
             text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        has_univex_math = UNIVEX_MATH_INCLUDE.search(text)
+        has_viewport_math = VIEWPORT_MATH_INCLUDE.search(text)
         has_ae_math = AE_MATH_INCLUDE.search(text)
-        if has_univex_math and not rel.startswith(UNIVEX_MATH_ALLOWED_PREFIXES):
+        if has_viewport_math and not rel.startswith(AE_MATH_ALLOWED_PREFIXES):
             violations.append(
-                f"{rel}: includes univex/math outside the boundary.\n"
-                f"    univex::math is the Viewport's private OpenGL-facing math kit; engine code must use\n"
-                f"    AE::Math (Engine/Runtime/Core/Math). Allowed: {', '.join(UNIVEX_MATH_ALLOWED_PREFIXES)}"
+                f"{rel}: includes the Viewport kit (ae/math) outside the boundary.\n"
+                f"    ae::math is the Viewport's private OpenGL-facing math kit; engine code must use\n"
+                f"    AE::Math (Engine/Runtime/Core/Math). Allowed: {', '.join(AE_MATH_ALLOWED_PREFIXES)}"
             )
         if (
             has_ae_math
@@ -72,7 +72,7 @@ def main() -> int:
             and not rel.startswith(AE_MATH_ALLOWED_IN_VIEWPORT_PREFIX)
         ):
             violations.append(
-                f"{rel}: includes uve/math inside the Viewport outside the engine-bridge layer.\n"
+                f"{rel}: includes AE/math inside the Viewport outside the engine-bridge layer.\n"
                 f"    The Viewport's core/gl libraries stay engine-agnostic; cross-library data may only move\n"
                 f"    through {AE_MATH_ALLOWED_IN_VIEWPORT_PREFIX} (see integration/MathConversions.h)."
             )

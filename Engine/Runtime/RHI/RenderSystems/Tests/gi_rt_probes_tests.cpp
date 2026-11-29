@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -43,7 +43,7 @@ TEST(GiReflectionProbesTest, BakedProbeAssetRoundTripsOnDisk) {
     }
 
     const std::filesystem::path tmpPath =
-        std::filesystem::temp_directory_path() / "ae_test_probe_roundtrip.uvprobe";
+        std::filesystem::temp_directory_path() / "ae_test_probe_roundtrip.aeprobe";
     ASSERT_TRUE(SaveReflectionProbeAsset(tmpPath, original));
 
     BakedReflectionProbeAsset loaded{};

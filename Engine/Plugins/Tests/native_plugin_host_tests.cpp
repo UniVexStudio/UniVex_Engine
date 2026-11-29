@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "native_plugin_host.h"
 
@@ -19,7 +19,7 @@ NativePluginDescriptor MakeDescriptor() {
     static const char* const capabilities[] = {"test.objects", "test.window"};
     NativePluginDescriptor descriptor;
     descriptor.abiVersion = kNativePluginProtocolVersion;
-    descriptor.pluginId = "uve.unit-plugin";
+    descriptor.pluginId = "ae.unit-plugin";
     descriptor.displayName = "Unit Plugin";
     descriptor.versionMajor = 2U;
     descriptor.versionMinor = 3U;
@@ -37,7 +37,7 @@ TEST(NativePluginDescriptorValidationTest, ValidDescriptor_CopiesManifest) {
     NativePluginManifest manifest;
     const NativePluginDescriptorResult result = ValidateNativePluginDescriptor(&descriptor, manifest);
     EXPECT_TRUE(result.IsValid());
-    EXPECT_EQ(manifest.pluginId, "uve.unit-plugin");
+    EXPECT_EQ(manifest.pluginId, "ae.unit-plugin");
     EXPECT_EQ(manifest.displayName, "Unit Plugin");
     EXPECT_EQ(manifest.version, (NativePluginVersion{2U, 3U, 4U}));
     EXPECT_EQ(manifest.requiredEngineProtocol, kNativePluginProtocolVersion);
@@ -90,27 +90,27 @@ TEST(NativePluginHostTest, LoadValidPlugin_RegistersManifestAndUnloads) {
     NativePluginHost host(registry);
     const NativePluginLoadResult loaded = host.Load(kValidPluginPath);
     EXPECT_TRUE(loaded.IsLoaded()) << loaded.message;
-    EXPECT_EQ(loaded.pluginId, "uve.test-plugin");
-    EXPECT_TRUE(host.IsLoaded("uve.test-plugin"));
+    EXPECT_EQ(loaded.pluginId, "ae.test-plugin");
+    EXPECT_TRUE(host.IsLoaded("ae.test-plugin"));
     EXPECT_EQ(host.LoadedCount(), 1U);
 
-    const NativePluginManifest* manifest = registry.FindManifest("uve.test-plugin");
+    const NativePluginManifest* manifest = registry.FindManifest("ae.test-plugin");
     ASSERT_NE(manifest, nullptr);
     EXPECT_EQ(manifest->displayName, "Host Fixture Plugin");
     EXPECT_EQ(manifest->version, (NativePluginVersion{1U, 2U, 3U}));
     EXPECT_EQ(manifest->capabilityIds, (std::vector<std::string>{"test.objects", "test.window"}));
 
-    EXPECT_TRUE(host.Unload("uve.test-plugin"));
-    EXPECT_FALSE(host.IsLoaded("uve.test-plugin"));
+    EXPECT_TRUE(host.Unload("ae.test-plugin"));
+    EXPECT_FALSE(host.IsLoaded("ae.test-plugin"));
     EXPECT_EQ(host.LoadedCount(), 0U);
-    EXPECT_EQ(registry.FindManifest("uve.test-plugin"), nullptr);
+    EXPECT_EQ(registry.FindManifest("ae.test-plugin"), nullptr);
 }
 
 TEST(NativePluginHostTest, LoadMissingFile_ReturnsFileNotFound) {
     NativePluginRegistry registry;
     NativePluginHost host(registry);
     const std::filesystem::path missing =
-        std::filesystem::temp_directory_path() / "uve-missing-test-plugin.uvplugin";
+        std::filesystem::temp_directory_path() / "ae-missing-test-plugin.aeplugin";
     const NativePluginLoadResult result = host.Load(missing);
     EXPECT_EQ(result.code, NativePluginLoadCode::FileNotFound);
     EXPECT_EQ(host.LoadedCount(), 0U);
@@ -142,36 +142,36 @@ TEST(NativePluginHostTest, LoadDuplicatePlugin_RejectsSecondLoad) {
     const NativePluginLoadResult second = host.Load(kValidPluginPath);
     EXPECT_EQ(second.code, NativePluginLoadCode::ManifestRejected);
     EXPECT_EQ(host.LoadedCount(), 1U);
-    EXPECT_TRUE(host.Unload("uve.test-plugin"));
-    EXPECT_FALSE(host.Unload("uve.test-plugin"));
+    EXPECT_TRUE(host.Unload("ae.test-plugin"));
+    EXPECT_FALSE(host.Unload("ae.test-plugin"));
 }
 
 TEST(NativePluginHostTest, UnloadUnknownPlugin_ReturnsFalse) {
     NativePluginRegistry registry;
     NativePluginHost host(registry);
-    EXPECT_FALSE(host.Unload("uve.never-loaded"));
+    EXPECT_FALSE(host.Unload("ae.never-loaded"));
 }
 
 TEST(NativePluginHostTest, OpenScope_BlocksUnloadUntilClosed) {
     NativePluginRegistry registry;
     NativePluginHost host(registry);
     ASSERT_TRUE(host.Load(kValidPluginPath).IsLoaded());
-    const std::optional<NativePluginRegistrationScope> scope = registry.OpenScope("uve.test-plugin");
+    const std::optional<NativePluginRegistrationScope> scope = registry.OpenScope("ae.test-plugin");
     ASSERT_TRUE(scope.has_value());
-    EXPECT_FALSE(host.Unload("uve.test-plugin"));
-    EXPECT_TRUE(host.IsLoaded("uve.test-plugin"));
+    EXPECT_FALSE(host.Unload("ae.test-plugin"));
+    EXPECT_TRUE(host.IsLoaded("ae.test-plugin"));
     EXPECT_TRUE(registry.CloseScope(*scope).IsAccepted());
-    EXPECT_TRUE(host.Unload("uve.test-plugin"));
+    EXPECT_TRUE(host.Unload("ae.test-plugin"));
 }
 
 TEST(NativePluginHostTest, ReloadAfterUnload_Succeeds) {
     NativePluginRegistry registry;
     NativePluginHost host(registry);
     ASSERT_TRUE(host.Load(kValidPluginPath).IsLoaded());
-    ASSERT_TRUE(host.Unload("uve.test-plugin"));
+    ASSERT_TRUE(host.Unload("ae.test-plugin"));
     const NativePluginLoadResult reloaded = host.Load(kValidPluginPath);
     EXPECT_TRUE(reloaded.IsLoaded()) << reloaded.message;
-    EXPECT_TRUE(host.Unload("uve.test-plugin"));
+    EXPECT_TRUE(host.Unload("ae.test-plugin"));
 }
 
 } // namespace AE::Plugins::Tests

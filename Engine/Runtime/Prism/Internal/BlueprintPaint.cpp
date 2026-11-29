@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - BlueprintGraph rendering: grid, comments, spline wires, nodes, pins, toolbar and minimap.
 #include "BlueprintInternal.h"
 #include "prism/Application.h"

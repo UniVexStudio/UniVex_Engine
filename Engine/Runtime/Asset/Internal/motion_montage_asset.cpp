@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "motion_montage_asset.h"
 
 #include "logging_macros.h"
@@ -103,7 +103,7 @@ bool SaveMotionMontageAsset(const MotionMontageAsset& montage, const std::filesy
     }
     const MotionMontageAsset defaults{};
     nlohmann::json payload;
-    payload["format"] = "uve-montage-v1";
+    payload["format"] = "ae-montage-v1";
     if (montage.slot != defaults.slot) {
         payload["slot"] = montage.slot;
     }
@@ -207,7 +207,7 @@ bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsse
     MotionMontageAsset montage;
     try {
         const nlohmann::json payload = nlohmann::json::parse(text);
-        if (payload.value("format", std::string{}) != "uve-montage-v1") {
+        if (payload.value("format", std::string{}) != "ae-montage-v1") {
             AE_ERROR("MotionMontageAsset: \"{}\" has an unknown format", path.string());
             return false;
         }

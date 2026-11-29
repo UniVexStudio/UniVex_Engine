@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -25,8 +25,8 @@ namespace AE::Editor {
 // ---------------------------------------------------------------------------
 class EditorAssetDependencyIndex final {
 public:
-    /// Scans `projectRoot` for project assets (`.uvscene`, `.uvmaterial`, `.uvprefab`,
-    /// `.uvmatgraph`, `.uvanim`, `.uvfx`, `.json`) and indexes forward + reverse references.
+    /// Scans `projectRoot` for project assets (`.aescene`, `.aematerial`, `.aeprefab`,
+    /// `.aematgraph`, `.aeanim`, `.aefx`, `.json`) and indexes forward + reverse references.
     void RebuildFromProject(const std::filesystem::path& projectRoot);
 
     void RegisterEdge(const std::string& fromAsset, const std::string& toAsset);

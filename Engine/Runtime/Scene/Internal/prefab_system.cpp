@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "prefab_system.h"
@@ -48,11 +48,11 @@ std::optional<std::uint64_t> ComputePrefabSourceRevision(const std::filesystem::
 Asset::AssetGuid PrefabSystem::SavePrefab(IEntityManager& entityManager,
                                                     Asset::IAssetDatabase& assetDatabase,
                                                     Entity rootEntity, const std::filesystem::path& path) {
-    // A `.uventity` is the same envelope; the extension only tells the editor it is an entity asset.
-    // A `.uvwbp` (Widget Blueprint) is one too, its graph kept beside the widgets in the payload.
+    // A `.aeentity` is the same envelope; the extension only tells the editor it is an entity asset.
+    // A `.aewbp` (Widget Blueprint) is one too, its graph kept beside the widgets in the payload.
     if (path.empty() ||
-        (path.extension() != ".uvprefab" && path.extension() != ".uventity" && path.extension() != ".uvwbp")) {
-        AE_ERROR("PrefabSystem: prefab path must use the .uvprefab, .uventity or .uvwbp extension");
+        (path.extension() != ".aeprefab" && path.extension() != ".aeentity" && path.extension() != ".aewbp")) {
+        AE_ERROR("PrefabSystem: prefab path must use the .aeprefab, .aeentity or .aewbp extension");
         return Asset::kInvalidAssetGuid;
     }
     const bool saved =

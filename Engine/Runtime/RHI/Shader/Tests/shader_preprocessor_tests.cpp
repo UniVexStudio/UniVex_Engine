@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "shader_preprocessor.h"
@@ -334,7 +334,7 @@ TEST(ShaderPreprocessorTest, EmbeddedFallback_FileIndexTableHasSingleEntry) {
 // NOTE: the FNV-1a primitive these tests pinned (Detail::ComputeFnv1aHash) was deleted by the
 // 1.7 hashing migration — ShaderManager now calls Utilities::HashString directly, and the
 // determinism/difference/empty properties are pinned with known-answer vectors in
-// Test/Core/Utilities/hash_uve_tests.cpp instead.
+// Test/Core/Utilities/hash_ae_tests.cpp instead.
 
 } // namespace
 } // namespace AE::Render::Shader::Detail::Tests

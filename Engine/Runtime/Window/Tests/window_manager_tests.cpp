@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "window_manager.h"
@@ -26,7 +26,7 @@ namespace {
 // shipped production default (EngineConfig::windowGlVersionMajor/Minor = 4, 6) is untouched.
 [[nodiscard]] WindowDesc MakeTestWindowDesc() {
     WindowDesc desc;
-    desc.title = "ae_window_manager_uve_tests";
+    desc.title = "ae_window_manager_ae_tests";
     desc.width = 128;
     desc.height = 128;
     desc.glVersionMajor = 4;
@@ -35,7 +35,7 @@ namespace {
 }
 
 // Needs a real (possibly virtual, e.g. Xvfb) X/Wayland display. Every test's fixture checks this
-// at SetUp() and calls GTEST_SKIP() with a clear message if unavailable, so the same uve_tests
+// at SetUp() and calls GTEST_SKIP() with a clear message if unavailable, so the same ae_tests
 // binary runs cleanly with or without a display attached.
 class WindowManagerTest : public ::testing::Test {
 protected:

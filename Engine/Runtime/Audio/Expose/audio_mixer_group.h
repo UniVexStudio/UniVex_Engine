@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -164,7 +164,7 @@ public:
     [[nodiscard]] bool AttachSource(std::string_view name);
     [[nodiscard]] bool DetachSource(std::string_view name);
 
-    /// Installs one typed insert in a fixed slot (see audio_dsp_uve.h for the kinds and their
+    /// Installs one typed insert in a fixed slot (see audio_dsp_ae.h for the kinds and their
     /// parameter ranges). Configuration happens here, never on the audio path, and a rejected
     /// description leaves the previous insert - and its running DSP state - untouched. False for an
     /// unknown bus, an out-of-range slot, or an invalid description.

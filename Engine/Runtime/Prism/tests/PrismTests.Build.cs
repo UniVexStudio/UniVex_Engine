@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 using AEBuildTool;
 
 // PRISM unit + golden visual regression tests (own test harness, own main()).
-// Run: uve_prism_tests Engine/Runtime/Prism/assets
+// Run: ae_prism_tests Engine/Runtime/Prism/assets
 public class PrismTestsModule : ModuleRules
 {
     public PrismTestsModule(ReadOnlyTargetRules Target) : base(Target)

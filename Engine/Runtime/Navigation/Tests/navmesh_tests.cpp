@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the baked navmesh itself: what a polygon means, which side is which, and what the
 // queries answer for a point that is on the mesh, beside it, or above it.

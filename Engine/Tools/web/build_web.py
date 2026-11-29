@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
 """Emscripten / WebAssembly browser export scaffold for AfterlightEngine.
 
 Generates a WebGL2/WASM HTML shell and invokes `em++` when Emscripten SDK (`emsdk`) is active.
@@ -44,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     html_path = args.out_dir / "index.html"
-    html_path.write_text(HTML_SHELL.format(title=args.title, js_module="uve_runtime.js"), encoding="utf-8")
+    html_path.write_text(HTML_SHELL.format(title=args.title, js_module="ae_runtime.js"), encoding="utf-8")
     if args.scaffold_only:
         print(f"[build_web] Wrote WebAssembly shell to {html_path}")
         return 0

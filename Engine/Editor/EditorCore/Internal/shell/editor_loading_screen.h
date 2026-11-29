@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 #include "editor.h"
@@ -12,7 +12,7 @@
 namespace AE::Editor {
 
 /// The editor's loading screen. While the editor starts it covers the window with the branded
-/// AfterlightEngine intro (`univex_logo.png`, version, project name, live step, sleek progress bar)
+/// AfterlightEngine intro (`ae_logo.png`, version, project name, live step, sleek progress bar)
 /// and fades out smoothly once ready. After startup, background asset work (batch file copies,
 /// model conversions, animation extraction) appears as a non-blocking bottom-right card with a
 /// clickable Cancel button while the rest of the editor stays 100% interactive.

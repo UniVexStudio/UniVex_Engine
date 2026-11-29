@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_asset.h"
 
@@ -17,7 +17,7 @@ namespace AE::Asset {
 namespace {
 
 using Json = nlohmann::json;
-constexpr std::string_view kBlueprintSchema = "uve-blueprint-v1";
+constexpr std::string_view kBlueprintSchema = "ae-blueprint-v1";
 
 [[nodiscard]] bool NameOk(const std::string& name) noexcept {
     return !name.empty() && name.size() <= kMaximumBlueprintNameBytes && !name.contains('\0');

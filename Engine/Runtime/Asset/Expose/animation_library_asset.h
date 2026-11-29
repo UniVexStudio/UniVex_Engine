@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -28,7 +28,7 @@ struct AnimationLibraryEntry final {
 };
 
 /// The CPU-side, engine-native representation of an animation library asset: a named, persisted,
-/// ordered collection of `.uvanim` clips that AnimationSequencer players load from, instead of
+/// ordered collection of `.aeanim` clips that AnimationSequencer players load from, instead of
 /// every player carrying only its own hand-picked list. Entry order is the list order.
 struct AnimationLibraryAsset final {
     std::string libraryId;
@@ -42,13 +42,13 @@ struct AnimationLibraryAsset final {
 /// NUL-free display name.
 [[nodiscard]] bool IsAnimationLibraryAssetValid(const AnimationLibraryAsset& library) noexcept;
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::AnimationLibrary`, filling `outLibrary`.
+/// Loads `path` as a `.ae*` envelope with `AssetKind::AnimationLibrary`, filling `outLibrary`.
 /// Returns false (logging the reason) if the file is missing/malformed, isn't actually an
 /// AnimationLibrary asset, or fails validation.
 [[nodiscard]] bool LoadAnimationLibraryAsset(const std::filesystem::path& path,
                                                 AnimationLibraryAsset& outLibrary);
 
-/// Writes `library` to `path` as a `.uve*` envelope with `AssetKind::AnimationLibrary`.
+/// Writes `library` to `path` as a `.ae*` envelope with `AssetKind::AnimationLibrary`.
 /// Returns false (logging the reason) for an invalid descriptor or a file publication failure;
 /// invalid descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveAnimationLibraryAsset(const AnimationLibraryAsset& library,

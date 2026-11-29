@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_entity_diff.h"
 
 #include <nlohmann/json.hpp>
@@ -35,10 +35,7 @@ struct Object final {
 /// Components that describe the tree or the editor, not the object: the tree is compared
 /// through the paths; an instance tag is stripped when the entity is opened.
 [[nodiscard]] bool IsStructural(const std::string& type) {
-    std::string_view base = type;
-    if (base.size() > 3U && base.ends_with("UVE")) {
-        base.remove_suffix(3U);
-    }
+    const std::string_view base = type;
     return base == "HierarchyComponent" || base == "PrefabInstanceComponent" ||
            base == "EditorInternalEntityComponent";
 }
@@ -80,7 +77,6 @@ struct Object final {
             const Json& c = *node.components;
             const auto findComp = [&c](const char* key) -> const Json* {
                 if (const auto it = c.find(key); it != c.end() && it->is_object()) return &(*it);
-                if (const auto it = c.find(std::string(key) + "UVE"); it != c.end() && it->is_object()) return &(*it);
                 return nullptr;
             };
             if (const Json* const h = findComp("HierarchyComponent")) {

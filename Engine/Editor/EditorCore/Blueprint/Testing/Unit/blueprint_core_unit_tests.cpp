@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <array>
 #include <cstdint>
@@ -147,35 +147,35 @@ TEST(BlueprintCoreUnitTest, ReflectionRegistryInheritanceAndLookup) {
 TEST(BlueprintAssetsUnitTest, RegistryDependencyOrderAndDetailedValidation) {
     Assets::BlueprintAssetRegistry registry;
     ASSERT_TRUE(registry.RegisterAsset(
-        {"Content/BP_Base.uvbp", Assets::BlueprintAssetKind::BlueprintClass, "Object3D", 1U, {}, {}}));
-    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Hero.uvbp",
+        {"Content/BP_Base.aebp", Assets::BlueprintAssetKind::BlueprintClass, "Object3D", 1U, {}, {}}));
+    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Hero.aebp",
                                            Assets::BlueprintAssetKind::BlueprintClass,
                                            "Character3D",
                                            1U,
-                                           {"Content/BP_Base.uvbp"},
+                                           {"Content/BP_Base.aebp"},
                                            {}}));
-    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Boss.uvbp",
+    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Boss.aebp",
                                            Assets::BlueprintAssetKind::BlueprintClass,
                                            "Character3D",
                                            1U,
-                                           {"Content/BP_Hero.uvbp"},
+                                           {"Content/BP_Hero.aebp"},
                                            {}}));
 
     EXPECT_FALSE(registry.HasDependencyCycle());
     const auto order = registry.ComputeBuildOrder();
     ASSERT_EQ(order.size(), 3U);
-    EXPECT_EQ(order[0], "Content/BP_Base.uvbp");
-    EXPECT_EQ(order[1], "Content/BP_Hero.uvbp");
-    EXPECT_EQ(order[2], "Content/BP_Boss.uvbp");
-    EXPECT_EQ(registry.GetTransitiveDependencies("Content/BP_Boss.uvbp").size(), 2U);
-    EXPECT_EQ(registry.GetDependents("Content/BP_Base.uvbp").size(), 1U);
+    EXPECT_EQ(order[0], "Content/BP_Base.aebp");
+    EXPECT_EQ(order[1], "Content/BP_Hero.aebp");
+    EXPECT_EQ(order[2], "Content/BP_Boss.aebp");
+    EXPECT_EQ(registry.GetTransitiveDependencies("Content/BP_Boss.aebp").size(), 2U);
+    EXPECT_EQ(registry.GetDependents("Content/BP_Base.aebp").size(), 1U);
 
     // Inject a cycle and confirm detection.
-    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Base.uvbp",
+    ASSERT_TRUE(registry.RegisterAsset({"Content/BP_Base.aebp",
                                            Assets::BlueprintAssetKind::BlueprintClass,
                                            "Object3D",
                                            1U,
-                                           {"Content/BP_Boss.uvbp"},
+                                           {"Content/BP_Boss.aebp"},
                                            {}}));
     EXPECT_TRUE(registry.HasDependencyCycle());
 
@@ -269,10 +269,10 @@ TEST(BlueprintResourcesAndPlatformUnitTest, ThemesIconsTemplatesAndPlatformPaths
     EXPECT_FALSE(Platform::GetBlueprintPlatformCapabilitiesFor(Platform::BlueprintPlatformKind::Android)
                      .supportsDynamicPluginLoading);
 
-    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("./Scripts\\Player\\BP_Hero.uvbp"),
-              std::optional<std::string>("Scripts/Player/BP_Hero.uvbp"));
-    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("../escape.uvbp"), std::nullopt);
-    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("/abs/path.uvbp"), std::nullopt);
+    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("./Scripts\\Player\\BP_Hero.aebp"),
+              std::optional<std::string>("Scripts/Player/BP_Hero.aebp"));
+    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("../escape.aebp"), std::nullopt);
+    EXPECT_EQ(Platform::NormalizeBlueprintAssetPath("/abs/path.aebp"), std::nullopt);
     const std::filesystem::path cacheDir =
         Platform::GetBlueprintCacheDirectory("/tmp/project", Platform::BlueprintPlatformKind::Linux);
     EXPECT_EQ(cacheDir.filename(), "linux");

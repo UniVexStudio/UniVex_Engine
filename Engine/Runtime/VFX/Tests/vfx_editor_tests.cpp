@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -182,7 +182,7 @@ protected:
         m_engine = std::make_unique<Core::EngineCore>(MakeVfxEditorTestConfig());
         m_engine->Init();
         ASSERT_TRUE(m_engine->Load());
-        m_editor = std::make_unique<Editor>(m_engine->GetServices(), "ae_vfx_editor_tests.uvscene");
+        m_editor = std::make_unique<Editor>(m_engine->GetServices(), "ae_vfx_editor_tests.aescene");
         m_editor->Init();
         m_dir = ::AE::Tests::MakeTestCaseDirectory();
     }
@@ -209,7 +209,7 @@ protected:
 TEST_F(VfxEditorSessionTest, CreateFromTemplate_WritesAValidUvfxThatOpens) {
     const std::filesystem::path path = CreateSparks();
     ASSERT_FALSE(path.empty());
-    EXPECT_EQ(path.extension().string(), ".uvfx");
+    EXPECT_EQ(path.extension().string(), ".aefx");
     EXPECT_TRUE(std::filesystem::exists(path));
 
     ASSERT_TRUE(m_editor->OpenVfxEditor(path));

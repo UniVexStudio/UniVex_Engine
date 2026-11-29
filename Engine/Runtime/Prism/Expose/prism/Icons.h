@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - procedural vector icon set (drawn with the Canvas, tinted by any colour).
 #pragma once
 #include "Canvas.h"

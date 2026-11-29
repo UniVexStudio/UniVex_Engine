@@ -2,10 +2,10 @@
 //                                AfterlightEngine
 //
 // AfterlightEngine (AE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -278,7 +278,7 @@ public:
     /// Runs Init() -> Load() -> up to `frameCount` frames (stopping early
     /// if RequestQuit() was called) -> Shutdown(). `frameCount` must be
     /// >= 0. Returns 0 on success, 1 if Load() failed. Deterministic and
-    /// headless-friendly — the mode used by both the uve_runtime executable
+    /// headless-friendly — the mode used by both the ae_runtime executable
     /// and the unit test suite.
     ///
     /// Run() is a hard exception boundary: this is the only entry point that guarantees it
@@ -559,8 +559,8 @@ private:
     /// runtime, auto-emits from each ticking emitter's world pose, simulates one frame under
     /// configured gravity, and leaves renderer extraction read-only.
     void SyncParticleRuntime();
-    /// Reconciles ParticleEmitterComponent entities that reference a `.uvfx` particle system
-    /// asset with VfxWorld, updates attached owner poses and velocities, polls `.uvfx` hot
+    /// Reconciles ParticleEmitterComponent entities that reference a `.aefx` particle system
+    /// asset with VfxWorld, updates attached owner poses and velocities, polls `.aefx` hot
     /// reload when enabled, and steps VfxWorld simulation when not paused.
     void SyncVfxRuntime();
     /// Ages every decal by the step's simulated seconds and queues one Decal3DExpiredEvent per
@@ -599,7 +599,7 @@ private:
     /// Reconciles script components with instances in m_blueprints so event receivers are ready
     /// before any physics or animation step evaluates.
     void ReconcileBlueprintInstances();
-    /// What a script slot runs: a Blueprint graph (.uvbp, or a widget's .uvwbp), compiled straight from the graph.
+    /// What a script slot runs: a Blueprint graph (.aebp, or a widget's .aewbp), compiled straight from the graph.
     /// `hash` identifies the file's bytes, so a changed or reappearing file is noticed.
     struct ScriptFile final {
         std::uint64_t hash = 0U;

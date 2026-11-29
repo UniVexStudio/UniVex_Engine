@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - Physically-Based Rendering (PBR) Thumbnail Renderer.
 // Implements Cook-Torrance GGX microfacet specular, Schlick Fresnel, Smith geometry,
 // studio 3-point lighting, HDRI reflections, glass refraction, and emissive bloom.

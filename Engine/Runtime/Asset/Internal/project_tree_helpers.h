@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared project-content-tree path helpers for the Asset module. ProjectFileIndex and
 // ProjectChangeWatcher previously each carried their own anonymous-namespace copies of

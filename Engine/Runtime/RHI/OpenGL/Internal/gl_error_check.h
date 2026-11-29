@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
 
-// See gl_functions_uve.h's own header comment for why these are the correct includes for both
+// See gl_functions_ae.h's own header comment for why these are the correct includes for both
 // platforms and why including them here does not pull in a loader library.
 #if defined(__ANDROID__)
 #include <GLES3/gl3.h>
@@ -50,7 +50,7 @@ void RegisterGlDebugCallback(const GlFunctions& functions) noexcept;
 /// defense in depth on desktop, at zero cost in release builds either way.
 ///
 /// Release builds (AE_DEBUG == 0): expands to a warning-clean no-op, matching AE_ASSERT's own
-/// call-site contract (see assert_uve.h) - never queries glGetError() in release, so this carries
+/// call-site contract (see assert_ae.h) - never queries glGetError() in release, so this carries
 /// no per-call overhead there.
 #if AE_DEBUG
 #define AE_GL_CHECK_ERROR_AE(label) ::AE::Render::Detail::DrainGlErrors(label)

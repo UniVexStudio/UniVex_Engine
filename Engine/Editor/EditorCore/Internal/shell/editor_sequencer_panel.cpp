@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_sequencer_panel.h"
 #include "model_animations.h"
 
@@ -168,7 +168,7 @@ prism::Ref<prism::Widget> EditorSequencerPanel::Build() {
     auto page = prism::make<SequencerDrop>();
     page->accepts = [](const std::string& path) {
         const std::string ext = Utf8GenericOf(std::filesystem::path{path}.extension());
-        return ext == ".uvanimlib" || ext == ".uvanim";
+        return ext == ".aeanimlib" || ext == ".aeanim";
     };
     page->dropped = [this](const std::string& path) { return AcceptDropped(path); };
     page->setChild(column);
@@ -246,7 +246,7 @@ prism::Ref<prism::Widget> EditorSequencerPanel::BuildToolbar() {
         }
     };
     row->add(m_keyButton, CentreSlot());
-    m_saveButton = ToolButton(prism::Icon::Save, "Save: write the edited clip to its .uvanim (Ctrl+S)");
+    m_saveButton = ToolButton(prism::Icon::Save, "Save: write the edited clip to its .aeanim (Ctrl+S)");
     m_saveButton->onClick = [this] { m_editor.SaveAnimationTimelineClip(); };
     row->add(m_saveButton, CentreSlot());
     auto undo = ToolButton(prism::Icon::Undo, "Undo a key edit (Ctrl+Z)");
@@ -520,7 +520,7 @@ void EditorSequencerPanel::ShowClipMenu() {
     std::weak_ptr<bool> alive = m_alive;
 
     // Never read/parse every clip file synchronously on menu open (causes OOM/ANR on large
-    // libraries or multi-MB .uvmodel embedded takes on Android). Use cached ClipCards when present
+    // libraries or multi-MB .aemodel embedded takes on Android). Use cached ClipCards when present
     // and display the resolved asset name immediately otherwise.
     const auto clipItem = [&](const Asset::AssetGuid guid) {
         std::string label;
@@ -625,7 +625,7 @@ void EditorSequencerPanel::ShowClipMenu() {
         if (entry.kind != Asset::ProjectFileEntryKind::File) {
             continue;
         }
-        if (Utf8GenericOf(entry.relativePath.extension()) != ".uvanimlib") {
+        if (Utf8GenericOf(entry.relativePath.extension()) != ".aeanimlib") {
             continue;
         }
         if (!anyLibrary) {
@@ -659,7 +659,7 @@ void EditorSequencerPanel::ShowClipMenu() {
         bool anyClip = false;
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
             if (entry.kind != Asset::ProjectFileEntryKind::File ||
-                Utf8GenericOf(entry.relativePath.extension()) != ".uvanim") {
+                Utf8GenericOf(entry.relativePath.extension()) != ".aeanim") {
                 continue;
             }
             if (entry.registeredAssetGuid.has_value() &&
@@ -794,9 +794,9 @@ void EditorSequencerPanel::ExportLibrary() {
             folder = clip.parent_path();
         }
         std::error_code ec;
-        std::filesystem::path target = folder / (name + ".uvanimlib");
+        std::filesystem::path target = folder / (name + ".aeanimlib");
         for (int n = 2; std::filesystem::exists(target, ec) && !ec && n < 10000; ++n) {
-            target = folder / (name + " " + std::to_string(n) + ".uvanimlib");
+            target = folder / (name + " " + std::to_string(n) + ".aeanimlib");
         }
         static_cast<void>(m_editor.ExportAnimationSequencerToLibrary(player, target));
     });
@@ -808,7 +808,7 @@ bool EditorSequencerPanel::AcceptDropped(const std::string& contentRelative) {
         return false;
     }
     const std::filesystem::path absolute = m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot / contentRelative;
-    if (absolute.extension() == ".uvanimlib") {
+    if (absolute.extension() == ".aeanimlib") {
         return m_editor.ImportAnimationLibraryIntoSequencer(view.player, absolute);
     }
     return m_editor.AddClipToAnimationSequencer(view.player, absolute);

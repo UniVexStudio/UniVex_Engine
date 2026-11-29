@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_keyframe_view.h"
 
 #include "editor.h"
@@ -233,7 +233,7 @@ void KeyframeView::paint(prism::Canvas& c) {
     if (view.clip == nullptr) {
         const bool broken = !editor.m_timeline.loadError.empty();
         emptyIcon(broken ? prism::Icon::Warning : prism::Icon::AnimClip, m_rect,
-                  broken ? editor.m_timeline.loadError : "New Animation or Add from Project in the animation menu, or drop a .uvanim here");
+                  broken ? editor.m_timeline.loadError : "New Animation or Add from Project in the animation menu, or drop a .aeanim here");
         if (m_dropHot) {
             c.strokeRoundRect(m_rect, 4.0F, t.highlight, 2);
         }
@@ -1122,7 +1122,7 @@ bool KeyframeView::onDragOver(const prism::DragDropEvent& e) {
     bool isAnim = false;
     if (path != nullptr) {
         const std::u8string extU8 = std::filesystem::path{*path}.extension().generic_u8string();
-        isAnim = std::string(reinterpret_cast<const char*>(extU8.data()), extU8.size()) == ".uvanim";
+        isAnim = std::string(reinterpret_cast<const char*>(extU8.data()), extU8.size()) == ".aeanim";
     }
     const bool accepts = isAnim && m_panel.View().player != Scene::kInvalidEntity;
     if (accepts != m_dropHot) {

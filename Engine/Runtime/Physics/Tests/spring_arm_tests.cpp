@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the SpringArm3D step: the third-person camera boom, against the engine's real raycast
 // system and the real scene graph.

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "viewport_manager.h"
@@ -157,7 +157,7 @@ TEST_F(ViewportManagerPaneTest, FindPaneAtNormalizedPosition_NonFiniteInputRetur
 }
 
 // Integration tests: RenderAllPanes composing with a real Renderer3D + NullRenderDevice,
-// following the exact fixture shape tests/render/renderer_3d_uve_tests.cpp already establishes.
+// following the exact fixture shape tests/render/renderer_3d_ae_tests.cpp already establishes.
 class ViewportManagerRenderTest : public ::testing::Test {
 protected:
     Memory::MemoryManager memoryManager;
@@ -201,7 +201,7 @@ protected:
     }
 
     // The built-in ToneMapping program compiles asynchronously (ShaderManager) - the
-    // constructor only requests it. Matching renderer_3d_uve_tests.cpp's own established pattern:
+    // constructor only requests it. Matching renderer_3d_ae_tests.cpp's own established pattern:
     // a first RenderFrame call kicks off the request, then draining ShaderManager's job
     // queue makes it ready for every subsequent frame (including the ones RenderAllPanes
     // drives), so the ToneMapping pass actually gets recorded instead of silently short-circuiting
@@ -221,7 +221,7 @@ protected:
     // Finds the ToneMapping pass among the last submitted commands: it is the only
     // BeginRenderPassCommand whose desc targets the default framebuffer (both attachments
     // invalid), matching the signature the production code uses at
-    // engine/render/src/renderer_3d_uve.cpp's ToneMapping pass lambda.
+    // engine/render/src/renderer_3d_ae.cpp's ToneMapping pass lambda.
     [[nodiscard]] static std::optional<RenderPassDesc>
     FindToneMappingPassDesc(const std::vector<RecordedCommand>& commands) {
         for (const RecordedCommand& command : commands) {

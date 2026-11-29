@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Timeline semaphore contract tests. The Null device's semaphore table is the one part of the
 // model that is genuinely concurrent (a wait blocks, so the signal must come from another

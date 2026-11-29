@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <gtest/gtest.h>
 
@@ -75,21 +75,21 @@ private:
 
 TEST(VfxWorldTest, HandleGenerationPreventsStaleAliasAfterKillAndSlotReuse) {
     ScopedTempDir tempDir("handles");
-    const std::filesystem::path assetPath = tempDir.Path() / "VFX" / "test_loop.uvfx";
+    const std::filesystem::path assetPath = tempDir.Path() / "VFX" / "test_loop.aefx";
     std::filesystem::create_directories(assetPath.parent_path());
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(BuildConfigurableRateSystem(20.0F), assetPath));
 
     VfxWorld world;
     world.SetProjectRoot(tempDir.Path());
 
-    const VfxHandle first = world.Spawn("VFX/test_loop.uvfx");
+    const VfxHandle first = world.Spawn("VFX/test_loop.aefx");
     ASSERT_TRUE(first.IsValid());
     EXPECT_TRUE(world.IsAlive(first));
     EXPECT_TRUE(world.Kill(first));
     EXPECT_FALSE(world.IsAlive(first));
     EXPECT_FALSE(world.Stop(first));
 
-    const VfxHandle second = world.Spawn("VFX/test_loop.uvfx");
+    const VfxHandle second = world.Spawn("VFX/test_loop.aefx");
     ASSERT_TRUE(second.IsValid());
     EXPECT_EQ(second.index, first.index);
     EXPECT_NE(second.generation, first.generation);
@@ -192,13 +192,13 @@ TEST(VfxWorldTest, OutOfFrustumInstanceUpdatesAtQuarterRateAndPreservesDt) {
 
 TEST(VfxWorldTest, HotReloadRecompilesAndPreservesOverridesSafely) {
     ScopedTempDir tempDir("hotreload");
-    const std::filesystem::path assetPath = tempDir.Path() / "VFX" / "hot.uvfx";
+    const std::filesystem::path assetPath = tempDir.Path() / "VFX" / "hot.aefx";
     std::filesystem::create_directories(assetPath.parent_path());
     ASSERT_TRUE(Asset::SaveParticleSystemAsset(BuildConfigurableRateSystem(10.0F), assetPath));
 
     VfxWorld world;
     world.SetProjectRoot(tempDir.Path());
-    const VfxHandle handle = world.Spawn("VFX/hot.uvfx", {}, 42ULL, 1234U);
+    const VfxHandle handle = world.Spawn("VFX/hot.aefx", {}, 42ULL, 1234U);
     ASSERT_TRUE(handle.IsValid());
     EXPECT_TRUE(world.SetParameterColor(handle, "Tint", Math::Color{0.1F, 0.9F, 0.2F}, 0.75F));
 

@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 //
 // Scope: the production Gameplay adapter for client-side prediction - component <->
-// PredictedState, named as a follow-up in network_prediction_uve.h. A predicted pawn is an
+// PredictedState, named as a follow-up in network_prediction_ae.h. A predicted pawn is an
 // ordinary Character3D (transform, controller, pawn, possession) whose fixed step runs through
 // a NetworkPrediction instead of the local mover: the pawn's resolved intent becomes the
 // tick's input, the predictor steps the real character intent plus kinematic integration, and
@@ -38,10 +38,10 @@
 // are roots: Pack reads the world position and works parented, but Apply lands on the local
 // transform and refuses a parented body rather than writing a world pose into a local slot.
 //
-// Pairing with replication is the documented split from network_prediction_uve.h: the pawn
+// Pairing with replication is the documented split from network_prediction_ae.h: the pawn
 // rides replication as Owner (sending its predicted position, ignoring inbound snapshots)
 // while this channel carries the corrections back. The replication wiring has landed beside
-// this file (replicated_entity_uve.h); the predictor is complete without it.
+// this file (replicated_entity_ae.h); the predictor is complete without it.
 //
 
 #include <cstdint>

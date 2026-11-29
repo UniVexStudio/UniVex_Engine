@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Builds the humanoid reference (Data/humanoid_reference.json) from a source rig: reads the rig's
 // skeleton from an FBX the same way the importer does, then BuildHumanoidReference renames it,

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -20,7 +20,7 @@ struct DataTableImportSettings final : AssetImportSettings {
 };
 
 /// Registers schema-driven CSV, TSV, and JSON source importers. Each importer writes one validated
-/// `.uvtable` destination and lets the generic importer register that destination in the database.
+/// `.aetable` destination and lets the generic importer register that destination in the database.
 void RegisterDataTableImporters(IAssetImporter& importer);
 
 } // namespace AE::Asset

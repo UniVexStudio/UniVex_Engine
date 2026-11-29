@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for Kinematic3D's mover: the body an author drives by target velocity - a lift, a moving
 // platform, a door - through the engine's real collision world.

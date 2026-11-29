@@ -1,10 +1,10 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 //
 // Shared strong-handle template for the RHI's five GPU resource kinds
 // (Buffer/Texture/Shader/Pipeline/Sampler). Until the 2026-09-17 audit, each kind had
 // its own hand-copied ~37-line header implementing the same wrapper+equality+hash; they are
 // now generated from this one template via per-kind tag types and `using` aliases in
-// buffer_handle_uve.h / texture_handle_uve.h / shader_handle_uve.h / pipeline_handle_uve.h.
+// buffer_handle_ae.h / texture_handle_ae.h / shader_handle_ae.h / pipeline_handle_ae.h.
 // Behavior is unchanged: the alias names are the same types consumers already used.
 //
 // Why a small wrapper struct rather than a bare std::uint32_t alias: a ResourceHandle<BufferTag>

@@ -5,9 +5,9 @@
 
 #include "integration/math_conversions.h"
 
-#include "univex/camera/orbit_camera.h"
-#include "univex/math/mat4.h"
-#include "univex/math/vec.h"
+#include "ae/camera/orbit_camera.h"
+#include "ae/math/mat4.h"
+#include "ae/math/vec.h"
 
 #include "mesh_asset.h"
 #include "editor_internal_entity_component.h"
@@ -18,7 +18,7 @@
 #include "matrix4x4.h"
 #include "primitive_geometry.h"
 
-namespace univex::integration {
+namespace ae::integration {
 
 namespace {
 
@@ -134,7 +134,7 @@ bool TryComputeWorldMatrix(const AE::Scene::WorldTransformComponent& worldTransf
     return true;
 }
 
-AE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
+AE::Math::Ray BuildCursorRay(const ae::camera::OrbitCamera& camera,
                                     const int viewportWidth, const int viewportHeight,
                                     const float pixelX, const float pixelY) {
     if (viewportWidth <= 0 || viewportHeight <= 0) {
@@ -142,7 +142,7 @@ AE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
     }
 
     const float aspect = static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight);
-    const univex::math::Mat4 inverseViewProjection = camera.InverseViewProjection(aspect);
+    const ae::math::Mat4 inverseViewProjection = camera.InverseViewProjection(aspect);
 
     // Pixel -> NDC. The Y flip is the whole of the difference between the host's top-left-origin
     // cursor and GL's bottom-left-origin clip space.
@@ -150,19 +150,19 @@ AE::Math::Ray BuildCursorRay(const univex::camera::OrbitCamera& camera,
     const float ndcY = 1.0F - (pixelY / static_cast<float>(viewportHeight)) * 2.0F;
 
     const auto unproject = [&](const float ndcZ) {
-        const univex::math::Vec4 clip =
-            inverseViewProjection.Transform(univex::math::Vec4{ndcX, ndcY, ndcZ, 1.0F});
-        return univex::math::PerspectiveDivide(clip);
+        const ae::math::Vec4 clip =
+            inverseViewProjection.Transform(ae::math::Vec4{ndcX, ndcY, ndcZ, 1.0F});
+        return ae::math::PerspectiveDivide(clip);
     };
 
-    const univex::math::Vec3 nearPoint = unproject(-1.0F);
-    const univex::math::Vec3 farPoint = unproject(1.0F);
-    const univex::math::Vec3 direction = univex::math::Normalize(farPoint - nearPoint);
+    const ae::math::Vec3 nearPoint = unproject(-1.0F);
+    const ae::math::Vec3 farPoint = unproject(1.0F);
+    const ae::math::Vec3 direction = ae::math::Normalize(farPoint - nearPoint);
 
     return Ray{ToAeVector3(nearPoint), ToAeVector3(direction)};
 }
 
-bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
+bool ProjectWorldPointToPixel(const ae::camera::OrbitCamera& camera,
                                  const int viewportWidth, const int viewportHeight,
                                  const AE::Math::Vector3& worldPoint,
                                  float& outPixelX, float& outPixelY) {
@@ -171,11 +171,11 @@ bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
     }
 
     const float aspect = static_cast<float>(viewportWidth) / static_cast<float>(viewportHeight);
-    const univex::math::Mat4 viewProjection = camera.ViewProjection(aspect);
+    const ae::math::Mat4 viewProjection = camera.ViewProjection(aspect);
 
-    const univex::math::Vec3 point = FromAeVector3(worldPoint);
-    const univex::math::Vec4 clip =
-        viewProjection.Transform(univex::math::Vec4{point.x, point.y, point.z, 1.0F});
+    const ae::math::Vec3 point = FromAeVector3(worldPoint);
+    const ae::math::Vec4 clip =
+        viewProjection.Transform(ae::math::Vec4{point.x, point.y, point.z, 1.0F});
 
     // A point behind the camera (or exactly on its plane) has clip.w <= 0; PerspectiveDivide would
     // silently fold that into {0, 0, 0} instead of signaling the degenerate case, so it's checked
@@ -185,7 +185,7 @@ bool ProjectWorldPointToPixel(const univex::camera::OrbitCamera& camera,
         return false;
     }
 
-    const univex::math::Vec3 ndc = univex::math::PerspectiveDivide(clip);
+    const ae::math::Vec3 ndc = ae::math::PerspectiveDivide(clip);
 
     // NDC -> pixel, the exact inverse of BuildCursorRay's pixel -> NDC mapping above.
     outPixelX = (ndc.x + 1.0F) * 0.5F * static_cast<float>(viewportWidth);
@@ -236,7 +236,7 @@ EntityPickResult PickEntityAlongRay(AE::Scene::IEntityManager& entityManager,
 }
 
 EntityPickResult PickEntityAtPixel(AE::Scene::IEntityManager& entityManager,
-                                         const univex::camera::OrbitCamera& camera,
+                                         const ae::camera::OrbitCamera& camera,
                                          const int viewportWidth, const int viewportHeight,
                                          const float pixelX, const float pixelY) {
     const Ray ray = BuildCursorRay(camera, viewportWidth, viewportHeight, pixelX, pixelY);
@@ -245,4 +245,4 @@ EntityPickResult PickEntityAtPixel(AE::Scene::IEntityManager& entityManager,
     return PickEntityAlongRay(entityManager, ray, maxDistance);
 }
 
-} // namespace univex::integration
+} // namespace ae::integration

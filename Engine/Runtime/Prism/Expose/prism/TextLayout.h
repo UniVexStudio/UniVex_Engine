@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - text layout subset (no HarfBuzz / ICU dependency):
 //  * FontStack      : ordered fallback chain; each code point is drawn with the first font that has it.
 //  * Bidi           : simplified UAX#9 (strong Hebrew/Arabic -> RTL runs, numbers stay LTR, neutrals take context,

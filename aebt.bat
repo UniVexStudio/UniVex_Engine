@@ -1,5 +1,5 @@
 @echo off
-REM Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+REM Copyright (c) 2026 Westward Studio. All Rights Reserved.
 REM AEBuildTool (AEBT) Launcher for Windows
 
 set SCRIPT_DIR=%~dp0

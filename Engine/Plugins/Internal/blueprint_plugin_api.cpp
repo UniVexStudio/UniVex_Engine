@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "blueprint_plugin_api.h"
 
@@ -175,7 +175,7 @@ std::vector<BlueprintPluginManifest> BlueprintPluginManager::DiscoverManifests(
         if (ec || !entry.is_regular_file()) {
             continue;
         }
-        if (entry.path().extension() != ".uvbpplugin") {
+        if (entry.path().extension() != ".aebpplugin") {
             continue;
         }
         std::ifstream in(entry.path());

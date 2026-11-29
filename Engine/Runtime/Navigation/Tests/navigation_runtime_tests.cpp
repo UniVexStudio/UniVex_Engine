@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // Tests for the navigation runtime: the ECS half where a region becomes a cached navmesh and an
 // agent becomes a steering state that publishes into its component.

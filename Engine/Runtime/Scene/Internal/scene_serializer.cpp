@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "scene_serializer.h"
@@ -38,7 +38,6 @@
 
 #include "asset_guid.h"
 #include "ae_file_envelope.h"
-#include "legacy_extension_migration.h"
 #include "scene_content_upgrade.h"
 #include "logging_macros.h"
 #include "unresolved_components_component.h"
@@ -2243,13 +2242,8 @@ template <typename T, typename FromJsonFunc, typename ValidateFunc>
         // marker component followed. A document written before this carries the left-hand name.
         {"OutlinerViewportComponent", "OutlinerViewport3DComponent"},
     };
-    // Files saved before the suffix-removal pass store component names ending in "UVE".
-    std::string_view base = name;
-    if (base.size() > 3U && base.ends_with("UVE")) {
-        base.remove_suffix(3U);
-    }
-    const auto it = kLegacyNames.find(base);
-    return it != kLegacyNames.end() ? it->second : base;
+    const auto it = kLegacyNames.find(name);
+    return it != kLegacyNames.end() ? it->second : name;
 }
 
 // --- Metadata-driven (de)serialization ------------------------------------------------------
@@ -4403,23 +4397,6 @@ std::string_view CanonicalSceneComponentName(const std::string_view name) noexce
 
 namespace {
 
-/// Rewrites legacy asset extensions in every string of `value`, recursively. True when any changed.
-bool RewriteLegacyPathsInJson(nlohmann::json& value) {
-    bool changed = false;
-    if (value.is_string()) {
-        std::string text = value.get<std::string>();
-        if (Asset::RewriteLegacyExtensionsInText(text)) {
-            value = std::move(text);
-            changed = true;
-        }
-    } else if (value.is_array() || value.is_object()) {
-        for (nlohmann::json& child : value) {
-            changed = RewriteLegacyPathsInJson(child) || changed;
-        }
-    }
-    return changed;
-}
-
 /// Renames retired component keys in one entity's component object. A retired key whose current
 /// name is already present is left alone: the current one is the truth and nothing is dropped.
 bool CanonicalizeComponentKeys(nlohmann::json& components) {
@@ -4447,7 +4424,7 @@ bool CanonicalizeComponentKeys(nlohmann::json& components) {
     std::string extension = path.extension().string();
     std::ranges::transform(extension, extension.begin(),
                            [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return extension == ".uvscene" || extension == ".uvprefab" || extension == ".uventity";
+    return extension == ".aescene" || extension == ".aeprefab" || extension == ".aeentity";
 }
 
 } // namespace
@@ -4506,7 +4483,6 @@ SceneContentUpgradeReport UpgradeSceneContent(const std::filesystem::path& conte
                 }
             }
         }
-        changed = RewriteLegacyPathsInJson(payload) || changed;
         if (!changed) {
             continue;
         }

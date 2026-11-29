@@ -2,10 +2,10 @@
 //                                AfterlightEngine
 //
 // AfterlightEngine (AE) — Proprietary Game Engine
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // Unauthorized copying, modification, distribution, or use of this code
 // in whole or in part is strictly prohibited without express written
-// permission from UniVex Studios.
+// permission from Westward Studio.
 // Violators will be prosecuted to the fullest extent of the law.
 
 
@@ -152,10 +152,10 @@ public:
     [[nodiscard]] Threading::IThreadPool& GetThreadPool() const noexcept;
     [[nodiscard]] CommandLine::ICommandLine& GetCommandLine() const noexcept;
     [[nodiscard]] Config::IConfigManager& GetConfigManager() const noexcept;
-    /// The project's settings (project.uvsettings): the settings that belong to the project and
+    /// The project's settings (project.aesettings): the settings that belong to the project and
     /// ship with it, as opposed to one person's editor preferences in GetConfigManager().
     [[nodiscard]] Config::SettingsDocument& GetProjectSettings() const noexcept;
-    /// The project's input map (project.uvinput): its named actions and their bindings.
+    /// The project's input map (project.aeinput): its named actions and their bindings.
     [[nodiscard]] Core::InputMapDocument& GetInputMap() const noexcept;
     [[nodiscard]] Scene::IEntityManager& GetEntityManager() const noexcept;
     [[nodiscard]] Scene::ISceneGraph& GetSceneGraph() const noexcept;

@@ -1,8 +1,8 @@
-#include "univex/math/mat4.h"
+#include "ae/math/mat4.h"
 
 #include <cmath>
 
-namespace univex::math {
+namespace ae::math {
 
 Mat4 Mat4::Perspective(float fovYRadians, float aspect, float nearZ, float farZ) {
     const float f = 1.f / std::tan(fovYRadians * 0.5f);
@@ -116,4 +116,4 @@ std::optional<Mat4> Mat4::Inverse(const Mat4& mat) {
     return Mat4(inv);
 }
 
-} // namespace univex::math
+} // namespace ae::math

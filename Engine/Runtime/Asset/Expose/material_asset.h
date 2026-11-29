@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -109,7 +109,7 @@ enum class MaterialMap : std::uint8_t {
     Count = 7,
 };
 
-/// The CPU-side, engine-native representation of a `.uvmat` asset (Part 2's file-format table):
+/// The CPU-side, engine-native representation of a `.aemat` asset (Part 2's file-format table):
 /// a PBR material — Albedo, Normal, Metallic, Roughness, AO, Emissive (Part 7.2's
 /// `MaterialSystem` workflow). Textures and shaders are referenced by `AssetGuid`, never a
 /// file path — matching the master spec's "No file path dependencies in scenes" rule
@@ -241,12 +241,12 @@ struct MaterialAsset {
                                                        const Math::Vector3& cameraPosition,
                                                        Math::Quaternion& outRotation) noexcept;
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::Material`, filling `outMaterial`.
+/// Loads `path` as a `.ae*` envelope with `AssetKind::Material`, filling `outMaterial`.
 /// Returns false (logging the reason) if the file is missing/malformed, isn't actually a
 /// Material asset, or is missing an expected field.
 [[nodiscard]] bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMaterial);
 
-/// Writes `material` to `path` as a `.uve*` envelope with `AssetKind::Material`. Returns false
+/// Writes `material` to `path` as a `.ae*` envelope with `AssetKind::Material`. Returns false
 /// (logging the reason) for invalid finite/range fields or a file publication failure; invalid
 /// descriptors are rejected before opening the destination.
 [[nodiscard]] bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::path& path);

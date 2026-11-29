@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -73,7 +73,7 @@ struct ActivityState final {
     bool keyboardShown = false;
     /// Remaining frames to keep draining the IME queue after keyboardShown turns false.
     int imeDrainTailFrames = 0;
-    /// Last polled hardware mouse/keyboard connection state from UniVexActivity.
+    /// Last polled hardware mouse/keyboard connection state from AEActivity.
     bool lastHardwareInputConnected = false;
     /// Timestamp (steady ms) of the last touch, key, IME, or lifecycle interaction (for smart idle).
     std::int64_t lastInteractionMs = 0;

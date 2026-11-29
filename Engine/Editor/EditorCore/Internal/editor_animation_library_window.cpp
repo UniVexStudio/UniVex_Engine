@@ -1,4 +1,4 @@
-// The Animation Library window's state: a `.uvanimlib` opened from Content. The window itself is
+// The Animation Library window's state: a `.aeanimlib` opened from Content. The window itself is
 // PRISM's (shell/anim_library/editor_animation_library_editor). Direct edits (remove, reorder,
 // rename) write the file at once; bulk clip additions run one-by-one through the paced queue so
 // adding dozens or hundreds of animations never stalls the UI or spikes RAM.
@@ -39,7 +39,7 @@ namespace {
 }
 
 [[nodiscard]] bool IsAnimClipPath(const std::filesystem::path& path) {
-    return LowerAscii(Utf8GenericString(path.extension())) == ".uvanim";
+    return LowerAscii(Utf8GenericString(path.extension())) == ".aeanim";
 }
 
 [[nodiscard]] std::string NormalizeRelativeFolderKey(const std::filesystem::path& folder) {
@@ -140,7 +140,7 @@ void Editor::RefreshAnimationLibraryWindow(const std::filesystem::path& libraryA
 std::size_t Editor::AppendClipsToAnimationLibrary(
     const std::filesystem::path& libraryAbsolute,
     const std::vector<std::filesystem::path>& clipAbsolutePaths) {
-    // Direct synchronous funnel (e.g. single-file drop onto a closed `.uvanimlib` in Content):
+    // Direct synchronous funnel (e.g. single-file drop onto a closed `.aeanimlib` in Content):
     // validates via streaming SAX summary so keyframe curves are never allocated in RAM.
     Asset::AnimationLibraryAsset library;
     if (!Asset::LoadAnimationLibraryAsset(libraryAbsolute, library)) {
@@ -179,7 +179,7 @@ void Editor::QueueClipsForAnimationLibrary(const std::filesystem::path& libraryA
                                            const std::vector<std::filesystem::path>& clipAbsolutePaths) {
     if (clipAbsolutePaths.empty()) {
         if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->assetPath == libraryAbsolute) {
-            m_animationLibraryWindow->status = "Nothing new to add: only .uvanim clips not already listed join.";
+            m_animationLibraryWindow->status = "Nothing new to add: only .aeanim clips not already listed join.";
             m_animationLibraryWindow->statusIsError = false;
         }
         return;
@@ -311,7 +311,7 @@ bool Editor::PollAnimationLibraryAddQueue(const std::size_t maxClips, const doub
                 queue.addedCount > 0U
                     ? (queue.addedCount == 1U ? "Added 1 clip."
                                               : "Added " + std::to_string(queue.addedCount) + " clips.")
-                    : "Nothing new to add: only .uvanim clips not already listed join.";
+                    : "Nothing new to add: only .aeanim clips not already listed join.";
             m_animationLibraryWindow->statusIsError = false;
         }
     }
@@ -333,7 +333,7 @@ std::vector<std::filesystem::path> Editor::CollectAnimationClipsInFolder(
             if (entry.kind != Asset::ProjectFileEntryKind::File || !IsAnimClipPath(entry.relativePath)) {
                 continue;
             }
-            // Strictly direct `.uvanim` files inside `relativeFolder` — nested subfolders are excluded.
+            // Strictly direct `.aeanim` files inside `relativeFolder` — nested subfolders are excluded.
             if (NormalizeRelativeFolderKey(entry.relativePath.parent_path()) != targetFolder) {
                 continue;
             }
@@ -381,7 +381,7 @@ std::optional<std::filesystem::path> Editor::CreateAnimationLibraryFromFolder(
     const std::string rawFolderName =
         normalizedFolder.empty() ? std::string{"Animations"} : Utf8String(relativeFolder.lexically_normal().filename());
     const std::string baseStem = SafeLibraryId(rawFolderName.empty() || rawFolderName == "." ? "Animations" : rawFolderName);
-    const std::filesystem::path libraryPath = MakeUniqueContentPath(folderAbs, baseStem, ".uvanimlib");
+    const std::filesystem::path libraryPath = MakeUniqueContentPath(folderAbs, baseStem, ".aeanimlib");
 
     Asset::AnimationLibraryAsset library;
     library.libraryId = SafeLibraryId(Utf8String(libraryPath.stem()));

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - blueprint authoring tools: auto-layout, collapse-to-subgraph, variables panel, debugger breakpoints.
 #include "prism/BlueprintGraph.h"
 #include "prism/BlueprintVM.h"

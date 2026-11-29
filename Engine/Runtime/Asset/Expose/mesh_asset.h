@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -18,7 +18,7 @@ namespace AE::Asset {
 
 /// One vertex of a MeshAsset: position, normal, one UV set, and a tangent-space basis
 /// direction. `tangent`/`tangentHandedness` are runtime-derived rather than serialized in the
-/// current `.uvmodel` payload, preserving compatibility with existing meshes while providing the
+/// current `.aemodel` payload, preserving compatibility with existing meshes while providing the
 /// canonical material shader the TBN data normal mapping needs. Skinned meshes/LODs remain
 /// future-increment work.
 struct MeshVertex {
@@ -41,7 +41,7 @@ inline constexpr std::size_t kMaxJointInfluences = 4U;
 /// Parallel to MeshAsset::vertices rather than a member of MeshVertex, deliberately. A
 /// skinned mesh is the exception, not the rule: folding 32 bytes of joint data into every vertex
 /// of every static mesh in the engine would cost memory on the common case to serve the rare one,
-/// and the existing `.uvmodel` payload writes MeshVertex field by field - growing that struct
+/// and the existing `.aemodel` payload writes MeshVertex field by field - growing that struct
 /// would change the serialized vertex stride for files that contain no skinning at all.
 ///
 /// Weights are stored as they were authored, NOT silently renormalized. A weight set that does
@@ -126,7 +126,7 @@ inline constexpr std::uint32_t kInvalidMeshSurfaceMaterialSlot = 0xFFFFFFFFU;
 
 /// One drawable range of a mesh: a run of triangles in the index buffer, shaded by one material.
 ///
-/// WHY THIS EXISTS. A `.uvmodel` historically held ONE index buffer and a list of material
+/// WHY THIS EXISTS. A `.aemodel` historically held ONE index buffer and a list of material
 /// references, which was enough to say which materials a model carried but not which triangles
 /// used them - every draw had to assume the whole buffer belonged to the first material. A model
 /// authored with several material slots (a glTF mesh with several primitives, a car body whose
@@ -159,7 +159,7 @@ struct MeshSurface {
 /// thousands of material slots is a corrupted import, not authored content.
 inline constexpr std::size_t kMaximumMeshSurfaces = 4096U;
 
-/// The CPU-side, engine-native representation of a `.uvmodel` asset (Part 2's file-format
+/// The CPU-side, engine-native representation of a `.aemodel` asset (Part 2's file-format
 /// table): triangle vertex/index data plus a precomputed local-space bounding box (used for
 /// frustum culling once `MeshRenderer` exists, Increment 13). Purely CPU-side data — turning
 /// this into GPU buffers is a future increment's concern (Renderer3D's resource cache); this
@@ -368,7 +368,7 @@ inline constexpr std::size_t kMaximumMeshMorphTargetDeltas = 1U << 20U;
 /// that can reject an asset should use TryGenerateMeshTangents instead.
 void GenerateMeshTangents(std::span<MeshVertex> vertices, std::span<const std::uint32_t> indices);
 
-/// Loads `path` as a `.uve*` envelope with `AssetKind::Mesh`, filling `outMesh`. Returns false
+/// Loads `path` as a `.ae*` envelope with `AssetKind::Mesh`, filling `outMesh`. Returns false
 /// (logging the reason) if the file is missing/malformed, isn't actually a Mesh asset, its
 /// serialized vertex/index counts do not fit the remaining payload before allocation, or its
 /// index data is structurally invalid (any index `>= outMesh.vertices.size()`, which would cause
@@ -377,7 +377,7 @@ void GenerateMeshTangents(std::span<MeshVertex> vertices, std::span<const std::u
 /// `IAssetManager::RegisterLoader<MeshAsset>()` expects.
 [[nodiscard]] bool LoadMeshAsset(const std::filesystem::path& path, MeshAsset& outMesh);
 
-/// Writes `mesh` to `path` as a `.uve*` envelope with `AssetKind::Mesh`. Returns false (logging
+/// Writes `mesh` to `path` as a `.ae*` envelope with `AssetKind::Mesh`. Returns false (logging
 /// the reason) if the file can't be written.
 [[nodiscard]] bool SaveMeshAsset(const MeshAsset& mesh, const std::filesystem::path& path);
 

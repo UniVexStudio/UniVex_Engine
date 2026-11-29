@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <string>
 #include <thread>
@@ -17,14 +17,14 @@ TEST(ThreadNamingTest, SetAndGet_RoundTripOnANamedThread) {
     bool set = false;
     bool fetched = false;
     std::thread worker([&observed, &set, &fetched] {
-        set = SetCurrentThreadName("uve-test");
+        set = SetCurrentThreadName("ae-test");
         fetched = TryGetCurrentThreadName(observed);
     });
     worker.join();
     if (!set || !fetched) {
         GTEST_SKIP() << "Thread naming is not supported on this platform.";
     }
-    EXPECT_EQ(observed, "uve-test");
+    EXPECT_EQ(observed, "ae-test");
 }
 
 #if defined(__linux__)
@@ -32,12 +32,12 @@ TEST(ThreadNamingTest, LongNames_TruncateToFifteenBytesOnLinux) {
     std::string observed;
     bool fetched = false;
     std::thread worker([&observed, &fetched] {
-        static_cast<void>(SetCurrentThreadName("uve-very-long-thread-name-past-the-limit"));
+        static_cast<void>(SetCurrentThreadName("ae-very-long-thread-name-past-the-limit"));
         fetched = TryGetCurrentThreadName(observed);
     });
     worker.join();
     ASSERT_TRUE(fetched);
-    EXPECT_EQ(observed, "uve-very-long-t");
+    EXPECT_EQ(observed, "ae-very-long-t");
     EXPECT_EQ(observed.size(), 15U);
 }
 #endif

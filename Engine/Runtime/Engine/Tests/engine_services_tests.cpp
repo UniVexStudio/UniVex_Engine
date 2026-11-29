@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "engine_services.h"
@@ -1221,15 +1221,15 @@ TEST(EngineServicesTest, Accessors_ProveInterfacesAreGenuinelySubstitutable) {
                                                                    services.GetDerivedArtifactCache()));
     static_cast<void>(services.GetAssetImportQueue().Tick());
     static_cast<void>(services.GetSceneSerializer().Save(
-        services.GetEntityManager(), {}, "unused.uvscene", Scene::SceneAssetType::Scene));
+        services.GetEntityManager(), {}, "unused.aescene", Scene::SceneAssetType::Scene));
     static_cast<void>(services.GetPrefabSystem().SavePrefab(
         services.GetEntityManager(), services.GetAssetDatabase(), Scene::kInvalidEntity,
-        "unused.uvprefab"));
+        "unused.aeprefab"));
     services.GetHotReload().Poll(services.GetAssetManager(), services.GetAssetDatabase(), 0.0);
     services.GetAssetManager().CollectGarbage();
     static_cast<void>(
         services.GetAssetImporter().Import("unused_source", "unused_dest", services.GetAssetDatabase()));
-    static_cast<void>(services.GetAssetBundle().Pack({}, "unused.uvbundle"));
+    static_cast<void>(services.GetAssetBundle().Pack({}, "unused.aebundle"));
     static_cast<void>(services.GetFileSystem().WriteFile("unused.txt", {}));
     static_cast<void>(services.GetRenderDevice().CreateBuffer(Render::BufferDesc{}));
     services.GetShaderManager().Update(0.0);

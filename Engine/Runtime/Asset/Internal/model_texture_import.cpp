@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "model_texture_import.h"
 
@@ -170,7 +170,7 @@ constexpr std::string_view kBmpSignature{"BM", 2U};
         }
 
         const std::filesystem::path texturePath =
-            destinationPath.parent_path() / (std::string(textureStem) + ".uvtex");
+            destinationPath.parent_path() / (std::string(textureStem) + ".aetex");
         if (!PublishAssetAtomically(
                 texturePath, options.importerName, options.temporarySuffix,
                 [&texture](const std::filesystem::path& temporaryPath) {

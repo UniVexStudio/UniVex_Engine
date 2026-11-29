@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <cstddef>
 #include <filesystem>
@@ -40,7 +40,7 @@ TEST(FontAssetTest, IsValid_AcceptsEverySfntMagicAndRejectsTheRest) {
 }
 
 TEST(FontAssetTest, SaveThenLoad_RoundTripsFamilyAndBytes) {
-    const std::filesystem::path path = "ae_font_asset_tests_roundtrip.uvfont";
+    const std::filesystem::path path = "ae_font_asset_tests_roundtrip.aefont";
     RemoveFiles({path});
     const FontAsset font{"Liberation Sans", SfntBytes(0x00010000U)};
     ASSERT_TRUE(SaveFontAsset(font, path));
@@ -52,15 +52,15 @@ TEST(FontAssetTest, SaveThenLoad_RoundTripsFamilyAndBytes) {
 }
 
 TEST(FontAssetTest, Save_RefusesInvalidAssetsWithoutWriting) {
-    const std::filesystem::path path = "ae_font_asset_tests_invalid.uvfont";
+    const std::filesystem::path path = "ae_font_asset_tests_invalid.aefont";
     RemoveFiles({path});
     EXPECT_FALSE(SaveFontAsset(FontAsset{"Family", {}}, path));
     EXPECT_FALSE(std::filesystem::exists(path));
 }
 
 TEST(FontAssetTest, Load_RejectsWrongKindAndTruncatedPayloads) {
-    const std::filesystem::path wrongKind = "ae_font_asset_tests_wrongkind.uvfont";
-    const std::filesystem::path truncated = "ae_font_asset_tests_truncated.uvfont";
+    const std::filesystem::path wrongKind = "ae_font_asset_tests_wrongkind.aefont";
+    const std::filesystem::path truncated = "ae_font_asset_tests_truncated.aefont";
     RemoveFiles({wrongKind, truncated});
     ASSERT_TRUE(WriteAeFile(wrongKind, AssetKind::Blob, {std::byte{0x01}}));
     ASSERT_TRUE(WriteAeFile(truncated, AssetKind::Font, {std::byte{0x01}, std::byte{0x02}}));

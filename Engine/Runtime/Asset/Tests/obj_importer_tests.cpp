@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "asset_importer.h"
@@ -41,7 +41,7 @@ void WriteObjFixture(const std::filesystem::path& path, const std::string_view s
 
 TEST(ObjImporterTest, Import_ValidObjPublishesAeModelAndRegistersGuid) {
     const std::filesystem::path sourcePath = "ae_obj_importer_tests_triangle.obj";
-    const std::filesystem::path destinationPath = "ae_obj_importer_tests_triangle.uvmodel";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_triangle.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
@@ -69,10 +69,10 @@ TEST(ObjImporterTest, Import_ObjWithMtl_PublishesItsMaterialsAndTextures) {
     const std::filesystem::path sourcePath = "ae_obj_importer_tests_material.obj";
     const std::filesystem::path libraryPath = "ae_obj_importer_tests_material.mtl";
     const std::filesystem::path textureSourcePath = "ae_obj_importer_tests_diffuse.png";
-    const std::filesystem::path destinationPath = "ae_obj_importer_tests_material.uvmodel";
-    const std::filesystem::path greenPath = "ae_obj_importer_tests_material.GreenPaint.uvmat";
-    const std::filesystem::path redPath = "ae_obj_importer_tests_material.RedPaint.uvmat";
-    const std::filesystem::path texturePath = "ae_obj_importer_tests_diffuse.uvtex";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_material.aemodel";
+    const std::filesystem::path greenPath = "ae_obj_importer_tests_material.GreenPaint.aemat";
+    const std::filesystem::path redPath = "ae_obj_importer_tests_material.RedPaint.aemat";
+    const std::filesystem::path texturePath = "ae_obj_importer_tests_diffuse.aetex";
     for (const auto& path : {sourcePath, libraryPath, textureSourcePath, destinationPath, greenPath, redPath,
                              texturePath}) {
         std::filesystem::remove(path);
@@ -138,9 +138,9 @@ TEST(ObjImporterTest, Import_ObjWithMtl_PublishesItsMaterialsAndTextures) {
 TEST(ObjImporterTest, Import_MultipleUsemtlRuns_PublishOneSurfacePerRun) {
     const std::filesystem::path sourcePath = "ae_obj_importer_tests_surfaces.obj";
     const std::filesystem::path libraryPath = "ae_obj_importer_tests_surfaces.mtl";
-    const std::filesystem::path destinationPath = "ae_obj_importer_tests_surfaces.uvmodel";
-    const std::filesystem::path greenPath = "ae_obj_importer_tests_surfaces.Green.uvmat";
-    const std::filesystem::path redPath = "ae_obj_importer_tests_surfaces.Red.uvmat";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_surfaces.aemodel";
+    const std::filesystem::path greenPath = "ae_obj_importer_tests_surfaces.Green.aemat";
+    const std::filesystem::path redPath = "ae_obj_importer_tests_surfaces.Red.aemat";
     for (const auto& path : {sourcePath, libraryPath, destinationPath, greenPath, redPath}) {
         std::filesystem::remove(path);
     }
@@ -180,7 +180,7 @@ TEST(ObjImporterTest, Import_MultipleUsemtlRuns_PublishOneSurfacePerRun) {
 
 TEST(ObjImporterTest, Import_InvalidObjPreservesExistingDestinationAndDoesNotRegister) {
     const std::filesystem::path sourcePath = "ae_obj_importer_tests_invalid.obj";
-    const std::filesystem::path destinationPath = "ae_obj_importer_tests_existing.uvmodel";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_existing.aemodel";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nf 1 2 3\n");
@@ -204,7 +204,7 @@ TEST(ObjImporterTest, Import_InvalidObjPreservesExistingDestinationAndDoesNotReg
 
 TEST(ObjImporterTest, Import_WrongDestinationExtensionFailsBeforePublish) {
     const std::filesystem::path sourcePath = "ae_obj_importer_tests_wrong_destination.obj";
-    const std::filesystem::path destinationPath = "ae_obj_importer_tests_wrong_destination.uvmodel.tmp";
+    const std::filesystem::path destinationPath = "ae_obj_importer_tests_wrong_destination.aemodel.tmp";
     std::filesystem::remove(sourcePath);
     std::filesystem::remove(destinationPath);
     WriteObjFixture(sourcePath, "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");

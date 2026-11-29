@@ -144,7 +144,7 @@ using Json = nlohmann::json;
 }
 
 [[nodiscard]] std::optional<EditorProjectPackage> DecodePackage(const Json& json) {
-    if (!json.is_object() || json.value("format", "") != "uvproject") {
+    if (!json.is_object() || json.value("format", "") != "aeproject") {
         return std::nullopt;
     }
 
@@ -313,7 +313,7 @@ using Json = nlohmann::json;
             }
         }
     }
-    // value(...) rather than at(...): older .uvproject files predate this field and have no
+    // value(...) rather than at(...): older .aeproject files predate this field and have no
     // "startupScenePath" key at all - they must still load, just with no startup scene configured.
     package.startupScenePath = json.value("startupScenePath", std::string{});
     if (json.contains("rendererProfile")) {
@@ -398,7 +398,7 @@ using Json = nlohmann::json;
     applicationSettings["applicationIdentifiersByTarget"] = std::move(identifiers);
     applicationSettings["iconPathsByTarget"] = std::move(iconTargets);
 
-    return Json{{"format", "uvproject"},
+    return Json{{"format", "aeproject"},
                    {"schemaVersion", package.schemaVersion},
                    {"revision", package.revision},
                    {"projectId", package.projectId},
@@ -428,7 +428,7 @@ using Json = nlohmann::json;
         std::filesystem::create_directories(parent, error);
         if (error) {
             return MakeResult(EditorProjectPackageCode::WriteFailed,
-                                 "Unable to create the .uvproject parent directory.");
+                                 "Unable to create the .aeproject parent directory.");
         }
     }
 
@@ -437,7 +437,7 @@ using Json = nlohmann::json;
         std::ofstream output(temporaryPath, std::ios::binary | std::ios::trunc);
         if (!output.is_open()) {
             return MakeResult(EditorProjectPackageCode::WriteFailed,
-                                 "Unable to open the temporary .uvproject file.");
+                                 "Unable to open the temporary .aeproject file.");
         }
         output << json.dump(2) << '\n';
         output.flush();
@@ -445,7 +445,7 @@ using Json = nlohmann::json;
             output.close();
             std::filesystem::remove(temporaryPath, error);
             return MakeResult(EditorProjectPackageCode::WriteFailed,
-                                 "Unable to write the complete temporary .uvproject file.");
+                                 "Unable to write the complete temporary .aeproject file.");
         }
     }
 
@@ -454,9 +454,9 @@ using Json = nlohmann::json;
     if (error) {
         std::filesystem::remove(temporaryPath, error);
         return MakeResult(EditorProjectPackageCode::WriteFailed,
-                             "Unable to atomically publish the .uvproject file.");
+                             "Unable to atomically publish the .aeproject file.");
     }
-    return MakeResult(EditorProjectPackageCode::Applied, "The .uvproject package was published.");
+    return MakeResult(EditorProjectPackageCode::Applied, "The .aeproject package was published.");
 }
 
 } // namespace
@@ -465,32 +465,32 @@ EditorProjectPackageResult EditorProjectPackageCodec::Validate(
     const EditorProjectPackage& package) noexcept {
     if (package.schemaVersion != kCurrentEditorProjectSchemaVersion) {
         return MakeResult(EditorProjectPackageCode::UnsupportedSchema,
-                             "The .uvproject schema version is unsupported.");
+                             "The .aeproject schema version is unsupported.");
     }
     if (package.revision == 0U) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject revision must be nonzero.");
+                             "The .aeproject revision must be nonzero.");
     }
     if (!IsProjectId(package.projectId)) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject project ID is empty or contains unsupported characters.");
+                             "The .aeproject project ID is empty or contains unsupported characters.");
     }
     if (!IsBoundedText(package.displayName, kMaximumEditorProjectNameBytes, true)) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject display name is empty or exceeds its bound.");
+                             "The .aeproject display name is empty or exceeds its bound.");
     }
     if (!IsBoundedText(package.productMetadata.name, kMaximumEditorProductNameBytes, false) ||
         !IsBoundedText(package.productMetadata.shortName, kMaximumEditorProductShortNameBytes, false) ||
         !IsBoundedText(package.productMetadata.description, kMaximumEditorProductDescriptionBytes, false) ||
         !IsBoundedText(package.productMetadata.version, kMaximumEditorProductVersionBytes, true)) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject product metadata exceeds its bounds, contains a null byte, or "
+                             "The .aeproject product metadata exceeds its bounds, contains a null byte, or "
                              "has an empty version.");
     }
     if (!IsRelativePath(package.contentRoot) || !IsRelativePath(package.assetDatabasePath) ||
         !IsRelativePath(package.settingsPath)) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The .uvproject paths must be bounded, relative, normalized, and traversal-free.");
+                             "The .aeproject paths must be bounded, relative, normalized, and traversal-free.");
     }
     const EditorProjectApplicationSettings& application = package.applicationSettings;
     if (!IsBoundedText(application.publisherName, kMaximumEditorPublisherNameBytes, false) ||
@@ -521,7 +521,7 @@ EditorProjectPackageResult EditorProjectPackageCodec::Validate(
         GetDisplayOrientationName(application.orientation).empty() || application.allowedOrientations.empty() ||
         application.allowedOrientations.size() > 6U) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject application metadata exceeds its bounds or contains an invalid value.");
+                             "The .aeproject application metadata exceeds its bounds or contains an invalid value.");
     }
     std::array<bool, 6U> orientationSeen{};
     bool requestedOrientationAllowed = application.orientation == DisplayOrientation::Auto;
@@ -547,27 +547,27 @@ EditorProjectPackageResult EditorProjectPackageCodec::Validate(
     for (const float channel : application.splashBackgroundColor) {
         if (!std::isfinite(channel) || channel < 0.0F || channel > 1.0F) {
             return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                                 "The .uvproject splash background color must contain finite channels in [0, 1].");
+                                 "The .aeproject splash background color must contain finite channels in [0, 1].");
         }
     }
     if (!application.splashImagePath.empty() && !IsRelativePath(application.splashImagePath)) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The .uvproject splash image path must be relative, normalized, and traversal-free.");
+                             "The .aeproject splash image path must be relative, normalized, and traversal-free.");
     }
     if (!application.cursorImagePath.empty() &&
         (!IsRelativePath(application.cursorImagePath) ||
          LowercaseExtension(application.cursorImagePath) != ".png")) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The .uvproject cursor image must be a supported PNG under Content.");
+                             "The .aeproject cursor image must be a supported PNG under Content.");
     }
     if (!IsRelativePath(application.crashDumpDirectory)) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The .uvproject crash dump directory must be relative, normalized, and traversal-free.");
+                             "The .aeproject crash dump directory must be relative, normalized, and traversal-free.");
     }
     for (const auto& [target, identifier] : application.applicationIdentifiersByTarget) {
         if (!IsSupportedApplicationTarget(target) || !IsReverseDomainIdentifier(identifier)) {
             return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                                 "The .uvproject application identifiers must use supported targets and "
+                                 "The .aeproject application identifiers must use supported targets and "
                                  "reverse-domain names.");
         }
     }
@@ -575,13 +575,13 @@ EditorProjectPackageResult EditorProjectPackageCodec::Validate(
         if (!IsSupportedApplicationTarget(target) || icons.empty() ||
             icons.size() > kMaximumEditorIconSizesPerTarget) {
             return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                                 "The .uvproject icon set has an unsupported target or size count.");
+                                 "The .aeproject icon set has an unsupported target or size count.");
         }
         for (const auto& [pixelSize, iconPath] : icons) {
             if (pixelSize == 0U || pixelSize > 8192U || !IsRelativePath(iconPath) ||
                 !IsSupportedIconExtension(iconPath)) {
                 return MakeResult(EditorProjectPackageCode::InvalidPath,
-                                     "The .uvproject icon paths must be bounded supported image files under Content.");
+                                     "The .aeproject icon paths must be bounded supported image files under Content.");
             }
         }
     }
@@ -589,37 +589,27 @@ EditorProjectPackageResult EditorProjectPackageCodec::Validate(
     // paths above which every project always has - but once set, it must be just as safe.
     if (!package.startupScenePath.empty() && !IsRelativePath(package.startupScenePath)) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The .uvproject startup scene path must be bounded, relative, normalized, and "
+                             "The .aeproject startup scene path must be bounded, relative, normalized, and "
                              "traversal-free.");
     }
     if (GetRendererProfileName(package.rendererProfile).empty()) {
         return MakeResult(EditorProjectPackageCode::InvalidPackage,
-                             "The .uvproject rendererProfile contains an unsupported value.");
+                             "The .aeproject rendererProfile contains an unsupported value.");
     }
-    return MakeResult(EditorProjectPackageCode::Applied, "The .uvproject package is valid.");
+    return MakeResult(EditorProjectPackageCode::Applied, "The .aeproject package is valid.");
 }
 
 EditorProjectPackageLoadResult EditorProjectPackageCodec::Load(
     const std::filesystem::path& packagePath) {
     if (!IsPackagePath(packagePath)) {
         return {MakeResult(EditorProjectPackageCode::InvalidPath,
-                              "The project package path must use the .uvproject extension."), std::nullopt};
-    }
-
-    // A project saved before the rename is still "Name.uveditor": take it over under the new name.
-    std::error_code migrateError;
-    if (!std::filesystem::exists(packagePath, migrateError)) {
-        std::filesystem::path legacyPath = packagePath;
-        legacyPath.replace_extension(".uveditor");
-        if (std::filesystem::is_regular_file(legacyPath, migrateError)) {
-            std::filesystem::rename(legacyPath, packagePath, migrateError);
-        }
+                              "The project package path must use the .aeproject extension."), std::nullopt};
     }
 
     std::ifstream input(packagePath, std::ios::binary);
     if (!input.is_open()) {
         return {MakeResult(EditorProjectPackageCode::ReadFailed,
-                              "Unable to open the .uvproject package."), std::nullopt};
+                              "Unable to open the .aeproject package."), std::nullopt};
     }
 
     try {
@@ -627,7 +617,7 @@ EditorProjectPackageLoadResult EditorProjectPackageCodec::Load(
         const std::optional<EditorProjectPackage> package = DecodePackage(json);
         if (!package.has_value()) {
             return {MakeResult(EditorProjectPackageCode::ParseFailed,
-                                  "The .uvproject package has an invalid format marker."), std::nullopt};
+                                  "The .aeproject package has an invalid format marker."), std::nullopt};
         }
         const EditorProjectPackageResult validation = Validate(*package);
         if (!validation.IsAccepted()) {
@@ -636,7 +626,7 @@ EditorProjectPackageLoadResult EditorProjectPackageCodec::Load(
         return {validation, package};
     } catch (const std::exception&) {
         return {MakeResult(EditorProjectPackageCode::ParseFailed,
-                              "The .uvproject package is malformed or missing required fields."), std::nullopt};
+                              "The .aeproject package is malformed or missing required fields."), std::nullopt};
     }
 }
 
@@ -644,7 +634,7 @@ EditorProjectPackageResult EditorProjectPackageCodec::Save(
     const std::filesystem::path& packagePath, const EditorProjectPackage& package) {
     if (!IsPackagePath(packagePath)) {
         return MakeResult(EditorProjectPackageCode::InvalidPath,
-                             "The project package path must use the .uvproject extension.");
+                             "The project package path must use the .aeproject extension.");
     }
     const EditorProjectPackageResult validation = Validate(package);
     if (!validation.IsAccepted()) {
@@ -662,15 +652,15 @@ EditorProjectPackageResult EditorProjectPackageCodec::ApplyUpdate(
     }
     if (current.package->revision != expectedRevision) {
         return MakeResult(EditorProjectPackageCode::RevisionConflict,
-                             "The .uvproject update expected a different current revision.");
+                             "The .aeproject update expected a different current revision.");
     }
     if (current.package->projectId != replacement.projectId) {
         return MakeResult(EditorProjectPackageCode::ProjectIdentityConflict,
-                             "The .uvproject update belongs to a different project.");
+                             "The .aeproject update belongs to a different project.");
     }
     if (replacement.revision <= current.package->revision) {
         return MakeResult(EditorProjectPackageCode::RevisionConflict,
-                             "The .uvproject replacement revision must be strictly newer.");
+                             "The .aeproject replacement revision must be strictly newer.");
     }
     const EditorProjectPackageResult validation = Validate(replacement);
     if (!validation.IsAccepted()) {

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #pragma once
 
@@ -108,7 +108,7 @@ inline constexpr std::string_view kWindowCursorVisible = "window.cursor.visible"
 inline constexpr std::string_view kWindowCursorConfined = "window.cursor.confined";
 inline constexpr std::string_view kWindowTitleFormat = "window.titleFormat";
 inline constexpr std::string_view kWindowAppendSceneInEditorPlay = "window.appendSceneNameInEditorPlayMode";
-/// The `.uventity` (Content-relative path) a player is spawned from when Play starts. Empty: none.
+/// The `.aeentity` (Content-relative path) a player is spawned from when Play starts. Empty: none.
 inline constexpr std::string_view kDefaultPlayerEntity = "game.player.defaultEntity";
 inline constexpr std::string_view kHeadless = "headless";
 } // namespace EngineProjectSettingId

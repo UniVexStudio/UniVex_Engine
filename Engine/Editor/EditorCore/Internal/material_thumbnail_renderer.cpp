@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "material_thumbnail_renderer.h"
@@ -12,7 +12,7 @@
 #include <cstring>
 #include <vector>
 
-// See uve/rhi_opengl/gl_functions_uve.h for why glext.h is safe to include here: it only
+// See ae/rhi_opengl/gl_functions_ae.h for why glext.h is safe to include here: it only
 // supplies Khronos PFNGL*PROC typedefs and GL_* constants, never a loader library. The GL proc
 // loading itself is not hand-rolled - this class shares the engine's one contract loader, exactly
 // like MeshThumbnailRenderer. The GL surface stays confined to this .cpp: the public header

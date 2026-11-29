@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 using System;
 using System.IO;
@@ -10,7 +10,7 @@ namespace AEBuildTool
         public static int Main(string[] args)
         {
             Console.WriteLine("AEBuildTool (AEBT) v1.0.0 - Standalone C# Engine Build System");
-            Console.WriteLine("Copyright (c) 2026 UniVex Studios. All Rights Reserved.\n");
+            Console.WriteLine("Copyright (c) 2026 Westward Studio. All Rights Reserved.\n");
 
             if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
             {

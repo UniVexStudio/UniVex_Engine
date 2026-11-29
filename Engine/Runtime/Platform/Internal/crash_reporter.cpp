@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "crash_reporter.h"
 
@@ -426,7 +426,7 @@ CrashReporterResult CrashReporter::Install(const std::filesystem::path& dumpDire
         return {CrashReporterCode::AlreadyInstalled, {}, "Another crash reporter already owns the process handlers."};
     }
     std::unique_ptr<Impl> candidate = std::make_unique<Impl>();
-    const std::string fileStem = "uve-crash-" + CurrentTimestamp() + "-" + std::to_string(GetProcessId());
+    const std::string fileStem = "ae-crash-" + CurrentTimestamp() + "-" + std::to_string(GetProcessId());
 #if defined(_WIN32)
     std::filesystem::path reportPath;
     std::filesystem::path dumpPath;

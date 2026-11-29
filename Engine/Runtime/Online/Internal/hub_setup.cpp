@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "hub_setup.h"
 
@@ -36,19 +36,19 @@ inline constexpr std::string_view kPreviousSuffix = ".previous";
 #if !defined(_WIN32)
 // freedesktop.org locations under the per-user data folder.
 inline constexpr std::string_view kApplicationsDirectoryName = "applications";
-inline constexpr std::string_view kDesktopEntryFileName = "univex-hub.desktop";
+inline constexpr std::string_view kDesktopEntryFileName = "ae-hub.desktop";
 inline constexpr std::string_view kDesktopEntryCategories = "Development;IDE;";
 /// Desktop Entry Specification version the generated entry follows.
 inline constexpr std::string_view kDesktopEntrySpecVersion = "1.5";
 inline constexpr std::string_view kMimeDirectoryName = "mime";
 inline constexpr std::string_view kMimePackagesDirectoryName = "packages";
-inline constexpr std::string_view kMimeDefinitionFileName = "univex-project.xml";
+inline constexpr std::string_view kMimeDefinitionFileName = "ae-project.xml";
 /// Icon theme folders for the application icon and the project file icon.
 inline constexpr std::string_view kIconThemeDirectory = "icons/hicolor/256x256";
 inline constexpr std::string_view kApplicationIconContext = "apps";
 inline constexpr std::string_view kFileIconContext = "mimetypes";
 /// Icon theme name of the Hub's application icon.
-inline constexpr std::string_view kHubIconThemeName = "univex-hub";
+inline constexpr std::string_view kHubIconThemeName = "ae-hub";
 inline constexpr std::string_view kIconFileExtension = ".png";
 /// Refresh the desktop's caches after the files change; absent tools are fine.
 inline constexpr std::string_view kUpdateMimeDatabaseProgram = "update-mime-database";
@@ -57,8 +57,8 @@ inline constexpr std::string_view kUpdateDesktopDatabaseProgram = "update-deskto
 inline constexpr std::string_view kUninstallOption = "--uninstall";
 #if defined(_WIN32)
 inline constexpr std::wstring_view kUninstallRegistryKey =
-    L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\UniVexHub";
-inline constexpr std::wstring_view kShortcutFileName = L"UniVex Hub.lnk";
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\AfterlightHub";
+inline constexpr std::wstring_view kShortcutFileName = L"Afterlight Hub.lnk";
 /// Per-user file association: the extension's key names the program identifier's key.
 inline constexpr std::wstring_view kClassesRegistryKey = L"Software\\Classes\\";
 #endif
@@ -362,7 +362,7 @@ HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirect
         }
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
     }
-    return {true, "Added UniVex Hub to the Start menu."};
+    return {true, "Added Afterlight Hub to the Start menu."};
 #else
     const std::filesystem::path dataRoot = DesktopDataRoot(entriesRoot);
     if (dataRoot.empty()) {
@@ -405,7 +405,7 @@ HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirect
                   << "Exec=" << QuoteExecArgument(uninstaller.string()) << " " << kUninstallOption << "\n";
         }
         if (!entry) {
-            return {false, "Unable to add UniVex Hub to the applications menu."};
+            return {false, "Unable to add Afterlight Hub to the applications menu."};
         }
     }
     {
@@ -425,7 +425,7 @@ HubSetupResult RegisterHubWithDesktop(const std::filesystem::path& installDirect
     if (entriesRoot.empty()) {
         RefreshDesktopCaches(dataRoot);
     }
-    return {true, "Added UniVex Hub to the applications menu; project files open with it."};
+    return {true, "Added Afterlight Hub to the applications menu; project files open with it."};
 #endif
 }
 
@@ -463,7 +463,7 @@ HubSetupResult UninstallHub(const std::filesystem::path& installDirectory, const
     if (error) {
         return {false, "Unable to remove " + installDirectory.string() + ": " + error.message()};
     }
-    return {true, "UniVex Hub was removed. Your projects and downloaded engines were kept."};
+    return {true, "Afterlight Hub was removed. Your projects and downloaded engines were kept."};
 }
 
 } // namespace AE::Online

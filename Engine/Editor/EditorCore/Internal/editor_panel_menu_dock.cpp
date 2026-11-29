@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 // What is left of the previous menu bar and bottom dock once the PRISM level editor replaced them:
 // the preview sun / sky to scene actions, the plugin tools window, the packet capture section, and

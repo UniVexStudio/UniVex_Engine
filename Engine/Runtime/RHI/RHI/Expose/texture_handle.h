@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #pragma once
@@ -8,7 +8,7 @@
 namespace AE::Render {
 
 /// Opaque handle to a GPU texture resource created via IRenderDevice::CreateTexture().
-/// Instantiation of the shared ResourceHandle template - see resource_handle_uve.h for the
+/// Instantiation of the shared ResourceHandle template - see resource_handle_ae.h for the
 /// shared wrapper/equality/hash semantics.
 struct TextureTag {};
 using TextureHandle = ResourceHandle<TextureTag>;

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 
@@ -29,14 +29,14 @@ namespace {
 }
 
 TEST(PrefabMaturityEditorTest, SaveRefreshAndBridgeFacts_AreRevisionAwareAndPlayGuarded) {
-    const std::filesystem::path prefabPath = "ae_prefab_editor_maturity.uvprefab";
+    const std::filesystem::path prefabPath = "ae_prefab_editor_maturity.aeprefab";
     std::filesystem::remove(prefabPath);
 
     Core::EngineCore engine(MakePrefabEditorTestConfig());
     engine.Init();
     ASSERT_TRUE(engine.Load());
     {
-        Editor editor(engine.GetServices(), "ae_prefab_editor_maturity.uvscene", 100U, &engine);
+        Editor editor(engine.GetServices(), "ae_prefab_editor_maturity.aescene", 100U, &engine);
         editor.Init();
         EditorBridge bridge(editor);
         Core::EngineServices& services = engine.GetServices();

@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
 #include <string>
@@ -154,14 +154,14 @@ TEST_F(WidgetBlueprintTest, CreateWidgetThenAddToViewportShowsIt) {
     });
     BlueprintAsset graph;
     graph.parentKind = "Object3D";
-    graph.nodes = {Node(1U, "event_ready"), Node(2U, "ui_create_widget", {"", "Content/UI/WBP_Hud.uvwbp"}),
+    graph.nodes = {Node(1U, "event_ready"), Node(2U, "ui_create_widget", {"", "Content/UI/WBP_Hud.aewbp"}),
                    Node(3U, "ui_add_to_viewport", {"", "", "5"})};
     graph.wires = {BlueprintWire{1U, 0U, 2U, 0U}, BlueprintWire{2U, 0U, 3U, 0U}, BlueprintWire{2U, 1U, 3U, 1U}};
     const Blueprint::CompileResult compiled = Asset::CompileBlueprintGraph(graph, "BP_Player", "Object3D", host).result;
     ASSERT_TRUE(compiled.IsSuccess());
     Blueprint::BlueprintInstance instance(compiled.program, host);
     static_cast<void>(instance.RaiseEvent("ready"));
-    EXPECT_EQ(asked, "Content/UI/WBP_Hud.uvwbp");
+    EXPECT_EQ(asked, "Content/UI/WBP_Hud.aewbp");
     ASSERT_NE(made, kInvalidEntity);
     const CanvasComponent& canvas = entityManager.GetComponent<CanvasComponent>(made);
     EXPECT_TRUE(canvas.visible);
@@ -249,7 +249,7 @@ TEST(UIView3DTest, AViewIsValidOnlyWithASaneCameraAndEachStageStandsApartFarBelo
 
 TEST_F(WidgetBlueprintTest, TheFileKeepsItsWidgetsAndItsGraph) {
     const Entity root = MakeWidget();
-    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_widget_blueprint_test.uvwbp";
+    const std::filesystem::path file = std::filesystem::temp_directory_path() / "ae_widget_blueprint_test.aewbp";
     SceneSerializer serializer;
     ASSERT_TRUE(serializer.Save(entityManager, {root}, file, SceneAssetType::Prefab));
 

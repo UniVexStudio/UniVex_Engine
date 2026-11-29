@@ -1,9 +1,9 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
 // GL/glew.h (pulled in via gl_api.h) must be included before anything that might transitively pull
 // <GLFW/glfw3.h>, or GLFW's bundled GL header conflicts with GLEW's.
-#include "univex/render/gl_api.h"
+#include "ae/render/gl_api.h"
 
 #include <cstdint>
 #include <optional>
@@ -11,10 +11,10 @@
 
 #include "editor.h"
 #include "integration/editor_mesh_layer.h"
-#include "univex/camera/orbit_camera.h"
-#include "univex/render/infinite_grid_renderer.h"
-#include "univex/render/shader_program.h"
-#include "univex/render/studio_backdrop_renderer.h"
+#include "ae/camera/orbit_camera.h"
+#include "ae/render/infinite_grid_renderer.h"
+#include "ae/render/shader_program.h"
+#include "ae/render/studio_backdrop_renderer.h"
 #include "viewport_render_pass.h"
 
 namespace AE::Core {
@@ -90,10 +90,10 @@ void main() {
     /// Ensures GLEW, `ViewportRenderPass`, and sized scene/MSAA/resolve framebuffers are ready.
     [[nodiscard]] bool PrepareFrame(int width, int height);
 
-    [[nodiscard]] univex::app::ViewportRenderPass& RenderPass() noexcept { return *m_renderPass; }
-    [[nodiscard]] const univex::app::ViewportRenderPass& RenderPass() const noexcept { return *m_renderPass; }
-    [[nodiscard]] univex::integration::EditorMeshLayer& MeshLayer() noexcept { return m_meshLayer; }
-    [[nodiscard]] const univex::render::StudioBackdropRenderer* StudioBackdrop();
+    [[nodiscard]] ae::app::ViewportRenderPass& RenderPass() noexcept { return *m_renderPass; }
+    [[nodiscard]] const ae::app::ViewportRenderPass& RenderPass() const noexcept { return *m_renderPass; }
+    [[nodiscard]] ae::integration::EditorMeshLayer& MeshLayer() noexcept { return m_meshLayer; }
+    [[nodiscard]] const ae::render::StudioBackdropRenderer* StudioBackdrop();
 
     /// Returns the active drawing framebuffer (MSAA FBO when multisampled, otherwise single-sample scene FBO).
     [[nodiscard]] GLuint ActiveDrawFbo() const noexcept { return m_msaaFbo != 0U ? m_msaaFbo : m_sceneFbo; }
@@ -116,10 +116,10 @@ void main() {
     void ApplyGridAppearance(const Editor::Editor& editor,
                                 const Editor::Editor::ViewportOverlayState& overlayState,
                                 bool visible,
-                                univex::render::GridPlane plane);
+                                ae::render::GridPlane plane);
 
-    [[nodiscard]] univex::integration::EditorMeshLayerResult RenderSceneMeshLayer(
-        const univex::camera::OrbitCamera& camera,
+    [[nodiscard]] ae::integration::EditorMeshLayerResult RenderSceneMeshLayer(
+        const ae::camera::OrbitCamera& camera,
         int width,
         int height,
         std::optional<Scene::Entity> lookThroughCamera = std::nullopt);
@@ -128,8 +128,8 @@ void main() {
     [[nodiscard]] GLint BeginPass(int width, int height);
 
     /// Writes `EditorMeshLayer` colour and real scene depth into the currently bound framebuffer.
-    void BlitMeshLayer(const univex::integration::EditorMeshLayerResult& meshResult,
-                          const univex::camera::OrbitCamera& camera,
+    void BlitMeshLayer(const ae::integration::EditorMeshLayerResult& meshResult,
+                          const ae::camera::OrbitCamera& camera,
                           int width,
                           int height);
 
@@ -148,9 +148,9 @@ private:
 
     Core::EngineServices& m_services;
     Scene::IEntityManager& m_entityManager;
-    univex::integration::EditorMeshLayer m_meshLayer;
-    std::optional<univex::app::ViewportRenderPass> m_renderPass;
-    std::optional<univex::render::StudioBackdropRenderer> m_studio;
+    ae::integration::EditorMeshLayer m_meshLayer;
+    std::optional<ae::app::ViewportRenderPass> m_renderPass;
+    std::optional<ae::render::StudioBackdropRenderer> m_studio;
     bool m_studioTried = false;
 
     bool m_glewInitialized = false;
@@ -189,10 +189,10 @@ private:
         GLint casSharpen = -1;
     };
 
-    std::optional<univex::render::ShaderProgram> m_meshBlitProgram;
+    std::optional<ae::render::ShaderProgram> m_meshBlitProgram;
     MeshBlitUniforms m_meshBlitUniforms{};
     bool m_meshBlitFailed = false;
-    std::optional<univex::render::ShaderProgram> m_postAaProgram;
+    std::optional<ae::render::ShaderProgram> m_postAaProgram;
     PostAaUniforms m_postAaUniforms{};
     bool m_postAaFailed = false;
     GLuint m_meshBlitVao = 0U;

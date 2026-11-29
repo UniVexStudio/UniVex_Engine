@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "editor_settings.h"
 
@@ -977,7 +977,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
              return true;
          }},
         {Config::MakeEnumSetting(SettingKey(Id::kNavigationScheme), 0,
-                                    {{0, "UniVex Default"}, {1, "Maya (Alt)"}, {2, "Blender (Middle Mouse)"}, {3, "Right-Click Fly"}},
+                                    {{0, "AE Default"}, {1, "Maya (Alt)"}, {2, "Blender (Middle Mouse)"}, {3, "Right-Click Fly"}},
                                     "Navigation Scheme", "Editor/Viewport/Navigation"),
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.navigationScheme; },
          [](Editor& editor, const SettingValue& value) {
@@ -1165,7 +1165,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
              editor.m_extendedPreferences.scriptWordWrapMode = std::get<std::int64_t>(value);
              return true;
          }},
-        {Config::MakeStringSetting(SettingKey(Id::kScriptSyntaxTheme), "UniVex Dark", 64U,
+        {Config::MakeStringSetting(SettingKey(Id::kScriptSyntaxTheme), "AE Dark", 64U,
                                       "Syntax Highlighting Theme", "Editor/Script Editor"),
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.scriptSyntaxTheme; },
          [](Editor& editor, const SettingValue& value) {

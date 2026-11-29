@@ -1,4 +1,4 @@
-// Copyright (c) 2026 UniVex Studios. All Rights Reserved.
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 
 #include "file_system.h"
@@ -87,12 +87,12 @@ TEST_F(FileSystemTest, HasFile_PrefixMatchesOnSegmentBoundaryOnly) {
     const std::filesystem::path dir = "ae_file_system_tests_tex";
     std::filesystem::remove_all(dir);
     std::filesystem::create_directories(dir);
-    WriteFixtureFile(dir / "rock.uvtex", "data");
+    WriteFixtureFile(dir / "rock.aetex", "data");
 
     fileSystem.MountDirectory("tex", dir, 0);
 
-    EXPECT_FALSE(fileSystem.HasFile("textures/rock.uvtex")); // "tex" must not match "textures/..."
-    EXPECT_TRUE(fileSystem.HasFile("tex/rock.uvtex"));
+    EXPECT_FALSE(fileSystem.HasFile("textures/rock.aetex")); // "tex" must not match "textures/..."
+    EXPECT_TRUE(fileSystem.HasFile("tex/rock.aetex"));
 
     std::filesystem::remove_all(dir);
 }
@@ -100,18 +100,18 @@ TEST_F(FileSystemTest, HasFile_PrefixMatchesOnSegmentBoundaryOnly) {
 TEST_F(FileSystemTest, ReadFile_BundleMount_ReturnsBundledBytes) {
     const std::filesystem::path source = "ae_file_system_tests_bundle_source.txt";
     WriteFixtureFile(source, "bundled content");
-    const std::filesystem::path bundlePath = "ae_file_system_tests_basic.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_basic.aebundle";
     std::filesystem::remove(bundlePath);
 
     AssetBundleEntry entry;
     entry.guid = AssetGuid{4001};
     entry.sourcePath = source;
-    entry.virtualName = "meshes/cube.uvmodel";
+    entry.virtualName = "meshes/cube.aemodel";
     ASSERT_TRUE(assetBundle.Pack({entry}, bundlePath));
 
     fileSystem.MountBundle("", bundlePath, 0);
 
-    const std::optional<std::vector<std::byte>> data = fileSystem.ReadFile("meshes/cube.uvmodel");
+    const std::optional<std::vector<std::byte>> data = fileSystem.ReadFile("meshes/cube.aemodel");
     ASSERT_TRUE(data.has_value());
     EXPECT_EQ(ToString(*data), "bundled content");
 
@@ -127,7 +127,7 @@ TEST_F(FileSystemTest, ReadFile_DirectoryMountOverridesBundleMount_WhenHigherPri
 
     const std::filesystem::path bundleSource = "ae_file_system_tests_override_bundle_source.txt";
     WriteFixtureFile(bundleSource, "bundle content");
-    const std::filesystem::path bundlePath = "ae_file_system_tests_override.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_override.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{5001};
@@ -155,7 +155,7 @@ TEST_F(FileSystemTest, ReadFile_BundleMountOverridesDirectoryMount_WhenHigherPri
 
     const std::filesystem::path bundleSource = "ae_file_system_tests_underride_bundle_source.txt";
     WriteFixtureFile(bundleSource, "bundle wins content");
-    const std::filesystem::path bundlePath = "ae_file_system_tests_underride.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_underride.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{5002};
@@ -214,7 +214,7 @@ TEST_F(FileSystemTest, WriteFile_TraversalPath_ReturnsFalseWithoutEscapingMount)
 TEST_F(FileSystemTest, WriteFile_OnlyBundleMountMatches_ReturnsFalseAndLogsError) {
     const std::filesystem::path source = "ae_file_system_tests_write_bundle_source.txt";
     WriteFixtureFile(source, "data");
-    const std::filesystem::path bundlePath = "ae_file_system_tests_write.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_write.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{6001};
@@ -275,7 +275,7 @@ TEST_F(FileSystemTest, ResolveRealPath_DirectoryMount_ReturnsRealPathAndEmptyWhe
 TEST_F(FileSystemTest, ResolveRealPath_BundleBackedVirtualPath_ReturnsEmptyPath) {
     const std::filesystem::path source = "ae_file_system_tests_resolve_bundle_source.txt";
     WriteFixtureFile(source, "data");
-    const std::filesystem::path bundlePath = "ae_file_system_tests_resolve.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_resolve.aebundle";
     std::filesystem::remove(bundlePath);
     AssetBundleEntry entry;
     entry.guid = AssetGuid{7001};
@@ -312,7 +312,7 @@ TEST_F(FileSystemTest, ReadFile_NoMountResolves_ReturnsNulloptAndLogsError) {
 
 TEST_F(FileSystemTest, AssetBundleUnpack_CreatesNestedParentDirectories) {
     const std::filesystem::path source = "ae_file_system_tests_unpack_nested_src.txt";
-    const std::filesystem::path bundlePath = "ae_file_system_tests_unpack_nested.uvbundle";
+    const std::filesystem::path bundlePath = "ae_file_system_tests_unpack_nested.aebundle";
     const std::filesystem::path outDir = "ae_file_system_tests_unpack_nested_out";
     std::filesystem::remove_all(outDir);
     std::filesystem::remove(bundlePath);
