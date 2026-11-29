@@ -12,6 +12,7 @@
 #include "prism/Containers.h"
 #include "prism/Icons.h"
 #include "prism/Layouts.h"
+#include "prism/Cards.h"
 #include "prism/Controls.h"
 #include "prism/TextInput.h"
 #include "prism/Theme.h"
@@ -289,332 +290,167 @@ PluginToggleAdvice AdviseToggle(const Plugins::PluginManager& manager, const std
 
 namespace {
 
-[[nodiscard]] prism::Color HealthColour(const PluginHealth health) {
+/// Where a plugin stands, as the theme's own state colours (so the Light theme and JSON themes follow).
+[[nodiscard]] prism::ThemeColor HealthRole(const PluginHealth health) {
     switch (health) {
-        case PluginHealth::Good: return prism::Color(80, 190, 110);
-        case PluginHealth::Off: return prism::Color(120, 124, 132);
-        case PluginHealth::Pending: return prism::Color(90, 160, 240);
-        case PluginHealth::Warning: return prism::Color(235, 180, 60);
-        case PluginHealth::Error: return prism::Color(225, 80, 80);
+        case PluginHealth::Good: return prism::ThemeColor(&prism::Theme::success);
+        case PluginHealth::Off: return prism::ThemeColor(&prism::Theme::textDisabled);
+        case PluginHealth::Pending: return prism::ThemeColor(&prism::Theme::info);
+        case PluginHealth::Warning: return prism::ThemeColor(&prism::Theme::warning);
+        case PluginHealth::Error: return prism::ThemeColor(&prism::Theme::error);
     }
-    return prism::Color(120, 124, 132);
+    return prism::ThemeColor(&prism::Theme::textDisabled);
 }
 
-/// A colour for a category, the same every time: how a plugin's tile says what kind it is.
-[[nodiscard]] prism::Color CategoryColour(const std::string& category) {
-    static const prism::Color kPalette[] = {prism::Color(110, 170, 240), prism::Color(150, 210, 130), prism::Color(235, 170, 90),
-                                            prism::Color(200, 140, 230), prism::Color(120, 210, 200), prism::Color(235, 130, 130)};
+/// The same index for the same category every time: how a plugin's tile says what kind it is.
+[[nodiscard]] std::size_t CategoryIndex(const std::string& category) {
     std::size_t hash = 1469598103U;
     for (const unsigned char c : category) {
         hash = (hash ^ c) * 16777619U;
     }
-    return kPalette[hash % (sizeof(kPalette) / sizeof(kPalette[0]))];
+    return hash;
 }
 
-/// `text` in lines no wider than `width` pixels in `font` (greedy, at spaces; a word wider than a line is cut by
-/// characters), at most `maxLines`, the last one ending in "..." when text was left out.
-[[nodiscard]] std::vector<std::string> WrapToWidth(const prism::Font& font, const std::string& text, const float width, const std::size_t maxLines) {
-    std::vector<std::string> lines;
-    for (const std::string& paragraph : WrapText(text, 100000U)) {
-        std::istringstream words(paragraph);
-        std::string word;
-        std::string line;
-        while (words >> word) {
-            const std::string trial = line.empty() ? word : line + " " + word;
-            if (font.width(trial) <= width || line.empty()) {
-                line = trial;
-                while (font.width(line) > width && line.size() > 1U) {
-                    // A single word wider than the line: cut it.
-                    std::size_t keep = line.size() - 1U;
-                    while (keep > 1U && font.width(line.substr(0U, keep)) > width) {
-                        --keep;
-                    }
-                    lines.push_back(line.substr(0U, keep));
-                    line = line.substr(keep);
-                }
-            } else {
-                lines.push_back(line);
-                line = word;
-            }
-        }
-        lines.push_back(line);
-    }
-    while (!lines.empty() && lines.back().empty() && lines.size() > 1U) {
-        lines.pop_back();
-    }
-    if (lines.size() > maxLines) {
-        lines.resize(maxLines);
-        lines.back() += "...";
-    }
-    return lines;
-}
-
-/// A line in the left tree: a source with an arrow, or a category, with how many plugins it holds.
-class PluginTreeRow final : public prism::Widget {
+/// The tile of a card: a plug in the colour of the plugin's category (grey when it is off).
+class PluginGlyph final : public prism::Widget {
 public:
-    PluginTreeRow(PluginTreeNode node, const bool selected, const bool collapsed, const bool hasArrow, std::function<void()> onSelect,
-                  std::function<void()> onArrow)
-        : m_node(std::move(node)), m_selected(selected), m_collapsed(collapsed), m_hasArrow(hasArrow), m_onSelect(std::move(onSelect)),
-          m_onArrow(std::move(onArrow)) {}
-    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{180.0F, m_node.section ? 32.0F : 28.0F}); }
+    PluginGlyph(std::string category, const bool dim) : m_category(std::move(category)), m_dim(dim) { setFixedSize(64.0F, 64.0F); }
+    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{64.0F, 64.0F}); }
+    bool hitSelf() const override { return false; }
     void paint(prism::Canvas& c) override {
         const prism::Theme& t = prism::theme();
         const prism::Rect r = rect();
-        if (m_selected) {
-            c.fillRoundRect(r, 3.0F, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 70));
-        } else if (m_hot) {
-            c.fillRoundRect(r, 3.0F, prism::Color(255, 255, 255, 14));
-        }
-        const float indent = m_node.section ? 8.0F : 30.0F;
-        if (m_hasArrow) {
-            const prism::Vec2 mid{r.x + 16.0F, r.y + r.h * 0.5F};
-            const prism::Vec2 tri[] = {m_collapsed ? prism::Vec2{mid.x - 2.5F, mid.y - 4.0F} : prism::Vec2{mid.x - 4.0F, mid.y - 2.5F},
-                                       m_collapsed ? prism::Vec2{mid.x - 2.5F, mid.y + 4.0F} : prism::Vec2{mid.x + 4.0F, mid.y - 2.5F},
-                                       m_collapsed ? prism::Vec2{mid.x + 3.5F, mid.y} : prism::Vec2{mid.x, mid.y + 3.5F}};
-            c.fillPolygon(tri, t.textDim);
-        }
-        c.textIn(m_node.section ? *t.semibold : *t.ui, prism::Rect{r.x + indent + (m_hasArrow ? 16.0F : 0.0F), r.y, r.w - indent - 56.0F, r.h},
-                 m_node.label, m_node.section ? t.textBright : t.text, prism::HAlign::Left, true);
-        c.textIn(*t.small, prism::Rect{r.right() - 52.0F, r.y, 44.0F, r.h}, std::to_string(m_node.count), t.textDim, prism::HAlign::Right, true);
-    }
-    bool onMouseDown(const prism::MouseEvent& e) override {
-        if (e.button != prism::MouseButton::Left) {
-            return false;
-        }
-        if (m_hasArrow && e.pos.x < rect().x + 30.0F) {
-            m_onArrow();
-        } else {
-            m_onSelect();
-        }
-        return true;
-    }
-    bool onMouseMove(const prism::MouseEvent&) override {
-        if (!m_hot) {
-            m_hot = true;
-            invalidate();
-        }
-        return false;
-    }
-    void onMouseLeave() override {
-        m_hot = false;
-        invalidate();
-    }
-    prism::Cursor cursor() const override { return prism::Cursor::Hand; }
-
-private:
-    PluginTreeNode m_node;
-    bool m_selected = false;
-    bool m_collapsed = false;
-    bool m_hasArrow = false;
-    bool m_hot = false;
-    std::function<void()> m_onSelect;
-    std::function<void()> m_onArrow;
-};
-
-/// One plugin as a card: a switch, a tile, the name and what it is, its version and author, and what can be done with it.
-class PluginCard final : public prism::Widget {
-public:
-    struct Handlers {
-        std::function<void(const std::string&, bool)> toggle;
-        std::function<void(const std::string&)> expand;
-        std::function<void(const std::string&)> showFolder;
-    };
-    PluginCard(PluginRow row, PluginDetails details, const bool expanded, Handlers handlers)
-        : m_row(std::move(row)), m_details(std::move(details)), m_expanded(expanded), m_handlers(std::move(handlers)) {
-        setTooltip(m_row.reason.empty() ? m_row.status : m_row.status + ": " + m_row.reason);
-    }
-
-    prism::Vec2 measure(const prism::Vec2 available) override {
-        Layout(std::max(available.x, 520.0F));
-        return m_desired = constrain(prism::Vec2{std::max(available.x, 520.0F), m_height});
-    }
-    void arrange(const prism::Rect r) override {
-        m_rect = r;
-        Layout(r.w);
-    }
-
-    void paint(prism::Canvas& c) override {
-        const prism::Theme& t = prism::theme();
-        const prism::Rect r = rect();
-        Layout(r.w);
-        const prism::Rect card{r.x + 2.0F, r.y + 3.0F, r.w - 4.0F, r.h - 6.0F};
-        c.fillRoundRect(card, 6.0F, m_hot ? prism::Color(46, 49, 56) : prism::Color(40, 43, 49));
-        // The rail: how it is doing, readable from across the list.
-        c.fillRoundRect(prism::Rect{card.x, card.y + 6.0F, 4.0F, card.h - 12.0F}, 2.0F, HealthColour(m_row.health));
-
-        // The switch.
-        const prism::Rect box = SwitchRect(card);
-        const bool unsupported = m_row.state == Plugins::PluginState::Unsupported;
-        c.fillRoundRect(box, 4.0F, unsupported ? prism::Color(50, 52, 58) : (m_row.enabled ? t.highlight : t.field));
-        c.strokeRoundRect(box, 4.0F, t.borderStrong);
-        if (m_row.enabled && !unsupported) {
-            c.line(prism::Vec2{box.x + 4.5F, box.y + 10.5F}, prism::Vec2{box.x + 8.0F, box.y + 14.0F}, prism::Color(255, 255, 255), 2.0F);
-            c.line(prism::Vec2{box.x + 8.0F, box.y + 14.0F}, prism::Vec2{box.x + 15.0F, box.y + 5.5F}, prism::Color(255, 255, 255), 2.0F);
-        }
-
-        // The tile: a plug in the colour of its category.
-        const prism::Rect tile{card.x + 56.0F, card.y + 14.0F, 64.0F, 64.0F};
-        c.fillRoundRect(tile, 8.0F, prism::Color(28, 30, 35));
-        c.strokeRoundRect(tile, 8.0F, prism::Color(255, 255, 255, 22));
-        const prism::Color tint = unsupported || m_row.health == PluginHealth::Off ? prism::Color(120, 124, 132) : CategoryColour(m_row.category);
-        const prism::Vec2 mid{tile.x + 32.0F, tile.y + 30.0F};
+        c.fillRoundRect(r, t.radius * 3.0F, t.field);
+        c.strokeRoundRect(r, t.radius * 3.0F, t.borderSoft);
+        const prism::Color tint = m_dim ? t.textDisabled : t.tint(CategoryIndex(m_category));
+        const prism::Vec2 mid{r.x + 32.0F, r.y + 30.0F};
         c.fillRoundRect(prism::Rect{mid.x - 12.0F, mid.y - 2.0F, 24.0F, 20.0F}, 5.0F, tint);
         c.fillRoundRect(prism::Rect{mid.x - 8.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
         c.fillRoundRect(prism::Rect{mid.x + 3.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
         c.line(prism::Vec2{mid.x, mid.y + 18.0F}, prism::Vec2{mid.x, mid.y + 28.0F}, tint, 3.0F);
-
-        // Name, and the tag its author gave it.
-        const float textX = tile.right() + 16.0F;
-        const float textW = card.right() - 190.0F - textX;
-        c.textIn(*t.semibold, prism::Rect{textX, card.y + 12.0F, textW, 22.0F}, m_row.name, t.textBright, prism::HAlign::Left, true);
-        float tagX = textX + t.semibold->width(m_row.name) + 10.0F;
-        if (m_row.experimental) {
-            const prism::Rect tag{tagX, card.y + 14.0F, t.small->width("Experimental") + 14.0F, 18.0F};
-            c.fillRoundRect(tag, 9.0F, prism::Color(210, 140, 40));
-            c.textIn(*t.small, tag, "Experimental", prism::Color(30, 22, 8), prism::HAlign::Center, false);
-            tagX = tag.right() + 6.0F;
-        }
-        // What it is.
-        float y = card.y + 38.0F;
-        for (const std::string& line : m_description) {
-            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, line, t.text, prism::HAlign::Left, true);
-            y += 16.0F;
-        }
-        if (m_description.empty()) {
-            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, "No description.", t.textDim, prism::HAlign::Left, true);
-            y += 16.0F;
-        }
-        // Why not, when it is not.
-        for (const std::string& line : m_reason) {
-            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, line, HealthColour(m_row.health), prism::HAlign::Left, true);
-            y += 16.0F;
-        }
-        y += 6.0F;
-        // What can be done with it.
-        m_detailsLink = prism::Rect{textX, y, t.small->width(m_expanded ? "Hide details" : "Details") + 6.0F, 18.0F};
-        m_folderLink = prism::Rect{m_detailsLink.right() + 14.0F, y, t.small->width("Show folder") + 6.0F, 18.0F};
-        DrawLink(c, m_detailsLink, m_expanded ? "Hide details" : "Details", m_hoverLink == 1);
-        DrawLink(c, m_folderLink, "Show folder", m_hoverLink == 2);
-
-        // Version and author, on the right.
-        const float rightX = card.right() - 176.0F;
-        c.textIn(*t.ui, prism::Rect{rightX, card.y + 12.0F, 160.0F, 20.0F}, "Version " + m_row.version, t.text, prism::HAlign::Right, true);
-        c.textIn(*t.small, prism::Rect{rightX, card.y + 34.0F, 160.0F, 16.0F}, m_row.author.empty() ? m_row.source : m_row.author, t.textDim,
-                 prism::HAlign::Right, true);
-        c.textIn(*t.small, prism::Rect{rightX, card.y + 52.0F, 160.0F, 16.0F}, m_row.category, CategoryColour(m_row.category), prism::HAlign::Right, true);
-        c.textIn(*t.small, prism::Rect{rightX, card.y + 70.0F, 160.0F, 16.0F}, m_row.status, HealthColour(m_row.health), prism::HAlign::Right, true);
-
-        if (m_expanded) {
-            float dy = y + 28.0F;
-            c.hline(textX, card.right() - 16.0F, std::floor(dy - 6.0F), prism::Color(255, 255, 255, 22));
-            for (const auto& [heading, value] : m_detailLines) {
-                c.textIn(*t.small, prism::Rect{textX, dy, 90.0F, 16.0F}, heading, t.textDim, prism::HAlign::Left, true);
-                c.textIn(*t.small, prism::Rect{textX + 96.0F, dy, card.right() - textX - 112.0F, 16.0F}, value, t.text, prism::HAlign::Left, true);
-                dy += 16.0F;
-            }
-        }
     }
-
-    bool onMouseDown(const prism::MouseEvent& e) override {
-        if (e.button != prism::MouseButton::Left) {
-            return false;
-        }
-        const prism::Rect card{rect().x + 2.0F, rect().y + 3.0F, rect().w - 4.0F, rect().h - 6.0F};
-        const prism::Rect box = SwitchRect(card);
-        const prism::Rect hit{box.x - 6.0F, box.y - 6.0F, box.w + 12.0F, box.h + 12.0F};
-        if (hit.contains(e.pos)) {
-            if (m_row.state != Plugins::PluginState::Unsupported && m_handlers.toggle) {
-                m_handlers.toggle(m_row.id, !m_row.enabled);
-            }
-        } else if (m_detailsLink.contains(e.pos)) {
-            if (m_handlers.expand) {
-                m_handlers.expand(m_row.id);
-            }
-        } else if (m_folderLink.contains(e.pos)) {
-            if (m_handlers.showFolder) {
-                m_handlers.showFolder(m_row.folder);
-            }
-        }
-        return true;
-    }
-    bool onMouseMove(const prism::MouseEvent& e) override {
-        const int link = m_detailsLink.contains(e.pos) ? 1 : (m_folderLink.contains(e.pos) ? 2 : 0);
-        if (!m_hot || link != m_hoverLink) {
-            m_hot = true;
-            m_hoverLink = link;
-            invalidate();
-        }
-        return false;
-    }
-    void onMouseLeave() override {
-        m_hot = false;
-        m_hoverLink = 0;
-        invalidate();
-    }
-    prism::Cursor cursor() const override { return m_hoverLink != 0 ? prism::Cursor::Hand : prism::Cursor::Arrow; }
 
 private:
-    static prism::Rect SwitchRect(const prism::Rect& card) { return prism::Rect{card.x + 18.0F, card.y + 16.0F, 20.0F, 20.0F}; }
-
-    static void DrawLink(prism::Canvas& c, const prism::Rect& r, const char* text, const bool hover) {
-        const prism::Theme& t = prism::theme();
-        c.textIn(*t.small, r, text, hover ? prism::Color(160, 200, 255) : t.highlight, prism::HAlign::Left, true);
-        if (hover) {
-            c.hline(r.x, r.x + t.small->width(text), std::floor(r.y + 15.0F), prism::Color(160, 200, 255));
-        }
-    }
-
-    /// The lines of text and the height for a card `width` pixels wide.
-    void Layout(const float width) {
-        if (width == m_layoutWidth) {
-            return;
-        }
-        m_layoutWidth = width;
-        const prism::Theme& t = prism::theme();
-        const float textW = std::max(120.0F, width - 4.0F - 190.0F - 120.0F - 16.0F);
-        m_description = WrapToWidth(*t.small, m_row.description, textW, 3U);
-        m_reason = m_row.reason.empty() ? std::vector<std::string>{} : WrapToWidth(*t.small, m_row.reason, textW, 3U);
-        m_detailLines.clear();
-        if (m_expanded) {
-            m_detailLines.emplace_back("Id", m_row.id);
-            m_detailLines.emplace_back("From", m_row.source + " - " + m_details.folder);
-            m_detailLines.emplace_back("Platforms", m_details.platforms);
-            if (!m_details.url.empty()) {
-                m_detailLines.emplace_back("Home", m_details.url);
-            }
-            for (std::size_t i = 0U; i < m_details.capabilities.size(); ++i) {
-                m_detailLines.emplace_back(i == 0U ? "Provides" : "", m_details.capabilities[i]);
-            }
-            for (std::size_t i = 0U; i < m_details.dependencies.size(); ++i) {
-                m_detailLines.emplace_back(i == 0U ? "Needs" : "", m_details.dependencies[i]);
-            }
-            for (std::size_t i = 0U; i < m_details.neededBy.size(); ++i) {
-                m_detailLines.emplace_back(i == 0U ? "Needed by" : "", m_details.neededBy[i]);
-            }
-        }
-        const std::size_t textLines = std::max<std::size_t>(m_description.size(), 1U) + m_reason.size();
-        m_height = std::max(104.0F, 38.0F + 16.0F * static_cast<float>(textLines) + 6.0F + 18.0F + 14.0F + 6.0F);
-        if (m_expanded) {
-            m_height += 28.0F + 16.0F * static_cast<float>(m_detailLines.size()) - 6.0F;
-        }
-    }
-
-    PluginRow m_row;
-    PluginDetails m_details;
-    bool m_expanded = false;
-    Handlers m_handlers;
-    float m_layoutWidth = -1.0F;
-    float m_height = 104.0F;
-    std::vector<std::string> m_description;
-    std::vector<std::string> m_reason;
-    std::vector<std::pair<std::string, std::string>> m_detailLines;
-    prism::Rect m_detailsLink{};
-    prism::Rect m_folderLink{};
-    int m_hoverLink = 0;
-    bool m_hot = false;
+    std::string m_category;
+    bool m_dim = false;
 };
 
+/// A coloured line of small text (a category, a status) that gets its colour from the theme at paint time.
+[[nodiscard]] prism::Ref<prism::Label> SmallLine(std::string text, const prism::ThemeColor colour, const prism::HAlign align = prism::HAlign::Right) {
+    auto label = prism::make<prism::Label>(std::move(text), prism::FontRole::Small);
+    label->setColor(colour);
+    label->setAlign(align);
+    return label;
+}
+
+struct CardHandlers {
+    std::function<void(const std::string&, bool)> toggle;
+    std::function<void(const std::string&)> expand;
+    std::function<void(const std::string&)> showFolder;
+};
+
+/// One plugin as a card made of PRISM parts: the switch, the tile, the name with its tags, the description, what can
+/// be done with it, and on the right its version, author, category and status.
+[[nodiscard]] prism::Ref<prism::Card> MakePluginCard(const PluginRow& row, const PluginDetails& details, const bool expanded,
+                                                     const CardHandlers& handlers) {
+    const bool unsupported = row.state == Plugins::PluginState::Unsupported;
+    auto card = prism::make<prism::Card>();
+    card->setPadding(prism::Margin(14.0F, 12.0F, 16.0F, 12.0F));
+    card->setRail(HealthRole(row.health));
+    card->setDimmed(row.health == PluginHealth::Off);
+    card->setTooltip(row.reason.empty() ? row.status : row.status + ": " + row.reason);
+    card->onActivate = [id = row.id, expand = handlers.expand] { expand(id); };
+
+    auto content = prism::hbox(14.0F);
+
+    auto toggle = prism::make<prism::CheckBox>("", row.enabled && !unsupported);
+    toggle->setEnabled(!unsupported);
+    toggle->setAccessName("Switch " + row.name + (row.enabled ? " off" : " on"));
+    toggle->onChange = [id = row.id, on = !row.enabled, handler = handlers.toggle](bool) { handler(id, on); };
+    toggle->slot.v = prism::VAlign::Top;
+    toggle->slot.pad = prism::Margin(0.0F, 2.0F, 0.0F, 0.0F);
+    content->add(toggle);
+
+    auto glyph = prism::make<PluginGlyph>(row.category, unsupported || row.health == PluginHealth::Off);
+    glyph->slot.v = prism::VAlign::Top;
+    content->add(glyph);
+
+    auto body = prism::vbox(4.0F);
+    auto title = prism::hbox(8.0F);
+    title->add(prism::make<prism::Label>(row.name, prism::FontRole::Semibold));
+    if (row.experimental) {
+        auto tag = prism::make<prism::Badge>("Experimental", prism::Badge::Tone::Warning);
+        tag->slot.v = prism::VAlign::Center;
+        title->add(tag);
+    }
+    body->add(title);
+    auto description = prism::make<prism::TextBlock>(row.description.empty() ? std::string("No description.") : row.description,
+                                                     prism::FontRole::Small, expanded ? 0U : 3U);
+    if (row.description.empty()) {
+        description->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    }
+    body->add(description);
+    if (!row.reason.empty()) {
+        auto reason = prism::make<prism::TextBlock>(row.reason, prism::FontRole::Small, 3U);
+        reason->setColor(HealthRole(row.health));
+        body->add(reason);
+    }
+    auto links = prism::hbox(14.0F);
+    auto detailsLink = prism::make<prism::LinkButton>(expanded ? "Hide details" : "Details");
+    detailsLink->onClick = [id = row.id, expand = handlers.expand] { expand(id); };
+    auto folderLink = prism::make<prism::LinkButton>("Show folder");
+    folderLink->onClick = [folder = row.folder, show = handlers.showFolder] { show(folder); };
+    links->add(detailsLink);
+    links->add(folderLink);
+    links->slot.pad = prism::Margin(0.0F, 4.0F, 0.0F, 0.0F);
+    body->add(links);
+    if (expanded) {
+        std::vector<std::pair<std::string, std::string>> lines;
+        lines.emplace_back("Id", row.id);
+        lines.emplace_back("From", row.source + " - " + details.folder);
+        lines.emplace_back("Platforms", details.platforms);
+        if (!details.url.empty()) {
+            lines.emplace_back("Home", details.url);
+        }
+        for (std::size_t i = 0U; i < details.capabilities.size(); ++i) {
+            lines.emplace_back(i == 0U ? "Provides" : "", details.capabilities[i]);
+        }
+        for (std::size_t i = 0U; i < details.dependencies.size(); ++i) {
+            lines.emplace_back(i == 0U ? "Needs" : "", details.dependencies[i]);
+        }
+        for (std::size_t i = 0U; i < details.neededBy.size(); ++i) {
+            lines.emplace_back(i == 0U ? "Needed by" : "", details.neededBy[i]);
+        }
+        auto grid = prism::vbox(2.0F);
+        for (const auto& [heading, value] : lines) {
+            auto line = prism::hbox(8.0F);
+            auto name = SmallLine(heading, prism::ThemeColor(&prism::Theme::textDim), prism::HAlign::Left);
+            name->setFixedWidth(84.0F);
+            line->add(name);
+            line->add(prism::make<prism::TextBlock>(value, prism::FontRole::Small), prism::Slot{1.0F});
+            grid->add(line);
+        }
+        grid->slot.pad = prism::Margin(0.0F, 8.0F, 0.0F, 0.0F);
+        body->add(grid);
+    }
+    content->add(body, prism::Slot{1.0F});
+
+    auto info = prism::vbox(2.0F);
+    info->setFixedWidth(150.0F);
+    info->add(SmallLine("Version " + row.version, prism::ThemeColor(&prism::Theme::text)));
+    info->add(SmallLine(row.author.empty() ? row.source : row.author, prism::ThemeColor(&prism::Theme::textDim)));
+    auto category = SmallLine(row.category, prism::ThemeColor(prism::theme().tint(CategoryIndex(row.category))));
+    info->add(category);
+    info->add(SmallLine(row.status, HealthRole(row.health)));
+    info->slot.v = prism::VAlign::Top;
+    content->add(info);
+
+    card->setChild(content);
+    return card;
+}
+
 } // namespace
+
 
 /// What the window holds: the manager's list, what is selected and searched, and the widgets that show them.
 struct EditorPluginsWindow::Impl {
@@ -625,10 +461,11 @@ struct EditorPluginsWindow::Impl {
     PluginScope scope;
     PluginFilter filter = PluginFilter::All;
     PluginViewOptions options;
-    std::set<std::string> collapsed;
     std::set<std::string> expanded;
     std::shared_ptr<prism::TextInput> searchBox;
-    std::shared_ptr<prism::Box> tree;
+    std::shared_ptr<prism::TreeView> tree;
+    /// What each tree line selects, by the id of its node.
+    std::map<int, PluginScope> treeScopes;
     std::shared_ptr<prism::Box> cards;
     std::shared_ptr<prism::Label> status;
     std::shared_ptr<prism::Label> notice;
@@ -643,32 +480,28 @@ struct EditorPluginsWindow::Impl {
         if (!tree) {
             return;
         }
-        tree->clearChildren();
+        tree->clear();
+        treeScopes.clear();
         const std::vector<PluginTreeNode> nodes = PluginTree(manager.Plugins());
-        std::string section;
+        int nextId = 1;
+        int selectedId = 1;
+        prism::TreeNode* section = nullptr;
         for (const PluginTreeNode& node : nodes) {
-            const bool isAll = node.section && node.scope.source.empty();
-            if (node.section) {
-                section = node.scope.source;
-            } else if (collapsed.count(section) != 0U) {
-                continue;
+            const int id = nextId++;
+            treeScopes[id] = node.scope;
+            prism::TreeNode* parent = node.section && node.scope.source.empty() ? nullptr : (node.section ? nullptr : section);
+            prism::TreeNode* made = tree->addNode(parent, node.label, node.section ? prism::Icon::Folder : prism::Icon::Layers, id);
+            made->badge = std::to_string(node.count);
+            made->toggles = false;
+            if (node.section && !node.scope.source.empty()) {
+                section = made;
             }
-            const std::string key = node.scope.source;
-            tree->add(prism::make<PluginTreeRow>(
-                node, node.scope == scope, node.section && collapsed.count(key) != 0U, node.section && !isAll,
-                [this, node] {
-                    scope = node.scope;
-                    RebuildAll();
-                },
-                [this, key] {
-                    if (collapsed.count(key) != 0U) {
-                        collapsed.erase(key);
-                    } else {
-                        collapsed.insert(key);
-                    }
-                    RebuildTree();
-                }));
+            if (node.scope == scope) {
+                selectedId = id;
+            }
         }
+        tree->setSelection({selectedId});
+        tree->refresh();
     }
 
     void RebuildCards() {
@@ -686,7 +519,7 @@ struct EditorPluginsWindow::Impl {
             none->setPadding(prism::Margin(16.0F));
             cards->add(none);
         }
-        PluginCard::Handlers handlers;
+        CardHandlers handlers;
         handlers.toggle = [this](const std::string& id, const bool on) { Toggle(id, on); };
         handlers.expand = [this](const std::string& id) {
             if (expanded.count(id) != 0U) {
@@ -703,7 +536,9 @@ struct EditorPluginsWindow::Impl {
         };
         for (const PluginRow& row : rows) {
             const bool open = expanded.count(row.id) != 0U;
-            cards->add(prism::make<PluginCard>(row, open ? MakePluginDetails(manager, row.id) : PluginDetails{}, open, handlers));
+            auto card = MakePluginCard(row, open ? MakePluginDetails(manager, row.id) : PluginDetails{}, open, handlers);
+            card->slot.pad = prism::Margin(0.0F, 0.0F, 0.0F, 6.0F);
+            cards->add(card);
         }
         UpdateStatus();
         cards->relayout();
@@ -738,7 +573,7 @@ struct EditorPluginsWindow::Impl {
         }
         auto question = prism::make<prism::Label>(advice.question, prism::FontRole::Regular);
         prism::showDialog("Plugins", question,
-                          {prism::DialogButton{"Cancel", false, {}},
+                          {prism::DialogButton{"Cancel", false, [this] { RebuildCards(); }},
                            prism::DialogButton{advice.alsoChange.empty() ? "Switch on" : (enable ? "Switch all on" : "Switch all off"), true, apply}},
                           460.0F);
     }
@@ -893,29 +728,37 @@ prism::Ref<prism::Widget> EditorPluginsWindow::Build() {
     }});
 
     // The body: the tree on the left, the cards on the right.
-    impl.tree = prism::vbox(1.0F);
-    impl.tree->setPadding(prism::Margin(6.0F));
-    auto treeScroll = prism::make<prism::ScrollView>();
-    treeScroll->setContent(impl.tree);
-    auto treeBox = prism::make<prism::SizeBox>();
-    treeBox->setWidthOverride(260.0F);
-    treeBox->setContent(Panel(treeScroll));
+    impl.tree = prism::make<prism::TreeView>();
+    impl.tree->onSelect = [this](const std::vector<prism::TreeNode*>& picked) {
+        if (picked.empty() || !m_impl) {
+            return;
+        }
+        const auto found = m_impl->treeScopes.find(picked.back()->id);
+        if (found != m_impl->treeScopes.end() && !(found->second == m_impl->scope)) {
+            m_impl->scope = found->second;
+            m_impl->RebuildCards();
+        }
+    };
     impl.cards = prism::vbox(0.0F);
-    impl.cards->setPadding(prism::Margin(8.0F));
+    impl.cards->setPadding(prism::Margin(prism::theme().pad));
     auto cardScroll = prism::make<prism::ScrollView>();
     cardScroll->setContent(impl.cards);
-    auto body = prism::hbox(0.0F);
-    body->add(treeBox);
-    body->add(cardScroll, prism::Slot{1.0F});
+    auto body = prism::make<prism::Splitter>(prism::Orientation::Horizontal);
+    body->add(Panel(impl.tree), prism::Splitter::Pane{250.0F, 160.0F, 420.0F, false});
+    body->add(Panel(cardScroll), prism::Splitter::Pane{800.0F, 420.0F, 1e9F, true});
 
     impl.status = prism::make<prism::Label>("", prism::FontRole::Small);
     impl.status->setColor(prism::ThemeColor(&prism::Theme::textDim));
     impl.notice = prism::make<prism::Label>("", prism::FontRole::Small);
-    impl.notice->setColor(prism::Color(240, 190, 80));
-    auto footer = prism::hbox(12.0F);
-    footer->setPadding(prism::Margin(10.0F, 4.0F, 10.0F, 6.0F));
-    footer->add(impl.status, prism::Slot{1.0F});
-    footer->add(impl.notice);
+    impl.notice->setColor(prism::ThemeColor(&prism::Theme::warning));
+    auto footerRow = prism::hbox(12.0F);
+    footerRow->add(impl.status, prism::Slot{1.0F});
+    footerRow->add(impl.notice);
+    auto footer = prism::make<prism::Border>();
+    footer->setBackground(&prism::Theme::statusBar);
+    footer->setPadding(prism::Margin(prism::theme().pad, 3.0F));
+    footer->setChild(footerRow);
+    footer->setMinSize(0.0F, prism::theme().statusH);
 
     auto window = prism::vbox();
     window->add(BuildEditorHeader(std::move(desc)));

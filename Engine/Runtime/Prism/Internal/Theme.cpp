@@ -80,7 +80,7 @@ Theme Theme::light() {
 }
 
 Color Theme::tint(size_t index) const {
-  const Color tints[] = {info, success, warning, error, highlight, accent};
+  const Color tints[] = {info, success, accent, highlight, axisY, axisZ};
   return tints[index % (sizeof(tints) / sizeof(tints[0]))];
 }
 
