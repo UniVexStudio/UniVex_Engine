@@ -229,6 +229,10 @@ private:
     /// A group of widgets moved, each by its own offset (live), then an empty list with `finished`:
     /// the whole gesture is one undo step.
     void MoveWidgets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, bool finished);
+    /// A group of widgets resized together from the box around them (live), then the final rectangles
+    /// with `finished`: the whole gesture is one undo step.
+    void ResizeWidgets(const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, bool finished);
+    std::vector<std::pair<Scene::Entity, prism::Rect>> m_groupResizeStarts;
     /// The widgets the Designer has selected, the primary one last.
     std::vector<Scene::Entity> m_designerSelection;
     void ShowDesignerMenu(prism::Vec2 at);

@@ -42,6 +42,9 @@ public:
         prism::Rect rect{};
         std::string text;
         prism::Color color{255, 255, 255};
+        /// A Button's colours when the pointer is over it and when it is pressed.
+        prism::Color hoverColor{255, 255, 255};
+        prism::Color pressedColor{255, 255, 255};
         float fontSize = 16.0F;
         /// Text laid out as the runtime lays it out: each line's baseline start (design pixels).
         std::vector<std::pair<prism::Vec2, std::string>> lines;
@@ -90,6 +93,9 @@ public:
     std::function<void(const std::string&, prism::Vec2)> onImageDropped;
     /// Right click at a window position: the owner shows its menu (Align, Distribute ...).
     std::function<void(prism::Vec2)> onContextMenu;
+    /// A group of selected widgets resized from the handles of the box around them: each one's new
+    /// rectangle (design pixels), live while held, then the final ones with `finished`.
+    std::function<void(const std::vector<std::pair<Scene::Entity, prism::Rect>>&, bool finished)> onResizedGroup;
     /// Several widgets moved at once (a selection dragged, aligned or spread): each with its own
     /// offset in design pixels, live while held, then an empty list with `finished`.
     std::function<void(const std::vector<std::pair<Scene::Entity, prism::Vec2>>&, bool finished)> onMovedGroup;
@@ -108,6 +114,11 @@ public:
     [[nodiscard]] bool Snapping() const noexcept { return m_snapping; }
     void SetGridSize(float designPixels);
     [[nodiscard]] float GridSize() const noexcept { return m_grid; }
+    /// How the Buttons are drawn: as they rest, as when the pointer is over them, or pressed - to
+    /// see and tune each look without running the game.
+    enum class PreviewState { Normal, Hovered, Pressed };
+    void SetPreviewState(PreviewState state);
+    [[nodiscard]] PreviewState GetPreviewState() const noexcept { return m_previewState; }
     /// A safe-zone guide shaded over the canvas (the TV's title-safe area, a phone's cut-out ...).
     void SetSafeZone(WidgetSafeZone zone);
     [[nodiscard]] WidgetSafeZone SafeZone() const noexcept { return m_safeZone; }
@@ -157,6 +168,14 @@ private:
     [[nodiscard]] WidgetSnapOptions SnapOptions() const;
     /// The selected widgets that are not inside another selected one: what a drag or an align moves.
     [[nodiscard]] std::vector<const Item*> SelectedRoots() const;
+    /// The box around the selected roots, or empty when fewer than two are selected.
+    [[nodiscard]] prism::Rect GroupBounds() const;
+    /// `start` dragged from `corner` (0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right) to the
+    /// mouse at `pos`, snapped unless Alt is held, never smaller than a few pixels.
+    [[nodiscard]] prism::Rect DraggedRect(const prism::Rect& start, int corner, prism::Vec2 press, prism::Vec2 pos, std::uint8_t mods);
+    std::vector<std::pair<Scene::Entity, prism::Rect>> m_groupStart;
+    prism::Rect m_groupBoundsStart{};
+    bool m_groupResizing = false;
     void SetSelectionInternal(std::vector<Scene::Entity> selection, Scene::Entity primary, bool notify);
     /// Moves the given roots (and what is inside them) by their own offsets and reports it as one
     /// group move. False when every offset is zero.
@@ -173,6 +192,7 @@ private:
     std::vector<Scene::Entity> m_marqueeBase;
     WidgetCanvasView m_view;
     WidgetSafeZone m_safeZone = WidgetSafeZone::Off;
+    PreviewState m_previewState = PreviewState::Normal;
     bool m_snapping = true;
     float m_grid = 0.0F;
     std::vector<WidgetSnapGuide> m_guides;

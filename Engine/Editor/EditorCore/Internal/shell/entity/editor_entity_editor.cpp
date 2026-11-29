@@ -700,6 +700,9 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
         m_designer->onMovedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
             MoveWidgets(deltas, finished);
         };
+        m_designer->onResizedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, const bool finished) {
+            ResizeWidgets(rects, finished);
+        };
         m_designer->onSelectionChanged = [this](const std::vector<Scene::Entity>& selection) { m_designerSelection = selection; };
         m_designer->onContextMenu = [this](const prism::Vec2 at) { ShowDesignerMenu(at); };
         m_designer->onImageDropped = [this](const std::string& path, const prism::Vec2 at) { AddImageWidget(path, at); };
@@ -1658,6 +1661,8 @@ void EditorEntityEditor::RefreshDesigner() {
                 const auto& b = em.GetComponent<Scene::UIButtonComponent>(entity);
                 item.rect = fromRect(b.rect);
                 item.color = toColor(b.normalColor);
+                item.hoverColor = toColor(b.hoverColor);
+                item.pressedColor = toColor(b.pressedColor);
                 break;
             }
             case WidgetKind::Text: {
@@ -1778,6 +1783,10 @@ void EditorEntityEditor::RefreshDesigner() {
         for (const float v : {item.rect.x, item.rect.y, item.rect.w, item.rect.h, item.value, item.fontSize}) {
             Hash(signature, static_cast<std::uint64_t>(std::lround(v * 100.0F)));
         }
+        Hash(signature, (static_cast<std::uint64_t>(item.hoverColor.r) << 16U) | (static_cast<std::uint64_t>(item.hoverColor.g) << 8U) |
+                               static_cast<std::uint64_t>(item.hoverColor.b));
+        Hash(signature, (static_cast<std::uint64_t>(item.pressedColor.r) << 16U) | (static_cast<std::uint64_t>(item.pressedColor.g) << 8U) |
+                               static_cast<std::uint64_t>(item.pressedColor.b));
         Hash(signature, (static_cast<std::uint64_t>(item.color.r) << 24U) | (static_cast<std::uint64_t>(item.color.g) << 16U) |
                                (static_cast<std::uint64_t>(item.color.b) << 8U) | item.color.a);
         Hash(signature, static_cast<std::uint64_t>(item.visible) * 2U + static_cast<std::uint64_t>(item.checked));
@@ -2096,6 +2105,67 @@ bool ResizeAnyWidget(Scene::IEntityManager& em, const Scene::Entity e, const Mat
 
 } // namespace
 
+void EditorEntityEditor::ResizeWidgets(const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, const bool finished) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    // Where each one started: the component as it is before this gesture's first change.
+    for (const auto& [entity, rect] : rects) {
+        const bool known = std::any_of(m_groupResizeStarts.begin(), m_groupResizeStarts.end(),
+                                       [entity](const auto& start) { return start.first == entity; });
+        if (known || !em.IsAlive(entity)) {
+            continue;
+        }
+        prism::Rect start = rect;
+        if (em.HasComponent<Scene::UITextComponent>(entity) && !em.HasComponent<Scene::UIButtonComponent>(entity)) {
+            const auto& text = em.GetComponent<Scene::UITextComponent>(entity);
+            start = prism::Rect{text.positionPixels.x, text.positionPixels.y, rect.w, text.fontSize * 1.25F};
+        } else if (const Math::Rect* current = WidgetRect(em, entity)) {
+            start = prism::Rect{current->position.x, current->position.y, current->size.x, current->size.y};
+        }
+        m_groupResizeStarts.emplace_back(entity, start);
+    }
+    const auto startOf = [this](const Scene::Entity entity) {
+        for (const auto& [owner, start] : m_groupResizeStarts) {
+            if (owner == entity) {
+                return start;
+            }
+        }
+        return prism::Rect{};
+    };
+    if (!finished) {
+        const SetWidgetComponent noop = [](const Core::TypeMetadataEntry&, const void*) {};
+        for (const auto& [entity, rect] : rects) {
+            if (em.IsAlive(entity)) {
+                static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(startOf(entity)), false, noop));
+            }
+        }
+        return;
+    }
+    // Every widget is put back at its start and set to its final size, all as one step.
+    std::vector<std::pair<const Core::TypeMetadataEntry*, Core::TypeInstance>> values;
+    std::vector<Editor::ComponentValueEdit> edits;
+    for (const auto& [entity, rect] : rects) {
+        if (!em.IsAlive(entity)) {
+            continue;
+        }
+        const SetWidgetComponent collect = [&](const Core::TypeMetadataEntry& entry, const void* value) {
+            Core::TypeInstance clone = Core::TypeInstance::Clone(entry, value);
+            if (clone.IsValid()) {
+                edits.push_back(Editor::ComponentValueEdit{entity, &entry, nullptr});
+                values.emplace_back(&entry, std::move(clone));
+            }
+        };
+        static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(startOf(entity)), true, collect));
+    }
+    for (std::size_t i = 0U; i < edits.size(); ++i) {
+        edits[i].newInstance = values[i].second.Get();
+    }
+    if (!edits.empty()) {
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
+    }
+    m_groupResizeStarts.clear();
+    m_designerSignature = 0;
+}
+
 void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::Rect rect, const bool finished) {
     Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
     if (!em.IsAlive(entity)) {
@@ -2250,6 +2320,19 @@ void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
         zones.push_back(std::move(item));
     }
     items.push_back(prism::MenuItem::Sub("Safe zone guide", std::move(zones)));
+    std::vector<prism::MenuItem> states;
+    struct StateEntry {
+        const char* label;
+        WidgetDesignerView::PreviewState state;
+    };
+    for (const StateEntry& entry : {StateEntry{"At rest", WidgetDesignerView::PreviewState::Normal},
+                                    StateEntry{"Pointer over it", WidgetDesignerView::PreviewState::Hovered},
+                                    StateEntry{"Pressed", WidgetDesignerView::PreviewState::Pressed}}) {
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [this, state = entry.state] { m_designer->SetPreviewState(state); });
+        item.checked = m_designer->GetPreviewState() == entry.state;
+        states.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sub("Show Buttons as", std::move(states)));
     prism::showContextMenu(std::move(items), at);
 }
 

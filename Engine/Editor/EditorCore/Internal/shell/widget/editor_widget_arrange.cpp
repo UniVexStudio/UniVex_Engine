@@ -81,6 +81,18 @@ std::vector<prism::Vec2> DistributeOffsets(const std::span<const prism::Rect> re
     return offsets;
 }
 
+std::vector<prism::Rect> ScaleRectsAbout(const std::span<const prism::Rect> rects, const prism::Vec2 anchor, const float scaleX,
+                                         const float scaleY, const float minimumSize) {
+    std::vector<prism::Rect> scaled;
+    scaled.reserve(rects.size());
+    for (const prism::Rect& r : rects) {
+        prism::Rect next{anchor.x + (r.x - anchor.x) * scaleX, anchor.y + (r.y - anchor.y) * scaleY, r.w * scaleX, r.h * scaleY};
+        next = prism::Rect{std::round(next.x), std::round(next.y), std::max(minimumSize, std::round(next.w)), std::max(minimumSize, std::round(next.h))};
+        scaled.push_back(next);
+    }
+    return scaled;
+}
+
 std::vector<std::size_t> RectsTouching(const std::span<const prism::Rect> rects, const prism::Rect& marquee) {
     std::vector<std::size_t> touched;
     for (std::size_t i = 0U; i < rects.size(); ++i) {

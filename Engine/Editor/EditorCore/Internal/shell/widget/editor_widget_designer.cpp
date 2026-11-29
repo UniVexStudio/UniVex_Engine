@@ -109,6 +109,65 @@ std::vector<const WidgetDesignerView::Item*> WidgetDesignerView::SelectedRoots()
     return roots;
 }
 
+prism::Rect WidgetDesignerView::GroupBounds() const {
+    const std::vector<const Item*> roots = SelectedRoots();
+    if (roots.size() < 2U) {
+        return prism::Rect{};
+    }
+    prism::Rect box = roots.front()->rect;
+    for (const Item* root : roots) {
+        const float right = std::max(box.right(), root->rect.right());
+        const float bottom = std::max(box.bottom(), root->rect.bottom());
+        box.x = std::min(box.x, root->rect.x);
+        box.y = std::min(box.y, root->rect.y);
+        box.w = right - box.x;
+        box.h = bottom - box.y;
+    }
+    return box;
+}
+
+prism::Rect WidgetDesignerView::DraggedRect(const prism::Rect& start, const int corner, const prism::Vec2 press, const prism::Vec2 pos,
+                                            const std::uint8_t mods) {
+    const float s = Scale();
+    const float dx = std::round((pos.x - press.x) / s);
+    const float dy = std::round((pos.y - press.y) / s);
+    prism::Rect r = start;
+    constexpr float kMinimum = 8.0F;
+    const bool left = corner == 0 || corner == 2;
+    const bool top = corner == 0 || corner == 1;
+    if (left) {
+        const float w = std::max(kMinimum, start.w - dx);
+        r.x = start.right() - w;
+        r.w = w;
+    } else {
+        r.w = std::max(kMinimum, start.w + dx);
+    }
+    if (top) {
+        const float h = std::max(kMinimum, start.h - dy);
+        r.y = start.bottom() - h;
+        r.h = h;
+    } else {
+        r.h = std::max(kMinimum, start.h + dy);
+    }
+    // The edges being moved snap to the other widgets and the canvas (Alt: not).
+    m_guides.clear();
+    if ((mods & prism::ModAlt) == 0U) {
+        const std::vector<prism::Rect> targets = SnapTargets();
+        const unsigned edges = (left ? kEdgeLeft : kEdgeRight) | (top ? kEdgeTop : kEdgeBottom);
+        r = SnapResize(r, edges, targets, prism::Rect{0.0F, 0.0F, m_designW, m_designH}, SnapOptions(), &m_guides);
+        r = prism::Rect{std::round(r.x), std::round(r.y), std::round(r.w), std::round(r.h)};
+        if (r.w < kMinimum) {
+            r.x = left ? start.right() - kMinimum : r.x;
+            r.w = kMinimum;
+        }
+        if (r.h < kMinimum) {
+            r.y = top ? start.bottom() - kMinimum : r.y;
+            r.h = kMinimum;
+        }
+    }
+    return r;
+}
+
 bool WidgetDesignerView::ApplyGroupOffsets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas) {
     std::vector<std::pair<Scene::Entity, prism::Vec2>> moving;
     for (const auto& delta : deltas) {
@@ -232,6 +291,11 @@ void WidgetDesignerView::FitCanvas() {
 
 void WidgetDesignerView::ActualSizeCanvas() {
     m_view.ActualSize();
+    invalidate();
+}
+
+void WidgetDesignerView::SetPreviewState(const PreviewState state) {
+    m_previewState = state;
     invalidate();
 }
 
@@ -360,7 +424,15 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
                 break;
             }
             case Kind::Button: {
-                const prism::Color base = item.entity == m_hover ? Mix(item.color, prism::Color(255, 255, 255), 0.12F) : item.color;
+                // The state being previewed decides the look; at rest, the pointer over it still lights it.
+                prism::Color base = item.color;
+                if (m_previewState == PreviewState::Hovered) {
+                    base = item.hoverColor;
+                } else if (m_previewState == PreviewState::Pressed) {
+                    base = item.pressedColor;
+                } else if (item.entity == m_hover) {
+                    base = Mix(item.color, prism::Color(255, 255, 255), 0.12F);
+                }
                 c.fillRoundRect(v, 4.0F * s, base);
                 c.strokeRoundRect(v, 4.0F * s, Mix(base, prism::Color(0, 0, 0), 0.35F));
                 break;
@@ -555,6 +627,20 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
             c.strokeRect(frame, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 140));
         }
     }
+    // The box around several selected widgets, with handles to resize them all.
+    if (m_selection.size() > 1U) {
+        const prism::Rect box = GroupBounds();
+        if (!box.empty()) {
+            const prism::Rect v = ToView(box);
+            const prism::Rect frame{std::floor(v.x) - 1.0F, std::floor(v.y) - 1.0F, std::ceil(v.w) + 2.0F, std::ceil(v.h) + 2.0F};
+            c.strokeRect(frame, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 160), 1);
+            for (const prism::Vec2 corner : {frame.pos(), prism::Vec2{frame.right(), frame.y}, prism::Vec2{frame.x, frame.bottom()},
+                                             prism::Vec2{frame.right(), frame.bottom()}}) {
+                c.fillRect(prism::Rect{corner.x - 3.0F, corner.y - 3.0F, 6.0F, 6.0F}, prism::Color(255, 255, 255));
+                c.strokeRect(prism::Rect{corner.x - 3.0F, corner.y - 3.0F, 6.0F, 6.0F}, t.highlight);
+            }
+        }
+    }
     // The marquee being dragged.
     if (m_marquee) {
         const prism::Vec2 a = prism::Vec2{canvas.x + std::min(m_marqueeStart.x, m_marqueeNow.x) * s,
@@ -580,21 +666,30 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
 }
 
 int WidgetDesignerView::HandleAt(const prism::Vec2 p) const {
+    // One selected widget has handles on itself; several, on the box around them all.
+    prism::Rect box{};
     if (m_selection.size() > 1U) {
-        return -1;
-    }
-    for (const Item& item : m_items) {
-        if (item.entity != m_selected || !item.visible || item.kind == Kind::Canvas) {
-            continue;
+        box = GroupBounds();
+        if (box.empty()) {
+            return -1;
         }
-        const prism::Rect v = ToView(item.rect);
-        const prism::Rect frame{std::floor(v.x) - 1.0F, std::floor(v.y) - 1.0F, std::ceil(v.w) + 2.0F, std::ceil(v.h) + 2.0F};
-        const prism::Vec2 corners[] = {frame.pos(), prism::Vec2{frame.right(), frame.y}, prism::Vec2{frame.x, frame.bottom()},
-                                       prism::Vec2{frame.right(), frame.bottom()}};
-        for (int i = 0; i < 4; ++i) {
-            if (std::fabs(p.x - corners[i].x) <= 6.0F && std::fabs(p.y - corners[i].y) <= 6.0F) {
-                return i;
+    } else {
+        for (const Item& item : m_items) {
+            if (item.entity == m_selected && item.visible && item.kind != Kind::Canvas) {
+                box = item.rect;
             }
+        }
+        if (box.empty()) {
+            return -1;
+        }
+    }
+    const prism::Rect v = ToView(box);
+    const prism::Rect frame{std::floor(v.x) - 1.0F, std::floor(v.y) - 1.0F, std::ceil(v.w) + 2.0F, std::ceil(v.h) + 2.0F};
+    const prism::Vec2 corners[] = {frame.pos(), prism::Vec2{frame.right(), frame.y}, prism::Vec2{frame.x, frame.bottom()},
+                                   prism::Vec2{frame.right(), frame.bottom()}};
+    for (int i = 0; i < 4; ++i) {
+        if (std::fabs(p.x - corners[i].x) <= 6.0F && std::fabs(p.y - corners[i].y) <= 6.0F) {
+            return i;
         }
     }
     return -1;
@@ -631,8 +726,19 @@ bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
     if (e.button != prism::MouseButton::Left) {
         return false;
     }
-    // A corner handle of the selected widget resizes it.
-    if (const int corner = HandleAt(e.pos); corner >= 0) {
+    // A corner handle of the selected widget (or of the box around several) resizes it.
+    if (const int corner = HandleAt(e.pos); corner >= 0 && m_selection.size() > 1U) {
+        m_groupStart.clear();
+        for (const Item* root : SelectedRoots()) {
+            m_groupStart.emplace_back(root->entity, root->rect);
+        }
+        m_groupBoundsStart = GroupBounds();
+        m_resizeCorner = corner;
+        m_resizePress = e.pos;
+        m_groupResizing = true;
+        m_resized = false;
+        return true;
+    } else if (corner >= 0) {
         for (const Item& item : m_items) {
             if (item.entity == m_selected) {
                 m_resizeCorner = corner;
@@ -717,44 +823,37 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         invalidate();
         return true;
     }
-    if (m_resizeCorner >= 0) {
-        const float s = Scale();
-        const float dx = std::round((e.pos.x - m_resizePress.x) / s);
-        const float dy = std::round((e.pos.y - m_resizePress.y) / s);
-        prism::Rect r = m_resizeStart;
-        constexpr float kMinimum = 8.0F;
+    if (m_resizeCorner >= 0 && m_groupResizing) {
+        const prism::Rect box = DraggedRect(m_groupBoundsStart, m_resizeCorner, m_resizePress, e.pos, e.mods);
+        const float scaleX = m_groupBoundsStart.w > 0.0F ? box.w / m_groupBoundsStart.w : 1.0F;
+        const float scaleY = m_groupBoundsStart.h > 0.0F ? box.h / m_groupBoundsStart.h : 1.0F;
+        // The corner opposite the one held stays where it is.
         const bool left = m_resizeCorner == 0 || m_resizeCorner == 2;
         const bool top = m_resizeCorner == 0 || m_resizeCorner == 1;
-        if (left) {
-            const float w = std::max(kMinimum, m_resizeStart.w - dx);
-            r.x = m_resizeStart.right() - w;
-            r.w = w;
-        } else {
-            r.w = std::max(kMinimum, m_resizeStart.w + dx);
+        const prism::Vec2 anchor{left ? m_groupBoundsStart.right() : m_groupBoundsStart.x, top ? m_groupBoundsStart.bottom() : m_groupBoundsStart.y};
+        std::vector<prism::Rect> starts;
+        for (const auto& [entity, rect] : m_groupStart) {
+            starts.push_back(rect);
         }
-        if (top) {
-            const float h = std::max(kMinimum, m_resizeStart.h - dy);
-            r.y = m_resizeStart.bottom() - h;
-            r.h = h;
-        } else {
-            r.h = std::max(kMinimum, m_resizeStart.h + dy);
-        }
-        // The edges being moved snap to the other widgets and the canvas (Alt: not).
-        m_guides.clear();
-        if ((e.mods & prism::ModAlt) == 0U) {
-            const std::vector<prism::Rect> targets = SnapTargets();
-            const unsigned edges = (left ? kEdgeLeft : kEdgeRight) | (top ? kEdgeTop : kEdgeBottom);
-            r = SnapResize(r, edges, targets, prism::Rect{0.0F, 0.0F, m_designW, m_designH}, SnapOptions(), &m_guides);
-            r = prism::Rect{std::round(r.x), std::round(r.y), std::round(r.w), std::round(r.h)};
-            if (r.w < kMinimum) {
-                r.x = left ? m_resizeStart.right() - kMinimum : r.x;
-                r.w = kMinimum;
-            }
-            if (r.h < kMinimum) {
-                r.y = top ? m_resizeStart.bottom() - kMinimum : r.y;
-                r.h = kMinimum;
+        const std::vector<prism::Rect> scaled = ScaleRectsAbout(starts, anchor, scaleX, scaleY, 4.0F);
+        std::vector<std::pair<Scene::Entity, prism::Rect>> now;
+        for (std::size_t i = 0U; i < m_groupStart.size(); ++i) {
+            now.emplace_back(m_groupStart[i].first, scaled[i]);
+            for (Item& item : m_items) {
+                if (item.entity == m_groupStart[i].first) {
+                    item.rect = scaled[i];
+                }
             }
         }
+        m_resized = true;
+        if (onResizedGroup) {
+            onResizedGroup(now, false);
+        }
+        invalidate();
+        return true;
+    }
+    if (m_resizeCorner >= 0) {
+        const prism::Rect r = DraggedRect(m_resizeStart, m_resizeCorner, m_resizePress, e.pos, e.mods);
         for (Item& item : m_items) {
             if (item.entity == m_selected) {
                 item.rect = r;
@@ -862,6 +961,25 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
         }
         const Scene::Entity primary = picked.empty() ? Scene::kInvalidEntity : picked.back();
         SetSelectionInternal(std::move(picked), primary, true);
+        return true;
+    }
+    if (e.button == prism::MouseButton::Left && m_resizeCorner >= 0 && m_groupResizing) {
+        m_resizeCorner = -1;
+        m_groupResizing = false;
+        m_guides.clear();
+        if (m_resized && onResizedGroup) {
+            std::vector<std::pair<Scene::Entity, prism::Rect>> finalRects;
+            for (const auto& [entity, start] : m_groupStart) {
+                for (const Item& item : m_items) {
+                    if (item.entity == entity) {
+                        finalRects.emplace_back(entity, item.rect);
+                    }
+                }
+            }
+            onResizedGroup(finalRects, true);
+        }
+        m_resized = false;
+        m_groupStart.clear();
         return true;
     }
     if (e.button == prism::MouseButton::Left && m_resizeCorner >= 0) {

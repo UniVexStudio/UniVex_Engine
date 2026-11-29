@@ -106,5 +106,24 @@ TEST(WidgetSafeZoneTest, ANegativeOrZeroScreenGivesAnEmptyRectangleNotAnInverted
     }
 }
 
+TEST(WidgetArrangeTest, ScalingAGroupAboutACornerMovesAndGrowsEachInProportion) {
+    const std::vector<prism::Rect> rects{{100.0F, 100.0F, 100.0F, 50.0F}, {300.0F, 200.0F, 100.0F, 50.0F}};
+    // About the top-left of the box (100, 100); the box is 300 x 150 and is made twice as wide, same height.
+    const std::vector<prism::Rect> scaled = ScaleRectsAbout(rects, prism::Vec2{100.0F, 100.0F}, 2.0F, 1.0F, 4.0F);
+    EXPECT_FLOAT_EQ(scaled[0].x, 100.0F);
+    EXPECT_FLOAT_EQ(scaled[0].w, 200.0F);
+    EXPECT_FLOAT_EQ(scaled[1].x, 500.0F) << "100 + (300 - 100) * 2";
+    EXPECT_FLOAT_EQ(scaled[1].w, 200.0F);
+    EXPECT_FLOAT_EQ(scaled[1].y, 200.0F);
+    EXPECT_FLOAT_EQ(scaled[1].h, 50.0F);
+}
+
+TEST(WidgetArrangeTest, ScalingDownNeverMakesAWidgetSmallerThanTheMinimum) {
+    const std::vector<prism::Rect> rects{{0.0F, 0.0F, 40.0F, 40.0F}};
+    const std::vector<prism::Rect> scaled = ScaleRectsAbout(rects, prism::Vec2{0.0F, 0.0F}, 0.01F, 0.01F, 4.0F);
+    EXPECT_FLOAT_EQ(scaled[0].w, 4.0F);
+    EXPECT_FLOAT_EQ(scaled[0].h, 4.0F);
+}
+
 } // namespace
 } // namespace AE::Editor

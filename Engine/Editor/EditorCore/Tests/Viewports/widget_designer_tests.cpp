@@ -604,5 +604,50 @@ TEST(WidgetDesignerViewTest, ADropLandingOutsideTheCanvasIsPulledInside) {
     EXPECT_GE(droppedAt.y, 0.0F);
 }
 
+TEST(WidgetDesignerViewTest, ButtonsCanBePreviewedAtRestHoveredOrPressed) {
+    DesignerFixture f;
+    EXPECT_EQ(f.designer.GetPreviewState(), WidgetDesignerView::PreviewState::Normal);
+    f.designer.SetPreviewState(WidgetDesignerView::PreviewState::Pressed);
+    EXPECT_EQ(f.designer.GetPreviewState(), WidgetDesignerView::PreviewState::Pressed);
+    f.designer.SetPreviewState(WidgetDesignerView::PreviewState::Hovered);
+    EXPECT_EQ(f.designer.GetPreviewState(), WidgetDesignerView::PreviewState::Hovered);
+}
+
+TEST(WidgetDesignerViewTest, ResizingTheBoxAroundSeveralWidgetsScalesAllOfThem) {
+    GroupFixture f;
+    f.designer.SetSnapping(false);
+    f.designer.SetSelection({f.a, f.b}, f.b);
+    std::vector<std::pair<Scene::Entity, prism::Rect>> last;
+    bool finished = false;
+    f.designer.onResizedGroup = [&](const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, const bool done) {
+        last = rects;
+        finished = finished || done;
+    };
+    // The box around a (100,100,200x100) and b (600,140,200x100) is 100..800 x 100..240.
+    const float zoom = f.designer.Zoom();
+    const prism::Vec2 corner = f.Window(prism::Vec2{800.0F, 240.0F});
+    prism::MouseEvent down;
+    down.pos = prism::Vec2{corner.x + 1.0F, corner.y + 1.0F};
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    // The bottom-right corner goes 700 design pixels right: the box is twice as wide.
+    prism::MouseEvent move = down;
+    move.pos = prism::Vec2{down.pos.x + 700.0F * zoom, down.pos.y};
+    f.designer.onMouseMove(move);
+    ASSERT_EQ(last.size(), 2U);
+    for (const auto& [entity, rect] : last) {
+        if (entity == f.a) {
+            EXPECT_NEAR(rect.x, 100.0F, 1.0F);
+            EXPECT_NEAR(rect.w, 400.0F, 2.0F);
+        } else {
+            EXPECT_NEAR(rect.x, 1100.0F, 2.0F) << "100 + (600 - 100) * 2";
+            EXPECT_NEAR(rect.w, 400.0F, 2.0F);
+        }
+        EXPECT_NEAR(rect.h, 100.0F, 1.0F) << "the height did not change";
+    }
+    f.designer.onMouseUp(move);
+    EXPECT_TRUE(finished);
+}
+
 } // namespace
 } // namespace AE::Editor

@@ -26,6 +26,12 @@ enum class WidgetAlign {
 /// whole pixels, so the remainder of an odd total goes one pixel at a time to the first gaps.
 [[nodiscard]] std::vector<prism::Vec2> DistributeOffsets(std::span<const prism::Rect> rects, bool horizontal);
 
+/// The rectangles scaled about `anchor` (design pixels): each position moves away from or towards
+/// it by `scaleX` / `scaleY`, and each size grows or shrinks by the same. No size goes below
+/// `minimumSize`. What resizing a group of widgets by its outer handle does to each of them.
+[[nodiscard]] std::vector<prism::Rect> ScaleRectsAbout(std::span<const prism::Rect> rects, prism::Vec2 anchor, float scaleX, float scaleY,
+                                                       float minimumSize);
+
 /// The indices of the rectangles a marquee touches (any overlap), in order.
 [[nodiscard]] std::vector<std::size_t> RectsTouching(std::span<const prism::Rect> rects, const prism::Rect& marquee);
 
