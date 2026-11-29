@@ -3757,6 +3757,30 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_PayloadRejectsADuplicateShape) 
     EXPECT_FALSE(invalidSnapshot.has_value());
 }
 
+namespace {
+
+/// Writes `payloadText` as a prefab document under the temp directory and returns its path.
+[[nodiscard]] std::filesystem::path WriteTestPrefabFile(const std::string& name, const std::string& payloadText) {
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / name;
+    const auto* const bytes = reinterpret_cast<const std::byte*>(payloadText.data());
+    EXPECT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab, std::vector<std::byte>{bytes, bytes + payloadText.size()}));
+    return path;
+}
+
+} // namespace
+
+[[nodiscard]] nlohmann::json ReadSavedComponents(const std::filesystem::path& path, const std::size_t entityIndex) {
+    const auto decoded = Asset::ReadAeFile(path);
+    EXPECT_TRUE(decoded.has_value());
+    if (!decoded.has_value()) {
+        return nlohmann::json::object();
+    }
+    const nlohmann::json json = nlohmann::json::parse(
+        std::string(reinterpret_cast<const char*>(decoded->second.data()), decoded->second.size()));
+    return json.at("entities").at(entityIndex).at("components");
+}
+
+
 TEST_F(SceneSerializerTest, Load_UnknownComponent_KeepsTheEntityAndWritesTheComponentBack) {
     // A file from another engine version: one component type this build does not have. The entity
     // must still load (an old asset has to be placeable), and the unknown component must survive a
