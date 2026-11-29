@@ -502,6 +502,8 @@ class Editor final {
     friend class EditorInputMapWindow;
     friend class EditorNetworkCaptureWindow;
     friend class EditorAudioMixerWindow;
+    friend class EditorPluginsWindow;
+    friend void ShowPluginsWindow(Editor& editor);
     friend class PacketList;
     friend class PacketDetail;
     friend class MixerTable;
@@ -2134,6 +2136,8 @@ private:
     /// Window > Network Capture / Audio Mixer (PRISM windows of their own, shown while set).
     bool m_showCaptureWindow = false;
     bool m_captureFocusPending = false;
+    bool m_showPluginsWindow = false;
+    bool m_pluginsFocusPending = false;
     bool m_showAudioMixerWindow = false;
     bool m_audioMixerFocusPending = false;
     /// Reloads every loaded asset whose file is one of `files`, under whichever path spelling it was

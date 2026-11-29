@@ -314,5 +314,39 @@ TEST_F(PluginManagerTest, PlansSayWhichOthersGoWithAPluginBeingSwitchedOnOrOff) 
     EXPECT_EQ(on.PlanDisable("ae.c"), (std::vector<std::string>{"ae.a", "ae.c"})) << "one already off is left out";
 }
 
+TEST_F(PluginManagerTest, ANewPluginStartsAsAFolderWithAManifestThatDiscoveryReads) {
+    EXPECT_EQ(PluginManager::SlugOf("My Tool!"), "my-tool");
+    EXPECT_EQ(PluginManager::SlugOf("  Touch   Controls v2 "), "touch-controls-v2");
+    EXPECT_TRUE(PluginManager::SlugOf("!!!").empty());
+    const PluginManager::CreateResult made = PluginManager::CreateSkeleton(root / "project", "My Tool", "Input", "Does a thing.");
+    ASSERT_TRUE(made.created) << made.message;
+    EXPECT_EQ(made.id, "local.my-tool");
+    EXPECT_TRUE(std::filesystem::is_regular_file(made.directory / "plugin.json"));
+    PluginManager manager;
+    manager.Discover(root / "project", "project", PluginManager::CurrentPlatform());
+    const PluginInfo* info = manager.Find("local.my-tool");
+    ASSERT_NE(info, nullptr);
+    EXPECT_EQ(info->displayName, "My Tool");
+    EXPECT_EQ(info->category, "Input");
+    EXPECT_EQ(info->description, "Does a thing.");
+    EXPECT_EQ(info->version, (NativePluginVersion{0U, 1U, 0U}));
+    manager.LoadAll();
+    EXPECT_EQ(manager.Find("local.my-tool")->state, PluginState::NoLibrary) << "it has no library yet";
+}
+
+TEST_F(PluginManagerTest, ANewPluginIsRefusedWithoutANameOrOverAnExistingFolder) {
+    const PluginManager::CreateResult none = PluginManager::CreateSkeleton(root / "project", "***", "Input");
+    EXPECT_FALSE(none.created);
+    EXPECT_FALSE(none.message.empty());
+    ASSERT_TRUE(PluginManager::CreateSkeleton(root / "project", "Twin", "").created);
+    const PluginManager::CreateResult again = PluginManager::CreateSkeleton(root / "project", "twin", "");
+    EXPECT_FALSE(again.created);
+    EXPECT_NE(again.message.find("already exists"), std::string::npos);
+    PluginManager manager;
+    manager.Discover(root / "project", "project", PluginManager::CurrentPlatform());
+    ASSERT_EQ(manager.Plugins().size(), 1U) << "nothing was changed";
+    EXPECT_EQ(manager.Plugins()[0].category, "Other") << "no category means Other";
+}
+
 } // namespace
 } // namespace AE::Plugins::Tests

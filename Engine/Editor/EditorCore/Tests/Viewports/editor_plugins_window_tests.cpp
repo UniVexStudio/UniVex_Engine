@@ -82,25 +82,57 @@ TEST(EditorPluginsWindowTest, TheSearchLooksAtNameIdDescriptionAuthorCategorySou
     EXPECT_EQ(MakePluginRows(plugins, "   ").size(), 5U);
 }
 
-TEST(EditorPluginsWindowTest, CategoriesAreCountedAlphabeticallyWhateverTheSearchSays) {
-    const std::vector<PluginCategoryCount> categories = PluginCategories(Sample());
-    ASSERT_EQ(categories.size(), 3U);
-    EXPECT_EQ(categories[0].name, "Animation");
-    EXPECT_EQ(categories[0].count, 1U);
-    EXPECT_EQ(categories[1].name, "Input");
-    EXPECT_EQ(categories[1].count, 2U);
-    EXPECT_EQ(categories[2].name, "Tools");
-    EXPECT_EQ(categories[2].count, 2U);
+TEST(EditorPluginsWindowTest, TheTreeHoldsAllPluginsThenEachSourceWithItsCategoriesAndCounts) {
+    const std::vector<PluginTreeNode> tree = PluginTree(Sample());
+    // All, Project (Animation 1, Input 1), Engine (Input 1, Tools 2).
+    ASSERT_EQ(tree.size(), 7U);
+    EXPECT_EQ(tree[0].label, "All plugins");
+    EXPECT_EQ(tree[0].count, 5U);
+    EXPECT_TRUE(tree[0].section);
+    EXPECT_EQ(tree[1].label, "Project");
+    EXPECT_EQ(tree[1].count, 2U);
+    EXPECT_TRUE(tree[1].section);
+    EXPECT_EQ(tree[2].label, "Animation");
+    EXPECT_FALSE(tree[2].section);
+    EXPECT_EQ(tree[2].scope, (PluginScope{"project", "Animation"}));
+    EXPECT_EQ(tree[3].label, "Input");
+    EXPECT_EQ(tree[4].label, "Engine");
+    EXPECT_EQ(tree[4].count, 3U);
+    EXPECT_EQ(tree[5].label, "Input");
+    EXPECT_EQ(tree[5].count, 1U);
+    EXPECT_EQ(tree[6].label, "Tools");
+    EXPECT_EQ(tree[6].count, 2U);
 }
 
-TEST(EditorPluginsWindowTest, ACategoryAndAFilterNarrowTheList) {
+TEST(EditorPluginsWindowTest, ASourceWithNoPluginsIsNotInTheTree) {
+    const std::vector<Plugins::PluginInfo> plugins{Make("a", "A", Plugins::PluginState::Loaded, "Core", "engine")};
+    const std::vector<PluginTreeNode> tree = PluginTree(plugins);
+    ASSERT_EQ(tree.size(), 3U);
+    EXPECT_EQ(tree[1].label, "Engine");
+}
+
+TEST(EditorPluginsWindowTest, AScopeAndAFilterNarrowTheList) {
     const std::vector<Plugins::PluginInfo> plugins = Sample();
-    EXPECT_EQ(MakePluginRows(plugins, "", "Input").size(), 2U);
-    EXPECT_EQ(MakePluginRows(plugins, "", "Input", PluginFilter::NeedsAttention).size(), 1U) << "only the failed one";
-    EXPECT_EQ(MakePluginRows(plugins, "", "", PluginFilter::NeedsAttention).size(), 2U) << "failed and no library";
-    EXPECT_EQ(MakePluginRows(plugins, "", "", PluginFilter::Disabled).size(), 1U);
-    EXPECT_EQ(MakePluginRows(plugins, "", "", PluginFilter::Enabled).size(), 4U);
-    EXPECT_EQ(MakePluginRows(plugins, "controls", "Animation").size(), 0U) << "search and category both apply";
+    EXPECT_EQ(MakePluginRows(plugins, "", PluginScope{"project", ""}).size(), 2U);
+    EXPECT_EQ(MakePluginRows(plugins, "", PluginScope{"", "Input"}).size(), 2U);
+    EXPECT_EQ(MakePluginRows(plugins, "", PluginScope{"project", "Input"}).size(), 1U);
+    EXPECT_EQ(MakePluginRows(plugins, "", PluginScope{"", "Input"}, PluginFilter::NeedsAttention).size(), 1U) << "only the failed one";
+    EXPECT_EQ(MakePluginRows(plugins, "", {}, PluginFilter::NeedsAttention).size(), 2U) << "failed and no library";
+    EXPECT_EQ(MakePluginRows(plugins, "", {}, PluginFilter::Disabled).size(), 1U);
+    EXPECT_EQ(MakePluginRows(plugins, "", {}, PluginFilter::Enabled).size(), 4U);
+    EXPECT_EQ(MakePluginRows(plugins, "controls", PluginScope{"", "Animation"}).size(), 0U) << "search and scope both apply";
+}
+
+TEST(EditorPluginsWindowTest, TheViewOptionsHideExperimentalAndOtherPlatformPlugins) {
+    std::vector<Plugins::PluginInfo> plugins = Sample();
+    plugins[0].experimental = true;
+    PluginViewOptions options;
+    options.showExperimental = false;
+    EXPECT_EQ(MakePluginRows(plugins, "", {}, PluginFilter::All, options).size(), 4U);
+    options = PluginViewOptions{};
+    options.showOtherPlatforms = false;
+    EXPECT_EQ(MakePluginRows(plugins, "", {}, PluginFilter::All, options).size(), 4U) << "the Mac-only one";
+    EXPECT_TRUE(MakePluginRows(plugins, "")[4].experimental);
 }
 
 TEST(EditorPluginsWindowTest, TextIsWrappedAtSpacesAndKeepsItsOwnLineBreaks) {
@@ -120,7 +152,7 @@ TEST(EditorPluginsWindowTest, AnUnnamedPluginIsShownByItsIdAndAnUncategorisedOne
     const std::vector<PluginRow> rows = MakePluginRows(plugins, "");
     ASSERT_EQ(rows.size(), 1U);
     EXPECT_EQ(rows[0].name, "ae.anonymous");
-    EXPECT_EQ(PluginCategories(plugins)[0].name, "Other");
+    EXPECT_EQ(rows[0].category, "Other");
 }
 
 TEST(EditorPluginsWindowTest, TheSummaryCountsWhatLoadedAndWhatDidNotAndAsksForARestart) {

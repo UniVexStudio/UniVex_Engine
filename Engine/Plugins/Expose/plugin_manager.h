@@ -93,6 +93,9 @@ public:
     /// listed as Failed with the reason, so nothing is silently left out.
     void Discover(const std::filesystem::path& root, std::string_view source, std::string_view platform);
 
+    /// The same for one plugin folder (a plugin that has just been made): added to the list when it holds a `plugin.json`.
+    void DiscoverFolder(const std::filesystem::path& folder, std::string_view source, std::string_view platform);
+
     /// The ids switched off, and the ids switched on that are off by default. Applies to what is
     /// listed now and to what is discovered after.
     void SetDisabledIds(std::set<std::string> ids);
@@ -130,6 +133,24 @@ public:
     [[nodiscard]] const PluginInfo* Find(std::string_view id) const noexcept;
     [[nodiscard]] std::size_t LoadedCount() const noexcept { return m_host.LoadedCount(); }
     [[nodiscard]] NativePluginRegistry& Registry() noexcept { return m_registry; }
+
+    /// The outcome of CreateSkeleton.
+    struct CreateResult {
+        bool created = false;
+        /// The new plugin's id ("local.my-tool") and its folder.
+        std::string id;
+        std::filesystem::path directory;
+        /// Why nothing was made (empty when it was).
+        std::string message;
+    };
+    /// Starts a plugin: the folder `<root>/<slug>/` holding a `plugin.json` (id `local.<slug>`, version
+    /// 0.1.0, the category and description given, no library yet), where the slug is `displayName` in
+    /// lower case with letters and digits kept and the rest turned into '-'. Refuses an empty name, a
+    /// folder that already exists and a root that cannot be written; nothing is changed then.
+    [[nodiscard]] static CreateResult CreateSkeleton(const std::filesystem::path& root, std::string_view displayName, std::string_view category,
+                                                     std::string_view description = {});
+    /// The id and folder name a display name turns into ("My Tool!" is "my-tool"); empty when it has no letters or digits.
+    [[nodiscard]] static std::string SlugOf(std::string_view displayName);
 
     /// The platform name `plugin.json` uses for this build: "windows", "linux", "android" or "macos".
     [[nodiscard]] static std::string_view CurrentPlatform() noexcept;

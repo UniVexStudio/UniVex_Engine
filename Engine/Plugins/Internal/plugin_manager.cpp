@@ -152,123 +152,128 @@ void PluginManager::Discover(const std::filesystem::path& root, const std::strin
     }
     std::sort(folders.begin(), folders.end());
     for (const std::filesystem::path& folder : folders) {
-        const std::filesystem::path manifestPath = folder / "plugin.json";
-        if (!std::filesystem::is_regular_file(manifestPath, error)) {
-            continue;
-        }
-        PluginInfo info;
-        info.id = folder.filename().string();
-        info.displayName = info.id;
-        info.source = std::string(source);
-        info.directory = folder;
-        const auto fail = [&](const std::string& why) {
-            Failure(info, "plugin.json: " + why);
-            m_plugins.push_back(info);
-        };
-        const std::uintmax_t size = std::filesystem::file_size(manifestPath, error);
-        if (error || size == 0U || size > kMaximumManifestBytes) {
-            fail("the file is empty or larger than 64 KB");
-            continue;
-        }
-        nlohmann::json json;
-        try {
-            std::ifstream stream(manifestPath);
-            json = nlohmann::json::parse(stream);
-        } catch (const std::exception& problem) {
-            fail(std::string("it is not valid JSON (") + problem.what() + ")");
-            continue;
-        }
-        if (!json.is_object() || !json.contains("id") || !json["id"].is_string()) {
-            fail("it has no \"id\"");
-            continue;
-        }
-        info.id = json["id"].get<std::string>();
-        if (!IsValidPluginId(info.id)) {
-            fail("\"id\" must be 1 to 64 characters of lower-case letters, digits, '.', '-' and '_'");
-            continue;
-        }
-        if (json.contains("displayName") && json["displayName"].is_string()) {
-            info.displayName = json["displayName"].get<std::string>().substr(0U, 80U);
-        } else {
-            info.displayName = info.id;
-        }
-        if (json.contains("description") && json["description"].is_string()) {
-            info.description = json["description"].get<std::string>().substr(0U, 400U);
-        }
-        if (json.contains("category") && json["category"].is_string() && !json["category"].get<std::string>().empty()) {
-            info.category = json["category"].get<std::string>().substr(0U, 40U);
-        }
-        if (json.contains("author") && json["author"].is_string()) {
-            info.author = json["author"].get<std::string>().substr(0U, 80U);
-        }
-        if (json.contains("url") && json["url"].is_string()) {
-            info.url = json["url"].get<std::string>().substr(0U, 300U);
-        }
-        info.experimental = json.contains("experimental") && json["experimental"].is_boolean() && json["experimental"].get<bool>();
-        info.enabledByDefault = !(json.contains("enabledByDefault") && json["enabledByDefault"].is_boolean() && !json["enabledByDefault"].get<bool>());
-        if (json.contains("platforms") && json["platforms"].is_array()) {
-            for (const nlohmann::json& name : json["platforms"]) {
-                if (name.is_string() && info.platforms.size() < 16U) {
-                    info.platforms.push_back(name.get<std::string>());
-                }
-            }
-        }
-        if (json.contains("dependencies") && json["dependencies"].is_array()) {
-            bool bad = false;
-            for (const nlohmann::json& entry : json["dependencies"]) {
-                PluginDependency dependency;
-                std::string versionText;
-                if (entry.is_string()) {
-                    dependency.id = entry.get<std::string>();
-                } else if (entry.is_object() && entry.contains("id") && entry["id"].is_string()) {
-                    dependency.id = entry["id"].get<std::string>();
-                    if (entry.contains("version") && entry["version"].is_string()) {
-                        versionText = entry["version"].get<std::string>();
-                    }
-                }
-                if (!IsValidPluginId(dependency.id) || (!versionText.empty() && !ParseVersion(versionText, dependency.minimumVersion)) ||
-                    info.dependencies.size() >= 32U) {
-                    bad = true;
-                    break;
-                }
-                info.dependencies.push_back(std::move(dependency));
-            }
-            if (bad) {
-                fail("\"dependencies\" holds plugin ids, or {\"id\", \"version\"} entries with a version like 1.2.3");
-                continue;
-            }
-        }
-        if (!json.contains("version") || !json["version"].is_string() || !ParseVersion(json["version"].get<std::string>(), info.version)) {
-            fail("\"version\" must look like 1.2.3");
-            continue;
-        }
-        if (std::any_of(m_plugins.begin(), m_plugins.end(), [&](const PluginInfo& other) { return other.id == info.id && other.state != PluginState::Failed; })) {
-            fail("another plugin already uses the id " + info.id);
-            continue;
-        }
-        if (json.contains("libraries") && json["libraries"].is_object()) {
-            const nlohmann::json& libraries = json["libraries"];
-            const std::string key(platform);
-            if (libraries.contains(key) && libraries[key].is_string()) {
-                const std::string name = libraries[key].get<std::string>();
-                if (!IsPlainFileName(name)) {
-                    fail("the library name for " + key + " must be a plain file name inside the plugin's folder");
-                    continue;
-                }
-                info.library = folder / name;
-            }
-        }
-        info.enabled = m_disabled.count(info.id) == 0U && (info.enabledByDefault || m_enabledExplicitly.count(info.id) != 0U);
-        if (!info.platforms.empty() && std::find(info.platforms.begin(), info.platforms.end(), std::string(platform)) == info.platforms.end()) {
-            std::string list;
-            for (const std::string& name : info.platforms) {
-                list += (list.empty() ? "" : ", ") + name;
-            }
-            info.state = PluginState::Unsupported;
-            info.reason = "For " + list + "; this is " + std::string(platform) + ".";
-        }
-        m_plugins.push_back(std::move(info));
+        DiscoverFolder(folder, source, platform);
     }
+}
+
+void PluginManager::DiscoverFolder(const std::filesystem::path& folder, const std::string_view source, const std::string_view platform) {
+    std::error_code error;
+    const std::filesystem::path manifestPath = folder / "plugin.json";
+    if (!std::filesystem::is_regular_file(manifestPath, error)) {
+        return;
+    }
+    PluginInfo info;
+    info.id = folder.filename().string();
+    info.displayName = info.id;
+    info.source = std::string(source);
+    info.directory = folder;
+    const auto fail = [&](const std::string& why) {
+        Failure(info, "plugin.json: " + why);
+        m_plugins.push_back(info);
+    };
+    const std::uintmax_t size = std::filesystem::file_size(manifestPath, error);
+    if (error || size == 0U || size > kMaximumManifestBytes) {
+        fail("the file is empty or larger than 64 KB");
+        return;
+    }
+    nlohmann::json json;
+    try {
+        std::ifstream stream(manifestPath);
+        json = nlohmann::json::parse(stream);
+    } catch (const std::exception& problem) {
+        fail(std::string("it is not valid JSON (") + problem.what() + ")");
+        return;
+    }
+    if (!json.is_object() || !json.contains("id") || !json["id"].is_string()) {
+        fail("it has no \"id\"");
+        return;
+    }
+    info.id = json["id"].get<std::string>();
+    if (!IsValidPluginId(info.id)) {
+        fail("\"id\" must be 1 to 64 characters of lower-case letters, digits, '.', '-' and '_'");
+        return;
+    }
+    if (json.contains("displayName") && json["displayName"].is_string()) {
+        info.displayName = json["displayName"].get<std::string>().substr(0U, 80U);
+    } else {
+        info.displayName = info.id;
+    }
+    if (json.contains("description") && json["description"].is_string()) {
+        info.description = json["description"].get<std::string>().substr(0U, 400U);
+    }
+    if (json.contains("category") && json["category"].is_string() && !json["category"].get<std::string>().empty()) {
+        info.category = json["category"].get<std::string>().substr(0U, 40U);
+    }
+    if (json.contains("author") && json["author"].is_string()) {
+        info.author = json["author"].get<std::string>().substr(0U, 80U);
+    }
+    if (json.contains("url") && json["url"].is_string()) {
+        info.url = json["url"].get<std::string>().substr(0U, 300U);
+    }
+    info.experimental = json.contains("experimental") && json["experimental"].is_boolean() && json["experimental"].get<bool>();
+    info.enabledByDefault = !(json.contains("enabledByDefault") && json["enabledByDefault"].is_boolean() && !json["enabledByDefault"].get<bool>());
+    if (json.contains("platforms") && json["platforms"].is_array()) {
+        for (const nlohmann::json& name : json["platforms"]) {
+            if (name.is_string() && info.platforms.size() < 16U) {
+                info.platforms.push_back(name.get<std::string>());
+            }
+        }
+    }
+    if (json.contains("dependencies") && json["dependencies"].is_array()) {
+        bool bad = false;
+        for (const nlohmann::json& entry : json["dependencies"]) {
+            PluginDependency dependency;
+            std::string versionText;
+            if (entry.is_string()) {
+                dependency.id = entry.get<std::string>();
+            } else if (entry.is_object() && entry.contains("id") && entry["id"].is_string()) {
+                dependency.id = entry["id"].get<std::string>();
+                if (entry.contains("version") && entry["version"].is_string()) {
+                    versionText = entry["version"].get<std::string>();
+                }
+            }
+            if (!IsValidPluginId(dependency.id) || (!versionText.empty() && !ParseVersion(versionText, dependency.minimumVersion)) ||
+                info.dependencies.size() >= 32U) {
+                bad = true;
+                break;
+            }
+            info.dependencies.push_back(std::move(dependency));
+        }
+        if (bad) {
+            fail("\"dependencies\" holds plugin ids, or {\"id\", \"version\"} entries with a version like 1.2.3");
+            return;
+        }
+    }
+    if (!json.contains("version") || !json["version"].is_string() || !ParseVersion(json["version"].get<std::string>(), info.version)) {
+        fail("\"version\" must look like 1.2.3");
+        return;
+    }
+    if (std::any_of(m_plugins.begin(), m_plugins.end(), [&](const PluginInfo& other) { return other.id == info.id && other.state != PluginState::Failed; })) {
+        fail("another plugin already uses the id " + info.id);
+        return;
+    }
+    if (json.contains("libraries") && json["libraries"].is_object()) {
+        const nlohmann::json& libraries = json["libraries"];
+        const std::string key(platform);
+        if (libraries.contains(key) && libraries[key].is_string()) {
+            const std::string name = libraries[key].get<std::string>();
+            if (!IsPlainFileName(name)) {
+                fail("the library name for " + key + " must be a plain file name inside the plugin's folder");
+                return;
+            }
+            info.library = folder / name;
+        }
+    }
+    info.enabled = m_disabled.count(info.id) == 0U && (info.enabledByDefault || m_enabledExplicitly.count(info.id) != 0U);
+    if (!info.platforms.empty() && std::find(info.platforms.begin(), info.platforms.end(), std::string(platform)) == info.platforms.end()) {
+        std::string list;
+        for (const std::string& name : info.platforms) {
+            list += (list.empty() ? "" : ", ") + name;
+        }
+        info.state = PluginState::Unsupported;
+        info.reason = "For " + list + "; this is " + std::string(platform) + ".";
+    }
+    m_plugins.push_back(std::move(info));
 }
 
 void PluginManager::SetDisabledIds(std::set<std::string> ids) {
@@ -366,6 +371,62 @@ void PluginManager::LoadAll(const NativePluginCapabilityPolicy& policy) {
             Failure(info, "Its dependencies need each other (a dependency cycle).");
         }
     }
+}
+
+std::string PluginManager::SlugOf(const std::string_view displayName) {
+    std::string slug;
+    bool pendingDash = false;
+    for (const unsigned char c : displayName) {
+        if (std::isalnum(c) != 0) {
+            if (pendingDash && !slug.empty()) {
+                slug += '-';
+            }
+            pendingDash = false;
+            slug += static_cast<char>(std::tolower(c));
+        } else {
+            pendingDash = true;
+        }
+    }
+    return slug.substr(0U, 40U);
+}
+
+PluginManager::CreateResult PluginManager::CreateSkeleton(const std::filesystem::path& root, const std::string_view displayName,
+                                                          const std::string_view category, const std::string_view description) {
+    CreateResult result;
+    const std::string slug = SlugOf(displayName);
+    if (slug.empty()) {
+        result.message = "Give the plugin a name with at least one letter or digit.";
+        return result;
+    }
+    const std::filesystem::path directory = root / slug;
+    std::error_code error;
+    if (std::filesystem::exists(directory, error)) {
+        result.message = "A plugin folder named " + slug + " already exists.";
+        return result;
+    }
+    std::filesystem::create_directories(directory, error);
+    if (error) {
+        result.message = "The plugin folder could not be made: " + error.message();
+        return result;
+    }
+    nlohmann::json json;
+    json["id"] = "local." + slug;
+    json["displayName"] = std::string(displayName).substr(0U, 80U);
+    json["version"] = "0.1.0";
+    json["category"] = category.empty() ? std::string("Other") : std::string(category).substr(0U, 40U);
+    json["description"] = std::string(description).substr(0U, 400U);
+    json["libraries"] = nlohmann::json::object();
+    std::ofstream stream(directory / "plugin.json", std::ios::trunc);
+    stream << json.dump(2) << '\n';
+    if (!stream) {
+        std::filesystem::remove_all(directory, error);
+        result.message = "plugin.json could not be written.";
+        return result;
+    }
+    result.created = true;
+    result.id = "local." + slug;
+    result.directory = directory;
+    return result;
 }
 
 bool PluginManager::SaveSettings() const {

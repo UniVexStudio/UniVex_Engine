@@ -126,7 +126,7 @@ EditorShell::EditorShell(Editor& editor)
                                   return source;
                               },
                               &editor.m_projectSettingsWindow.focusPending),
-      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_montageEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
+      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_pluginsWindow(editor, m_host), m_montageEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
       m_viewToolbar(editor) {
     m_entityEditor.onBrowse = [this](const std::filesystem::path& path) {
         ShowDockPanel(0, true);
@@ -185,7 +185,7 @@ void EditorShell::Shutdown() {
     if (m_host.IsReady() && m_entityEditor.WindowId() != 0) {
         m_host.CloseWindow(m_entityEditor.WindowId());
     }
-    for (const int id : {m_preferencesWindow.WindowId(), m_projectSettingsWindow.WindowId(), m_shortcutsWindow.WindowId(), m_inputMapWindow.WindowId(), m_captureWindow.WindowId(), m_audioMixerWindow.WindowId()}) {
+    for (const int id : {m_preferencesWindow.WindowId(), m_projectSettingsWindow.WindowId(), m_shortcutsWindow.WindowId(), m_inputMapWindow.WindowId(), m_captureWindow.WindowId(), m_audioMixerWindow.WindowId(), m_pluginsWindow.WindowId()}) {
         if (m_host.IsReady() && id != 0) {
             m_host.CloseWindow(id);
         }
@@ -1638,6 +1638,7 @@ void EditorShell::Frame() {
     m_inputMapWindow.Frame();
     m_captureWindow.Frame();
     m_audioMixerWindow.Frame();
+    m_pluginsWindow.Frame();
     if (m_editor.m_commandPalette.open) {
         m_editor.m_commandPalette.open = false;
         ShowCommandPalette();

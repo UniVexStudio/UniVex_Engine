@@ -2,6 +2,11 @@
 #include "editor_plugins_window.h"
 
 #include "editor.h"
+#include "prism/Menu.h"
+#include "prism/Font.h"
+#include "process_launcher.h"
+#include "editor_host.h"
+#include "editor_chrome.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -18,6 +23,9 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include <filesystem>
+#include <utility>
+#include <set>
 
 namespace AE::Editor {
 namespace {
@@ -65,9 +73,13 @@ namespace {
     row.id = info.id;
     row.name = info.displayName.empty() ? info.id : info.displayName;
     row.version = VersionOf(info.version);
-    row.category = info.category;
+    row.category = info.category.empty() ? std::string("Other") : info.category;
     row.source = info.source;
     row.summary = FirstLine(info.description, 110U);
+    row.description = info.description;
+    row.author = info.author;
+    row.url = info.url;
+    row.folder = info.directory.generic_string();
     row.status = StatusText(info.state);
     row.reason = info.reason;
     row.enabled = info.enabled;
@@ -96,20 +108,35 @@ PluginHealth HealthOf(const Plugins::PluginInfo& info) noexcept {
     return PluginHealth::Off;
 }
 
-std::vector<PluginCategoryCount> PluginCategories(const std::span<const Plugins::PluginInfo> plugins) {
-    std::map<std::string, std::size_t> counts;
-    for (const Plugins::PluginInfo& info : plugins) {
-        ++counts[info.category.empty() ? std::string("Other") : info.category];
+std::vector<PluginTreeNode> PluginTree(const std::span<const Plugins::PluginInfo> plugins) {
+    std::vector<PluginTreeNode> tree;
+    tree.push_back(PluginTreeNode{"All plugins", PluginScope{}, plugins.size(), true});
+    struct Source {
+        const char* id;
+        const char* label;
+    };
+    for (const Source& source : {Source{"project", "Project"}, Source{"engine", "Engine"}}) {
+        std::map<std::string, std::size_t> categories;
+        std::size_t total = 0U;
+        for (const Plugins::PluginInfo& info : plugins) {
+            if (info.source == source.id) {
+                ++categories[info.category.empty() ? std::string("Other") : info.category];
+                ++total;
+            }
+        }
+        if (total == 0U) {
+            continue;
+        }
+        tree.push_back(PluginTreeNode{source.label, PluginScope{source.id, {}}, total, true});
+        for (const auto& [name, count] : categories) {
+            tree.push_back(PluginTreeNode{name, PluginScope{source.id, name}, count, false});
+        }
     }
-    std::vector<PluginCategoryCount> categories;
-    for (const auto& [name, count] : counts) {
-        categories.push_back(PluginCategoryCount{name, count});
-    }
-    return categories;
+    return tree;
 }
 
 std::vector<PluginRow> MakePluginRows(const std::span<const Plugins::PluginInfo> plugins, const std::string_view search,
-                                      const std::string_view category, const PluginFilter filter) {
+                                      const PluginScope& scope, const PluginFilter filter, const PluginViewOptions& options) {
     std::vector<std::string> words;
     {
         std::istringstream stream{Lower(search)};
@@ -120,7 +147,13 @@ std::vector<PluginRow> MakePluginRows(const std::span<const Plugins::PluginInfo>
     }
     std::vector<PluginRow> rows;
     for (const Plugins::PluginInfo& info : plugins) {
-        if (!category.empty() && info.category != category) {
+        if (!scope.source.empty() && info.source != scope.source) {
+            continue;
+        }
+        if (!scope.category.empty() && (info.category.empty() ? std::string("Other") : info.category) != scope.category) {
+            continue;
+        }
+        if ((!options.showExperimental && info.experimental) || (!options.showOtherPlatforms && info.state == Plugins::PluginState::Unsupported)) {
             continue;
         }
         const PluginHealth health = HealthOf(info);
@@ -267,58 +300,91 @@ namespace {
     return prism::Color(120, 124, 132);
 }
 
-/// One plugin in the list: a switch, a dot for how it is doing, its name and one line about it.
-/// A click on the switch turns it on or off; anywhere else selects it.
-class PluginRowWidget final : public prism::Widget {
-public:
-    PluginRowWidget(PluginRow row, const bool selected, std::function<void(const std::string&)> onSelect,
-                    std::function<void(const std::string&, bool)> onToggle)
-        : m_row(std::move(row)), m_selected(selected), m_onSelect(std::move(onSelect)), m_onToggle(std::move(onToggle)) {
-        setTooltip(m_row.reason.empty() ? m_row.status : m_row.status + ": " + m_row.reason);
+/// A colour for a category, the same every time: how a plugin's tile says what kind it is.
+[[nodiscard]] prism::Color CategoryColour(const std::string& category) {
+    static const prism::Color kPalette[] = {prism::Color(110, 170, 240), prism::Color(150, 210, 130), prism::Color(235, 170, 90),
+                                            prism::Color(200, 140, 230), prism::Color(120, 210, 200), prism::Color(235, 130, 130)};
+    std::size_t hash = 1469598103U;
+    for (const unsigned char c : category) {
+        hash = (hash ^ c) * 16777619U;
     }
-    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{200.0F, 44.0F}); }
+    return kPalette[hash % (sizeof(kPalette) / sizeof(kPalette[0]))];
+}
+
+/// `text` in lines no wider than `width` pixels in `font` (greedy, at spaces; a word wider than a line is cut by
+/// characters), at most `maxLines`, the last one ending in "..." when text was left out.
+[[nodiscard]] std::vector<std::string> WrapToWidth(const prism::Font& font, const std::string& text, const float width, const std::size_t maxLines) {
+    std::vector<std::string> lines;
+    for (const std::string& paragraph : WrapText(text, 100000U)) {
+        std::istringstream words(paragraph);
+        std::string word;
+        std::string line;
+        while (words >> word) {
+            const std::string trial = line.empty() ? word : line + " " + word;
+            if (font.width(trial) <= width || line.empty()) {
+                line = trial;
+                while (font.width(line) > width && line.size() > 1U) {
+                    // A single word wider than the line: cut it.
+                    std::size_t keep = line.size() - 1U;
+                    while (keep > 1U && font.width(line.substr(0U, keep)) > width) {
+                        --keep;
+                    }
+                    lines.push_back(line.substr(0U, keep));
+                    line = line.substr(keep);
+                }
+            } else {
+                lines.push_back(line);
+                line = word;
+            }
+        }
+        lines.push_back(line);
+    }
+    while (!lines.empty() && lines.back().empty() && lines.size() > 1U) {
+        lines.pop_back();
+    }
+    if (lines.size() > maxLines) {
+        lines.resize(maxLines);
+        lines.back() += "...";
+    }
+    return lines;
+}
+
+/// A line in the left tree: a source with an arrow, or a category, with how many plugins it holds.
+class PluginTreeRow final : public prism::Widget {
+public:
+    PluginTreeRow(PluginTreeNode node, const bool selected, const bool collapsed, const bool hasArrow, std::function<void()> onSelect,
+                  std::function<void()> onArrow)
+        : m_node(std::move(node)), m_selected(selected), m_collapsed(collapsed), m_hasArrow(hasArrow), m_onSelect(std::move(onSelect)),
+          m_onArrow(std::move(onArrow)) {}
+    prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(prism::Vec2{180.0F, m_node.section ? 32.0F : 28.0F}); }
     void paint(prism::Canvas& c) override {
         const prism::Theme& t = prism::theme();
         const prism::Rect r = rect();
         if (m_selected) {
-            c.fillRoundRect(r, 3.0F, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 55));
+            c.fillRoundRect(r, 3.0F, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 70));
         } else if (m_hot) {
             c.fillRoundRect(r, 3.0F, prism::Color(255, 255, 255, 14));
         }
-        // The switch.
-        const prism::Rect box{r.x + 10.0F, r.y + (r.h - 16.0F) * 0.5F, 16.0F, 16.0F};
-        c.fillRoundRect(box, 3.0F, m_row.state == Plugins::PluginState::Unsupported ? prism::Color(50, 52, 58) : (m_row.enabled ? t.highlight : t.field));
-        c.strokeRoundRect(box, 3.0F, t.borderStrong);
-        if (m_row.enabled && m_row.state != Plugins::PluginState::Unsupported) {
-            c.line(prism::Vec2{box.x + 3.5F, box.y + 8.5F}, prism::Vec2{box.x + 6.5F, box.y + 11.5F}, prism::Color(255, 255, 255), 1.8F);
-            c.line(prism::Vec2{box.x + 6.5F, box.y + 11.5F}, prism::Vec2{box.x + 12.5F, box.y + 4.5F}, prism::Color(255, 255, 255), 1.8F);
+        const float indent = m_node.section ? 8.0F : 30.0F;
+        if (m_hasArrow) {
+            const prism::Vec2 mid{r.x + 16.0F, r.y + r.h * 0.5F};
+            const prism::Vec2 tri[] = {m_collapsed ? prism::Vec2{mid.x - 2.5F, mid.y - 4.0F} : prism::Vec2{mid.x - 4.0F, mid.y - 2.5F},
+                                       m_collapsed ? prism::Vec2{mid.x - 2.5F, mid.y + 4.0F} : prism::Vec2{mid.x + 4.0F, mid.y - 2.5F},
+                                       m_collapsed ? prism::Vec2{mid.x + 3.5F, mid.y} : prism::Vec2{mid.x, mid.y + 3.5F}};
+            c.fillPolygon(tri, t.textDim);
         }
-        // How it is doing.
-        c.fillCircle(prism::Vec2{r.x + 42.0F, r.y + r.h * 0.5F}, 5.0F, HealthColour(m_row.health));
-        const float textX = r.x + 56.0F;
-        const float rightEdge = r.right() - 8.0F;
-        c.textIn(*t.ui, prism::Rect{textX, r.y + 4.0F, rightEdge - textX - 110.0F, 20.0F},
-                 m_row.name + "  " + m_row.version + (m_row.experimental ? "   (experimental)" : ""), t.textBright, prism::HAlign::Left, true);
-        const std::string line = m_row.reason.empty() || m_row.health == PluginHealth::Good ? m_row.summary : m_row.reason;
-        c.textIn(*t.small, prism::Rect{textX, r.y + 24.0F, rightEdge - textX - 110.0F, 16.0F}, line,
-                 m_row.health == PluginHealth::Error ? prism::Color(225, 120, 120) : t.textDim, prism::HAlign::Left, true);
-        c.textIn(*t.small, prism::Rect{rightEdge - 104.0F, r.y + 4.0F, 104.0F, 16.0F}, m_row.category, t.textDim, prism::HAlign::Right, true);
-        c.textIn(*t.small, prism::Rect{rightEdge - 104.0F, r.y + 24.0F, 104.0F, 16.0F}, m_row.status, HealthColour(m_row.health),
-                 prism::HAlign::Right, true);
-        c.hline(r.x, r.right(), std::floor(r.bottom()) - 1.0F, prism::Color(255, 255, 255, 12));
+        c.textIn(m_node.section ? *t.semibold : *t.ui, prism::Rect{r.x + indent + (m_hasArrow ? 16.0F : 0.0F), r.y, r.w - indent - 56.0F, r.h},
+                 m_node.label, m_node.section ? t.textBright : t.text, prism::HAlign::Left, true);
+        c.textIn(*t.small, prism::Rect{r.right() - 52.0F, r.y, 44.0F, r.h}, std::to_string(m_node.count), t.textDim, prism::HAlign::Right, true);
     }
     bool onMouseDown(const prism::MouseEvent& e) override {
         if (e.button != prism::MouseButton::Left) {
             return false;
         }
-        const prism::Rect r = rect();
-        if (e.pos.x >= r.x + 4.0F && e.pos.x <= r.x + 32.0F) {
-            // A plugin for another platform has nothing to switch.
-            if (m_row.state != Plugins::PluginState::Unsupported) {
-                m_onToggle(m_row.id, !m_row.enabled);
-            }
+        if (m_hasArrow && e.pos.x < rect().x + 30.0F) {
+            m_onArrow();
         } else {
-            m_onSelect(m_row.id);
+            m_onSelect();
         }
         return true;
     }
@@ -336,218 +402,334 @@ public:
     prism::Cursor cursor() const override { return prism::Cursor::Hand; }
 
 private:
-    PluginRow m_row;
+    PluginTreeNode m_node;
     bool m_selected = false;
+    bool m_collapsed = false;
+    bool m_hasArrow = false;
     bool m_hot = false;
-    std::function<void(const std::string&)> m_onSelect;
-    std::function<void(const std::string&, bool)> m_onToggle;
+    std::function<void()> m_onSelect;
+    std::function<void()> m_onArrow;
 };
 
-/// The whole window's content: search, restart notice, categories, the list, the details and a summary.
-class PluginsPanel final : public prism::Widget {
+/// One plugin as a card: a switch, a tile, the name and what it is, its version and author, and what can be done with it.
+class PluginCard final : public prism::Widget {
 public:
-    explicit PluginsPanel(Plugins::PluginManager& manager) : m_manager(manager) {
-        m_search = prism::make<prism::TextInput>("", "Search plugins by name, description, author or capability");
-        m_search->onChanged = [this](const std::string& text) {
-            m_query = text;
-            RebuildList();
-        };
-        m_banner = prism::make<prism::Label>("", prism::FontRole::Medium);
-        m_banner->setColor(prism::Color(240, 190, 80));
-        m_left = prism::vbox(2.0F);
-        m_left->setPadding(prism::Margin(2.0F));
-        m_list = prism::vbox(0.0F);
-        m_listScroll = prism::make<prism::ScrollView>();
-        m_listScroll->setContent(m_list);
-        m_details = prism::vbox(4.0F);
-        m_details->setPadding(prism::Margin(8.0F));
-        m_detailsScroll = prism::make<prism::ScrollView>();
-        m_detailsScroll->setContent(m_details);
-        m_summary = prism::make<prism::Label>("", prism::FontRole::Small);
-
-        auto leftBox = prism::make<prism::SizeBox>();
-        leftBox->setWidthOverride(170.0F);
-        leftBox->setContent(m_left);
-        auto detailsBox = prism::make<prism::SizeBox>();
-        detailsBox->setWidthOverride(270.0F);
-        detailsBox->setContent(m_detailsScroll);
-        auto body = prism::hbox(6.0F);
-        body->add(leftBox);
-        body->add(m_listScroll, prism::Slot{1.0F});
-        body->add(detailsBox);
-
-        m_root = prism::vbox(6.0F);
-        m_root->setPadding(prism::Margin(8.0F));
-        m_root->add(m_search);
-        m_root->add(m_banner);
-        m_root->add(body, prism::Slot{1.0F});
-        m_root->add(m_summary);
-        addChild(m_root);
-        RebuildAll();
+    struct Handlers {
+        std::function<void(const std::string&, bool)> toggle;
+        std::function<void(const std::string&)> expand;
+        std::function<void(const std::string&)> showFolder;
+    };
+    PluginCard(PluginRow row, PluginDetails details, const bool expanded, Handlers handlers)
+        : m_row(std::move(row)), m_details(std::move(details)), m_expanded(expanded), m_handlers(std::move(handlers)) {
+        setTooltip(m_row.reason.empty() ? m_row.status : m_row.status + ": " + m_row.reason);
     }
+
     prism::Vec2 measure(const prism::Vec2 available) override {
-        m_root->measure(available);
-        return m_desired = constrain(prism::Vec2{std::max(available.x, 860.0F), 520.0F});
+        Layout(std::max(available.x, 520.0F));
+        return m_desired = constrain(prism::Vec2{std::max(available.x, 520.0F), m_height});
     }
     void arrange(const prism::Rect r) override {
         m_rect = r;
-        m_root->arrange(r);
+        Layout(r.w);
     }
-    void paint(prism::Canvas& c) override { paintChildren(c); }
+
+    void paint(prism::Canvas& c) override {
+        const prism::Theme& t = prism::theme();
+        const prism::Rect r = rect();
+        Layout(r.w);
+        const prism::Rect card{r.x + 2.0F, r.y + 3.0F, r.w - 4.0F, r.h - 6.0F};
+        c.fillRoundRect(card, 6.0F, m_hot ? prism::Color(46, 49, 56) : prism::Color(40, 43, 49));
+        // The rail: how it is doing, readable from across the list.
+        c.fillRoundRect(prism::Rect{card.x, card.y + 6.0F, 4.0F, card.h - 12.0F}, 2.0F, HealthColour(m_row.health));
+
+        // The switch.
+        const prism::Rect box = SwitchRect(card);
+        const bool unsupported = m_row.state == Plugins::PluginState::Unsupported;
+        c.fillRoundRect(box, 4.0F, unsupported ? prism::Color(50, 52, 58) : (m_row.enabled ? t.highlight : t.field));
+        c.strokeRoundRect(box, 4.0F, t.borderStrong);
+        if (m_row.enabled && !unsupported) {
+            c.line(prism::Vec2{box.x + 4.5F, box.y + 10.5F}, prism::Vec2{box.x + 8.0F, box.y + 14.0F}, prism::Color(255, 255, 255), 2.0F);
+            c.line(prism::Vec2{box.x + 8.0F, box.y + 14.0F}, prism::Vec2{box.x + 15.0F, box.y + 5.5F}, prism::Color(255, 255, 255), 2.0F);
+        }
+
+        // The tile: a plug in the colour of its category.
+        const prism::Rect tile{card.x + 56.0F, card.y + 14.0F, 64.0F, 64.0F};
+        c.fillRoundRect(tile, 8.0F, prism::Color(28, 30, 35));
+        c.strokeRoundRect(tile, 8.0F, prism::Color(255, 255, 255, 22));
+        const prism::Color tint = unsupported || m_row.health == PluginHealth::Off ? prism::Color(120, 124, 132) : CategoryColour(m_row.category);
+        const prism::Vec2 mid{tile.x + 32.0F, tile.y + 30.0F};
+        c.fillRoundRect(prism::Rect{mid.x - 12.0F, mid.y - 2.0F, 24.0F, 20.0F}, 5.0F, tint);
+        c.fillRoundRect(prism::Rect{mid.x - 8.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
+        c.fillRoundRect(prism::Rect{mid.x + 3.0F, mid.y - 15.0F, 5.0F, 14.0F}, 2.0F, tint);
+        c.line(prism::Vec2{mid.x, mid.y + 18.0F}, prism::Vec2{mid.x, mid.y + 28.0F}, tint, 3.0F);
+
+        // Name, and the tag its author gave it.
+        const float textX = tile.right() + 16.0F;
+        const float textW = card.right() - 190.0F - textX;
+        c.textIn(*t.semibold, prism::Rect{textX, card.y + 12.0F, textW, 22.0F}, m_row.name, t.textBright, prism::HAlign::Left, true);
+        float tagX = textX + t.semibold->width(m_row.name) + 10.0F;
+        if (m_row.experimental) {
+            const prism::Rect tag{tagX, card.y + 14.0F, t.small->width("Experimental") + 14.0F, 18.0F};
+            c.fillRoundRect(tag, 9.0F, prism::Color(210, 140, 40));
+            c.textIn(*t.small, tag, "Experimental", prism::Color(30, 22, 8), prism::HAlign::Center, false);
+            tagX = tag.right() + 6.0F;
+        }
+        // What it is.
+        float y = card.y + 38.0F;
+        for (const std::string& line : m_description) {
+            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, line, t.text, prism::HAlign::Left, true);
+            y += 16.0F;
+        }
+        if (m_description.empty()) {
+            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, "No description.", t.textDim, prism::HAlign::Left, true);
+            y += 16.0F;
+        }
+        // Why not, when it is not.
+        for (const std::string& line : m_reason) {
+            c.textIn(*t.small, prism::Rect{textX, y, textW, 16.0F}, line, HealthColour(m_row.health), prism::HAlign::Left, true);
+            y += 16.0F;
+        }
+        y += 6.0F;
+        // What can be done with it.
+        m_detailsLink = prism::Rect{textX, y, t.small->width(m_expanded ? "Hide details" : "Details") + 6.0F, 18.0F};
+        m_folderLink = prism::Rect{m_detailsLink.right() + 14.0F, y, t.small->width("Show folder") + 6.0F, 18.0F};
+        DrawLink(c, m_detailsLink, m_expanded ? "Hide details" : "Details", m_hoverLink == 1);
+        DrawLink(c, m_folderLink, "Show folder", m_hoverLink == 2);
+
+        // Version and author, on the right.
+        const float rightX = card.right() - 176.0F;
+        c.textIn(*t.ui, prism::Rect{rightX, card.y + 12.0F, 160.0F, 20.0F}, "Version " + m_row.version, t.text, prism::HAlign::Right, true);
+        c.textIn(*t.small, prism::Rect{rightX, card.y + 34.0F, 160.0F, 16.0F}, m_row.author.empty() ? m_row.source : m_row.author, t.textDim,
+                 prism::HAlign::Right, true);
+        c.textIn(*t.small, prism::Rect{rightX, card.y + 52.0F, 160.0F, 16.0F}, m_row.category, CategoryColour(m_row.category), prism::HAlign::Right, true);
+        c.textIn(*t.small, prism::Rect{rightX, card.y + 70.0F, 160.0F, 16.0F}, m_row.status, HealthColour(m_row.health), prism::HAlign::Right, true);
+
+        if (m_expanded) {
+            float dy = y + 28.0F;
+            c.hline(textX, card.right() - 16.0F, std::floor(dy - 6.0F), prism::Color(255, 255, 255, 22));
+            for (const auto& [heading, value] : m_detailLines) {
+                c.textIn(*t.small, prism::Rect{textX, dy, 90.0F, 16.0F}, heading, t.textDim, prism::HAlign::Left, true);
+                c.textIn(*t.small, prism::Rect{textX + 96.0F, dy, card.right() - textX - 112.0F, 16.0F}, value, t.text, prism::HAlign::Left, true);
+                dy += 16.0F;
+            }
+        }
+    }
+
+    bool onMouseDown(const prism::MouseEvent& e) override {
+        if (e.button != prism::MouseButton::Left) {
+            return false;
+        }
+        const prism::Rect card{rect().x + 2.0F, rect().y + 3.0F, rect().w - 4.0F, rect().h - 6.0F};
+        const prism::Rect box = SwitchRect(card);
+        const prism::Rect hit{box.x - 6.0F, box.y - 6.0F, box.w + 12.0F, box.h + 12.0F};
+        if (hit.contains(e.pos)) {
+            if (m_row.state != Plugins::PluginState::Unsupported && m_handlers.toggle) {
+                m_handlers.toggle(m_row.id, !m_row.enabled);
+            }
+        } else if (m_detailsLink.contains(e.pos)) {
+            if (m_handlers.expand) {
+                m_handlers.expand(m_row.id);
+            }
+        } else if (m_folderLink.contains(e.pos)) {
+            if (m_handlers.showFolder) {
+                m_handlers.showFolder(m_row.folder);
+            }
+        }
+        return true;
+    }
+    bool onMouseMove(const prism::MouseEvent& e) override {
+        const int link = m_detailsLink.contains(e.pos) ? 1 : (m_folderLink.contains(e.pos) ? 2 : 0);
+        if (!m_hot || link != m_hoverLink) {
+            m_hot = true;
+            m_hoverLink = link;
+            invalidate();
+        }
+        return false;
+    }
+    void onMouseLeave() override {
+        m_hot = false;
+        m_hoverLink = 0;
+        invalidate();
+    }
+    prism::Cursor cursor() const override { return m_hoverLink != 0 ? prism::Cursor::Hand : prism::Cursor::Arrow; }
 
 private:
-    void RebuildAll() {
-        RebuildCategories();
-        RebuildList();
-    }
+    static prism::Rect SwitchRect(const prism::Rect& card) { return prism::Rect{card.x + 18.0F, card.y + 16.0F, 20.0F, 20.0F}; }
 
-    void RebuildCategories() {
-        m_left->clearChildren();
-        const auto header = [this](const std::string& text) {
-            auto label = prism::make<prism::Label>(text, prism::FontRole::Small);
-            label->setColor(prism::ThemeColor(&prism::Theme::textDim));
-            m_left->add(label);
-        };
-        const auto choice = [this](const std::string& text, const bool checked, std::function<void()> action) {
-            auto button = prism::make<prism::Button>(text, prism::Icon::None, prism::ButtonStyle::Toolbar);
-            button->setCheckable(true);
-            button->setChecked(checked);
-            button->onClick = std::move(action);
-            m_left->add(button);
-        };
-        header("SHOW");
-        struct Entry {
-            const char* label;
-            PluginFilter filter;
-        };
-        for (const Entry& entry : {Entry{"All", PluginFilter::All}, Entry{"Enabled", PluginFilter::Enabled}, Entry{"Disabled", PluginFilter::Disabled},
-                                   Entry{"Needs attention", PluginFilter::NeedsAttention}}) {
-            choice(entry.label, m_filter == entry.filter, [this, filter = entry.filter] {
-                m_filter = filter;
-                RebuildAll();
-            });
-        }
-        header("CATEGORY");
-        choice("All categories (" + std::to_string(m_manager.Plugins().size()) + ")", m_category.empty(), [this] {
-            m_category.clear();
-            RebuildAll();
-        });
-        for (const PluginCategoryCount& category : PluginCategories(m_manager.Plugins())) {
-            choice(category.name + " (" + std::to_string(category.count) + ")", m_category == category.name, [this, name = category.name] {
-                m_category = name;
-                RebuildAll();
-            });
+    static void DrawLink(prism::Canvas& c, const prism::Rect& r, const char* text, const bool hover) {
+        const prism::Theme& t = prism::theme();
+        c.textIn(*t.small, r, text, hover ? prism::Color(160, 200, 255) : t.highlight, prism::HAlign::Left, true);
+        if (hover) {
+            c.hline(r.x, r.x + t.small->width(text), std::floor(r.y + 15.0F), prism::Color(160, 200, 255));
         }
     }
 
-    void RebuildList() {
-        m_list->clearChildren();
-        const std::vector<PluginRow> rows = MakePluginRows(m_manager.Plugins(), m_query, m_category, m_filter);
-        if (rows.empty()) {
-            auto none = prism::make<prism::Label>(m_manager.Plugins().empty()
-                                                      ? "No plugins found. A plugin is a folder with a plugin.json in the engine's or the project's Plugins folder."
-                                                      : "No plugin matches the search and filters.",
-                                                  prism::FontRole::Small);
-            none->setColor(prism::ThemeColor(&prism::Theme::textDim));
-            m_list->add(none);
-        }
-        // The selection stays only while its plugin is still listed.
-        if (!std::any_of(rows.begin(), rows.end(), [this](const PluginRow& row) { return row.id == m_selected; })) {
-            m_selected = rows.empty() ? std::string{} : rows.front().id;
-        }
-        for (const PluginRow& row : rows) {
-            m_list->add(prism::make<PluginRowWidget>(
-                row, row.id == m_selected, [this](const std::string& id) { Select(id); },
-                [this](const std::string& id, const bool on) { Toggle(id, on); }));
-        }
-        RebuildDetails();
-        UpdateNotices();
-        relayout();
-    }
-
-    void Select(const std::string& id) {
-        m_selected = id;
-        RebuildList();
-    }
-
-    void RebuildDetails() {
-        m_details->clearChildren();
-        const PluginDetails details = MakePluginDetails(m_manager, m_selected);
-        const auto line = [this](const std::string& text, const prism::FontRole role = prism::FontRole::Small, const bool dim = false) {
-            auto label = prism::make<prism::Label>(text, role);
-            if (dim) {
-                label->setColor(prism::ThemeColor(&prism::Theme::textDim));
-            }
-            m_details->add(label);
-        };
-        if (!details.found) {
-            line("Select a plugin to see its details.", prism::FontRole::Small, true);
+    /// The lines of text and the height for a card `width` pixels wide.
+    void Layout(const float width) {
+        if (width == m_layoutWidth) {
             return;
         }
-        constexpr std::size_t kColumns = 40U;
-        const auto wrapped = [&](const std::string& text, const bool dim = false) {
-            for (const std::string& piece : WrapText(text, kColumns)) {
-                line(piece, prism::FontRole::Small, dim);
+        m_layoutWidth = width;
+        const prism::Theme& t = prism::theme();
+        const float textW = std::max(120.0F, width - 4.0F - 190.0F - 120.0F - 16.0F);
+        m_description = WrapToWidth(*t.small, m_row.description, textW, 3U);
+        m_reason = m_row.reason.empty() ? std::vector<std::string>{} : WrapToWidth(*t.small, m_row.reason, textW, 3U);
+        m_detailLines.clear();
+        if (m_expanded) {
+            m_detailLines.emplace_back("Id", m_row.id);
+            m_detailLines.emplace_back("From", m_row.source + " - " + m_details.folder);
+            m_detailLines.emplace_back("Platforms", m_details.platforms);
+            if (!m_details.url.empty()) {
+                m_detailLines.emplace_back("Home", m_details.url);
             }
-        };
-        line(details.row.name, prism::FontRole::Semibold);
-        line("Version " + details.row.version + "   " + details.row.category);
-        wrapped(details.row.status + (details.row.reason.empty() ? "" : ": " + details.row.reason));
-        if (details.row.experimental) {
-            line("Marked experimental by its author.");
-        }
-        line("");
-        wrapped(details.description.empty() ? "No description." : details.description, details.description.empty());
-        line("");
-        if (!details.author.empty()) {
-            wrapped("Author: " + details.author);
-        }
-        if (!details.url.empty()) {
-            wrapped("Home: " + details.url);
-        }
-        wrapped("Id: " + details.row.id);
-        wrapped("From: " + details.row.source + " - " + details.folder);
-        wrapped("Platforms: " + details.platforms);
-        if (!details.capabilities.empty()) {
-            line("");
-            line("Provides", prism::FontRole::Medium);
-            for (const std::string& capability : details.capabilities) {
-                line("  " + capability);
+            for (std::size_t i = 0U; i < m_details.capabilities.size(); ++i) {
+                m_detailLines.emplace_back(i == 0U ? "Provides" : "", m_details.capabilities[i]);
+            }
+            for (std::size_t i = 0U; i < m_details.dependencies.size(); ++i) {
+                m_detailLines.emplace_back(i == 0U ? "Needs" : "", m_details.dependencies[i]);
+            }
+            for (std::size_t i = 0U; i < m_details.neededBy.size(); ++i) {
+                m_detailLines.emplace_back(i == 0U ? "Needed by" : "", m_details.neededBy[i]);
             }
         }
-        if (!details.dependencies.empty()) {
-            line("");
-            line("Needs", prism::FontRole::Medium);
-            for (const std::string& dependency : details.dependencies) {
-                wrapped("  " + dependency);
-            }
-        }
-        if (!details.neededBy.empty()) {
-            line("");
-            line("Needed by", prism::FontRole::Medium);
-            for (const std::string& name : details.neededBy) {
-                line("  " + name);
-            }
+        const std::size_t textLines = std::max<std::size_t>(m_description.size(), 1U) + m_reason.size();
+        m_height = std::max(104.0F, 38.0F + 16.0F * static_cast<float>(textLines) + 6.0F + 18.0F + 14.0F + 6.0F);
+        if (m_expanded) {
+            m_height += 28.0F + 16.0F * static_cast<float>(m_detailLines.size()) - 6.0F;
         }
     }
 
-    void UpdateNotices() {
-        const bool restart = m_manager.RestartNeeded();
-        m_banner->setText(restart ? "Restart the editor for the change to take effect. Save your work first." : "");
-        m_banner->setVisible(restart);
-        m_summary->setText(PluginSummary(m_manager.Plugins(), restart));
+    PluginRow m_row;
+    PluginDetails m_details;
+    bool m_expanded = false;
+    Handlers m_handlers;
+    float m_layoutWidth = -1.0F;
+    float m_height = 104.0F;
+    std::vector<std::string> m_description;
+    std::vector<std::string> m_reason;
+    std::vector<std::pair<std::string, std::string>> m_detailLines;
+    prism::Rect m_detailsLink{};
+    prism::Rect m_folderLink{};
+    int m_hoverLink = 0;
+    bool m_hot = false;
+};
+
+} // namespace
+
+/// What the window holds: the manager's list, what is selected and searched, and the widgets that show them.
+struct EditorPluginsWindow::Impl {
+    Impl(Editor& editorRef, Plugins::PluginManager& managerRef) : editor(editorRef), manager(managerRef) {}
+    Editor& editor;
+    Plugins::PluginManager& manager;
+    std::string search;
+    PluginScope scope;
+    PluginFilter filter = PluginFilter::All;
+    PluginViewOptions options;
+    std::set<std::string> collapsed;
+    std::set<std::string> expanded;
+    std::shared_ptr<prism::TextInput> searchBox;
+    std::shared_ptr<prism::Box> tree;
+    std::shared_ptr<prism::Box> cards;
+    std::shared_ptr<prism::Label> status;
+    std::shared_ptr<prism::Label> notice;
+    std::function<void()> requestClose;
+
+    void RebuildAll() {
+        RebuildTree();
+        RebuildCards();
+    }
+
+    void RebuildTree() {
+        if (!tree) {
+            return;
+        }
+        tree->clearChildren();
+        const std::vector<PluginTreeNode> nodes = PluginTree(manager.Plugins());
+        std::string section;
+        for (const PluginTreeNode& node : nodes) {
+            const bool isAll = node.section && node.scope.source.empty();
+            if (node.section) {
+                section = node.scope.source;
+            } else if (collapsed.count(section) != 0U) {
+                continue;
+            }
+            const std::string key = node.scope.source;
+            tree->add(prism::make<PluginTreeRow>(
+                node, node.scope == scope, node.section && collapsed.count(key) != 0U, node.section && !isAll,
+                [this, node] {
+                    scope = node.scope;
+                    RebuildAll();
+                },
+                [this, key] {
+                    if (collapsed.count(key) != 0U) {
+                        collapsed.erase(key);
+                    } else {
+                        collapsed.insert(key);
+                    }
+                    RebuildTree();
+                }));
+        }
+    }
+
+    void RebuildCards() {
+        if (!cards) {
+            return;
+        }
+        cards->clearChildren();
+        const std::vector<PluginRow> rows = MakePluginRows(manager.Plugins(), search, scope, filter, options);
+        if (rows.empty()) {
+            auto none = prism::make<prism::Label>(manager.Plugins().empty()
+                                                      ? "No plugins yet. Use Add to start one, or put a folder with a plugin.json in the Plugins folder."
+                                                      : "No plugin matches. Change the search, the category or the Settings filters.",
+                                                  prism::FontRole::Regular);
+            none->setColor(prism::ThemeColor(&prism::Theme::textDim));
+            none->setPadding(prism::Margin(16.0F));
+            cards->add(none);
+        }
+        PluginCard::Handlers handlers;
+        handlers.toggle = [this](const std::string& id, const bool on) { Toggle(id, on); };
+        handlers.expand = [this](const std::string& id) {
+            if (expanded.count(id) != 0U) {
+                expanded.erase(id);
+            } else {
+                expanded.insert(id);
+            }
+            RebuildCards();
+        };
+        handlers.showFolder = [](const std::string& folder) {
+            if (!folder.empty()) {
+                static_cast<void>(Platform::RevealInFileManager(std::filesystem::path(folder)));
+            }
+        };
+        for (const PluginRow& row : rows) {
+            const bool open = expanded.count(row.id) != 0U;
+            cards->add(prism::make<PluginCard>(row, open ? MakePluginDetails(manager, row.id) : PluginDetails{}, open, handlers));
+        }
+        UpdateStatus();
+        cards->relayout();
+    }
+
+    void UpdateStatus() {
+        const bool restart = manager.RestartNeeded();
+        if (status) {
+            status->setText(PluginSummary(manager.Plugins(), false));
+        }
+        if (notice) {
+            notice->setText(restart ? "Restart the editor for the change to take effect. Save your work first." : "");
+            notice->setVisible(restart);
+        }
     }
 
     /// Switches `id` on or off. A plugin that needs others, is needed by others or is marked experimental
     /// asks first; "yes" changes the others with it.
     void Toggle(const std::string& id, const bool enable) {
-        const PluginToggleAdvice advice = AdviseToggle(m_manager, id, enable);
+        const PluginToggleAdvice advice = AdviseToggle(manager, id, enable);
         const auto apply = [this, id, enable, advice] {
             for (const std::string& other : advice.alsoChange) {
-                static_cast<void>(m_manager.SetEnabled(other, enable));
+                static_cast<void>(manager.SetEnabled(other, enable));
             }
-            static_cast<void>(m_manager.SetEnabled(id, enable));
-            static_cast<void>(m_manager.SaveSettings());
+            static_cast<void>(manager.SetEnabled(id, enable));
+            static_cast<void>(manager.SaveSettings());
             RebuildAll();
         };
         if (advice.question.empty() || !prism::Application::exists()) {
@@ -561,30 +743,228 @@ private:
                           460.0F);
     }
 
-    Plugins::PluginManager& m_manager;
-    std::string m_query;
-    std::string m_category;
-    std::string m_selected;
-    PluginFilter m_filter = PluginFilter::All;
-    std::shared_ptr<prism::TextInput> m_search;
-    std::shared_ptr<prism::Label> m_banner;
-    std::shared_ptr<prism::Box> m_left;
-    std::shared_ptr<prism::Box> m_list;
-    std::shared_ptr<prism::ScrollView> m_listScroll;
-    std::shared_ptr<prism::Box> m_details;
-    std::shared_ptr<prism::ScrollView> m_detailsScroll;
-    std::shared_ptr<prism::Label> m_summary;
-    std::shared_ptr<prism::Box> m_root;
+    /// Add > New plugin: asks for a name and a category, makes the folder with its plugin.json and lists it.
+    void NewPlugin() {
+        const std::filesystem::path root = manager.SettingsFile().parent_path();
+        if (root.empty() || !prism::Application::exists()) {
+            return;
+        }
+        auto name = prism::make<prism::TextInput>("", "Name, for example My Tool");
+        auto category = prism::make<prism::TextInput>("", "Category, for example Input");
+        auto form = prism::vbox(8.0F);
+        form->add(prism::make<prism::Label>("A new plugin is a folder in this project's Plugins folder, with a plugin.json to fill in.", prism::FontRole::Small));
+        form->add(name);
+        form->add(category);
+        const auto create = [this, root, name, category] {
+            const Plugins::PluginManager::CreateResult made = Plugins::PluginManager::CreateSkeleton(root, name->text(), category->text());
+            if (!made.created) {
+                prism::showDialog("New plugin", prism::make<prism::Label>(made.message, prism::FontRole::Regular),
+                                  {prism::DialogButton{"Close", true, {}}}, 420.0F);
+                return;
+            }
+            manager.DiscoverFolder(made.directory, "project", Plugins::PluginManager::CurrentPlatform());
+            expanded.insert(made.id);
+            RebuildAll();
+        };
+        prism::showDialog("New plugin", form, {prism::DialogButton{"Cancel", false, {}}, prism::DialogButton{"Create", true, create}}, 460.0F);
+        prism::Application::get().setFocus(name.get());
+    }
 };
 
-} // namespace
+EditorPluginsWindow::EditorPluginsWindow(Editor& editor, EditorHost& host) : m_editor(editor), m_host(host) {}
 
-void ShowPluginsWindow(Editor& editor) {
-    Plugins::PluginManager* const manager = editor.GetActiveServices().TryGetPluginManager();
-    if (manager == nullptr || !prism::Application::exists()) {
+EditorPluginsWindow::~EditorPluginsWindow() {
+    if (m_window != 0 && m_host.IsReady()) {
+        m_host.CloseWindow(m_window);
+    }
+}
+
+bool EditorPluginsWindow::SaveScreenshot(const std::filesystem::path& path) {
+    return m_window != 0 && m_host.IsReady() && m_host.SaveWindowScreenshot(m_window, path);
+}
+
+prism::Ref<prism::Widget> EditorPluginsWindow::Build() {
+    Plugins::PluginManager* const manager = m_editor.GetActiveServices().TryGetPluginManager();
+    m_impl = std::make_shared<Impl>(m_editor, *manager);
+    Impl& impl = *m_impl;
+    impl.requestClose = [this] {
+        m_editor.m_showPluginsWindow = false;
+        m_closePending = true;
+    };
+
+    auto tab = prism::make<DocumentTab>();
+    tab->setName("Plugins");
+    tab->setFallbackIcon(prism::Icon::Layers);
+
+    // The toolbar: Add, the search, Settings.
+    auto add = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Success);
+    add->setTooltip("Start a new plugin in this project");
+    add->onClick = [this, button = add.get()] {
+        std::vector<prism::MenuItem> items;
+        prism::MenuItem fresh = prism::MenuItem::Item("New plugin...", [this] { m_impl->NewPlugin(); }, "", prism::Icon::Plus);
+        fresh.enabled = !m_impl->manager.SettingsFile().empty();
+        items.push_back(std::move(fresh));
+        prism::showMenu(std::move(items), button->rect(), prism::PopupPlacement::Below);
+    };
+    impl.searchBox = prism::make<prism::TextInput>("", "Search plugins by name, description, author or capability");
+    impl.searchBox->onChanged = [this](const std::string& text) {
+        m_impl->search = text;
+        m_impl->RebuildCards();
+    };
+    auto settings = prism::make<prism::Button>("Settings", prism::Icon::Settings, prism::ButtonStyle::Toolbar);
+    settings->onClick = [this, button = settings.get()] {
+        Impl& state = *m_impl;
+        std::vector<prism::MenuItem> items;
+        items.push_back(prism::MenuItem::Check("Show experimental plugins", state.options.showExperimental, [this] {
+            m_impl->options.showExperimental = !m_impl->options.showExperimental;
+            m_impl->RebuildCards();
+        }));
+        items.push_back(prism::MenuItem::Check("Show plugins for other platforms", state.options.showOtherPlatforms, [this] {
+            m_impl->options.showOtherPlatforms = !m_impl->options.showOtherPlatforms;
+            m_impl->RebuildCards();
+        }));
+        items.push_back(prism::MenuItem::Sep());
+        struct Entry {
+            const char* label;
+            PluginFilter filter;
+        };
+        for (const Entry& entry : {Entry{"All", PluginFilter::All}, Entry{"Only switched on", PluginFilter::Enabled},
+                                   Entry{"Only switched off", PluginFilter::Disabled}, Entry{"Only those needing attention", PluginFilter::NeedsAttention}}) {
+            items.push_back(prism::MenuItem::Check(entry.label, state.filter == entry.filter, [this, filter = entry.filter] {
+                m_impl->filter = filter;
+                m_impl->RebuildCards();
+            }));
+        }
+        prism::showMenu(std::move(items), button->rect(), prism::PopupPlacement::Below);
+    };
+    auto toolbar = prism::hbox(8.0F);
+    toolbar->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 6.0F));
+    toolbar->add(add);
+    toolbar->add(impl.searchBox, prism::Slot{1.0F});
+    toolbar->add(settings);
+
+    EditorHeaderDesc desc;
+    desc.documentTab = tab;
+    desc.toolbarRow = toolbar;
+    desc.onClose = impl.requestClose;
+    desc.menus.push_back({"File", [this] {
+        std::vector<prism::MenuItem> items;
+        prism::MenuItem fresh = prism::MenuItem::Item("New plugin...", [this] { m_impl->NewPlugin(); }, "", prism::Icon::Plus);
+        fresh.enabled = !m_impl->manager.SettingsFile().empty();
+        items.push_back(std::move(fresh));
+        items.push_back(prism::MenuItem::Item("Show project plugins folder", [this] {
+            const std::filesystem::path folder = m_impl->manager.SettingsFile().parent_path();
+            if (!folder.empty()) {
+                std::error_code error;
+                std::filesystem::create_directories(folder, error);
+                static_cast<void>(Platform::RevealInFileManager(folder));
+            }
+        }, "", prism::Icon::Folder));
+        items.push_back(prism::MenuItem::Sep());
+        items.push_back(prism::MenuItem::Item("Close", [this] { m_impl->requestClose(); }, "", prism::Icon::Close));
+        return items;
+    }});
+    desc.menus.push_back({"View", [this] {
+        Impl& state = *m_impl;
+        std::vector<prism::MenuItem> items;
+        items.push_back(prism::MenuItem::Check("Experimental plugins", state.options.showExperimental, [this] {
+            m_impl->options.showExperimental = !m_impl->options.showExperimental;
+            m_impl->RebuildCards();
+        }));
+        items.push_back(prism::MenuItem::Check("Plugins for other platforms", state.options.showOtherPlatforms, [this] {
+            m_impl->options.showOtherPlatforms = !m_impl->options.showOtherPlatforms;
+            m_impl->RebuildCards();
+        }));
+        items.push_back(prism::MenuItem::Sep());
+        items.push_back(prism::MenuItem::Item("Expand all details", [this] {
+            for (const Plugins::PluginInfo& info : m_impl->manager.Plugins()) {
+                m_impl->expanded.insert(info.id);
+            }
+            m_impl->RebuildCards();
+        }));
+        items.push_back(prism::MenuItem::Item("Collapse all details", [this] {
+            m_impl->expanded.clear();
+            m_impl->RebuildCards();
+        }));
+        return items;
+    }});
+    desc.menus.push_back({"Help", [] {
+        return std::vector<prism::MenuItem>{prism::MenuItem::Item("A plugin is a folder with a plugin.json and its library", {}).disabled()};
+    }});
+
+    // The body: the tree on the left, the cards on the right.
+    impl.tree = prism::vbox(1.0F);
+    impl.tree->setPadding(prism::Margin(6.0F));
+    auto treeScroll = prism::make<prism::ScrollView>();
+    treeScroll->setContent(impl.tree);
+    auto treeBox = prism::make<prism::SizeBox>();
+    treeBox->setWidthOverride(260.0F);
+    treeBox->setContent(Panel(treeScroll));
+    impl.cards = prism::vbox(0.0F);
+    impl.cards->setPadding(prism::Margin(8.0F));
+    auto cardScroll = prism::make<prism::ScrollView>();
+    cardScroll->setContent(impl.cards);
+    auto body = prism::hbox(0.0F);
+    body->add(treeBox);
+    body->add(cardScroll, prism::Slot{1.0F});
+
+    impl.status = prism::make<prism::Label>("", prism::FontRole::Small);
+    impl.status->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    impl.notice = prism::make<prism::Label>("", prism::FontRole::Small);
+    impl.notice->setColor(prism::Color(240, 190, 80));
+    auto footer = prism::hbox(12.0F);
+    footer->setPadding(prism::Margin(10.0F, 4.0F, 10.0F, 6.0F));
+    footer->add(impl.status, prism::Slot{1.0F});
+    footer->add(impl.notice);
+
+    auto window = prism::vbox();
+    window->add(BuildEditorHeader(std::move(desc)));
+    window->add(body, prism::Slot{1.0F});
+    window->add(footer);
+    impl.RebuildAll();
+    return window;
+}
+
+void EditorPluginsWindow::Frame() {
+    bool& visible = m_editor.m_showPluginsWindow;
+    if (m_window != 0 && m_host.WindowCloseRequested(m_window)) {
+        m_host.ClearCloseRequest(m_window);
+        visible = false;
+    }
+    if (m_window != 0 && (m_closePending || !visible)) {
+        m_host.CloseWindow(m_window);
+        m_window = 0;
+        m_closePending = false;
+        m_impl.reset();
         return;
     }
-    prism::showDialog("Plugins", prism::make<PluginsPanel>(*manager), {prism::DialogButton{"Close", true, {}}}, 920.0F);
+    m_closePending = false;
+    if (!visible) {
+        return;
+    }
+    if (m_editor.GetActiveServices().TryGetPluginManager() == nullptr) {
+        visible = false;
+        return;
+    }
+    const bool freshlyOpened = (m_window == 0);
+    if (freshlyOpened) {
+        m_window = m_host.OpenWindow(Build(), "Plugins", 1180, 760);
+        if (m_window == 0) {
+            visible = false;
+            m_impl.reset();
+            return;
+        }
+    }
+    if (freshlyOpened || m_editor.m_pluginsFocusPending) {
+        m_editor.m_pluginsFocusPending = false;
+        m_host.FocusWindow(m_window);
+    }
+    m_host.RenderWindow(m_window, {});
+}
+
+void ShowPluginsWindow(Editor& editor) {
+    editor.m_showPluginsWindow = true;
+    editor.m_pluginsFocusPending = true;
 }
 
 } // namespace AE::Editor

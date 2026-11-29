@@ -2,7 +2,10 @@
 #pragma once
 
 #include "plugin_manager.h"
+#include "prism/Widget.h"
 
+#include <filesystem>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -11,6 +14,7 @@
 namespace AE::Editor {
 
 class Editor;
+class EditorHost;
 
 /// How a plugin is doing, for its dot in the list.
 enum class PluginHealth {
@@ -39,6 +43,11 @@ struct PluginRow {
     std::string source;
     /// One line of the description (the first, cut to fit).
     std::string summary;
+    /// The whole description.
+    std::string description;
+    std::string author;
+    std::string url;
+    std::string folder;
     /// "Loaded", "Switched off", "Failed", "No library for this platform", "For other platforms", "Found".
     std::string status;
     std::string reason;
@@ -48,19 +57,42 @@ struct PluginRow {
     Plugins::PluginState state = Plugins::PluginState::Found;
 };
 
-/// A category and how many plugins it holds (across everything, whatever the search says).
-struct PluginCategoryCount {
-    std::string name;
-    std::size_t count = 0U;
+/// Which plugins the left tree selects: everything, one source ("project" / "engine"), or one category of a source.
+struct PluginScope {
+    /// Empty: any source.
+    std::string source;
+    /// Empty: any category.
+    std::string category;
+    [[nodiscard]] bool operator==(const PluginScope&) const = default;
 };
 
-/// The categories of `plugins`, alphabetical.
-[[nodiscard]] std::vector<PluginCategoryCount> PluginCategories(std::span<const Plugins::PluginInfo> plugins);
+/// One line of the left tree: "All plugins", a source ("Project", "Engine"), or a category under a source.
+struct PluginTreeNode {
+    std::string label;
+    PluginScope scope;
+    std::size_t count = 0U;
+    /// A source line (collapsible, holds its categories), not a category.
+    bool section = false;
+};
 
-/// The rows to show: those in `category` (empty: any) that pass `filter` and contain every word of
-/// `search` (any case) in the name, id, description, author, category, source, status or capabilities.
+/// The tree: All plugins, then each source that has plugins (Project, Engine), each followed by its
+/// categories alphabetically, with how many plugins each holds (across everything, whatever the search says).
+[[nodiscard]] std::vector<PluginTreeNode> PluginTree(std::span<const Plugins::PluginInfo> plugins);
+
+/// What the Settings menu switches.
+struct PluginViewOptions {
+    /// Plugins marked experimental by their author.
+    bool showExperimental = true;
+    /// Plugins whose manifest is for other platforms.
+    bool showOtherPlatforms = true;
+};
+
+/// The rows to show: those in `scope` that pass `filter` and the view options and contain every word of
+/// `search` (any case) in the name, id, description, author, category, source, status or capabilities,
+/// by name.
 [[nodiscard]] std::vector<PluginRow> MakePluginRows(std::span<const Plugins::PluginInfo> plugins, std::string_view search,
-                                                    std::string_view category = {}, PluginFilter filter = PluginFilter::All);
+                                                    const PluginScope& scope = {}, PluginFilter filter = PluginFilter::All,
+                                                    const PluginViewOptions& options = {});
 
 [[nodiscard]] PluginHealth HealthOf(const Plugins::PluginInfo& info) noexcept;
 
@@ -101,9 +133,40 @@ struct PluginToggleAdvice {
 
 [[nodiscard]] PluginToggleAdvice AdviseToggle(const Plugins::PluginManager& manager, std::string_view id, bool enable);
 
-/// The Plugins window (Window > Plugins): the categories on the left, the plugins in the middle with
-/// their state, and the selected one's details on the right. A switch turns each on or off for the
-/// project; the change takes effect at the next start.
+/// Asks for the Plugins window to be shown (Window > Plugins): the editor's shell opens it on its next frame.
 void ShowPluginsWindow(Editor& editor);
+
+/// The Plugins window, in an OS window of its own with the editor's header and menus:
+///
+///   [logo] [File View Tools Help | drag strip | - [] x]
+///   [      ] [Plugins tab]
+///   [ + Add | Search plugins ...................... | Settings ]
+///   [ tree: All plugins / Project / Engine, each with its categories and counts | cards, one per plugin ]
+///
+/// Each card has the plugin's switch, its health (a coloured rail and status), name, an Experimental tag
+/// when its author marked it, the description, its version and author, and what to do with it: show its
+/// details or its folder. A change is saved at once and takes effect at the next start.
+class EditorPluginsWindow final {
+public:
+    EditorPluginsWindow(Editor& editor, EditorHost& host);
+    ~EditorPluginsWindow();
+    EditorPluginsWindow(const EditorPluginsWindow&) = delete;
+    EditorPluginsWindow& operator=(const EditorPluginsWindow&) = delete;
+
+    /// Opens, refreshes and closes the window as the editor's `show` flag says; once a frame.
+    void Frame();
+    [[nodiscard]] int WindowId() const noexcept { return m_window; }
+    bool SaveScreenshot(const std::filesystem::path& path);
+
+private:
+    struct Impl;
+    [[nodiscard]] prism::Ref<prism::Widget> Build();
+
+    Editor& m_editor;
+    EditorHost& m_host;
+    int m_window = 0;
+    bool m_closePending = false;
+    std::shared_ptr<Impl> m_impl;
+};
 
 } // namespace AE::Editor

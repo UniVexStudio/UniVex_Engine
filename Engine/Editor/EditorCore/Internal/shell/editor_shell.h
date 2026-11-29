@@ -22,6 +22,7 @@
 #include "editor_shortcuts_window.h"
 #include "editor_input_map_window.h"
 #include "editor_tools_windows.h"
+#include "editor_plugins_window.h"
 #include "editor_view_toolbar.h"
 #include "editor_viewport_gizmos.h"
 
@@ -163,6 +164,7 @@ private:
     EditorInputMapWindow m_inputMapWindow;
     EditorNetworkCaptureWindow m_captureWindow;
     EditorAudioMixerWindow m_audioMixerWindow;
+    EditorPluginsWindow m_pluginsWindow;
     // The Motion Montage Editor's window (opened while a montage is open).
     EditorMontageEditor m_montageEditor;
     EditorVfxEditor m_vfxEditor;
