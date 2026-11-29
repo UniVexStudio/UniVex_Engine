@@ -7,6 +7,8 @@
 #include "editor_widget_safe_zone.h"
 #include "editor_widget_snap.h"
 #include "entity.h"
+#include "prism/Theme.h"
+#include "prism/DragDrop.h"
 #include "prism/Widget.h"
 
 #include <cstdint>
@@ -83,6 +85,9 @@ public:
     std::function<void(Scene::Entity)> onPicked;
     /// The selection changed (a click, a toggle, a marquee), the primary one last.
     std::function<void(const std::vector<Scene::Entity>&)> onSelectionChanged;
+    /// A picture from the Content Browser dropped on the canvas: its content path, and where (design
+    /// pixels, the top-left of the widget to make).
+    std::function<void(const std::string&, prism::Vec2)> onImageDropped;
     /// Right click at a window position: the owner shows its menu (Align, Distribute ...).
     std::function<void(prism::Vec2)> onContextMenu;
     /// Several widgets moved at once (a selection dragged, aligned or spread): each with its own
@@ -118,6 +123,12 @@ public:
     bool onMouseWheel(const prism::MouseEvent& e) override;
     bool onKeyDown(const prism::KeyEvent& e) override;
     bool focusable() const override { return true; }
+    bool onDragEnter(const prism::DragDropEvent& e) override;
+    bool onDragOver(const prism::DragDropEvent& e) override;
+    void onDragLeave() override;
+    bool onDrop(const prism::DragDropEvent& e) override;
+    /// Whether a Content Browser path names a picture a widget can show.
+    [[nodiscard]] static bool IsDroppableImage(std::string_view contentPath);
     prism::Cursor cursor() const override;
 
 private:
@@ -167,6 +178,8 @@ private:
     std::vector<WidgetSnapGuide> m_guides;
     prism::Rect m_dragStartRect{};
     prism::Vec2 m_dragPress{};
+    bool m_dropHot = false;
+    prism::Vec2 m_dropAt{};
     bool m_panning = false;
     prism::Vec2 m_panLast{};
     float m_designW = 1920.0F;

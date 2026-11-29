@@ -7,7 +7,9 @@
 #include "prism/Theme.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
@@ -504,6 +506,14 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     }
     c.popClip();
 
+    // A picture being dragged in: where its widget would land.
+    if (m_dropHot) {
+        const prism::Rect hint = ToView(prism::Rect{std::round(m_dropAt.x), std::round(m_dropAt.y), 128.0F, 128.0F});
+        c.pushClip(view);
+        c.fillRect(hint, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 60));
+        c.strokeRect(hint, t.highlight, 2);
+        c.popClip();
+    }
     // The safe zone: what lies outside it is shaded, and its edge is drawn.
     if (m_safeZone != WidgetSafeZone::Off) {
         c.pushClip(view);
@@ -883,6 +893,53 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     }
     m_collapseOnRelease = false;
     m_moved = false;
+    return true;
+}
+
+bool WidgetDesignerView::IsDroppableImage(const std::string_view contentPath) {
+    std::string extension = std::filesystem::path(std::string(contentPath)).extension().string();
+    std::transform(extension.begin(), extension.end(), extension.begin(),
+                   [](const unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    return extension == ".aetex" || extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".bmp" ||
+           extension == ".tga";
+}
+
+bool WidgetDesignerView::onDragEnter(const prism::DragDropEvent& e) {
+    return onDragOver(e);
+}
+
+bool WidgetDesignerView::onDragOver(const prism::DragDropEvent& e) {
+    const std::string* path = e.operation && e.operation->tag() == "ae.content" ? e.operation->getPayload<std::string>() : nullptr;
+    const bool accepts = path != nullptr && IsDroppableImage(*path);
+    if (accepts) {
+        const prism::Vec2 at = m_view.ToDesign(Viewport(), m_designW, m_designH, e.pos);
+        if (!m_dropHot || at != m_dropAt) {
+            m_dropAt = at;
+            invalidate();
+        }
+    }
+    if (accepts != m_dropHot) {
+        m_dropHot = accepts;
+        invalidate();
+    }
+    return accepts;
+}
+
+void WidgetDesignerView::onDragLeave() {
+    m_dropHot = false;
+    invalidate();
+}
+
+bool WidgetDesignerView::onDrop(const prism::DragDropEvent& e) {
+    const bool accepted = onDragOver(e);
+    m_dropHot = false;
+    invalidate();
+    if (!accepted || !onImageDropped) {
+        return false;
+    }
+    // The picture's top-left lands where the cursor is, on whole design pixels, inside the canvas.
+    const prism::Vec2 at{std::clamp(std::round(m_dropAt.x), 0.0F, m_designW), std::clamp(std::round(m_dropAt.y), 0.0F, m_designH)};
+    onImageDropped(*e.operation->getPayload<std::string>(), at);
     return true;
 }
 

@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <cstdint>
+#include <memory>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -547,6 +549,59 @@ TEST(WidgetDesignerViewTest, TheEditorsOneSelectedEntityDoesNotShrinkTheDesigner
     f.designer.SetSelected(f.c);
     ASSERT_EQ(f.designer.Selection().size(), 1U);
     EXPECT_EQ(f.designer.Selection().front(), f.c) << "a different entity replaces it";
+}
+
+// ---- pictures dropped from the Content Browser
+
+[[nodiscard]] prism::DragDropEvent MakeAssetDrop(const std::string& path, const prism::Vec2 at, const std::string& tag = "ae.content") {
+    auto operation = std::make_shared<prism::DragDropOperation>(tag);
+    operation->setPayload(std::string(path));
+    prism::DragDropEvent event;
+    event.operation = operation;
+    event.pos = at;
+    return event;
+}
+
+TEST(WidgetDesignerViewTest, APictureDroppedOnTheCanvasMakesAWidgetWhereItLanded) {
+    DesignerFixture f;
+    std::string droppedPath;
+    prism::Vec2 droppedAt{-1.0F, -1.0F};
+    f.designer.onImageDropped = [&](const std::string& path, const prism::Vec2 at) {
+        droppedPath = path;
+        droppedAt = at;
+    };
+    const prism::Vec2 where = f.Window(prism::Vec2{640.0F, 360.0F});
+    EXPECT_TRUE(f.designer.onDragEnter(MakeAssetDrop("UI/logo.png", where)));
+    EXPECT_TRUE(f.designer.onDrop(MakeAssetDrop("UI/logo.png", where)));
+    EXPECT_EQ(droppedPath, "UI/logo.png");
+    EXPECT_NEAR(droppedAt.x, 640.0F, 2.0F);
+    EXPECT_NEAR(droppedAt.y, 360.0F, 2.0F);
+}
+
+TEST(WidgetDesignerViewTest, OnlyPicturesAreAcceptedAndOnlyFromTheContentBrowser) {
+    DesignerFixture f;
+    int drops = 0;
+    f.designer.onImageDropped = [&](const std::string&, const prism::Vec2) { ++drops; };
+    const prism::Vec2 where = f.Window(prism::Vec2{640.0F, 360.0F});
+    EXPECT_FALSE(f.designer.onDragOver(MakeAssetDrop("Sounds/step.aeaudio", where)));
+    EXPECT_FALSE(f.designer.onDrop(MakeAssetDrop("Sounds/step.aeaudio", where)));
+    EXPECT_FALSE(f.designer.onDragOver(MakeAssetDrop("UI/logo.png", where, "something.else")));
+    EXPECT_FALSE(f.designer.onDrop(MakeAssetDrop("UI/logo.png", where, "something.else")));
+    EXPECT_TRUE(f.designer.onDrop(MakeAssetDrop("UI/Button.AETEX", where))) << "the extension's case does not matter";
+    EXPECT_EQ(drops, 1);
+    EXPECT_TRUE(WidgetDesignerView::IsDroppableImage("a/b/c.jpeg"));
+    EXPECT_FALSE(WidgetDesignerView::IsDroppableImage("a/b/c.aeanim"));
+    EXPECT_FALSE(WidgetDesignerView::IsDroppableImage("noextension"));
+}
+
+TEST(WidgetDesignerViewTest, ADropLandingOutsideTheCanvasIsPulledInside) {
+    DesignerFixture f;
+    prism::Vec2 droppedAt{};
+    f.designer.onImageDropped = [&](const std::string&, const prism::Vec2 at) { droppedAt = at; };
+    // The mouse is left of the canvas, in the margin of the view.
+    EXPECT_TRUE(f.designer.onDrop(MakeAssetDrop("UI/logo.png", prism::Vec2{4.0F, 300.0F})));
+    EXPECT_FLOAT_EQ(droppedAt.x, 0.0F);
+    EXPECT_GE(droppedAt.y, 0.0F);
 }
 
 } // namespace

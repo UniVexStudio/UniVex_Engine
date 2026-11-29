@@ -234,6 +234,8 @@ private:
     void ShowDesignerMenu(prism::Vec2 at);
     /// Pins the Designer's selected widgets to their parent with `preset`, keeping them where they are.
     void ApplyAnchorPreset(Scene::UIAnchorPreset preset);
+    /// A picture dropped on the Designer from the Content Browser: an Image widget showing it.
+    void AddImageWidget(const std::string& contentPath, prism::Vec2 at);
     /// A corner-handle resize: live while held, one undo step when let go.
     void ResizeWidget(Scene::Entity entity, prism::Rect rect, bool finished);
     Scene::Entity m_resizeWidget = Scene::kInvalidEntity;

@@ -702,6 +702,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
         };
         m_designer->onSelectionChanged = [this](const std::vector<Scene::Entity>& selection) { m_designerSelection = selection; };
         m_designer->onContextMenu = [this](const prism::Vec2 at) { ShowDesignerMenu(at); };
+        m_designer->onImageDropped = [this](const std::string& path, const prism::Vec2 at) { AddImageWidget(path, at); };
         m_designer->onResized = [this](const Scene::Entity entity, const prism::Rect rect, const bool finished) {
             ResizeWidget(entity, rect, finished);
         };
@@ -2122,6 +2123,27 @@ void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::R
     m_editor.SelectEntity(entity);
     static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(m_resizeStartRect), true, set));
     m_resizeWidget = Scene::kInvalidEntity;
+    m_designerSignature = 0;
+}
+
+void EditorEntityEditor::AddImageWidget(const std::string& contentPath, const prism::Vec2 at) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    const std::filesystem::path root = m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot;
+    const Asset::AssetGuid guid = m_editor.PublishTextureSource(root / std::filesystem::path(contentPath));
+    const Scene::Entity made = m_editor.CreateDocumentSceneObject(SceneObjectKind::UIImage, DesignerParent());
+    if (made == Scene::kInvalidEntity) {
+        return;
+    }
+    if (em.HasComponent<Scene::NameComponent>(made)) {
+        em.GetComponent<Scene::NameComponent>(made).name = std::filesystem::path(contentPath).stem().string();
+    }
+    if (em.HasComponent<Scene::UIImageComponent>(made)) {
+        Scene::UIImageComponent& image = em.GetComponent<Scene::UIImageComponent>(made);
+        image.textureAssetGuid = guid;
+        image.tintColor = Math::Vector3{1.0F, 1.0F, 1.0F};
+        image.rect = Math::Rect{Math::Vector2{at.x, at.y}, Math::Vector2{128.0F, 128.0F}};
+    }
+    m_editor.SelectEntity(made);
     m_designerSignature = 0;
 }
 
