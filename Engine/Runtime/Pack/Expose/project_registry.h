@@ -17,7 +17,7 @@ namespace AE::Pack {
 /// Directory under the per-user data root where AfterlightEngine tools keep the user's own data.
 inline constexpr std::string_view kToolsUserDataDirectoryName = "AfterlightEngine";
 inline constexpr std::string_view kProjectRegistryFileName = "projects.aeregistry";
-inline constexpr std::string_view kProjectRegistryFormat = "uvregistry";
+inline constexpr std::string_view kProjectRegistryFormat = "aeregistry";
 inline constexpr std::uint32_t kCurrentProjectRegistrySchemaVersion = 1U;
 /// How many projects that are not favorites the registry remembers unless the user chose otherwise.
 inline constexpr std::size_t kDefaultRecentProjectLimit = 32U;

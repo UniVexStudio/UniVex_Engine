@@ -56,7 +56,7 @@ TEST(AssetTableModelTest, ASearchLooksThroughEveryFolderBelowByNameOnly) {
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "wav")),
               (std::vector<std::string>{"Sea/Wave.aetex", "Sea/Audio/waves.wav"})); // "wave." before "waves"
     // Every word has to match; order does not matter.
-    EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "uvtex WA")), (std::vector<std::string>{"Sea/Wave.aetex"}));
+    EXPECT_EQ(Names(entries, ListContentFolder(entries, "", "aetex WA")), (std::vector<std::string>{"Sea/Wave.aetex"}));
     // Only below the folder on screen.
     EXPECT_TRUE(ListContentFolder(entries, "Sea/Models", "wav").empty());
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "Sea/Models", "diver")),

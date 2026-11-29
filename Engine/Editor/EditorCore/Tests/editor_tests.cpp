@@ -737,7 +737,7 @@ TEST(EditorTest, AssetTableWorkflow_UsesPrimaryExtensionTagAndIndependentRegiste
     {
         Editor editor(engine.GetServices(), "ae_editor_tests_asset_table_tags.aescene");
         Asset::ProjectFileEntry registeredMesh;
-        registeredMesh.relativePath = "Characters/Hero.UVMODEL";
+        registeredMesh.relativePath = "Characters/Hero.AEMODEL";
         registeredMesh.kind = Asset::ProjectFileEntryKind::File;
         registeredMesh.registeredAssetGuid = Asset::AssetGuid{42U};
 

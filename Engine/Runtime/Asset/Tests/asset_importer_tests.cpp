@@ -69,9 +69,9 @@ TEST_F(AssetImporterTest, ClassifySource_ReportsAuthorityAndRawParserBoundary) {
     constexpr std::array<ClassificationCase, 15> kCases = {{
         {"Readme.TXT", AssetImportSourceKind::PlainText, "txt", true, false,
          "built-in text parser is registered"},
-        {"Character.UVMODEL", AssetImportSourceKind::MeshEnvelope, "aemodel", true, false,
+        {"Character.AEMODEL", AssetImportSourceKind::MeshEnvelope, "aemodel", true, false,
          "built-in generic copy importer is registered"},
-        {"Walk.UVANIM", AssetImportSourceKind::AnimationEnvelope, "uvanim", true, false,
+        {"Walk.AEANIM", AssetImportSourceKind::AnimationEnvelope, "aeanim", true, false,
          "built-in generic copy importer is registered"},
         {"Character.FBX", AssetImportSourceKind::RawModel, "fbx", true, true,
          "format-specific parser is registered"},

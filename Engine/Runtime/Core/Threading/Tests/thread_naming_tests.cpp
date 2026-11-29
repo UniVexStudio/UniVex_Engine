@@ -37,7 +37,7 @@ TEST(ThreadNamingTest, LongNames_TruncateToFifteenBytesOnLinux) {
     });
     worker.join();
     ASSERT_TRUE(fetched);
-    EXPECT_EQ(observed, "ae-very-long-t");
+    EXPECT_EQ(observed, "ae-very-long-th");
     EXPECT_EQ(observed.size(), 15U);
 }
 #endif

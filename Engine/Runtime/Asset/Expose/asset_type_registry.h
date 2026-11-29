@@ -13,7 +13,7 @@
 
 namespace AE::Asset {
 
-/// Strips an optional leading '.' and lowercases ASCII characters ("UVMaterial" / ".UVMaterial" -> "uvmaterial").
+/// Strips an optional leading '.' and lowercases ASCII characters ("AEMaterial" / ".AEMaterial" -> "aematerial").
 [[nodiscard]] std::string NormalizeAssetExtension(std::string_view extension);
 
 /// Extracts and normalizes `path.extension()` without touching the filesystem.

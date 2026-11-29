@@ -31,7 +31,7 @@ inline constexpr std::size_t kMaximumStarterObjects = 256U;
 /// File, in the root of a newly created project, listing the objects its startup scene begins
 /// with. The editor builds that scene from it the first time the project opens, then removes it.
 inline constexpr std::string_view kProjectStarterSceneFileName = "starter_scene.aestarter";
-inline constexpr std::string_view kProjectStarterSceneFormat = "uvstarter";
+inline constexpr std::string_view kProjectStarterSceneFormat = "aestarter";
 inline constexpr std::uint32_t kCurrentProjectStarterSceneSchemaVersion = 1U;
 
 /// One object a starter scene begins with. `kind` uses the editor's object-kind words

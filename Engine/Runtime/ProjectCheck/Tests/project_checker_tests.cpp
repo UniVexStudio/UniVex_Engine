@@ -146,7 +146,7 @@ TEST_F(ProjectCheckerTest, Run_ChecksMaterialsWrittenByTheInspectorAsWellAsImpor
 
 TEST_F(ProjectCheckerTest, Run_ValidatesAllRegisteredEnvelopeAssetKindsCaseInsensitively) {
     static_cast<void>(WriteEnvelope("player.aebp", Asset::AssetKind::Blueprint));
-    static_cast<void>(WriteEnvelope("sparks.UVFX", Asset::AssetKind::ParticleSystem));
+    static_cast<void>(WriteEnvelope("sparks.AEFX", Asset::AssetKind::ParticleSystem));
     static_cast<void>(WriteEnvelope("hero.aeskel", Asset::AssetKind::Skeleton));
     static_cast<void>(WriteEnvelope("locomotion.aeanimlib", Asset::AssetKind::AnimationLibrary));
     static_cast<void>(WriteEnvelope("attack.aemontage", Asset::AssetKind::MotionMontage));
@@ -155,20 +155,20 @@ TEST_F(ProjectCheckerTest, Run_ValidatesAllRegisteredEnvelopeAssetKindsCaseInsen
     static_cast<void>(WriteEnvelope("items.aetable", Asset::AssetKind::DataTable));
     static_cast<void>(WriteEnvelope("bgm.aeaudio", Asset::AssetKind::Audio));
     static_cast<void>(WriteEnvelope("ui.aefont", Asset::AssetKind::Font));
-    static_cast<void>(WriteEnvelope("bad_bp.UVBP", Asset::AssetKind::Blob));
+    static_cast<void>(WriteEnvelope("bad_bp.AEBP", Asset::AssetKind::Blob));
 
     const ProjectCheckReport report = ProjectChecker{}.Run(ProjectCheckOptions{m_root, {}});
     ASSERT_TRUE(report.HasErrors());
     bool foundBadBpMismatch = false;
     bool foundSparksUnregistered = false;
     for (const ProjectCheckDiagnostic& diagnostic : report.diagnostics) {
-        if (diagnostic.path.filename() == "sparks.UVFX") {
+        if (diagnostic.path.filename() == "sparks.AEFX") {
             EXPECT_NE(diagnostic.code, "envelope.kind.mismatch");
             EXPECT_NE(diagnostic.code, "envelope.decode.failed");
             foundSparksUnregistered |= diagnostic.code == "registry.file.unregistered";
         }
         foundBadBpMismatch |=
-            diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "bad_bp.UVBP";
+            diagnostic.code == "envelope.kind.mismatch" && diagnostic.path.filename() == "bad_bp.AEBP";
     }
     EXPECT_TRUE(foundBadBpMismatch);
     EXPECT_TRUE(foundSparksUnregistered);

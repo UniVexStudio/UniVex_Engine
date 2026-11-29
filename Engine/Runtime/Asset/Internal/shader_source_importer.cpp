@@ -85,7 +85,7 @@ constexpr std::string_view kShaderTemporarySuffix = ".ae_shader_tmp";
 [[nodiscard]] bool ImportShaderSource(const std::filesystem::path& sourcePath,
                                          const std::filesystem::path& destinationPath,
                                          const AssetImportSettings& /*settings*/) {
-    if (NormalizeShaderExtension(destinationPath.extension().string()) != "uvshader") {
+    if (NormalizeShaderExtension(destinationPath.extension().string()) != "aeshader") {
         AE_ERROR("ShaderSourceImporter: destination \"{}\" must use the .aeshader extension",
                   destinationPath.string());
         return false;

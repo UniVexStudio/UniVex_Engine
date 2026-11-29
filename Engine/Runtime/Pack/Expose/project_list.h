@@ -53,7 +53,7 @@ struct ProjectListRow final {
 
 /// Settings of the project launcher itself, kept beside the project registry.
 inline constexpr std::string_view kLauncherSettingsFileName = "launcher_settings.json";
-inline constexpr std::string_view kLauncherSettingsFormat = "uvlaunchersettings";
+inline constexpr std::string_view kLauncherSettingsFormat = "aelaunchersettings";
 inline constexpr std::uint32_t kCurrentLauncherSettingsSchemaVersion = 1U;
 /// Folder under the user's home directory new projects go to until the user picks another.
 inline constexpr std::string_view kDefaultProjectsDirectoryName = "AfterlightEngine Projects";

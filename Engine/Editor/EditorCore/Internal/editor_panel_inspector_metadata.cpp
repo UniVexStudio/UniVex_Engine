@@ -120,7 +120,7 @@ void Editor::ApplyPendingComponentChange() {
 
 namespace {
 
-/// "file:uvaudio,wav" -> {".aeaudio", ".wav"}.
+/// "file:aeaudio,wav" -> {".aeaudio", ".wav"}.
 [[nodiscard]] std::vector<std::string> FileDrawerExtensions(std::string_view drawerId) {
     constexpr std::string_view kPrefix = "file:";
     if (drawerId.size() <= kPrefix.size()) {

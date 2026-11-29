@@ -54,6 +54,7 @@ BRAND_PATTERNS = (
     (re.compile(_OLD_PRODUCT, re.IGNORECASE), "the old product and studio name (now AfterlightEngine / Westward Studio)"),
     (re.compile("".join(("uv", "bt")), re.IGNORECASE), "the old build tool name (now AEBT)"),
     (re.compile(r"\." + "".join(("u", "v")) + r"(?=[a-z]{2})"), "an old file extension (now .ae*)"),
+    (re.compile(r"(?<![A-Za-z0-9_.])" + "".join(("u", "v")) + r"(?=(?:model|scene|prefab|entity|project|bp|wbp|mat|material|tex|anim|animlib|audio|skel|shader|save|table|montage|font|bundle|package|settings|assetdb|blob|fx)(?![A-Za-z0-9_]))"), "an old extension name written without the dot (now ae*)"),
 )
 SKIP_DIRS = {".git", "build", "node_modules", ".vs", "out", "_deps", ".uvbt", ".aebt", "ThirdParty"}
 

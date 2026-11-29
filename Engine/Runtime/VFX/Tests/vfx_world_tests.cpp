@@ -230,7 +230,7 @@ TEST(VfxWorldTest, HotReloadRecompilesAndPreservesOverridesSafely) {
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
     {
         std::ofstream bad(assetPath, std::ios::binary | std::ios::trunc);
-        bad << "not valid uvfx";
+        bad << "not valid aefx";
     }
     EXPECT_EQ(world.PollHotReload(), 0U);
     EXPECT_TRUE(world.IsAlive(handle));

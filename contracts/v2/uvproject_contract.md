@@ -46,7 +46,7 @@ Project templates shipped with the Hub live under `project_templates/<TemplateNa
 
 - `format`: `"aetemplate"`, `schemaVersion`: `1`
 - Declares `id`, `displayName`, `description`, optional `contentDirectory`, optional `startupScenePath`, and optional `starterScene.objects[]` (up to 256 objects with `kind`, `name`, `position`, `rotationDegrees`, `scale`).
-- When a template declares a `starterScene`, the Hub writes `starter_scene.aestarter` (`format: "uvstarter"`, `schemaVersion: 1`) at the root of the newly created project. The Engine Editor builds the initial scene from it on first open and removes the file.
+- When a template declares a `starterScene`, the Hub writes `starter_scene.aestarter` (`format: "aestarter"`, `schemaVersion: 1`) at the root of the newly created project. The Engine Editor builds the initial scene from it on first open and removes the file.
 
 ## 3. Version Compatibility
 

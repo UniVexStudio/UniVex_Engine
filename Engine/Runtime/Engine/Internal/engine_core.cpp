@@ -2325,7 +2325,7 @@ namespace {
         }
         return out;
     };
-    std::string out = "UVSAVE 1\n";
+    std::string out = "AESAVE 1\n";
     for (const auto& [key, value] : data) {
         out += escape(key) + "\t" + escape(value) + "\n";
     }
@@ -2347,7 +2347,7 @@ namespace {
     };
     std::istringstream in(text);
     std::string line;
-    if (!std::getline(in, line) || line != "UVSAVE 1") {
+    if (!std::getline(in, line) || line != "AESAVE 1") {
         return std::nullopt;
     }
     std::map<std::string, std::string> data;

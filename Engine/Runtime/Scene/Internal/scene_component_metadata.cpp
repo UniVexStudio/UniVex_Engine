@@ -391,7 +391,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                                         "glTF 2.0) from the Asset Table."),
                          WithTooltip(WithCustomDrawer(Declare<&MeshComponent::materialGuid>(
                                                                 "materialGuid", "Material", kPropertyTypeAssetGuid),
-                                                            "asset:uvmat"),
+                                                            "asset:aemat"),
                                         "The surface material. Without one the mesh is drawn in neutral grey."),
                          WithCustomDrawer(Declare<&MeshComponent::visibilityLayers>(
                                                  "visibilityLayers", "Visibility Layers", kPropertyTypeBitMask32),
@@ -455,7 +455,7 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                              WithCustomDrawer(
                                  Declare<&PrimitiveMeshComponent::materialGuid>(
                                      "materialGuid", "Material", kPropertyTypeAssetGuid),
-                                 "asset:uvmat"),
+                                 "asset:aemat"),
                              "The surface material: its albedo is this primitive's colour. Without "
                              "one the primitive is drawn with the engine's default lit material."),
                      });
@@ -1105,7 +1105,7 @@ void DeclareSky(std::vector<TypeMetadataEntry>& entries) {
                                                                kPropertyTypeString),
                                    // A published texture or the source image it would be imported
                                    // from: the runtime loader reads both, so the row offers both.
-                                   "file:uvtex,png,jpg,jpeg,bmp,tga"),
+                                   "file:aetex,png,jpg,jpeg,bmp,tga"),
                                "An equirectangular image: width twice its height, the horizon across the "
                                "middle. Empty leaves the gradient showing.")),
                            "Panorama"),
@@ -2176,10 +2176,10 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
         MakeEntry("component.animation_player", "AnimationSequencerComponent", "AnimationSequencer", kSectionOrderTypeSpecific,
             {
                 WithTooltip(WithCustomDrawer(Declare<&P::clip>("clip", "Clip", kPropertyTypeAssetGuid),
-                                                   "asset:uvanim"),
+                                                   "asset:aeanim"),
                                "The .aeanim clip to play."),
                 WithTooltip(WithCustomDrawer(Declare<&P::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
-                                                   "asset:uvanimlib"),
+                                                   "asset:aeanimlib"),
                                "A .aeanimlib whose clips this player also offers, live: editing the file changes what the Timeline offers."),
                 WithTooltip(Declare<&P::autoplay>("autoplay", "Autoplay", kPropertyTypeBool),
                                "Starts playing as soon as the scene runs."),
@@ -2223,7 +2223,7 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
     // MontageSequencer: the montages its script can play, by file name.
     using MP = MontageSequencerComponent;
     const auto montageSlot = [](auto property, const char* tip) {
-        return WithTooltip(WithCustomDrawer(std::move(property), "asset:uvmontage"), tip);
+        return WithTooltip(WithCustomDrawer(std::move(property), "asset:aemontage"), tip);
     };
     constexpr const char* kMontageTip =
         "An Motion Montage this object can play. Its script plays it by the file's name: "
@@ -2241,7 +2241,7 @@ void DeclareAnimation(std::vector<TypeMetadataEntry>& entries) {
                 InGroup(montageSlot(Declare<&MP::montage7>("montage7", "Montage 7", kPropertyTypeAssetGuid), kMontageTip), "Montages"),
                 InGroup(montageSlot(Declare<&MP::montage8>("montage8", "Montage 8", kPropertyTypeAssetGuid), kMontageTip), "Montages"),
                 WithTooltip(WithCustomDrawer(Declare<&MP::libraryRef>("libraryRef", "Library", kPropertyTypeAssetGuid),
-                                                   "asset:uvmontagelib"),
+                                                   "asset:aemontagelib"),
                                "A .aemontagelib whose montages this player also plays by name, live: editing the file changes "
                                "what it offers."),
                 InGroup(DeclareRuntimeState<&MP::playingName>("playingName", "Playing", kPropertyTypeString), "State"),
@@ -2274,7 +2274,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
             {
                 InGroup(WithCustomDrawer(Declare<&AudioSourceComponent::audioAssetPath>("audioAssetPath", "Clip",
                                                                                                       kPropertyTypeString),
-                                                 "file:uvaudio,wav"),
+                                                 "file:aeaudio,wav"),
                            "Clip"),
                 InGroup(Declare<&AudioSourceComponent::mixerGroup>("mixerGroup", "Mixer Group",
                                                                             kPropertyTypeString),
@@ -2607,7 +2607,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
                          Declare<&UIView3DComponent::rect>("rect", "Rect", kPropertyTypeRect),
                          WithTooltip(WithCustomDrawer(Declare<&UIView3DComponent::assetPath>(
                                                                 "assetPath", "Shows", kPropertyTypeString),
-                                                            "file:aeentity,uvprefab"),
+                                                            "file:aeentity,aeprefab"),
                                         "The entity asset shown in 3D: a character, a weapon, a car ..."),
                          InGroup(Declare<&UIView3DComponent::cameraDistance>("cameraDistance", "Distance",
                                                                                      kPropertyTypeFloat),
@@ -3315,11 +3315,11 @@ void DeclareObjectBases(std::vector<TypeMetadataEntry>& entries) {
             {
                 WithTooltip(WithCustomDrawer(Declare<&S::materialOverridePath>("materialOverridePath", "Override",
                                                                                           kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Material override: used on every surface in place of the mesh's own. Empty keeps them."),
                 WithTooltip(WithCustomDrawer(Declare<&S::materialOverlayPath>("materialOverlayPath", "Overlay",
                                                                                          kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Material overlay: drawn over every surface, on top of whatever it already shows."),
                 // Per-surface overrides, index for index with the mesh's surfaces. Declared so the
                 // doc persists them, hidden because the rows belong beside the surfaces they name:
@@ -3977,7 +3977,7 @@ void DeclareRenderInstanceObjects(std::vector<TypeMetadataEntry>& entries) {
                                "Off stops projecting without removing the object."),
                 WithTooltip(WithCustomDrawer(Declare<&D::materialAssetPath>("materialAssetPath", "Material",
                                                                                        kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "The decal material to project."),
                 WithTooltip(WithRange(Declare<&D::size>("size", "Size", kPropertyTypeVector3), 0.001,
                                             100000.0, 0.01),
@@ -4054,7 +4054,7 @@ void DeclareRenderInstanceObjects(std::vector<TypeMetadataEntry>& entries) {
                 }(),
                 WithTooltip(WithCustomDrawer(Declare<&F::materialAssetPath>("materialAssetPath", "Material",
                                                                                        kPropertyTypeString),
-                                                     "file:uvmat"),
+                                                     "file:aemat"),
                                "Reserved for a custom fog material. Until one is assigned, Density, Albedo and Emission drive the volume."),
                 InGroup(WithTooltip(WithRange(Declare<&F::density>("density", "Density",
                                                                                kPropertyTypeFloat),
