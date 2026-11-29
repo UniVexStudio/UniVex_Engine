@@ -469,6 +469,7 @@ void EngineCore::Init() {
     configManager->Load(m_config.settingsFilePath);
     m_configManager = std::move(configManager);
 
+    const std::filesystem::path platformSettingsPath = GetPlatformSettingsFilePath(m_config);
     Config::ConfigManager platformSettings;
     std::error_code platformSettingsError;
     if (std::filesystem::exists(platformSettingsPath, platformSettingsError)) {
