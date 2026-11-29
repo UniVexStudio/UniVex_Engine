@@ -158,7 +158,7 @@ bool AudioFileStreamSource::Open() {
 
     // The four magic bytes are checked here rather than by ReadUint32LeFromBuffer, which would
     // happily read them as the version field and shift every field after it by four bytes.
-    constexpr std::array<char, 4> kMagic{'U', 'V', 'E', '\0'};
+    constexpr std::array<char, 4> kMagic{'A', 'E', '\0', '\0'};
     if (std::memcmp(header.data(), kMagic.data(), kMagic.size()) != 0) {
         AE_ERROR("AudioFileStreamSource: \"{}\" is not a .aee file", impl.path.string());
         Close();

@@ -14,7 +14,7 @@ namespace AE::Render::Shader::Detail {
 
 namespace {
 
-constexpr std::array<char, 8> kMagic = {'U', 'V', 'E', 'P', 'B', 'C', '0', '1'};
+constexpr std::array<char, 8> kMagic = {'A', 'E', 'P', 'B', 'C', '0', '1', '\0'};
 constexpr std::uint32_t kCacheFormatVersion = 1;
 
 #if defined(_WIN32)
