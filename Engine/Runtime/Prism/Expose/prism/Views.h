@@ -15,7 +15,10 @@ namespace prism {
 // Uniform-height scrolling list that only paints visible rows.
 class VirtualList : public Widget {
 public:
-  void setRowHeight(float h) { m_rowH = h; relayout(); }
+  // A fixed row height. Without one, rows are the theme's row height plus `setRowHeightFromTheme`'s extra, and grow with
+  // the Touch density.
+  void setRowHeight(float h) { m_rowH = h; m_rowFromTheme = false; relayout(); }
+  void setRowHeightFromTheme(float extra = 0) { m_rowExtra = extra; m_rowFromTheme = true; m_rowH = theme().rowH + extra; relayout(); }
   float rowHeight() const { return m_rowH; }
   Vec2 measure(Vec2) override { return m_desired = constrain({0, 0}); }
   void arrange(Rect r) override;
@@ -40,6 +43,8 @@ protected:
   float rowWidth() const { return m_rect.w - (VScrollbar::needed(contentH(), m_rect.h) ? VScrollbar::W : 0.f); }
   int rowAt(Vec2 p) const;
   float m_rowH = 22, m_scroll = 0;
+  bool m_rowFromTheme = true;
+  float m_rowExtra = 2;
   int m_hoverRow = -1;
   bool m_toEnd = false;
   bool m_touchArmed = false;

@@ -57,6 +57,10 @@ void Theme::setDensity(Density d) {
     controlH = 22; rowH = 20; menuBarH = 20; toolbarH = 28; tabH = 22; statusH = 20;
     pad = 6; gap = 4; splitter = 4; minTarget = 0;
   }
+  if (tightSpacing) {
+    pad = std::max(2.f, pad - 2.f);
+    gap = std::max(2.f, gap - 1.f);
+  }
 }
 
 Theme Theme::light() {
@@ -119,6 +123,7 @@ void Theme::adoptStyle(const Theme& o) {
   for (auto& t : colorTokens()) this->*t.member = o.*t.member;
   for (auto& t : metricTokens()) this->*t.member = o.*t.member;
   density = o.density;
+  tightSpacing = o.tightSpacing;
 }
 
 namespace {

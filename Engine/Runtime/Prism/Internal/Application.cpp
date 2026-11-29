@@ -562,7 +562,7 @@ void Application::dispatchMouseMove(MouseEvent e) {
     if (m_tooltipTimer) { cancelTimer(m_tooltipTimer); m_tooltipTimer = 0; }
   }
   if ((!tip.empty() || richTip) && m_tooltipRect.w <= 0 && !m_tooltipTimer)
-    m_tooltipTimer = addTimer(550, [this] { showTooltip(); return false; });
+    m_tooltipTimer = addTimer(m_tooltipDelayMs, [this] { showTooltip(); return false; });
   if (movedHandled || m_inspector) invalidate();
 }
 

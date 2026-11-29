@@ -61,7 +61,7 @@ Vec2 Button::measure(Vec2) {
   const Theme& t = theme();
   const Font& f = *t.ui;
   bool iconOnly = m_text.empty();
-  float w = 0, h = m_style == ButtonStyle::Toolbar ? 26.f : t.controlH + 2;
+  float w = 0, h = m_style == ButtonStyle::Toolbar ? t.controlH + 4 : t.controlH + 2;
   if (m_icon != Icon::None) w += 16;
   if (m_icon != Icon::None && !iconOnly) w += 6;
   if (!iconOnly) w += std::ceil(f.width(m_text));
@@ -154,14 +154,16 @@ bool Button::onMouseUp(const MouseEvent& e) {
 
 // ------------------------------------------------------------------ CheckBox
 Vec2 CheckBox::measure(Vec2) {
-  float w = 14 + (m_label.empty() ? 0.f : 7.f + std::ceil(theme().ui->width(m_label)));
+  const float box = theme().glyphBox();
+  float w = box + (m_label.empty() ? 0.f : 7.f + std::ceil(theme().ui->width(m_label)));
   return m_desired = constrain({w, std::max(theme().controlH, theme().minTarget)});
 }
 
 void CheckBox::paint(Canvas& c) {
   const Theme& t = theme();
   bool en = enabled();
-  Rect b{m_rect.x, std::floor(m_rect.y + (m_rect.h - 14) * 0.5f), 14, 14};
+  const float bs = t.glyphBox();
+  Rect b{m_rect.x, std::floor(m_rect.y + (m_rect.h - bs) * 0.5f), bs, bs};
   if (m_checked && en) {
     c.fillRoundRect(b, 3, m_hovered ? t.highlight.lighten(0.1f) : t.highlight);
     drawIcon(c, Icon::Check, b.inflated(-1), t.window, 1.7f);
@@ -171,7 +173,7 @@ void CheckBox::paint(Canvas& c) {
     if (m_checked) drawIcon(c, Icon::Check, b.inflated(-1), t.textDisabled, 1.7f);
   }
   if (!m_label.empty())
-    c.textIn(*t.ui, {m_rect.x + 21, m_rect.y, m_rect.w - 21, m_rect.h}, m_label, en ? t.text : t.textDisabled);
+    c.textIn(*t.ui, {m_rect.x + bs + 7, m_rect.y, m_rect.w - bs - 7, m_rect.h}, m_label, en ? t.text : t.textDisabled);
   drawFocusRing(c, *this, b);
 }
 
@@ -191,7 +193,7 @@ float Segmented::segW(int i) const {
 Vec2 Segmented::measure(Vec2) {
   float w = 4;
   for (int i = 0; i < int(m_items.size()); i++) w += segW(i);
-  return m_desired = constrain({w, std::max(26.f, theme().minTarget)});
+  return m_desired = constrain({w, std::max(theme().controlH + 4, theme().minTarget)});
 }
 
 int Segmented::indexAt(Vec2 p) const {
@@ -327,7 +329,7 @@ public:
             std::vector<bool> disabled = {})
       : m_items(std::move(items)), m_disabled(std::move(disabled)), m_sel(sel), m_hover(sel), m_minW(minW),
         m_pick(std::move(pick)) {}
-  float rowH() const { return std::max(20.f, theme().rowH); }
+  float rowH() const { return std::max(20.f, theme().rowH + 2); }
   float contentH() const { return float(m_items.size()) * rowH(); }
   Vec2 measure(Vec2 avail) override {
     float w = m_minW;
@@ -394,7 +396,7 @@ public:
     if (e.button != MouseButton::Left) return false;
     const Rect inner = listRect();
     const bool needBar = VScrollbar::needed(contentH(), inner.h);
-    const float barHitW = (Application::exists() && Application::get().platform().singleSurface()) ? 20.f : VScrollbar::W;
+    const float barHitW = (Application::exists() && Application::get().platform().singleSurface()) ? std::max(20.f, theme().scrollHitW()) : theme().scrollHitW();
     if (needBar && e.pos.x >= inner.right() - barHitW) {
       m_bar.mouseDown(e.pos, inner, contentH(), m_scroll);
       clampScroll();

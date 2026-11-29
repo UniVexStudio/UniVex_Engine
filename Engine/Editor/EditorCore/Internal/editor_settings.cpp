@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <fstream>
 #include <sstream>
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -29,6 +30,19 @@ namespace {
 /// Applies the theme preset the preferences name: 0 Dark, 1 Light, 3 a custom theme file (flat JSON, see
 /// prism::Theme::applyJson) over the dark base. High Contrast (2) is not defined yet and keeps the dark theme. The
 /// density the interface is in (mouse or touch) is kept.
+/// Applies the Interface preferences that are design tokens: corner radius, spacing density and tooltip delay.
+void ApplyInterfaceTokens(const double cornerRadiusPx, const std::int64_t spacingDensity, const double tooltipDelaySeconds) {
+    prism::Theme& theme = prism::themeMutable();
+    theme.radius = static_cast<float>(std::clamp(cornerRadiusPx - 1.0, 0.0, 12.0));
+    theme.radiusCard = theme.radius + 3.0F;
+    theme.tightSpacing = spacingDensity == 0;
+    theme.setDensity(theme.density);
+    if (prism::Application::exists()) {
+        prism::Application::get().setTooltipDelayMs(static_cast<int>(std::lround(std::clamp(tooltipDelaySeconds, 0.0, 5.0) * 1000.0)));
+        prism::Application::get().invalidateLayout();
+    }
+}
+
 void ApplyThemePreset(const std::int64_t preset, const std::string& customThemeFile) {
     prism::Theme& theme = prism::themeMutable();
     const prism::Density density = theme.density;
@@ -691,6 +705,8 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.cornerRadiusPx; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.cornerRadiusPx = std::get<double>(value);
+             ApplyInterfaceTokens(editor.m_extendedPreferences.cornerRadiusPx, editor.m_extendedPreferences.spacingDensity,
+                                  editor.m_extendedPreferences.tooltipDelaySeconds);
              return true;
          }},
         {Config::MakeEnumSetting(SettingKey(Id::kSpacingDensity), 1, {{0, "Compact"}, {1, "Comfortable"}},
@@ -698,6 +714,8 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.spacingDensity; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.spacingDensity = std::get<std::int64_t>(value);
+             ApplyInterfaceTokens(editor.m_extendedPreferences.cornerRadiusPx, editor.m_extendedPreferences.spacingDensity,
+                                  editor.m_extendedPreferences.tooltipDelaySeconds);
              return true;
          }},
         {Config::MakeFloatSetting(SettingKey(Id::kUiAnimationSpeed), 1.0, 0.0, 4.0, "UI Animation Speed",
@@ -718,6 +736,8 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.tooltipDelaySeconds; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.tooltipDelaySeconds = std::get<double>(value);
+             ApplyInterfaceTokens(editor.m_extendedPreferences.cornerRadiusPx, editor.m_extendedPreferences.spacingDensity,
+                                  editor.m_extendedPreferences.tooltipDelaySeconds);
              return true;
          }},
         {Config::MakeStringSetting(SettingKey(Id::kEditorLanguage), "en", 32U, "Editor Language",
@@ -732,6 +752,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.touchFriendlyTargets; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.touchFriendlyTargets = std::get<bool>(value);
+             SetForceTouchTargets(editor.m_extendedPreferences.touchFriendlyTargets);
              return true;
          }},
 

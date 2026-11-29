@@ -19,6 +19,7 @@ std::string lower(std::string s) {
 // ------------------------------------------------------------------ VirtualList
 void VirtualList::arrange(Rect r) {
   m_rect = r;
+  if (m_rowFromTheme) m_rowH = theme().rowH + m_rowExtra;
   if (m_toEnd) { m_scroll = contentH(); m_toEnd = false; }
   m_scroll = std::clamp(m_scroll, 0.f, std::max(0.f, contentH() - r.h));
 }
@@ -42,7 +43,7 @@ void VirtualList::paint(Canvas& c) {
 
 bool VirtualList::onMouseDown(const MouseEvent& e) {
   const bool singleSurf = Application::exists() && Application::get().platform().singleSurface();
-  const float barHitW = singleSurf ? 20.f : VScrollbar::W;
+  const float barHitW = singleSurf ? std::max(20.f, theme().scrollHitW()) : theme().scrollHitW();
   if (e.button == MouseButton::Left && VScrollbar::needed(contentH(), m_rect.h) && e.pos.x >= m_rect.right() - barHitW) {
     m_bar.mouseDown(e.pos, m_rect, contentH(), m_scroll);
     m_scroll = std::clamp(m_scroll, 0.f, std::max(0.f, contentH() - m_rect.h));
@@ -109,7 +110,7 @@ void VirtualList::ensureVisible(int row) {
 
 // ------------------------------------------------------------------ TreeView
 TreeView::TreeView() {
-  setRowHeight(theme().rowH);
+  setRowHeightFromTheme(0);
   m_edit = make<TextInput>();
   m_edit->setVisible(false);
   addChild(m_edit);
@@ -469,7 +470,7 @@ void TreeView::endRename(bool apply) {
 }
 
 // ------------------------------------------------------------------ LogView
-LogView::LogView() { setRowHeight(18); }
+LogView::LogView() { setRowHeightFromTheme(-2); }
 
 int LogView::severity(LogLevel l) {
   switch (l) {

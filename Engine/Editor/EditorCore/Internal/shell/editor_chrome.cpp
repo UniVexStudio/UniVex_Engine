@@ -214,10 +214,9 @@ public:
         : m_kind(kind), m_action(std::move(action)) {}
 
     prism::Vec2 measure(prism::Vec2) override {
-        const bool singleSurface = prism::Application::exists() && prism::Application::get().platform().singleSurface();
-        const float w = singleSurface ? 28.0F : 26.0F;
-        const float h = singleSurface ? 20.0F : 18.0F;
-        return m_desired = constrain(prism::Vec2(w, h));
+        // As tall as the title row allows, a little wider than tall; a finger gets the Touch density's sizes.
+        const float h = std::max(18.0F, TitleRowHeight() - 2.0F);
+        return m_desired = constrain(prism::Vec2(h + 8.0F, h));
     }
 
     const std::string& tooltipAt(prism::Vec2) const override {

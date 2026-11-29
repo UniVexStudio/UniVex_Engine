@@ -170,6 +170,9 @@ void AppendUtf8(std::string& out, const char32_t cp) {
 /// Interface > UI Scale Mode "Auto from DPI", the default).
 std::atomic<float> g_userInterfaceScale{1.0F};
 std::atomic<bool> g_autoDisplayScale{true};
+std::atomic<bool> g_forceTouchTargets{false};
+std::atomic<bool> g_touchPreview{false};
+std::atomic<float> g_simulatedKeyboard{0.0F};
 
 [[nodiscard]] float ComputeUiScale(GLFWwindow* const window, const int fbWidth, const int fbHeight,
                                       const bool singleSurface) {
@@ -984,6 +987,8 @@ bool EditorHost::Initialize(GLFWwindow* const window, const std::filesystem::pat
     }
 
     LoadBrandMark(assetDir / kBrandMarkFile);
+    // The density is known before the first window is built, so a phone gets its touch layout from the start.
+    UpdatePointerKind();
 
     std::string error;
     m_backend = prism::GlBackend::create(&GlLoader, {}, /*blitToScreen*/ false, &error);
@@ -1435,6 +1440,20 @@ void EditorHost::SyncSize(Window& w) {
     }
 }
 
+void EditorHost::UpdatePointerKind() {
+    if (m_app == nullptr) {
+        return;
+    }
+    // A finger on a touch-only screen gets the Touch density; a mouse, a pen or a keyboard-and-mouse attached gets Compact.
+#if defined(__ANDROID__)
+    const bool fingerIsPointer = m_singleSurface && !AE::Window::AndroidGlfwHasHardwareInput();
+#else
+    const bool fingerIsPointer = false;
+#endif
+    // The preference (or --touch-preview) gives touch-sized controls whatever is pointing.
+    m_app->setPointerKind(fingerIsPointer || g_forceTouchTargets.load() || g_touchPreview.load() ? prism::PointerKind::Touch : prism::PointerKind::Mouse);
+}
+
 void EditorHost::BeginFrame() {
     if (!m_ready) {
         return;
@@ -1446,13 +1465,7 @@ void EditorHost::BeginFrame() {
     };
     stamp(*m_main);
     SyncSize(*m_main);
-    // A finger on a touch-only screen gets the Touch density; a mouse, a pen or a keyboard-and-mouse attached gets Compact.
-#if defined(__ANDROID__)
-    const bool fingerIsPointer = m_singleSurface && !AE::Window::AndroidGlfwHasHardwareInput();
-#else
-    const bool fingerIsPointer = false;
-#endif
-    m_app->setPointerKind(fingerIsPointer ? prism::PointerKind::Touch : prism::PointerKind::Mouse);
+    UpdatePointerKind();
     for (auto& [id, w] : m_windows) {
         stamp(*w);
         SyncSize(*w);
@@ -2171,6 +2184,26 @@ bool EditorHost::IsAnyWindowFocused() const {
 
 void SetAutoDisplayScale(const bool on) {
     g_autoDisplayScale.store(on);
+}
+
+void SetForceTouchTargets(const bool on) {
+    g_forceTouchTargets.store(on);
+}
+
+bool ForceTouchTargets() {
+    return g_forceTouchTargets.load();
+}
+
+void SetTouchPreview(const bool on) {
+    g_touchPreview.store(on);
+}
+
+void SetSimulatedKeyboardHeight(const float height) {
+    g_simulatedKeyboard.store(std::isfinite(height) ? std::clamp(height, 0.0F, 2000.0F) : 0.0F);
+}
+
+float SimulatedKeyboardHeight() {
+    return g_simulatedKeyboard.load();
 }
 
 void SetUserInterfaceScale(const float scale) {

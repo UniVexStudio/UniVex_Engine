@@ -76,6 +76,9 @@ public:
   // density (bigger rows, bars and hit areas), a mouse or a pen back to Compact.
   PointerKind pointerKind() const { return m_pointerKind; }
   void setPointerKind(PointerKind kind);
+  // How long the pointer rests on something before its tooltip shows (milliseconds).
+  void setTooltipDelayMs(int ms) { m_tooltipDelayMs = ms < 0 ? 0 : ms; }
+  int tooltipDelayMs() const { return m_tooltipDelayMs; }
   void hostMouseMove(Vec2 p);
   void hostMouseButton(Vec2 p, MouseButton b, bool down, int clicks = 1);
   void hostMouseWheel(Vec2 p, Vec2 delta);
@@ -303,6 +306,7 @@ private:
   LayoutClass m_layoutClass = LayoutClass::Expanded;
   bool m_layoutClassKnown = false;
   PointerKind m_pointerKind = PointerKind::Mouse;
+  int m_tooltipDelayMs = 550;
   std::string m_tooltipText;
   Rect m_tooltipRect;
   int m_tooltipTimer = 0;

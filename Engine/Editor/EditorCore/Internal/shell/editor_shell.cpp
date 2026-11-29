@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_shell.h"
+#include "editor_soft_keyboard.h"
 #include "editor_plugins_window.h"
 #include "editor_layout_store.h"
 #include "editor_shortcut_keys.h"
@@ -289,7 +290,101 @@ prism::Ref<prism::Widget> EditorShell::BuildLayout() {
     m_loadingScreen->onDismiss = [this] { m_editor.DismissStartupLoading(); };
     m_loadingScreen->onCancel = [this] { m_editor.CancelBackgroundImports(); };
     root->add(m_loadingScreen);
+    BuildTypingStrip(*root);
     return root;
+}
+
+void EditorShell::BuildTypingStrip(prism::Overlay& root) {
+    const prism::Theme& t = prism::theme();
+    // The simulated keys: a plain block where a phone's keyboard would be.
+    m_simulatedKeys = prism::make<prism::Border>();
+    m_simulatedKeys->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
+    auto keysLabel = prism::make<prism::Label>("Keyboard (simulated)", prism::FontRole::Small);
+    keysLabel->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    keysLabel->setAlign(prism::HAlign::Center);
+    m_simulatedKeys->setChild(keysLabel);
+    m_simulatedKeys->setVisible(false);
+    root.add(m_simulatedKeys, prism::Slot{0.0F, {}, prism::HAlign::Fill, prism::VAlign::Bottom});
+
+    m_typingLabel = prism::make<prism::Label>("", prism::FontRole::Small);
+    m_typingLabel->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    m_typingProxy = prism::make<prism::TextInput>();
+    m_typingProxy->onChanged = [this](const std::string& text) {
+        if (const std::shared_ptr<prism::TextInput> target = m_typingTarget.lock()) {
+            target->setText(text, true);
+        }
+    };
+    m_typingProxy->onCommit = [this](const std::string&) { CloseTypingStrip(true); };
+    m_typingProxy->onCancel = [this] { CloseTypingStrip(false); };
+    auto done = prism::make<prism::Button>("Done", prism::Icon::Check, prism::ButtonStyle::Primary);
+    done->onClick = [this] { CloseTypingStrip(true); };
+    auto row = prism::hbox(t.space3);
+    row->add(m_typingLabel, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+    row->add(m_typingProxy, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+    row->add(done, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+    m_typingStrip = prism::make<prism::Border>();
+    m_typingStrip->setBackground(prism::ThemeColor(&prism::Theme::header));
+    m_typingStrip->setPadding(prism::Margin(t.space3, t.space2, t.space3, t.space2));
+    m_typingStrip->setChild(row);
+    m_typingStrip->setVisible(false);
+    root.add(m_typingStrip, prism::Slot{0.0F, {}, prism::HAlign::Fill, prism::VAlign::Bottom});
+}
+
+void EditorShell::UpdateTypingStrip(const float reportedKeyboard) {
+    if (!m_typingStrip || !m_typingProxy) {
+        return;
+    }
+    prism::Application& app = m_host.App();
+    prism::Widget* const focus = app.focus();
+    const bool typing = focus != nullptr && focus->capturesTyping();
+    const float windowHeight = app.windowSize().y;
+    const float keyboard = EffectiveKeyboardHeight(reportedKeyboard, SimulatedKeyboardHeight(), typing, windowHeight);
+
+    // The simulated keys sit at the bottom, over the window, as a real keyboard does.
+    const bool showKeys = SimulatedKeyboardHeight() > 0.0F && keyboard > 0.0F;
+    if (showKeys != m_simulatedKeys->visible() || (showKeys && std::abs(m_keyboardHeight - keyboard) > 0.5F)) {
+        m_simulatedKeys->setFixedHeight(keyboard);
+        m_simulatedKeys->setVisible(showKeys);
+    }
+
+    const bool proxyFocused = focus == m_typingProxy.get();
+    if (!proxyFocused) {
+        auto* const field = dynamic_cast<prism::TextInput*>(focus);
+        if (field != nullptr && KeyboardCoversField(field->rect(), windowHeight, keyboard)) {
+            // The field is under the keys: type in the strip instead, the window stays where it is.
+            m_typingTarget = std::static_pointer_cast<prism::TextInput>(field->shared_from_this());
+            m_typingLabel->setText(field->placeholder().empty() ? std::string("Typing") : field->placeholder());
+            m_typingProxy->setText(field->text());
+            m_typingStrip->setVisible(true);
+            app.setFocus(m_typingProxy.get());
+        } else if (m_typingStrip->visible()) {
+            m_typingStrip->setVisible(false);
+            m_typingTarget.reset();
+        }
+    } else if (keyboard <= 0.0F && SimulatedKeyboardHeight() <= 0.0F) {
+        // The system closed its keyboard: the strip goes with it.
+        CloseTypingStrip(false);
+    }
+    if (std::abs(m_keyboardHeight - keyboard) > 0.5F && keyboard > 0.0F) {
+        m_typingStrip->slot.pad = prism::Margin(0.0F, 0.0F, 0.0F, keyboard);
+        app.invalidateLayout();
+    }
+    m_keyboardHeight = keyboard;
+}
+
+void EditorShell::CloseTypingStrip(const bool commit) {
+    if (const std::shared_ptr<prism::TextInput> target = m_typingTarget.lock(); target && commit && m_typingProxy) {
+        target->setText(m_typingProxy->text(), false);
+        if (target->onCommit) {
+            target->onCommit(target->text());
+        }
+    }
+    m_typingTarget.reset();
+    if (m_typingStrip) {
+        m_typingStrip->setVisible(false);
+    }
+    // Nothing takes typing now, so the keyboard closes.
+    m_host.App().setFocus(nullptr);
 }
 
 std::vector<prism::MenuItem> EditorShell::CommandItems(const std::initializer_list<const char*> ids) {
@@ -639,7 +734,6 @@ prism::Ref<prism::Widget> EditorShell::BuildToolbarRow() {
         prism::showMenu(std::move(items), m_rendererProfileButton->rect(), prism::PopupPlacement::Below);
     };
     row->add(m_rendererProfileButton, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
-
     auto sized = prism::make<prism::SizeBox>();
     sized->setHeightOverride(prism::theme().toolbarH);
     sized->setContent(row);
@@ -1404,10 +1498,9 @@ void EditorShell::Frame() {
         const std::array<float, 4> area = m_editor.SafeAreaInsets();
         if (area != m_safeArea) {
             m_safeArea = area;
-            // Keep the 3D viewport and panels 100% edge-to-edge across camera punch-holes (zero
-            // dark side bezels); shift upward only when the soft keyboard (area[3]) is open, and
-            // add only minimal left/right clearance to the top title bar row if a cutout overlaps it.
-            m_safeFrame->setPadding(prism::Margin(0.0F, 0.0F, 0.0F, area[3]));
+            // Keep the 3D viewport and panels edge-to-edge across camera punch-holes, and add only minimal left/right
+            // clearance to the top title bar row if a cutout overlaps it. The soft keyboard (area[3]) does not move the
+            // window: see UpdateTypingStrip.
             if (m_titleBarRow) {
                 const float leftCutout = std::clamp(area[0], 0.0F, 26.0F);
                 const float rightCutout = std::clamp(area[2], 0.0F, 26.0F);
@@ -1415,6 +1508,7 @@ void EditorShell::Frame() {
             }
         }
     }
+    UpdateTypingStrip(m_safeArea[3]);
     // The editor's own work per frame (UI, views, panels), logged every five seconds: what a slow
     // machine pays for the editor itself, apart from waiting on the display.
     const auto frameStart = std::chrono::steady_clock::now();

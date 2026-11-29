@@ -1051,7 +1051,41 @@ static void testAdaptive(Application& app) {
   CHECK(minT >= 40.f);
   CHECK(b->measure({300, 300}).y >= minT && cb->measure({300, 300}).y >= minT && sg->measure({300, 300}).y >= minT);
   CHECK(cmb->measure({300, 300}).y >= minT && sl->measure({300, 300}).y >= minT);
+  // Lists, tables and menus grow with the density too, and small glyphs and scroll bars get bigger hit areas.
+  {
+    auto tree = make<TreeView>();
+    tree->addNode(nullptr, "one", Icon::Cube, 1);
+    app.setRoot(tree);
+    app.tick();
+    CHECK(tree->rowHeight() >= 32.f);
+    CHECK(theme().glyphBox() >= 22.f && theme().scrollHitW() >= 24.f);
+    CHECK(cb->measure({300, 300}).x >= theme().glyphBox());
+  }
   app.setPointerKind(PointerKind::Pen);                                            // a pen is precise: back to Compact
+  {
+    auto tree = make<TreeView>();
+    tree->addNode(nullptr, "one", Icon::Cube, 1);
+    app.setRoot(tree);
+    app.tick();
+    CHECK(tree->rowHeight() <= 22.f && near(theme().glyphBox(), 14.f) && near(theme().scrollHitW(), 10.f));
+  }
+  // Tighter spacing lowers the padding and gap, in either density, and goes away again.
+  {
+    Theme tt = Theme::dark();
+    const float pad = tt.pad, gap = tt.gap;
+    tt.tightSpacing = true;
+    tt.setDensity(Density::Compact);
+    CHECK(tt.pad < pad && tt.gap < gap);
+    tt.tightSpacing = false;
+    tt.setDensity(Density::Compact);
+    CHECK(near(tt.pad, pad) && near(tt.gap, gap));
+  }
+  // The tooltip delay is set by the host (the preference).
+  app.setTooltipDelayMs(120);
+  CHECK(app.tooltipDelayMs() == 120);
+  app.setTooltipDelayMs(-5);
+  CHECK(app.tooltipDelayMs() == 0);
+  app.setTooltipDelayMs(550);
   CHECK(theme().density == Density::Compact && near(b->measure({300, 300}).y, compactH));
   app.setPointerKind(PointerKind::Mouse);
 }

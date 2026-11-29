@@ -29,6 +29,7 @@
 #include "entity.h"
 
 #include "prism/Menu.h"
+#include "prism/TextInput.h"
 #include "prism/Widget.h"
 
 #include <array>
@@ -195,6 +196,18 @@ private:
     std::shared_ptr<prism::Border> m_safeFrame;
     std::shared_ptr<prism::Box> m_titleBarRow;
     std::array<float, 4> m_safeArea{0.0F, 0.0F, 0.0F, 0.0F};
+    /// The strip shown just above a soft keyboard when the field being typed in is under the keys: the window itself
+    /// stays where it is (the dock is not pushed up), the strip edits that field.
+    void BuildTypingStrip(prism::Overlay& root);
+    void UpdateTypingStrip(float reportedKeyboard);
+    void CloseTypingStrip(bool commit);
+    std::shared_ptr<prism::Border> m_typingStrip;
+    std::shared_ptr<prism::TextInput> m_typingProxy;
+    std::shared_ptr<prism::Label> m_typingLabel;
+    std::weak_ptr<prism::TextInput> m_typingTarget;
+    /// Where the simulated keyboard is drawn (--simulate-keyboard).
+    std::shared_ptr<prism::Border> m_simulatedKeys;
+    float m_keyboardHeight = 0.0F;
     std::shared_ptr<prism::TreeView> m_outliner;
     std::shared_ptr<prism::TextInput> m_outlinerSearch;
     std::shared_ptr<prism::Button> m_addButton;

@@ -52,8 +52,14 @@ struct Theme {
   // The spacing scale: use these for padding and gaps instead of loose numbers.
   float space1 = 2, space2 = 4, space3 = 8, space4 = 12, space5 = 16, space6 = 24;
   Density density = Density::Compact;
+  // Tighter padding and gaps (the Compact spacing preference), in either density.
+  bool tightSpacing = false;
   // Switches the metrics above to a density (colours, fonts and the spacing scale stay).
   void setDensity(Density d);
+  // The side of a check box, a tree's expand arrow and other small pressable glyphs, for this density.
+  float glyphBox() const { return density == Density::Touch ? 22.f : 14.f; }
+  // How wide a scroll bar is to grab (it is drawn thinner); wider for a finger.
+  float scrollHitW() const { return density == Density::Touch ? 24.f : 10.f; }
 
   // Fonts
   Ref<Font> ui, medium, semibold, small, mono, monoLarge;
