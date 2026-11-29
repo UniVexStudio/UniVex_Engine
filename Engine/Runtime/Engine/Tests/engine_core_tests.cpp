@@ -5944,6 +5944,84 @@ TEST(EngineCoreTest, VfxRuntime_ParticleEmitterWithSystemAssetPathSpawnsInVfxWor
     engine.Shutdown();
 }
 
+TEST(EngineCoreTest, VfxRuntime_EffectsAScriptStartsFollowTheirObjectAndEndWithTheGameAndTheLevel) {
+    const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("engine_vfx_script_effects");
+    Asset::ParticleSystemAsset sparks = VFX::CreateParticleTemplate(VFX::ParticleTemplateKind::Sparks);
+    sparks.looping = true;
+    ASSERT_TRUE(Asset::SaveParticleSystemAsset(sparks, scratchDir / "Sparks.aefx"));
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = scratchDir;
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    EngineServices& services = engine.GetServices();
+    Scene::IEntityManager& entityManager = services.GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
+
+    // The game's services are filled by the first script pass.
+    engine.TickFrame();
+    ScriptServices& script = engine.GetScriptServices();
+    ASSERT_TRUE(script.spawnEffect && script.spawnEffectAttached && script.stopEffect && script.killEffect &&
+                script.effectPlaying && script.setEffectFloat);
+
+    const Scene::Entity target = entityManager.CreateEntity();
+    Scene::TransformComponent transform{};
+    sceneGraph.AttachTransform(entityManager, target, transform);
+
+    const std::int64_t placed = script.spawnEffect("Sparks.aefx", Blueprint::Vec3Value{1.0, 2.0, 3.0}, Blueprint::Vec3Value{});
+    const std::int64_t riding = script.spawnEffectAttached("Sparks.aefx", target, "", Blueprint::Vec3Value{0.0, 1.0, 0.0},
+                                                          Blueprint::Vec3Value{}, true);
+    ASSERT_NE(placed, 0);
+    ASSERT_NE(riding, 0);
+    EXPECT_NE(placed, riding);
+    EXPECT_TRUE(script.effectPlaying(placed));
+    EXPECT_EQ(engine.GetVfxWorld().GetStats().activeInstanceCount, 2U);
+    EXPECT_EQ(script.spawnEffect("Nothing.aefx", Blueprint::Vec3Value{}, Blueprint::Vec3Value{}), 0) << "no such file";
+    EXPECT_EQ(script.spawnEffectAttached("Sparks.aefx", Scene::kInvalidEntity, "", Blueprint::Vec3Value{}, Blueprint::Vec3Value{}, true), 0);
+
+    // The one riding the object goes where it goes, through the engine's own frame.
+    entityManager.GetComponent<Scene::TransformComponent>(target).localPosition = Math::Vector3{3.0F, 0.0F, 0.0F};
+    for (int frame = 0; frame < 3; ++frame) {
+        engine.TickFrame();
+    }
+    const VFX::VfxOwner* const owner = engine.GetVfxWorld().TryGetOwner(VFX::VfxHandle::FromPackedInt64(riding));
+    ASSERT_NE(owner, nullptr);
+    EXPECT_NEAR(owner->position.x, 3.0F, 1e-3F);
+    EXPECT_NEAR(owner->position.y, 1.0F, 1e-3F);
+    const VFX::VfxOwner* const fixed = engine.GetVfxWorld().TryGetOwner(VFX::VfxHandle::FromPackedInt64(placed));
+    ASSERT_NE(fixed, nullptr);
+    EXPECT_NEAR(fixed->position.y, 2.0F, 1e-3F) << "an effect at a place stays at it";
+
+    // Parameters reach the effect by name; a name it does not have is refused.
+    EXPECT_FALSE(script.setEffectFloat(placed, "NoSuchParameter", 1.0));
+
+    // Kill answers true once; the id is then stale for good.
+    EXPECT_TRUE(script.killEffect(placed));
+    EXPECT_FALSE(script.effectPlaying(placed));
+    EXPECT_FALSE(script.killEffect(placed));
+    EXPECT_FALSE(script.stopEffect(placed));
+
+    // Play ends: nothing a script started keeps playing.
+    EXPECT_TRUE(engine.SetTransientSimulationSessionActive(true));
+    const std::int64_t duringPlay = script.spawnEffect("Sparks.aefx", Blueprint::Vec3Value{}, Blueprint::Vec3Value{});
+    ASSERT_NE(duringPlay, 0);
+    EXPECT_TRUE(script.effectPlaying(duringPlay));
+    EXPECT_TRUE(engine.SetTransientSimulationSessionActive(false));
+    EXPECT_FALSE(script.effectPlaying(duringPlay));
+    EXPECT_FALSE(script.effectPlaying(riding));
+
+    // A level swap ends them too.
+    engine.SetOpenLevelHandler([](const std::string&) { return true; });
+    const std::int64_t beforeLevel = script.spawnEffect("Sparks.aefx", Blueprint::Vec3Value{}, Blueprint::Vec3Value{});
+    ASSERT_NE(beforeLevel, 0);
+    ASSERT_TRUE(script.openLevel("Sparks.aefx"));
+    engine.TickFrame();
+    EXPECT_FALSE(script.effectPlaying(beforeLevel));
+
+    engine.Shutdown();
+}
+
 TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLevelWithScreenshots) {
     const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("engine_vfx_windowed_v3a");
     constexpr std::uint32_t kWinW = 320U;

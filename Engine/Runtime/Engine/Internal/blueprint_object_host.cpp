@@ -273,6 +273,14 @@ inline constexpr std::uint32_t kMaxStagedRpcCalls = 16U;
         {"save.delete", {{"s"}, "b"}},
         {"audio.play_at", {{"s", "v", "f"}, "b"}},
         {"audio.play_2d", {{"s", "f"}, "b"}},
+        {"effect.spawn", {{"s", "v", "v"}, "i"}},
+        {"effect.spawn_attached", {{"s", "o", "s", "v", "v", "b"}, "i"}},
+        {"effect.stop", {{"i"}, "b"}},
+        {"effect.kill", {{"i"}, "b"}},
+        {"effect.is_playing", {{"i"}, "b"}},
+        {"effect.set_float", {{"i", "s", "f"}, "b"}},
+        {"effect.set_vec3", {{"i", "s", "v"}, "b"}},
+        {"effect.set_color", {{"i", "s", "v"}, "b"}},
         {"camera.activate", {{"o"}, "b"}},
         {"camera.shake", {{"f", "f"}, "b"}},
         {"camera.forward", {{}, "v"}},
@@ -1354,7 +1362,7 @@ Value BlueprintObjectHost::CallFunction(const std::string_view name, const std::
     if (name.starts_with("events.") || name.starts_with("timers.") || name.starts_with("world.") || name.starts_with("object.") ||
         name.starts_with("trace.") || name.starts_with("game.") || name.starts_with("save.") || name.starts_with("camera.") ||
         name.starts_with("particles.") || name.starts_with("render.") || name.starts_with("sequencer.") || name.starts_with("ai.") ||
-        name == "audio.play_at" || name == "audio.play_2d") {
+        name.starts_with("effect.") || name == "audio.play_at" || name == "audio.play_2d") {
         return WorldCall(name, args);
     }
     // RPC, the lobby, and the relay need no input system, so they route before the
@@ -2874,6 +2882,58 @@ Value BlueprintObjectHost::WorldCall(const std::string_view name, const std::spa
     if (name == "particles.burst") {
         const std::int64_t count = std::get<std::int64_t>(args[0]);
         return Value{services != nullptr && services->burstParticles && count > 0 && services->burstParticles(m_entity, count)};
+    }
+    if (name.starts_with("effect.")) {
+        // Visual effects started by hand. Every call fails closed (0 / false) without the game's services.
+        const auto finite = [](const Blueprint::Vec3Value& value) {
+            return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+        };
+        if (name == "effect.spawn") {
+            const Blueprint::Vec3Value& position = std::get<Vec3Value>(args[1]);
+            const Blueprint::Vec3Value& rotation = std::get<Vec3Value>(args[2]);
+            if (services == nullptr || !services->spawnEffect || text(0U).empty() || !finite(position) || !finite(rotation)) {
+                return Value{std::int64_t{0}};
+            }
+            return Value{services->spawnEffect(text(0U), position, rotation)};
+        }
+        if (name == "effect.spawn_attached") {
+            const Scene::Entity target = EntityOf(args[1]);
+            const Blueprint::Vec3Value& offset = std::get<Vec3Value>(args[3]);
+            const Blueprint::Vec3Value& rotation = std::get<Vec3Value>(args[4]);
+            if (services == nullptr || !services->spawnEffectAttached || text(0U).empty() || target == Scene::kInvalidEntity ||
+                !finite(offset) || !finite(rotation)) {
+                return Value{std::int64_t{0}};
+            }
+            return Value{services->spawnEffectAttached(text(0U), target, text(2U), offset, rotation, std::get<bool>(args[5]))};
+        }
+        const std::int64_t effect = std::get<std::int64_t>(args[0]);
+        if (services == nullptr || effect == 0) {
+            return Value{false};
+        }
+        if (name == "effect.stop") {
+            return Value{services->stopEffect && services->stopEffect(effect)};
+        }
+        if (name == "effect.kill") {
+            return Value{services->killEffect && services->killEffect(effect)};
+        }
+        if (name == "effect.is_playing") {
+            return Value{services->effectPlaying && services->effectPlaying(effect)};
+        }
+        if (name == "effect.set_float") {
+            const double value = number(2U);
+            return Value{std::isfinite(value) && services->setEffectFloat && !text(1U).empty() &&
+                            services->setEffectFloat(effect, text(1U), value)};
+        }
+        const Blueprint::Vec3Value& value = std::get<Vec3Value>(args[2]);
+        if (name == "effect.set_vec3") {
+            return Value{finite(value) && services->setEffectVector && !text(1U).empty() &&
+                            services->setEffectVector(effect, text(1U), value)};
+        }
+        if (name == "effect.set_color") {
+            return Value{finite(value) && services->setEffectColor && !text(1U).empty() &&
+                            services->setEffectColor(effect, text(1U), value)};
+        }
+        return Value{false};
     }
     if (name.starts_with("camera.")) {
         if (name == "camera.activate") {
