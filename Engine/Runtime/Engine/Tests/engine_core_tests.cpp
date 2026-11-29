@@ -6408,6 +6408,7 @@ TEST(EngineCoreTest, UIView3D_ShowsTheWidgetsStageThroughItsCameraEvenWithNoAsse
         const Scene::Entity entity = entityManager.CreateEntity();
         entityManager.AddComponent<Scene::NameComponent>(entity, Scene::NameComponent{name});
         entityManager.AddComponent<Scene::TransformComponent>(entity, Scene::TransformComponent{});
+        entityManager.AddComponent<Scene::HierarchyComponent>(entity, Scene::HierarchyComponent{});
         if (parent != Scene::kInvalidEntity) {
             sceneGraph.SetParent(entityManager, entity, parent);
         }
