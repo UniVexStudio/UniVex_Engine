@@ -11,6 +11,7 @@ public class CoreTestsModule : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[] {
             "Platform",
             "Logging",
+            "RustBridge",
             "Memory",
             "Strings",
             "Threading",
@@ -111,6 +112,7 @@ public class CoreTestsModule : ModuleRules
             "../Runtime/RHI/OpenGL/Tests",
             "../Runtime/RHI/RenderSystems/Tests",
             "../Runtime/RHI/Shader/Tests",
+            "../Runtime/RustBridge/Tests",
             "../Runtime/RHI/Vulkan/Tests",
             "../Runtime/Retarget/Tests",
             "../Runtime/Save/Tests",

@@ -31,6 +31,20 @@ Thank you for your interest in contributing to the **AfterlightEngine**! This do
 
 ---
 
+## 2b. Rust
+
+The engine's Rust code is one crate, `Engine/Rust/ae_rust`, built into a static library with a plain C ABI that the C++ engine links (the C declarations and the C++ wrappers are in `Engine/Runtime/RustBridge`). Rust is for code that reads bytes from outside (archives, images, network packets): the memory safety is the point, not speed. The rules:
+
+- **Only plain data crosses the boundary.** Integers, pointers and lengths. C++ allocates and owns every buffer, so no allocator is shared. Every function returns a status code (0 is success) and writes its result through an out pointer; a null pointer is refused with a code, never dereferenced.
+- **A panic stops the process** (`panic = "abort"`); nothing unwinds through the C++ frames above.
+- **Version the interface.** `ae_rust_abi_version()` goes up when a function is removed or changes meaning; the C++ side checks it.
+- **Keep the C++ implementation** behind a build flag until Windows and Android are green and the existing tests pass against both implementations with byte-identical output.
+- **No crates without a reason**, and none at all fetched at build time: dependencies are vendored (`cargo vendor`), `Cargo.lock` is committed, and each one is listed in `THIRD_PARTY_NOTICES.md`.
+- **Toolchain:** the compiler is pinned in `Engine/Rust/ae_rust/rust-toolchain.toml`; targets are `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-gnu`, `aarch64-linux-android` and `x86_64-linux-android` (`rustup target add <target>`). AEBT builds the crate (`cargo build`) before the C++ and links `libae_rust.a`; without a Rust toolchain it builds without Rust and says so, and with `AEBT_REQUIRE_RUST=1` (CI) that is an error.
+- Run `cargo test` in `Engine/Rust/ae_rust` for the crate's own tests; the C++ side is tested by `RustBridgeTest` in `AETests`.
+
+---
+
 ## 3. Testing Discipline
 
 - **GoogleTest Suite**: Every feature with non-trivial logic must be locked with unit or integration tests in the module's `Tests/` directory (automatically compiled into `AETests` via `Engine/Tests/CoreTests.Build.cs`).

@@ -4,6 +4,8 @@ build-*/
 .ccache/
 .venv/
 ThirdParty/
+# Cargo's own output folder, if a crate is ever built by hand (AEBT builds into .aebt/rust).
+target/
 *.o
 *.obj
 compile_commands.json
