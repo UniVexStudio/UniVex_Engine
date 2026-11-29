@@ -26,6 +26,7 @@
 #include "object_metadata_component.h"
 #include "blueprint_value.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -273,7 +274,7 @@ EditorDetails::~EditorDetails() = default;
 prism::Ref<prism::Widget> EditorDetails::Build() {
     auto page = prism::vbox(4.0F);
     page->setPadding(prism::Margin(4.0F));
-    m_search = prism::make<prism::TextInput>("", "Search the inspector");
+    m_search = prism::makeSearchField("Search the inspector");
     m_search->onChanged = [this](const std::string& text) {
         m_filter = Lower(text);
         m_signature = 0;

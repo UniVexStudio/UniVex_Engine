@@ -18,6 +18,7 @@
 #include "animation_sequencer.h"
 #include "scene_object_type.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -553,7 +554,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildToolbarRow() {
     row->add(browse, Centre());
 
     // Find: every place the text occurs in the entity, listed under the view (Enter).
-    m_findInput = prism::make<prism::TextInput>("", "Find in entity");
+    m_findInput = prism::makeSearchField("Find in entity");
     m_findInput->setTooltip("Object names and types, components, property names and values (Enter lists them)");
     m_findInput->onCommit = [this](const std::string& text) { RunFind(text); };
     auto findBox = prism::make<prism::SizeBox>();
@@ -613,7 +614,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildComponents() {
             ShowAddMenu();
         }
     };
-    m_componentsSearch = prism::make<prism::TextInput>("", "Search");
+    m_componentsSearch = prism::makeSearchField("Search");
     m_componentsSearch->onChanged = [this](const std::string& text) {
         if (m_components) {
             m_components->setFilter(text);

@@ -3,6 +3,7 @@
 #include "editor_plugins_window.h"
 #include "editor_layout_store.h"
 #include "editor_shortcut_keys.h"
+#include "prism/Cards.h"
 #include "prism/AssetBrowser.h"
 #include "png_metadata.h"
 #include "editor_object_menu.h"
@@ -638,12 +639,11 @@ prism::Ref<prism::Widget> EditorShell::BuildToolbarRow() {
     row->add(m_rendererProfileButton, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
 
     auto sized = prism::make<prism::SizeBox>();
-    sized->setHeightOverride(25.0F);
+    sized->setHeightOverride(prism::theme().toolbarH);
     sized->setContent(row);
 
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(sized);
     return border;
 }
@@ -662,7 +662,7 @@ prism::Ref<prism::Widget> EditorShell::BuildOutliner() {
     };
     m_filterButton = ToolButton(prism::Icon::Cube, "Place an object in the level");
     m_filterButton->onClick = [this] { ShowAddMenu(); };
-    m_outlinerSearch = prism::make<prism::TextInput>("", "Search");
+    m_outlinerSearch = prism::makeSearchField("Search");
     m_outlinerSearch->onChanged = [this](const std::string& text) {
         if (m_outliner) {
             m_outliner->setFilter(text);

@@ -6,6 +6,7 @@
 #include "editor_host.h"
 #include "editor_key_capture.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -99,7 +100,7 @@ prism::Ref<prism::Widget> EditorShortcutsWindow::Build() {
 
     auto searchRow = prism::hbox(6.0F);
     searchRow->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 6.0F));
-    m_search = prism::make<prism::TextInput>("", "Search commands or shortcuts");
+    m_search = prism::makeSearchField("Search commands or shortcuts");
     m_search->onChanged = [this](const std::string&) { m_dirty = true; };
     searchRow->add(m_search, prism::Slot{1.0F});
     window->add(searchRow);

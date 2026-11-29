@@ -25,6 +25,7 @@
 #include "vfx_templates.h"
 #include "montage_library_asset.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 
 #include "gl_system_headers.h"
@@ -593,7 +594,7 @@ prism::Ref<prism::Widget> EditorAssetTable::Build() {
     favoritesSection->add(SectionHeader("Favorites", true, m_favorites, nullptr));
     favoritesSection->add(m_favorites, prism::Slot{1.0F});
 
-    m_folderSearch = prism::make<prism::TextInput>("", "Search folders");
+    m_folderSearch = prism::makeSearchField("Search folders");
     m_folderSearch->onChanged = [this](const std::string& text) {
         m_editor.m_contentTreeFilter = text;
         m_folderSignature = 0;
@@ -725,7 +726,7 @@ prism::Ref<prism::Widget> EditorAssetTable::Build() {
     m_splitButton->onClick = [this] { ShowSplitMenu(); };
     m_filterButton = prism::make<prism::Button>("Filter", prism::Icon::Filter, prism::ButtonStyle::Toolbar);
     m_filterButton->onClick = [this] { ShowFilterMenu(); };
-    m_itemSearch = prism::make<prism::TextInput>("", "Search items");
+    m_itemSearch = prism::makeSearchField("Search items");
     m_itemSearch->setLeadingIcon(prism::Icon::Search);
     m_itemSearch->onChanged = [this](const std::string& text) {
         m_editor.m_assetFilter = text;

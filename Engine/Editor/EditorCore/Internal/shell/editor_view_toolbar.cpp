@@ -144,13 +144,11 @@ prism::Ref<prism::Widget> EditorViewToolbar::Build(const bool gizmoOnly, prism::
 }
 
 prism::Ref<prism::Widget> EditorViewToolbar::FinishBar(const prism::Ref<prism::Box>& settings) {
-    const bool compact = prism::Application::exists() && prism::Application::get().platform().singleSurface();
     settings->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::panel));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     auto sized = prism::make<prism::SizeBox>();
-    sized->setHeightOverride(compact ? kCompactSubRow2 : kSubRow2);
+    sized->setHeightOverride(prism::theme().toolbarH);
     sized->setContent(settings);
     bar->setChild(sized);
     return bar;

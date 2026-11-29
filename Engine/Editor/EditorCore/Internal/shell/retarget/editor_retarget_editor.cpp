@@ -15,6 +15,7 @@
 #include "i_project_file_index.h"
 #include "retarget_humanoid.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -224,7 +225,7 @@ prism::Ref<prism::Widget> EditorRetargetWindow::Build() {
     m_viewport->onInput = [](const prism::EngineInput&) {};
 
     // Right: the humanoid's bones and what answers each.
-    m_filter = prism::make<prism::TextInput>("", "Filter bones");
+    m_filter = prism::makeSearchField("Filter bones");
     m_problemsOnly = prism::make<prism::CheckBox>("Problems only", false);
     auto filterRow = prism::hbox(6.0F);
     filterRow->setPadding(prism::Margin(6.0F, 4.0F, 6.0F, 4.0F));

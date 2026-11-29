@@ -641,7 +641,7 @@ prism::Ref<prism::Widget> EditorPluginsWindow::Build() {
         items.push_back(std::move(fresh));
         prism::showMenu(std::move(items), button->rect(), prism::PopupPlacement::Below);
     };
-    impl.searchBox = prism::make<prism::TextInput>("", "Search plugins by name, description, author or capability");
+    impl.searchBox = prism::makeSearchField("Search plugins by name, description, author or capability");
     impl.searchBox->onChanged = [this](const std::string& text) {
         m_impl->search = text;
         m_impl->RebuildCards();

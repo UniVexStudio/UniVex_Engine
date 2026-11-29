@@ -5,6 +5,7 @@
 #include "editor_tooling_services.h"
 #include "log_sink.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -159,7 +160,7 @@ prism::Ref<prism::Widget> EditorDockPanels::BuildOutputLog() {
     row->add(m_logInfo, kCentreSlot);
     row->add(m_logWarnings, kCentreSlot);
     row->add(m_logErrors, kCentreSlot);
-    auto search = prism::make<prism::TextInput>("", "Search the log");
+    auto search = prism::makeSearchField("Search the log");
     search->setLeadingIcon(prism::Icon::Search);
     search->setClearable(true);
     search->onChanged = [this](const std::string& text) {
@@ -579,7 +580,7 @@ void EditorDockPanels::Refresh(const bool consoleShown, const bool profilerShown
 prism::Ref<prism::Widget> EditorDockPanels::BuildSearch() {
     auto results = prism::make<prism::LogView>();
     auto status = DimLabel("Type a query to search scenes, materials, scripts, and assets.");
-    auto queryInput = prism::make<prism::TextInput>("", "Find in project...");
+    auto queryInput = prism::makeSearchField("Find in project...");
     queryInput->setLeadingIcon(prism::Icon::Search);
 
     const auto runSearch = [this, weakResults = std::weak_ptr<prism::LogView>(results),

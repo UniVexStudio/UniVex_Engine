@@ -1,9 +1,12 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 // PRISM - the parts of a list of rich items (a plugin list, a package list, a result list): Badge, LinkButton,
-// TextBlock (text that wraps) and Card (the item's surface, with a rail that shows how it is doing).
+// TextBlock (text that wraps) and Card (the item's surface), plus the two parts every list needs around its items: a
+// search field and an empty state.
 #pragma once
 #include "Containers.h"
 #include "Controls.h"
+#include "TextInput.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -98,6 +101,30 @@ private:
   ThemeColor m_rail{&Theme::borderStrong};
   bool m_pressed = false;
   bool m_dimmed = false;
+};
+
+// The search field every list uses: a text box with a magnifier in front, a clear button, and `onChanged` on every edit.
+Ref<TextInput> makeSearchField(std::string placeholder, std::function<void(const std::string&)> onChanged = {});
+
+// What fills a list or a panel that has nothing in it: an icon, what is missing, what to do about it, and the action
+// itself when there is one. Centred, and never taller than it needs.
+class EmptyState : public Widget {
+public:
+  EmptyState(Icon icon, std::string title, std::string hint = "", std::string actionText = "", Callback<> action = {});
+  void setTitle(std::string t) { if (m_title == t) return; m_title = std::move(t); relayout(); }
+  void setHint(std::string h) { if (m_hint == h) return; m_hint = std::move(h); relayout(); }
+  Vec2 measure(Vec2 avail) override;
+  void arrange(Rect r) override;
+  void paint(Canvas& c) override;
+  bool hitSelf() const override { return false; }
+  AccessRole accessRole() const override { return AccessRole::Group; }
+  std::string accessName() const override { return m_title; }
+private:
+  struct Layout { std::vector<std::string> hintLines; float height = 0, top = 0; };
+  Layout layoutFor(const Rect& r) const;
+  Icon m_icon;
+  std::string m_title, m_hint;
+  Ref<Button> m_action;
 };
 
 } // namespace prism

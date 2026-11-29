@@ -828,6 +828,33 @@ static void testCards(Application& app) {
   // No handler: the card is not a focus stop.
   card->onActivate = nullptr;
   CHECK(!card->focusable());
+  // The search field has its magnifier and a clear button, and reports every edit.
+  std::string heard;
+  auto search = makeSearchField("Search things", [&](const std::string& t) { heard = t; });
+  CHECK(search->capturesTyping() && search->focusable());
+  search->onChanged("abc");
+  CHECK(heard == "abc");
+  // An empty state is centred in its space; its action works like any button.
+  int acted = 0;
+  auto empty = make<EmptyState>(Icon::Search, "Nothing here", "Add a file to get started. It will show up in this list.", "Add file", [&] { ++acted; });
+  app.hostResize(500, 300);
+  app.setRoot(empty);
+  app.tick();
+  const Rect er = empty->rect();
+  CHECK(near(er.w, 500) && near(er.h, 300));
+  CHECK(!empty->hitSelf());                                               // clicks on the empty space go through
+  // The action sits in the lower half of the content, centred across the width.
+  const Rect actionRect = [&] {
+    for (auto& ch : empty->children()) return ch->rect();
+    return Rect{};
+  }();
+  CHECK(actionRect.w > 0 && near(actionRect.x + actionRect.w * 0.5f, er.x + er.w * 0.5f, 1.0f));
+  CHECK(actionRect.y > er.y + er.h * 0.3f && actionRect.bottom() < er.bottom());
+  const Vec2 ap{actionRect.x + 4, actionRect.y + 4};
+  app.injectMouseMove(ap);
+  app.injectMouseButton(ap, MouseButton::Left, true);
+  app.injectMouseButton(ap, MouseButton::Left, false);
+  CHECK(acted == 1);
   // The theme has a card surface and the tint follows it.
   CHECK(Theme::dark().card.a == 255 && Theme::light().card.a == 255);
   CHECK(!(Theme::dark().tint(0) == Theme::dark().tint(1)) && Theme::dark().tint(0) == Theme::dark().tint(6));

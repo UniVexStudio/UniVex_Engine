@@ -11,6 +11,7 @@
 #include "i_asset_database.h"
 #include "i_project_file_index.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -431,7 +432,7 @@ prism::Ref<prism::Widget> EditorAnimationLibraryWindow::BuildToolbar() {
     row->add(rename, Centre());
     row->add(remove, Centre());
     row->add(HSeparator(), Centre());
-    m_filter = prism::make<prism::TextInput>("", "Search clips");
+    m_filter = prism::makeSearchField("Search clips");
     auto filterBox = prism::make<prism::SizeBox>();
     filterBox->setWidthOverride(220.0F);
     filterBox->setContent(m_filter);

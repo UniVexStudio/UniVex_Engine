@@ -5,6 +5,7 @@
 #include "editor_chrome.h"
 #include "editor_host.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -264,7 +265,7 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
         }
     };
     nav->add(m_pathInput, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
-    m_search = prism::make<prism::TextInput>("", "Search");
+    m_search = prism::makeSearchField("Search");
     m_search->onChanged = [this](const std::string&) { RebuildList(); };
     auto searchBox = prism::make<prism::SizeBox>();
     searchBox->setWidthOverride(200.0F);

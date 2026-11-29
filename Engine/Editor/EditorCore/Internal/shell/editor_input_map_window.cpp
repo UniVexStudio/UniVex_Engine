@@ -11,6 +11,7 @@
 #include "input_names.h"
 #include "key_code.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -353,7 +354,7 @@ prism::Ref<prism::Widget> EditorInputMapWindow::Build() {
     // Left: the actions.
     auto left = prism::vbox(6.0F);
     left->setPadding(prism::Margin(6.0F));
-    m_filter = prism::make<prism::TextInput>("", "Filter actions");
+    m_filter = prism::makeSearchField("Filter actions");
     m_filter->onChanged = [this](const std::string&) { m_listDirty = true; };
     left->add(m_filter);
     m_list = prism::make<prism::TreeView>();

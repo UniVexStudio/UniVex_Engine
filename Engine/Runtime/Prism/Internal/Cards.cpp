@@ -140,4 +140,76 @@ bool Card::onKeyDown(const KeyEvent& e) {
   return true;
 }
 
+// ------------------------------------------------------------------ SearchField
+Ref<TextInput> makeSearchField(std::string placeholder, std::function<void(const std::string&)> onChanged) {
+  auto field = make<TextInput>("", std::move(placeholder));
+  field->setLeadingIcon(Icon::Search);
+  field->setClearable(true);
+  field->onChanged = std::move(onChanged);
+  return field;
+}
+
+// ------------------------------------------------------------------ EmptyState
+EmptyState::EmptyState(Icon icon, std::string title, std::string hint, std::string actionText, Callback<> action)
+    : m_icon(icon), m_title(std::move(title)), m_hint(std::move(hint)) {
+  if (!actionText.empty() && action) {
+    m_action = make<Button>(std::move(actionText), Icon::None, ButtonStyle::Default);
+    m_action->onClick = std::move(action);
+    addChild(m_action);
+  }
+}
+
+Vec2 EmptyState::measure(Vec2) {
+  if (m_action) m_action->measure({400, 100});
+  return m_desired = constrain({0, 0});
+}
+
+EmptyState::Layout EmptyState::layoutFor(const Rect& r) const {
+  const Theme& t = theme();
+  Layout l;
+  const float textW = std::min(std::max(r.w - 2.f * t.space5, 80.f), 360.f);
+  FontStack stack;
+  stack.add(*t.small);
+  if (!m_hint.empty())
+    for (const TextLine& tl : wrapText(stack, m_hint, textW)) l.hintLines.push_back(tl.text);
+  float h = 0;
+  if (m_icon != Icon::None) h += 24.f + t.space3;
+  h += t.medium->lineHeight();
+  if (!l.hintLines.empty()) h += t.space2 + t.small->lineHeight() * float(l.hintLines.size());
+  if (m_action) h += t.space4 + m_action->desired().y;
+  l.height = h;
+  l.top = std::floor(r.y + std::max(0.f, (r.h - h) * 0.45f));
+  return l;
+}
+
+void EmptyState::arrange(Rect r) {
+  m_rect = r;
+  if (!m_action) return;
+  const Theme& t = theme();
+  const Layout l = layoutFor(r);
+  const Vec2 d = m_action->desired();
+  m_action->arrange({std::floor(r.x + (r.w - d.x) * 0.5f), l.top + l.height - d.y, d.x, d.y});
+  (void)t;
+}
+
+void EmptyState::paint(Canvas& c) {
+  const Theme& t = theme();
+  const Layout l = layoutFor(m_rect);
+  float y = l.top;
+  if (m_icon != Icon::None) {
+    drawIcon(c, m_icon, {std::floor(m_rect.x + (m_rect.w - 24.f) * 0.5f), y, 24.f, 24.f}, t.textDisabled);
+    y += 24.f + t.space3;
+  }
+  c.textIn(*t.medium, {m_rect.x, y, m_rect.w, t.medium->lineHeight()}, m_title, t.text, HAlign::Center, true);
+  y += t.medium->lineHeight();
+  if (!l.hintLines.empty()) {
+    y += t.space2;
+    for (const std::string& line : l.hintLines) {
+      c.textIn(*t.small, {m_rect.x, y, m_rect.w, t.small->lineHeight()}, line, t.textDim, HAlign::Center, true);
+      y += t.small->lineHeight();
+    }
+  }
+  paintChildren(c);
+}
+
 } // namespace prism

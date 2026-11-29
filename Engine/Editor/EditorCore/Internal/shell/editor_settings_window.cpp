@@ -8,6 +8,7 @@
 #include "editor_key_capture.h"
 #include "editor_settings.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -334,7 +335,7 @@ prism::Ref<prism::Widget> EditorSettingsWindow::Build() {
 
     auto filters = prism::hbox(10.0F);
     filters->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 6.0F));
-    m_search = prism::make<prism::TextInput>("", "Search settings");
+    m_search = prism::makeSearchField("Search settings");
     m_search->onChanged = [this](const std::string&) { m_rowsDirty = true; };
     filters->add(m_search, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
     m_modifiedOnly = prism::make<prism::CheckBox>("Modified only", false);

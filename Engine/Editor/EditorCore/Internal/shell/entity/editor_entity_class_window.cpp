@@ -7,6 +7,7 @@
 #include "editor_chrome.h"
 #include "editor_host.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -364,7 +365,7 @@ prism::Ref<prism::Widget> EditorEntityClassWindow::Build() {
     auto prompt = prism::make<prism::Label>("Pick the class the new entity is built on");
     prompt->setColor(prism::ThemeColor(&prism::Theme::textDim));
     searchRow->add(prompt, prism::Slot{1.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    m_search = prism::make<prism::TextInput>("", "Search");
+    m_search = prism::makeSearchField("Search");
     m_search->onChanged = [this](const std::string&) { Rebuild(); };
     m_search->onCommit = [this](const std::string&) { Create(); };
     auto searchBox = prism::make<prism::SizeBox>();

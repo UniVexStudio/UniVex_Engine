@@ -21,7 +21,7 @@
 
 namespace AE::Editor {
 
-// Slimmed AAA window chrome row heights (Desktop 2-row header, Android compact 2-row header with prominent logo).
+// The window header's row heights: the menu row, the document-tab row, and the logo that spans both.
 inline constexpr float kTitleRow = 20.0F;
 inline constexpr float kTabRow = 20.0F;
 inline constexpr float kLogoBox = kTitleRow + kTabRow; // square: spans both rows on desktop
@@ -29,9 +29,6 @@ inline constexpr float kCompactTitleRow = 22.0F;
 inline constexpr float kCompactToolbarRow = 22.0F;
 inline constexpr float kCompactLogoBox = 22.0F;
 inline constexpr float kCompactTwoRowLogo = kCompactTitleRow + kCompactToolbarRow; // prominent 44x44 logo spanning title + play/toolbar row
-// Sub row 2: the viewport settings strip.
-inline constexpr float kSubRow2 = 22.0F;
-inline constexpr float kCompactSubRow2 = 20.0F;
 
 /// The viewport shading modes, in ViewportOverlayState::shadingMode order.
 inline constexpr std::array<const char*, 5> kShadingNames{"Lit", "Unshaded", "Wireframe", "Lighting", "Normals"};

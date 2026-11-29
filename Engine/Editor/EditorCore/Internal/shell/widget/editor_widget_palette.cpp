@@ -2,6 +2,7 @@
 #include "editor_widget_palette.h"
 
 #include "editor_icons.h"
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/DragDrop.h"
@@ -107,7 +108,7 @@ std::vector<std::size_t> FilterWidgetPalette(const std::span<const WidgetPalette
 }
 
 WidgetPalettePanel::WidgetPalettePanel(std::function<std::vector<WidgetPaletteEntry>()> provider) : m_provider(std::move(provider)) {
-    m_search = prism::make<prism::TextInput>("", "Search widgets");
+    m_search = prism::makeSearchField("Search widgets");
     m_search->onChanged = [this](const std::string& text) { SetSearch(text); };
     m_list = prism::vbox(1.0F);
     m_list->setPadding(prism::Margin(4.0F, 2.0F));

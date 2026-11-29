@@ -342,7 +342,6 @@ bool MenuBar::onMouseMove(const MouseEvent& e) {
 void MenuBar::paint(Canvas& c) {
   const Theme& t = theme();
   c.fillRect(m_rect, t.header);
-  c.fillRect({m_rect.x, m_rect.bottom() - 1, m_rect.w, 1}, t.border);
   if (m_showLogo) drawLogo(c, {m_rect.x + 10, m_rect.y + (m_rect.h - 17) * 0.5f, 18, 17});
   for (int i = 0; i < int(m_menus.size()); i++) {
     const M& m = m_menus[size_t(i)];
