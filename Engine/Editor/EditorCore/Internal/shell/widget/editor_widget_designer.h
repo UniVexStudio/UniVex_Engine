@@ -3,6 +3,7 @@
 
 #include "editor_widget_canvas_view.h"
 #include "editor_widget_icons.h"
+#include "editor_widget_snap.h"
 #include "entity.h"
 #include "prism/Widget.h"
 
@@ -21,6 +22,8 @@ namespace AE::Editor {
 /// owner through onMoved). What it shows is given to it (SetItems) from the open document.
 /// The mouse wheel zooms around the cursor, the middle button drags the canvas, Shift+wheel and
 /// Ctrl+wheel pan sideways and up and down, F fits the canvas and 1 shows it at 100%.
+/// A widget that is moved or resized snaps to the edges and centres of the others and of the
+/// canvas (pink guides show to what); holding Alt turns that off, and G switches an 8-pixel grid.
 class WidgetDesignerView final : public prism::Widget {
 public:
     using Kind = WidgetKind;
@@ -76,6 +79,13 @@ public:
     void ActualSizeCanvas();
     /// The scale the canvas is drawn at (window pixels per design pixel).
     [[nodiscard]] float Zoom() const;
+    /// Snapping to the other widgets and the canvas (on by default), and the grid (0: off).
+    void SetSnapping(bool on);
+    [[nodiscard]] bool Snapping() const noexcept { return m_snapping; }
+    void SetGridSize(float designPixels);
+    [[nodiscard]] float GridSize() const noexcept { return m_grid; }
+    /// The guides shown while a widget is held (design pixels), empty when nothing is held.
+    [[nodiscard]] const std::vector<WidgetSnapGuide>& Guides() const noexcept { return m_guides; }
     [[nodiscard]] const WidgetCanvasView& CanvasViewState() const noexcept { return m_view; }
 
     prism::Vec2 measure(prism::Vec2 available) override;
@@ -109,15 +119,21 @@ private:
     prism::Rect m_resizeStart{};
     prism::Vec2 m_resizePress{};
     bool m_resized = false;
+    /// The rectangles a held widget snaps to: every shown widget but it and what is inside it.
+    [[nodiscard]] std::vector<prism::Rect> SnapTargets() const;
+    [[nodiscard]] WidgetSnapOptions SnapOptions() const;
     WidgetCanvasView m_view;
+    bool m_snapping = true;
+    float m_grid = 0.0F;
+    std::vector<WidgetSnapGuide> m_guides;
+    prism::Rect m_dragStartRect{};
+    prism::Vec2 m_dragPress{};
     bool m_panning = false;
     prism::Vec2 m_panLast{};
     float m_designW = 1920.0F;
     float m_designH = 1080.0F;
     bool m_dragging = false;
     bool m_moved = false;
-    prism::Vec2 m_dragLast{};
-    prism::Vec2 m_dragAccum{};
 };
 
 } // namespace AE::Editor

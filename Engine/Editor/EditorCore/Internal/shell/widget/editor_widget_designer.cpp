@@ -125,6 +125,33 @@ void WidgetDesignerView::ActualSizeCanvas() {
     invalidate();
 }
 
+void WidgetDesignerView::SetSnapping(const bool on) {
+    m_snapping = on;
+    m_guides.clear();
+    invalidate();
+}
+
+void WidgetDesignerView::SetGridSize(const float designPixels) {
+    m_grid = std::max(0.0F, designPixels);
+    invalidate();
+}
+
+WidgetSnapOptions WidgetDesignerView::SnapOptions() const {
+    // A few window pixels of pull, whatever the zoom.
+    return WidgetSnapOptions{m_snapping ? 6.0F / std::max(0.05F, Scale()) : 0.0F, m_grid};
+}
+
+std::vector<prism::Rect> WidgetDesignerView::SnapTargets() const {
+    std::vector<prism::Rect> targets;
+    for (const Item& item : m_items) {
+        if (!item.visible || item.kind == Kind::Canvas || item.entity == m_selected || item.parent == m_selected) {
+            continue;
+        }
+        targets.push_back(item.rect);
+    }
+    return targets;
+}
+
 float WidgetDesignerView::MeasureText(const std::string_view text, const float fontSize) {
     // Measured at a large size and scaled, so small text is not rounded to whole pixels per glyph.
     constexpr float kReferencePx = 64.0F;
@@ -180,7 +207,8 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     c.textIn(*t.small, prism::Rect{r.x + 6.0F, r.y + 1.0F, r.w - 12.0F, 16.0F},
              std::to_string(static_cast<int>(m_designW)) + " x " + std::to_string(static_cast<int>(m_designH)) + "   (" +
                  std::to_string(static_cast<int>(std::lround(s * 100.0F))) + "%" + (m_view.IsFit() ? ", fit" : "") +
-                 ")   wheel: zoom   middle button: pan   F: fit   1: 100%",
+                 ")   wheel: zoom   middle button: pan   F: fit   1: 100%   G: grid" + (m_grid > 0.0F ? " (on)" : "") +
+                 "   Alt: no snap",
              t.textDim, prism::HAlign::Left, false);
 
     // The canvas cut to the view.
@@ -384,6 +412,17 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
             c.strokeRect(frame, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 140));
         }
     }
+    // The lines a held widget snapped to.
+    for (const WidgetSnapGuide& guide : m_guides) {
+        const prism::Color pink(255, 70, 170, 220);
+        if (guide.vertical) {
+            const float x = std::floor(canvas.x + guide.position * s);
+            c.vline(x, canvas.y + guide.from * s, canvas.y + guide.to * s, pink);
+        } else {
+            const float y = std::floor(canvas.y + guide.position * s);
+            c.hline(canvas.x + guide.from * s, canvas.x + guide.to * s, y, pink);
+        }
+    }
     c.popClip();
 }
 
@@ -446,8 +485,12 @@ bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
     }
     m_dragging = hit != Scene::kInvalidEntity;
     m_moved = false;
-    m_dragLast = e.pos;
-    m_dragAccum = prism::Vec2{0.0F, 0.0F};
+    m_dragPress = e.pos;
+    for (const Item& item : m_items) {
+        if (item.entity == hit) {
+            m_dragStartRect = item.rect;
+        }
+    }
     invalidate();
     return true;
 }
@@ -481,6 +524,22 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         } else {
             r.h = std::max(kMinimum, m_resizeStart.h + dy);
         }
+        // The edges being moved snap to the other widgets and the canvas (Alt: not).
+        m_guides.clear();
+        if ((e.mods & prism::ModAlt) == 0U) {
+            const std::vector<prism::Rect> targets = SnapTargets();
+            const unsigned edges = (left ? kEdgeLeft : kEdgeRight) | (top ? kEdgeTop : kEdgeBottom);
+            r = SnapResize(r, edges, targets, prism::Rect{0.0F, 0.0F, m_designW, m_designH}, SnapOptions(), &m_guides);
+            r = prism::Rect{std::round(r.x), std::round(r.y), std::round(r.w), std::round(r.h)};
+            if (r.w < kMinimum) {
+                r.x = left ? m_resizeStart.right() - kMinimum : r.x;
+                r.w = kMinimum;
+            }
+            if (r.h < kMinimum) {
+                r.y = top ? m_resizeStart.bottom() - kMinimum : r.y;
+                r.h = kMinimum;
+            }
+        }
         for (Item& item : m_items) {
             if (item.entity == m_selected) {
                 item.rect = r;
@@ -507,17 +566,31 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
         return false;
     }
     const float s = Scale();
-    // Whole design pixels, so the widget stays on the pixel grid.
-    m_dragAccum.x += (e.pos.x - m_dragLast.x) / s;
-    m_dragAccum.y += (e.pos.y - m_dragLast.y) / s;
-    m_dragLast = e.pos;
-    const float dx = std::trunc(m_dragAccum.x);
-    const float dy = std::trunc(m_dragAccum.y);
+    // Where the widget would be if it followed the mouse exactly, then pulled to a line of the
+    // other widgets or the canvas (Alt: not), and always on whole design pixels.
+    prism::Rect candidate = m_dragStartRect;
+    candidate.x += (e.pos.x - m_dragPress.x) / s;
+    candidate.y += (e.pos.y - m_dragPress.y) / s;
+    m_guides.clear();
+    if ((e.mods & prism::ModAlt) == 0U) {
+        const WidgetSnapResult snapped =
+            SnapMove(candidate, SnapTargets(), prism::Rect{0.0F, 0.0F, m_designW, m_designH}, SnapOptions());
+        candidate.x += snapped.offset.x;
+        candidate.y += snapped.offset.y;
+        m_guides = snapped.guides;
+    }
+    prism::Rect current = m_dragStartRect;
+    for (const Item& item : m_items) {
+        if (item.entity == m_selected) {
+            current = item.rect;
+        }
+    }
+    const float dx = std::round(candidate.x) - current.x;
+    const float dy = std::round(candidate.y) - current.y;
     if (dx == 0.0F && dy == 0.0F) {
+        invalidate();
         return true;
     }
-    m_dragAccum.x -= dx;
-    m_dragAccum.y -= dy;
     m_moved = true;
     for (Item& item : m_items) {
         if (item.entity == m_selected || item.parent == m_selected) {
@@ -539,6 +612,7 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     }
     if (e.button == prism::MouseButton::Left && m_resizeCorner >= 0) {
         m_resizeCorner = -1;
+        m_guides.clear();
         if (m_resized && onResized) {
             for (const Item& item : m_items) {
                 if (item.entity == m_selected) {
@@ -553,6 +627,7 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
         return false;
     }
     m_dragging = false;
+    m_guides.clear();
     if (m_moved && onMoved) {
         onMoved(m_selected, 0.0F, 0.0F, true);
     }
@@ -587,6 +662,10 @@ bool WidgetDesignerView::onKeyDown(const prism::KeyEvent& e) {
     }
     if (e.key == prism::Key::N1) {
         ActualSizeCanvas();
+        return true;
+    }
+    if (e.key == prism::Key::G) {
+        SetGridSize(m_grid > 0.0F ? 0.0F : 8.0F);
         return true;
     }
     return false;

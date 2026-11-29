@@ -316,5 +316,91 @@ TEST(WidgetDesignerViewTest, ThePlaceOfAShownWidgetIsCutToTheView) {
     EXPECT_LE(zoomed.bottom(), r.bottom());
 }
 
+TEST(WidgetDesignerViewTest, AHeldWidgetSnapsToTheEdgeOfAnotherAndShowsAGuide) {
+    DesignerFixture f;
+    float movedX = 0.0F;
+    f.designer.onMoved = [&](const Scene::Entity, const float dx, const float, const bool) { movedX += dx; };
+    const float zoom = f.designer.Zoom();
+    prism::MouseEvent down;
+    down.pos = f.Window(prism::Vec2{1000.0F, 540.0F});
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    // Dropped with its left edge 3 design pixels right of the Logo's right edge (400).
+    prism::MouseEvent move = down;
+    move.pos = prism::Vec2{down.pos.x - 497.0F * zoom, down.pos.y};
+    f.designer.onMouseMove(move);
+    EXPECT_NEAR(movedX, -500.0F, 0.5F) << "pulled to x 400";
+    bool vertical = false;
+    for (const WidgetSnapGuide& guide : f.designer.Guides()) {
+        vertical = vertical || (guide.vertical && std::fabs(guide.position - 400.0F) < 0.01F);
+    }
+    EXPECT_TRUE(vertical) << "the pink line is drawn at the edge it snapped to";
+    f.designer.onMouseUp(move);
+    EXPECT_TRUE(f.designer.Guides().empty()) << "letting go takes the guides away";
+}
+
+TEST(WidgetDesignerViewTest, AltHoldsTheWidgetWhereTheMouseIs) {
+    DesignerFixture f;
+    float movedX = 0.0F;
+    f.designer.onMoved = [&](const Scene::Entity, const float dx, const float, const bool) { movedX += dx; };
+    const float zoom = f.designer.Zoom();
+    prism::MouseEvent down;
+    down.pos = f.Window(prism::Vec2{1000.0F, 540.0F});
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    prism::MouseEvent move = down;
+    move.mods = prism::ModAlt;
+    move.pos = prism::Vec2{down.pos.x - 497.0F * zoom, down.pos.y};
+    f.designer.onMouseMove(move);
+    EXPECT_NEAR(movedX, -497.0F, 0.5F);
+    EXPECT_TRUE(f.designer.Guides().empty());
+    f.designer.onMouseUp(move);
+}
+
+TEST(WidgetDesignerViewTest, SnappingCanBeSwitchedOffAndTheGridOn) {
+    DesignerFixture f;
+    f.designer.SetSnapping(false);
+    float movedX = 0.0F;
+    f.designer.onMoved = [&](const Scene::Entity, const float dx, const float, const bool) { movedX += dx; };
+    const float zoom = f.designer.Zoom();
+    prism::MouseEvent down;
+    down.pos = f.Window(prism::Vec2{1000.0F, 540.0F});
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    prism::MouseEvent move = down;
+    move.pos = prism::Vec2{down.pos.x - 497.0F * zoom, down.pos.y};
+    f.designer.onMouseMove(move);
+    EXPECT_NEAR(movedX, -497.0F, 0.5F) << "off: it goes where the mouse goes";
+    f.designer.onMouseUp(move);
+
+    f.designer.SetGridSize(8.0F);
+    prism::KeyEvent key;
+    key.key = prism::Key::G;
+    EXPECT_TRUE(f.designer.onKeyDown(key));
+    EXPECT_FLOAT_EQ(f.designer.GridSize(), 0.0F) << "G switches the grid off again";
+}
+
+TEST(WidgetDesignerViewTest, ResizeSnapsTheMovedEdgeToTheCanvasEdge) {
+    DesignerFixture f;
+    f.Click(f.Window(prism::Vec2{1000.0F, 540.0F}));
+    ASSERT_EQ(f.picked, f.button);
+    std::vector<prism::Rect> sizes;
+    f.designer.onResized = [&sizes](const Scene::Entity, const prism::Rect r, const bool) { sizes.push_back(r); };
+    const float zoom = f.designer.Zoom();
+    const prism::Vec2 corner = f.Window(prism::Vec2{1100.0F, 580.0F});
+    prism::MouseEvent down;
+    down.pos = prism::Vec2{corner.x + 1.0F, corner.y + 1.0F};
+    down.button = prism::MouseButton::Left;
+    f.designer.onMouseDown(down);
+    // The right edge is dragged to 1917, 3 design pixels short of the canvas edge (1920).
+    prism::MouseEvent move = down;
+    move.pos = prism::Vec2{down.pos.x + 817.0F * zoom, down.pos.y};
+    f.designer.onMouseMove(move);
+    ASSERT_FALSE(sizes.empty());
+    EXPECT_FLOAT_EQ(sizes.back().right(), 1920.0F);
+    EXPECT_FLOAT_EQ(sizes.back().x, 900.0F) << "the left edge stays";
+    f.designer.onMouseUp(move);
+}
+
 } // namespace
 } // namespace AE::Editor
