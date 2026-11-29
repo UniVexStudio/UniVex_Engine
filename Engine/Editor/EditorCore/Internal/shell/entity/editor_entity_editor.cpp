@@ -289,6 +289,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     if (m_widgetMode) {
         m_blueprintPanel.widgetsProvider = [this] {
             std::vector<std::pair<std::string, WidgetKind>> widgets;
+            const Editor::EntityDocumentScope scope(m_editor);
             const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
             for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
                 const std::optional<WidgetKind> kind = ClassifyWidget(em, object);
@@ -303,6 +304,9 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
         m_blueprintPanel.widgetsProvider = nullptr;
     }
     m_blueprintPanel.hasComponent = [this](const std::string_view needed) {
+        // The panel asks while the level may be the editor's document: the open entity's objects live
+        // in the entity's own scene, so the question is put inside its scope.
+        const Editor::EntityDocumentScope scope(m_editor);
         const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
         const Scene::Entity root = m_editor.GetEntityEditorRoot();
         if (root == Scene::kInvalidEntity || !em.IsAlive(root)) {
@@ -342,6 +346,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     };
     m_blueprintPanel.animParametersProvider = [this] {
         std::vector<std::string> names;
+        const Editor::EntityDocumentScope scope(m_editor);
         const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
         for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
             if (!em.HasComponent<Scene::AnimationGraphComponent>(object)) {
