@@ -3,6 +3,7 @@
 #include <prism/Application.h>
 #include <prism/Commands.h>
 #include <prism/Containers.h>
+#include <prism/Cards.h>
 #include <prism/Controls.h>
 #include <prism/EngineView.h>
 #include <prism/Tabs.h>
@@ -776,6 +777,60 @@ static void testEventRouting(Application& app) {
   // The tunnel/preview intercepted the event top-down, so the child button was NOT clicked!
   CHECK(interceptor->intercepted);
   CHECK(buttonClicks == 0);
+}
+
+static void testCards(Application& app) {
+  SECTION("cards");
+  app.hostResize(500, 300);
+  // TextBlock wraps to the width it is given and cuts at maxLines with "...".
+  auto text = make<TextBlock>("one two three four five six seven eight nine ten eleven twelve", FontRole::Small);
+  const float oneLine = fontFor(FontRole::Small).lineHeight();
+  const std::vector<std::string> narrow = text->lines(80);
+  CHECK(narrow.size() > 1);
+  CHECK(text->lines(2000).size() == 1);
+  for (const std::string& l : narrow) CHECK(fontFor(FontRole::Small).width(l) <= 80.5f);
+  text->setMaxLines(2);
+  const std::vector<std::string> cut = text->lines(80);
+  CHECK(cut.size() == 2 && cut.back().size() >= 3 && cut.back().substr(cut.back().size() - 3) == "...");
+  CHECK(near(text->measure({80, 0}).y, oneLine * 2));
+  // A badge is as wide as its word plus padding.
+  auto badge = make<Badge>("Experimental", Badge::Tone::Warning);
+  CHECK(near(badge->measure({0, 0}).x, std::ceil(theme().small->width("Experimental")) + 14.f));
+  // A card holds a layout; a click on it, not on a control inside it, activates it.
+  int activated = 0, linked = 0;
+  auto card = make<Card>();
+  card->setPadding(Margin(8));
+  auto row = hbox(8);
+  auto link = make<LinkButton>("Details");
+  link->onClick = [&] { ++linked; };
+  link->setFixedSize(60, 20);
+  auto filler = make<Spacer>();
+  filler->setFixedSize(100, 40);
+  row->add(link);
+  row->add(filler);
+  card->setChild(row);
+  card->onActivate = [&] { ++activated; };
+  app.setRoot(card);
+  app.tick();
+  CHECK(card->focusable());
+  MouseEvent down;
+  down.button = MouseButton::Left;
+  down.pos = {link->rect().x + 5, link->rect().y + 5};
+  app.hostMouseMove(down.pos);
+  app.hostMouseButton(down.pos, MouseButton::Left, true);
+  app.hostMouseButton(down.pos, MouseButton::Left, false);
+  CHECK(linked == 1 && activated == 0);
+  const Vec2 onCard{filler->rect().x + 5, filler->rect().y + 5};
+  app.hostMouseMove(onCard);
+  app.hostMouseButton(onCard, MouseButton::Left, true);
+  app.hostMouseButton(onCard, MouseButton::Left, false);
+  CHECK(activated == 1 && linked == 1);
+  // No handler: the card is not a focus stop.
+  card->onActivate = nullptr;
+  CHECK(!card->focusable());
+  // The theme has a card surface and the tint follows it.
+  CHECK(Theme::dark().card.a == 255 && Theme::light().card.a == 255);
+  CHECK(!(Theme::dark().tint(0) == Theme::dark().tint(1)) && Theme::dark().tint(0) == Theme::dark().tint(6));
 }
 
 static void testLayoutContainers(Application& app) {
@@ -3667,6 +3722,7 @@ int main(int argc, char** argv) {
   testCommands();
   testTheme();
   testLayout(app);
+  testCards(app);
   testHitAndRouting(app);
   testFloatingPopupKeys(app);
   testDialogButtonsReadFields(app);

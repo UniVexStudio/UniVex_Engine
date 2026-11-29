@@ -41,6 +41,7 @@ Theme Theme::dark() {
   t.logBg = Color::hex(0x1a1c20);
   t.statusBar = Color::hex(0x1d1f24);
   t.popup = Color::hex(0x292d34);
+  t.card = Color::hex(0x2a2e35);
   return t;
 }
 
@@ -73,8 +74,14 @@ Theme Theme::light() {
   t.logBg = Color::hex(0xffffff);
   t.statusBar = Color::hex(0xdcdce1);
   t.popup = Color::hex(0xffffff);
+  t.card = Color::hex(0xffffff);
   t.highlight = Color::hex(0x5a606b);
   return t;
+}
+
+Color Theme::tint(size_t index) const {
+  const Color tints[] = {info, success, warning, error, highlight, accent};
+  return tints[index % (sizeof(tints) / sizeof(tints[0]))];
 }
 
 const std::vector<Theme::ColorToken>& Theme::colorTokens() {
@@ -83,7 +90,7 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
       T(window), T(panel), T(header), T(control), T(controlHover), T(controlPress), T(field), T(border), T(borderSoft),
       T(borderStrong), T(text), T(textDim), T(textDisabled), T(textBright), T(accent), T(accentHover), T(accentDim),
       T(accentText), T(highlight), T(rowHover), T(rowSelected), T(rowSelectedInactive), T(success), T(warning), T(error), T(info),
-      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup)
+      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card)
 #undef T
   };
   return v;

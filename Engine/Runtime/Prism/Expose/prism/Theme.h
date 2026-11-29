@@ -25,6 +25,8 @@ struct Theme {
   Color axisX, axisY, axisZ;
   // Special surfaces: logs, the status bar, and floating popups (menus, dropdowns, search lists)
   Color logBg, statusBar, popup;
+  // The surface of a card (one item of a list that has a body of its own, such as a plugin): a step above `panel`.
+  Color card;
 
   // Metrics
   float controlH = 22;     // standard control height
@@ -41,6 +43,10 @@ struct Theme {
 
   // Fonts
   Ref<Font> ui, medium, semibold, small, mono, monoLarge;
+
+  // A colour to tell one kind of thing from another (a category), the same for the same index, taken from the
+  // theme's own state colours so it follows the dark and light themes.
+  Color tint(size_t index) const;
 
   static Theme dark();
   static Theme light();
