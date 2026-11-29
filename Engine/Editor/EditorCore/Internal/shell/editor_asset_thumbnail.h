@@ -24,7 +24,7 @@ bool ReadTexturePixels(std::uintptr_t texture, bool bottomUp, int& width, int& h
 class AssetThumbnail final : public prism::Widget {
 public:
     enum class Kind : std::uint8_t { Material, Mesh, Texture };
-    AssetThumbnail(Editor& editor, Kind kind, float side = 64.0F);
+    AssetThumbnail(Editor& editor, Kind kind, float side = 48.0F);
     /// The asset shown (absolute path, empty for none); re-reads the preview when it changed.
     void setAsset(const std::filesystem::path& absolute);
     /// Picks up a preview that was rendered or re-rendered since the last call.

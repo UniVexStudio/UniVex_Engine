@@ -264,8 +264,8 @@ Ref<Widget> showFloatingWindow(Ref<Widget> content, FloatingWindowOptions o) {
   auto root = make<ResizablePopupFrame>();
   root->resizable = o.resizable;
   root->minSize = o.minSize;
-  root->setBackground(t.panel);
-  root->setBorder(t.borderStrong, Margin(1));
+  root->setBackground(&Theme::panel);
+  root->setBorder(&Theme::borderStrong, Margin(1));
   root->setRadius(5);
   root->setFixedWidth(o.size.x);
   root->setFixedHeight(o.size.y);

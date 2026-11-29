@@ -4735,6 +4735,17 @@ bool Editor::UndoHistoryEntry(HistoryEntry& entry) {
                 RestoreSelection(typedEntry.selectionBefore);
                 m_sceneDirty = typedEntry.dirtyBefore;
                 return true;
+            } else if constexpr (std::is_same_v<EntryType, MultiComponentPropertyHistoryEntry>) {
+                for (auto it = typedEntry.edits.rbegin(); it != typedEntry.edits.rend(); ++it) {
+                    // An edit that added the component is undone by taking it away.
+                    if (it->added ? !DetachComponentFromMetadata(it->entity, it->metadata)
+                                  : !ApplyComponentPropertySnapshot(it->entity, it->metadata, it->before.Get())) {
+                        return false;
+                    }
+                }
+                RestoreSelection(typedEntry.selectionBefore);
+                m_sceneDirty = typedEntry.dirtyBefore;
+                return true;
             } else if constexpr (std::is_same_v<EntryType, CreationHistoryEntry>) {
                 if (!IsDocumentEntity(typedEntry.activeEntity)) {
                     return false;
@@ -4909,6 +4920,16 @@ bool Editor::RedoHistoryEntry(HistoryEntry& entry) {
                 if (!ApplyComponentPropertySnapshot(typedEntry.entity, typedEntry.metadata,
                                                        typedEntry.after.Get())) {
                     return false;
+                }
+                RestoreSelection(typedEntry.selectionAfter);
+                m_sceneDirty = typedEntry.dirtyAfter;
+                return true;
+            } else if constexpr (std::is_same_v<EntryType, MultiComponentPropertyHistoryEntry>) {
+                for (const ComponentPropertyHistoryEntry& edit : typedEntry.edits) {
+                    if (edit.added ? !AttachComponentFromMetadata(edit.entity, edit.metadata, edit.after.Get())
+                                   : !ApplyComponentPropertySnapshot(edit.entity, edit.metadata, edit.after.Get())) {
+                        return false;
+                    }
                 }
                 RestoreSelection(typedEntry.selectionAfter);
                 m_sceneDirty = typedEntry.dirtyAfter;

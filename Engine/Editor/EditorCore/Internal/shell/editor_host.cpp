@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_host.h"
+#include "editor_ui_scale.h"
 #include "editor_layout_store.h"
 
 #include "prism/Canvas.h"
@@ -165,23 +166,22 @@ void AppendUtf8(std::string& out, const char32_t cp) {
     return reinterpret_cast<void*>(glfwGetProcAddress(name));
 }
 
-/// Logical UI scale: 1.0 on desktop (pixel-exact), or the display density scale on single-surface
-/// mobile screens, clamped so the shorter logical edge stays at least 360 layout units wide.
+/// The user's zoom (--ui-scale, the launcher) and whether the display's own scale is followed (Preferences >
+/// Interface > UI Scale Mode "Auto from DPI", the default).
 std::atomic<float> g_userInterfaceScale{1.0F};
+std::atomic<bool> g_autoDisplayScale{true};
+std::atomic<bool> g_forceTouchTargets{false};
+std::atomic<bool> g_touchPreview{false};
+std::atomic<float> g_simulatedKeyboard{0.0F};
 
 [[nodiscard]] float ComputeUiScale(GLFWwindow* const window, const int fbWidth, const int fbHeight,
                                       const bool singleSurface) {
-    const float user = g_userInterfaceScale.load();
-    if (!singleSurface || window == nullptr || fbWidth <= 0 || fbHeight <= 0) {
-        return user;
-    }
     float sx = 1.0F;
     float sy = 1.0F;
-    glfwGetWindowContentScale(window, &sx, &sy);
-    const float rawScale = std::isfinite(sx) && sx > 0.0F ? sx : 1.0F;
-    constexpr float kMinLogicalShortEdge = 500.0F;
-    const float maxScale = std::max(1.0F, static_cast<float>(std::min(fbWidth, fbHeight)) / kMinLogicalShortEdge);
-    return std::clamp(std::clamp(rawScale, 1.0F, maxScale) * user, 0.4F, 4.0F);
+    if (window != nullptr) {
+        glfwGetWindowContentScale(window, &sx, &sy);
+    }
+    return ResolveUiScale(sx, g_userInterfaceScale.load(), fbWidth, fbHeight, g_autoDisplayScale.load(), singleSurface);
 }
 
 } // namespace
@@ -986,20 +986,9 @@ bool EditorHost::Initialize(GLFWwindow* const window, const std::filesystem::pat
         return false;
     }
 
-    {
-        // Desktop and mobile share the same PC visual metrics; touch ergonomics remain active underneath.
-        prism::Theme& t = prism::themeMutable();
-        t.controlH = 22.0F;
-        t.rowH = 20.0F;
-        t.menuBarH = 20.0F;
-        t.toolbarH = 24.0F;
-        t.tabH = 22.0F;
-        t.statusH = 20.0F;
-        t.pad = 6.0F;
-        t.gap = 4.0F;
-    }
-
     LoadBrandMark(assetDir / kBrandMarkFile);
+    // The density is known before the first window is built, so a phone gets its touch layout from the start.
+    UpdatePointerKind();
 
     std::string error;
     m_backend = prism::GlBackend::create(&GlLoader, {}, /*blitToScreen*/ false, &error);
@@ -1451,6 +1440,20 @@ void EditorHost::SyncSize(Window& w) {
     }
 }
 
+void EditorHost::UpdatePointerKind() {
+    if (m_app == nullptr) {
+        return;
+    }
+    // A finger on a touch-only screen gets the Touch density; a mouse, a pen or a keyboard-and-mouse attached gets Compact.
+#if defined(__ANDROID__)
+    const bool fingerIsPointer = m_singleSurface && !AE::Window::AndroidGlfwHasHardwareInput();
+#else
+    const bool fingerIsPointer = false;
+#endif
+    // The preference (or --touch-preview) gives touch-sized controls whatever is pointing.
+    m_app->setPointerKind(fingerIsPointer || g_forceTouchTargets.load() || g_touchPreview.load() ? prism::PointerKind::Touch : prism::PointerKind::Mouse);
+}
+
 void EditorHost::BeginFrame() {
     if (!m_ready) {
         return;
@@ -1462,6 +1465,7 @@ void EditorHost::BeginFrame() {
     };
     stamp(*m_main);
     SyncSize(*m_main);
+    UpdatePointerKind();
     for (auto& [id, w] : m_windows) {
         stamp(*w);
         SyncSize(*w);
@@ -2176,6 +2180,30 @@ bool EditorHost::IsAnyWindowFocused() const {
         }
     }
     return false;
+}
+
+void SetAutoDisplayScale(const bool on) {
+    g_autoDisplayScale.store(on);
+}
+
+void SetForceTouchTargets(const bool on) {
+    g_forceTouchTargets.store(on);
+}
+
+bool ForceTouchTargets() {
+    return g_forceTouchTargets.load();
+}
+
+void SetTouchPreview(const bool on) {
+    g_touchPreview.store(on);
+}
+
+void SetSimulatedKeyboardHeight(const float height) {
+    g_simulatedKeyboard.store(std::isfinite(height) ? std::clamp(height, 0.0F, 2000.0F) : 0.0F);
+}
+
+float SimulatedKeyboardHeight() {
+    return g_simulatedKeyboard.load();
 }
 
 void SetUserInterfaceScale(const float scale) {

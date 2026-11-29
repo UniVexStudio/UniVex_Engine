@@ -9,28 +9,30 @@ namespace prism {
 // amber only for primary actions and the brand.
 Theme Theme::dark() {
   Theme t;
-  t.window = Color::hex(0x17191d);       // main background
-  t.panel = Color::hex(0x22252b);        // secondary background
-  t.header = Color::hex(0x292d34);       // elevated surfaces: panel headers, title bars
-  t.control = Color::hex(0x292d34);
-  t.controlHover = Color::hex(0x31353d);
-  t.controlPress = Color::hex(0x1f2227);
-  t.field = Color::hex(0x1a1c20);        // inset fields sit below the panel they are on
-  t.border = Color::hex(0x101114);       // gaps between docked panels
-  t.borderSoft = Color::hex(0x383d46);   // outlines of controls and cards
-  t.borderStrong = Color::hex(0x4a505b);
+  // A neutral graphite ramp: every step from the viewport backdrop up to a pressed control is at least 1.17:1, so
+  // surfaces separate by themselves and lines are only needed where something is pressed or typed into.
+  t.window = Color::hex(0x0e1116);       // the viewport backdrop and the gaps between docked panels
+  t.panel = Color::hex(0x1e2126);        // panels
+  t.header = Color::hex(0x2b2e33);       // raised surfaces: headers, toolbars, title bars, cards
+  t.control = Color::hex(0x36393e);
+  t.controlHover = Color::hex(0x414449);
+  t.controlPress = Color::hex(0x24272c);
+  t.field = Color::hex(0x14171b);        // inset fields sit below the panel they are on
+  t.border = Color::hex(0x0e1116);       // a line that must be there reads as part of the gap
+  t.borderSoft = Color::hex(0x33373d);   // quiet outlines (a thumbnail, a popup)
+  t.borderStrong = Color::hex(0x6a707b); // what must be seen: a field's edge, a checkbox, a focus ring (3:1 on panels)
   t.text = Color::hex(0xe6e8ec);
-  t.textDim = Color::hex(0xa0a6b1);
-  t.textDisabled = Color::hex(0x707782);
+  t.textDim = Color::hex(0xa6acb7);
+  t.textDisabled = Color::hex(0x858b96);
   t.textBright = Color::hex(0xf7f8fa);
   t.accent = Color::hex(0xe5a126);
   t.accentHover = Color::hex(0xf2b84b);
   t.accentDim = Color::hex(0x3b2e19);    // subtle amber, for amber-tinted surfaces only
   t.accentText = Color::hex(0x17191d);   // text on an amber fill
   t.highlight = Color::hex(0xb9bfc9);    // selected, active and focused indicators
-  t.rowHover = Color(255, 255, 255, 10);
-  t.rowSelected = Color::hex(0x373c46);
-  t.rowSelectedInactive = Color::hex(0x2c3037);
+  t.rowHover = Color(255, 255, 255, 12);
+  t.rowSelected = Color::hex(0x3a3f48);
+  t.rowSelectedInactive = Color::hex(0x2b2e33);
   t.success = Color::hex(0x55b982);
   t.warning = Color::hex(0xe5a126);
   t.error = Color::hex(0xe05c5c);
@@ -38,10 +40,29 @@ Theme Theme::dark() {
   t.axisX = Color::hex(0xe4574c);
   t.axisY = Color::hex(0x6fbf4a);
   t.axisZ = Color::hex(0x4a8fe7);
-  t.logBg = Color::hex(0x1a1c20);
-  t.statusBar = Color::hex(0x1d1f24);
-  t.popup = Color::hex(0x292d34);
+  t.logBg = Color::hex(0x14171b);
+  t.statusBar = Color::hex(0x16181d);
+  t.popup = Color::hex(0x2f3237);
+  t.card = Color::hex(0x2b2e33);
+  t.shadow = Color(0, 0, 0, 150);
+  t.frame = Color::hex(0x40454d);        // 1.9:1 on the window, 1.7:1 on a panel
+  t.frameActive = Color::hex(0x8a909b);  // 5:1 on a panel
   return t;
+}
+
+void Theme::setDensity(Density d) {
+  density = d;
+  if (d == Density::Touch) {
+    controlH = 36; rowH = 32; menuBarH = 36; toolbarH = 44; tabH = 36; statusH = 28;
+    pad = 8; gap = 6; splitter = 6; minTarget = 40;
+  } else {
+    controlH = 22; rowH = 20; menuBarH = 20; toolbarH = 28; tabH = 22; statusH = 20;
+    pad = 6; gap = 4; splitter = 4; minTarget = 0;
+  }
+  if (tightSpacing) {
+    pad = std::max(2.f, pad - 2.f);
+    gap = std::max(2.f, gap - 1.f);
+  }
 }
 
 Theme Theme::light() {
@@ -73,7 +94,10 @@ Theme Theme::light() {
   t.logBg = Color::hex(0xffffff);
   t.statusBar = Color::hex(0xdcdce1);
   t.popup = Color::hex(0xffffff);
+  t.card = Color::hex(0xffffff);
   t.highlight = Color::hex(0x5a606b);
+  t.frame = Color::hex(0xb4b4be);
+  t.frameActive = Color::hex(0x6a6a74);
   return t;
 }
 
@@ -83,7 +107,7 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
       T(window), T(panel), T(header), T(control), T(controlHover), T(controlPress), T(field), T(border), T(borderSoft),
       T(borderStrong), T(text), T(textDim), T(textDisabled), T(textBright), T(accent), T(accentHover), T(accentDim),
       T(accentText), T(highlight), T(rowHover), T(rowSelected), T(rowSelectedInactive), T(success), T(warning), T(error), T(info),
-      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup)
+      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card), T(shadow), T(frame), T(frameActive)
 #undef T
   };
   return v;
@@ -92,7 +116,8 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
 const std::vector<Theme::MetricToken>& Theme::metricTokens() {
   static const std::vector<MetricToken> v = {
 #define T(n) {#n, &Theme::n}
-      T(controlH), T(rowH), T(menuBarH), T(toolbarH), T(tabH), T(statusH), T(pad), T(gap), T(radius), T(splitter), T(gloss)
+      T(controlH), T(rowH), T(menuBarH), T(toolbarH), T(tabH), T(statusH), T(pad), T(gap), T(radius), T(radiusCard), T(radiusPanel), T(splitter),
+      T(minTarget), T(gloss), T(space1), T(space2), T(space3), T(space4), T(space5), T(space6)
 #undef T
   };
   return v;
@@ -101,6 +126,8 @@ const std::vector<Theme::MetricToken>& Theme::metricTokens() {
 void Theme::adoptStyle(const Theme& o) {
   for (auto& t : colorTokens()) this->*t.member = o.*t.member;
   for (auto& t : metricTokens()) this->*t.member = o.*t.member;
+  density = o.density;
+  tightSpacing = o.tightSpacing;
 }
 
 namespace {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_asset_thumbnail.h"
+#include "prism/Frames.h"
 
 #include "editor.h"
 
@@ -205,12 +206,15 @@ void AssetThumbnail::paint(prism::Canvas& c) {
     const prism::Rect r{rect().x, rect().y, side, side};
     if (m_hasAsset && !m_pixels.empty()) {
         prism::drawThumbnailBackdrop(c, r);
-        c.blitBlend(m_pixels.data(), m_width, m_height, m_width, prism::Rect{r.x + 1.0F, r.y + 1.0F, r.w - 2.0F, r.h - 2.0F});
+        c.blitBlend(m_pixels.data(), m_width, m_height, m_width, r);
     } else {
-        c.fillRect(r, t.window);
+        c.fillRoundRect(r, t.radius, t.field);
         c.textIn(*t.small, r, m_hasAsset ? "..." : "Empty", t.textDim, prism::HAlign::Center, true);
     }
-    c.strokeRect(r, hovered() ? t.highlight : t.border, 1);
+    // The picture's frame: the soft panel outline, brighter while the pointer is on it (it can be clicked to be seen
+    // larger), with the corners rounded over the picture.
+    prism::drawFrame(c, r, t.radiusPanel, prism::frameOutline(t, hovered() ? prism::FrameState::Active : prism::FrameState::Rest),
+                     t.panel, false);
 }
 
 bool AssetThumbnail::onMouseDown(const prism::MouseEvent& e) {

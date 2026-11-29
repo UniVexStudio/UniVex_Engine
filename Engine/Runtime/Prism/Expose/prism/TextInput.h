@@ -38,6 +38,7 @@ public:
   bool accessValueEditable() const override { return true; }
   bool accessSetValue(const std::string& v) override { setText(v); if (onChanged) onChanged(text()); return true; }
   void setPlaceholder(std::string p) { m_placeholder = std::move(p); invalidate(); }
+  const std::string& placeholder() const { return m_placeholder; }
   void setLeadingIcon(Icon i) { m_icon = i; invalidate(); }
   void setClearable(bool c) { m_clearable = c; }
   void setFrameless(bool f) { m_frameless = f; invalidate(); }

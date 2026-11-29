@@ -74,6 +74,10 @@
 #include "area_component.h"
 #include "audio_source_component.h"
 #include "camera_component.h"
+#include "canvas_component.h"
+#include "hierarchy_component.h"
+#include "name_component.h"
+#include "ui_view_3d_component.h"
 #include "character_controller_component.h"
 #include "pawn.h"
 #include "solid_body_component.h"
@@ -6391,6 +6395,97 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
     }
 
     engine.Shutdown();
+}
+
+TEST(EngineCoreTest, UIView3D_ShowsTheWidgetsStageThroughItsCameraEvenWithNoAssetNamed) {
+    EngineCore engine(MakeTestConfig());
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+
+    const auto named = [&](const std::string& name, const Scene::Entity parent) {
+        const Scene::Entity entity = entityManager.CreateEntity();
+        entityManager.AddComponent<Scene::NameComponent>(entity, Scene::NameComponent{name});
+        entityManager.AddComponent<Scene::TransformComponent>(entity, Scene::TransformComponent{});
+        entityManager.AddComponent<Scene::HierarchyComponent>(entity, Scene::HierarchyComponent{});
+        if (parent != Scene::kInvalidEntity) {
+            sceneGraph.SetParent(entityManager, entity, parent);
+        }
+        return entity;
+    };
+    // A widget: a Canvas holding a 3D View that names no asset, and a Stage with its camera.
+    const Scene::Entity canvas = named("Widget", Scene::kInvalidEntity);
+    entityManager.AddComponent<Scene::CanvasComponent>(canvas, Scene::CanvasComponent{});
+    const Scene::Entity view = named("View", canvas);
+    entityManager.AddComponent<Scene::UIView3DComponent>(view, Scene::UIView3DComponent{});
+    const Scene::Entity stage = named(std::string(Scene::kWidgetStageName), canvas);
+    const Scene::Entity camera = named(std::string(Scene::kWidgetStageCameraName), stage);
+    Scene::CameraComponent lens{};
+    lens.fieldOfViewDegrees = 41.0F;
+    entityManager.AddComponent<Scene::CameraComponent>(camera, lens);
+
+    for (int i = 0; i < 3; ++i) {
+        engine.TickFrame();
+    }
+    const Scene::UIView3DComponent& shown = entityManager.GetComponent<Scene::UIView3DComponent>(view);
+    EXPECT_TRUE(shown.stageCameraValid) << "the Stage is the picture; no asset is needed";
+    EXPECT_EQ(shown.widgetStage, stage);
+    EXPECT_FLOAT_EQ(shown.stageCameraFieldOfViewDegrees, 41.0F);
+    EXPECT_FALSE(entityManager.IsAlive(shown.stageRoot)) << "no asset stands on the ModelSpot";
+    EXPECT_LT(Scene::UIView3DStagePosition(0U).y, -10000.0F);
+    EXPECT_LT(shown.stageCameraPosition.y, -10000.0F) << "the camera moved with its Stage, far from the level";
+
+    // Without a Stage there is nothing to show (and the runtime says so once).
+    const Scene::Entity bareCanvas = named("Bare", Scene::kInvalidEntity);
+    entityManager.AddComponent<Scene::CanvasComponent>(bareCanvas, Scene::CanvasComponent{});
+    const Scene::Entity bareView = named("BareView", bareCanvas);
+    entityManager.AddComponent<Scene::UIView3DComponent>(bareView, Scene::UIView3DComponent{});
+    for (int i = 0; i < 3; ++i) {
+        engine.TickFrame();
+    }
+    const Scene::UIView3DComponent& empty = entityManager.GetComponent<Scene::UIView3DComponent>(bareView);
+    EXPECT_FALSE(empty.stageCameraValid);
+    EXPECT_EQ(empty.widgetStage, Scene::kInvalidEntity);
+    EXPECT_TRUE(empty.missingStageReported);
+    engine.Shutdown();
+}
+
+TEST(EngineCoreTest, Plugins_TheProjectsPluginsAreFoundLoadedAndTheSwitchedOffOnesAreLeftAlone) {
+    const std::filesystem::path project = "ae_engine_core_tests_plugins_project";
+    std::filesystem::remove_all(project);
+    const std::filesystem::path loaded = project / "Plugins" / "on";
+    const std::filesystem::path off = project / "Plugins" / "off";
+    std::filesystem::create_directories(loaded);
+    std::filesystem::create_directories(off);
+    const std::string platform(Plugins::PluginManager::CurrentPlatform());
+    const auto manifest = [&](const std::string& id) {
+        return R"({"id":")" + id + R"(","version":"1.0.0","libraries":{")" + platform + R"(":"plugin.bin"}})";
+    };
+    // The valid fixture declares "ae.test-plugin"; the second folder uses the same library under that id
+    // but is switched off, so it is never opened.
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_VALID_PATH}, loaded / "plugin.bin");
+    std::ofstream(loaded / "plugin.json") << manifest("ae.test-plugin");
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_BAD_PROTOCOL_PATH}, off / "plugin.bin");
+    std::ofstream(off / "plugin.json") << manifest("ae.switched-off");
+    std::ofstream(project / "Plugins" / "plugins.json") << R"({"disabled":["ae.switched-off"]})";
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = project;
+    config.enginePluginsDirectory = project / "no-engine-plugins";
+    EngineCore engine(config);
+    engine.Init();
+    Plugins::PluginManager* const manager = engine.GetPluginManager();
+    ASSERT_NE(manager, nullptr);
+    const Plugins::PluginInfo* on = manager->Find("ae.test-plugin");
+    ASSERT_NE(on, nullptr);
+    EXPECT_EQ(on->state, Plugins::PluginState::Loaded) << on->reason;
+    EXPECT_EQ(on->source, "project");
+    const Plugins::PluginInfo* disabled = manager->Find("ae.switched-off");
+    ASSERT_NE(disabled, nullptr);
+    EXPECT_EQ(disabled->state, Plugins::PluginState::Disabled) << "its bad library was never opened";
+    engine.Shutdown();
+    std::filesystem::remove_all(project);
 }
 
 } // namespace

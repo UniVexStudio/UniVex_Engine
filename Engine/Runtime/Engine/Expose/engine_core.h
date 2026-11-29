@@ -11,6 +11,7 @@
 
 #pragma once
 
+#include "plugin_manager.h"
 #include <array>
 #include <chrono>
 #include <filesystem>
@@ -479,6 +480,8 @@ public:
     /// std::bad_optional_access in Release if called before Init() (or after Shutdown()) rather
     /// than dereferencing an empty std::optional.
     [[nodiscard]] EngineServices& GetServices();
+    /// The plugins found when the engine started, with what became of each (null before Init).
+    [[nodiscard]] Plugins::PluginManager* GetPluginManager() noexcept { return m_pluginManager.get(); }
 
     /// A new scene beside the engine's (its own entities, graph, events and renderer, configured
     /// like the engine's), for an editor document that must not touch the level. Null before Init().
@@ -506,6 +509,9 @@ public:
     [[nodiscard]] static Version GetEngineVersion() noexcept;
 
 private:
+    /// Finds and loads the plugins (engine and project folders) at the end of Init.
+    void InitPlugins();
+    std::unique_ptr<Plugins::PluginManager> m_pluginManager;
     /// A Renderer3D over the given render systems and event bus, configured from m_config the
     /// same way for the engine's own scene and for every document scene.
     [[nodiscard]] std::unique_ptr<Render::IRenderer3D> MakeRenderer3D(Render::IMeshRenderer& meshRenderer,

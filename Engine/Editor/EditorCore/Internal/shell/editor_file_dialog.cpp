@@ -5,6 +5,7 @@
 #include "editor_chrome.h"
 #include "editor_host.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -264,7 +265,7 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
         }
     };
     nav->add(m_pathInput, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
-    m_search = prism::make<prism::TextInput>("", "Search");
+    m_search = prism::makeSearchField("Search");
     m_search->onChanged = [this](const std::string&) { RebuildList(); };
     auto searchBox = prism::make<prism::SizeBox>();
     searchBox->setWidthOverride(200.0F);
@@ -326,7 +327,7 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
         if (col == 0) {
             const prism::Rect icon{x, std::floor(r.y + (r.h - 16.0F) * 0.5F), 16.0F, 16.0F};
             prism::drawIcon(c, entry.directory ? prism::Icon::Folder : prism::Icon::File, icon,
-                            entry.directory ? prism::Color(214, 160, 72) : t.textDim);
+                            entry.directory ? t.text : t.textDim);
             x += 22.0F;
         }
         c.textIn(*t.ui, prism::Rect{x, r.y, r.right() - x - 6.0F, r.h}, text, selected ? t.textBright : t.text,
@@ -460,7 +461,6 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
 
     // Status and the two buttons.
     auto buttons = prism::hbox(6.0F);
-    buttons->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 8.0F));
     m_status = prism::make<prism::Label>("", prism::FontRole::Small);
     m_status->setColor(prism::ThemeColor(&prism::Theme::textDim));
     buttons->add(m_status, prism::Slot{1.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
@@ -473,13 +473,9 @@ prism::Ref<prism::Widget> EditorFileDialog::Build() {
     cancel->onClick = [this] { Cancel(); };
     buttons->add(confirm, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
     buttons->add(cancel, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    auto footer = prism::make<prism::Border>();
-    footer->setBackground(prism::ThemeColor(&prism::Theme::header));
-    footer->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     auto footerBox = prism::vbox();
     footerBox->add(buttons);
-    footer->setChild(footerBox);
-    window->add(footer);
+    window->add(WindowFooter(footerBox));
 
     auto frame = prism::make<prism::Border>();
     frame->setBackground(prism::ThemeColor(&prism::Theme::window));

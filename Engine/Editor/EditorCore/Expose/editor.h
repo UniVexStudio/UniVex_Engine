@@ -502,6 +502,8 @@ class Editor final {
     friend class EditorInputMapWindow;
     friend class EditorNetworkCaptureWindow;
     friend class EditorAudioMixerWindow;
+    friend class EditorPluginsWindow;
+    friend void ShowPluginsWindow(Editor& editor);
     friend class PacketList;
     friend class PacketDetail;
     friend class MixerTable;
@@ -1131,21 +1133,21 @@ public:
     /// Draws the preview into the Motion Montage Editor's dedicated viewport (`montage_viewport`).
     [[nodiscard]] std::uint64_t RenderMontagePreview(const Math::Vector2& size, Math::Vector2& outUsed,
                                                         const EditorViewportInput& input);
-    /// What the Widget Editor's Designer shows in a 3D View (UIView3DComponent's look).
+    /// What the Widget Editor's Designer shows in a 3D View (UIView3DComponent's look): the widget's
+    /// Stage, with the asset on its ModelSpot.
     struct WidgetPreviewRequest final {
-        /// The entity asset, as the project reads it ("assets/Hero.aeentity").
+        /// The entity asset on the ModelSpot, as the project reads it ("assets/Hero.aeentity"), or
+        /// empty: the Stage alone.
         std::string assetPath;
         float yawDegrees = 0.0F;
         float spinDegreesPerSecond = 0.0F;
-        float lookAtHeight = 1.0F;
-        float cameraDistance = 3.5F;
-        float pitchDegrees = 0.0F;
-        /// The widget's Stage as it is in the editor (a prefab snapshot of its "Stage" object), or
-        /// empty: the asset then stands alone on the studio floor.
+        /// The widget's Stage as it is in the editor (a prefab snapshot of its "Stage" object).
+        /// Empty: there is nothing to show.
         std::vector<std::byte> stage;
     };
-    /// Draws a 3D View's asset, lit and turning, into the Designer's dedicated preview viewport
-    /// (`widget_preview_viewport`), in a world of its own; 0 when there is nothing to show.
+    /// Draws a 3D View's Stage (and its asset, lit and turning), through the StageCamera, into the
+    /// Designer's dedicated preview viewport (`widget_preview_viewport`), in a world of its own; 0
+    /// when there is nothing to show.
     [[nodiscard]] std::uint64_t RenderWidgetPreview(const WidgetPreviewRequest& request, const Math::Vector2& size,
                                                       Math::Vector2& outUsed);
     /// Lets the preview's world go (the Widget Editor closed, or no 3D View left).
@@ -1652,6 +1654,21 @@ public:
     [[nodiscard]] bool SetReparentTransformMode(EditorReparentTransformMode mode);
     [[nodiscard]] EditorReparentTransformMode GetReparentTransformMode() const noexcept;
 
+    /// One component of one document entity set to a new value.
+    struct ComponentValueEdit final {
+        Scene::Entity entity = Scene::kInvalidEntity;
+        const Core::TypeMetadataEntry* entry = nullptr;
+        /// The whole new component, of the type `entry` describes.
+        const void* newInstance = nullptr;
+        /// The entity may lack the component: it is then added with this value (and undo takes it
+        /// away). False: a missing component refuses the whole call.
+        bool addIfMissing = false;
+    };
+    /// Sets each component as one undo step (and redoes them as one). Nothing changes, and false
+    /// comes back, when any edit names an entity that is gone, a component it lacks, or a value
+    /// the component's own validation refuses.
+    [[nodiscard]] bool SetDocumentComponentValues(std::span<const ComponentValueEdit> edits);
+
     /// Replays the most recent supported editor mutation in reverse. It is safe and returns false
     /// when the editor is not running, history is empty, or a target became stale externally.
     [[nodiscard]] bool Undo();
@@ -2119,6 +2136,8 @@ private:
     /// Window > Network Capture / Audio Mixer (PRISM windows of their own, shown while set).
     bool m_showCaptureWindow = false;
     bool m_captureFocusPending = false;
+    bool m_showPluginsWindow = false;
+    bool m_pluginsFocusPending = false;
     bool m_showAudioMixerWindow = false;
     bool m_audioMixerFocusPending = false;
     /// Reloads every loaded asset whose file is one of `files`, under whichever path spelling it was
@@ -2330,6 +2349,18 @@ private:
         EditorSelectionSnapshot selectionAfter;
         bool dirtyBefore = false;
         bool dirtyAfter = false;
+        /// This edit added the component (`before` is empty): undo takes it away again.
+        bool added = false;
+    };
+
+    /// Several components changed together as one step (a group of widgets moved, aligned or
+    /// spread): undo puts every `before` back, in reverse order, redo every `after`.
+    struct MultiComponentPropertyHistoryEntry final {
+        std::vector<ComponentPropertyHistoryEntry> edits;
+        EditorSelectionSnapshot selectionBefore;
+        EditorSelectionSnapshot selectionAfter;
+        bool dirtyBefore = false;
+        bool dirtyAfter = false;
     };
 
     struct CreationHistoryEntry final {
@@ -2416,6 +2447,7 @@ private:
         std::variant<TransformHistoryEntry, NameHistoryEntry, PrimitiveAppearanceHistoryEntry,
                      MeshSourceHistoryEntry,
                      SceneComponentHistoryEntry, ComponentPropertyHistoryEntry,
+                     MultiComponentPropertyHistoryEntry,
                      CreationHistoryEntry, SceneObjectCreationHistoryEntry,
                      DuplicationHistoryEntry,
                      DeletionHistoryEntry, MultiDeletionHistoryEntry,
@@ -2776,6 +2808,10 @@ private:
     /// Overwrites a live component with a recorded snapshot of it, for undo and redo. Fails
     /// without mutation when the entity is gone or no longer holds the component, which is what
     /// makes a stale history entry clear the history rather than corrupt the scene.
+    /// Attaches the component `metadata` describes to `entity` with `value`, or takes it away
+    /// (`value` null). What undoing and redoing an edit that added a component does.
+    [[nodiscard]] bool AttachComponentFromMetadata(Scene::Entity entity, const Core::TypeMetadataEntry* metadata, const void* value);
+    [[nodiscard]] bool DetachComponentFromMetadata(Scene::Entity entity, const Core::TypeMetadataEntry* metadata);
     [[nodiscard]] bool ApplyComponentPropertySnapshot(Scene::Entity entity,
                                                          const Core::TypeMetadataEntry* metadata,
                                                          const void* snapshot);
@@ -3766,7 +3802,7 @@ private:
     /// The Motion Montage Editor's preview scene (its character), beside the level and the entity.
     std::unique_ptr<Core::DocumentScene> m_montageScene;
     std::map<std::uint64_t, std::optional<Asset::AnimationClipAsset>> m_montageClips;
-    /// The Widget Editor's 3D View preview: its world, the asset standing in it, how it is framed.
+    /// The Widget Editor's 3D View preview: its world, the Stage and the asset standing in it.
     struct WidgetPreview final {
         std::unique_ptr<Core::DocumentScene> scene;
         std::string assetPath;
@@ -3774,8 +3810,6 @@ private:
         ViewportOverlayState overlay;
         float spinDegrees = 0.0F;
         std::chrono::steady_clock::time_point lastFrame{};
-        std::array<float, 3> framedTarget{0.0F, 0.0F, 0.0F};
-        float framedRadius = 0.0F;
         std::vector<std::byte> stageBytes;
         Scene::Entity stage = Scene::kInvalidEntity;
         Scene::Entity stageCamera = Scene::kInvalidEntity;

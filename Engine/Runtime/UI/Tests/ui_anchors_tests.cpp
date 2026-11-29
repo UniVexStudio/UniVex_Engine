@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <limits>
+#include <string>
 
 #include <gtest/gtest.h>
 
@@ -199,6 +200,45 @@ TEST_F(UIAnchorsTest, SaveThenLoad_Anchor_RoundTripsExactly) {
     EXPECT_EQ(restored.offsetMax, (Math::Vector2{-8.0F, -8.0F}));
 
     std::filesystem::remove(path);
+}
+
+TEST(UIAnchorPresetTest, EveryPresetLeavesTheWidgetWhereItIsAndFollowsTheParentItsOwnWay) {
+    const Math::Rect parent{Math::Vector2{100.0F, 50.0F}, Math::Vector2{800.0F, 600.0F}};
+    const Math::Rect widget{Math::Vector2{140.0F, 90.0F}, Math::Vector2{200.0F, 80.0F}};
+    for (int i = 0; i <= static_cast<int>(Scene::UIAnchorPreset::StretchAll); ++i) {
+        const auto preset = static_cast<Scene::UIAnchorPreset>(i);
+        const Scene::UIAnchorComponent anchor = Scene::MakeUIAnchorForPreset(preset, widget, parent);
+        const Math::Rect back = Scene::ResolveUIAnchoredRect(anchor, parent);
+        EXPECT_FLOAT_EQ(back.position.x, widget.position.x) << Scene::UIAnchorPresetName(preset);
+        EXPECT_FLOAT_EQ(back.position.y, widget.position.y) << Scene::UIAnchorPresetName(preset);
+        EXPECT_FLOAT_EQ(back.size.x, widget.size.x) << Scene::UIAnchorPresetName(preset);
+        EXPECT_FLOAT_EQ(back.size.y, widget.size.y) << Scene::UIAnchorPresetName(preset);
+    }
+}
+
+TEST(UIAnchorPresetTest, ACornerPresetKeepsItsSizeWhenTheParentGrowsAndStretchGrowsWithIt) {
+    const Math::Rect parent{Math::Vector2{0.0F, 0.0F}, Math::Vector2{800.0F, 600.0F}};
+    const Math::Rect widget{Math::Vector2{560.0F, 500.0F}, Math::Vector2{200.0F, 60.0F}};
+    const Math::Rect bigger{Math::Vector2{0.0F, 0.0F}, Math::Vector2{1000.0F, 700.0F}};
+
+    const Math::Rect corner = Scene::ResolveUIAnchoredRect(Scene::MakeUIAnchorForPreset(Scene::UIAnchorPreset::BottomRight, widget, parent), bigger);
+    EXPECT_FLOAT_EQ(corner.size.x, 200.0F);
+    EXPECT_FLOAT_EQ(corner.position.x + corner.size.x, 1000.0F - 40.0F) << "the 40 pixel margin to the right edge holds";
+    EXPECT_FLOAT_EQ(corner.position.y + corner.size.y, 700.0F - 40.0F);
+
+    const Math::Rect stretched = Scene::ResolveUIAnchoredRect(Scene::MakeUIAnchorForPreset(Scene::UIAnchorPreset::StretchBottom, widget, parent), bigger);
+    EXPECT_FLOAT_EQ(stretched.position.x, 560.0F) << "the left margin holds";
+    EXPECT_FLOAT_EQ(stretched.position.x + stretched.size.x, 1000.0F - 40.0F) << "and so does the right one: it grew";
+    EXPECT_FLOAT_EQ(stretched.size.y, 60.0F) << "height stays";
+
+    const Math::Rect middle = Scene::ResolveUIAnchoredRect(Scene::MakeUIAnchorForPreset(Scene::UIAnchorPreset::Centre, widget, parent), bigger);
+    EXPECT_FLOAT_EQ(middle.position.x + middle.size.x * 0.5F, 500.0F + (660.0F - 400.0F)) << "the distance from the centre holds";
+}
+
+TEST(UIAnchorPresetTest, EachPresetHasAName) {
+    for (int i = 0; i <= static_cast<int>(Scene::UIAnchorPreset::StretchAll); ++i) {
+        EXPECT_GT(std::string(Scene::UIAnchorPresetName(static_cast<Scene::UIAnchorPreset>(i))).size(), 0U);
+    }
 }
 
 } // namespace

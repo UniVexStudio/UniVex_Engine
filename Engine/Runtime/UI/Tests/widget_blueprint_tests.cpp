@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include <filesystem>
+#include <limits>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -227,11 +228,11 @@ TEST_F(WidgetBlueprintTest, ShowScreenShowsOneScreenAndHidesTheOthers) {
     EXPECT_TRUE(entityManager.GetComponent<CanvasComponent>(root).visible) << "the widget itself stays shown";
 }
 
-TEST(UIView3DTest, AViewIsValidOnlyWithASaneCameraAndEachStageStandsApartFarBelow) {
+TEST(UIView3DTest, AViewIsValidOnlyWithASaneRectAndEachStageStandsApartFarBelow) {
     UIView3DComponent view;
     EXPECT_TRUE(IsUIView3DComponentValid(view));
-    view.cameraDistance = 0.0F;
-    EXPECT_FALSE(IsUIView3DComponentValid(view)) << "a camera on top of its asset";
+    view.yawDegrees = std::numeric_limits<float>::infinity();
+    EXPECT_FALSE(IsUIView3DComponentValid(view)) << "a turn that is not a number";
     view = UIView3DComponent{};
     view.backgroundAlpha = 2.0F;
     EXPECT_FALSE(IsUIView3DComponentValid(view));

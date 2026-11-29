@@ -63,6 +63,10 @@ namespace AE::VFX {
 class VfxWorld;
 } // namespace AE::VFX
 
+namespace AE::Plugins {
+class PluginManager;
+} // namespace AE::Plugins
+
 namespace AE::Core {
 
 /// EngineServices is the engine's central dependency-provider / service
@@ -197,6 +201,9 @@ public:
     [[nodiscard]] Window::IWindowManager& GetWindowManager() const noexcept;
 
     void SetVfxWorld(VFX::VfxWorld* vfxWorld) noexcept;
+    /// The plugins the engine found at start (null in a bare services object).
+    void SetPluginManager(Plugins::PluginManager* manager) noexcept { m_pluginManager = manager; }
+    [[nodiscard]] Plugins::PluginManager* TryGetPluginManager() const noexcept { return m_pluginManager; }
     [[nodiscard]] VFX::VfxWorld* TryGetVfxWorld() const noexcept;
 
     /// These services with the scene half replaced: another scene's entities and graph, drawn by
@@ -257,6 +264,7 @@ private:
     Save::ICheckpointManager* m_checkpointManager;
     Window::IWindowManager* m_windowManager;
     VFX::VfxWorld* m_vfxWorld = nullptr;
+    Plugins::PluginManager* m_pluginManager = nullptr;
 };
 
 } // namespace AE::Core

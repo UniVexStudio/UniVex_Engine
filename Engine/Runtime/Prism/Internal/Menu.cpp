@@ -7,7 +7,9 @@
 namespace prism {
 namespace {
 
-constexpr float kDesktopRowH = 22.f, kCompactRowH = 20.f, kSepH = 7.f, kPadY = 3.f;
+// A menu row is the theme's row height plus a little air, so it grows with the Touch density.
+constexpr float kSepH = 7.f, kPadY = 3.f;
+inline float menuRowH() { return std::max(22.f, theme().rowH + 2.f); }
 
 class MenuPopup : public Widget {
 public:
@@ -159,7 +161,7 @@ private:
     return Application::exists() && Application::get().platform().singleSurface();
   }
   static float itemHeight(const MenuItem& it) {
-    return it.separator ? kSepH : (isCompact() ? kCompactRowH : kDesktopRowH);
+    return it.separator ? kSepH : menuRowH();
   }
   float totalContentHeight() const {
     float h = kPadY * 2.f;
@@ -342,7 +344,6 @@ bool MenuBar::onMouseMove(const MouseEvent& e) {
 void MenuBar::paint(Canvas& c) {
   const Theme& t = theme();
   c.fillRect(m_rect, t.header);
-  c.fillRect({m_rect.x, m_rect.bottom() - 1, m_rect.w, 1}, t.border);
   if (m_showLogo) drawLogo(c, {m_rect.x + 10, m_rect.y + (m_rect.h - 17) * 0.5f, 18, 17});
   for (int i = 0; i < int(m_menus.size()); i++) {
     const M& m = m_menus[size_t(i)];

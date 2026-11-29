@@ -221,6 +221,21 @@ struct EditorLaunchOptions final {
             options.projectRegistry = argv[++index];
             continue;
         }
+        if (argument == "--touch-preview") {
+            // Touch-sized controls on a computer, to check the touch layout without a phone.
+            AE::Editor::SetTouchPreview(true);
+            continue;
+        }
+        if (argument == "--simulate-keyboard" && index + 1 < argc) {
+            // A soft keyboard of this height (layout units) while a text field is focused.
+            const std::string_view text{argv[++index]};
+            float height = 0.0F;
+            const auto [end, parseError] = std::from_chars(text.data(), text.data() + text.size(), height);
+            if (parseError == std::errc{} && end == text.data() + text.size() && height > 0.0F) {
+                AE::Editor::SetSimulatedKeyboardHeight(height);
+            }
+            continue;
+        }
         if (argument == "--ui-scale" && index + 1 < argc) {
             const std::string_view text{argv[++index]};
             float zoom = 0.0F;
@@ -384,6 +399,8 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
     if (!platform.shaderCacheDirectory.empty()) {
         config.shaderCachePath = platform.shaderCacheDirectory;
     }
+    // The engine's own plugins sit in a Plugins folder beside the editor.
+    config.enginePluginsDirectory = executableDirectory / "Plugins";
 #if defined(__ANDROID__)
     config.renderBackendPreference = AE::Core::RenderBackendPreference::OpenGL;
 #endif

@@ -34,7 +34,7 @@ public:
         if (text.empty()) {
             text = "-";
         }
-        const prism::Color colour = m_listening ? t.textBright : (m_conflict ? prism::Color(238, 178, 77) : t.text);
+        const prism::Color colour = m_listening ? t.textBright : (m_conflict ? t.warning : t.text);
         c.textIn(*t.ui, prism::Rect{m_rect.x + 8.0F, m_rect.y, m_rect.w - 16.0F, m_rect.h}, text, colour);
     }
     bool onMouseDown(const prism::MouseEvent& e) override {

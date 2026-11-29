@@ -10,6 +10,7 @@
 #include "network_inspector.h"
 #include "network_packet_capture.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Canvas.h"
 #include "prism/Containers.h"
@@ -30,7 +31,8 @@
 
 namespace AE::Editor {
 
-constexpr float kToolRow = 22.0F;
+/// A row of the capture and mixer tables: the theme's row with a little air, so it grows with the Touch density.
+[[nodiscard]] inline float ToolRowHeight() { return prism::theme().rowH + 2.0F; }
 
 // ------------------------------------------------------------------------------ network capture
 
@@ -44,7 +46,7 @@ public:
         c.fillRect(m_rect, t.panel);
         Editor& editor = m_window.EditorRef();
         const std::vector<std::size_t>& rows = m_window.Rows();
-        const auto visible = static_cast<std::size_t>(std::max(1.0F, std::floor(m_rect.h / kToolRow)));
+        const auto visible = static_cast<std::size_t>(std::max(1.0F, std::floor(m_rect.h / ToolRowHeight())));
         // Follows the newest packets unless one is picked.
         const std::size_t first = rows.size() > visible ? rows.size() - visible : 0U;
         c.pushClip(m_rect);
@@ -53,7 +55,7 @@ public:
             if (packet == nullptr) {
                 continue;
             }
-            const prism::Rect row{m_rect.x, m_rect.y + kToolRow * static_cast<float>(i - first), m_rect.w, kToolRow};
+            const prism::Rect row{m_rect.x, m_rect.y + ToolRowHeight() * static_cast<float>(i - first), m_rect.w, ToolRowHeight()};
             if (rows[i] == editor.m_captureSelected) {
                 c.fillRect(row, t.rowSelected);
             }
@@ -69,7 +71,7 @@ public:
     }
     bool onMouseDown(const prism::MouseEvent& e) override {
         const std::vector<std::size_t>& rows = m_window.Rows();
-        const auto row = static_cast<std::size_t>(std::max(0.0F, (e.pos.y - m_rect.y) / kToolRow)) + m_first;
+        const auto row = static_cast<std::size_t>(std::max(0.0F, (e.pos.y - m_rect.y) / ToolRowHeight())) + m_first;
         if (row < rows.size()) {
             m_window.EditorRef().m_captureSelected = rows[row];
             invalidate();
@@ -141,20 +143,20 @@ public:
         c.pushClip(m_rect);
         // Header.
         const Columns col = ComputeColumns();
-        c.fillRect(prism::Rect{m_rect.x, m_rect.y, m_rect.w, kToolRow}, t.header);
-        c.textIn(*t.small, prism::Rect{col.name, m_rect.y, 200.0F, kToolRow}, "Bus", t.textDim);
-        c.textIn(*t.small, prism::Rect{col.mute, m_rect.y, 20.0F, kToolRow}, "M", t.textDim, prism::HAlign::Center);
-        c.textIn(*t.small, prism::Rect{col.solo, m_rect.y, 20.0F, kToolRow}, "S", t.textDim, prism::HAlign::Center);
-        c.textIn(*t.small, prism::Rect{col.volume, m_rect.y, col.volumeW, kToolRow}, "Volume", t.textDim);
-        c.textIn(*t.small, prism::Rect{col.level, m_rect.y, col.levelW, kToolRow}, "Level", t.textDim);
+        c.fillRect(prism::Rect{m_rect.x, m_rect.y, m_rect.w, ToolRowHeight()}, t.header);
+        c.textIn(*t.small, prism::Rect{col.name, m_rect.y, 200.0F, ToolRowHeight()}, "Bus", t.textDim);
+        c.textIn(*t.small, prism::Rect{col.mute, m_rect.y, 20.0F, ToolRowHeight()}, "M", t.textDim, prism::HAlign::Center);
+        c.textIn(*t.small, prism::Rect{col.solo, m_rect.y, 20.0F, ToolRowHeight()}, "S", t.textDim, prism::HAlign::Center);
+        c.textIn(*t.small, prism::Rect{col.volume, m_rect.y, col.volumeW, ToolRowHeight()}, "Volume", t.textDim);
+        c.textIn(*t.small, prism::Rect{col.level, m_rect.y, col.levelW, ToolRowHeight()}, "Level", t.textDim);
         for (std::size_t i = 0U; i < snapshot.rows.size(); ++i) {
             const EditorAudioMixerRow& row = snapshot.rows[i];
-            const float y = m_rect.y + kToolRow * static_cast<float>(i + 1U);
+            const float y = m_rect.y + ToolRowHeight() * static_cast<float>(i + 1U);
             const prism::Color nameColour = row.isSilencedWithSources ? t.warning : t.text;
-            c.textIn(*t.ui, prism::Rect{col.name + 14.0F * static_cast<float>(row.depth), y, col.mute - col.name - 8.0F, kToolRow}, row.name,
+            c.textIn(*t.ui, prism::Rect{col.name + 14.0F * static_cast<float>(row.depth), y, col.mute - col.name - 8.0F, ToolRowHeight()}, row.name,
                      nameColour);
             const auto toggle = [&](const float x, const bool on, const prism::Color colour, const char* letter) {
-                const prism::Rect box{x, y + 2.0F, 20.0F, kToolRow - 4.0F};
+                const prism::Rect box{x, y + 2.0F, 20.0F, ToolRowHeight() - 4.0F};
                 c.fillRoundRect(box, 3.0F, on ? colour : t.control);
                 c.textIn(*t.small, box, letter, on ? t.window : t.textDim, prism::HAlign::Center);
             };
@@ -163,23 +165,23 @@ public:
             const prism::Rect track{col.volume, y + 8.0F, col.volumeW, 6.0F};
             c.fillRoundRect(track, 3.0F, t.field);
             c.fillRoundRect(prism::Rect{track.x, track.y, std::max(6.0F, track.w * std::clamp(row.volume, 0.0F, 1.0F)), track.h}, 3.0F, t.highlight);
-            c.textIn(*t.small, prism::Rect{col.volume + col.volumeW + 4.0F, y, 36.0F, kToolRow},
+            c.textIn(*t.small, prism::Rect{col.volume + col.volumeW + 4.0F, y, 36.0F, ToolRowHeight()},
                      std::to_string(static_cast<int>(std::lround(row.volume * 100.0F))) + "%", t.textDim);
             const prism::Rect meter{col.level, y + 8.0F, col.levelW - 70.0F, 6.0F};
             c.fillRoundRect(meter, 3.0F, t.field);
             c.fillRoundRect(prism::Rect{meter.x, meter.y, meter.w * std::clamp(row.levelNormalized, 0.0F, 1.0F), meter.h}, 3.0F,
                             row.isClipping ? t.error : t.success);
-            c.textIn(*t.small, prism::Rect{meter.x + meter.w + 6.0F, y, 64.0F, kToolRow}, row.levelText, t.textDim);
+            c.textIn(*t.small, prism::Rect{meter.x + meter.w + 6.0F, y, 64.0F, ToolRowHeight()}, row.levelText, t.textDim);
         }
         if (snapshot.rows.empty()) {
-            c.textIn(*t.ui, prism::Rect{m_rect.x + 12.0F, m_rect.y + kToolRow + 8.0F, m_rect.w - 24.0F, 20.0F}, "No buses yet.", t.textDim);
+            c.textIn(*t.ui, prism::Rect{m_rect.x + 12.0F, m_rect.y + ToolRowHeight() + 8.0F, m_rect.w - 24.0F, 20.0F}, "No buses yet.", t.textDim);
         }
         c.popClip();
     }
 
     bool onMouseDown(const prism::MouseEvent& e) override {
         const EditorAudioMixerSnapshot snapshot = Snapshot();
-        const int row = static_cast<int>((e.pos.y - m_rect.y) / kToolRow) - 1;
+        const int row = static_cast<int>((e.pos.y - m_rect.y) / ToolRowHeight()) - 1;
         if (row < 0 || static_cast<std::size_t>(row) >= snapshot.rows.size()) {
             return true;
         }
@@ -274,7 +276,8 @@ prism::Ref<prism::Widget> EditorNetworkCaptureWindow::Build() {
     auto malformed = prism::make<prism::CheckBox>("Malformed", m_editor.m_captureMalformedOnly);
     malformed->onChange = [this](const bool on) { m_editor.m_captureMalformedOnly = on; };
     toolbar->add(malformed, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    auto search = prism::make<prism::TextInput>(std::string(m_editor.m_captureText.data()), "Filter packets");
+    auto search = prism::makeSearchField("Filter packets");
+    search->setText(std::string(m_editor.m_captureText.data()));
     search->onChanged = [this](const std::string& text) {
         m_editor.m_captureText.fill('\0');
         std::copy_n(text.begin(), std::min(text.size(), m_editor.m_captureText.size() - 1U), m_editor.m_captureText.begin());

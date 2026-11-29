@@ -9,10 +9,7 @@ namespace AE::Scene {
 bool IsUIView3DComponentValid(const UIView3DComponent& component) noexcept {
     return Math::IsFinite(component.rect) && component.rect.size.x >= kMinimumUIView3DSizePixels &&
            component.rect.size.x <= kMaximumUIView3DSizePixels && component.rect.size.y >= kMinimumUIView3DSizePixels &&
-           component.rect.size.y <= kMaximumUIView3DSizePixels && std::isfinite(component.cameraDistance) &&
-           component.cameraDistance > 0.0F && std::isfinite(component.lookAtHeight) && std::isfinite(component.pitchDegrees) &&
-           std::isfinite(component.fieldOfViewDegrees) && component.fieldOfViewDegrees >= 1.0F &&
-           component.fieldOfViewDegrees <= 170.0F && std::isfinite(component.yawDegrees) &&
+           component.rect.size.y <= kMaximumUIView3DSizePixels && std::isfinite(component.yawDegrees) &&
            std::isfinite(component.spinDegreesPerSecond) && std::isfinite(component.backgroundColor.x) &&
            std::isfinite(component.backgroundColor.y) && std::isfinite(component.backgroundColor.z) &&
            std::isfinite(component.backgroundAlpha) && component.backgroundAlpha >= 0.0F && component.backgroundAlpha <= 1.0F;

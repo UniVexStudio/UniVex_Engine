@@ -70,6 +70,7 @@ public class CoreTestsModule : ModuleRules
             "../Editor/EditorCore/Internal/shell",
             "../Editor/EditorCore/Internal/shell/entity",
             "../Editor/EditorCore/Internal/shell/vfx",
+            "../Editor/EditorCore/Internal/shell/widget",
             "../Editor/EditorCore/Blueprint/Editor"
         });
 

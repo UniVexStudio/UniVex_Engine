@@ -49,6 +49,20 @@ inline constexpr int kExtraCaptionId = 100;
 /// hands it over with --ui-scale.
 void SetUserInterfaceScale(float scale);
 
+/// Whether the interface follows the display's own scale (on by default; the UI Scale Mode preference). Applied live.
+void SetAutoDisplayScale(bool on);
+
+/// Touch-sized controls whatever is pointing: the Touch-Friendly Hit Targets preference. Applied live.
+void SetForceTouchTargets(bool on);
+[[nodiscard]] bool ForceTouchTargets();
+/// The same for this run only (--touch-preview): to see the touch layout on a computer, whatever the preference says.
+void SetTouchPreview(bool on);
+
+/// A soft keyboard this many layout units tall, shown while something takes typing (--simulate-keyboard): to check on
+/// a computer what a phone does when its keyboard opens. 0: none.
+void SetSimulatedKeyboardHeight(float height);
+[[nodiscard]] float SimulatedKeyboardHeight();
+
 class EditorHost final {
 public:
     /// Files dragged from the system's file manager and dropped on the main window (desktop).
@@ -98,6 +112,8 @@ public:
 
     /// Timers + layout of every window for this frame (call before reading EngineView rects).
     void BeginFrame();
+    /// Touch or Compact density from what is pointing (a finger on a touch-only screen, or the touch preferences).
+    void UpdatePointerKind();
     /// Input for an engine view occupying `rect` of window `id`: hovered only when the pointer
     /// is inside it and no PRISM widget or popup above it claims the pointer.
     [[nodiscard]] EditorViewportInput CaptureViewInput(const prism::Rect& rect) const {

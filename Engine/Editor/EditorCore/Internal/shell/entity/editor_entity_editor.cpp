@@ -18,6 +18,7 @@
 #include "animation_sequencer.h"
 #include "scene_object_type.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -289,6 +290,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     if (m_widgetMode) {
         m_blueprintPanel.widgetsProvider = [this] {
             std::vector<std::pair<std::string, WidgetKind>> widgets;
+            const Editor::EntityDocumentScope scope(m_editor);
             const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
             for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
                 const std::optional<WidgetKind> kind = ClassifyWidget(em, object);
@@ -303,6 +305,9 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
         m_blueprintPanel.widgetsProvider = nullptr;
     }
     m_blueprintPanel.hasComponent = [this](const std::string_view needed) {
+        // The panel asks while the level may be the editor's document: the open entity's objects live
+        // in the entity's own scene, so the question is put inside its scope.
+        const Editor::EntityDocumentScope scope(m_editor);
         const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
         const Scene::Entity root = m_editor.GetEntityEditorRoot();
         if (root == Scene::kInvalidEntity || !em.IsAlive(root)) {
@@ -342,6 +347,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     };
     m_blueprintPanel.animParametersProvider = [this] {
         std::vector<std::string> names;
+        const Editor::EntityDocumentScope scope(m_editor);
         const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
         for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
             if (!em.HasComponent<Scene::AnimationGraphComponent>(object)) {
@@ -362,6 +368,11 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     m_componentsPanel = BuildComponents();
     auto detailsTabs = prism::make<prism::TabView>();
     detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details.Build()));
+    if (m_widgetMode) {
+        // The Palette, docked beside the Inspector: search it, click a widget to add it, or drag it onto the Designer.
+        m_palettePanel = prism::make<WidgetPalettePanel>([this] { return BuildPaletteEntries(); });
+        detailsTabs->addTab("Palette", prism::Icon::Plus, Panel(m_palettePanel));
+    }
     m_detailsPanel = detailsTabs;
     m_detailsTabs = detailsTabs;
     m_graphDetailsShown = false;
@@ -470,6 +481,24 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildTitleBar() {
                 m_detailsPanel->setVisible(!m_detailsPanel->visible());
             }
         }));
+        if (m_widgetMode && m_detailsTabs && m_palettePanel) {
+            // The Palette is the second tab beside the Inspector: choosing it shows the panel and that tab.
+            items.push_back(prism::MenuItem::Item("Palette", [this] {
+                if (m_detailsPanel) {
+                    m_detailsPanel->setVisible(true);
+                }
+                m_detailsTabs->setCurrent(m_detailsTabs->indexOf("Palette"));
+            }));
+        }
+        if (m_widgetMode) {
+            // The pages of the widget: what it looks like, what it does, the 3D world its 3D Views show.
+            items.push_back(prism::MenuItem::Sep());
+            items.push_back(prism::MenuItem::Item("Designer", [this] { SetWidgetPage(0); }));
+            items.push_back(prism::MenuItem::Item("Graph", [this] { SetWidgetPage(1); }));
+            prism::MenuItem stage = prism::MenuItem::Item("Stage", [this] { SetWidgetPage(2); });
+            stage.enabled = HasWidgetView3D();
+            items.push_back(std::move(stage));
+        }
         return items;
     }});
     desc.menus.push_back({"Tools", [this] {
@@ -525,7 +554,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildToolbarRow() {
     row->add(browse, Centre());
 
     // Find: every place the text occurs in the entity, listed under the view (Enter).
-    m_findInput = prism::make<prism::TextInput>("", "Find in entity");
+    m_findInput = prism::makeSearchField("Find in entity");
     m_findInput->setTooltip("Object names and types, components, property names and values (Enter lists them)");
     m_findInput->onCommit = [this](const std::string& text) { RunFind(text); };
     auto findBox = prism::make<prism::SizeBox>();
@@ -565,7 +594,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildToolbarRow() {
 
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(row);
     return border;
 }
@@ -585,7 +613,7 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildComponents() {
             ShowAddMenu();
         }
     };
-    m_componentsSearch = prism::make<prism::TextInput>("", "Search");
+    m_componentsSearch = prism::makeSearchField("Search");
     m_componentsSearch->onChanged = [this](const std::string& text) {
         if (m_components) {
             m_components->setFilter(text);
@@ -697,6 +725,20 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildCentre() {
         m_designer->onMoved = [this](const Scene::Entity entity, const float dx, const float dy, const bool finished) {
             MoveWidget(entity, dx, dy, finished);
         };
+        m_designer->onMovedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
+            MoveWidgets(deltas, finished);
+        };
+        m_designer->onResizedGroup = [this](const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, const bool finished) {
+            ResizeWidgets(rects, finished);
+        };
+        m_designer->onSelectionChanged = [this](const std::vector<Scene::Entity>& selection) { m_designerSelection = selection; };
+        m_designer->onContextMenu = [this](const prism::Vec2 at) { ShowDesignerMenu(at); };
+        m_designer->onPaletteDropped = [this](const std::string& id, const prism::Vec2 at) {
+            if (m_palettePanel) {
+                m_palettePanel->Create(id, Math::Vector2{at.x, at.y});
+            }
+        };
+        m_designer->onImageDropped = [this](const std::string& path, const prism::Vec2 at) { AddImageWidget(path, at); };
         m_designer->onResized = [this](const Scene::Entity entity, const prism::Rect rect, const bool finished) {
             ResizeWidget(entity, rect, finished);
         };
@@ -858,7 +900,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildDockBar() {
     bar->add(m_viewportButton, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     border->setChild(bar);
     return border;
 }
@@ -877,7 +918,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildContentFrame() {
     header->add(m_contentDockToggle, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
     auto headerBar = prism::make<prism::Border>();
     headerBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    headerBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     headerBar->setChild(header);
     auto column = prism::vbox();
     column->add(headerBar);
@@ -1356,8 +1396,14 @@ void EditorEntityEditor::SyncBlueprintCrumbs() {
     std::erase_if(m_openBlueprints, [&](const OpenBlueprintEntry& entry) {
         return !em.IsAlive(entry.target) || std::find(objects.begin(), objects.end(), entry.target) == objects.end();
     });
+    // The last 3D View taken out of the widget: nothing is left to show, so the Stage tab goes and
+    // the Designer comes back (the Stage itself stays in the widget).
+    if (m_widgetMode && m_stageMode && !HasWidgetView3D()) {
+        SetWidgetPage(0);
+        return;
+    }
     const std::string active = m_blueprintMode ? m_blueprintPanel.Path() : std::string{};
-    std::string signature = active + (m_blueprintPanel.Dirty() ? "*" : "") + (m_stageMode ? "S" : "") + "|";
+    std::string signature = active + (m_blueprintPanel.Dirty() ? "*" : "") + (m_stageMode ? "S" : "") + (m_widgetMode && HasWidgetView3D() ? "V" : "") + "|";
     if (m_widgetMode) {
         const Scene::IEntityManager& screenEm = m_editor.m_services->GetEntityManager();
         for (const Scene::Entity screen : WidgetScreens()) {
@@ -1428,7 +1474,10 @@ void EditorEntityEditor::SyncBlueprintCrumbs() {
         stage->setTooltip("Stage: the 3D world a 3D View shows its asset in - floor, lights, props, StageCamera, ModelSpot");
         stage->onClick = [this] { SetWidgetPage(2); };
         m_crumbRow->add(graph, Centre());
-        m_crumbRow->add(stage, Centre());
+        // The Stage is what a 3D View shows: its tab is there once the widget has a 3D View.
+        if (HasWidgetView3D()) {
+            m_crumbRow->add(stage, Centre());
+        }
         // On a phone the Designer and the Graph are squeezed beside Components and Details: Focus
         // gives them the whole width.
         auto focus = prism::make<prism::Button>("Focus", prism::Icon::LayoutFull, prism::ButtonStyle::Toolbar);
@@ -1643,6 +1692,8 @@ void EditorEntityEditor::RefreshDesigner() {
                 const auto& b = em.GetComponent<Scene::UIButtonComponent>(entity);
                 item.rect = fromRect(b.rect);
                 item.color = toColor(b.normalColor);
+                item.hoverColor = toColor(b.hoverColor);
+                item.pressedColor = toColor(b.pressedColor);
                 break;
             }
             case WidgetKind::Text: {
@@ -1685,6 +1736,12 @@ void EditorEntityEditor::RefreshDesigner() {
                 const auto& i = em.GetComponent<Scene::UIImageComponent>(entity);
                 item.rect = fromRect(i.rect);
                 item.color = toColor(i.tintColor, *kind == WidgetKind::Spacer ? 1.0F : i.alpha);
+                if (*kind == WidgetKind::Image && i.textureAssetGuid != Asset::kInvalidAssetGuid) {
+                    item.picture = WidgetPicture(i.textureAssetGuid, i.tintColor, i.alpha);
+                    // A picture arriving or changing must rebuild the Designer's items.
+                    Hash(signature, i.textureAssetGuid.value);
+                    Hash(signature, static_cast<std::uint64_t>(item.picture ? item.picture->width * 100003 + item.picture->height : 0));
+                }
                 break;
             }
             case WidgetKind::ProgressBar: {
@@ -1746,7 +1803,8 @@ void EditorEntityEditor::RefreshDesigner() {
             case WidgetKind::View3D: {
                 const auto& view = em.GetComponent<Scene::UIView3DComponent>(entity);
                 item.rect = fromRect(view.rect);
-                item.text = view.assetPath.empty() ? std::string{} : std::filesystem::path(view.assetPath).filename().string();
+                // What stands on the Stage's ModelSpot, or the Stage alone.
+                item.text = view.assetPath.empty() ? std::string("Stage") : std::filesystem::path(view.assetPath).filename().string();
                 break;
             }
             case WidgetKind::Canvas:
@@ -1762,6 +1820,10 @@ void EditorEntityEditor::RefreshDesigner() {
         for (const float v : {item.rect.x, item.rect.y, item.rect.w, item.rect.h, item.value, item.fontSize}) {
             Hash(signature, static_cast<std::uint64_t>(std::lround(v * 100.0F)));
         }
+        Hash(signature, (static_cast<std::uint64_t>(item.hoverColor.r) << 16U) | (static_cast<std::uint64_t>(item.hoverColor.g) << 8U) |
+                               static_cast<std::uint64_t>(item.hoverColor.b));
+        Hash(signature, (static_cast<std::uint64_t>(item.pressedColor.r) << 16U) | (static_cast<std::uint64_t>(item.pressedColor.g) << 8U) |
+                               static_cast<std::uint64_t>(item.pressedColor.b));
         Hash(signature, (static_cast<std::uint64_t>(item.color.r) << 24U) | (static_cast<std::uint64_t>(item.color.g) << 16U) |
                                (static_cast<std::uint64_t>(item.color.b) << 8U) | item.color.a);
         Hash(signature, static_cast<std::uint64_t>(item.visible) * 2U + static_cast<std::uint64_t>(item.checked));
@@ -1772,10 +1834,10 @@ void EditorEntityEditor::RefreshDesigner() {
         m_designer->SetItems(std::move(items));
     }
     m_designer->SetSelected(m_editor.GetSelectedEntity());
-    // One 3D View shows its asset live: the selected one, else the first with an asset.
+    // One 3D View shows the widget's Stage live: the selected one, else the first.
     Scene::Entity live = Scene::kInvalidEntity;
     for (const WidgetDesignerView::Item& item : m_designer->Items()) {
-        if (item.kind != WidgetKind::View3D || item.text.empty() || !item.visible) {
+        if (item.kind != WidgetKind::View3D || !item.visible) {
             continue;
         }
         if (item.entity == m_editor.GetSelectedEntity()) {
@@ -1889,26 +1951,38 @@ bool CommitWidgetComponent(Scene::IEntityManager& em, const Scene::Entity entity
 } // namespace
 
 void EditorEntityEditor::MoveWidget(const Scene::Entity entity, const float dx, const float dy, const bool finished) {
-    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
-    if (!em.IsAlive(entity)) {
-        m_dragWidget = Scene::kInvalidEntity;
-        m_dragStarts.clear();
+    if (finished) {
+        MoveWidgets({}, true);
         return;
     }
+    MoveWidgets({{entity, prism::Vec2{dx, dy}}}, false);
+}
+
+void EditorEntityEditor::MoveWidgets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, const bool finished) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
     if (finished) {
-        if (m_dragWidget != entity) {
+        if (m_dragStarts.empty()) {
+            m_dragWidget = Scene::kInvalidEntity;
             return;
         }
-        const auto set = [this](const Core::TypeMetadataEntry& entry, const void* value) {
-            static_cast<void>(m_editor.SetSelectedComponentValue(entry, value));
+        // Every moved widget is put back where it started, and set where it was let go, all as one
+        // step: one Undo takes the whole group back.
+        std::vector<std::pair<const Core::TypeMetadataEntry*, Core::TypeInstance>> values;
+        std::vector<Editor::ComponentValueEdit> edits;
+        const auto collect = [&values, &edits](const Scene::Entity moved, const Core::TypeMetadataEntry& entry, const void* value) {
+            Core::TypeInstance clone = Core::TypeInstance::Clone(entry, value);
+            if (clone.IsValid()) {
+                edits.push_back(Editor::ComponentValueEdit{moved, &entry, nullptr});
+                values.emplace_back(&entry, std::move(clone));
+            }
         };
         for (const auto& [moved, start] : m_dragStarts) {
             if (!em.IsAlive(moved) || WidgetPosition(em, moved) == nullptr) {
                 continue;
             }
-            m_editor.SelectEntity(moved);
             const std::type_index type = WidgetComponentType(em, moved);
             const Math::Vector2 from{start[0], start[1]};
+            const auto set = [&](const Core::TypeMetadataEntry& entry, const void* value) { collect(moved, entry, value); };
             static_cast<void>(CommitWidgetComponent<Scene::UIButtonComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UITextComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UIImageComponent>(em, moved, type, from, set) ||
@@ -1921,39 +1995,54 @@ void EditorEntityEditor::MoveWidget(const Scene::Entity entity, const float dx, 
                               CommitWidgetComponent<Scene::UIScrollContainerComponent>(em, moved, type, from, set) ||
                               CommitWidgetComponent<Scene::UIView3DComponent>(em, moved, type, from, set));
         }
-        m_editor.SelectEntity(entity);
+        // CommitWidgetComponent put each component back at its start; the pointers are filled in
+        // now that `values` no longer grows.
+        for (std::size_t i = 0U; i < edits.size(); ++i) {
+            edits[i].newInstance = values[i].second.Get();
+        }
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
         m_dragWidget = Scene::kInvalidEntity;
         m_dragStarts.clear();
         m_designerSignature = 0;
         return;
     }
-    if (m_dragWidget != entity) {
-        // It, and every widget inside it (a Button's label), move together.
-        m_dragWidget = entity;
-        m_dragStarts.clear();
-        for (const Scene::Entity object : m_editor.CollectEntityEditorObjects()) {
-            bool inside = object == entity;
+    if (deltas.empty()) {
+        return;
+    }
+    const auto known = [this](const Scene::Entity entity) {
+        return std::any_of(m_dragStarts.begin(), m_dragStarts.end(), [entity](const auto& start) { return start.first == entity; });
+    };
+    const std::vector<Scene::Entity> objects = m_editor.CollectEntityEditorObjects();
+    for (const auto& [root, delta] : deltas) {
+        if (!em.IsAlive(root)) {
+            continue;
+        }
+        m_dragWidget = root;
+        // The widget, and every widget inside it (a Button's label), move together.
+        for (const Scene::Entity object : objects) {
+            bool inside = object == root;
             for (Scene::Entity cursor = object; !inside && em.HasComponent<Scene::HierarchyComponent>(cursor);) {
                 cursor = em.GetComponent<Scene::HierarchyComponent>(cursor).parent;
                 if (cursor == Scene::kInvalidEntity || !em.IsAlive(cursor)) {
                     break;
                 }
-                inside = cursor == entity;
+                inside = cursor == root;
             }
-            if (const Math::Vector2* position = inside ? WidgetPosition(em, object) : nullptr) {
+            Math::Vector2* const position = inside ? WidgetPosition(em, object) : nullptr;
+            if (position == nullptr) {
+                continue;
+            }
+            // Where it was before this gesture moved it: the first time it is seen.
+            if (!known(object)) {
                 m_dragStarts.emplace_back(object, std::array<float, 2>{position->x, position->y});
             }
-        }
-    }
-    for (const auto& [moved, start] : m_dragStarts) {
-        if (Math::Vector2* position = em.IsAlive(moved) ? WidgetPosition(em, moved) : nullptr) {
-            position->x += dx;
-            position->y += dy;
+            position->x += delta.x;
+            position->y += delta.y;
             // A Scroll Box's scrollbar rides along its edge.
-            if (em.HasComponent<Scene::UIScrollbarComponent>(moved)) {
-                auto& bar = em.GetComponent<Scene::UIScrollbarComponent>(moved).rect.position;
-                bar.x += dx;
-                bar.y += dy;
+            if (em.HasComponent<Scene::UIScrollbarComponent>(object)) {
+                auto& bar = em.GetComponent<Scene::UIScrollbarComponent>(object).rect.position;
+                bar.x += delta.x;
+                bar.y += delta.y;
             }
         }
     }
@@ -2053,6 +2142,67 @@ bool ResizeAnyWidget(Scene::IEntityManager& em, const Scene::Entity e, const Mat
 
 } // namespace
 
+void EditorEntityEditor::ResizeWidgets(const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, const bool finished) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    // Where each one started: the component as it is before this gesture's first change.
+    for (const auto& [entity, rect] : rects) {
+        const bool known = std::any_of(m_groupResizeStarts.begin(), m_groupResizeStarts.end(),
+                                       [entity](const auto& start) { return start.first == entity; });
+        if (known || !em.IsAlive(entity)) {
+            continue;
+        }
+        prism::Rect start = rect;
+        if (em.HasComponent<Scene::UITextComponent>(entity) && !em.HasComponent<Scene::UIButtonComponent>(entity)) {
+            const auto& text = em.GetComponent<Scene::UITextComponent>(entity);
+            start = prism::Rect{text.positionPixels.x, text.positionPixels.y, rect.w, text.fontSize * 1.25F};
+        } else if (const Math::Rect* current = WidgetRect(em, entity)) {
+            start = prism::Rect{current->position.x, current->position.y, current->size.x, current->size.y};
+        }
+        m_groupResizeStarts.emplace_back(entity, start);
+    }
+    const auto startOf = [this](const Scene::Entity entity) {
+        for (const auto& [owner, start] : m_groupResizeStarts) {
+            if (owner == entity) {
+                return start;
+            }
+        }
+        return prism::Rect{};
+    };
+    if (!finished) {
+        const SetWidgetComponent noop = [](const Core::TypeMetadataEntry&, const void*) {};
+        for (const auto& [entity, rect] : rects) {
+            if (em.IsAlive(entity)) {
+                static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(startOf(entity)), false, noop));
+            }
+        }
+        return;
+    }
+    // Every widget is put back at its start and set to its final size, all as one step.
+    std::vector<std::pair<const Core::TypeMetadataEntry*, Core::TypeInstance>> values;
+    std::vector<Editor::ComponentValueEdit> edits;
+    for (const auto& [entity, rect] : rects) {
+        if (!em.IsAlive(entity)) {
+            continue;
+        }
+        const SetWidgetComponent collect = [&](const Core::TypeMetadataEntry& entry, const void* value) {
+            Core::TypeInstance clone = Core::TypeInstance::Clone(entry, value);
+            if (clone.IsValid()) {
+                edits.push_back(Editor::ComponentValueEdit{entity, &entry, nullptr});
+                values.emplace_back(&entry, std::move(clone));
+            }
+        };
+        static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(startOf(entity)), true, collect));
+    }
+    for (std::size_t i = 0U; i < edits.size(); ++i) {
+        edits[i].newInstance = values[i].second.Get();
+    }
+    if (!edits.empty()) {
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
+    }
+    m_groupResizeStarts.clear();
+    m_designerSignature = 0;
+}
+
 void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::Rect rect, const bool finished) {
     Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
     if (!em.IsAlive(entity)) {
@@ -2081,6 +2231,171 @@ void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::R
     static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(m_resizeStartRect), true, set));
     m_resizeWidget = Scene::kInvalidEntity;
     m_designerSignature = 0;
+}
+
+std::shared_ptr<const WidgetImagePixels> EditorEntityEditor::WidgetPicture(const Asset::AssetGuid guid, const Math::Vector3& tint, const float alpha) {
+    const auto toByte = [](const float v) { return static_cast<std::uint8_t>(std::lround(std::clamp(v, 0.0F, 1.0F) * 255.0F)); };
+    const std::uint8_t rgb[3] = {toByte(tint.x), toByte(tint.y), toByte(tint.z)};
+    const std::uint64_t key = guid.value * 1000003ULL + (static_cast<std::uint64_t>(rgb[0]) << 24U) + (static_cast<std::uint64_t>(rgb[1]) << 16U) +
+                              (static_cast<std::uint64_t>(rgb[2]) << 8U) + static_cast<std::uint64_t>(toByte(alpha));
+    if (const auto found = m_pictureCache.find(key); found != m_pictureCache.end()) {
+        return found->second;
+    }
+    // A picture is read once: tinted copies are kept (a few hundred KB each), a missing one is remembered as none.
+    if (m_pictureCache.size() > 96U) {
+        m_pictureCache.clear();
+    }
+    std::shared_ptr<const WidgetImagePixels> result;
+    const std::filesystem::path path = m_editor.m_services->GetAssetDatabase().Resolve(guid);
+    Asset::TextureAsset texture;
+    if (!path.empty() && Asset::LoadTextureAssetSource(path, texture)) {
+        WidgetImagePixels pixels = MakeWidgetImagePixels(texture, 512, rgb, alpha);
+        if (!pixels.Empty()) {
+            result = std::make_shared<const WidgetImagePixels>(std::move(pixels));
+        }
+    }
+    m_pictureCache.emplace(key, result);
+    return result;
+}
+
+void EditorEntityEditor::AddImageWidget(const std::string& contentPath, const prism::Vec2 at) {
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    const std::filesystem::path root = m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot;
+    const Asset::AssetGuid guid = m_editor.PublishTextureSource(root / std::filesystem::path(contentPath));
+    const Scene::Entity made = m_editor.CreateDocumentSceneObject(SceneObjectKind::UIImage, DesignerParent());
+    if (made == Scene::kInvalidEntity) {
+        return;
+    }
+    if (em.HasComponent<Scene::NameComponent>(made)) {
+        em.GetComponent<Scene::NameComponent>(made).name = std::filesystem::path(contentPath).stem().string();
+    }
+    if (em.HasComponent<Scene::UIImageComponent>(made)) {
+        Scene::UIImageComponent& image = em.GetComponent<Scene::UIImageComponent>(made);
+        image.textureAssetGuid = guid;
+        image.tintColor = Math::Vector3{1.0F, 1.0F, 1.0F};
+        image.rect = Math::Rect{Math::Vector2{at.x, at.y}, Math::Vector2{128.0F, 128.0F}};
+    }
+    m_editor.SelectEntity(made);
+    m_designerSignature = 0;
+}
+
+void EditorEntityEditor::ApplyAnchorPreset(const Scene::UIAnchorPreset preset) {
+    if (!m_designer) {
+        return;
+    }
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    const Core::TypeMetadataEntry* const entry = Scene::FindSceneComponentMetadata(std::type_index(typeid(Scene::UIAnchorComponent)));
+    if (entry == nullptr) {
+        return;
+    }
+    // Each widget: where it is now, inside what it hangs from (its parent's rect, else the screen).
+    std::vector<Scene::UIAnchorComponent> values;
+    std::vector<Scene::Entity> targets;
+    const std::vector<Scene::Entity>& selection = m_designer->Selection();
+    values.reserve(selection.size());
+    for (const Scene::Entity entity : selection) {
+        if (!em.IsAlive(entity)) {
+            continue;
+        }
+        Math::Rect rect{};
+        if (const Math::Rect* const own = WidgetRect(em, entity)) {
+            rect = *own;
+        } else if (em.HasComponent<Scene::UITextComponent>(entity)) {
+            rect = Math::Rect{em.GetComponent<Scene::UITextComponent>(entity).positionPixels, Math::Vector2{0.0F, 0.0F}};
+        } else {
+            continue;
+        }
+        Math::Rect parentRect{Math::Vector2{0.0F, 0.0F}, Math::Vector2{m_designer->Width(), m_designer->Height()}};
+        if (em.HasComponent<Scene::HierarchyComponent>(entity)) {
+            const Scene::Entity parent = em.GetComponent<Scene::HierarchyComponent>(entity).parent;
+            if (parent != Scene::kInvalidEntity && em.IsAlive(parent)) {
+                if (const Math::Rect* const up = WidgetRect(em, parent)) {
+                    parentRect = *up;
+                }
+            }
+        }
+        values.push_back(Scene::MakeUIAnchorForPreset(preset, rect, parentRect));
+        targets.push_back(entity);
+    }
+    std::vector<Editor::ComponentValueEdit> edits;
+    for (std::size_t i = 0U; i < targets.size(); ++i) {
+        edits.push_back(Editor::ComponentValueEdit{targets[i], entry, &values[i], true});
+    }
+    if (!edits.empty()) {
+        static_cast<void>(m_editor.SetDocumentComponentValues(edits));
+        m_designerSignature = 0;
+    }
+}
+
+void EditorEntityEditor::ShowDesignerMenu(const prism::Vec2 at) {
+    if (!m_designer) {
+        return;
+    }
+    const std::size_t picked = m_designer->Selection().size();
+    std::vector<prism::MenuItem> items;
+    items.push_back(prism::MenuItem::Header("ALIGN  (select two or more)"));
+    struct Entry {
+        const char* label;
+        WidgetAlign align;
+    };
+    for (const Entry& entry : {Entry{"Left edges", WidgetAlign::Left}, Entry{"Centres, horizontally", WidgetAlign::HorizontalCentre},
+                               Entry{"Right edges", WidgetAlign::Right}, Entry{"Top edges", WidgetAlign::Top},
+                               Entry{"Centres, vertically", WidgetAlign::VerticalCentre}, Entry{"Bottom edges", WidgetAlign::Bottom}}) {
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [this, align = entry.align] { m_designer->AlignSelection(align); });
+        item.enabled = picked >= 2U;
+        items.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sep());
+    // Anchor: pin the selected widgets to their parent (a corner, an edge, the middle, a stretch)
+    // without moving them: what follows the parent when the screen size changes.
+    std::vector<prism::MenuItem> anchors;
+    for (int i = 0; i <= static_cast<int>(Scene::UIAnchorPreset::StretchAll); ++i) {
+        const auto preset = static_cast<Scene::UIAnchorPreset>(i);
+        anchors.push_back(prism::MenuItem::Item(Scene::UIAnchorPresetName(preset), [this, preset] { ApplyAnchorPreset(preset); }));
+        if (preset == Scene::UIAnchorPreset::BottomRight || preset == Scene::UIAnchorPreset::StretchBottom) {
+            anchors.push_back(prism::MenuItem::Sep());
+        }
+    }
+    prism::MenuItem anchorMenu = prism::MenuItem::Sub("Anchor to the parent", std::move(anchors));
+    anchorMenu.enabled = picked >= 1U;
+    items.push_back(std::move(anchorMenu));
+    items.push_back(prism::MenuItem::Sep());
+    items.push_back(prism::MenuItem::Header("SPREAD  (select three or more)"));
+    prism::MenuItem across = prism::MenuItem::Item("Equal gaps, across", [this] { m_designer->DistributeSelection(true); });
+    across.enabled = picked >= 3U;
+    items.push_back(std::move(across));
+    prism::MenuItem down = prism::MenuItem::Item("Equal gaps, down", [this] { m_designer->DistributeSelection(false); });
+    down.enabled = picked >= 3U;
+    items.push_back(std::move(down));
+    items.push_back(prism::MenuItem::Sep());
+    items.push_back(prism::MenuItem::Check("Snap to other widgets", m_designer->Snapping(),
+                                           [this] { m_designer->SetSnapping(!m_designer->Snapping()); }));
+    items.push_back(prism::MenuItem::Check("8 pixel grid", m_designer->GridSize() > 0.0F,
+                                           [this] { m_designer->SetGridSize(m_designer->GridSize() > 0.0F ? 0.0F : 8.0F); }, "G"));
+    items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
+    items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+    std::vector<prism::MenuItem> zones;
+    for (const WidgetSafeZone zone : {WidgetSafeZone::Off, WidgetSafeZone::Television, WidgetSafeZone::PhoneLandscape,
+                                      WidgetSafeZone::PhonePortrait}) {
+        prism::MenuItem item = prism::MenuItem::Item(SafeZoneName(zone), [this, zone] { m_designer->SetSafeZone(zone); });
+        item.checked = m_designer->SafeZone() == zone;
+        zones.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sub("Safe zone guide", std::move(zones)));
+    std::vector<prism::MenuItem> states;
+    struct StateEntry {
+        const char* label;
+        WidgetDesignerView::PreviewState state;
+    };
+    for (const StateEntry& entry : {StateEntry{"At rest", WidgetDesignerView::PreviewState::Normal},
+                                    StateEntry{"Pointer over it", WidgetDesignerView::PreviewState::Hovered},
+                                    StateEntry{"Pressed", WidgetDesignerView::PreviewState::Pressed}}) {
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [this, state = entry.state] { m_designer->SetPreviewState(state); });
+        item.checked = m_designer->GetPreviewState() == entry.state;
+        states.push_back(std::move(item));
+    }
+    items.push_back(prism::MenuItem::Sub("Show Buttons as", std::move(states)));
+    prism::showContextMenu(std::move(items), at);
 }
 
 void EditorEntityEditor::ShowResolutionMenu() {
@@ -2118,6 +2433,25 @@ void EditorEntityEditor::ShowResolutionMenu() {
         });
         item.checked = m_designer && m_designer->Width() == preset.width && m_designer->Height() == preset.height;
         items.push_back(std::move(item));
+    }
+    if (m_designer) {
+        // Turn the screen on its side (landscape <-> portrait), and the view of it.
+        items.push_back(prism::MenuItem::Sep());
+        const float width = m_designer->Width();
+        const float height = m_designer->Height();
+        items.push_back(prism::MenuItem::Item(width >= height ? "Rotate to portrait" : "Rotate to landscape",
+                                              [this, width, height] { SetDesignResolution(Math::Vector2{height, width}); }));
+        items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
+        items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+        // A guide over the canvas for the part of the screen that may be cut off or covered.
+        std::vector<prism::MenuItem> zones;
+        for (const WidgetSafeZone zone : {WidgetSafeZone::Off, WidgetSafeZone::Television, WidgetSafeZone::PhoneLandscape,
+                                          WidgetSafeZone::PhonePortrait}) {
+            prism::MenuItem item = prism::MenuItem::Item(SafeZoneName(zone), [this, zone] { m_designer->SetSafeZone(zone); });
+            item.checked = m_designer->SafeZone() == zone;
+            zones.push_back(std::move(item));
+        }
+        items.push_back(prism::MenuItem::Sub("Safe zone guide", std::move(zones)));
     }
     prism::showSearchMenu(std::move(items), m_resolutionButton ? m_resolutionButton->rect() : prism::Rect{}, prism::PopupPlacement::Below,
                           "Search sizes");
@@ -2162,27 +2496,31 @@ namespace {
 
 } // namespace
 
-void EditorEntityEditor::ShowWidgetPalette() {
+std::vector<WidgetPaletteEntry> EditorEntityEditor::BuildPaletteEntries() {
     // The Palette: what a widget is built from, each with its own icon. A new widget goes into the
     // selected panel (a Vertical Box, a Scroll Box ...), else onto the Canvas at the first free
-    // place for its size - never on top of another.
-    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
-    Scene::Entity parent = DesignerParent();
-    bool intoPanel = false;
-    if (const Scene::Entity selected = m_editor.GetSelectedEntity(); em.IsAlive(selected)) {
-        if (const std::optional<WidgetKind> kind = ClassifyWidget(em, selected);
-            kind == WidgetKind::VerticalBox || kind == WidgetKind::HorizontalBox || kind == WidgetKind::WrapBox ||
-            kind == WidgetKind::ScrollBox) {
-            parent = selected;
-            intoPanel = true;
-        }
-    }
+    // place for its size - never on top of another. Where it goes is decided when it is made (a
+    // click or a drop), not when the list is built.
     // A shape is given where the widget goes.
     using Shape = std::function<void(Scene::IEntityManager&, Scene::Entity, Math::Vector2)>;
-    const auto place = [this, parent, intoPanel](const std::string& name, const SceneObjectKind kind, const Math::Vector2 size,
-                                                 const Shape& shape) {
+    const auto place = [this](const std::string& name, const SceneObjectKind kind, const Math::Vector2 size, const Shape& shape,
+                              const std::optional<Math::Vector2>& dropAt) {
+        Scene::IEntityManager& selectionEm = m_editor.m_services->GetEntityManager();
+        Scene::Entity parent = DesignerParent();
+        bool intoPanel = false;
+        if (const Scene::Entity selected = m_editor.GetSelectedEntity(); selectionEm.IsAlive(selected)) {
+            if (const std::optional<WidgetKind> selectedKind = ClassifyWidget(selectionEm, selected);
+                selectedKind == WidgetKind::VerticalBox || selectedKind == WidgetKind::HorizontalBox ||
+                selectedKind == WidgetKind::WrapBox || selectedKind == WidgetKind::ScrollBox) {
+                parent = selected;
+                intoPanel = true;
+            }
+        }
         Math::Vector2 at{64.0F, 64.0F};
-        if (intoPanel) {
+        if (dropAt.has_value()) {
+            // Dropped on the canvas: where the mouse let go (a panel it lands on takes it only through the selection).
+            at = *dropAt;
+        } else if (intoPanel) {
             // The panel lays it out; it starts at the panel's corner.
             if (m_designer) {
                 for (const WidgetDesignerView::Item& item : m_designer->Items()) {
@@ -2204,6 +2542,10 @@ void EditorEntityEditor::ShowWidgetPalette() {
         }
         if (shape) {
             shape(entities, made, at);
+        }
+        // A 3D View shows the widget's Stage: the first one makes it (and with it the Stage tab).
+        if (entities.HasComponent<Scene::UIView3DComponent>(made)) {
+            EnsureWidgetStage();
         }
         // A Button comes with its label, centred on it, as a Button does in a layout tool.
         if (kind == SceneObjectKind::UIButton) {
@@ -2243,22 +2585,26 @@ void EditorEntityEditor::ShowWidgetPalette() {
             }
         };
     };
-    std::vector<prism::MenuItem> items;
-    const auto entry = [&items, place](const WidgetKind kind, const std::string& name, const SceneObjectKind objectKind,
-                                       const Math::Vector2 size, Shape shape) {
-        prism::MenuItem item =
-            prism::MenuItem::Item(WidgetKindLabel(kind), [place, name, objectKind, size, shape] { place(name, objectKind, size, shape); });
-        if (const EditorIcons::Image icon = WidgetIcon(kind, 16); icon) {
-            item.withImage(icon.pixels, icon.size);
-        }
-        items.push_back(std::move(item));
+    std::vector<WidgetPaletteEntry> entries;
+    std::string category;
+    const auto entry = [&entries, &category, place](const WidgetKind kind, const std::string& name, const SceneObjectKind objectKind,
+                                                    const Math::Vector2 size, Shape shape) {
+        WidgetPaletteEntry made;
+        made.id = name;
+        made.category = category;
+        made.kind = kind;
+        made.label = WidgetKindLabel(kind);
+        made.create = [place, name, objectKind, size, shape](const std::optional<Math::Vector2>& at) {
+            place(name, objectKind, size, shape, at);
+        };
+        entries.push_back(std::move(made));
     };
     const auto sized = [](auto component, const Math::Vector2 size) {
         component.rect.size = size;
         return component;
     };
 
-    items.push_back(prism::MenuItem::Header("COMMON"));
+    category = "COMMON";
     entry(WidgetKind::Text, "Text", SceneObjectKind::UIText, {170.0F, 30.0F},
           [](Scene::IEntityManager& entities, const Scene::Entity e, const Math::Vector2 at) {
               if (entities.HasComponent<Scene::UITextComponent>(e)) {
@@ -2288,7 +2634,7 @@ void EditorEntityEditor::ShowWidgetPalette() {
     spacer.alpha = 0.0F;
     entry(WidgetKind::Spacer, "Spacer", SceneObjectKind::UIImage, {40.0F, 40.0F}, image(spacer));
 
-    items.push_back(prism::MenuItem::Header("INPUT"));
+    category = "INPUT";
     entry(WidgetKind::CheckBox, "CheckBox", SceneObjectKind::UIImage, {28.0F, 28.0F},
           instead(sized(Scene::UICheckboxComponent{}, {28.0F, 28.0F})));
     Scene::UISliderComponent slider = sized(Scene::UISliderComponent{}, {260.0F, 24.0F});
@@ -2302,16 +2648,16 @@ void EditorEntityEditor::ShowWidgetPalette() {
     combo.selectedIndex = 0;
     entry(WidgetKind::ComboBox, "ComboBox", SceneObjectKind::UIImage, {220.0F, 32.0F}, instead(combo));
 
-    items.push_back(prism::MenuItem::Header("FEEDBACK"));
+    category = "FEEDBACK";
     Scene::UIProgressBarComponent bar = sized(Scene::UIProgressBarComponent{}, {320.0F, 24.0F});
     bar.value = 0.6F;
     entry(WidgetKind::ProgressBar, "ProgressBar", SceneObjectKind::UIImage, {320.0F, 24.0F}, instead(bar));
 
-    items.push_back(prism::MenuItem::Header("3D"));
+    category = "3D";
     entry(WidgetKind::View3D, "View3D", SceneObjectKind::UIImage, {360.0F, 480.0F},
           instead(sized(Scene::UIView3DComponent{}, {360.0F, 480.0F})));
 
-    items.push_back(prism::MenuItem::Header("PANEL"));
+    category = "PANEL";
     Scene::UILayoutContainerComponent vertical = sized(Scene::UILayoutContainerComponent{}, {260.0F, 300.0F});
     vertical.direction = Scene::UILayoutDirection::Vertical;
     vertical.padding = 8.0F;
@@ -2337,6 +2683,25 @@ void EditorEntityEditor::ShowWidgetPalette() {
               track.rect = Math::Rect{Math::Vector2{at.x + placed.rect.size.x - 12.0F, at.y}, Math::Vector2{12.0F, placed.rect.size.y}};
               entities.AddComponent<Scene::UIScrollbarComponent>(e, track);
           });
+    return entries;
+}
+
+void EditorEntityEditor::ShowWidgetPalette() {
+    // The popup form of the Palette (the + button): the same entries, grouped and searchable.
+    const std::vector<WidgetPaletteEntry> entries = BuildPaletteEntries();
+    std::vector<prism::MenuItem> items;
+    std::string category;
+    for (const WidgetPaletteEntry& entry : entries) {
+        if (entry.category != category) {
+            category = entry.category;
+            items.push_back(prism::MenuItem::Header(category));
+        }
+        prism::MenuItem item = prism::MenuItem::Item(entry.label, [create = entry.create] { create(std::nullopt); });
+        if (const EditorIcons::Image icon = WidgetIcon(entry.kind, 16); icon) {
+            item.withImage(icon.pixels, icon.size);
+        }
+        items.push_back(std::move(item));
+    }
     prism::showSearchMenu(std::move(items), m_addButton ? m_addButton->rect() : prism::Rect{}, prism::PopupPlacement::Below,
                           "Search widgets");
 }
@@ -2524,6 +2889,13 @@ void EditorEntityEditor::SetWidgetPage(const int page) {
     if (prism::Application::exists()) {
         prism::Application::get().invalidateLayout();
     }
+}
+
+bool EditorEntityEditor::HasWidgetView3D() const {
+    bool found = false;
+    m_editor.m_services->GetEntityManager().ForEach<Scene::UIView3DComponent>(
+        [&found](const Scene::Entity, const Scene::UIView3DComponent&) { found = true; });
+    return found;
 }
 
 Scene::Entity EditorEntityEditor::FindWidgetStage() const {
@@ -2886,10 +3258,10 @@ void EditorEntityEditor::RefreshToolbar() {
         if (m_editor.HasEntityEditorCompiled()) {
             if (problems.empty()) {
                 text = "Compiled";
-                color = prism::Color(115, 204, 140);
+                color = prism::theme().success;
             } else {
                 text = std::to_string(problems.size()) + (problems.size() == 1U ? " problem" : " problems");
-                color = prism::Color(242, 158, 89);
+                color = prism::theme().warning;
             }
         }
         if (m_compileState->text() != text) {
@@ -3067,25 +3439,20 @@ void EditorEntityEditor::Render() {
             request.assetPath = component.assetPath;
             request.yawDegrees = component.yawDegrees;
             request.spinDegreesPerSecond = component.spinDegreesPerSecond;
-            request.lookAtHeight = component.lookAtHeight;
-            request.cameraDistance = component.cameraDistance;
-            request.pitchDegrees = component.pitchDegrees;
-            if (component.useWidgetStage) {
-                // The Stage as it is now, snapshotted a few times a second (not every frame).
-                const auto now = std::chrono::steady_clock::now();
-                if (now - m_stageSnapshotTime > std::chrono::milliseconds(250)) {
-                    m_stageSnapshotTime = now;
-                    m_stageSnapshot.clear();
-                    const Scene::Entity stage = FindWidgetStage();
-                    if (stage != Scene::kInvalidEntity) {
-                        if (const std::optional<Scene::SceneSnapshot> snapshot = m_editor.m_services->GetSceneSerializer().Capture(
-                                m_editor.m_services->GetEntityManager(), {stage}, Scene::SceneAssetType::Prefab)) {
-                            m_stageSnapshot = snapshot->bytes;
-                        }
+            // The Stage as it is now, snapshotted a few times a second (not every frame).
+            const auto now = std::chrono::steady_clock::now();
+            if (now - m_stageSnapshotTime > std::chrono::milliseconds(250)) {
+                m_stageSnapshotTime = now;
+                m_stageSnapshot.clear();
+                const Scene::Entity stage = FindWidgetStage();
+                if (stage != Scene::kInvalidEntity) {
+                    if (const std::optional<Scene::SceneSnapshot> snapshot = m_editor.m_services->GetSceneSerializer().Capture(
+                            m_editor.m_services->GetEntityManager(), {stage}, Scene::SceneAssetType::Prefab)) {
+                        m_stageSnapshot = snapshot->bytes;
                     }
                 }
-                request.stage = m_stageSnapshot;
             }
+            request.stage = m_stageSnapshot;
             const float dpiScale = std::max(1.0F, m_host.App().platform().dpiScale());
             Math::Vector2 used{0.0F, 0.0F};
             const std::uint64_t texture = m_editor.RenderWidgetPreview(

@@ -17,31 +17,25 @@ namespace AE::Scene {
 inline constexpr float kMinimumUIView3DSizePixels = 8.0F;
 inline constexpr float kMaximumUIView3DSizePixels = 4096.0F;
 
-/// A 3D View: a widget that shows an entity asset (a character, a weapon, a car ...) live in 3D,
-/// lit and turning, inside the UI - the hero on a main menu, the item in an inventory. The runtime
-/// stands the asset on a stage of its own, far from the level, and renders it from this widget's
-/// camera into the widget's rect; where nothing is drawn the background (or what is behind the
-/// widget, at `backgroundAlpha` 0) shows through.
+/// A 3D View: a widget that shows the widget's own Stage live in 3D, lit, inside the UI - the hero
+/// on a main menu, the item in an inventory. The Stage (floor, lights, props, a StageCamera and a
+/// ModelSpot) is made in the Widget Editor's Stage tab, which exists once a 3D View is in the
+/// widget. The runtime moves a copy of the Stage far from the level and renders it through its
+/// StageCamera into this widget's rect; where nothing is drawn the background (or what is behind
+/// the widget, at `backgroundAlpha` 0) shows through. The Stage is the view: what it holds is what
+/// is shown. A widget with a 3D View but no Stage shows nothing.
 /// Thread-safety: value type; trivially safe to copy/move.
 struct UIView3DComponent final {
     Math::Rect rect{Math::Vector2{0.0F, 0.0F}, Math::Vector2{360.0F, 480.0F}};
-    /// The entity asset shown (`.aeentity` or `.aeprefab`, as the project reads it). Empty shows nothing.
+    /// An entity asset (`.aeentity` or `.aeprefab`, as the project reads it) stood on the Stage's
+    /// ModelSpot: a character, a weapon, a car ... Empty: the Stage alone.
     std::string assetPath;
-    /// The camera: how far from the asset, the height it looks at, its tilt and its lens.
-    float cameraDistance = 3.6F;
-    float lookAtHeight = 0.95F;
-    float pitchDegrees = -4.0F;
-    float fieldOfViewDegrees = 32.0F;
-    /// How the asset is turned, and how fast it keeps turning (0: still).
+    /// How the asset on the ModelSpot is turned, and how fast it keeps turning (0: still).
     float yawDegrees = 20.0F;
     float spinDegreesPerSecond = 20.0F;
     Math::Vector3 backgroundColor{0.05F, 0.06F, 0.08F};
     /// 0: nothing behind the asset (the UI and the game show through); 1: the background colour.
     float backgroundAlpha = 0.0F;
-    /// Stand the asset in the widget's own Stage (its "Stage" object: floor, lights, props, a
-    /// StageCamera and a ModelSpot, made in the Widget Editor's Stage tab) and look through its
-    /// StageCamera. Off, or a widget with no Stage: the asset alone, from this view's camera.
-    bool useWidgetStage = true;
     /// No sky behind the stage: where nothing is drawn the UI and the game show through.
     bool transparentBackground = true;
 
@@ -56,6 +50,8 @@ struct UIView3DComponent final {
     Math::Vector3 stageCameraPosition{};
     Math::Quaternion stageCameraRotation{};
     float stageCameraFieldOfViewDegrees = 32.0F;
+    /// The missing-Stage warning was given once for this view.
+    bool missingStageReported = false;
     Math::Vector3 stageCameraLocalPosition{};
     Math::Quaternion stageCameraLocalRotation{};
 };

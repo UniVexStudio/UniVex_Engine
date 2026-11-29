@@ -570,6 +570,94 @@ bool Editor::SetSelectedComponentValue(const TypeMetadataEntry& entry, const voi
     return true;
 }
 
+bool Editor::AttachComponentFromMetadata(const Scene::Entity entity, const TypeMetadataEntry* const metadata, const void* const value) {
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    if (metadata == nullptr || value == nullptr || !entityManager.IsAlive(entity) || !metadata->HasFactory() ||
+        entityManager.HasComponent(entity, metadata->typeIndex)) {
+        return false;
+    }
+    const Scene::ComponentTypeInfo typeInfo{metadata->instanceSize, metadata->instanceAlignment, metadata->constructDefaultInPlace,
+                                            metadata->moveConstructInPlace, metadata->destroyInPlace};
+    void* const slot = entityManager.AddComponent(entity, metadata->typeIndex, typeInfo);
+    if (slot == nullptr) {
+        return false;
+    }
+    metadata->assignInstance(slot, value);
+    return true;
+}
+
+bool Editor::DetachComponentFromMetadata(const Scene::Entity entity, const TypeMetadataEntry* const metadata) {
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    if (metadata == nullptr || !entityManager.IsAlive(entity) || !entityManager.HasComponent(entity, metadata->typeIndex)) {
+        return false;
+    }
+    entityManager.RemoveComponent(entity, metadata->typeIndex);
+    return true;
+}
+
+bool Editor::SetDocumentComponentValues(const std::span<const ComponentValueEdit> edits) {
+    static_cast<void>(CommitComponentPropertyPreview());
+    if (!IsAuthoringCommandAllowed() || edits.empty()) {
+        return false;
+    }
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    // Everything is checked before anything changes: all of it, or none.
+    for (const ComponentValueEdit& edit : edits) {
+        if (edit.entry == nullptr || edit.newInstance == nullptr || !edit.entry->HasFactory() ||
+            !entityManager.IsAlive(edit.entity) || !IsDocumentEntity(edit.entity) ||
+            (!edit.addIfMissing && !entityManager.HasComponent(edit.entity, edit.entry->typeIndex)) ||
+            (edit.entry->isInstanceValid != nullptr && !edit.entry->isInstanceValid(edit.newInstance))) {
+            return false;
+        }
+    }
+    const EditorSelectionSnapshot selection = CaptureSelectionSnapshot();
+    MultiComponentPropertyHistoryEntry entry;
+    entry.selectionBefore = selection;
+    entry.selectionAfter = selection;
+    entry.dirtyBefore = m_sceneDirty;
+    entry.dirtyAfter = true;
+    const auto rollBack = [this, &entry] {
+        for (auto it = entry.edits.rbegin(); it != entry.edits.rend(); ++it) {
+            if (it->added) {
+                static_cast<void>(DetachComponentFromMetadata(it->entity, it->metadata));
+            } else {
+                static_cast<void>(ApplyComponentPropertySnapshot(it->entity, it->metadata, it->before.Get()));
+            }
+        }
+    };
+    for (const ComponentValueEdit& edit : edits) {
+        const bool present = entityManager.HasComponent(edit.entity, edit.entry->typeIndex);
+        Core::TypeInstance after = Core::TypeInstance::Clone(*edit.entry, edit.newInstance);
+        if (!after.IsValid()) {
+            rollBack();
+            return false;
+        }
+        if (!present) {
+            if (!AttachComponentFromMetadata(edit.entity, edit.entry, edit.newInstance)) {
+                rollBack();
+                return false;
+            }
+            ComponentPropertyHistoryEntry added{edit.entity, edit.entry, Core::TypeInstance{}, std::move(after), selection, selection,
+                                                entry.dirtyBefore, true};
+            added.added = true;
+            entry.edits.push_back(std::move(added));
+            continue;
+        }
+        void* const instance = entityManager.GetComponentPointer(edit.entity, edit.entry->typeIndex);
+        Core::TypeInstance before = Core::TypeInstance::Clone(*edit.entry, instance);
+        if (!before.IsValid()) {
+            rollBack();
+            return false;
+        }
+        edit.entry->assignInstance(instance, edit.newInstance);
+        entry.edits.push_back(ComponentPropertyHistoryEntry{edit.entity, edit.entry, std::move(before), std::move(after), selection,
+                                                            selection, entry.dirtyBefore, true});
+    }
+    m_sceneDirty = true;
+    RecordHistory(std::move(entry));
+    return true;
+}
+
 bool Editor::CopySelectedComponent(const TypeMetadataEntry& entry) {
     if (!HasSingleDocumentSelection() || !entry.HasFactory()) {
         return false;

@@ -11,9 +11,11 @@
 #include "editor_view_toolbar.h"
 #include "editor_viewport_gizmos.h"
 #include "editor_widget_designer.h"
+#include "editor_widget_palette.h"
 #include "editor_asset_table.h"
 
 #include "entity.h"
+#include "ui_anchor_component.h"
 
 #include "prism/Widget.h"
 
@@ -24,6 +26,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace prism {
@@ -225,6 +228,23 @@ private:
     std::vector<std::pair<Scene::Entity, std::array<float, 2>>> m_dragStarts;
     void RefreshDesigner();
     void MoveWidget(Scene::Entity entity, float dx, float dy, bool finished);
+    /// A group of widgets moved, each by its own offset (live), then an empty list with `finished`:
+    /// the whole gesture is one undo step.
+    void MoveWidgets(const std::vector<std::pair<Scene::Entity, prism::Vec2>>& deltas, bool finished);
+    /// A group of widgets resized together from the box around them (live), then the final rectangles
+    /// with `finished`: the whole gesture is one undo step.
+    void ResizeWidgets(const std::vector<std::pair<Scene::Entity, prism::Rect>>& rects, bool finished);
+    std::vector<std::pair<Scene::Entity, prism::Rect>> m_groupResizeStarts;
+    /// The widgets the Designer has selected, the primary one last.
+    std::vector<Scene::Entity> m_designerSelection;
+    void ShowDesignerMenu(prism::Vec2 at);
+    /// Pins the Designer's selected widgets to their parent with `preset`, keeping them where they are.
+    void ApplyAnchorPreset(Scene::UIAnchorPreset preset);
+    /// A picture dropped on the Designer from the Content Browser: an Image widget showing it.
+    void AddImageWidget(const std::string& contentPath, prism::Vec2 at);
+    /// The picture of an Image widget, ready for the canvas (tinted, shrunk to fit), read once and kept.
+    [[nodiscard]] std::shared_ptr<const WidgetImagePixels> WidgetPicture(Asset::AssetGuid guid, const Math::Vector3& tint, float alpha);
+    std::unordered_map<std::uint64_t, std::shared_ptr<const WidgetImagePixels>> m_pictureCache;
     /// A corner-handle resize: live while held, one undo step when let go.
     void ResizeWidget(Scene::Entity entity, prism::Rect rect, bool finished);
     Scene::Entity m_resizeWidget = Scene::kInvalidEntity;
@@ -233,9 +253,14 @@ private:
     std::shared_ptr<prism::Button> m_resolutionButton;
     void ShowResolutionMenu();
     void ShowWidgetPalette();
+    /// Every widget the Palette can make (the popup and the docked panel list the same).
+    [[nodiscard]] std::vector<WidgetPaletteEntry> BuildPaletteEntries();
+    std::shared_ptr<WidgetPalettePanel> m_palettePanel;
     /// The Stage tab (2): the widget's 3D world. 0 Designer, 1 Graph.
     bool m_stageMode = false;
     void SetWidgetPage(int page);
+    /// True when the open widget holds a 3D View: the Stage tab is there only then.
+    [[nodiscard]] bool HasWidgetView3D() const;
     [[nodiscard]] Scene::Entity FindWidgetStage() const;
     void EnsureWidgetStage();
     void ShowStageAddMenu();

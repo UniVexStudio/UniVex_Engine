@@ -28,6 +28,15 @@ prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child) {
     return border;
 }
 
+prism::Ref<prism::Widget> WindowFooter(prism::Ref<prism::Widget> row) {
+    const prism::Theme& t = prism::theme();
+    auto footer = prism::make<prism::Border>();
+    footer->setBackground(prism::ThemeColor(&prism::Theme::header));
+    footer->setPadding(prism::Margin(t.space3, t.space2 + 2.0F, t.space3, t.space3));
+    footer->setChild(std::move(row));
+    return footer;
+}
+
 prism::Ref<prism::Button> ToolButton(const prism::Icon icon, std::string tooltip, std::string text) {
     auto button = prism::make<prism::Button>(std::move(text), icon, prism::ButtonStyle::Toolbar);
     button->setTooltip(std::move(tooltip));
@@ -35,7 +44,10 @@ prism::Ref<prism::Button> ToolButton(const prism::Icon icon, std::string tooltip
 }
 
 prism::Ref<prism::Widget> HSeparator() {
-    return prism::make<prism::Separator>(prism::Orientation::Vertical);
+    // Groups in a toolbar are told apart by a gap, not a line.
+    auto gap = prism::make<prism::Spacer>();
+    gap->setFixedWidth(prism::theme().space3 + prism::theme().space2);
+    return gap;
 }
 
 namespace {
@@ -57,22 +69,20 @@ prism::Vec2 LogoBox::measure(prism::Vec2) {
         }
         return m_desired = constrain(prism::Vec2(kCompactLogoBox - 3.0F, kCompactTitleRow));
     }
-    return m_desired = constrain(prism::Vec2(kLogoBox - 6.0F, kTitleRow + kTabRow));
+    return m_desired = constrain(prism::Vec2(std::min(TitleRowHeight() + TabRowHeight(), 48.0F) - 6.0F, TitleRowHeight() + TabRowHeight()));
 }
 
 void LogoBox::paint(prism::Canvas& c) {
     const prism::Theme& t = prism::theme();
     const prism::Rect r = rect();
     c.fillRect(r, t.header);
-    const float inset = 1.0F;   // the right border
-    const float side = std::max(10.0F, std::floor(std::min(r.w, r.h) - inset));
-    const prism::Rect mark{r.x + (r.w - inset - side) * 0.5F, r.y + (r.h - side) * 0.5F, side, side};
+    const float side = std::max(10.0F, std::floor(std::min(r.w, r.h) - 6.0F));
+    const prism::Rect mark{r.x + (r.w - side) * 0.5F, r.y + (r.h - side) * 0.5F, side, side};
     if (prism::hasBrandMark()) {
         prism::drawBrandMark(c, mark);
     } else {
         c.fillRoundRect(mark, side * 0.5F, t.accent);
     }
-    c.fillRect(prism::Rect{r.right() - 1.0F, r.y, 1.0F, r.h}, t.border);
 }
 
 // ---------------------------------------------------------------------------------- document tab
@@ -125,7 +135,7 @@ prism::Vec2 DocumentTab::measure(prism::Vec2) {
     const float minW = m_compact ? 112.0F : 152.0F;
     const float extra = m_compact ? 44.0F : 54.0F;
     const float w = std::max(minW, std::ceil(prism::theme().ui->width(m_name)) + extra);
-    return m_desired = constrain(prism::Vec2(w, m_compact ? kCompactTitleRow : kTabRow));
+    return m_desired = constrain(prism::Vec2(w, m_compact ? kCompactTitleRow : TabRowHeight()));
 }
 
 void DocumentTab::paint(prism::Canvas& c) {
@@ -156,7 +166,7 @@ void DocumentTab::paint(prism::Canvas& c) {
 // ------------------------------------------------------------------------------------ drag strip
 
 prism::Vec2 DragStrip::measure(prism::Vec2) {
-    return m_desired = constrain(prism::Vec2(m_extra ? 0.0F : 40.0F, m_extra ? 0.0F : kTitleRow));
+    return m_desired = constrain(prism::Vec2(m_extra ? 0.0F : 40.0F, m_extra ? 0.0F : TitleRowHeight()));
 }
 
 void DragStrip::arrange(prism::Rect r) {
@@ -177,7 +187,7 @@ void DragStrip::paint(prism::Canvas& c) {
     if (hatch.w > 4.0F) {
         c.pushClip(hatch);
         for (float x = hatch.x - hatch.h; x < hatch.right(); x += 6.0F) {
-            c.line(prism::Vec2(x, hatch.bottom()), prism::Vec2(x + hatch.h, hatch.y), prism::Color(255, 255, 255, 12), 1.0F);
+            c.line(prism::Vec2(x, hatch.bottom()), prism::Vec2(x + hatch.h, hatch.y), prism::theme().text.withAlpha(12), 1.0F);
         }
         c.popClip();
     }
@@ -204,10 +214,9 @@ public:
         : m_kind(kind), m_action(std::move(action)) {}
 
     prism::Vec2 measure(prism::Vec2) override {
-        const bool singleSurface = prism::Application::exists() && prism::Application::get().platform().singleSurface();
-        const float w = singleSurface ? 28.0F : 26.0F;
-        const float h = singleSurface ? 20.0F : 18.0F;
-        return m_desired = constrain(prism::Vec2(w, h));
+        // As tall as the title row allows, a little wider than tall; a finger gets the Touch density's sizes.
+        const float h = std::max(18.0F, TitleRowHeight() - 2.0F);
+        return m_desired = constrain(prism::Vec2(h + 8.0F, h));
     }
 
     const std::string& tooltipAt(prism::Vec2) const override {
@@ -335,7 +344,7 @@ void CameraScreen::arrange(const prism::Rect r) {
 void CameraScreen::paint(prism::Canvas& c) {
     const prism::Theme& t = prism::theme();
     const prism::Rect r = rect();
-    c.shadow(r, 4, 10, prism::Color(0, 0, 0, 160));
+    c.shadow(r, 4, 10, prism::theme().shadow);
     c.fillRect(prism::Rect{r.x, r.y, r.w, kCameraScreenCaption + 1.0F}, t.header);
     c.textIn(*t.small, prism::Rect{r.x + 8.0F, r.y, r.w - 16.0F, kCameraScreenCaption}, m_title, t.textBright,
              prism::HAlign::Left, true);
@@ -389,82 +398,16 @@ prism::Ref<prism::Widget> BuildToolWindowTitleBar(std::string title, const prism
         *outRow = row;
     }
     auto sized = prism::make<prism::SizeBox>();
-    (void)singleSurface;
-    sized->setHeightOverride(kTitleRow + 4.0F);
+    sized->setHeightOverride(TitleRowHeight() + 4.0F);
     sized->setContent(row);
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(sized);
     return bar;
 }
 
 prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
-    // Unified PC 2-row header across desktop and mobile (MenuBar on Row 1, DocumentTab on Row 2).
-    if (false) {
-        // Mobile header:
-        // - Clean plain "Menu" button (no arrow/chevron)
-        // - When toolbarRow is present, LogoBox spans BOTH Row 1 (Menu + DocumentTab + Buttons) AND
-        //   Row 2 (Play/Toolbar row) as a prominent 44x44 square!
-        auto row1 = prism::hbox(2.0F);
-        auto menuBtn = prism::make<prism::Button>("Menu", prism::Icon::None, prism::ButtonStyle::Toolbar);
-        menuBtn->setTooltip("Menu");
-        auto entries = std::make_shared<std::vector<EditorHeaderMenuEntry>>(std::move(desc.menus));
-        auto tail = std::move(desc.compactMenuTail);
-        std::weak_ptr<prism::Button> weakBtn = menuBtn;
-        menuBtn->onClick = [entries, tail, weakBtn] {
-            std::vector<prism::MenuItem> items;
-            for (const EditorHeaderMenuEntry& entry : *entries) {
-                std::vector<prism::MenuItem> sub = entry.factory ? entry.factory() : std::vector<prism::MenuItem>{};
-                prism::MenuExtensions::global().merge(entry.title, sub);
-                items.push_back(prism::MenuItem::Sub(entry.title, std::move(sub)));
-            }
-            if (tail) {
-                for (prism::MenuItem& extra : tail()) {
-                    items.push_back(std::move(extra));
-                }
-            }
-            const prism::Rect anchor = weakBtn.lock() ? weakBtn.lock()->rect() : prism::Rect{0.0F, kCompactTitleRow, 0.0F, 0.0F};
-            prism::showMenu(std::move(items), anchor, prism::PopupPlacement::Below);
-        };
-        row1->add(menuBtn, prism::Slot{0.0F, prism::Margin(2.0F, 0.0F, 2.0F, 0.0F), prism::HAlign::Left, prism::VAlign::Center});
-
-        if (desc.documentTab) {
-            desc.documentTab->setCompact(true);
-            row1->add(desc.documentTab, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Fill});
-        }
-        row1->add(prism::make<DragStrip>(), prism::Slot{1.0F});
-        AddWindowButtons(*row1, std::move(desc.onClose), desc.mainWindow);
-
-        auto row1Sized = prism::make<prism::SizeBox>();
-        row1Sized->setHeightOverride(kCompactTitleRow);
-        row1Sized->setContent(row1);
-
-        // As on desktop: the logo sits beside the title row only, and the toolbar runs the full width
-        // under it (a logo spanning both rows pushed every editor's toolbar right and took its height).
-        auto outer = prism::hbox();
-        outer->add(prism::make<LogoBox>(/*compact*/ true, /*spansTwoRows*/ false),
-                   prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Fill});
-        outer->add(row1Sized, prism::Slot{1.0F});
-
-        if (desc.outTitleRow != nullptr) {
-            *desc.outTitleRow = outer;
-        }
-
-        auto bar = prism::make<prism::Border>();
-        bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-        bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
-        bar->setChild(outer);
-        if (desc.toolbarRow != nullptr) {
-            auto combined = prism::vbox();
-            combined->add(bar);
-            combined->add(desc.toolbarRow);
-            return combined;
-        }
-        return bar;
-    }
-
-    // Desktop: slim classic 2-row header with MenuBar on Row 1 and DocumentTab on Row 2 beside LogoBox.
+    // The header: the menu bar on the first row, the document tab on the second, the logo beside both.
     auto row = prism::hbox();
     auto menus = prism::make<prism::MenuBar>();
     menus->setShowLogo(false);
@@ -484,10 +427,10 @@ prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
     tabRow->add(prism::make<DragStrip>(true), prism::Slot{1.0F});
 
     auto titleRow = prism::make<prism::SizeBox>();
-    titleRow->setHeightOverride(kTitleRow);
+    titleRow->setHeightOverride(TitleRowHeight());
     titleRow->setContent(row);
     auto tabRowBox = prism::make<prism::SizeBox>();
-    tabRowBox->setHeightOverride(kTabRow);
+    tabRowBox->setHeightOverride(TabRowHeight());
     tabRowBox->setContent(tabRow);
 
     auto right = prism::vbox();
@@ -503,7 +446,6 @@ prism::Ref<prism::Widget> BuildEditorHeader(EditorHeaderDesc desc) {
 
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(top);
     if (desc.toolbarRow != nullptr) {
         auto combined = prism::vbox();

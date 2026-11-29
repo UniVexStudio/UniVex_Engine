@@ -201,6 +201,13 @@ struct EngineConfig {
     /// when nothing else is mounted, so mounting it moves no file. Empty disables the mount.
     std::filesystem::path projectRootDirectory = ".";
 
+    /// The engine's own Plugins folder (the host sets it: the editor uses the one beside its
+    /// executable): each subfolder with a `plugin.json` is a plugin (see Plugins::PluginManager).
+    /// The project's are in `<projectRootDirectory>/Plugins`, and which of them are switched off is
+    /// `<projectRootDirectory>/Plugins/plugins.json`. Empty, or a folder that does not exist, holds
+    /// no engine plugins.
+    std::filesystem::path enginePluginsDirectory;
+
     /// Project-local root reserved for derived import metadata only. DerivedArtifactCache
     /// creates this directory lazily on successful cache writes; it never creates source or
     /// destination directories and never changes AssetDatabase ownership.

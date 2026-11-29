@@ -186,7 +186,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
         // Over the level view, at its top: the render loading, and what it is drawing now.
         const float height = m_renderDetail.empty() ? 44.0F : 62.0F;
         const prism::Rect panel{std::floor(m_renderView.x + (m_renderView.w - 268.0F) * 0.5F), m_renderView.y + 14.0F, 268.0F, height};
-        c.fillRoundRect(panel, 6.0F, prism::Color(20, 22, 27, 232));
+        c.fillRoundRect(panel, 6.0F, t.panel.withAlpha(232));
         c.strokeRoundRect(panel, 6.0F, t.border, 1);
         c.textIn(*t.small, prism::Rect{panel.x + 12.0F, panel.y + 6.0F, panel.w - 70.0F, 16.0F}, m_renderText, t.textBright);
         const int percent = static_cast<int>(std::round(m_renderProgress * 100.0F));
@@ -207,7 +207,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
     if (!startupVisible) {
         // Non-blocking bottom-right progress card for background copies/imports/animations.
         const prism::Rect panel = CornerPanelRect(r);
-        c.shadow(panel, 6.0F, 10, prism::Color(0, 0, 0, 140));
+        c.shadow(panel, 6.0F, 10, t.shadow);
         c.fillRoundRect(panel, 6.0F, t.header.withAlpha(246));
         c.strokeRoundRect(panel, 6.0F, t.border, 1);
 
@@ -248,7 +248,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
 
     // Full-screen branded AfterlightEngine startup intro with smooth alpha fade-out.
     const float a = std::clamp(m_startupAlpha, 0.0F, 1.0F);
-    c.gradientV(r, prism::Color(17, 19, 24).alpha(a), prism::Color(11, 12, 16).alpha(a));
+    c.gradientV(r, t.panel.alpha(a), t.window.alpha(a));
     c.fillRect(prism::Rect{r.x, r.y, r.w, 2.0F}, accent.alpha(a * 0.85F));
 
     const bool compact = r.h < 460.0F || r.w < 540.0F;
@@ -285,7 +285,7 @@ void EditorLoadingScreen::paint(prism::Canvas& c) {
 
     const float progress = m_state.startup ? m_shown : m_lastStartupProgress;
     const prism::Rect bar{std::floor(centerX - barWidth * 0.5F), y, barWidth, 5.0F};
-    c.fillRoundRect(bar, 2.5F, prism::Color(30, 33, 42).alpha(a));
+    c.fillRoundRect(bar, 2.5F, t.field.alpha(a));
     c.fillRoundRect(prism::Rect{bar.x, bar.y, std::clamp(bar.w * progress, 6.0F, bar.w), bar.h}, 2.5F, accent.alpha(a));
     y += 14.0F;
 

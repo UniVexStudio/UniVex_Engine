@@ -36,7 +36,8 @@ public class EngineModule : ModuleRules
             "RenderSystems",
             "Blueprint",
             "Networking",
-            "VFX"
+            "VFX",
+            "Plugins"
         });
 
         PublicDefinitions.AddRange(new string[] {

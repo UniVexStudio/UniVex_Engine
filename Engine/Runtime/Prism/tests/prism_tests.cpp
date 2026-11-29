@@ -3,6 +3,8 @@
 #include <prism/Application.h>
 #include <prism/Commands.h>
 #include <prism/Containers.h>
+#include <prism/Cards.h>
+#include <prism/Frames.h>
 #include <prism/Controls.h>
 #include <prism/EngineView.h>
 #include <prism/Tabs.h>
@@ -776,6 +778,409 @@ static void testEventRouting(Application& app) {
   // The tunnel/preview intercepted the event top-down, so the child button was NOT clicked!
   CHECK(interceptor->intercepted);
   CHECK(buttonClicks == 0);
+}
+
+static double contrastOf(Color a, Color b);
+
+static void testCards(Application& app) {
+  SECTION("cards");
+  app.hostResize(500, 300);
+  // TextBlock wraps to the width it is given and cuts at maxLines with "...".
+  auto text = make<TextBlock>("one two three four five six seven eight nine ten eleven twelve", FontRole::Small);
+  const float oneLine = fontFor(FontRole::Small).lineHeight();
+  const std::vector<std::string> narrow = text->lines(80);
+  CHECK(narrow.size() > 1);
+  CHECK(text->lines(2000).size() == 1);
+  for (const std::string& l : narrow) CHECK(fontFor(FontRole::Small).width(l) <= 80.5f);
+  text->setMaxLines(2);
+  const std::vector<std::string> cut = text->lines(80);
+  CHECK(cut.size() == 2 && cut.back().size() >= 3 && cut.back().substr(cut.back().size() - 3) == "...");
+  CHECK(near(text->measure({80, 0}).y, oneLine * 2));
+  // The text is broken into lines once per width, however often it is measured and painted.
+  auto cached = make<TextBlock>("one two three four five six seven eight", FontRole::Small);
+  const int before = cached->layoutCount();
+  cached->lines(100); cached->lines(100); cached->measure({100, 0}); cached->measure({100, 0});
+  CHECK(cached->layoutCount() == before + 1);
+  cached->lines(200);
+  CHECK(cached->layoutCount() == before + 2);
+  cached->setText("other words");
+  cached->lines(200);
+  CHECK(cached->layoutCount() == before + 3);
+  // A badge is as wide as its word plus padding.
+  auto badge = make<Badge>("Experimental", Badge::Tone::Warning);
+  CHECK(near(badge->measure({0, 0}).x, std::ceil(theme().small->width("Experimental")) + 14.f));
+  // A card holds a layout; a click on it, not on a control inside it, activates it.
+  int activated = 0, linked = 0;
+  auto card = make<Card>();
+  card->setPadding(Margin(8));
+  auto row = hbox(8);
+  auto link = make<LinkButton>("Details");
+  link->onClick = [&] { ++linked; };
+  link->setFixedSize(60, 20);
+  auto filler = make<Spacer>();
+  filler->setFixedSize(100, 40);
+  row->add(link);
+  row->add(filler);
+  card->setChild(row);
+  card->onActivate = [&] { ++activated; };
+  app.setRoot(card);
+  app.tick();
+  CHECK(card->focusable());
+  MouseEvent down;
+  down.button = MouseButton::Left;
+  down.pos = {link->rect().x + 5, link->rect().y + 5};
+  app.hostMouseMove(down.pos);
+  app.hostMouseButton(down.pos, MouseButton::Left, true);
+  app.hostMouseButton(down.pos, MouseButton::Left, false);
+  CHECK(linked == 1 && activated == 0);
+  const Vec2 onCard{filler->rect().x + 5, filler->rect().y + 5};
+  app.hostMouseMove(onCard);
+  app.hostMouseButton(onCard, MouseButton::Left, true);
+  app.hostMouseButton(onCard, MouseButton::Left, false);
+  CHECK(activated == 1 && linked == 1);
+  // No handler: the card is not a focus stop.
+  card->onActivate = nullptr;
+  CHECK(!card->focusable());
+  // The search field has its magnifier and a clear button, and reports every edit.
+  std::string heard;
+  auto search = makeSearchField("Search things", [&](const std::string& t) { heard = t; });
+  CHECK(search->capturesTyping() && search->focusable());
+  search->onChanged("abc");
+  CHECK(heard == "abc");
+  // An empty state is centred in its space; its action works like any button.
+  int acted = 0;
+  auto empty = make<EmptyState>(Icon::Search, "Nothing here", "Add a file to get started. It will show up in this list.", "Add file", [&] { ++acted; });
+  app.hostResize(500, 300);
+  app.setRoot(empty);
+  app.tick();
+  const Rect er = empty->rect();
+  CHECK(near(er.w, 500) && near(er.h, 300));
+  CHECK(!empty->hitSelf());                                               // clicks on the empty space go through
+  // The action sits in the lower half of the content, centred across the width.
+  const Rect actionRect = [&] {
+    for (auto& ch : empty->children()) return ch->rect();
+    return Rect{};
+  }();
+  CHECK(actionRect.w > 0 && near(actionRect.x + actionRect.w * 0.5f, er.x + er.w * 0.5f, 1.0f));
+  CHECK(actionRect.y > er.y + er.h * 0.3f && actionRect.bottom() < er.bottom());
+  const Vec2 ap{actionRect.x + 4, actionRect.y + 4};
+  app.injectMouseMove(ap);
+  app.injectMouseButton(ap, MouseButton::Left, true);
+  app.injectMouseButton(ap, MouseButton::Left, false);
+  CHECK(acted == 1);
+  // The theme has a card surface, and a card is told apart from its panel without an outline.
+  CHECK(Theme::dark().card.a == 255 && Theme::light().card.a == 255);
+  CHECK(contrastOf(Theme::dark().card, Theme::dark().panel) >= 1.15);
+}
+
+// Relative luminance and WCAG contrast of two colours.
+static double lumOf(Color c) {
+  auto f = [](uint8_t v) { double x = v / 255.0; return x <= 0.03928 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+}
+static double contrastOf(Color a, Color b) {
+  double la = lumOf(a), lb = lumOf(b);
+  if (la < lb) std::swap(la, lb);
+  return (la + 0.05) / (lb + 0.05);
+}
+
+static void testDesignTokens(Application& app) {
+  SECTION("design_tokens");
+  const Theme t = Theme::dark();
+  // Surfaces separate by themselves: each step of the ramp is at least 1.15:1.
+  CHECK(contrastOf(t.panel, t.window) >= 1.15);
+  CHECK(contrastOf(t.header, t.panel) >= 1.15);
+  CHECK(contrastOf(t.control, t.header) >= 1.15);
+  CHECK(contrastOf(t.controlHover, t.control) >= 1.15);
+  CHECK(contrastOf(t.card, t.panel) >= 1.15);
+  CHECK(contrastOf(t.popup, t.panel) >= 1.15);
+  // Text reads on every surface; what must be seen (a field's edge, a focus ring) reaches 3:1.
+  for (Color s : {t.window, t.panel, t.header, t.field, t.card}) {
+    CHECK(contrastOf(t.text, s) >= 4.5);
+    CHECK(contrastOf(t.textDim, s) >= 4.5);
+    CHECK(contrastOf(t.textDisabled, s) >= 3.0);
+  }
+  CHECK(contrastOf(t.borderStrong, t.panel) >= 3.0 && contrastOf(t.borderStrong, t.field) >= 3.0);
+  CHECK(contrastOf(t.highlight, t.panel) >= 3.0);
+  CHECK(contrastOf(Theme::light().text, Theme::light().panel) >= 4.5);
+  // A line that has to exist is the colour of the gap, so it reads as part of it.
+  CHECK(t.border == t.window);
+
+  // Density: one set of metrics for a pointer, one for a finger; nothing pressable below the minimum there.
+  Theme d = Theme::dark();
+  CHECK(d.density == Density::Compact && near(d.minTarget, 0));
+  CHECK(d.controlH <= d.toolbarH - 2 + 0.01f);                            // a 26 px toolbar button fits its bar
+  d.setDensity(Density::Touch);
+  CHECK(d.density == Density::Touch && near(d.minTarget, 40));
+  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32 && d.toolbarH >= d.minTarget);
+  d.setDensity(Density::Compact);
+  CHECK(near(d.controlH, 22) && near(d.rowH, 20) && near(d.minTarget, 0));
+  Theme a = Theme::dark();
+  a.adoptStyle(d);
+  CHECK(a.density == Density::Compact);
+  // The spacing scale and the radii are tokens a JSON theme can set.
+  Theme j = Theme::dark();
+  std::string err;
+  CHECK(j.applyJson(R"({"space3":10,"radiusCard":8})", &err) && err.empty() && near(j.space3, 10) && near(j.radiusCard, 8));
+
+  // Focus: the ring shows after the keyboard moved focus, not after a click.
+  app.hostResize(400, 100);
+  auto b1 = make<Button>("One");
+  auto b2 = make<Button>("Two");
+  auto row = hbox(8);
+  row->add(b1);
+  row->add(b2);
+  app.setRoot(row);
+  app.tick();
+  const Vec2 p1{b1->rect().x + 4, b1->rect().y + 4};
+  app.injectMouseMove(p1);
+  app.injectMouseButton(p1, MouseButton::Left, true);
+  app.injectMouseButton(p1, MouseButton::Left, false);
+  CHECK(b1->focused() && !app.focusVisible());
+  app.injectKey(Key::Tab, 0);
+  CHECK(b2->focused() && app.focusVisible());
+  auto ringPixel = [&](Button& b) {
+    Canvas cv; cv.resize(400, 100);
+    cv.clear(Color(30, 32, 36));
+    b.paint(cv);
+    const Rect r = b.rect();
+    return cv.pixels()[size_t(int(r.y + r.h * 0.5f)) * 400 + size_t(int(r.x) - 1)];
+  };
+  CHECK(ringPixel(*b2) == Theme::dark().highlight.argb() || (ringPixel(*b2) & 0xFFFFFF) == Theme::dark().highlight.rgb());
+  CHECK(ringPixel(*b1) != Theme::dark().highlight.argb());                 // not focused: no ring
+  app.injectMouseButton({b1->rect().x + 4, b1->rect().y + 4}, MouseButton::Left, true);
+  app.injectMouseButton({b1->rect().x + 4, b1->rect().y + 4}, MouseButton::Left, false);
+  CHECK(!app.focusVisible());                                              // a click hides it again
+
+  // Segmented, Slider and ComboBox are focus stops and answer the keyboard.
+  auto seg = make<Segmented>();
+  seg->add("A").add("B").add("C");
+  int picked = -1;
+  seg->onSelect = [&](int i) { picked = i; };
+  auto slider = make<Slider>(0.f, 10.f, 5.f, 1.f);
+  float val = -1;
+  slider->onChange = [&](float v) { val = v; };
+  auto combo = make<ComboBox>(std::vector<std::string>{"x", "y", "z"}, 0);
+  combo->setDisabledItems({false, true, false});
+  int comboPick = -1;
+  combo->onChange = [&](int i) { comboPick = i; };
+  auto col = vbox(6);
+  col->add(seg);
+  col->add(slider);
+  col->add(combo);
+  app.setRoot(col);
+  app.tick();
+  CHECK(seg->focusable() && slider->focusable() && combo->focusable());
+  app.setFocus(seg.get());
+  app.injectKey(Key::Right, 0);
+  CHECK(picked == 1 && seg->selected() == 1);
+  app.injectKey(Key::End, 0);
+  CHECK(seg->selected() == 2);
+  app.injectKey(Key::Right, 0);
+  CHECK(seg->selected() == 2);                                             // no wrapping
+  app.injectKey(Key::Home, 0);
+  CHECK(seg->selected() == 0);
+  app.setFocus(slider.get());
+  app.injectKey(Key::Right, 0);
+  CHECK(near(val, 6) && near(slider->value(), 6));
+  app.injectKey(Key::Home, 0);
+  CHECK(near(slider->value(), 0));
+  app.injectKey(Key::PageUp, 0);
+  CHECK(near(slider->value(), 1));
+  app.setFocus(combo.get());
+  app.injectKey(Key::Down, 0);
+  CHECK(comboPick == 2 && combo->selected() == 2);                         // skips the disabled item
+  app.injectKey(Key::Up, 0);
+  CHECK(combo->selected() == 0);
+}
+
+static void testAdaptive(Application& app) {
+  SECTION("adaptive");
+  // The class of a width: no history, then with the history that stops flicker at an edge.
+  CHECK(layoutClassFor(320.f) == LayoutClass::Compact && layoutClassFor(599.f) == LayoutClass::Compact);
+  CHECK(layoutClassFor(600.f) == LayoutClass::Medium && layoutClassFor(999.f) == LayoutClass::Medium);
+  CHECK(layoutClassFor(1000.f) == LayoutClass::Expanded && layoutClassFor(3840.f) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(610.f, LayoutClass::Compact) == LayoutClass::Compact);       // not 24 past the edge yet
+  CHECK(layoutClassFor(624.f, LayoutClass::Compact) == LayoutClass::Medium);
+  CHECK(layoutClassFor(590.f, LayoutClass::Medium) == LayoutClass::Medium);
+  CHECK(layoutClassFor(575.f, LayoutClass::Medium) == LayoutClass::Compact);
+  CHECK(layoutClassFor(1010.f, LayoutClass::Medium) == LayoutClass::Medium);
+  CHECK(layoutClassFor(1024.f, LayoutClass::Medium) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(990.f, LayoutClass::Expanded) == LayoutClass::Expanded);
+  CHECK(layoutClassFor(975.f, LayoutClass::Expanded) == LayoutClass::Medium);
+  CHECK(layoutClassFor(300.f, LayoutClass::Expanded) == LayoutClass::Compact);      // a big jump skips Medium
+  CHECK(layoutClassFor(2000.f, LayoutClass::Compact) == LayoutClass::Expanded);
+  // Sweeping the width across an edge changes class once going up and once going down, not on every step.
+  LayoutClass cls = LayoutClass::Compact;
+  int changes = 0;
+  for (float w = 560.f; w <= 660.f; w += 1.f) { LayoutClass n = layoutClassFor(w, cls); changes += n != cls; cls = n; }
+  for (float w = 660.f; w >= 560.f; w -= 1.f) { LayoutClass n = layoutClassFor(w, cls); changes += n != cls; cls = n; }
+  CHECK(changes == 2 && cls == LayoutClass::Compact);
+
+  // The application reports its class on resize and calls back on a change.
+  std::vector<LayoutClass> heard;
+  app.onLayoutClassChanged = [&](LayoutClass c) { heard.push_back(c); };
+  app.hostResize(1400, 700);
+  CHECK(app.layoutClass() == LayoutClass::Expanded);
+  app.hostResize(800, 700);
+  CHECK(app.layoutClass() == LayoutClass::Medium);
+  app.hostResize(420, 700);
+  CHECK(app.layoutClass() == LayoutClass::Compact);
+  CHECK(!heard.empty() && heard.back() == LayoutClass::Compact);
+  const size_t before = heard.size();
+  app.hostResize(430, 700);
+  CHECK(heard.size() == before);                                                   // same class: no callback
+  app.onLayoutClassChanged = nullptr;
+  app.hostResize(700, 400);
+
+  // A finger switches the interface to the Touch density and a mouse back; nothing pressable shrinks below the minimum.
+  CHECK(app.pointerKind() == PointerKind::Mouse && theme().density == Density::Compact);
+  auto b = make<Button>("Go");
+  app.setRoot(b);
+  app.tick();
+  auto cb = make<CheckBox>("Check");
+  auto sg = make<Segmented>();
+  sg->add("A").add("B");
+  auto cmb = make<ComboBox>(std::vector<std::string>{"x"}, 0);
+  auto sl = make<Slider>(0.f, 1.f, 0.f);
+  const float compactH = b->measure({300, 300}).y;
+  CHECK(compactH < 30.f);
+  app.setPointerKind(PointerKind::Touch);
+  CHECK(app.pointerKind() == PointerKind::Touch && theme().density == Density::Touch);
+  // Every pressable control is at least the minimum target high in the Touch density.
+  const float minT = theme().minTarget;
+  CHECK(minT >= 40.f);
+  CHECK(b->measure({300, 300}).y >= minT && cb->measure({300, 300}).y >= minT && sg->measure({300, 300}).y >= minT);
+  CHECK(cmb->measure({300, 300}).y >= minT && sl->measure({300, 300}).y >= minT);
+  // Lists, tables and menus grow with the density too, and small glyphs and scroll bars get bigger hit areas.
+  {
+    auto tree = make<TreeView>();
+    tree->addNode(nullptr, "one", Icon::Cube, 1);
+    app.setRoot(tree);
+    app.tick();
+    CHECK(tree->rowHeight() >= 32.f);
+    CHECK(theme().glyphBox() >= 22.f && theme().scrollHitW() >= 24.f);
+    CHECK(cb->measure({300, 300}).x >= theme().glyphBox());
+  }
+  app.setPointerKind(PointerKind::Pen);                                            // a pen is precise: back to Compact
+  {
+    auto tree = make<TreeView>();
+    tree->addNode(nullptr, "one", Icon::Cube, 1);
+    app.setRoot(tree);
+    app.tick();
+    CHECK(tree->rowHeight() <= 22.f && near(theme().glyphBox(), 14.f) && near(theme().scrollHitW(), 10.f));
+  }
+  // Tighter spacing lowers the padding and gap, in either density, and goes away again.
+  {
+    Theme tt = Theme::dark();
+    const float pad = tt.pad, gap = tt.gap;
+    tt.tightSpacing = true;
+    tt.setDensity(Density::Compact);
+    CHECK(tt.pad < pad && tt.gap < gap);
+    tt.tightSpacing = false;
+    tt.setDensity(Density::Compact);
+    CHECK(near(tt.pad, pad) && near(tt.gap, gap));
+  }
+  // The tooltip delay is set by the host (the preference).
+  app.setTooltipDelayMs(120);
+  CHECK(app.tooltipDelayMs() == 120);
+  app.setTooltipDelayMs(-5);
+  CHECK(app.tooltipDelayMs() == 0);
+  app.setTooltipDelayMs(550);
+  CHECK(theme().density == Density::Compact && near(b->measure({300, 300}).y, compactH));
+  app.setPointerKind(PointerKind::Mouse);
+}
+
+static double contrastOf(Color a, Color b);
+
+static void testFrames(Application& app) {
+  SECTION("frames");
+  // The outline is quiet but visible on the window and on the panel it frames; the active one reads clearly.
+  for (const Theme& t : {Theme::dark(), Theme::light()}) {
+    CHECK(contrastOf(t.frame, t.window) >= 1.5 && contrastOf(t.frame, t.panel) >= 1.5);
+    CHECK(contrastOf(t.frameActive, t.panel) >= 3.0);
+    CHECK(frameOutline(t, FrameState::Rest) == t.frame && frameOutline(t, FrameState::Active) == t.frameActive);
+    CHECK(!(frameOutline(t, FrameState::Hover) == t.frame) && !(frameOutline(t, FrameState::Hover) == t.frameActive));
+  }
+  CHECK(near(Theme::dark().radiusPanel, 4.f));
+  std::string err;
+  Theme j = Theme::dark();
+  CHECK(j.applyJson(R"({"frame":"#112233","radiusPanel":6})", &err) && err.empty() && j.frame == Color(0x11, 0x22, 0x33) && near(j.radiusPanel, 6.f));
+
+  const Theme& t = theme();
+  const Color panelC = t.panel, windowC = t.window;
+  auto px = [](Canvas& cv, int x, int y) { return cv.pixels()[size_t(y) * size_t(cv.width()) + size_t(x)] & 0xFFFFFFu; };
+
+  // A frame: the outline on its edge, rounded corners in the gap colour, the panel colour inside, a hint of light on top.
+  auto inner = make<Spacer>();
+  inner->setFixedSize(60, 40);
+  auto frame = make<PanelFrame>();
+  frame->setChild(inner);
+  Canvas cv; cv.resize(200, 120);
+  cv.clear(windowC);
+  frame->measure({200, 120});
+  frame->arrange({10, 10, 100, 60});
+  frame->paint(cv);
+  CHECK(px(cv, 60, 10) == (t.frame.argb() & 0xFFFFFFu));                      // the top edge is the outline
+  CHECK(px(cv, 10, 40) == (t.frame.argb() & 0xFFFFFFu));                      // and the left edge
+  CHECK(px(cv, 10, 10) == (windowC.argb() & 0xFFFFFFu));                      // the corner is the gap colour, rounded
+  CHECK(px(cv, 60, 40) == (panelC.argb() & 0xFFFFFFu));                       // the inside is the panel
+  CHECK(px(cv, 60, 11) != (panelC.argb() & 0xFFFFFFu) && px(cv, 60, 11) != (t.frame.argb() & 0xFFFFFFu));   // light just inside the top
+  CHECK(px(cv, 111, 40) == (windowC.argb() & 0xFFFFFFu));                     // nothing beyond the frame
+
+  // Two frames a gap apart do not make a second line between them.
+  auto second = make<PanelFrame>();
+  second->setChild(make<Spacer>());
+  second->measure({200, 120});
+  second->arrange({114, 10, 60, 60});
+  second->paint(cv);
+  for (int x = 111; x < 114; x++) CHECK(px(cv, x, 40) == (windowC.argb() & 0xFFFFFFu));
+
+  // Without a fill, what is behind shows through (a 3D view under the UI), but the corners are still rounded.
+  Canvas under; under.resize(200, 120);
+  under.clear(Color(200, 40, 40));
+  auto hole = make<PanelFrame>();
+  hole->setFilled(false);
+  hole->setChild(make<Spacer>());
+  hole->measure({200, 120});
+  hole->arrange({10, 10, 100, 60});
+  hole->paint(under);
+  CHECK(px(under, 60, 40) == 0xC82828u);                                      // untouched inside
+  CHECK(px(under, 10, 10) == (windowC.argb() & 0xFFFFFFu));                   // the corner masked over the picture
+  CHECK(px(under, 60, 10) == (t.frame.argb() & 0xFFFFFFu));
+
+  // The state: rest, hover, active by focus, active by being told.
+  app.hostResize(300, 160);
+  auto button = make<Button>("In");
+  auto holder = make<PanelFrame>();
+  holder->setChild(button);
+  app.setRoot(holder);
+  app.tick();
+  CHECK(holder->state() == FrameState::Rest);
+  app.injectMouseMove({holder->rect().x + 3, holder->rect().y + 3});
+  CHECK(holder->state() == FrameState::Hover);
+  app.setFocus(button.get());
+  CHECK(holder->state() == FrameState::Active);
+  app.setFocus(nullptr);
+  app.injectMouseMove({-50, -50});
+  CHECK(holder->state() == FrameState::Rest);
+  holder->setActive(true);
+  CHECK(holder->state() == FrameState::Active);
+  holder->setActive(false);
+  CHECK(holder->state() == FrameState::Rest);
+
+  // A framed tab view draws the same outline around its whole area.
+  auto tabs = make<TabView>();
+  tabs->setFramed(true);
+  tabs->addTab("One", Icon::None, make<Spacer>());
+  Canvas tv; tv.resize(200, 120);
+  tv.clear(windowC);
+  tabs->measure({200, 120});
+  tabs->arrange({10, 10, 120, 80});
+  tabs->paint(tv);
+  CHECK(tabs->framed());
+  CHECK(px(tv, 70, 10) == (t.frame.argb() & 0xFFFFFFu) && px(tv, 10, 50) == (t.frame.argb() & 0xFFFFFFu));
+  CHECK(px(tv, 10, 10) == (windowC.argb() & 0xFFFFFFu));
 }
 
 static void testLayoutContainers(Application& app) {
@@ -3448,6 +3853,30 @@ static void testRetinaGpuBatchAndFlingScroll(Application& app, TestPlatform& pla
   }
   CHECK(foundScaledScissor);
 
+  // 1b. A one-unit line is one device pixel at fractional scales, in every place it is drawn.
+  for (float sc : {1.25f, 1.5f, 1.75f}) {
+    RecordingCanvas hair;
+    hair.resize(200, 100);
+    hair.beginFrame();
+    hair.clear(Color(18, 20, 24));
+    for (int i = 0; i < 6; i++) hair.fillRect({10.f + 7.3f * float(i), 5, 1, 60}, Color(255, 255, 255));    // vertical lines
+    for (int i = 0; i < 6; i++) hair.fillRect({10, 70.f + 3.7f * float(i), 150, 1}, Color(255, 255, 255));  // horizontal lines
+    GlyphAtlas at;
+    GpuFrame fr;
+    buildGpuFrame(hair.list(), at, fr, sc);
+    // Every white quad (after the clear) is exactly 1 px across its thin side.
+    int thin = 0, bad = 0;
+    for (size_t i = 0; i + 3 < fr.vertices.size(); i += 4) {
+      const GpuVertex& a = fr.vertices[i];
+      const GpuVertex& c2 = fr.vertices[i + 2];
+      const float w = c2.x - a.x, h = c2.y - a.y;
+      if (w > 0 && h > 0 && (w < 1.5f || h < 1.5f) && (w >= 50 || h >= 50 || w < 1.5f)) {
+        if (w < 1.5f || h < 1.5f) { thin++; if (std::min(w, h) != 1.0f) bad++; }
+      }
+    }
+    CHECK(thin >= 12 && bad == 0);
+  }
+
   // 2. Inertial fling scrolling coasts after finger release and decays smoothly.
   plat.single = true;
   plat.ms = 1000;
@@ -3667,6 +4096,10 @@ int main(int argc, char** argv) {
   testCommands();
   testTheme();
   testLayout(app);
+  testCards(app);
+  testDesignTokens(app);
+  testAdaptive(app);
+  testFrames(app);
   testHitAndRouting(app);
   testFloatingPopupKeys(app);
   testDialogButtonsReadFields(app);

@@ -11,6 +11,7 @@
 #include "prism/Controls.h"
 #include "prism/Icons.h"
 #include "prism/Menu.h"
+#include "prism/Theme.h"
 #include "prism/Widget.h"
 
 #include <array>
@@ -21,22 +22,22 @@
 
 namespace AE::Editor {
 
-// Slimmed AAA window chrome row heights (Desktop 2-row header, Android compact 2-row header with prominent logo).
-inline constexpr float kTitleRow = 20.0F;
-inline constexpr float kTabRow = 20.0F;
-inline constexpr float kLogoBox = kTitleRow + kTabRow; // square: spans both rows on desktop
+// The window header's row heights: the menu row, the document-tab row, and the logo that spans both.
+// They follow the interface density (taller for a finger), so they are read when a window is built.
+[[nodiscard]] inline float TitleRowHeight() { return prism::theme().menuBarH; }
+[[nodiscard]] inline float TabRowHeight() { return prism::theme().tabH - 2.0F; }
 inline constexpr float kCompactTitleRow = 22.0F;
 inline constexpr float kCompactToolbarRow = 22.0F;
 inline constexpr float kCompactLogoBox = 22.0F;
 inline constexpr float kCompactTwoRowLogo = kCompactTitleRow + kCompactToolbarRow; // prominent 44x44 logo spanning title + play/toolbar row
-// Sub row 2: the viewport settings strip.
-inline constexpr float kSubRow2 = 22.0F;
-inline constexpr float kCompactSubRow2 = 20.0F;
 
 /// The viewport shading modes, in ViewportOverlayState::shadingMode order.
 inline constexpr std::array<const char*, 5> kShadingNames{"Lit", "Unshaded", "Wireframe", "Lighting", "Normals"};
 
 [[nodiscard]] prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child);
+/// The strip along the bottom of a window or dialog: a raised surface with no line above it, holding a row of notes and
+/// buttons. The padding is the theme's, so every window's footer is the same height.
+[[nodiscard]] prism::Ref<prism::Widget> WindowFooter(prism::Ref<prism::Widget> row);
 [[nodiscard]] prism::Ref<prism::Button> ToolButton(prism::Icon icon, std::string tooltip, std::string text = {});
 [[nodiscard]] prism::Ref<prism::Widget> HSeparator();
 

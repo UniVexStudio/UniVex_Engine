@@ -11,6 +11,10 @@ public:
   // A detached tab: everything needed to move it into another TabView.
   struct Page { std::string title; Icon icon = Icon::None; Ref<Widget> page; bool closable = false; };
 
+  // A framed TabView (the Outliner, the Inspector) has the panel frame drawn around its strip and page: a soft rounded
+  // outline that brightens while something inside has the keyboard or the pointer is over it.
+  void setFramed(bool framed) { m_framed = framed; invalidate(); }
+  bool framed() const { return m_framed; }
   int addTab(std::string title, Icon icon, Ref<Widget> page, bool closable = false);
   Page takeTab(int i);                           // removes tab i and returns it (page stays alive)
   int insertTab(int index, Page p);              // inserts and selects; returns the final index
@@ -50,6 +54,7 @@ public:
   Cursor cursor() const override { return m_dragging ? Cursor::SizeAll : Cursor::Arrow; }
 
 private:
+  bool m_framed = false;
   struct Tab { std::string title; Icon icon; Ref<Widget> page; bool closable; Rect rect; };
   struct DropTarget {
     TabView* view = nullptr;

@@ -5,6 +5,7 @@
 #include "editor_tooling_services.h"
 #include "log_sink.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -85,7 +86,6 @@ private:
 [[nodiscard]] prism::Ref<prism::Widget> Bar(prism::Ref<prism::Widget> row) {
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(std::move(row));
     return border;
 }
@@ -159,7 +159,7 @@ prism::Ref<prism::Widget> EditorDockPanels::BuildOutputLog() {
     row->add(m_logInfo, kCentreSlot);
     row->add(m_logWarnings, kCentreSlot);
     row->add(m_logErrors, kCentreSlot);
-    auto search = prism::make<prism::TextInput>("", "Search the log");
+    auto search = prism::makeSearchField("Search the log");
     search->setLeadingIcon(prism::Icon::Search);
     search->setClearable(true);
     search->onChanged = [this](const std::string& text) {
@@ -406,7 +406,7 @@ prism::Ref<prism::Widget> EditorDockPanels::BuildProfiler() {
         const EditorRenderStatRow& row = m_frameRows[static_cast<std::size_t>(r)];
         const prism::Theme& t = prism::theme();
         const std::string& text = c == 0 ? row.section : c == 1 ? row.label : row.value;
-        const prism::Color colour = row.isConcerning && c != 0 ? prism::Color(242, 178, 64)
+        const prism::Color colour = row.isConcerning && c != 0 ? t.warning
                                     : c == 0                   ? t.textDim
                                                                : t.text;
         canvas.textIn(*t.ui, prism::Rect{rect.x + 6.0F, rect.y, rect.w - 8.0F, rect.h}, text, colour);
@@ -579,7 +579,7 @@ void EditorDockPanels::Refresh(const bool consoleShown, const bool profilerShown
 prism::Ref<prism::Widget> EditorDockPanels::BuildSearch() {
     auto results = prism::make<prism::LogView>();
     auto status = DimLabel("Type a query to search scenes, materials, scripts, and assets.");
-    auto queryInput = prism::make<prism::TextInput>("", "Find in project...");
+    auto queryInput = prism::makeSearchField("Find in project...");
     queryInput->setLeadingIcon(prism::Icon::Search);
 
     const auto runSearch = [this, weakResults = std::weak_ptr<prism::LogView>(results),

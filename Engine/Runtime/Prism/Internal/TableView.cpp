@@ -135,7 +135,12 @@ void TableView::clampScroll() {
   m_scrollY = std::clamp(m_scrollY, 0.f, std::max(0.f, contentHeight() - body().h));
 }
 
-void TableView::arrange(Rect r) { m_rect = r; m_dirtyRows = true; clampScroll(); }
+void TableView::arrange(Rect r) {
+  // Rows and the header follow the theme (and so the Touch density).
+  m_headerH = theme().rowH + 2;
+  m_rowH = theme().rowH;
+  m_rect = r; m_dirtyRows = true; clampScroll();
+}
 
 void TableView::ensureVisible(int v) {
   if (v < 0 || v >= m_rows) return;
@@ -236,7 +241,7 @@ bool TableView::onMouseDown(const MouseEvent& e) {
   rebuild();
   Rect bd = body();
   const bool singleSurf = Application::exists() && Application::get().platform().singleSurface();
-  const float barHitW = singleSurf ? 20.f : VScrollbar::W;
+  const float barHitW = singleSurf ? std::max(20.f, theme().scrollHitW()) : theme().scrollHitW();
   if (e.button == MouseButton::Left && vBarNeeded() && e.pos.x >= m_rect.right() - barHitW && e.pos.y >= bd.y) {
     m_bar.mouseDown(e.pos, bd, contentHeight(), m_scrollY);
     clampScroll();

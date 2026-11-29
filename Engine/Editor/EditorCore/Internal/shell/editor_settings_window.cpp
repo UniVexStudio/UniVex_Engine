@@ -8,6 +8,7 @@
 #include "editor_key_capture.h"
 #include "editor_settings.h"
 
+#include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -334,7 +335,7 @@ prism::Ref<prism::Widget> EditorSettingsWindow::Build() {
 
     auto filters = prism::hbox(10.0F);
     filters->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 6.0F));
-    m_search = prism::make<prism::TextInput>("", "Search settings");
+    m_search = prism::makeSearchField("Search settings");
     m_search->onChanged = [this](const std::string&) { m_rowsDirty = true; };
     filters->add(m_search, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
     m_modifiedOnly = prism::make<prism::CheckBox>("Modified only", false);
@@ -372,7 +373,6 @@ prism::Ref<prism::Widget> EditorSettingsWindow::Build() {
     window->add(body, prism::Slot{1.0F});
 
     auto buttons = prism::hbox(6.0F);
-    buttons->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 8.0F));
     m_note = prism::make<prism::Label>("", prism::FontRole::Small);
     m_note->setColor(prism::ThemeColor(&prism::Theme::textDim));
     buttons->add(m_note, prism::Slot{1.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
@@ -387,11 +387,7 @@ prism::Ref<prism::Widget> EditorSettingsWindow::Build() {
     auto close = prism::make<prism::Button>("Close", prism::Icon::None, prism::ButtonStyle::Default);
     close->onClick = [this] { Close(); };
     buttons->add(close, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    auto footer = prism::make<prism::Border>();
-    footer->setBackground(prism::ThemeColor(&prism::Theme::header));
-    footer->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
-    footer->setChild(buttons);
-    window->add(footer);
+    window->add(WindowFooter(buttons));
     return window;
 }
 

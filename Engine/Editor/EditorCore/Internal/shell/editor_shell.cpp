@@ -1,7 +1,11 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_shell.h"
+#include "prism/Frames.h"
+#include "editor_soft_keyboard.h"
+#include "editor_plugins_window.h"
 #include "editor_layout_store.h"
 #include "editor_shortcut_keys.h"
+#include "prism/Cards.h"
 #include "prism/AssetBrowser.h"
 #include "png_metadata.h"
 #include "editor_object_menu.h"
@@ -125,7 +129,7 @@ EditorShell::EditorShell(Editor& editor)
                                   return source;
                               },
                               &editor.m_projectSettingsWindow.focusPending),
-      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_montageEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
+      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_pluginsWindow(editor, m_host), m_montageEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
       m_viewToolbar(editor) {
     m_entityEditor.onBrowse = [this](const std::filesystem::path& path) {
         ShowDockPanel(0, true);
@@ -184,7 +188,7 @@ void EditorShell::Shutdown() {
     if (m_host.IsReady() && m_entityEditor.WindowId() != 0) {
         m_host.CloseWindow(m_entityEditor.WindowId());
     }
-    for (const int id : {m_preferencesWindow.WindowId(), m_projectSettingsWindow.WindowId(), m_shortcutsWindow.WindowId(), m_inputMapWindow.WindowId(), m_captureWindow.WindowId(), m_audioMixerWindow.WindowId()}) {
+    for (const int id : {m_preferencesWindow.WindowId(), m_projectSettingsWindow.WindowId(), m_shortcutsWindow.WindowId(), m_inputMapWindow.WindowId(), m_captureWindow.WindowId(), m_audioMixerWindow.WindowId(), m_pluginsWindow.WindowId()}) {
         if (m_host.IsReady() && id != 0) {
             m_host.CloseWindow(id);
         }
@@ -223,8 +227,10 @@ prism::Ref<prism::Widget> EditorShell::BuildLayout() {
 
     const bool singleSurface = m_host.App().platform().singleSurface();
     const float logicalWidth = m_host.App().windowSize().x;
-    const float sideW = (logicalWidth > 0.0F && logicalWidth < 900.0F) ? std::max(140.0F, std::floor(logicalWidth * 0.22F)) : 250.0F;
-    const float detailsW = (logicalWidth > 0.0F && logicalWidth < 900.0F) ? std::max(160.0F, std::floor(logicalWidth * 0.26F)) : 330.0F;
+    // The side columns share the width in proportion when the window is not Expanded (see prism/Adaptive.h).
+    const bool narrow = logicalWidth > 0.0F && m_host.App().layoutClass() != prism::LayoutClass::Expanded;
+    const float sideW = narrow ? std::max(140.0F, std::floor(logicalWidth * 0.22F)) : 250.0F;
+    const float detailsW = narrow ? std::max(160.0F, std::floor(logicalWidth * 0.26F)) : 330.0F;
 
     auto& layoutStore = EditorLayoutStore::Instance();
     m_editor.m_scenePanelVisible = layoutStore.GetBool("level.outlinerVisible", m_editor.m_scenePanelVisible);
@@ -285,7 +291,101 @@ prism::Ref<prism::Widget> EditorShell::BuildLayout() {
     m_loadingScreen->onDismiss = [this] { m_editor.DismissStartupLoading(); };
     m_loadingScreen->onCancel = [this] { m_editor.CancelBackgroundImports(); };
     root->add(m_loadingScreen);
+    BuildTypingStrip(*root);
     return root;
+}
+
+void EditorShell::BuildTypingStrip(prism::Overlay& root) {
+    const prism::Theme& t = prism::theme();
+    // The simulated keys: a plain block where a phone's keyboard would be.
+    m_simulatedKeys = prism::make<prism::Border>();
+    m_simulatedKeys->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
+    auto keysLabel = prism::make<prism::Label>("Keyboard (simulated)", prism::FontRole::Small);
+    keysLabel->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    keysLabel->setAlign(prism::HAlign::Center);
+    m_simulatedKeys->setChild(keysLabel);
+    m_simulatedKeys->setVisible(false);
+    root.add(m_simulatedKeys, prism::Slot{0.0F, {}, prism::HAlign::Fill, prism::VAlign::Bottom});
+
+    m_typingLabel = prism::make<prism::Label>("", prism::FontRole::Small);
+    m_typingLabel->setColor(prism::ThemeColor(&prism::Theme::textDim));
+    m_typingProxy = prism::make<prism::TextInput>();
+    m_typingProxy->onChanged = [this](const std::string& text) {
+        if (const std::shared_ptr<prism::TextInput> target = m_typingTarget.lock()) {
+            target->setText(text, true);
+        }
+    };
+    m_typingProxy->onCommit = [this](const std::string&) { CloseTypingStrip(true); };
+    m_typingProxy->onCancel = [this] { CloseTypingStrip(false); };
+    auto done = prism::make<prism::Button>("Done", prism::Icon::Check, prism::ButtonStyle::Primary);
+    done->onClick = [this] { CloseTypingStrip(true); };
+    auto row = prism::hbox(t.space3);
+    row->add(m_typingLabel, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+    row->add(m_typingProxy, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+    row->add(done, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+    m_typingStrip = prism::make<prism::Border>();
+    m_typingStrip->setBackground(prism::ThemeColor(&prism::Theme::header));
+    m_typingStrip->setPadding(prism::Margin(t.space3, t.space2, t.space3, t.space2));
+    m_typingStrip->setChild(row);
+    m_typingStrip->setVisible(false);
+    root.add(m_typingStrip, prism::Slot{0.0F, {}, prism::HAlign::Fill, prism::VAlign::Bottom});
+}
+
+void EditorShell::UpdateTypingStrip(const float reportedKeyboard) {
+    if (!m_typingStrip || !m_typingProxy) {
+        return;
+    }
+    prism::Application& app = m_host.App();
+    prism::Widget* const focus = app.focus();
+    const bool typing = focus != nullptr && focus->capturesTyping();
+    const float windowHeight = app.windowSize().y;
+    const float keyboard = EffectiveKeyboardHeight(reportedKeyboard, SimulatedKeyboardHeight(), typing, windowHeight);
+
+    // The simulated keys sit at the bottom, over the window, as a real keyboard does.
+    const bool showKeys = SimulatedKeyboardHeight() > 0.0F && keyboard > 0.0F;
+    if (showKeys != m_simulatedKeys->visible() || (showKeys && std::abs(m_keyboardHeight - keyboard) > 0.5F)) {
+        m_simulatedKeys->setFixedHeight(keyboard);
+        m_simulatedKeys->setVisible(showKeys);
+    }
+
+    const bool proxyFocused = focus == m_typingProxy.get();
+    if (!proxyFocused) {
+        auto* const field = dynamic_cast<prism::TextInput*>(focus);
+        if (field != nullptr && KeyboardCoversField(field->rect(), windowHeight, keyboard)) {
+            // The field is under the keys: type in the strip instead, the window stays where it is.
+            m_typingTarget = std::static_pointer_cast<prism::TextInput>(field->shared_from_this());
+            m_typingLabel->setText(field->placeholder().empty() ? std::string("Typing") : field->placeholder());
+            m_typingProxy->setText(field->text());
+            m_typingStrip->setVisible(true);
+            app.setFocus(m_typingProxy.get());
+        } else if (m_typingStrip->visible()) {
+            m_typingStrip->setVisible(false);
+            m_typingTarget.reset();
+        }
+    } else if (keyboard <= 0.0F && SimulatedKeyboardHeight() <= 0.0F) {
+        // The system closed its keyboard: the strip goes with it.
+        CloseTypingStrip(false);
+    }
+    if (std::abs(m_keyboardHeight - keyboard) > 0.5F && keyboard > 0.0F) {
+        m_typingStrip->slot.pad = prism::Margin(0.0F, 0.0F, 0.0F, keyboard);
+        app.invalidateLayout();
+    }
+    m_keyboardHeight = keyboard;
+}
+
+void EditorShell::CloseTypingStrip(const bool commit) {
+    if (const std::shared_ptr<prism::TextInput> target = m_typingTarget.lock(); target && commit && m_typingProxy) {
+        target->setText(m_typingProxy->text(), false);
+        if (target->onCommit) {
+            target->onCommit(target->text());
+        }
+    }
+    m_typingTarget.reset();
+    if (m_typingStrip) {
+        m_typingStrip->setVisible(false);
+    }
+    // Nothing takes typing now, so the keyboard closes.
+    m_host.App().setFocus(nullptr);
 }
 
 std::vector<prism::MenuItem> EditorShell::CommandItems(const std::initializer_list<const char*> ids) {
@@ -496,6 +596,8 @@ prism::Ref<prism::Widget> EditorShell::BuildTitleBar() {
         items.push_back(prism::MenuItem::Check("Bottom Dock", m_dockVisible, [this] {
             ShowDockPanel(m_dockPages ? m_dockPages->activeIndex() : 0, false);
         }));
+        items.push_back(prism::MenuItem::Sep());
+        items.push_back(prism::MenuItem::Item("Plugins...", [this] { ShowPluginsWindow(m_editor); }));
         return items;
     }});
     desc.menus.push_back({"Tools", [this] {
@@ -633,14 +735,12 @@ prism::Ref<prism::Widget> EditorShell::BuildToolbarRow() {
         prism::showMenu(std::move(items), m_rendererProfileButton->rect(), prism::PopupPlacement::Below);
     };
     row->add(m_rendererProfileButton, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
-
     auto sized = prism::make<prism::SizeBox>();
-    sized->setHeightOverride(25.0F);
+    sized->setHeightOverride(prism::theme().toolbarH);
     sized->setContent(row);
 
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(sized);
     return border;
 }
@@ -659,7 +759,7 @@ prism::Ref<prism::Widget> EditorShell::BuildOutliner() {
     };
     m_filterButton = ToolButton(prism::Icon::Cube, "Place an object in the level");
     m_filterButton->onClick = [this] { ShowAddMenu(); };
-    m_outlinerSearch = prism::make<prism::TextInput>("", "Search");
+    m_outlinerSearch = prism::makeSearchField("Search");
     m_outlinerSearch->onChanged = [this](const std::string& text) {
         if (m_outliner) {
             m_outliner->setFilter(text);
@@ -762,6 +862,7 @@ prism::Ref<prism::Widget> EditorShell::BuildOutliner() {
     page->add(drop, prism::Slot{1.0F});
 
     m_outlinerTabs = prism::make<prism::TabView>();
+    m_outlinerTabs->setFramed(true);
     m_outlinerTabs->addTab("Outliner", prism::Icon::Layers, Panel(page));
     return m_outlinerTabs;
 }
@@ -783,13 +884,19 @@ prism::Ref<prism::Widget> EditorShell::BuildViewport() {
     stack->add(m_viewport);
     stack->add(m_gizmos);
     stack->add(m_cameraScreen);
-    return stack;
+    // The viewport has the same frame as the panels, with the 3D picture showing through it and its corners rounded over
+    // the picture; it is the active one while the view has the keyboard or is being driven.
+    m_viewportFrame = prism::make<prism::PanelFrame>();
+    m_viewportFrame->setFilled(false);
+    m_viewportFrame->setChild(stack);
+    return m_viewportFrame;
 }
 
 prism::Ref<prism::Widget> EditorShell::BuildDetails() {
     // #17 tab, #18 search, #20 the selected object's components (#21 scroll), drawn from the
     // engine's component metadata (EditorDetails).
     m_detailsTabs = prism::make<prism::TabView>();
+    m_detailsTabs->setFramed(true);
     m_detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details2.Build()));
     return m_detailsTabs;
 }
@@ -802,7 +909,9 @@ prism::Ref<prism::Widget> EditorShell::BuildDock() {
     m_dockPages->addPage(Panel(m_dockPanels.BuildConsole()));
     m_dockPages->addPage(Panel(m_dockPanels.BuildProfiler()));
     m_dockPages->addPage(Panel(m_dockPanels.BuildSearch()));
-    return m_dockPages;
+    auto frame = prism::make<prism::PanelFrame>();
+    frame->setChild(m_dockPages);
+    return frame;
 }
 
 prism::Ref<prism::Widget> EditorShell::BuildDockBar() {
@@ -830,11 +939,10 @@ prism::Ref<prism::Widget> EditorShell::BuildDockBar() {
     bar->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
     auto sized = prism::make<prism::SizeBox>();
     (void)singleSurface;
-    sized->setHeightOverride(22.0F);
+    sized->setHeightOverride(prism::theme().tabH);
     sized->setContent(bar);
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     border->setChild(sized);
     return border;
 }
@@ -1399,10 +1507,9 @@ void EditorShell::Frame() {
         const std::array<float, 4> area = m_editor.SafeAreaInsets();
         if (area != m_safeArea) {
             m_safeArea = area;
-            // Keep the 3D viewport and panels 100% edge-to-edge across camera punch-holes (zero
-            // dark side bezels); shift upward only when the soft keyboard (area[3]) is open, and
-            // add only minimal left/right clearance to the top title bar row if a cutout overlaps it.
-            m_safeFrame->setPadding(prism::Margin(0.0F, 0.0F, 0.0F, area[3]));
+            // Keep the 3D viewport and panels edge-to-edge across camera punch-holes, and add only minimal left/right
+            // clearance to the top title bar row if a cutout overlaps it. The soft keyboard (area[3]) does not move the
+            // window: see UpdateTypingStrip.
             if (m_titleBarRow) {
                 const float leftCutout = std::clamp(area[0], 0.0F, 26.0F);
                 const float rightCutout = std::clamp(area[2], 0.0F, 26.0F);
@@ -1410,6 +1517,7 @@ void EditorShell::Frame() {
             }
         }
     }
+    UpdateTypingStrip(m_safeArea[3]);
     // The editor's own work per frame (UI, views, panels), logged every five seconds: what a slow
     // machine pays for the editor itself, apart from waiting on the display.
     const auto frameStart = std::chrono::steady_clock::now();
@@ -1635,6 +1743,7 @@ void EditorShell::Frame() {
     m_inputMapWindow.Frame();
     m_captureWindow.Frame();
     m_audioMixerWindow.Frame();
+    m_pluginsWindow.Frame();
     if (m_editor.m_commandPalette.open) {
         m_editor.m_commandPalette.open = false;
         ShowCommandPalette();

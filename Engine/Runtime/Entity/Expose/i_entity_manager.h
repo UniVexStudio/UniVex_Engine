@@ -107,6 +107,12 @@ public:
         RemoveComponentErased(entity, std::type_index(typeid(T)));
     }
 
+    /// Runtime-typed counterpart to RemoveComponent<T>(): what an undo uses to take away a
+    /// component it only knows by std::type_index. Same asserts as the typed form.
+    void RemoveComponent(Entity entity, std::type_index componentType) {
+        RemoveComponentErased(entity, componentType);
+    }
+
     /// True iff a live `entity` currently has a `T`. Debug builds assert that the entity is alive;
     /// release builds return false for a stale or invalid handle.
     template <typename T>

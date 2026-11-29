@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/Tabs.h"
+#include "prism/Frames.h"
 #include "prism/Application.h"
 
 namespace prism {
@@ -238,7 +239,6 @@ void TabView::paint(Canvas& c) {
   const Theme& t = theme();
   Rect strip{m_rect.x, m_rect.y, m_rect.w, t.tabH};
   c.fillRect(strip, t.header);
-  c.fillRect({strip.x, strip.bottom() - 1, strip.w, 1}, t.border);
   c.fillRect({m_rect.x, strip.bottom(), m_rect.w, m_rect.h - t.tabH}, t.panel);
   for (int i = 0; i < count(); i++) {
     const Tab& tab = m_tabs[size_t(i)];
@@ -247,9 +247,8 @@ void TabView::paint(Canvas& c) {
     if (cur) {
       c.fillRect({r.x, r.y, r.w, r.h}, t.panel);
       c.fillRect({r.x, r.y, r.w, 2}, t.highlight);
-    } else {
-      c.fillRect({r.right() - 1, r.y + 6, 1, r.h - 13}, t.borderSoft);
-      if (hot) c.fillRect({r.x, r.y + 2, r.w - 1, r.h - 3}, Color(255, 255, 255, 8));
+    } else if (hot) {
+      c.fillRect({r.x, r.y + 2, r.w, r.h - 2}, t.rowHover);
     }
     float x = r.x + 14;
     Color fg = cur ? t.textBright : (hot ? t.text : t.textDim);
@@ -270,6 +269,10 @@ void TabView::paint(Canvas& c) {
     c.textIn(*t.ui, {m_rect.x, m_rect.y + t.tabH, m_rect.w, std::max(0.f, m_rect.h - t.tabH)}, emptyText, t.textDisabled, HAlign::Center);
   if (m_extras) m_extras->paint(c);
   if (m_cur >= 0 && m_cur < count()) m_tabs[size_t(m_cur)].page->paint(c);
+  if (m_framed) {
+    const FrameState state = holdsFocus(*this) ? FrameState::Active : (m_hovered ? FrameState::Hover : FrameState::Rest);
+    drawFrame(c, m_rect, t.radiusPanel, frameOutline(t, state), t.window, false);
+  }
 }
 
 } // namespace prism

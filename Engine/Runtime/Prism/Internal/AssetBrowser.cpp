@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/AssetBrowser.h"
+#include "prism/Frames.h"
 #include "prism/Application.h"
 #include "prism/PbrRenderer.h"
 #include <algorithm>
@@ -397,65 +398,50 @@ void drawAssetThumbnail(Canvas& c, const AssetRecord& asset, Rect thumb) {
   }
 }
 
-// One content tile: thumbnail well, chamfered type tab + type underline, name + type footer, and a
-// highlight frame with corner brackets when selected. Shared by AssetBrowser and host asset tables.
+// One content tile: the picture in a square well, then the name and the type under it. No frame and no colour tab:
+// the tile is told apart from the panel by the shade it takes when the pointer is on it or it is picked, and what
+// kind of asset it is is said in words. Shared by AssetBrowser and host asset tables.
 float assetTileWellHeight(Rect tile) {
   // Square, leaving the footer its two lines.
-  return std::max(0.0f, std::min(tile.w - 6.0f, tile.h - 44.0f));
+  return std::max(0.0f, std::min(tile.w - 8.0f, tile.h - 40.0f));
 }
 
 void paintAssetTile(Canvas& c, Rect tr, const AssetRecord& asset, bool isSel, bool isHov) {
   const Theme& t = theme();
-  Color cardBg = isHov ? t.controlHover : t.control;
-  if (isSel) cardBg = t.rowSelected;
-  c.fillRoundRect(tr, 4.0f, cardBg);
+  if (isSel) c.fillRoundRect(tr, t.radiusCard, t.rowSelected);
+  else if (isHov) c.fillRoundRect(tr, t.radiusCard, t.rowHover);
 
   // Thumbnail well: square, as the thumbnails are, so the picture fills it exactly.
-  Rect thumbRect{tr.x + 3.0f, tr.y + 3.0f, tr.w - 6.0f, assetTileWellHeight(tr)};
+  const float well = assetTileWellHeight(tr);
+  Rect thumbRect{std::floor(tr.x + (tr.w - well) * 0.5f), tr.y + 4.0f, well, well};
   c.pushClip(thumbRect);
   drawAssetThumbnail(c, asset, thumbRect);
-  if (isHov && !isSel) c.fillRect(thumbRect, Color(255, 255, 255, 10));
   c.popClip();
-  c.strokeRect(thumbRect, Color(0, 0, 0, 90));
-
-  // Type underline + chamfered type tab (PRISM facet marker: coloured, cut on the right)
-  c.fillRect(Rect{thumbRect.x, thumbRect.bottom() - 2.0f, thumbRect.w, 2.0f}, asset.badgeColor.alpha(0.55f));
-  float tabW = 34.0f, tabH = 15.0f, cut = 6.0f;
-  Vec2 tab[4] = { Vec2(thumbRect.x, thumbRect.bottom() - tabH), Vec2(thumbRect.x + tabW, thumbRect.bottom() - tabH),
-                  Vec2(thumbRect.x + tabW + cut, thumbRect.bottom()), Vec2(thumbRect.x, thumbRect.bottom()) };
-  c.fillPolygon(std::span<const Vec2>(tab, 4), asset.badgeColor);
-  Color tabText = asset.badgeColor.luminance() > 0.55f ? Color(14, 16, 22) : Color(255, 255, 255);
-  c.textIn(*t.small, Rect{thumbRect.x, thumbRect.bottom() - tabH - 1.0f, tabW, tabH}, asset.badgeText, tabText, HAlign::Center);
+  // The picture's frame: the soft panel outline (brighter when the tile is picked or the pointer is on it), the corners
+  // rounded over the picture in the colour the tile has behind it.
+  {
+    const Color behind = isSel ? t.rowSelected : (isHov ? t.panel.mix(Color(255, 255, 255), 0.05f) : t.panel);
+    drawFrame(c, thumbRect, t.radiusPanel, frameOutline(t, isSel ? FrameState::Active : (isHov ? FrameState::Hover : FrameState::Rest)),
+              behind, false);
+  }
 
   // Unsaved marker (top-right)
   if (asset.isModified) {
-    Vec2 dc{thumbRect.right() - 9.0f, thumbRect.y + 9.0f};
-    c.fillCircle(dc, 5.0f, Color(12, 14, 20, 220));
-    c.fillCircle(dc, 3.2f, Color(245, 180, 60));
+    Vec2 dc{thumbRect.right() - 8.0f, thumbRect.y + 8.0f};
+    c.fillCircle(dc, 4.5f, t.panel);
+    c.fillCircle(dc, 3.0f, t.warning);
   }
 
-  // Footer: left-aligned name + muted type
-  Rect footerRect{tr.x + 3.0f, thumbRect.bottom() + 3.0f, tr.w - 6.0f, tr.bottom() - thumbRect.bottom() - 6.0f};
-  Rect nameBox{footerRect.x + 2.0f, footerRect.y, footerRect.w - 4.0f, 16.0f};
+  // Footer: the name, and under it what it is.
+  Rect footerRect{tr.x + 4.0f, thumbRect.bottom() + 4.0f, tr.w - 8.0f, tr.bottom() - thumbRect.bottom() - 6.0f};
+  Rect nameBox{footerRect.x, footerRect.y, footerRect.w, 15.0f};
   c.pushClip(nameBox);
-  c.textIn(*t.medium, nameBox, cleanAssetName(asset.name), isSel ? Color(255, 255, 255) : Color(232, 237, 246), HAlign::Left);
+  c.textIn(*t.medium, nameBox, cleanAssetName(asset.name), isSel ? t.textBright : t.text, HAlign::Left);
   c.popClip();
-  Rect typeBox{footerRect.x + 2.0f, footerRect.y + 17.0f, footerRect.w - 4.0f, 14.0f};
+  Rect typeBox{footerRect.x, footerRect.y + 15.0f, footerRect.w, 14.0f};
   c.pushClip(typeBox);
-  c.textIn(*t.small, typeBox, asset.type, Color(128, 139, 156), HAlign::Left);
+  c.textIn(*t.small, typeBox, asset.type, t.textDim, HAlign::Left);
   c.popClip();
-
-  // Frame: soft border; selection gets a highlight frame with corner brackets
-  c.strokeRoundRect(tr, 4.0f, isSel ? t.highlight : (isHov ? t.borderStrong : t.borderSoft), isSel ? 1.5f : 1.0f);
-  if (isSel) {
-    float L = 9.0f;
-    Color br = t.textBright;
-    Rect q = tr.inflated(-1.0f);
-    c.line(Vec2(q.x, q.y + L), Vec2(q.x, q.y), br, 2.0f);   c.line(Vec2(q.x, q.y), Vec2(q.x + L, q.y), br, 2.0f);
-    c.line(Vec2(q.right() - L, q.y), Vec2(q.right(), q.y), br, 2.0f); c.line(Vec2(q.right(), q.y), Vec2(q.right(), q.y + L), br, 2.0f);
-    c.line(Vec2(q.x, q.bottom() - L), Vec2(q.x, q.bottom()), br, 2.0f); c.line(Vec2(q.x, q.bottom()), Vec2(q.x + L, q.bottom()), br, 2.0f);
-    c.line(Vec2(q.right() - L, q.bottom()), Vec2(q.right(), q.bottom()), br, 2.0f); c.line(Vec2(q.right(), q.bottom() - L), Vec2(q.right(), q.bottom()), br, 2.0f);
-  }
 }
 
 void AssetBrowser::paint(Canvas& c) {

@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include <cstdint>
+
 #include "rect.h"
 #include "vector2.h"
 
@@ -50,5 +52,38 @@ struct UIAnchorComponent final {
 /// Resolves the top-left anchored position (used by point-anchored widgets such as `UITextComponent`).
 [[nodiscard]] Math::Vector2 ResolveUIAnchoredPosition(
     const UIAnchorComponent& value, const Math::Rect& parentRect) noexcept;
+
+/// The usual places a widget is pinned to its parent, as a layout tool lists them: a corner, an
+/// edge, the middle, a stretch along one side, or the whole parent.
+enum class UIAnchorPreset : std::uint8_t {
+    TopLeft,
+    Top,
+    TopRight,
+    Left,
+    Centre,
+    Right,
+    BottomLeft,
+    Bottom,
+    BottomRight,
+    /// Stretched across the parent's width, pinned to the top, middle or bottom.
+    StretchTop,
+    StretchMiddle,
+    StretchBottom,
+    /// Stretched down the parent's height, pinned to the left, middle or right.
+    StretchLeft,
+    StretchCentre,
+    StretchRight,
+    /// The whole parent, with the margins the widget has now.
+    StretchAll,
+};
+
+/// The anchor for `preset` that leaves a widget at `rect` (so choosing a preset does not move it):
+/// `ResolveUIAnchoredRect(MakeUIAnchorForPreset(p, rect, parent), parent)` is `rect` again. The
+/// anchors are the preset's; the offsets are what is left between them and `rect`.
+[[nodiscard]] UIAnchorComponent MakeUIAnchorForPreset(UIAnchorPreset preset, const Math::Rect& rect,
+                                                      const Math::Rect& parentRect) noexcept;
+
+/// A short name for a preset ("Top left", "Stretch across, middle" ...), for menus and tooltips.
+[[nodiscard]] const char* UIAnchorPresetName(UIAnchorPreset preset) noexcept;
 
 } // namespace AE::Scene

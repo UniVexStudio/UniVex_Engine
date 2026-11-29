@@ -126,14 +126,14 @@ void BlueprintGraph::openLoadMenu(Rect anchor) {
 void BlueprintGraph::openFind(Rect anchor, bool allGraphs) {
   const Theme& t = theme();
   auto root = make<Border>();
-  root->setBackground(t.panel);
-  root->setBorder(t.borderStrong, Margin(1));
+  root->setBackground(&Theme::panel);
+  root->setBorder(&Theme::borderStrong, Margin(1));
   root->setRadius(5);
   root->setFixedWidth(420);
   root->setFixedHeight(allGraphs ? 360 : 350);
   auto col = vbox();
   auto head = make<Border>();                       // title strip: icon, scope, shortcut
-  head->setBackground(t.header);
+  head->setBackground(&Theme::header);
   head->setFixedHeight(28);
   head->setChild(make<FindTitle>(allGraphs));
   col->add(head);

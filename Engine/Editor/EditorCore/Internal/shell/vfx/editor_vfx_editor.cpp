@@ -81,7 +81,6 @@ public:
 [[nodiscard]] prism::Ref<prism::Border> MakeSectionHeader(prism::Ref<prism::Box> row) {
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(std::move(row));
     return bar;
 }
@@ -550,7 +549,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildLeftColumn() {
     auto transportRow = prism::hbox(4.0F);
     transportRow->setPadding(prism::Margin(6.0F, 4.0F, 6.0F, 4.0F));
 
-    m_playButton = prism::make<prism::Button>("Play", prism::Icon::Play, prism::ButtonStyle::Success);
+    m_playButton = prism::make<prism::Button>("Play", prism::Icon::Play, prism::ButtonStyle::Primary);
     m_playButton->setTooltip("Play or pause preview simulation (Space)");
     m_playButton->onClick = [this] {
         if (const Editor::VfxEditSession* const s = m_editor.VfxEditSessionPtr()) {
@@ -603,7 +602,6 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildLeftColumn() {
 
     auto transportBar = prism::make<prism::Border>();
     transportBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    transportBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 1.0F));
     transportBar->setChild(transportRow);
 
     // Upgraded studio timeline directly underneath the transport bar.
@@ -621,7 +619,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildLeftColumn() {
     auto emittersTitle = prism::make<prism::Label>("Emitters", prism::FontRole::Medium);
     emittersHeader->add(emittersTitle, CentreSlot());
     emittersHeader->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
-    m_addEmitterButton = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Success);
+    m_addEmitterButton = prism::make<prism::Button>("Add", prism::Icon::Plus, prism::ButtonStyle::Primary);
     m_addEmitterButton->onClick = [this] {
         ShowAddEmitterMenu(m_addEmitterButton ? m_addEmitterButton->rect() : prism::Rect{});
     };
@@ -1378,7 +1376,7 @@ void EditorVfxEditor::Refresh() {
         } else {
             m_playButton->setText("Play");
             m_playButton->setIcon(prism::Icon::Play);
-            m_playButton->setStyle(prism::ButtonStyle::Success);
+            m_playButton->setStyle(prism::ButtonStyle::Primary);
         }
     }
     if (m_previewStateBadge && m_previewStatePill) {

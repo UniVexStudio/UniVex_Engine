@@ -46,6 +46,13 @@ void Label::paint(Canvas& c) {
   c.textIn(fontFor(m_font), m_rect.deflated(m_pad), m_text, col, m_align);
 }
 
+void drawFocusRing(Canvas& c, const Widget& w, Rect r, float radius) {
+  if (!w.focused() || !Application::exists() || !Application::get().focusVisible()) return;
+  const Theme& t = theme();
+  const float rad = (radius < 0 ? t.radius : radius) + 1.f;
+  c.strokeRoundRect(r.inflated(1), rad, t.highlight, 2);
+}
+
 // ------------------------------------------------------------------ Button
 Button::Button(std::string text, Icon icon, ButtonStyle st)
     : m_text(std::move(text)), m_icon(icon), m_style(st) {}
@@ -54,11 +61,12 @@ Vec2 Button::measure(Vec2) {
   const Theme& t = theme();
   const Font& f = *t.ui;
   bool iconOnly = m_text.empty();
-  float w = 0, h = m_style == ButtonStyle::Toolbar ? 26.f : t.controlH + 2;
+  float w = 0, h = m_style == ButtonStyle::Toolbar ? t.controlH + 4 : t.controlH + 2;
   if (m_icon != Icon::None) w += 16;
   if (m_icon != Icon::None && !iconOnly) w += 6;
   if (!iconOnly) w += std::ceil(f.width(m_text));
   w += iconOnly ? 10 : (m_style == ButtonStyle::Toolbar ? 14 : 20);
+  h = std::max(h, t.minTarget);                 // nothing pressable is smaller than the density's minimum
   if (iconOnly) w = std::max(w, h);
   return m_desired = constrain({w, h});
 }
@@ -78,10 +86,6 @@ void Button::paint(Canvas& c) {
     break;
   case ButtonStyle::Flat:
     bg = down ? t.controlPress : (hot ? t.controlHover : Color(0, 0, 0, 0));
-    break;
-  case ButtonStyle::Success:
-    bg = !en ? t.control : (down ? t.success.darken(0.2f) : (hot ? t.success.lighten(0.1f) : t.success));
-    fg = en ? Color(255, 255, 255) : t.textDisabled;
     break;
   case ButtonStyle::Toolbar:
     if (m_checked) bg = down ? t.rowSelected.darken(0.2f) : t.rowSelected;
@@ -119,6 +123,7 @@ void Button::paint(Canvas& c) {
     if (tw > 0.f && availW > 0.f) c.textIn(f, {x, m_rect.y, availW, m_rect.h}, m_text, fg, HAlign::Left, true);
     c.popClip();
   }
+  drawFocusRing(c, *this, m_rect);
 }
 
 bool Button::onMouseDown(const MouseEvent& e) {
@@ -149,14 +154,16 @@ bool Button::onMouseUp(const MouseEvent& e) {
 
 // ------------------------------------------------------------------ CheckBox
 Vec2 CheckBox::measure(Vec2) {
-  float w = 14 + (m_label.empty() ? 0.f : 7.f + std::ceil(theme().ui->width(m_label)));
-  return m_desired = constrain({w, theme().controlH});
+  const float box = theme().glyphBox();
+  float w = box + (m_label.empty() ? 0.f : 7.f + std::ceil(theme().ui->width(m_label)));
+  return m_desired = constrain({w, std::max(theme().controlH, theme().minTarget)});
 }
 
 void CheckBox::paint(Canvas& c) {
   const Theme& t = theme();
   bool en = enabled();
-  Rect b{m_rect.x, std::floor(m_rect.y + (m_rect.h - 14) * 0.5f), 14, 14};
+  const float bs = t.glyphBox();
+  Rect b{m_rect.x, std::floor(m_rect.y + (m_rect.h - bs) * 0.5f), bs, bs};
   if (m_checked && en) {
     c.fillRoundRect(b, 3, m_hovered ? t.highlight.lighten(0.1f) : t.highlight);
     drawIcon(c, Icon::Check, b.inflated(-1), t.window, 1.7f);
@@ -166,7 +173,8 @@ void CheckBox::paint(Canvas& c) {
     if (m_checked) drawIcon(c, Icon::Check, b.inflated(-1), t.textDisabled, 1.7f);
   }
   if (!m_label.empty())
-    c.textIn(*t.ui, {m_rect.x + 21, m_rect.y, m_rect.w - 21, m_rect.h}, m_label, en ? t.text : t.textDisabled);
+    c.textIn(*t.ui, {m_rect.x + bs + 7, m_rect.y, m_rect.w - bs - 7, m_rect.h}, m_label, en ? t.text : t.textDisabled);
+  drawFocusRing(c, *this, b);
 }
 
 bool CheckBox::onMouseUp(const MouseEvent& e) {
@@ -185,7 +193,7 @@ float Segmented::segW(int i) const {
 Vec2 Segmented::measure(Vec2) {
   float w = 4;
   for (int i = 0; i < int(m_items.size()); i++) w += segW(i);
-  return m_desired = constrain({w, 26});
+  return m_desired = constrain({w, std::max(theme().controlH + 4, theme().minTarget)});
 }
 
 int Segmented::indexAt(Vec2 p) const {
@@ -224,6 +232,20 @@ void Segmented::paint(Canvas& c) {
     if (tw > 0) c.textIn(*t.ui, {cx, r.y, tw + 1, r.h}, it.text, fg, HAlign::Left, false);
     x += w;
   }
+  drawFocusRing(c, *this, m_rect, 4);
+}
+
+bool Segmented::onKeyDown(const KeyEvent& e) {
+  const int n = int(m_items.size());
+  if (n == 0) return false;
+  int next = m_sel;
+  if (e.key == Key::Left || e.key == Key::Up) next = std::max(0, m_sel - 1);
+  else if (e.key == Key::Right || e.key == Key::Down) next = std::min(n - 1, m_sel + 1);
+  else if (e.key == Key::Home) next = 0;
+  else if (e.key == Key::End) next = n - 1;
+  else return false;
+  if (next != m_sel) setSelected(next, true);
+  return true;
 }
 
 bool Segmented::onMouseDown(const MouseEvent& e) {
@@ -256,6 +278,23 @@ bool Slider::onMouseDown(const MouseEvent& e) {
   setFromX(e.pos.x);
   return true;
 }
+bool Slider::onKeyDown(const KeyEvent& e) {
+  const float span = m_max - m_min;
+  const float step = m_step > 0 ? m_step : span / 100.f;
+  const float big = std::max(step, span / 10.f);
+  float v = m_value;
+  if (e.key == Key::Left || e.key == Key::Down) v -= step;
+  else if (e.key == Key::Right || e.key == Key::Up) v += step;
+  else if (e.key == Key::PageDown) v -= big;
+  else if (e.key == Key::PageUp) v += big;
+  else if (e.key == Key::Home) v = m_min;
+  else if (e.key == Key::End) v = m_max;
+  else return false;
+  setValue(v, true);
+  if (onCommit) onCommit(m_value);
+  return true;
+}
+
 bool Slider::onMouseMove(const MouseEvent& e) {
   if (m_drag) setFromX(e.pos.x);
   return m_drag;
@@ -279,6 +318,7 @@ void Slider::paint(Canvas& c) {
   }
   c.strokeRoundRect(m_rect, 3, m_drag ? t.highlight : (m_hovered && en ? t.borderStrong : t.borderSoft));
   c.textIn(*t.ui, m_rect, fmtNum(m_value, m_dec, m_suffix), en ? t.textBright : t.textDisabled, HAlign::Center);
+  drawFocusRing(c, *this, m_rect);
 }
 
 // ------------------------------------------------------------------ ComboBox popup
@@ -289,7 +329,7 @@ public:
             std::vector<bool> disabled = {})
       : m_items(std::move(items)), m_disabled(std::move(disabled)), m_sel(sel), m_hover(sel), m_minW(minW),
         m_pick(std::move(pick)) {}
-  float rowH() const { return std::max(20.f, theme().rowH); }
+  float rowH() const { return std::max(20.f, theme().rowH + 2); }
   float contentH() const { return float(m_items.size()) * rowH(); }
   Vec2 measure(Vec2 avail) override {
     float w = m_minW;
@@ -356,7 +396,7 @@ public:
     if (e.button != MouseButton::Left) return false;
     const Rect inner = listRect();
     const bool needBar = VScrollbar::needed(contentH(), inner.h);
-    const float barHitW = (Application::exists() && Application::get().platform().singleSurface()) ? 20.f : VScrollbar::W;
+    const float barHitW = (Application::exists() && Application::get().platform().singleSurface()) ? std::max(20.f, theme().scrollHitW()) : theme().scrollHitW();
     if (needBar && e.pos.x >= inner.right() - barHitW) {
       m_bar.mouseDown(e.pos, inner, contentH(), m_scroll);
       clampScroll();
@@ -456,7 +496,7 @@ void ComboBox::setSelected(int i, bool notify) {
 Vec2 ComboBox::measure(Vec2) {
   float w = 60;
   for (auto& s : m_items) w = std::max(w, std::ceil(theme().ui->width(s)) + 34);
-  return m_desired = constrain({w, theme().controlH});
+  return m_desired = constrain({w, std::max(theme().controlH, theme().minTarget)});
 }
 
 void ComboBox::paint(Canvas& c) {
@@ -466,6 +506,27 @@ void ComboBox::paint(Canvas& c) {
   c.strokeRoundRect(m_rect, 3, m_open ? t.highlight : (m_hovered && en ? t.borderStrong : t.borderSoft));
   c.textIn(*t.ui, {m_rect.x + 8, m_rect.y, m_rect.w - 28, m_rect.h}, text(), en ? t.text : t.textDisabled);
   drawIcon(c, Icon::ChevronDown, {m_rect.right() - 20, m_rect.y + (m_rect.h - 16) * 0.5f, 16, 16}, en ? t.textDim : t.textDisabled, 1.4f);
+  drawFocusRing(c, *this, m_rect);
+}
+
+bool ComboBox::onKeyDown(const KeyEvent& e) {
+  if (!enabled() || m_items.empty()) return false;
+  const int n = int(m_items.size());
+  if (e.key == Key::Enter || e.key == Key::Space) {
+    // Opens the list, as a click does.
+    MouseEvent click;
+    click.button = MouseButton::Left;
+    return onMouseDown(click);
+  }
+  int dir = 0;
+  if (e.key == Key::Up || e.key == Key::Left) dir = -1;
+  else if (e.key == Key::Down || e.key == Key::Right) dir = 1;
+  else return false;
+  // The next item that can be chosen, without wrapping.
+  for (int i = m_sel + dir; i >= 0 && i < n; i += dir) {
+    if (!isItemDisabled(i)) { setSelected(i, true); break; }
+  }
+  return true;
 }
 
 bool ComboBox::onMouseDown(const MouseEvent& e) {

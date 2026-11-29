@@ -65,4 +65,63 @@ Math::Vector2 ResolveUIAnchoredPosition(const UIAnchorComponent& value,
     return ResolveUIAnchoredRect(value, parentRect).position;
 }
 
+UIAnchorComponent MakeUIAnchorForPreset(const UIAnchorPreset preset, const Math::Rect& rect, const Math::Rect& parentRect) noexcept {
+    // Where each axis is pinned: 0 start, 0.5 middle, 1 end, or stretched from 0 to 1.
+    struct Axis {
+        float min;
+        float max;
+    };
+    Axis horizontal{0.0F, 0.0F};
+    Axis vertical{0.0F, 0.0F};
+    switch (preset) {
+        case UIAnchorPreset::TopLeft: horizontal = {0.0F, 0.0F}; vertical = {0.0F, 0.0F}; break;
+        case UIAnchorPreset::Top: horizontal = {0.5F, 0.5F}; vertical = {0.0F, 0.0F}; break;
+        case UIAnchorPreset::TopRight: horizontal = {1.0F, 1.0F}; vertical = {0.0F, 0.0F}; break;
+        case UIAnchorPreset::Left: horizontal = {0.0F, 0.0F}; vertical = {0.5F, 0.5F}; break;
+        case UIAnchorPreset::Centre: horizontal = {0.5F, 0.5F}; vertical = {0.5F, 0.5F}; break;
+        case UIAnchorPreset::Right: horizontal = {1.0F, 1.0F}; vertical = {0.5F, 0.5F}; break;
+        case UIAnchorPreset::BottomLeft: horizontal = {0.0F, 0.0F}; vertical = {1.0F, 1.0F}; break;
+        case UIAnchorPreset::Bottom: horizontal = {0.5F, 0.5F}; vertical = {1.0F, 1.0F}; break;
+        case UIAnchorPreset::BottomRight: horizontal = {1.0F, 1.0F}; vertical = {1.0F, 1.0F}; break;
+        case UIAnchorPreset::StretchTop: horizontal = {0.0F, 1.0F}; vertical = {0.0F, 0.0F}; break;
+        case UIAnchorPreset::StretchMiddle: horizontal = {0.0F, 1.0F}; vertical = {0.5F, 0.5F}; break;
+        case UIAnchorPreset::StretchBottom: horizontal = {0.0F, 1.0F}; vertical = {1.0F, 1.0F}; break;
+        case UIAnchorPreset::StretchLeft: horizontal = {0.0F, 0.0F}; vertical = {0.0F, 1.0F}; break;
+        case UIAnchorPreset::StretchCentre: horizontal = {0.5F, 0.5F}; vertical = {0.0F, 1.0F}; break;
+        case UIAnchorPreset::StretchRight: horizontal = {1.0F, 1.0F}; vertical = {0.0F, 1.0F}; break;
+        case UIAnchorPreset::StretchAll: horizontal = {0.0F, 1.0F}; vertical = {0.0F, 1.0F}; break;
+    }
+    const Math::Vector2 parentSize{std::max(0.0F, parentRect.size.x), std::max(0.0F, parentRect.size.y)};
+    UIAnchorComponent anchor;
+    anchor.anchorMin = Math::Vector2{horizontal.min, vertical.min};
+    anchor.anchorMax = Math::Vector2{horizontal.max, vertical.max};
+    anchor.offsetMin = Math::Vector2{rect.position.x - (parentRect.position.x + horizontal.min * parentSize.x),
+                                     rect.position.y - (parentRect.position.y + vertical.min * parentSize.y)};
+    anchor.offsetMax = Math::Vector2{rect.position.x + rect.size.x - (parentRect.position.x + horizontal.max * parentSize.x),
+                                     rect.position.y + rect.size.y - (parentRect.position.y + vertical.max * parentSize.y)};
+    return anchor;
+}
+
+const char* UIAnchorPresetName(const UIAnchorPreset preset) noexcept {
+    switch (preset) {
+        case UIAnchorPreset::TopLeft: return "Top left";
+        case UIAnchorPreset::Top: return "Top";
+        case UIAnchorPreset::TopRight: return "Top right";
+        case UIAnchorPreset::Left: return "Left";
+        case UIAnchorPreset::Centre: return "Centre";
+        case UIAnchorPreset::Right: return "Right";
+        case UIAnchorPreset::BottomLeft: return "Bottom left";
+        case UIAnchorPreset::Bottom: return "Bottom";
+        case UIAnchorPreset::BottomRight: return "Bottom right";
+        case UIAnchorPreset::StretchTop: return "Stretch across, top";
+        case UIAnchorPreset::StretchMiddle: return "Stretch across, middle";
+        case UIAnchorPreset::StretchBottom: return "Stretch across, bottom";
+        case UIAnchorPreset::StretchLeft: return "Stretch down, left";
+        case UIAnchorPreset::StretchCentre: return "Stretch down, centre";
+        case UIAnchorPreset::StretchRight: return "Stretch down, right";
+        case UIAnchorPreset::StretchAll: return "Stretch to fill";
+    }
+    return "";
+}
+
 } // namespace AE::Scene
