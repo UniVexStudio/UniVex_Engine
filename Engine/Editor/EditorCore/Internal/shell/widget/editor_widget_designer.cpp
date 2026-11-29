@@ -438,7 +438,11 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
                 break;
             }
             case Kind::Image:
-                c.fillRect(v, item.color);
+                if (item.picture && !item.picture->Empty()) {
+                    c.blitBlend(item.picture->argb.data(), item.picture->width, item.picture->height, item.picture->width, v);
+                } else {
+                    c.fillRect(v, item.color);
+                }
                 break;
             case Kind::ProgressBar: {
                 c.fillRoundRect(v, 3.0F * s, prism::Color(30, 32, 36));

@@ -4,6 +4,7 @@
 #include "editor_widget_arrange.h"
 #include "editor_widget_canvas_view.h"
 #include "editor_widget_icons.h"
+#include "editor_widget_image.h"
 #include "editor_widget_safe_zone.h"
 #include "editor_widget_snap.h"
 #include "entity.h"
@@ -13,6 +14,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +45,8 @@ public:
         std::string text;
         prism::Color color{255, 255, 255};
         /// A Button's colours when the pointer is over it and when it is pressed.
+        /// An Image's picture (already tinted), or none: it is then a flat colour.
+        std::shared_ptr<const WidgetImagePixels> picture;
         prism::Color hoverColor{255, 255, 255};
         prism::Color pressedColor{255, 255, 255};
         float fontSize = 16.0F;

@@ -1705,6 +1705,12 @@ void EditorEntityEditor::RefreshDesigner() {
                 const auto& i = em.GetComponent<Scene::UIImageComponent>(entity);
                 item.rect = fromRect(i.rect);
                 item.color = toColor(i.tintColor, *kind == WidgetKind::Spacer ? 1.0F : i.alpha);
+                if (*kind == WidgetKind::Image && i.textureAssetGuid != Asset::kInvalidAssetGuid) {
+                    item.picture = WidgetPicture(i.textureAssetGuid, i.tintColor, i.alpha);
+                    // A picture arriving or changing must rebuild the Designer's items.
+                    Hash(signature, i.textureAssetGuid.value);
+                    Hash(signature, static_cast<std::uint64_t>(item.picture ? item.picture->width * 100003 + item.picture->height : 0));
+                }
                 break;
             }
             case WidgetKind::ProgressBar: {
@@ -2194,6 +2200,31 @@ void EditorEntityEditor::ResizeWidget(const Scene::Entity entity, const prism::R
     static_cast<void>(ResizeAnyWidget(em, entity, ToEngineRect(rect), ToEngineRect(m_resizeStartRect), true, set));
     m_resizeWidget = Scene::kInvalidEntity;
     m_designerSignature = 0;
+}
+
+std::shared_ptr<const WidgetImagePixels> EditorEntityEditor::WidgetPicture(const Asset::AssetGuid guid, const Math::Vector3& tint, const float alpha) {
+    const auto toByte = [](const float v) { return static_cast<std::uint8_t>(std::lround(std::clamp(v, 0.0F, 1.0F) * 255.0F)); };
+    const std::uint8_t rgb[3] = {toByte(tint.x), toByte(tint.y), toByte(tint.z)};
+    const std::uint64_t key = guid.value * 1000003ULL + (static_cast<std::uint64_t>(rgb[0]) << 24U) + (static_cast<std::uint64_t>(rgb[1]) << 16U) +
+                              (static_cast<std::uint64_t>(rgb[2]) << 8U) + static_cast<std::uint64_t>(toByte(alpha));
+    if (const auto found = m_pictureCache.find(key); found != m_pictureCache.end()) {
+        return found->second;
+    }
+    // A picture is read once: tinted copies are kept (a few hundred KB each), a missing one is remembered as none.
+    if (m_pictureCache.size() > 96U) {
+        m_pictureCache.clear();
+    }
+    std::shared_ptr<const WidgetImagePixels> result;
+    const std::filesystem::path path = m_editor.m_services->GetAssetDatabase().Resolve(guid);
+    Asset::TextureAsset texture;
+    if (!path.empty() && Asset::LoadTextureAssetSource(path, texture)) {
+        WidgetImagePixels pixels = MakeWidgetImagePixels(texture, 512, rgb, alpha);
+        if (!pixels.Empty()) {
+            result = std::make_shared<const WidgetImagePixels>(std::move(pixels));
+        }
+    }
+    m_pictureCache.emplace(key, result);
+    return result;
 }
 
 void EditorEntityEditor::AddImageWidget(const std::string& contentPath, const prism::Vec2 at) {

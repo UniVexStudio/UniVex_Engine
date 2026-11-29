@@ -25,6 +25,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace prism {
@@ -240,6 +241,9 @@ private:
     void ApplyAnchorPreset(Scene::UIAnchorPreset preset);
     /// A picture dropped on the Designer from the Content Browser: an Image widget showing it.
     void AddImageWidget(const std::string& contentPath, prism::Vec2 at);
+    /// The picture of an Image widget, ready for the canvas (tinted, shrunk to fit), read once and kept.
+    [[nodiscard]] std::shared_ptr<const WidgetImagePixels> WidgetPicture(Asset::AssetGuid guid, const Math::Vector3& tint, float alpha);
+    std::unordered_map<std::uint64_t, std::shared_ptr<const WidgetImagePixels>> m_pictureCache;
     /// A corner-handle resize: live while held, one undo step when let go.
     void ResizeWidget(Scene::Entity entity, prism::Rect rect, bool finished);
     Scene::Entity m_resizeWidget = Scene::kInvalidEntity;

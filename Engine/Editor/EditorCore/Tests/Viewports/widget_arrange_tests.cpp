@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "editor_widget_arrange.h"
+#include "editor_widget_image.h"
 #include "editor_widget_safe_zone.h"
 
 namespace AE::Editor {
@@ -123,6 +124,62 @@ TEST(WidgetArrangeTest, ScalingDownNeverMakesAWidgetSmallerThanTheMinimum) {
     const std::vector<prism::Rect> scaled = ScaleRectsAbout(rects, prism::Vec2{0.0F, 0.0F}, 0.01F, 0.01F, 4.0F);
     EXPECT_FLOAT_EQ(scaled[0].w, 4.0F);
     EXPECT_FLOAT_EQ(scaled[0].h, 4.0F);
+}
+
+namespace {
+Asset::TextureAsset MakeTexture(const std::uint32_t w, const std::uint32_t h, const std::uint8_t r, const std::uint8_t g, const std::uint8_t b,
+                                const std::uint8_t a) {
+    Asset::TextureAsset texture;
+    texture.width = w;
+    texture.height = h;
+    texture.format = Asset::TextureAssetFormat::RGBA8Unorm;
+    for (std::uint32_t i = 0U; i < w * h; ++i) {
+        texture.pixels.push_back(static_cast<std::byte>(r));
+        texture.pixels.push_back(static_cast<std::byte>(g));
+        texture.pixels.push_back(static_cast<std::byte>(b));
+        texture.pixels.push_back(static_cast<std::byte>(a));
+    }
+    return texture;
+}
+} // namespace
+
+TEST(WidgetImageTest, PixelsAreRepackedAsAlphaRedGreenBlue) {
+    const std::uint8_t white[3] = {255, 255, 255};
+    const WidgetImagePixels pixels = MakeWidgetImagePixels(MakeTexture(2U, 2U, 0x11, 0x22, 0x33, 0x80), 512, white, 1.0F);
+    ASSERT_EQ(pixels.width, 2);
+    ASSERT_EQ(pixels.height, 2);
+    EXPECT_EQ(pixels.argb[0], 0x80112233U);
+}
+
+TEST(WidgetImageTest, TintAndAlphaMultiplyTheirChannels) {
+    const std::uint8_t tint[3] = {255, 128, 0};
+    const WidgetImagePixels pixels = MakeWidgetImagePixels(MakeTexture(1U, 1U, 200, 200, 200, 255), 512, tint, 0.5F);
+    ASSERT_FALSE(pixels.Empty());
+    const std::uint32_t p = pixels.argb[0];
+    EXPECT_EQ((p >> 16U) & 255U, 200U) << "red kept";
+    EXPECT_EQ((p >> 8U) & 255U, 100U) << "green halved";
+    EXPECT_EQ(p & 255U, 0U) << "blue gone";
+    EXPECT_EQ(p >> 24U, 128U) << "alpha halved";
+}
+
+TEST(WidgetImageTest, ABigPictureIsShrunkByWholeStepsToFit) {
+    const std::uint8_t white[3] = {255, 255, 255};
+    const WidgetImagePixels pixels = MakeWidgetImagePixels(MakeTexture(2048U, 1024U, 1, 2, 3, 255), 512, white, 1.0F);
+    EXPECT_EQ(pixels.width, 512);
+    EXPECT_EQ(pixels.height, 256);
+    EXPECT_EQ(pixels.argb.size(), 512U * 256U);
+}
+
+TEST(WidgetImageTest, WhatTheDesignerCannotReadIsEmpty) {
+    const std::uint8_t white[3] = {255, 255, 255};
+    Asset::TextureAsset wrongSize = MakeTexture(2U, 2U, 1, 2, 3, 255);
+    wrongSize.pixels.pop_back();
+    EXPECT_TRUE(MakeWidgetImagePixels(wrongSize, 512, white, 1.0F).Empty());
+    Asset::TextureAsset half = MakeTexture(2U, 2U, 1, 2, 3, 255);
+    half.format = Asset::TextureAssetFormat::RGBA16Float;
+    EXPECT_TRUE(MakeWidgetImagePixels(half, 512, white, 1.0F).Empty());
+    EXPECT_TRUE(MakeWidgetImagePixels(Asset::TextureAsset{}, 512, white, 1.0F).Empty());
+    EXPECT_TRUE(MakeWidgetImagePixels(MakeTexture(2U, 2U, 1, 2, 3, 255), 0, white, 1.0F).Empty());
 }
 
 } // namespace
