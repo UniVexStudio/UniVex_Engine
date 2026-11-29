@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_asset_table.h"
+#include "editor_folder_kind.h"
 #include "editor_layout_store.h"
 #include <functional>
 #include <iterator>
@@ -52,6 +53,8 @@
 #include <map>
 #include <string>
 #include <utility>
+#include <span>
+#include <cmath>
 #include <vector>
 #include <cstddef>
 #include <cstdio>
@@ -319,10 +322,10 @@ class EditorAssetTable::Tile final : public prism::Widget {
 public:
     Tile(EditorAssetTable& owner, const std::size_t entryIndex, std::string name, const ItemType type,
             const bool selected, const std::uint32_t* preview, const int previewW, const int previewH, const float scale,
-            const prism::Vec2 size, const bool row)
+            const prism::Vec2 size, const bool row, const FolderKind folderKind = FolderKind::Plain)
         : m_owner(owner), m_entryIndex(entryIndex), m_name(std::move(name)), m_type(type), m_selected(selected),
           m_preview(preview), m_previewW(previewW), m_previewH(previewH), m_previewScale(scale), m_size(size),
-          m_row(row) {}
+          m_row(row), m_folderKind(folderKind) {}
 
     prism::Vec2 measure(prism::Vec2) override { return m_desired = constrain(m_size); }
     void setSelected(const bool selected) {
@@ -358,6 +361,7 @@ public:
             const float well = prism::assetTileWellHeight(r);
             const prism::Rect box{std::floor(r.x + (r.w - well) * 0.5F), r.y + 4.0F, well, well};
             PaintFolder(c, box);
+            PaintEmblem(c, box, m_folderKind);
             const prism::Rect footer{r.x + 4.0F, box.bottom() + 4.0F, r.w - 8.0F, r.bottom() - box.bottom() - 6.0F};
             c.textIn(*t.medium, prism::Rect{footer.x, footer.y, footer.w, 15.0F}, m_name, m_selected ? t.textBright : t.text,
                      prism::HAlign::Left, true);
@@ -431,6 +435,26 @@ public:
     }
 
 private:
+    /// The emblem of a folder that is for something (BP, C++, UI ...): a small dark pill with the word on the folder's
+    /// front, so the kind of folder reads at a glance.
+    static void PaintEmblem(prism::Canvas& c, const prism::Rect b, const FolderKind kind) {
+        const std::string_view text = FolderEmblemText(kind);
+        if (text.empty()) {
+            return;
+        }
+        const prism::Theme& t = prism::theme();
+        const float h = b.h * 0.72F;
+        const float y = b.y + (b.h - h) * 0.5F;
+        const prism::Rect front{b.x, y + h * 0.26F, b.w, h * 0.74F};
+        const float textW = std::ceil(t.semibold->width(std::string(text)));
+        const float pillH = std::min(front.h - 6.0F, t.semibold->lineHeight() + 4.0F);
+        const float pillW = std::min(front.w - 8.0F, textW + 14.0F);
+        const prism::Rect pill{std::floor(front.x + (front.w - pillW) * 0.5F), std::floor(front.y + (front.h - pillH) * 0.5F + 1.0F), pillW,
+                               pillH};
+        c.fillRoundRect(pill, pill.h * 0.5F, t.window.withAlpha(185));
+        c.textIn(*t.semibold, pill, std::string(text), t.textBright, prism::HAlign::Center, false);
+    }
+
     /// A filled folder, shaded: the tab and back in the darker gold-brown, the front lighter with a
     /// highlight along its top edge and a soft shadow under it.
     static void PaintFolder(prism::Canvas& c, const prism::Rect b) {
@@ -468,6 +492,7 @@ private:
     float m_previewScale = 1.0F;
     prism::Vec2 m_size{108.0F, 136.0F};
     bool m_row = false;
+    FolderKind m_folderKind = FolderKind::Plain;
 };
 
 /// The item area: a click on empty space clears the pick, a right click opens the create menu.
@@ -1130,6 +1155,13 @@ void EditorAssetTable::BuildTiles(const Asset::ProjectFileSnapshot& snapshot) {
                                                             : prism::Vec2(84.0F, 124.0F);   // square wells (see assetTileWellHeight)
     auto tiles = prism::make<TileGrid>(size, rows);
     m_tileWidgets.clear();
+    // What each folder holds (the extensions of the files directly in it), once for the whole listing, for its emblem.
+    std::unordered_map<std::string, std::vector<std::string>> folderContents;
+    for (const Asset::ProjectFileEntry& other : snapshot.entries) {
+        if (other.kind != Asset::ProjectFileEntryKind::Directory) {
+            folderContents[other.relativePath.parent_path().generic_string()].push_back(other.relativePath.extension().generic_string());
+        }
+    }
     m_editor.BeginAnimationIconBatch();   // this folder's clips are drawn first, top-down
     for (std::size_t n = 0; n < m_shown.size(); ++n) {
         const std::size_t i = m_shown[n];
@@ -1157,7 +1189,14 @@ void EditorAssetTable::BuildTiles(const Asset::ProjectFileSnapshot& snapshot) {
                 scale = 0.62F;
             }
         }
-        auto tile = prism::make<Tile>(*this, i, DisplayName(entry), type, selected, pixels, pw, ph, scale, size, rows);
+        FolderKind folderKind = FolderKind::Plain;
+        if (type == ItemType::Folder) {
+            const auto held = folderContents.find(entry.relativePath.generic_string());
+            const std::span<const std::string> extensions =
+                held != folderContents.end() ? std::span<const std::string>(held->second) : std::span<const std::string>{};
+            folderKind = ResolveFolderKind(entry.relativePath.filename().string(), extensions);
+        }
+        auto tile = prism::make<Tile>(*this, i, DisplayName(entry), type, selected, pixels, pw, ph, scale, size, rows, folderKind);
         tile->setTooltip(entry.relativePath.filename().string() + "\nType: " + m_facts[n].type);
         m_tileWidgets.emplace_back(key, tile);
         tiles->add(tile);
