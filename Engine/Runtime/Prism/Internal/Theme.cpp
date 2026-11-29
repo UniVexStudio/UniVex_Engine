@@ -45,6 +45,8 @@ Theme Theme::dark() {
   t.popup = Color::hex(0x2f3237);
   t.card = Color::hex(0x2b2e33);
   t.shadow = Color(0, 0, 0, 150);
+  t.frame = Color::hex(0x40454d);        // 1.9:1 on the window, 1.7:1 on a panel
+  t.frameActive = Color::hex(0x8a909b);  // 5:1 on a panel
   return t;
 }
 
@@ -94,6 +96,8 @@ Theme Theme::light() {
   t.popup = Color::hex(0xffffff);
   t.card = Color::hex(0xffffff);
   t.highlight = Color::hex(0x5a606b);
+  t.frame = Color::hex(0xb4b4be);
+  t.frameActive = Color::hex(0x6a6a74);
   return t;
 }
 
@@ -103,7 +107,7 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
       T(window), T(panel), T(header), T(control), T(controlHover), T(controlPress), T(field), T(border), T(borderSoft),
       T(borderStrong), T(text), T(textDim), T(textDisabled), T(textBright), T(accent), T(accentHover), T(accentDim),
       T(accentText), T(highlight), T(rowHover), T(rowSelected), T(rowSelectedInactive), T(success), T(warning), T(error), T(info),
-      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card), T(shadow)
+      T(axisX), T(axisY), T(axisZ), T(logBg), T(statusBar), T(popup), T(card), T(shadow), T(frame), T(frameActive)
 #undef T
   };
   return v;
@@ -112,7 +116,7 @@ const std::vector<Theme::ColorToken>& Theme::colorTokens() {
 const std::vector<Theme::MetricToken>& Theme::metricTokens() {
   static const std::vector<MetricToken> v = {
 #define T(n) {#n, &Theme::n}
-      T(controlH), T(rowH), T(menuBarH), T(toolbarH), T(tabH), T(statusH), T(pad), T(gap), T(radius), T(radiusCard), T(splitter),
+      T(controlH), T(rowH), T(menuBarH), T(toolbarH), T(tabH), T(statusH), T(pad), T(gap), T(radius), T(radiusCard), T(radiusPanel), T(splitter),
       T(minTarget), T(gloss), T(space1), T(space2), T(space3), T(space4), T(space5), T(space6)
 #undef T
   };

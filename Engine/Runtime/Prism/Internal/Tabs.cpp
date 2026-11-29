@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/Tabs.h"
+#include "prism/Frames.h"
 #include "prism/Application.h"
 
 namespace prism {
@@ -268,6 +269,10 @@ void TabView::paint(Canvas& c) {
     c.textIn(*t.ui, {m_rect.x, m_rect.y + t.tabH, m_rect.w, std::max(0.f, m_rect.h - t.tabH)}, emptyText, t.textDisabled, HAlign::Center);
   if (m_extras) m_extras->paint(c);
   if (m_cur >= 0 && m_cur < count()) m_tabs[size_t(m_cur)].page->paint(c);
+  if (m_framed) {
+    const FrameState state = holdsFocus(*this) ? FrameState::Active : (m_hovered ? FrameState::Hover : FrameState::Rest);
+    drawFrame(c, m_rect, t.radiusPanel, frameOutline(t, state), t.window, false);
+  }
 }
 
 } // namespace prism

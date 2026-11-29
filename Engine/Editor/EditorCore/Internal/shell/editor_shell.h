@@ -28,6 +28,7 @@
 
 #include "entity.h"
 
+#include "prism/Frames.h"
 #include "prism/Menu.h"
 #include "prism/TextInput.h"
 #include "prism/Widget.h"
@@ -225,6 +226,7 @@ private:
     std::shared_ptr<prism::Label> m_statusLabel;
     std::shared_ptr<prism::Button> m_rendererProfileButton;
     std::shared_ptr<prism::Widget> m_dockArea;
+    std::shared_ptr<prism::PanelFrame> m_viewportFrame;
     std::shared_ptr<prism::StackSwitcher> m_dockPages;
     std::vector<std::shared_ptr<prism::Button>> m_dockTabs;
     std::shared_ptr<prism::Widget> m_viewportNameTab;

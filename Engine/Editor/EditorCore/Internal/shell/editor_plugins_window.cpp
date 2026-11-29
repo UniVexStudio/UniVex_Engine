@@ -343,7 +343,7 @@ public:
             const float scale = prism::Application::exists() ? std::max(0.5F, prism::Application::get().platform().dpiScale()) : 1.0F;
             const int side = std::max(1, static_cast<int>(std::lround(r.w * scale)));
             if (side != m_madeSide) {
-                m_made = MakeSquareThumbnail(*m_picture, side, radius * scale);
+                m_made = MakeSquareThumbnail(*m_picture, side, radius * scale, t.frame.argb());
                 m_madeSide = side;
             }
             if (m_made.Valid()) {
@@ -351,6 +351,7 @@ public:
             }
         } else {
             c.fillRoundRect(r, radius, t.field);
+            c.strokeRoundRect(r, radius, t.frame, 1);
             std::string letter = m_name.empty() ? std::string("?") : m_name.substr(0U, 1U);
             for (char& ch : letter) {
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));

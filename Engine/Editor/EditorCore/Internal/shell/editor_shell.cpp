@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_shell.h"
+#include "prism/Frames.h"
 #include "editor_soft_keyboard.h"
 #include "editor_plugins_window.h"
 #include "editor_layout_store.h"
@@ -861,6 +862,7 @@ prism::Ref<prism::Widget> EditorShell::BuildOutliner() {
     page->add(drop, prism::Slot{1.0F});
 
     m_outlinerTabs = prism::make<prism::TabView>();
+    m_outlinerTabs->setFramed(true);
     m_outlinerTabs->addTab("Outliner", prism::Icon::Layers, Panel(page));
     return m_outlinerTabs;
 }
@@ -882,13 +884,19 @@ prism::Ref<prism::Widget> EditorShell::BuildViewport() {
     stack->add(m_viewport);
     stack->add(m_gizmos);
     stack->add(m_cameraScreen);
-    return stack;
+    // The viewport has the same frame as the panels, with the 3D picture showing through it and its corners rounded over
+    // the picture; it is the active one while the view has the keyboard or is being driven.
+    m_viewportFrame = prism::make<prism::PanelFrame>();
+    m_viewportFrame->setFilled(false);
+    m_viewportFrame->setChild(stack);
+    return m_viewportFrame;
 }
 
 prism::Ref<prism::Widget> EditorShell::BuildDetails() {
     // #17 tab, #18 search, #20 the selected object's components (#21 scroll), drawn from the
     // engine's component metadata (EditorDetails).
     m_detailsTabs = prism::make<prism::TabView>();
+    m_detailsTabs->setFramed(true);
     m_detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details2.Build()));
     return m_detailsTabs;
 }
@@ -901,7 +909,9 @@ prism::Ref<prism::Widget> EditorShell::BuildDock() {
     m_dockPages->addPage(Panel(m_dockPanels.BuildConsole()));
     m_dockPages->addPage(Panel(m_dockPanels.BuildProfiler()));
     m_dockPages->addPage(Panel(m_dockPanels.BuildSearch()));
-    return m_dockPages;
+    auto frame = prism::make<prism::PanelFrame>();
+    frame->setChild(m_dockPages);
+    return frame;
 }
 
 prism::Ref<prism::Widget> EditorShell::BuildDockBar() {

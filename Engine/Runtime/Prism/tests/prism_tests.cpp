@@ -4,6 +4,7 @@
 #include <prism/Commands.h>
 #include <prism/Containers.h>
 #include <prism/Cards.h>
+#include <prism/Frames.h>
 #include <prism/Controls.h>
 #include <prism/EngineView.h>
 #include <prism/Tabs.h>
@@ -1088,6 +1089,98 @@ static void testAdaptive(Application& app) {
   app.setTooltipDelayMs(550);
   CHECK(theme().density == Density::Compact && near(b->measure({300, 300}).y, compactH));
   app.setPointerKind(PointerKind::Mouse);
+}
+
+static double contrastOf(Color a, Color b);
+
+static void testFrames(Application& app) {
+  SECTION("frames");
+  // The outline is quiet but visible on the window and on the panel it frames; the active one reads clearly.
+  for (const Theme& t : {Theme::dark(), Theme::light()}) {
+    CHECK(contrastOf(t.frame, t.window) >= 1.5 && contrastOf(t.frame, t.panel) >= 1.5);
+    CHECK(contrastOf(t.frameActive, t.panel) >= 3.0);
+    CHECK(frameOutline(t, FrameState::Rest) == t.frame && frameOutline(t, FrameState::Active) == t.frameActive);
+    CHECK(!(frameOutline(t, FrameState::Hover) == t.frame) && !(frameOutline(t, FrameState::Hover) == t.frameActive));
+  }
+  CHECK(near(Theme::dark().radiusPanel, 4.f));
+  std::string err;
+  Theme j = Theme::dark();
+  CHECK(j.applyJson(R"({"frame":"#112233","radiusPanel":6})", &err) && err.empty() && j.frame == Color(0x11, 0x22, 0x33) && near(j.radiusPanel, 6.f));
+
+  const Theme& t = theme();
+  const Color panelC = t.panel, windowC = t.window;
+  auto px = [](Canvas& cv, int x, int y) { return cv.pixels()[size_t(y) * size_t(cv.width()) + size_t(x)] & 0xFFFFFFu; };
+
+  // A frame: the outline on its edge, rounded corners in the gap colour, the panel colour inside, a hint of light on top.
+  auto inner = make<Spacer>();
+  inner->setFixedSize(60, 40);
+  auto frame = make<PanelFrame>();
+  frame->setChild(inner);
+  Canvas cv; cv.resize(200, 120);
+  cv.clear(windowC);
+  frame->measure({200, 120});
+  frame->arrange({10, 10, 100, 60});
+  frame->paint(cv);
+  CHECK(px(cv, 60, 10) == (t.frame.argb() & 0xFFFFFFu));                      // the top edge is the outline
+  CHECK(px(cv, 10, 40) == (t.frame.argb() & 0xFFFFFFu));                      // and the left edge
+  CHECK(px(cv, 10, 10) == (windowC.argb() & 0xFFFFFFu));                      // the corner is the gap colour, rounded
+  CHECK(px(cv, 60, 40) == (panelC.argb() & 0xFFFFFFu));                       // the inside is the panel
+  CHECK(px(cv, 60, 11) != (panelC.argb() & 0xFFFFFFu) && px(cv, 60, 11) != (t.frame.argb() & 0xFFFFFFu));   // light just inside the top
+  CHECK(px(cv, 111, 40) == (windowC.argb() & 0xFFFFFFu));                     // nothing beyond the frame
+
+  // Two frames a gap apart do not make a second line between them.
+  auto second = make<PanelFrame>();
+  second->setChild(make<Spacer>());
+  second->measure({200, 120});
+  second->arrange({114, 10, 60, 60});
+  second->paint(cv);
+  for (int x = 111; x < 114; x++) CHECK(px(cv, x, 40) == (windowC.argb() & 0xFFFFFFu));
+
+  // Without a fill, what is behind shows through (a 3D view under the UI), but the corners are still rounded.
+  Canvas under; under.resize(200, 120);
+  under.clear(Color(200, 40, 40));
+  auto hole = make<PanelFrame>();
+  hole->setFilled(false);
+  hole->setChild(make<Spacer>());
+  hole->measure({200, 120});
+  hole->arrange({10, 10, 100, 60});
+  hole->paint(under);
+  CHECK(px(under, 60, 40) == 0xC82828u);                                      // untouched inside
+  CHECK(px(under, 10, 10) == (windowC.argb() & 0xFFFFFFu));                   // the corner masked over the picture
+  CHECK(px(under, 60, 10) == (t.frame.argb() & 0xFFFFFFu));
+
+  // The state: rest, hover, active by focus, active by being told.
+  app.hostResize(300, 160);
+  auto button = make<Button>("In");
+  auto holder = make<PanelFrame>();
+  holder->setChild(button);
+  app.setRoot(holder);
+  app.tick();
+  CHECK(holder->state() == FrameState::Rest);
+  app.injectMouseMove({holder->rect().x + 3, holder->rect().y + 3});
+  CHECK(holder->state() == FrameState::Hover);
+  app.setFocus(button.get());
+  CHECK(holder->state() == FrameState::Active);
+  app.setFocus(nullptr);
+  app.injectMouseMove({-50, -50});
+  CHECK(holder->state() == FrameState::Rest);
+  holder->setActive(true);
+  CHECK(holder->state() == FrameState::Active);
+  holder->setActive(false);
+  CHECK(holder->state() == FrameState::Rest);
+
+  // A framed tab view draws the same outline around its whole area.
+  auto tabs = make<TabView>();
+  tabs->setFramed(true);
+  tabs->addTab("One", Icon::None, make<Spacer>());
+  Canvas tv; tv.resize(200, 120);
+  tv.clear(windowC);
+  tabs->measure({200, 120});
+  tabs->arrange({10, 10, 120, 80});
+  tabs->paint(tv);
+  CHECK(tabs->framed());
+  CHECK(px(tv, 70, 10) == (t.frame.argb() & 0xFFFFFFu) && px(tv, 10, 50) == (t.frame.argb() & 0xFFFFFFu));
+  CHECK(px(tv, 10, 10) == (windowC.argb() & 0xFFFFFFu));
 }
 
 static void testLayoutContainers(Application& app) {
@@ -4006,6 +4099,7 @@ int main(int argc, char** argv) {
   testCards(app);
   testDesignTokens(app);
   testAdaptive(app);
+  testFrames(app);
   testHitAndRouting(app);
   testFloatingPopupKeys(app);
   testDialogButtonsReadFields(app);

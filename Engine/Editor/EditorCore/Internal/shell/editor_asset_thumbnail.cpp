@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_asset_thumbnail.h"
+#include "prism/Frames.h"
 
 #include "editor.h"
 
@@ -210,10 +211,10 @@ void AssetThumbnail::paint(prism::Canvas& c) {
         c.fillRoundRect(r, t.radius, t.field);
         c.textIn(*t.small, r, m_hasAsset ? "..." : "Empty", t.textDim, prism::HAlign::Center, true);
     }
-    // No frame: a ring only while the pointer is on it, since it can be clicked to be seen larger.
-    if (hovered()) {
-        c.strokeRect(r, t.highlight, 1);
-    }
+    // The picture's frame: the soft panel outline, brighter while the pointer is on it (it can be clicked to be seen
+    // larger), with the corners rounded over the picture.
+    prism::drawFrame(c, r, t.radiusPanel, prism::frameOutline(t, hovered() ? prism::FrameState::Active : prism::FrameState::Rest),
+                     t.panel, false);
 }
 
 bool AssetThumbnail::onMouseDown(const prism::MouseEvent& e) {

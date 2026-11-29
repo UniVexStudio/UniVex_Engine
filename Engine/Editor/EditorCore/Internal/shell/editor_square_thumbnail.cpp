@@ -33,24 +33,22 @@ struct Premultiplied {
     return (static_cast<std::uint32_t>(std::lround(a * 255.0F)) << 24U) | (channel(p.r) << 16U) | (channel(p.g) << 8U) | channel(p.b);
 }
 
-/// How much of the pixel at `(x, y)` (its centre) lies inside a `size` square with corners rounded by `radius`.
-[[nodiscard]] float CornerCoverage(const int x, const int y, const int size, const float radius) noexcept {
-    if (radius <= 0.0F) {
-        return 1.0F;
-    }
+/// How much of the pixel at `(x, y)` (its centre) lies inside a `size` square with corners rounded by `radius`, the square
+/// drawn `inset` pixels smaller on every side (a rounded-box distance, so the edge is antialiased on the straight sides too).
+[[nodiscard]] float BoxCoverage(const int x, const int y, const int size, const float radius, const float inset) noexcept {
     const float half = static_cast<float>(size) * 0.5F;
-    const float px = std::fabs(static_cast<float>(x) + 0.5F - half) - (half - radius);
-    const float py = std::fabs(static_cast<float>(y) + 0.5F - half) - (half - radius);
-    if (px <= 0.0F || py <= 0.0F) {
-        return 1.0F;
-    }
-    const float distance = std::sqrt(px * px + py * py) - radius;   // negative inside the rounded corner
+    const float boxHalf = half - inset;
+    const float r = std::clamp(radius - inset, 0.0F, std::max(0.0F, boxHalf));
+    const float qx = std::fabs(static_cast<float>(x) + 0.5F - half) - (boxHalf - r);
+    const float qy = std::fabs(static_cast<float>(y) + 0.5F - half) - (boxHalf - r);
+    const float outside = std::sqrt(std::max(qx, 0.0F) * std::max(qx, 0.0F) + std::max(qy, 0.0F) * std::max(qy, 0.0F));
+    const float distance = outside + std::min(std::max(qx, qy), 0.0F) - r;   // negative inside
     return std::clamp(0.5F - distance, 0.0F, 1.0F);
 }
 
 } // namespace
 
-ImageArgb MakeSquareThumbnail(const ImageArgb& source, const int size, const float cornerRadius) {
+ImageArgb MakeSquareThumbnail(const ImageArgb& source, const int size, const float cornerRadius, const std::uint32_t outlineArgb) {
     if (!source.Valid() || size < 1) {
         return {};
     }
@@ -59,6 +57,7 @@ ImageArgb MakeSquareThumbnail(const ImageArgb& source, const int size, const flo
     const int y0 = (source.height - side) / 2;
     const float radius = std::clamp(cornerRadius, 0.0F, static_cast<float>(size) * 0.5F);
     const float scale = static_cast<float>(side) / static_cast<float>(size);   // source pixels per result pixel
+    const float outlineAlpha = static_cast<float>((outlineArgb >> 24U) & 0xFFU) / 255.0F;
 
     ImageArgb out;
     out.width = size;
@@ -122,8 +121,25 @@ ImageArgb MakeSquareThumbnail(const ImageArgb& source, const int size, const flo
                 sum.b = lerp(p00.b, p10.b, p01.b, p11.b);
                 sum.a = lerp(p00.a, p10.a, p01.a, p11.a);
             }
-            out.pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x)] =
-                Pack(sum, CornerCoverage(x, y, size, radius));
+            const float outer = BoxCoverage(x, y, size, radius, 0.0F);
+            if (outlineAlpha > 0.0F) {
+                // The ring: what is inside the edge but not inside the edge one pixel in. The outline is laid over the
+                // picture with that weight; over an empty corner it leaves only the ring's own (antialiased) alpha.
+                const float ring = std::clamp(outer - BoxCoverage(x, y, size, radius, 1.0F), 0.0F, 1.0F) * outlineAlpha;
+                const std::uint32_t base = Pack(sum, outer);
+                const float baseA = static_cast<float>((base >> 24U) & 0xFFU) / 255.0F;
+                const auto mix = [&](const unsigned shift) {
+                    const float b = static_cast<float>((base >> shift) & 0xFFU);
+                    const float o = static_cast<float>((outlineArgb >> shift) & 0xFFU);
+                    const float a = ring + baseA * (1.0F - ring);
+                    return a <= 0.0F ? 0U : static_cast<std::uint32_t>(std::clamp(std::lround((o * ring + b * baseA * (1.0F - ring)) / a), 0L, 255L));
+                };
+                const float a = ring + baseA * (1.0F - ring);
+                out.pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x)] =
+                    (static_cast<std::uint32_t>(std::lround(std::clamp(a, 0.0F, 1.0F) * 255.0F)) << 24U) | (mix(16U) << 16U) | (mix(8U) << 8U) | mix(0U);
+            } else {
+                out.pixels[static_cast<std::size_t>(y) * static_cast<std::size_t>(size) + static_cast<std::size_t>(x)] = Pack(sum, outer);
+            }
         }
     }
     return out;

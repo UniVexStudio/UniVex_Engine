@@ -143,6 +143,46 @@ TEST(SquareThumbnailTest, TransparencyIsKeptAndDoesNotBleedItsHiddenColour) {
     EXPECT_NEAR(static_cast<double>(one.pixels[0] >> 24U), 128.0, 2.0);
 }
 
+TEST(SquareThumbnailTest, AnOutlineIsOneRingJustInsideTheEdgeAndLeavesTheRestAlone) {
+    const ImageArgb source = Stripes(64, 64, true, 64);   // all green
+    constexpr std::uint32_t kOutline = 0xFF404040U;
+    const ImageArgb plain = MakeSquareThumbnail(source, 72, 8.0F, 0U);
+    const ImageArgb ringed = MakeSquareThumbnail(source, 72, 8.0F, kOutline);
+    ASSERT_TRUE(ringed.Valid());
+    EXPECT_EQ(ringed.width, 72);
+    EXPECT_EQ(ringed.height, 72);
+    // On the straight edges the outermost pixel is the outline, the next one in is the picture again.
+    EXPECT_EQ(At(ringed, 36, 0), kOutline);
+    EXPECT_EQ(At(ringed, 0, 36), kOutline);
+    EXPECT_EQ(At(ringed, 71, 36), kOutline);
+    EXPECT_EQ(At(ringed, 36, 71), kOutline);
+    EXPECT_EQ(At(ringed, 36, 1), At(plain, 36, 1));
+    EXPECT_EQ(At(ringed, 36, 36), At(plain, 36, 36)) << "the middle is the picture";
+    // The rounded corner stays transparent outside and the ring follows the arc: still no opaque pixel in the very corner.
+    EXPECT_EQ(At(ringed, 0, 0) >> 24U, 0U);
+    // No picture pixel was moved or resized: every pixel two or more in from the edge is the same with and without it.
+    for (int y = 3; y < 69; ++y) {
+        for (int x = 3; x < 69; ++x) {
+            const bool nearCorner = (x < 12 || x > 59) && (y < 12 || y > 59);
+            if (!nearCorner) {
+                EXPECT_EQ(At(ringed, x, y), At(plain, x, y)) << x << "," << y;
+            }
+        }
+    }
+}
+
+TEST(SquareThumbnailTest, ATranslucentOutlineBlendsWithThePictureAndNoOutlineChangesNothing) {
+    const ImageArgb source = Stripes(64, 64, true, 64);
+    const ImageArgb faint = MakeSquareThumbnail(source, 40, 0.0F, 0x80FFFFFFU);
+    const std::uint32_t edge = At(faint, 20, 0);
+    EXPECT_EQ(edge >> 24U, 0xFFU) << "over an opaque picture the pixel stays opaque";
+    EXPECT_GT((edge >> 16U) & 0xFFU, 100U) << "red rose toward white";
+    EXPECT_LT((edge >> 16U) & 0xFFU, 160U);
+    const ImageArgb a = MakeSquareThumbnail(source, 40, 5.0F);
+    const ImageArgb b = MakeSquareThumbnail(source, 40, 5.0F, 0U);
+    EXPECT_EQ(a.pixels, b.pixels);
+}
+
 TEST(SquareThumbnailTest, NothingComesOutOfNothing) {
     EXPECT_FALSE(MakeSquareThumbnail(ImageArgb{}, 32, 0.0F).Valid());
     EXPECT_FALSE(MakeSquareThumbnail(Stripes(8, 8, true, 2), 0, 0.0F).Valid());

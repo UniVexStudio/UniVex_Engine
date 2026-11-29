@@ -190,7 +190,8 @@ public:
     /// Columns and tile width for a row `width` wide.
     [[nodiscard]] static std::pair<int, float> Fit(const float width, const float baseWidth, const bool rows) {
         const float gap = rows ? 2.0F : kGap;
-        int columns = std::max(1, static_cast<int>(std::floor((width + gap) / (baseWidth + gap))));
+        // Rounded, not floored: a few pixels less width must not drop a column and make every tile a quarter bigger.
+        int columns = std::max(1, static_cast<int>(rows ? std::floor((width + gap) / (baseWidth + gap)) : std::round((width + gap) / (baseWidth + gap))));
         if (!rows) {
             columns = std::max(columns, kMinColumns);
             const int fitMin = std::max(1, static_cast<int>(std::floor((width + gap) / (kMinTile + gap))));

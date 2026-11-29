@@ -34,6 +34,9 @@ struct Theme {
   Color card;
   // The colour popups, toasts and floating windows cast their shadow in (black with an alpha).
   Color shadow;
+  // The outline of a panel, a viewport or a picture (`frame`: quiet but visible against the window and the panel it
+  // sits on), and the same outline when it is the active one (`frameActive`: something in it has the keyboard).
+  Color frame, frameActive;
 
   // Metrics (set by setDensity; the values below are Compact)
   float controlH = 22;     // standard control height
@@ -46,6 +49,7 @@ struct Theme {
   float gap = 4;           // gap between related controls
   float radius = 3;        // controls and fields
   float radiusCard = 6;    // cards, popups, thumbnails
+  float radiusPanel = 4;   // the frame of a panel, a viewport or a picture
   float splitter = 4;      // gap between docked panels
   float minTarget = 0;     // the smallest width or height of anything that is pressed (0: no minimum)
   float gloss = 0.3f;      // 0 = matte, flat chrome ... 1 = glossy highlights / sheens / specular (thumbnails, node headers)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "prism/AssetBrowser.h"
+#include "prism/Frames.h"
 #include "prism/Application.h"
 #include "prism/PbrRenderer.h"
 #include <algorithm>
@@ -416,6 +417,13 @@ void paintAssetTile(Canvas& c, Rect tr, const AssetRecord& asset, bool isSel, bo
   c.pushClip(thumbRect);
   drawAssetThumbnail(c, asset, thumbRect);
   c.popClip();
+  // The picture's frame: the soft panel outline (brighter when the tile is picked or the pointer is on it), the corners
+  // rounded over the picture in the colour the tile has behind it.
+  {
+    const Color behind = isSel ? t.rowSelected : (isHov ? t.panel.mix(Color(255, 255, 255), 0.05f) : t.panel);
+    drawFrame(c, thumbRect, t.radiusPanel, frameOutline(t, isSel ? FrameState::Active : (isHov ? FrameState::Hover : FrameState::Rest)),
+              behind, false);
+  }
 
   // Unsaved marker (top-right)
   if (asset.isModified) {
