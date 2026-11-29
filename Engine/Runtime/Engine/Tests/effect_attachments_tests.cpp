@@ -174,6 +174,11 @@ TEST_F(EffectAttachmentsTest, WhenTheObjectItRidesIsDestroyedTheEffectStopsWhere
     Move(target, {5.0F, 0.0F, 0.0F});
     effects.Update(world, entityManager, 0.1F);
     ASSERT_NEAR(PositionOf(handle).x, 5.0F, kEpsilon);
+    // Some particles are in the air, so stopping has something to let finish.
+    for (int step = 0; step < 5; ++step) {
+        world.Tick(0.1F);
+    }
+    ASSERT_GT(world.TryGetInstance(handle)->GetLiveCount(), 0U);
 
     entityManager.DestroyEntity(target);
     effects.Update(world, entityManager, 0.1F);
