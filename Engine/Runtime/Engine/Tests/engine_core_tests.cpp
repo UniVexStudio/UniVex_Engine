@@ -74,6 +74,10 @@
 #include "area_component.h"
 #include "audio_source_component.h"
 #include "camera_component.h"
+#include "canvas_component.h"
+#include "hierarchy_component.h"
+#include "name_component.h"
+#include "ui_view_3d_component.h"
 #include "character_controller_component.h"
 #include "pawn.h"
 #include "solid_body_component.h"
@@ -6390,6 +6394,59 @@ TEST(EngineCoreTest, WindowedMode_VfxSpritesRenderAdditiveAlphaSoftAndTemplateLe
             shotsDir / "v3a_fountain_sparks_level.png", rgba, kWinW, kWinH, 16U, 16U, 288U, 208U));
     }
 
+    engine.Shutdown();
+}
+
+TEST(EngineCoreTest, UIView3D_ShowsTheWidgetsStageThroughItsCameraEvenWithNoAssetNamed) {
+    EngineCore engine(MakeTestConfig());
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+
+    const auto named = [&](const std::string& name, const Scene::Entity parent) {
+        const Scene::Entity entity = entityManager.CreateEntity();
+        entityManager.AddComponent<Scene::NameComponent>(entity, Scene::NameComponent{name});
+        entityManager.AddComponent<Scene::TransformComponent>(entity, Scene::TransformComponent{});
+        if (parent != Scene::kInvalidEntity) {
+            sceneGraph.SetParent(entityManager, entity, parent);
+        }
+        return entity;
+    };
+    // A widget: a Canvas holding a 3D View that names no asset, and a Stage with its camera.
+    const Scene::Entity canvas = named("Widget", Scene::kInvalidEntity);
+    entityManager.AddComponent<Scene::CanvasComponent>(canvas, Scene::CanvasComponent{});
+    const Scene::Entity view = named("View", canvas);
+    entityManager.AddComponent<Scene::UIView3DComponent>(view, Scene::UIView3DComponent{});
+    const Scene::Entity stage = named(std::string(Scene::kWidgetStageName), canvas);
+    const Scene::Entity camera = named(std::string(Scene::kWidgetStageCameraName), stage);
+    Scene::CameraComponent lens{};
+    lens.fieldOfViewDegrees = 41.0F;
+    entityManager.AddComponent<Scene::CameraComponent>(camera, lens);
+
+    for (int i = 0; i < 3; ++i) {
+        engine.TickFrame();
+    }
+    const Scene::UIView3DComponent& shown = entityManager.GetComponent<Scene::UIView3DComponent>(view);
+    EXPECT_TRUE(shown.stageCameraValid) << "the Stage is the picture; no asset is needed";
+    EXPECT_EQ(shown.widgetStage, stage);
+    EXPECT_FLOAT_EQ(shown.stageCameraFieldOfViewDegrees, 41.0F);
+    EXPECT_FALSE(entityManager.IsAlive(shown.stageRoot)) << "no asset stands on the ModelSpot";
+    EXPECT_LT(Scene::UIView3DStagePosition(0U).y, -10000.0F);
+    EXPECT_LT(shown.stageCameraPosition.y, -10000.0F) << "the camera moved with its Stage, far from the level";
+
+    // Without a Stage there is nothing to show (and the runtime says so once).
+    const Scene::Entity bareCanvas = named("Bare", Scene::kInvalidEntity);
+    entityManager.AddComponent<Scene::CanvasComponent>(bareCanvas, Scene::CanvasComponent{});
+    const Scene::Entity bareView = named("BareView", bareCanvas);
+    entityManager.AddComponent<Scene::UIView3DComponent>(bareView, Scene::UIView3DComponent{});
+    for (int i = 0; i < 3; ++i) {
+        engine.TickFrame();
+    }
+    const Scene::UIView3DComponent& empty = entityManager.GetComponent<Scene::UIView3DComponent>(bareView);
+    EXPECT_FALSE(empty.stageCameraValid);
+    EXPECT_EQ(empty.widgetStage, Scene::kInvalidEntity);
+    EXPECT_TRUE(empty.missingStageReported);
     engine.Shutdown();
 }
 

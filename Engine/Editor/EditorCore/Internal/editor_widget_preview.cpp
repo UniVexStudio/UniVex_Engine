@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
-// The Widget Editor's 3D View preview. A 3D View shows an entity asset in the game (the runtime
-// stands it on a stage of its own); in the Designer the same asset stands in a small world of its
-// own beside the level and the widget - lit, on the studio floor, turning as it will in the game -
-// and the Designer shows that view where the widget is.
+// The Widget Editor's 3D View preview. A 3D View shows the widget's Stage in the game (the runtime
+// moves a copy of it to a stage of its own, with the asset on its ModelSpot); in the Designer the
+// same Stage stands in a small world of its own beside the level and the widget - lit, seen
+// through its StageCamera, the asset turning as it will in the game - and the Designer shows that
+// view where the widget is.
 #include "editor.h"
 
 #include "document_scene.h"
@@ -68,7 +69,7 @@ void DestroyTree(Core::EngineServices& services, const Scene::Entity root) {
 std::uint64_t Editor::RenderWidgetPreview(const WidgetPreviewRequest& request, const Math::Vector2& size,
                                                 Math::Vector2& outUsed) {
     outUsed = Math::Vector2{0.0F, 0.0F};
-    if (request.assetPath.empty() || !m_viewports.widgetPreview || !m_documentSceneFactory || size.x < 8.0F || size.y < 8.0F) {
+    if (request.stage.empty() || !m_viewports.widgetPreview || !m_documentSceneFactory || size.x < 8.0F || size.y < 8.0F) {
         return 0U;
     }
     if (!m_widgetPreview.has_value()) {
@@ -84,24 +85,26 @@ std::uint64_t Editor::RenderWidgetPreview(const WidgetPreviewRequest& request, c
     Scene::IEntityManager& em = services.GetEntityManager();
     Scene::ISceneGraph& graph = services.GetSceneGraph();
 
-    // The asset, stood in the preview's world again when the widget names another.
+    // The asset on the ModelSpot, stood in the preview's world again when the widget names another.
     if (preview.assetPath != request.assetPath || (preview.root != Scene::kInvalidEntity && !em.IsAlive(preview.root))) {
         DestroyTree(services, preview.root);
         preview.root = Scene::kInvalidEntity;
         preview.assetPath = request.assetPath;
-        std::filesystem::path absolute = m_services->GetFileSystem().ResolveRealPath(request.assetPath);
+        std::filesystem::path absolute;
         std::error_code error;
-        if (absolute.empty() || !std::filesystem::is_regular_file(absolute, error)) {
-            absolute = m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() / request.assetPath;
+        if (!request.assetPath.empty()) {
+            absolute = m_services->GetFileSystem().ResolveRealPath(request.assetPath);
+            if (absolute.empty() || !std::filesystem::is_regular_file(absolute, error)) {
+                absolute = m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() / request.assetPath;
+            }
         }
-        if (std::filesystem::is_regular_file(absolute, error)) {
+        if (!request.assetPath.empty() && std::filesystem::is_regular_file(absolute, error)) {
             const Asset::AssetGuid guid = services.GetAssetDatabase().Register(absolute);
             if (guid != Asset::kInvalidAssetGuid) {
                 preview.root = services.GetPrefabSystem().Instantiate(em, graph, services.GetAssetDatabase(), guid,
                                                                             Scene::kInvalidEntity);
             }
         }
-        preview.framedRadius = 0.0F;   // frame again
     }
     // The widget's Stage, rebuilt when it changed in the editor.
     if (request.stage != preview.stageBytes || (preview.stage != Scene::kInvalidEntity && !em.IsAlive(preview.stage))) {
@@ -121,52 +124,39 @@ std::uint64_t Editor::RenderWidgetPreview(const WidgetPreviewRequest& request, c
             }
         }
     }
-    if (preview.root == Scene::kInvalidEntity || !em.IsAlive(preview.root) ||
-        !em.HasComponent<Scene::TransformComponent>(preview.root)) {
+    // Seen through the Stage's StageCamera, as the game will: no Stage camera, no picture.
+    if (preview.stageCamera == Scene::kInvalidEntity || !em.IsAlive(preview.stageCamera)) {
         return 0U;
     }
-    // On the Stage the asset stands on its ModelSpot; alone, at the middle of the studio.
-    const Scene::Entity spot = em.IsAlive(preview.stage) ? FindNamedUnder(services, preview.stage, Scene::kWidgetModelSpotName)
-                                                              : Scene::kInvalidEntity;
-    {
+    // The asset, when there is one, stands on the ModelSpot and turns as it will in the game.
+    const auto now = std::chrono::steady_clock::now();
+    if (preview.root != Scene::kInvalidEntity && em.IsAlive(preview.root) && em.HasComponent<Scene::TransformComponent>(preview.root)) {
+        const Scene::Entity spot = FindNamedUnder(services, preview.stage, Scene::kWidgetModelSpotName);
         const Scene::Entity parent = em.HasComponent<Scene::HierarchyComponent>(preview.root)
                                             ? em.GetComponent<Scene::HierarchyComponent>(preview.root).parent
                                             : Scene::kInvalidEntity;
         if (parent != spot) {
             graph.SetParent(em, preview.root, spot);
         }
-    }
-
-    // Turning as it will in the game.
-    const auto now = std::chrono::steady_clock::now();
-    if (preview.lastFrame.time_since_epoch().count() != 0) {
-        const float dt = std::min(0.1F, std::chrono::duration<float>(now - preview.lastFrame).count());
-        preview.spinDegrees = std::fmod(preview.spinDegrees + request.spinDegreesPerSecond * dt, 360.0F);
+        if (preview.lastFrame.time_since_epoch().count() != 0) {
+            const float dt = std::min(0.1F, std::chrono::duration<float>(now - preview.lastFrame).count());
+            preview.spinDegrees = std::fmod(preview.spinDegrees + request.spinDegreesPerSecond * dt, 360.0F);
+        }
+        Scene::TransformComponent transform = em.GetComponent<Scene::TransformComponent>(preview.root);
+        Math::Quaternion turn{};
+        if (Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F},
+                                      (request.yawDegrees + preview.spinDegrees) * (Math::kPi / 180.0F), turn)) {
+            transform.localPosition = Math::Vector3{0.0F, 0.0F, 0.0F};
+            transform.localRotation = turn;
+            transform.rotationEditMode = Scene::RotationEditMode::Quaternion;
+            graph.SetLocalTransform(em, preview.root, transform);
+        }
     }
     preview.lastFrame = now;
-    Scene::TransformComponent transform = em.GetComponent<Scene::TransformComponent>(preview.root);
-    Math::Quaternion turn{};
-    if (Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F},
-                                  (request.yawDegrees + preview.spinDegrees) * (Math::kPi / 180.0F), turn)) {
-        transform.localPosition = Math::Vector3{0.0F, 0.0F, 0.0F};
-        transform.localRotation = turn;
-        transform.rotationEditMode = Scene::RotationEditMode::Quaternion;
-        graph.SetLocalTransform(em, preview.root, transform);
-    }
     graph.Update(em);
 
-    // Framed on the look-at height, as far back as the widget's camera stands.
     ViewportOverlayState& state = preview.overlay;
-    const std::array<float, 3> target{0.0F, request.lookAtHeight, 0.0F};
-    const float radius = std::max(0.5F, request.cameraDistance * 0.4F);
-    if (target != preview.framedTarget || std::fabs(radius - preview.framedRadius) > 1.0e-3F) {
-        preview.framedTarget = target;
-        preview.framedRadius = radius;
-        state.studioTarget = target;
-        state.studioRadius = radius;
-        ++state.studioFramingSerial;
-    }
-    state.studioView = true;
+    state.studioView = false;
     state.entityAuthoringView = true;
     state.gameWorkspaceActive = false;
     state.hostDrawsGizmos = false;
@@ -175,15 +165,12 @@ std::uint64_t Editor::RenderWidgetPreview(const WidgetPreviewRequest& request, c
     state.colliderLines.clear();
     state.input = EditorViewportInput{};
 
-    // On a Stage the view looks through its StageCamera, as the game will; else the studio.
-    const bool throughStage = preview.stageCamera != Scene::kInvalidEntity && em.IsAlive(preview.stageCamera);
-    state.studioView = !throughStage;
 
     // The view draws whatever document is active: for this call, the preview's world.
     Core::EngineServices* const previous = m_services;
     const Scene::Entity previousCamera = m_previewCamera;
     m_services = &services;
-    m_previewCamera = throughStage ? preview.stageCamera : Scene::kInvalidEntity;
+    m_previewCamera = preview.stageCamera;
     std::uint64_t texture = 0U;
     try {
         texture = m_viewports.widgetPreview(size, outUsed, state);

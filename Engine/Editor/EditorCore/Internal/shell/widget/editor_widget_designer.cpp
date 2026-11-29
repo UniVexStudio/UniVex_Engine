@@ -72,11 +72,13 @@ prism::Rect WidgetDesignerView::ViewRectOf(const Scene::Entity entity) const {
             continue;
         }
         const prism::Rect v = ToView(item.rect);
+        // Only what is both on the canvas and inside the view is shown.
         const prism::Rect canvas = CanvasRect();
-        const float x0 = std::max(v.x, canvas.x);
-        const float y0 = std::max(v.y, canvas.y);
-        const float x1 = std::min(v.right(), canvas.right());
-        const float y1 = std::min(v.bottom(), canvas.bottom());
+        const prism::Rect view = Viewport();
+        const float x0 = std::max({v.x, canvas.x, view.x});
+        const float y0 = std::max({v.y, canvas.y, view.y});
+        const float x1 = std::min({v.right(), canvas.right(), view.right()});
+        const float y1 = std::min({v.bottom(), canvas.bottom(), view.bottom()});
         if (x1 - x0 < 2.0F || y1 - y0 < 2.0F) {
             return prism::Rect{};
         }
@@ -95,18 +97,32 @@ prism::Vec2 WidgetDesignerView::measure(const prism::Vec2 available) {
     return constrain(prism::Vec2{std::max(available.x, 200.0F), std::max(available.y, 150.0F)});
 }
 
-float WidgetDesignerView::Scale() const {
+prism::Rect WidgetDesignerView::Viewport() const {
     const prism::Rect r = rect();
-    const float margin = 36.0F;
-    return std::max(0.05F, std::min((r.w - 2.0F * margin) / m_designW, (r.h - 2.0F * margin - 18.0F) / m_designH));
+    // The top strip carries the size and zoom readout.
+    return prism::Rect{r.x, r.y + 18.0F, r.w, std::max(0.0F, r.h - 18.0F)};
+}
+
+float WidgetDesignerView::Scale() const {
+    return m_view.Zoom(Viewport(), m_designW, m_designH);
+}
+
+float WidgetDesignerView::Zoom() const {
+    return Scale();
 }
 
 prism::Rect WidgetDesignerView::CanvasRect() const {
-    const prism::Rect r = rect();
-    const float s = Scale();
-    const float w = std::floor(m_designW * s);
-    const float h = std::floor(m_designH * s);
-    return prism::Rect{std::floor(r.x + (r.w - w) * 0.5F), std::floor(r.y + 18.0F + (r.h - 18.0F - h) * 0.5F), w, h};
+    return m_view.Canvas(Viewport(), m_designW, m_designH);
+}
+
+void WidgetDesignerView::FitCanvas() {
+    m_view.Fit();
+    invalidate();
+}
+
+void WidgetDesignerView::ActualSizeCanvas() {
+    m_view.ActualSize();
+    invalidate();
 }
 
 float WidgetDesignerView::MeasureText(const std::string_view text, const float fontSize) {
@@ -152,16 +168,27 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     }
     const prism::Rect canvas = CanvasRect();
     const float s = Scale();
+    // Everything below is cut to the view: zoomed in, the canvas is bigger than it.
+    const prism::Rect view = Viewport();
+    c.pushClip(view);
     c.shadow(canvas, 2.0F, 10, prism::Color(0, 0, 0, 120));
     c.fillRect(canvas, prism::Color(46, 52, 62));
     c.gradientV(canvas, prism::Color(54, 62, 76), prism::Color(36, 40, 48));
     c.strokeRect(canvas, prism::Color(90, 96, 108));
-    c.textIn(*t.small, prism::Rect{canvas.x, canvas.y - 18.0F, canvas.w, 16.0F},
+    c.popClip();
+    // The readout is pinned to the top of the view, so it stays where it can be read when zoomed.
+    c.textIn(*t.small, prism::Rect{r.x + 6.0F, r.y + 1.0F, r.w - 12.0F, 16.0F},
              std::to_string(static_cast<int>(m_designW)) + " x " + std::to_string(static_cast<int>(m_designH)) + "   (" +
-                 std::to_string(static_cast<int>(std::lround(s * 100.0F))) + "%)",
+                 std::to_string(static_cast<int>(std::lround(s * 100.0F))) + "%" + (m_view.IsFit() ? ", fit" : "") +
+                 ")   wheel: zoom   middle button: pan   F: fit   1: 100%",
              t.textDim, prism::HAlign::Left, false);
 
-    c.pushClip(canvas);
+    // The canvas cut to the view.
+    const float clipX0 = std::max(canvas.x, view.x);
+    const float clipY0 = std::max(canvas.y, view.y);
+    const prism::Rect canvasClip{clipX0, clipY0, std::max(0.0F, std::min(canvas.right(), view.right()) - clipX0),
+                                 std::max(0.0F, std::min(canvas.bottom(), view.bottom()) - clipY0)};
+    c.pushClip(canvasClip);
     for (const Item& item : m_items) {
         if (!item.visible) {
             continue;
@@ -315,7 +342,7 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
                     c.blitBlend(icon.pixels, icon.size, icon.size, icon.size, prism::Rect{v.x + 4.0F, v.y + 4.0F, 16.0F, 16.0F});
                 }
                 c.textIn(*t.small, prism::Rect{v.x + 24.0F, v.y + 4.0F, std::max(0.0F, v.w - 28.0F), 16.0F},
-                         item.text.empty() ? std::string("3D View - pick what it shows in Inspector") : item.text, prism::Color(220, 228, 240),
+                         item.text.empty() ? std::string("3D View - the widget's Stage") : item.text, prism::Color(220, 228, 240),
                          prism::HAlign::Left, true);
                 c.textIn(*t.small, prism::Rect{v.x + 4.0F, v.bottom() - 18.0F, std::max(0.0F, v.w - 8.0F), 16.0F}, "Live 3D in the game",
                          prism::Color(150, 160, 178), prism::HAlign::Center, true);
@@ -337,6 +364,7 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
     c.popClip();
 
     // Hover and selection on top: an outline, and handles on the selected one.
+    c.pushClip(view);
     for (const Item& item : m_items) {
         if (!item.visible || (item.entity != m_selected && item.entity != m_hover)) {
             continue;
@@ -356,6 +384,7 @@ void WidgetDesignerView::paint(prism::Canvas& c) {
             c.strokeRect(frame, prism::Color(t.highlight.r, t.highlight.g, t.highlight.b, 140));
         }
     }
+    c.popClip();
 }
 
 int WidgetDesignerView::HandleAt(const prism::Vec2 p) const {
@@ -377,6 +406,9 @@ int WidgetDesignerView::HandleAt(const prism::Vec2 p) const {
 }
 
 prism::Cursor WidgetDesignerView::cursor() const {
+    if (m_panning) {
+        return prism::Cursor::SizeAll;
+    }
     if (m_resizeCorner >= 0 || m_hoverCorner >= 0) {
         return prism::Cursor::SizeAll;
     }
@@ -384,6 +416,14 @@ prism::Cursor WidgetDesignerView::cursor() const {
 }
 
 bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
+    if (prism::Application::exists()) {
+        prism::Application::get().setFocus(this);
+    }
+    if (e.button == prism::MouseButton::Middle) {
+        m_panning = true;
+        m_panLast = e.pos;
+        return true;
+    }
     if (e.button != prism::MouseButton::Left) {
         return false;
     }
@@ -413,6 +453,12 @@ bool WidgetDesignerView::onMouseDown(const prism::MouseEvent& e) {
 }
 
 bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
+    if (m_panning) {
+        m_view.PanBy(Viewport(), m_designW, m_designH, e.pos - m_panLast);
+        m_panLast = e.pos;
+        invalidate();
+        return true;
+    }
     if (m_resizeCorner >= 0) {
         const float s = Scale();
         const float dx = std::round((e.pos.x - m_resizePress.x) / s);
@@ -487,6 +533,10 @@ bool WidgetDesignerView::onMouseMove(const prism::MouseEvent& e) {
 }
 
 bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
+    if (e.button == prism::MouseButton::Middle && m_panning) {
+        m_panning = false;
+        return true;
+    }
     if (e.button == prism::MouseButton::Left && m_resizeCorner >= 0) {
         m_resizeCorner = -1;
         if (m_resized && onResized) {
@@ -508,6 +558,38 @@ bool WidgetDesignerView::onMouseUp(const prism::MouseEvent& e) {
     }
     m_moved = false;
     return true;
+}
+
+bool WidgetDesignerView::onMouseWheel(const prism::MouseEvent& e) {
+    if (e.wheel.y == 0.0F) {
+        return false;
+    }
+    const prism::Rect viewport = Viewport();
+    if ((e.mods & prism::ModShift) != 0U || (e.mods & prism::ModCtrl) != 0U) {
+        // Shift: sideways; Ctrl: up and down. A notch moves 60 window pixels.
+        const float step = e.wheel.y * 60.0F;
+        m_view.PanBy(viewport, m_designW, m_designH,
+                     (e.mods & prism::ModShift) != 0U ? prism::Vec2{step, 0.0F} : prism::Vec2{0.0F, step});
+    } else {
+        m_view.ZoomAround(viewport, m_designW, m_designH, e.pos, e.wheel.y > 0.0F ? 1.15F : 1.0F / 1.15F);
+    }
+    invalidate();
+    return true;
+}
+
+bool WidgetDesignerView::onKeyDown(const prism::KeyEvent& e) {
+    if ((e.mods & (prism::ModCtrl | prism::ModAlt)) != 0U) {
+        return false;
+    }
+    if (e.key == prism::Key::F) {
+        FitCanvas();
+        return true;
+    }
+    if (e.key == prism::Key::N1) {
+        ActualSizeCanvas();
+        return true;
+    }
+    return false;
 }
 
 } // namespace AE::Editor

@@ -1976,9 +1976,14 @@ void EngineCore::SyncUIView3DStages(const float deltaSeconds) {
                 }
             }
         }
-        // The widget's own Stage (the Stage tab's world), when this view stands its asset on it.
+        // The widget's own Stage (the Stage tab's world): it is what the view shows. A widget with
+        // a 3D View but no Stage shows nothing, and says so once.
         const Math::Vector3 stagePosition = Scene::UIView3DStagePosition(view.stageSlot);
-        const Scene::Entity stage = view.useWidgetStage ? FindWidgetStage(entity) : Scene::kInvalidEntity;
+        const Scene::Entity stage = FindWidgetStage(entity);
+        if (stage == Scene::kInvalidEntity && !view.missingStageReported) {
+            view.missingStageReported = true;
+            AE_WARNING("EngineCore: a 3D View has no Stage in its widget, so it shows nothing (open the widget in the Widget Editor)");
+        }
         if (stage != view.widgetStage) {
             view.widgetStage = stage;
             view.stageCameraValid = false;

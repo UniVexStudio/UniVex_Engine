@@ -236,6 +236,8 @@ private:
     /// The Stage tab (2): the widget's 3D world. 0 Designer, 1 Graph.
     bool m_stageMode = false;
     void SetWidgetPage(int page);
+    /// True when the open widget holds a 3D View: the Stage tab is there only then.
+    [[nodiscard]] bool HasWidgetView3D() const;
     [[nodiscard]] Scene::Entity FindWidgetStage() const;
     void EnsureWidgetStage();
     void ShowStageAddMenu();

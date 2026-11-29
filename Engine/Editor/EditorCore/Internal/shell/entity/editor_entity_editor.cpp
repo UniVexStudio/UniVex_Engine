@@ -1356,8 +1356,14 @@ void EditorEntityEditor::SyncBlueprintCrumbs() {
     std::erase_if(m_openBlueprints, [&](const OpenBlueprintEntry& entry) {
         return !em.IsAlive(entry.target) || std::find(objects.begin(), objects.end(), entry.target) == objects.end();
     });
+    // The last 3D View taken out of the widget: nothing is left to show, so the Stage tab goes and
+    // the Designer comes back (the Stage itself stays in the widget).
+    if (m_widgetMode && m_stageMode && !HasWidgetView3D()) {
+        SetWidgetPage(0);
+        return;
+    }
     const std::string active = m_blueprintMode ? m_blueprintPanel.Path() : std::string{};
-    std::string signature = active + (m_blueprintPanel.Dirty() ? "*" : "") + (m_stageMode ? "S" : "") + "|";
+    std::string signature = active + (m_blueprintPanel.Dirty() ? "*" : "") + (m_stageMode ? "S" : "") + (m_widgetMode && HasWidgetView3D() ? "V" : "") + "|";
     if (m_widgetMode) {
         const Scene::IEntityManager& screenEm = m_editor.m_services->GetEntityManager();
         for (const Scene::Entity screen : WidgetScreens()) {
@@ -1428,7 +1434,10 @@ void EditorEntityEditor::SyncBlueprintCrumbs() {
         stage->setTooltip("Stage: the 3D world a 3D View shows its asset in - floor, lights, props, StageCamera, ModelSpot");
         stage->onClick = [this] { SetWidgetPage(2); };
         m_crumbRow->add(graph, Centre());
-        m_crumbRow->add(stage, Centre());
+        // The Stage is what a 3D View shows: its tab is there once the widget has a 3D View.
+        if (HasWidgetView3D()) {
+            m_crumbRow->add(stage, Centre());
+        }
         // On a phone the Designer and the Graph are squeezed beside Components and Details: Focus
         // gives them the whole width.
         auto focus = prism::make<prism::Button>("Focus", prism::Icon::LayoutFull, prism::ButtonStyle::Toolbar);
@@ -1746,7 +1755,8 @@ void EditorEntityEditor::RefreshDesigner() {
             case WidgetKind::View3D: {
                 const auto& view = em.GetComponent<Scene::UIView3DComponent>(entity);
                 item.rect = fromRect(view.rect);
-                item.text = view.assetPath.empty() ? std::string{} : std::filesystem::path(view.assetPath).filename().string();
+                // What stands on the Stage's ModelSpot, or the Stage alone.
+                item.text = view.assetPath.empty() ? std::string("Stage") : std::filesystem::path(view.assetPath).filename().string();
                 break;
             }
             case WidgetKind::Canvas:
@@ -1772,10 +1782,10 @@ void EditorEntityEditor::RefreshDesigner() {
         m_designer->SetItems(std::move(items));
     }
     m_designer->SetSelected(m_editor.GetSelectedEntity());
-    // One 3D View shows its asset live: the selected one, else the first with an asset.
+    // One 3D View shows the widget's Stage live: the selected one, else the first.
     Scene::Entity live = Scene::kInvalidEntity;
     for (const WidgetDesignerView::Item& item : m_designer->Items()) {
-        if (item.kind != WidgetKind::View3D || item.text.empty() || !item.visible) {
+        if (item.kind != WidgetKind::View3D || !item.visible) {
             continue;
         }
         if (item.entity == m_editor.GetSelectedEntity()) {
@@ -2119,6 +2129,16 @@ void EditorEntityEditor::ShowResolutionMenu() {
         item.checked = m_designer && m_designer->Width() == preset.width && m_designer->Height() == preset.height;
         items.push_back(std::move(item));
     }
+    if (m_designer) {
+        // Turn the screen on its side (landscape <-> portrait), and the view of it.
+        items.push_back(prism::MenuItem::Sep());
+        const float width = m_designer->Width();
+        const float height = m_designer->Height();
+        items.push_back(prism::MenuItem::Item(width >= height ? "Rotate to portrait" : "Rotate to landscape",
+                                              [this, width, height] { SetDesignResolution(Math::Vector2{height, width}); }));
+        items.push_back(prism::MenuItem::Item("Fit the screen in the view", [this] { m_designer->FitCanvas(); }, "F"));
+        items.push_back(prism::MenuItem::Item("Show at 100%", [this] { m_designer->ActualSizeCanvas(); }, "1"));
+    }
     prism::showSearchMenu(std::move(items), m_resolutionButton ? m_resolutionButton->rect() : prism::Rect{}, prism::PopupPlacement::Below,
                           "Search sizes");
 }
@@ -2204,6 +2224,10 @@ void EditorEntityEditor::ShowWidgetPalette() {
         }
         if (shape) {
             shape(entities, made, at);
+        }
+        // A 3D View shows the widget's Stage: the first one makes it (and with it the Stage tab).
+        if (entities.HasComponent<Scene::UIView3DComponent>(made)) {
+            EnsureWidgetStage();
         }
         // A Button comes with its label, centred on it, as a Button does in a layout tool.
         if (kind == SceneObjectKind::UIButton) {
@@ -2524,6 +2548,13 @@ void EditorEntityEditor::SetWidgetPage(const int page) {
     if (prism::Application::exists()) {
         prism::Application::get().invalidateLayout();
     }
+}
+
+bool EditorEntityEditor::HasWidgetView3D() const {
+    bool found = false;
+    m_editor.m_services->GetEntityManager().ForEach<Scene::UIView3DComponent>(
+        [&found](const Scene::Entity, const Scene::UIView3DComponent&) { found = true; });
+    return found;
 }
 
 Scene::Entity EditorEntityEditor::FindWidgetStage() const {
@@ -3067,25 +3098,20 @@ void EditorEntityEditor::Render() {
             request.assetPath = component.assetPath;
             request.yawDegrees = component.yawDegrees;
             request.spinDegreesPerSecond = component.spinDegreesPerSecond;
-            request.lookAtHeight = component.lookAtHeight;
-            request.cameraDistance = component.cameraDistance;
-            request.pitchDegrees = component.pitchDegrees;
-            if (component.useWidgetStage) {
-                // The Stage as it is now, snapshotted a few times a second (not every frame).
-                const auto now = std::chrono::steady_clock::now();
-                if (now - m_stageSnapshotTime > std::chrono::milliseconds(250)) {
-                    m_stageSnapshotTime = now;
-                    m_stageSnapshot.clear();
-                    const Scene::Entity stage = FindWidgetStage();
-                    if (stage != Scene::kInvalidEntity) {
-                        if (const std::optional<Scene::SceneSnapshot> snapshot = m_editor.m_services->GetSceneSerializer().Capture(
-                                m_editor.m_services->GetEntityManager(), {stage}, Scene::SceneAssetType::Prefab)) {
-                            m_stageSnapshot = snapshot->bytes;
-                        }
+            // The Stage as it is now, snapshotted a few times a second (not every frame).
+            const auto now = std::chrono::steady_clock::now();
+            if (now - m_stageSnapshotTime > std::chrono::milliseconds(250)) {
+                m_stageSnapshotTime = now;
+                m_stageSnapshot.clear();
+                const Scene::Entity stage = FindWidgetStage();
+                if (stage != Scene::kInvalidEntity) {
+                    if (const std::optional<Scene::SceneSnapshot> snapshot = m_editor.m_services->GetSceneSerializer().Capture(
+                            m_editor.m_services->GetEntityManager(), {stage}, Scene::SceneAssetType::Prefab)) {
+                        m_stageSnapshot = snapshot->bytes;
                     }
                 }
-                request.stage = m_stageSnapshot;
             }
+            request.stage = m_stageSnapshot;
             const float dpiScale = std::max(1.0F, m_host.App().platform().dpiScale());
             Math::Vector2 used{0.0F, 0.0F};
             const std::uint64_t texture = m_editor.RenderWidgetPreview(

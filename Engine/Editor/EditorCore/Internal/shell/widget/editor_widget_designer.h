@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
+#include "editor_widget_canvas_view.h"
 #include "editor_widget_icons.h"
 #include "entity.h"
 #include "prism/Widget.h"
@@ -18,6 +19,8 @@ namespace AE::Editor {
 /// fit, every widget drawn the way the game draws it (text, buttons, images, bars, sliders, check
 /// boxes, text boxes). Clicking picks a widget; dragging moves it (one undo step, made by the
 /// owner through onMoved). What it shows is given to it (SetItems) from the open document.
+/// The mouse wheel zooms around the cursor, the middle button drags the canvas, Shift+wheel and
+/// Ctrl+wheel pan sideways and up and down, F fits the canvas and 1 shows it at 100%.
 class WidgetDesignerView final : public prism::Widget {
 public:
     using Kind = WidgetKind;
@@ -68,14 +71,26 @@ public:
     /// A widget resized from one of its corner handles to `rect` (design pixels): live, then `finished`.
     std::function<void(Scene::Entity, prism::Rect rect, bool finished)> onResized;
 
+    /// The canvas fitted whole in the view (the default), or at one design pixel per window pixel.
+    void FitCanvas();
+    void ActualSizeCanvas();
+    /// The scale the canvas is drawn at (window pixels per design pixel).
+    [[nodiscard]] float Zoom() const;
+    [[nodiscard]] const WidgetCanvasView& CanvasViewState() const noexcept { return m_view; }
+
     prism::Vec2 measure(prism::Vec2 available) override;
     void paint(prism::Canvas& c) override;
     bool onMouseDown(const prism::MouseEvent& e) override;
     bool onMouseMove(const prism::MouseEvent& e) override;
     bool onMouseUp(const prism::MouseEvent& e) override;
+    bool onMouseWheel(const prism::MouseEvent& e) override;
+    bool onKeyDown(const prism::KeyEvent& e) override;
+    bool focusable() const override { return true; }
     prism::Cursor cursor() const override;
 
 private:
+    /// The part of the view the canvas lives in (below the title strip).
+    [[nodiscard]] prism::Rect Viewport() const;
     /// Where the design canvas sits in the view, and its scale.
     [[nodiscard]] prism::Rect CanvasRect() const;
     [[nodiscard]] float Scale() const;
@@ -94,6 +109,9 @@ private:
     prism::Rect m_resizeStart{};
     prism::Vec2 m_resizePress{};
     bool m_resized = false;
+    WidgetCanvasView m_view;
+    bool m_panning = false;
+    prism::Vec2 m_panLast{};
     float m_designW = 1920.0F;
     float m_designH = 1080.0F;
     bool m_dragging = false;

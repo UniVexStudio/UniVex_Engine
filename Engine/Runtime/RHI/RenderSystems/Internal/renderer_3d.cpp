@@ -5777,7 +5777,8 @@ void Renderer3D::CaptureUIViews(Scene::IEntityManager& entityManager, const Scen
             continue;
         }
         const Scene::UIView3DComponent& view = entityManager.GetComponent<Scene::UIView3DComponent>(widget);
-        if (!entityManager.IsAlive(view.stageRoot)) {
+        // The picture is the widget's Stage seen through its StageCamera; no Stage, no picture.
+        if (!view.stageCameraValid) {
             continue;
         }
         const std::uint32_t width = static_cast<std::uint32_t>(std::clamp(std::lround(size.x), 16L, 2048L));
@@ -5795,27 +5796,13 @@ void Renderer3D::CaptureUIViews(Scene::IEntityManager& entityManager, const Scen
             !m_impl->ResizeTargets(width, height)) {
             continue;
         }
-        // The widget's camera, around its stage: back from the look-at point along its tilt.
-        const Math::Vector3 stage = Scene::UIView3DStagePosition(view.stageSlot);
-        const Math::Vector3 target{stage.x, stage.y + view.lookAtHeight, stage.z};
-        const float pitch = view.pitchDegrees * (Math::kPi / 180.0F);
-        Math::Quaternion rotation{};
-        if (!Math::TryMakeAxisAngle(Math::Vector3{1.0F, 0.0F, 0.0F}, pitch, rotation)) {
-            continue;
-        }
-        const Math::Vector3 forward = Math::RotateVector(rotation, Math::Vector3{0.0F, 0.0F, -1.0F});
-        m_impl->probeCapturePosition = target - forward * view.cameraDistance;
-        m_impl->probeCaptureRotation = rotation;
-        m_impl->probeCaptureFovY = view.fieldOfViewDegrees * (Math::kPi / 180.0F);
-        if (view.useWidgetStage && view.stageCameraValid) {
-            // The widget's Stage: through its StageCamera, as the Stage tab frames it.
-            m_impl->probeCapturePosition = view.stageCameraPosition;
-            m_impl->probeCaptureRotation = view.stageCameraRotation;
-            m_impl->probeCaptureFovY = std::clamp(view.stageCameraFieldOfViewDegrees, 5.0F, 150.0F) * (Math::kPi / 180.0F);
-        }
+        // Through the Stage's StageCamera, as the Stage tab frames it.
+        m_impl->probeCapturePosition = view.stageCameraPosition;
+        m_impl->probeCaptureRotation = view.stageCameraRotation;
+        m_impl->probeCaptureFovY = std::clamp(view.stageCameraFieldOfViewDegrees, 5.0F, 150.0F) * (Math::kPi / 180.0F);
         m_impl->captureTransparentBackground = view.transparentBackground;
         m_impl->probeCaptureNear = 0.05F;
-        m_impl->probeCaptureFar = std::max(20.0F, view.cameraDistance * 6.0F);
+        m_impl->probeCaptureFar = 200.0F;
         m_impl->probeCaptureVisibilityLayers = 0xFFFFFFFFU;
         RenderFrameToTarget(entityManager, cameraEntity, capture.color, capture.depth, width, height, 0U);
         capture.ready = true;
