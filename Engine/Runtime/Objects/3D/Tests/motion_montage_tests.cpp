@@ -95,6 +95,57 @@ TEST(MotionMontageTest, BlendsInAndOut) {
     EXPECT_TRUE(HasEvent(events, Kind::Ended, ""));
 }
 
+TEST(MotionMontageTest, EventsCarryTheActionAndTheIndexOfTheirState) {
+    Asset::MotionMontageAsset montage = MakeCombo();
+    // Two states with one name: only the index pairs an end with its begin.
+    const std::size_t first = Asset::AddMontageNotifyState(montage, "trail", 0.2, 0.6, 0U);
+    const std::size_t second = Asset::AddMontageNotifyState(montage, "trail", 0.4, 0.8, 1U);
+    montage.notifyStates[first].action.kind = Asset::MontageNotifyKind::Vfx;
+    montage.notifyStates[first].action.asset = "Effects/Trail.aefx";
+    montage.notifyStates[first].action.bone = "hand_r";
+    montage.notifyStates[second].action.kind = Asset::MontageNotifyKind::Sound;
+    montage.notifyStates[second].action.asset = "Sounds/Whoosh.wav";
+    const std::size_t notify = Asset::AddMontageNotify(montage, "flash", 0.1, 0U);
+    montage.notifies[notify].action.kind = Asset::MontageNotifyKind::CameraShake;
+    montage.notifies[notify].action.shakeStrength = 0.7F;
+
+    MontagePlayback playback;
+    std::vector<MontageEvent> events;
+    ASSERT_TRUE(StartMontage(montage, playback));
+    for (int step = 0; step < 9; ++step) {
+        StepMontage(montage, playback, 0.1, events);   // a state begins and ends between steps, as in a game
+    }
+
+    const auto find = [&events](const Kind kind, const std::int32_t index) -> const MontageEvent* {
+        for (const MontageEvent& event : events) {
+            if (event.kind == kind && event.stateIndex == index) {
+                return &event;
+            }
+        }
+        return nullptr;
+    };
+    const MontageEvent* const instant = find(Kind::Notify, -1);
+    ASSERT_NE(instant, nullptr);
+    EXPECT_EQ(instant->name, "flash");
+    EXPECT_EQ(instant->action.kind, Asset::MontageNotifyKind::CameraShake);
+    EXPECT_FLOAT_EQ(instant->action.shakeStrength, 0.7F);
+
+    const MontageEvent* const beginFirst = find(Kind::NotifyBegin, static_cast<std::int32_t>(first));
+    const MontageEvent* const beginSecond = find(Kind::NotifyBegin, static_cast<std::int32_t>(second));
+    ASSERT_NE(beginFirst, nullptr);
+    ASSERT_NE(beginSecond, nullptr);
+    EXPECT_EQ(beginFirst->action.kind, Asset::MontageNotifyKind::Vfx);
+    EXPECT_EQ(beginFirst->action.bone, "hand_r");
+    EXPECT_EQ(beginSecond->action.kind, Asset::MontageNotifyKind::Sound);
+    // Both windows are over by 0.9 s, each end naming its own state.
+    const MontageEvent* const endFirst = find(Kind::NotifyEnd, static_cast<std::int32_t>(first));
+    const MontageEvent* const endSecond = find(Kind::NotifyEnd, static_cast<std::int32_t>(second));
+    ASSERT_NE(endFirst, nullptr);
+    ASSERT_NE(endSecond, nullptr);
+    EXPECT_EQ(endFirst->name, endSecond->name) << "the same name, told apart by the index";
+    EXPECT_EQ(endFirst->action.kind, Asset::MontageNotifyKind::Vfx);
+}
+
 TEST(MotionMontageTest, RaisesNotifiesAndNotifyStates) {
     Asset::MotionMontageAsset montage = MakeCombo();
     Asset::AddMontageNotify(montage, "hit", 1.2, 0U);

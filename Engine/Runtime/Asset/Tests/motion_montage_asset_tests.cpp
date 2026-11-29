@@ -1,9 +1,15 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
+#include "ae_file_envelope.h"
 #include "motion_montage_asset.h"
 #include "motion_montage_editing.h"
 
+#include <cmath>
+#include <cstddef>
 #include <filesystem>
+#include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -149,6 +155,162 @@ TEST(MotionMontageAssetTest, NotifyColoursAndTrackNamesRoundTrip) {
     ASSERT_TRUE(LoadMotionMontageAsset(path, read));
     EXPECT_EQ(read, montage);
     std::filesystem::remove(path);
+}
+
+namespace {
+
+/// A montage file written by hand: `notifies` is the JSON array text of its notifies.
+[[nodiscard]] bool WriteMontageFile(const std::filesystem::path& path, const std::string& notifies,
+                                    const std::string& notifyStates = "[]") {
+    const std::string text =
+        "{\"format\":\"ae-montage-v1\",\"segments\":[{\"clip\":11,\"clipLength\":1.0}],"
+        "\"sections\":[{\"name\":\"Default\",\"time\":0.0,\"next\":\"\"}],\"notifies\":" + notifies +
+        ",\"notifyStates\":" + notifyStates + "}";
+    const auto* const bytes = reinterpret_cast<const std::byte*>(text.data());
+    return WriteAeFile(path, AssetKind::MotionMontage, std::vector<std::byte>(bytes, bytes + text.size()));
+}
+
+[[nodiscard]] MontageNotifyAction MakeEffectAction() {
+    MontageNotifyAction action;
+    action.kind = MontageNotifyKind::Vfx;
+    action.asset = "Effects/Slash.aefx";
+    action.bone = "hand_r";
+    action.offset = Math::Vector3{0.0F, 0.1F, 0.25F};
+    action.rotationDegrees = Math::Vector3{0.0F, 90.0F, 0.0F};
+    action.follow = false;
+    return action;
+}
+
+} // namespace
+
+TEST(MotionMontageAssetTest, TypedNotifiesRoundTripAndTheDefaultsStayOutOfTheFile) {
+    const std::filesystem::path path = "ae_motion_montage_typed_notifies.aemontage";
+    std::filesystem::remove(path);
+    MotionMontageAsset montage = MakeAttack();
+    const std::size_t slash = AddMontageNotify(montage, "slash", 0.2, 0U);
+    montage.notifies[slash].action = MakeEffectAction();
+    const std::size_t step = AddMontageNotify(montage, "step", 0.4, 0U);
+    montage.notifies[step].action.kind = MontageNotifyKind::Sound;
+    montage.notifies[step].action.asset = "Sounds/Step.wav";
+    montage.notifies[step].action.bone = "foot_l";
+    montage.notifies[step].action.volume = 0.5F;
+    const std::size_t land = AddMontageNotify(montage, "land", 0.6, 0U);
+    montage.notifies[land].action.kind = MontageNotifyKind::CameraShake;
+    montage.notifies[land].action.shakeStrength = 0.5F;
+    montage.notifies[land].action.shakeSeconds = 0.8F;
+    const std::size_t plain = AddMontageNotify(montage, "plain", 0.8, 0U);
+    const std::size_t trail = AddMontageNotifyState(montage, "trail", 0.1, 0.5, 1U);
+    montage.notifyStates[trail].action = MakeEffectAction();
+    montage.notifyStates[trail].action.follow = true;
+    ASSERT_TRUE(SaveMotionMontageAsset(montage, path));
+
+    MotionMontageAsset loaded;
+    ASSERT_TRUE(LoadMotionMontageAsset(path, loaded));
+    EXPECT_EQ(loaded, montage);
+    EXPECT_EQ(loaded.notifies[slash].action.kind, MontageNotifyKind::Vfx);
+    EXPECT_EQ(loaded.notifies[slash].action.bone, "hand_r");
+    EXPECT_FLOAT_EQ(loaded.notifies[slash].action.offset.z, 0.25F);
+    EXPECT_FALSE(loaded.notifies[slash].action.follow);
+    EXPECT_EQ(loaded.notifies[land].action.kind, MontageNotifyKind::CameraShake);
+    EXPECT_EQ(loaded.notifies[plain].action.kind, MontageNotifyKind::Event);
+    EXPECT_EQ(loaded.notifyStates[trail].action.kind, MontageNotifyKind::Vfx);
+    EXPECT_TRUE(loaded.notifyStates[trail].action.follow);
+
+    // A plain notify adds nothing to its entry (the file stays what it was before notifies had actions).
+    const std::optional<std::pair<AeFileHeader, std::vector<std::byte>>> file = ReadAeFile(path);
+    ASSERT_TRUE(file.has_value());
+    const std::string text(reinterpret_cast<const char*>(file->second.data()), file->second.size());
+    EXPECT_NE(text.find("\"kind\":\"vfx\""), std::string::npos);
+    EXPECT_NE(text.find("\"kind\":\"sound\""), std::string::npos);
+    EXPECT_NE(text.find("\"kind\":\"shake\""), std::string::npos);
+    EXPECT_EQ(text.find("\"kind\":\"event\""), std::string::npos);
+    std::filesystem::remove(path);
+}
+
+TEST(MotionMontageAssetTest, NotifiesWithoutAKindLoadAsEventsAndAnUnknownKindFailsTheLoad) {
+    const std::filesystem::path path = "ae_motion_montage_kinds.aemontage";
+    std::filesystem::remove(path);
+    ASSERT_TRUE(WriteMontageFile(path, "[{\"name\":\"hit\",\"time\":0.5,\"track\":0}]",
+                                 "[{\"name\":\"window\",\"begin\":0.1,\"end\":0.3,\"track\":0}]"));
+    MotionMontageAsset loaded;
+    ASSERT_TRUE(LoadMotionMontageAsset(path, loaded));
+    ASSERT_EQ(loaded.notifies.size(), 1U);
+    EXPECT_EQ(loaded.notifies[0].action.kind, MontageNotifyKind::Event);
+    EXPECT_EQ(loaded.notifyStates[0].action.kind, MontageNotifyKind::Event);
+
+    // A kind this engine does not know (a file from a newer one) fails to load: it must not quietly lose what the notify does.
+    ASSERT_TRUE(WriteMontageFile(path, "[{\"name\":\"hit\",\"time\":0.5,\"kind\":\"teleport\"}]"));
+    MotionMontageAsset untouched;
+    untouched.slot = "Kept";
+    EXPECT_FALSE(LoadMotionMontageAsset(path, untouched));
+    EXPECT_EQ(untouched.slot, "Kept") << "a failed load leaves the output alone";
+    ASSERT_TRUE(WriteMontageFile(path, "[]", "[{\"name\":\"w\",\"begin\":0.1,\"end\":0.3,\"kind\":\"smell\"}]"));
+    EXPECT_FALSE(LoadMotionMontageAsset(path, untouched));
+    std::filesystem::remove(path);
+}
+
+TEST(MotionMontageAssetTest, ActionsAreCheckedWhenSavedAndWhenLoaded) {
+    const std::filesystem::path path = "ae_motion_montage_bad_actions.aemontage";
+    std::filesystem::remove(path);
+    EXPECT_TRUE(IsMontageNotifyActionValid(MontageNotifyAction{}));
+    EXPECT_TRUE(IsMontageNotifyActionValid(MakeEffectAction()));
+
+    MontageNotifyAction action = MakeEffectAction();
+    action.asset.clear();
+    EXPECT_FALSE(IsMontageNotifyActionValid(action)) << "an effect names its file";
+    action = MakeEffectAction();
+    action.asset = "Effects/Slash.png";
+    EXPECT_FALSE(IsMontageNotifyActionValid(action)) << "and it is a .aefx";
+    action = MakeEffectAction();
+    action.asset = std::string(kMaximumMontageAssetPathBytes + 1U, 'a') + ".aefx";
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action = MakeEffectAction();
+    action.offset.x = std::nanf("");
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action = MakeEffectAction();
+    action.rotationDegrees.y = 1.0e9F;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action = MakeEffectAction();
+    action.bone = std::string(kMaximumMontageNameBytes + 1U, 'b');
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+
+    action = MontageNotifyAction{};
+    action.kind = MontageNotifyKind::Sound;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action)) << "a sound names its file";
+    action.asset = "Sounds/Step.wav";
+    EXPECT_TRUE(IsMontageNotifyActionValid(action));
+    action.volume = 5.0F;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action.volume = -1.0F;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+
+    action = MontageNotifyAction{};
+    action.kind = MontageNotifyKind::CameraShake;
+    EXPECT_TRUE(IsMontageNotifyActionValid(action));
+    action.shakeSeconds = 0.0F;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action.shakeSeconds = 1.0F;
+    action.shakeStrength = 11.0F;
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+    action.kind = static_cast<MontageNotifyKind>(9);
+    EXPECT_FALSE(IsMontageNotifyActionValid(action));
+
+    // Save refuses a montage holding one; load refuses a file holding one.
+    MotionMontageAsset montage = MakeAttack();
+    const std::size_t index = AddMontageNotify(montage, "slash", 0.2, 0U);
+    montage.notifies[index].action = MakeEffectAction();
+    montage.notifies[index].action.asset.clear();
+    EXPECT_FALSE(SaveMotionMontageAsset(montage, path));
+    ASSERT_TRUE(WriteMontageFile(path, "[{\"name\":\"slash\",\"time\":0.2,\"kind\":\"vfx\",\"asset\":\"x.png\"}]"));
+    MotionMontageAsset loaded;
+    EXPECT_FALSE(LoadMotionMontageAsset(path, loaded));
+    std::filesystem::remove(path);
+
+    MontageNotifyKind parsed = MontageNotifyKind::Event;
+    EXPECT_TRUE(TryParseMontageNotifyKind("shake", parsed));
+    EXPECT_EQ(parsed, MontageNotifyKind::CameraShake);
+    EXPECT_FALSE(TryParseMontageNotifyKind("Shake", parsed)) << "names are exact";
+    EXPECT_FALSE(TryParseMontageNotifyKind("", parsed));
 }
 
 } // namespace AE::Asset::Tests

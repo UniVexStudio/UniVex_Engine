@@ -2852,6 +2852,116 @@ TEST(EngineCoreTest, MontageSequencer_PlaysAMontageFromTheScriptAndSendsItsNotif
     engine.Shutdown();
 }
 
+TEST(EngineCoreTest, MontageSequencer_NotifiesPlayEffectsOnABoneAndTheStateEffectStopsWithTheMontage) {
+    const std::filesystem::path scratchDir = AE::Tests::MakeTestCaseDirectory("engine_montage_vfx_notify");
+    // A trail that would play for ever and a puff that ends by itself.
+    Asset::ParticleSystemAsset trail = VFX::CreateParticleTemplate(VFX::ParticleTemplateKind::Sparks);
+    trail.looping = true;
+    ASSERT_TRUE(Asset::SaveParticleSystemAsset(trail, scratchDir / "Trail.aefx"));
+    Asset::ParticleSystemAsset puff = VFX::CreateParticleTemplate(VFX::ParticleTemplateKind::Sparks);
+    puff.looping = false;
+    puff.duration = 0.1F;
+    ASSERT_TRUE(Asset::SaveParticleSystemAsset(puff, scratchDir / "Puff.aefx"));
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = scratchDir;
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+    Asset::IAssetDatabase& assetDatabase = engine.GetServices().GetAssetDatabase();
+
+    // 0.6 s montage: a puff at 0.05 s on the hand, a trail on the hand from 0.1 s to 0.35 s.
+    Asset::MotionMontageAsset montage;
+    Asset::AddMontageSegment(montage, Asset::AssetGuid{4242U}, 0.6);
+    montage.blendInSeconds = 0.0;
+    montage.blendOutSeconds = 0.0;
+    const std::size_t puffNotify = Asset::AddMontageNotify(montage, "puff", 0.05, 0U);
+    montage.notifies[puffNotify].action.kind = Asset::MontageNotifyKind::Vfx;
+    montage.notifies[puffNotify].action.asset = "Puff.aefx";
+    montage.notifies[puffNotify].action.bone = "hand";
+    const std::size_t trailState = Asset::AddMontageNotifyState(montage, "trail", 0.1, 0.35, 1U);
+    montage.notifyStates[trailState].action.kind = Asset::MontageNotifyKind::Vfx;
+    montage.notifyStates[trailState].action.asset = "Trail.aefx";
+    montage.notifyStates[trailState].action.bone = "hand";
+    const std::filesystem::path montagePath = "ae_engine_core_tests_vfx_notify_attack.aemontage";
+    ASSERT_TRUE(Asset::SaveMotionMontageAsset(montage, montagePath));
+    const Asset::AssetGuid montageGuid = assetDatabase.Register(montagePath);
+
+    // A character at x=2 with its skeleton (a hand half a metre along the root) and its MontageSequencer.
+    Scene::TransformComponent characterTransform;
+    characterTransform.localPosition = Math::Vector3{2.0F, 0.0F, 0.0F};
+    const Scene::Entity character = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, character, characterTransform);
+    const Scene::Entity skeletonEntity = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, skeletonEntity, Scene::TransformComponent{});
+    Scene::Skeleton3DComponent skeleton;
+    skeleton.skeletonAssetPath = "assets/character.aeskel";
+    skeleton.bones = {Scene::SkeletonBone{"root", -1, {}, {}, {1.0F, 1.0F, 1.0F}},
+                      Scene::SkeletonBone{"hand", 0, {0.5F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}};
+    entityManager.AddComponent<Scene::Skeleton3DComponent>(skeletonEntity, skeleton);
+    sceneGraph.SetParent(entityManager, skeletonEntity, character);
+    const Scene::Entity montages = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, montages, Scene::TransformComponent{});
+    Scene::MontageSequencerComponent slots;
+    slots.montage1 = montageGuid;
+    entityManager.AddComponent<Scene::MontageSequencerComponent>(montages, slots);
+    sceneGraph.SetParent(entityManager, montages, character);
+
+    engine.TickFrame();
+    {
+        Scene::MontageSequencerComponent& player = entityManager.GetComponent<Scene::MontageSequencerComponent>(montages);
+        player.request = Scene::MontageRequest::Play;
+        player.requestMontage = "ae_engine_core_tests_vfx_notify_attack";
+    }
+
+    bool sawTrailInside = false;
+    bool sawPuffAtStart = false;
+    bool trailOnTheHand = false;
+    bool playedOnce = false;
+    std::vector<VFX::VfxActiveInstanceRef> active;
+    const auto startedAt = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - startedAt < std::chrono::seconds(10)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        engine.TickFrame();
+        const Scene::MontageSequencerComponent& player = entityManager.GetComponent<Scene::MontageSequencerComponent>(montages);
+        playedOnce = playedOnce || player.IsPlaying();
+        engine.GetVfxWorld().CollectActiveInstances(active);
+        if (player.IsPlaying() && player.playback.time > 0.12 && player.playback.time < 0.3) {
+            sawTrailInside = sawTrailInside || !active.empty();
+            for (const VFX::VfxActiveInstanceRef& instance : active) {
+                trailOnTheHand = trailOnTheHand ||
+                                 (instance.owner != nullptr && std::abs(instance.owner->position.x - 2.5F) < 0.02F &&
+                                  std::abs(instance.owner->position.y) < 0.02F);
+            }
+        }
+        if (player.IsPlaying() && player.playback.time > 0.06 && player.playback.time < 0.09) {
+            sawPuffAtStart = sawPuffAtStart || !active.empty();
+        }
+        if (playedOnce && !player.IsPlaying()) {
+            break;
+        }
+    }
+    ASSERT_TRUE(playedOnce) << "the montage played";
+    EXPECT_TRUE(sawPuffAtStart) << "the puff notify started an effect";
+    EXPECT_TRUE(sawTrailInside) << "the trail was playing inside its window";
+    EXPECT_TRUE(trailOnTheHand) << "on the hand bone: the character's x of 2 plus the hand's half metre";
+
+    // The montage is over: the looping trail was stopped with it, and what it had in the air has finished.
+    const auto drainStart = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - drainStart < std::chrono::seconds(8) &&
+           engine.GetVfxWorld().GetStats().activeInstanceCount > 0U) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        engine.TickFrame();
+    }
+    EXPECT_EQ(engine.GetVfxWorld().GetStats().activeInstanceCount, 0U) << "nothing keeps playing after the montage";
+
+    std::filesystem::remove(montagePath);
+    std::filesystem::remove(MakeTestConfig().assetDatabaseFilePath);
+    engine.Shutdown();
+}
+
 TEST(EngineCoreTest, RayCast3DObject_HitsRealGroundColliderExcludesItselfAndMissesBeyondLength) {
     // EngineCore::SyncRayCast3DObjects() is new wiring: previously RayCast3DComponent
     // was pure authored data with nothing evaluating it. This proves a real per-frame raycast

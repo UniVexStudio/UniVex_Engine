@@ -617,6 +617,138 @@ void EditorMontageEditor::RebuildDetails() {
         return picker;
     };
 
+    // What a notify (or a notify state) does besides raising its name: play an effect, a sound, shake
+    // the view. `pick` reaches the action inside the montage for whatever is selected.
+    using ActionPicker = std::function<Asset::MontageNotifyAction*(Asset::MotionMontageAsset&)>;
+    const auto changeAction = [this](const ActionPicker& pick, std::function<void(Asset::MontageNotifyAction&)> apply) {
+        m_editor.EditMontage([&](Asset::MotionMontageAsset& mm) {
+            if (Asset::MontageNotifyAction* const target = pick(mm)) {
+                apply(*target);
+            }
+        });
+    };
+    // The project's files with one of `extensions`, as the paths a notify names them by.
+    const auto projectFiles = [this](const std::vector<std::string>& extensions) {
+        std::vector<std::string> found;
+        const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
+        for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
+            if (entry.kind == Asset::ProjectFileEntryKind::Directory) {
+                continue;
+            }
+            std::string extension = entry.relativePath.extension().string();
+            std::transform(extension.begin(), extension.end(), extension.begin(),
+                           [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (std::find(extensions.begin(), extensions.end(), extension) != extensions.end()) {
+                found.push_back(entry.relativePath.generic_string());
+            }
+        }
+        std::sort(found.begin(), found.end());
+        return found;
+    };
+    const auto actionRows = [&grid, changeAction, projectFiles](const int category, const Asset::MontageNotifyAction& action,
+                                                                         const ActionPicker& pick, const bool isState) {
+        static const std::vector<std::string> kEffectFiles{".aefx"};
+        static const std::vector<std::string> kSoundFiles{".wav", ".ogg", ".mp3", ".flac"};
+        auto kind = prism::make<prism::ComboBox>(std::vector<std::string>{"Event only", "Play Effect", "Play Sound", "Camera Shake"},
+                                                 static_cast<int>(action.kind));
+        kind->onChange = [changeAction, projectFiles, pick](const int v) {
+            const auto chosen = static_cast<Asset::MontageNotifyKind>(std::clamp(v, 0, 3));
+            // A new kind starts on a file the project has (else a placeholder the author then replaces).
+            std::string file;
+            if (chosen == Asset::MontageNotifyKind::Vfx) {
+                const std::vector<std::string> files = projectFiles(kEffectFiles);
+                file = files.empty() ? std::string("Effects/Effect.aefx") : files.front();
+            } else if (chosen == Asset::MontageNotifyKind::Sound) {
+                const std::vector<std::string> files = projectFiles(kSoundFiles);
+                file = files.empty() ? std::string("Sounds/Sound.wav") : files.front();
+            }
+            changeAction(pick, [chosen, file](Asset::MontageNotifyAction& a) {
+                if (a.kind != chosen) {
+                    a.kind = chosen;
+                    a.asset = file;
+                }
+            });
+        };
+        grid->addRow(category, "Action", kind,
+                     isState ? "What it does while the playhead is inside: an effect plays from Begin to End, the others act once at Begin"
+                             : "What it does when the playhead passes it, besides raising its name");
+        const auto actionNumber = [changeAction, pick](const double value, const float step, const int decimals,
+                                                              std::function<void(Asset::MontageNotifyAction&, double)> set) {
+            auto field = prism::make<prism::NumberField>(static_cast<float>(value), step, decimals);
+            field->onCommit = [changeAction, pick, set = std::move(set)](const float v) {
+                changeAction(pick, [&](Asset::MontageNotifyAction& a) { set(a, static_cast<double>(v)); });
+            };
+            return field;
+        };
+        // A file of the project, picked from a list (a path no longer in the project stays as the first entry).
+        const auto filePicker = [changeAction, pick](const std::vector<std::string>& files, const std::string& current) {
+            std::vector<std::string> names = files;
+            int selected = -1;
+            for (std::size_t f = 0U; f < names.size(); ++f) {
+                selected = names[f] == current ? static_cast<int>(f) : selected;
+            }
+            const bool missing = selected < 0;
+            if (missing) {
+                names.insert(names.begin(), current.empty() ? std::string("(none)") : current);
+                selected = 0;
+            }
+            auto picker = prism::make<prism::ComboBox>(names, selected);
+            picker->onChange = [changeAction, pick, names, missing](const int v) {
+                const int at = v - (missing ? 1 : 0);
+                if (at < 0 || static_cast<std::size_t>(at) >= names.size() - (missing ? 1U : 0U)) {
+                    return;
+                }
+                const std::string chosen = names[static_cast<std::size_t>(v)];
+                changeAction(pick, [chosen](Asset::MontageNotifyAction& a) { a.asset = chosen; });
+            };
+            return picker;
+        };
+        const auto boneField = [changeAction, pick](const std::string& value) {
+            auto field = prism::make<prism::TextInput>(value, "(the character)");
+            field->onCommit = [changeAction, pick](const std::string& v) {
+                changeAction(pick, [&v](Asset::MontageNotifyAction& a) { a.bone = v; });
+            };
+            return field;
+        };
+        if (action.kind == Asset::MontageNotifyKind::Vfx) {
+            grid->addRow(category, "Effect", filePicker(projectFiles(kEffectFiles), action.asset), "The effect (.aefx file) it plays");
+            grid->addRow(category, "Bone", boneField(action.bone), "The bone the effect is on; empty is the character itself");
+            grid->addRow(category, "Offset X", actionNumber(action.offset.x, 0.01F, 3, [](auto& a, double v) { a.offset.x = static_cast<float>(v); }),
+                         "Metres from the bone, turned with it");
+            grid->addRow(category, "Offset Y", actionNumber(action.offset.y, 0.01F, 3, [](auto& a, double v) { a.offset.y = static_cast<float>(v); }));
+            grid->addRow(category, "Offset Z", actionNumber(action.offset.z, 0.01F, 3, [](auto& a, double v) { a.offset.z = static_cast<float>(v); }));
+            grid->addRow(category, "Rotation X", actionNumber(action.rotationDegrees.x, 1.0F, 1, [](auto& a, double v) { a.rotationDegrees.x = static_cast<float>(v); }),
+                         "Degrees");
+            grid->addRow(category, "Rotation Y", actionNumber(action.rotationDegrees.y, 1.0F, 1, [](auto& a, double v) { a.rotationDegrees.y = static_cast<float>(v); }));
+            grid->addRow(category, "Rotation Z", actionNumber(action.rotationDegrees.z, 1.0F, 1, [](auto& a, double v) { a.rotationDegrees.z = static_cast<float>(v); }));
+            auto follow = prism::make<prism::CheckBox>("", action.follow);
+            follow->onChange = [changeAction, pick](const bool v) {
+                changeAction(pick, [v](Asset::MontageNotifyAction& a) { a.follow = v; });
+            };
+            grid->addRow(category, "Follow Bone", follow, "Off: the effect is placed where the bone is and stays there");
+        } else if (action.kind == Asset::MontageNotifyKind::Sound) {
+            grid->addRow(category, "Sound", filePicker(projectFiles(kSoundFiles), action.asset), "The sound file it plays");
+            grid->addRow(category, "Bone", boneField(action.bone), "Where it is heard from; empty is the character itself");
+            grid->addRow(category, "Offset X", actionNumber(action.offset.x, 0.01F, 3, [](auto& a, double v) { a.offset.x = static_cast<float>(v); }),
+                         "Metres from the bone, turned with it");
+            grid->addRow(category, "Offset Y", actionNumber(action.offset.y, 0.01F, 3, [](auto& a, double v) { a.offset.y = static_cast<float>(v); }));
+            grid->addRow(category, "Offset Z", actionNumber(action.offset.z, 0.01F, 3, [](auto& a, double v) { a.offset.z = static_cast<float>(v); }));
+            grid->addRow(category, "Volume", actionNumber(action.volume, 0.05F, 2, [](auto& a, double v) {
+                             a.volume = static_cast<float>(std::clamp(v, 0.0, 4.0));
+                         }),
+                         "1 is the file as it is");
+        } else if (action.kind == Asset::MontageNotifyKind::CameraShake) {
+            grid->addRow(category, "Shake Strength", actionNumber(action.shakeStrength, 0.05F, 2, [](auto& a, double v) {
+                             a.shakeStrength = static_cast<float>(std::clamp(v, 0.0, 10.0));
+                         }),
+                         "How far the view moves, in metres");
+            grid->addRow(category, "Shake Seconds", actionNumber(action.shakeSeconds, 0.05F, 2, [](auto& a, double v) {
+                             a.shakeSeconds = static_cast<float>(std::clamp(v, 0.05, 60.0));
+                         }),
+                         "How long it takes to fade out");
+        }
+    };
+
     // The selection first: it is what was just clicked.
     using Kind = Selection::Kind;
     const std::size_t i = selection.index;
@@ -713,6 +845,8 @@ void EditorMontageEditor::RebuildDetails() {
                          mm.notifies[i].minWeight = static_cast<float>(std::clamp(v, 0.0, 1.0));
                      }),
                      "Raised only while the motion montage weighs at least this much (0: also while it blends)");
+        actionRows(cat, m.notifies[i].action,
+                   [i](Asset::MotionMontageAsset& mm) { return i < mm.notifies.size() ? &mm.notifies[i].action : nullptr; }, false);
     } else if (selection.kind == Kind::State && i < m.notifyStates.size()) {
         cat = grid->addCategory(m.notifyStates[i].name);
         grid->addRow(cat, "Name", text(m.notifyStates[i].name, [i](auto& mm, const std::string& v) { mm.notifyStates[i].name = v; }));
@@ -724,6 +858,8 @@ void EditorMontageEditor::RebuildDetails() {
                   }));
         grid->addRow(cat, "Duration", prism::make<prism::Label>(Seconds(m.notifyStates[i].end - m.notifyStates[i].begin) + " s"));
         grid->addRow(cat, "Track", trackPicker(m.notifyStates[i].track, [i](auto& mm, std::uint32_t t) { mm.notifyStates[i].track = t; }));
+        actionRows(cat, m.notifyStates[i].action,
+                   [i](Asset::MotionMontageAsset& mm) { return i < mm.notifyStates.size() ? &mm.notifyStates[i].action : nullptr; }, true);
     } else if (selection.kind == Kind::CurveKey && i < m.curves.size() && selection.key < m.curves[i].keys.size()) {
         const std::size_t k = selection.key;
         cat = grid->addCategory(m.curves[i].name);

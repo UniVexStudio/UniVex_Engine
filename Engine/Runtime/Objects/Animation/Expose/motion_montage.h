@@ -6,6 +6,7 @@
 #include "montage_sequencer_component.h"
 #include "skeleton_3d.h"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -21,6 +22,11 @@ struct MontageEvent final {
     enum class Kind : std::uint8_t { Notify, NotifyBegin, NotifyEnd, Ended };
     Kind kind = Kind::Notify;
     std::string name;
+    /// What the notify or notify state does besides raising its name (an Event does nothing more).
+    Asset::MontageNotifyAction action;
+    /// NotifyBegin / NotifyEnd: which of the montage's notify states it is (its index); -1 for the others.
+    /// A name can repeat, so it is the index that pairs an end with its begin.
+    std::int32_t stateIndex = -1;
     [[nodiscard]] bool operator==(const MontageEvent&) const = default;
 };
 
