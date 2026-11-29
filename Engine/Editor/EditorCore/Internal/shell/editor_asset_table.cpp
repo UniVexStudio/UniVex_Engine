@@ -558,7 +558,6 @@ prism::Ref<prism::Widget> EditorAssetTable::SectionHeader(const std::string& tit
     }
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }
@@ -593,7 +592,6 @@ prism::Ref<prism::Widget> EditorAssetTable::Build() {
     createRow->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
     auto createBar = prism::make<prism::Border>();
     createBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    createBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     createBar->setChild(createRow);
 
 
@@ -1458,7 +1456,6 @@ void EditorAssetTable::BuildColumns(const Asset::ProjectFileSnapshot& snapshot) 
         list->onDelete = [this](prism::TreeNode*) { AskDeleteContent(PickedContent()); };
         list->refresh();
         auto column = prism::make<prism::Border>();
-        column->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 1.0F, 0.0F));
         column->setChild(list);
         auto sizedColumn = prism::make<prism::SizeBox>();
         sizedColumn->setWidthOverride(190.0F);

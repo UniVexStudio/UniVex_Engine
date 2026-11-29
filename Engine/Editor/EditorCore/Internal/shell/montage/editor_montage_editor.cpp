@@ -489,7 +489,6 @@ prism::Ref<prism::Widget> EditorMontageEditor::BuildToolbar() {
     row->add(m_status, prism::Slot{1.0F, prism::Margin(12.0F, 0.0F, 0.0F, 0.0F), prism::HAlign::Right, prism::VAlign::Center});
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }

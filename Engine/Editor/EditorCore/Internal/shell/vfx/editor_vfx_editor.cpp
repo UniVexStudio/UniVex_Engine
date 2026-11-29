@@ -81,7 +81,6 @@ public:
 [[nodiscard]] prism::Ref<prism::Border> MakeSectionHeader(prism::Ref<prism::Box> row) {
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(std::move(row));
     return bar;
 }
@@ -603,7 +602,6 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildLeftColumn() {
 
     auto transportBar = prism::make<prism::Border>();
     transportBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    transportBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 1.0F));
     transportBar->setChild(transportRow);
 
     // Upgraded studio timeline directly underneath the transport bar.

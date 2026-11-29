@@ -933,7 +933,6 @@ prism::Ref<prism::Widget> EditorShell::BuildDockBar() {
     sized->setContent(bar);
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     border->setChild(sized);
     return border;
 }

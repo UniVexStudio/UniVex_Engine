@@ -350,7 +350,6 @@ prism::Ref<prism::Widget> EditorAnimationLibraryWindow::Build() {
     footer->add(hint, Centre());
     auto footerBar = prism::make<prism::Border>();
     footerBar->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    footerBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     footerBar->setChild(footer);
     window->add(footerBar);
     auto frame = prism::make<prism::Border>();
@@ -442,7 +441,6 @@ prism::Ref<prism::Widget> EditorAnimationLibraryWindow::BuildToolbar() {
     row->add(m_count, prism::Slot{1.0F, prism::Margin(10.0F, 0.0F, 0.0F, 0.0F), prism::HAlign::Right, prism::VAlign::Center});
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }

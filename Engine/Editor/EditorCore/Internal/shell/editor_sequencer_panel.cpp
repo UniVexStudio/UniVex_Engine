@@ -294,7 +294,6 @@ prism::Ref<prism::Widget> EditorSequencerPanel::BuildToolbar() {
 
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }
@@ -344,7 +343,6 @@ prism::Ref<prism::Widget> EditorSequencerPanel::BuildStatusBar() {
     row->add(fit, CentreSlot());
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     bar->setChild(row);
     return bar;
 }

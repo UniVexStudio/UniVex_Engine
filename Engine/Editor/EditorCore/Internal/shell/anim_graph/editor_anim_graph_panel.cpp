@@ -182,7 +182,6 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::Build() {
     auto sideBox = prism::make<prism::SizeBox>();
     auto sideFrame = prism::make<prism::Border>();
     sideFrame->setBackground(prism::ThemeColor(&prism::Theme::panel));
-    sideFrame->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(1.0F, 0.0F, 0.0F, 0.0F));
     sideFrame->setChild(m_side);
     sideBox->setContent(sideFrame);
     m_sidePanel = sideBox;
@@ -202,7 +201,6 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::Build() {
     m_crumbRow = crumbRow;
     auto crumbs = prism::make<prism::Border>();
     crumbs->setBackground(prism::ThemeColor(&prism::Theme::window));
-    crumbs->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     crumbs->setChild(crumbRow);
     crumbs->setVisible(false);
     m_crumbs = crumbs;
@@ -275,7 +273,6 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildToolbar() {
     row->add(m_problem, prism::Slot{1.0F, prism::Margin(12.0F, 0.0F, 0.0F, 0.0F), prism::HAlign::Right, prism::VAlign::Center});
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }

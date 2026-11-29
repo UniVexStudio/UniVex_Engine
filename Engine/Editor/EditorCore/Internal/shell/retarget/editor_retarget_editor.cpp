@@ -199,7 +199,6 @@ prism::Ref<prism::Widget> EditorRetargetWindow::Build() {
     sourceHeader->add(sourceModeBox, Centre());
     auto sourceHeaderBar = prism::make<prism::Border>();
     sourceHeaderBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    sourceHeaderBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     sourceHeaderBar->setChild(sourceHeader);
     m_source = prism::make<RetargetSkeletonDiagram>();
     m_source->onPicked = [this](const int joint) {
@@ -314,7 +313,6 @@ prism::Ref<prism::Widget> EditorRetargetWindow::Build() {
     footer->add(m_status, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
     auto footerBar = prism::make<prism::Border>();
     footerBar->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    footerBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     footerBar->setChild(footer);
     window->add(footerBar);
 
@@ -405,7 +403,6 @@ prism::Ref<prism::Widget> EditorRetargetWindow::BuildToolbar() {
     row->add(m_undo, Centre());
     auto bar = prism::make<prism::Border>();
     bar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    bar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     bar->setChild(row);
     return bar;
 }

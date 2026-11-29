@@ -86,7 +86,6 @@ private:
 [[nodiscard]] prism::Ref<prism::Widget> Bar(prism::Ref<prism::Widget> row) {
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(std::move(row));
     return border;
 }

@@ -594,7 +594,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildToolbarRow() {
 
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     border->setChild(row);
     return border;
 }
@@ -901,7 +900,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildDockBar() {
     bar->add(m_viewportButton, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
     auto border = prism::make<prism::Border>();
     border->setBackground(prism::ThemeColor(&prism::Theme::statusBar));
-    border->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
     border->setChild(bar);
     return border;
 }
@@ -920,7 +918,6 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildContentFrame() {
     header->add(m_contentDockToggle, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Center});
     auto headerBar = prism::make<prism::Border>();
     headerBar->setBackground(prism::ThemeColor(&prism::Theme::header));
-    headerBar->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 0.0F, 0.0F, 1.0F));
     headerBar->setChild(header);
     auto column = prism::vbox();
     column->add(headerBar);
