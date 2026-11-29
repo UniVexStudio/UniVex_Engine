@@ -40,7 +40,8 @@ enum class FolderKind {
 /// The kind to show: what the name says if it says anything, otherwise what the folder holds.
 [[nodiscard]] FolderKind ResolveFolderKind(std::string_view name, std::span<const std::string> extensions) noexcept;
 
-/// The short text drawn as the emblem ("C++", "BP", "UI" ...), empty for Plain.
-[[nodiscard]] std::string_view FolderEmblemText(FolderKind kind) noexcept;
+/// What the line under the folder's name says: "Folder" for a plain one, "Blueprint", "Code", "Texture" ... for the rest, short enough for a small tile.
+/// (The glyph on the folder is the engine's own icon for that kind of asset; the Content Browser picks it.)
+[[nodiscard]] std::string_view FolderKindLabel(FolderKind kind) noexcept;
 
 } // namespace AE::Editor

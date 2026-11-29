@@ -129,24 +129,24 @@ FolderKind ResolveFolderKind(const std::string_view name, const std::span<const 
     return byName != FolderKind::Plain ? byName : FolderKindForContents(extensions);
 }
 
-std::string_view FolderEmblemText(const FolderKind kind) noexcept {
+std::string_view FolderKindLabel(const FolderKind kind) noexcept {
     switch (kind) {
-        case FolderKind::Plain: return {};
-        case FolderKind::Blueprints: return "BP";
+        case FolderKind::Plain: return "Folder";
+        case FolderKind::Blueprints: return "Blueprint";
         case FolderKind::Widgets: return "UI";
-        case FolderKind::Code: return "C++";
-        case FolderKind::Textures: return "IMG";
-        case FolderKind::Materials: return "MAT";
-        case FolderKind::Models: return "3D";
-        case FolderKind::Animation: return "ANM";
-        case FolderKind::Audio: return "SFX";
-        case FolderKind::Levels: return "LVL";
-        case FolderKind::Effects: return "FX";
-        case FolderKind::Shaders: return "SHD";
-        case FolderKind::Fonts: return "Aa";
-        case FolderKind::Plugins: return "PLG";
+        case FolderKind::Code: return "Code";
+        case FolderKind::Textures: return "Texture";
+        case FolderKind::Materials: return "Material";
+        case FolderKind::Models: return "Model";
+        case FolderKind::Animation: return "Animation";
+        case FolderKind::Audio: return "Audio";
+        case FolderKind::Levels: return "Level";
+        case FolderKind::Effects: return "Effects";
+        case FolderKind::Shaders: return "Shader";
+        case FolderKind::Fonts: return "Font";
+        case FolderKind::Plugins: return "Plugin";
     }
-    return {};
+    return "Folder";
 }
 
 } // namespace AE::Editor

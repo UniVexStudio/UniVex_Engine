@@ -73,22 +73,19 @@ TEST(FolderKindTest, TheNameWinsOverTheContents) {
     EXPECT_EQ(ResolveFolderKind("Stuff", {}), FolderKind::Plain);
 }
 
-TEST(FolderKindTest, EveryKindButPlainHasAnEmblemAndTheyAreDistinct) {
+TEST(FolderKindTest, EveryKindHasItsOwnLineUnderTheName) {
     std::vector<std::string_view> seen;
     for (int i = 0; i <= static_cast<int>(FolderKind::Plugins); ++i) {
-        const std::string_view text = FolderEmblemText(static_cast<FolderKind>(i));
-        if (static_cast<FolderKind>(i) == FolderKind::Plain) {
-            EXPECT_TRUE(text.empty());
-            continue;
-        }
+        const std::string_view text = FolderKindLabel(static_cast<FolderKind>(i));
         EXPECT_FALSE(text.empty()) << i;
-        EXPECT_LE(text.size(), 3U) << "a short emblem";
         for (const std::string_view other : seen) {
-            EXPECT_NE(text, other);
+            EXPECT_NE(text, other) << "each kind reads differently";
         }
         seen.push_back(text);
     }
-    EXPECT_EQ(FolderEmblemText(FolderKind::Code), "C++");
+    EXPECT_EQ(FolderKindLabel(FolderKind::Plain), "Folder");
+    EXPECT_EQ(FolderKindLabel(FolderKind::Code), "Code");
+    EXPECT_EQ(FolderKindLabel(FolderKind::Blueprints), "Blueprint");
 }
 
 } // namespace

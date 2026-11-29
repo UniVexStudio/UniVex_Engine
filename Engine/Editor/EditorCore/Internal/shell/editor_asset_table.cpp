@@ -366,7 +366,8 @@ public:
             const prism::Rect footer{r.x + 4.0F, box.bottom() + 4.0F, r.w - 8.0F, r.bottom() - box.bottom() - 6.0F};
             c.textIn(*t.medium, prism::Rect{footer.x, footer.y, footer.w, 15.0F}, m_name, m_selected ? t.textBright : t.text,
                      prism::HAlign::Left, true);
-            c.textIn(*t.small, prism::Rect{footer.x, footer.y + 15.0F, footer.w, 14.0F}, "Folder", t.textDim, prism::HAlign::Left, true);
+            c.textIn(*t.small, prism::Rect{footer.x, footer.y + 15.0F, footer.w, 14.0F}, std::string(FolderKindLabel(m_folderKind)), t.textDim,
+                     prism::HAlign::Left, true);
             return;
         }
         // PRISM's content tile and thumbnail, fed with the engine's own classification of the file.
@@ -436,24 +437,45 @@ public:
     }
 
 private:
-    /// The emblem of a folder that is for something (BP, C++, UI ...): a small dark pill with the word on the folder's
-    /// front, so the kind of folder reads at a glance.
+    /// The engine's own icon for a kind of folder: the same glyph the Content Browser shows for that kind of asset.
+    static prism::Icon GlyphFor(const FolderKind kind) {
+        switch (kind) {
+            case FolderKind::Plain: return prism::Icon::None;
+            case FolderKind::Blueprints: return prism::Icon::BlueprintClass;
+            case FolderKind::Widgets: return prism::Icon::WidgetGraph;
+            case FolderKind::Code: return prism::Icon::Script;
+            case FolderKind::Textures: return prism::Icon::NodeTexture;
+            case FolderKind::Materials: return prism::Icon::Material;
+            case FolderKind::Models: return prism::Icon::Model;
+            case FolderKind::Animation: return prism::Icon::AnimClip;
+            case FolderKind::Audio: return prism::Icon::NodeSound;
+            case FolderKind::Levels: return prism::Icon::SceneAsset;
+            case FolderKind::Effects: return prism::Icon::Light;
+            case FolderKind::Shaders: return prism::Icon::Shader;
+            case FolderKind::Fonts: return prism::Icon::NodeText;
+            case FolderKind::Plugins: return prism::Icon::Components;
+        }
+        return prism::Icon::None;
+    }
+
+    /// A folder that is for something carries that thing's glyph on its front, pressed into the gold (a light edge below, a
+    /// dark one above), the way a file-type icon theme marks a folder by its name: the folder keeps its shape and the
+    /// glyph says what is in it.
     static void PaintEmblem(prism::Canvas& c, const prism::Rect b, const FolderKind kind) {
-        const std::string_view text = FolderEmblemText(kind);
-        if (text.empty()) {
+        const prism::Icon glyph = GlyphFor(kind);
+        if (glyph == prism::Icon::None) {
             return;
         }
-        const prism::Theme& t = prism::theme();
         const float h = b.h * 0.72F;
         const float y = b.y + (b.h - h) * 0.5F;
         const prism::Rect front{b.x, y + h * 0.26F, b.w, h * 0.74F};
-        const float textW = std::ceil(t.semibold->width(std::string(text)));
-        const float pillH = std::min(front.h - 6.0F, t.semibold->lineHeight() + 4.0F);
-        const float pillW = std::min(front.w - 8.0F, textW + 14.0F);
-        const prism::Rect pill{std::floor(front.x + (front.w - pillW) * 0.5F), std::floor(front.y + (front.h - pillH) * 0.5F + 1.0F), pillW,
-                               pillH};
-        c.fillRoundRect(pill, pill.h * 0.5F, t.window.withAlpha(185));
-        c.textIn(*t.semibold, pill, std::string(text), t.textBright, prism::HAlign::Center, false);
+        const float side = std::floor(std::min(front.h - 8.0F, front.w * 0.42F));
+        if (side < 10.0F) {
+            return;
+        }
+        const prism::Rect box{std::floor(front.x + (front.w - side) * 0.5F), std::floor(front.y + (front.h - side) * 0.5F + 1.0F), side, side};
+        prism::drawIcon(c, glyph, prism::Rect{box.x, box.y + 1.0F, box.w, box.h}, prism::Color(250, 214, 140, 150), 1.7F);
+        prism::drawIcon(c, glyph, box, prism::Color(104, 68, 20, 235), 1.7F);
     }
 
     /// A filled folder, shaded: the tab and back in the darker gold-brown, the front lighter with a

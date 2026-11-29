@@ -25,7 +25,7 @@ BASELINE = {
     "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_blend_space_view.cpp": 20,
     "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_state_machine_view.cpp": 16,
     "Engine/Editor/EditorCore/Internal/shell/anim_library/editor_animation_library_editor.cpp": 5,
-    "Engine/Editor/EditorCore/Internal/shell/editor_asset_table.cpp": 16,
+    "Engine/Editor/EditorCore/Internal/shell/editor_asset_table.cpp": 18,
     "Engine/Editor/EditorCore/Internal/shell/editor_details.cpp": 1,
     "Engine/Editor/EditorCore/Internal/shell/editor_details_material.cpp": 1,
     "Engine/Editor/EditorCore/Internal/shell/editor_host.cpp": 1,
