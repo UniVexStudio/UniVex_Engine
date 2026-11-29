@@ -122,6 +122,10 @@ jobs:
         # See the module docstring in the script and GODOT_STYLE_AUDIT.md for the policy.
         run: python3 Engine/Tools/check_engine_vocabulary.py
 
+      - name: Editor colour check
+        # The editor's windows take their colours from the theme; the count of raw colour literals only goes down.
+        run: python3 Engine/Tools/check_editor_ui_colors.py
+
       - name: Panel include check
         # Every editor panel TU must include a standard header for each std:: facility it names,
         # instead of borrowing one transitively through a UI header or a component header. Was 26
