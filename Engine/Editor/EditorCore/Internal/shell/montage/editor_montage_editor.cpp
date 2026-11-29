@@ -5,6 +5,7 @@
 
 #include "editor.h"
 #include "editor_chrome.h"
+#include "editor_ui_scale.h"
 #include "editor_host.h"
 #include "editor_montage_timeline.h"
 
@@ -1089,7 +1090,7 @@ void EditorMontageEditor::Render() {
         const prism::Rect rect = m_viewport->rect();
         if (rect.w >= 1.0F && rect.h >= 1.0F) {
             const EditorViewportInput input = m_host.CaptureViewInput(m_window, rect);
-            const float dpiScale = std::max(1.0F, input.dpiScale);
+            const float dpiScale = PixelsPerUnit(input.dpiScale);
             Math::Vector2 used{0.0F, 0.0F};
             const std::uint64_t texture = m_editor.RenderMontagePreview(
                 Math::Vector2{std::max(1.0F, std::floor(rect.w * dpiScale)), std::max(1.0F, std::floor(rect.h * dpiScale))},

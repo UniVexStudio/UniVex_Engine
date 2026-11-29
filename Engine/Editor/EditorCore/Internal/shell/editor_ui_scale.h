@@ -41,4 +41,11 @@ inline constexpr float kTouchShortEdgeUnits = 833.0F;
     return sane(launcher) * sane(preference);
 }
 
+/// Physical pixels per layout unit, for turning a pointer position or a render-target size from one to the
+/// other. It is the scale itself, at any zoom: raising it to 1 (as the viewports and the touch pad did)
+/// puts a tap or a click in the wrong place whenever the interface is drawn below 100%.
+[[nodiscard]] inline float PixelsPerUnit(const float dpiScale) noexcept {
+    return std::isfinite(dpiScale) && dpiScale > 0.0F ? std::clamp(dpiScale, 0.25F, 8.0F) : 1.0F;
+}
+
 } // namespace AE::Editor

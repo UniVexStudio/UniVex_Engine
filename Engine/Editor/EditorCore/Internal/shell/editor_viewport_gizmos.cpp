@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
+#include "editor_ui_scale.h"
 #include "editor_viewport_gizmos.h"
 
 #include "scene_object_type.h"
@@ -173,7 +174,7 @@ bool EditorViewportGizmos::TryClaimAndroidTouch(const float physicalX, const flo
     if (!TouchControllerVisible() || !prism::Application::exists()) {
         return false;
     }
-    const float uiScale = std::max(1.0F, prism::Application::get().platform().dpiScale());
+    const float uiScale = PixelsPerUnit(prism::Application::get().platform().dpiScale());
     const prism::Vec2 p{physicalX / uiScale, physicalY / uiScale};
     const TouchControllerLayout layout = ComputeTouchLayout();
     if (RectContainsExpanded(layout.toggleBtn, p, 5.0F)) {
@@ -232,7 +233,7 @@ void EditorViewportGizmos::ApplyTouchControllerToState(Editor::ViewportOverlaySt
         return;
     }
 
-    const float uiScale = std::max(1.0F, prism::Application::get().platform().dpiScale());
+    const float uiScale = PixelsPerUnit(prism::Application::get().platform().dpiScale());
     const TouchControllerLayout layout = ComputeTouchLayout();
     const std::vector<Window::AndroidTouchContact> contacts = Window::AndroidGlfwTouchContacts();
 

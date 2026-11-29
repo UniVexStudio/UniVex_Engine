@@ -6,6 +6,7 @@
 #include "editor_chrome.h"
 #include "editor_fit_width.h"
 #include "editor_touch_controls.h"
+#include "editor_ui_scale.h"
 #include "editor_host.h"
 #include "editor_vfx_graph.h"
 #include "editor_vfx_inspector.h"
@@ -1498,7 +1499,7 @@ void EditorVfxEditor::Render() {
         const prism::Rect rect = m_viewport->rect();
         if (rect.w >= 1.0F && rect.h >= 1.0F) {
             const EditorViewportInput input = m_host.CaptureViewInput(m_window, rect);
-            const float dpiScale = std::max(1.0F, input.dpiScale);
+            const float dpiScale = PixelsPerUnit(input.dpiScale);
             Math::Vector2 used{0.0F, 0.0F};
             const std::uint64_t texture = m_editor.RenderVfxPreview(
                 Math::Vector2{std::max(1.0F, std::floor(rect.w * dpiScale)), std::max(1.0F, std::floor(rect.h * dpiScale))},

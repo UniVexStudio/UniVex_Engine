@@ -58,6 +58,25 @@ TEST(EditorUiScaleTest, ThePreferencesZoomIsKeptAndBounded) {
     SetPreferenceInterfaceScale(1.0F);
 }
 
+TEST(EditorUiScaleTest, PointerAndRenderTargetMathUsesTheRealScaleBelowOneHundredPercent) {
+    // The viewports and the touch pad used to raise the scale to 1 before dividing a touch position by
+    // it, so at a 60% zoom every tap landed 0.78 of the way to where it was aimed.
+    EXPECT_FLOAT_EQ(PixelsPerUnit(0.78F), 0.78F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(1.0F), 1.0F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(2.16F), 2.16F);
+    for (const float scale : {0.5F, 0.6F, 0.78F, 1.0F, 1.3F, 2.0F}) {
+        const float physical = 640.0F;
+        const float unit = physical / PixelsPerUnit(scale);
+        EXPECT_NEAR(unit * PixelsPerUnit(scale), physical, 1e-3F) << "a tap maps back to where it was";
+    }
+    // Nonsense falls back to one; the result stays in a range a render target can use.
+    EXPECT_FLOAT_EQ(PixelsPerUnit(0.0F), 1.0F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(-1.0F), 1.0F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(std::nanf("")), 1.0F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(0.01F), 0.25F);
+    EXPECT_FLOAT_EQ(PixelsPerUnit(50.0F), 8.0F);
+}
+
 TEST(EditorUiScaleTest, NonsenseInputsFallBackAndTheResultIsBounded) {
     EXPECT_FLOAT_EQ(ResolveUiScale(0.0F, 1.0F, 1920, 1080, true, false), 1.0F);
     EXPECT_FLOAT_EQ(ResolveUiScale(-3.0F, 1.0F, 1920, 1080, true, false), 1.0F);

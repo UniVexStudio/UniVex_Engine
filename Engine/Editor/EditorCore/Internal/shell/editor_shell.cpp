@@ -12,6 +12,7 @@
 #include "i_asset_database.h"
 #include "prefab_instance_component.h"
 
+#include "editor_ui_scale.h"
 #include "editor_chrome.h"
 
 #include "editor.h"
@@ -1480,13 +1481,13 @@ void EditorShell::AppendCameraScreen(Editor& editor, const EditorDetails& detail
     state.studioView = false;
     state.entityAuthoringView = editor.IsEntityDocumentActive();
     state.input = EditorViewportInput{};
-    const float dpiScale = std::max(1.0F, prism::Application::get().platform().dpiScale());
+    const float dpiScale = PixelsPerUnit(prism::Application::get().platform().dpiScale());
     Math::Vector2 used{0.0F, 0.0F};
     const std::uint64_t texture = editor.m_viewports.cameraPreview(
         Math::Vector2{std::max(1.0F, std::floor(rect.w * dpiScale)), std::max(1.0F, std::floor(rect.h * dpiScale))},
         used, state);
     if (texture != 0U && used.x > 0.0F && used.y > 0.0F) {
-        const float invScale = dpiScale > 1.0F ? (1.0F / dpiScale) : 1.0F;
+        const float invScale = 1.0F / dpiScale;
         EditorHost::ViewImage view{};
         view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), used.x * invScale, used.y * invScale};
         view.texture = static_cast<std::uint32_t>(texture);
@@ -1672,7 +1673,7 @@ void EditorShell::Frame() {
                 m_gizmos->ApplyTouchControllerToState(state);
             }
             state.input = m_host.CaptureViewInput(rect);
-            const float dpiScale = std::max(1.0F, state.input.dpiScale);
+            const float dpiScale = PixelsPerUnit(state.input.dpiScale);
             const bool compactSurface = prism::Application::get().platform().singleSurface();
             const float renderScale = state.resolvedRenderScale > 0.1F
                                           ? std::clamp(state.resolvedRenderScale, 0.5F, 1.0F)
