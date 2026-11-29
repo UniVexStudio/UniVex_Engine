@@ -1,0 +1,185 @@
+// Copyright (c) 2026 Westward Studio. All Rights Reserved.
+
+#include "plugin_manager.h"
+
+#include <filesystem>
+#include <fstream>
+#include <set>
+#include <string>
+
+#include <gtest/gtest.h>
+
+namespace AE::Plugins::Tests {
+namespace {
+
+const std::filesystem::path kValidPlugin{AE_TEST_PLUGIN_VALID_PATH};
+const std::filesystem::path kBadProtocolPlugin{AE_TEST_PLUGIN_BAD_PROTOCOL_PATH};
+
+class PluginManagerTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        root = std::filesystem::temp_directory_path() / "ae_plugin_manager_tests";
+        std::filesystem::remove_all(root);
+        std::filesystem::create_directories(root / "engine");
+    }
+    void TearDown() override { std::filesystem::remove_all(root); }
+
+    /// A plugin folder with this manifest text and, when `library` is set, a copy of that library next to it.
+    void MakePlugin(const std::string& folder, const std::string& manifest, const std::filesystem::path& library = {},
+                    const std::string& libraryName = "plugin.bin") {
+        const std::filesystem::path dir = root / "engine" / folder;
+        std::filesystem::create_directories(dir);
+        std::ofstream(dir / "plugin.json") << manifest;
+        if (!library.empty()) {
+            std::filesystem::copy_file(library, dir / libraryName, std::filesystem::copy_options::overwrite_existing);
+        }
+    }
+    static std::string Manifest(const std::string& id, const std::string& libraryName = "plugin.bin") {
+        return R"({"id":")" + id + R"(","displayName":"Test","version":"1.2.3","description":"d","libraries":{")" +
+               std::string(PluginManager::CurrentPlatform()) + R"(":")" + libraryName + R"("}})";
+    }
+    std::filesystem::path root;
+};
+
+TEST_F(PluginManagerTest, ALibraryWithItsManifestIsFoundLoadedAndRemembered) {
+    MakePlugin("test", Manifest("ae.test-plugin"), kValidPlugin);
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    ASSERT_EQ(manager.Plugins().size(), 1U);
+    EXPECT_EQ(manager.Plugins()[0].state, PluginState::Found);
+    EXPECT_EQ(manager.Plugins()[0].version, (NativePluginVersion{1U, 2U, 3U}));
+    EXPECT_EQ(manager.Plugins()[0].source, "engine");
+
+    manager.LoadAll();
+    const PluginInfo* info = manager.Find("ae.test-plugin");
+    ASSERT_NE(info, nullptr);
+    EXPECT_EQ(info->state, PluginState::Loaded) << info->reason;
+    EXPECT_EQ(manager.LoadedCount(), 1U);
+    EXPECT_EQ(info->capabilityIds, (std::vector<std::string>{"test.objects", "test.window"}));
+    EXPECT_FALSE(manager.RestartNeeded());
+}
+
+TEST_F(PluginManagerTest, APluginSwitchedOffIsListedButNotLoaded) {
+    MakePlugin("test", Manifest("ae.test-plugin"), kValidPlugin);
+    PluginManager manager;
+    manager.SetDisabledIds({"ae.test-plugin"});
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    const PluginInfo* info = manager.Find("ae.test-plugin");
+    ASSERT_NE(info, nullptr);
+    EXPECT_FALSE(info->enabled);
+    EXPECT_EQ(info->state, PluginState::Disabled);
+    EXPECT_EQ(manager.LoadedCount(), 0U);
+}
+
+TEST_F(PluginManagerTest, SwitchingAPluginOnOrOffAsksForARestart) {
+    MakePlugin("test", Manifest("ae.test-plugin"), kValidPlugin);
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    ASSERT_EQ(manager.Find("ae.test-plugin")->state, PluginState::Loaded);
+    EXPECT_TRUE(manager.SetEnabled("ae.test-plugin", false));
+    EXPECT_TRUE(manager.RestartNeeded()) << "it is loaded but now switched off";
+    EXPECT_EQ(manager.DisabledIds(), (std::set<std::string>{"ae.test-plugin"}));
+    EXPECT_EQ(manager.Find("ae.test-plugin")->state, PluginState::Loaded) << "nothing is unloaded now";
+    EXPECT_TRUE(manager.SetEnabled("ae.test-plugin", true));
+    EXPECT_FALSE(manager.RestartNeeded());
+    EXPECT_FALSE(manager.SetEnabled("no.such.plugin", false));
+}
+
+TEST_F(PluginManagerTest, ABrokenManifestIsListedAsFailedWithItsReason) {
+    MakePlugin("nojson", "{ this is not json");
+    MakePlugin("noid", R"({"version":"1.0.0"})");
+    MakePlugin("badid", R"({"id":"Bad Id!","version":"1.0.0"})");
+    MakePlugin("badversion", R"({"id":"ae.x","version":"one"})");
+    MakePlugin("traversal", R"({"id":"ae.y","version":"1.0.0","libraries":{")" + std::string(PluginManager::CurrentPlatform()) + R"(":"../evil.so"}})");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    ASSERT_EQ(manager.Plugins().size(), 5U) << "nothing is silently left out";
+    for (const PluginInfo& info : manager.Plugins()) {
+        EXPECT_EQ(info.state, PluginState::Failed) << info.id;
+        EXPECT_FALSE(info.reason.empty()) << info.id;
+    }
+    EXPECT_NE(manager.Find("nojson")->reason.find("not valid JSON"), std::string::npos);
+    EXPECT_NE(manager.Find("noid")->reason.find("\"id\""), std::string::npos);
+    EXPECT_NE(manager.Find("ae.y"), nullptr) << "a bad library name fails only that plugin";
+    manager.LoadAll();
+    EXPECT_EQ(manager.LoadedCount(), 0U);
+}
+
+TEST_F(PluginManagerTest, AManifestWithNoLibraryForThisPlatformSaysSo) {
+    MakePlugin("other", R"({"id":"ae.other","version":"1.0.0","libraries":{"plan9":"x.so"}})");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    const PluginInfo* info = manager.Find("ae.other");
+    ASSERT_NE(info, nullptr);
+    EXPECT_EQ(info->state, PluginState::NoLibrary);
+    EXPECT_NE(info->reason.find(std::string(PluginManager::CurrentPlatform())), std::string::npos);
+}
+
+TEST_F(PluginManagerTest, ALibraryThatRefusesToLoadReportsTheHostsMessageAndTheOthersStillLoad) {
+    MakePlugin("bad", Manifest("ae.bad"), kBadProtocolPlugin);
+    MakePlugin("good", Manifest("ae.test-plugin"), kValidPlugin);
+    MakePlugin("missing", Manifest("ae.missing", "not-there.bin"));
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    EXPECT_EQ(manager.Find("ae.bad")->state, PluginState::Failed);
+    EXPECT_FALSE(manager.Find("ae.bad")->reason.empty());
+    EXPECT_EQ(manager.Find("ae.missing")->state, PluginState::Failed);
+    EXPECT_EQ(manager.Find("ae.test-plugin")->state, PluginState::Loaded) << "one failure does not stop the rest";
+    EXPECT_EQ(manager.LoadedCount(), 1U);
+}
+
+TEST_F(PluginManagerTest, ALibraryThatIsAnotherPluginThanItsFolderSaysIsRefused) {
+    // The valid fixture declares "ae.test-plugin"; the folder claims another id.
+    MakePlugin("liar", Manifest("ae.not-the-one"), kValidPlugin);
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.LoadAll();
+    const PluginInfo* info = manager.Find("ae.not-the-one");
+    ASSERT_NE(info, nullptr);
+    EXPECT_EQ(info->state, PluginState::Failed);
+    EXPECT_NE(info->reason.find("ae.test-plugin"), std::string::npos);
+    EXPECT_EQ(manager.LoadedCount(), 0U) << "it was put back";
+}
+
+TEST_F(PluginManagerTest, TheSameIdTwiceKeepsTheFirstAndFailsTheSecond) {
+    std::filesystem::create_directories(root / "project");
+    MakePlugin("test", Manifest("ae.test-plugin"), kValidPlugin);
+    const std::filesystem::path other = root / "project" / "copy";
+    std::filesystem::create_directories(other);
+    std::ofstream(other / "plugin.json") << Manifest("ae.test-plugin");
+    PluginManager manager;
+    manager.Discover(root / "engine", "engine", PluginManager::CurrentPlatform());
+    manager.Discover(root / "project", "project", PluginManager::CurrentPlatform());
+    ASSERT_EQ(manager.Plugins().size(), 2U);
+    EXPECT_NE(manager.Plugins()[0].state, PluginState::Failed);
+    EXPECT_EQ(manager.Plugins()[1].state, PluginState::Failed);
+    EXPECT_EQ(manager.Plugins()[1].source, "project");
+}
+
+TEST_F(PluginManagerTest, AMissingPluginsFolderIsNoPluginsNotAnError) {
+    PluginManager manager;
+    manager.Discover(root / "does-not-exist", "project", PluginManager::CurrentPlatform());
+    EXPECT_TRUE(manager.Plugins().empty());
+}
+
+TEST_F(PluginManagerTest, TheSwitchedOffListRoundTripsThroughItsFile) {
+    const std::filesystem::path file = root / "settings" / "plugins.json";
+    EXPECT_TRUE(PluginManager::ReadDisabledIds(file).empty()) << "no file: nothing switched off";
+    ASSERT_TRUE(PluginManager::WriteDisabledIds(file, {"ae.b", "ae.a"}));
+    EXPECT_EQ(PluginManager::ReadDisabledIds(file), (std::set<std::string>{"ae.a", "ae.b"}));
+    {
+        std::ofstream(file) << "{ broken";
+    }
+    EXPECT_TRUE(PluginManager::ReadDisabledIds(file).empty()) << "a damaged file is an empty list";
+    {
+        std::ofstream(file) << R"({"disabled":["ok.id",42,"Bad Id"]})";
+    }
+    EXPECT_EQ(PluginManager::ReadDisabledIds(file), (std::set<std::string>{"ok.id"}));
+}
+
+} // namespace
+} // namespace AE::Plugins::Tests
