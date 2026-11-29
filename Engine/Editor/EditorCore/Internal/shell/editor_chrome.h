@@ -35,6 +35,9 @@ inline constexpr float kCompactTwoRowLogo = kCompactTitleRow + kCompactToolbarRo
 inline constexpr std::array<const char*, 5> kShadingNames{"Lit", "Unshaded", "Wireframe", "Lighting", "Normals"};
 
 [[nodiscard]] prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child);
+/// The strip along the bottom of a window or dialog: a raised surface with no line above it, holding a row of notes and
+/// buttons. The padding is the theme's, so every window's footer is the same height.
+[[nodiscard]] prism::Ref<prism::Widget> WindowFooter(prism::Ref<prism::Widget> row);
 [[nodiscard]] prism::Ref<prism::Button> ToolButton(prism::Icon icon, std::string tooltip, std::string text = {});
 [[nodiscard]] prism::Ref<prism::Widget> HSeparator();
 

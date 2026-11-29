@@ -641,8 +641,8 @@ namespace {
 void showColorPickerWindow(Color initialColor, Callback<Color> onApply, Callback<> onCancel, Callback<Color> onLiveChange) {
   const Theme& t = theme();
   auto root = make<Border>();
-  root->setBackground(t.panel);
-  root->setBorder(t.borderStrong, Margin(1));
+  root->setBackground(&Theme::panel);
+  root->setBorder(&Theme::borderStrong, Margin(1));
   root->setRadius(6);
   root->setFixedWidth(500.0f);
 
@@ -663,7 +663,7 @@ void showColorPickerWindow(Color initialColor, Callback<Color> onApply, Callback
   col->add(body);
 
   auto foot = make<Border>();
-  foot->setBackground(t.header);
+  foot->setBackground(&Theme::header);
   foot->setPadding(Margin(10, 6));
   auto frow = hbox(8);
   frow->add(make<Spacer>(), {.fill = 1});

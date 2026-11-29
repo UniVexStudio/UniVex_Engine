@@ -431,16 +431,27 @@ public:
     }
 
 private:
-    /// A folder as a plain shape in the theme's greys: the back with its tab, and the front a step lighter.
+    /// A filled folder, shaded: the tab and back in the darker gold-brown, the front lighter with a
+    /// highlight along its top edge and a soft shadow under it.
     static void PaintFolder(prism::Canvas& c, const prism::Rect b) {
-        const prism::Theme& t = prism::theme();
+        const prism::Color back(138, 96, 34);
+        const prism::Color front(196, 142, 58);
+        const prism::Color frontLow(170, 118, 44);
         const float w = b.w;
-        const float h = b.h * 0.72F;
+        const float h = b.h * 0.78F;
         const float x = b.x;
         const float y = b.y + (b.h - h) * 0.5F;
-        c.fillRoundRect(prism::Rect{x, y, w * 0.42F, h * 0.26F}, 4.0F, t.controlHover);
-        c.fillRoundRect(prism::Rect{x, y + h * 0.10F, w, h * 0.90F}, 5.0F, t.controlHover);
-        c.fillRoundRect(prism::Rect{x, y + h * 0.28F, w, h * 0.72F}, 5.0F, t.textDisabled);
+        c.fillRoundRect(prism::Rect{x + 3.0F, y + h * 0.18F + 4.0F, w - 4.0F, h * 0.82F}, 6.0F, prism::theme().shadow.withAlpha(70));
+        // Back and tab.
+        c.fillRoundRect(prism::Rect{x, y, w * 0.42F, h * 0.24F}, 4.0F, back);
+        c.fillRoundRect(prism::Rect{x, y + h * 0.10F, w, h * 0.90F}, 5.0F, back);
+        // Front, a shade lighter, with a vertical fall-off and a highlight on its top edge.
+        const prism::Rect frontRect{x, y + h * 0.26F, w, h * 0.74F};
+        c.fillRoundRect(frontRect, 5.0F, front);
+        c.gradientV(prism::Rect{frontRect.x + 2.0F, frontRect.y + frontRect.h * 0.45F, frontRect.w - 4.0F,
+                                frontRect.h * 0.55F - 3.0F},
+                    front, frontLow);
+        c.fillRect(prism::Rect{frontRect.x + 4.0F, frontRect.y + 1.0F, frontRect.w - 8.0F, 1.5F}, prism::Color(240, 196, 120, 200));
     }
 
     EditorAssetTable& m_owner;

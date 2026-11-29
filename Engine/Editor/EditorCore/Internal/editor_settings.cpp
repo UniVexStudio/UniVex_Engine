@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
 #include <cstdio>
 #include <map>
 #include <memory>
@@ -16,9 +18,38 @@
 #include "editor_settings_binding.h"
 #include "editor_color.h"
 #include "editor.h"
+#include "prism/Application.h"
+#include "prism/Theme.h"
 #include "editor_host.h"
 
 namespace AE::Editor {
+
+namespace {
+
+/// Applies the theme preset the preferences name: 0 Dark, 1 Light, 3 a custom theme file (flat JSON, see
+/// prism::Theme::applyJson) over the dark base. High Contrast (2) is not defined yet and keeps the dark theme. The
+/// density the interface is in (mouse or touch) is kept.
+void ApplyThemePreset(const std::int64_t preset, const std::string& customThemeFile) {
+    prism::Theme& theme = prism::themeMutable();
+    const prism::Density density = theme.density;
+    theme.adoptStyle(preset == 1 ? prism::Theme::light() : prism::Theme::dark());
+    if (preset == 3 && !customThemeFile.empty()) {
+        std::ifstream stream(customThemeFile);
+        if (stream) {
+            std::ostringstream text;
+            text << stream.rdbuf();
+            std::string problems;
+            static_cast<void>(theme.applyJson(text.str(), &problems));
+        }
+    }
+    theme.setDensity(density);
+    if (prism::Application::exists()) {
+        prism::Application::get().invalidateLayout();
+    }
+}
+
+} // namespace
+
 namespace {
 
 using Config::SettingColor;
@@ -578,6 +609,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.themePreset; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.themePreset = std::get<std::int64_t>(value);
+             ApplyThemePreset(editor.m_extendedPreferences.themePreset, editor.m_extendedPreferences.customThemeFile);
              return true;
          }},
         {Config::MakeFilePathSetting(SettingKey(Id::kCustomThemeFile), "", 512U, "Custom Theme File",
@@ -585,6 +617,7 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.customThemeFile; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.customThemeFile = std::get<std::string>(value);
+             ApplyThemePreset(editor.m_extendedPreferences.themePreset, editor.m_extendedPreferences.customThemeFile);
              return true;
          }},
         {Config::MakeColorSetting(SettingKey(Id::kThemeBaseColor),

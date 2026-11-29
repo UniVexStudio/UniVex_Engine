@@ -956,7 +956,7 @@ void showDialog(const std::string& title, Ref<Widget> content, std::vector<Dialo
   col->add(scroll, {.fill = 1.f});
 
   auto foot = make<Border>();
-  foot->setBorder(t.borderSoft, Margin(0, 1, 0, 0));
+  foot->setBorder(&Theme::borderSoft, Margin(0, 1, 0, 0));
   foot->setPadding(Margin(compact ? 12.f : 14.f, footPadY, compact ? 14.f : 16.f, footPadY + 2.f));
   auto frow = hbox(8);
   frow->add(make<Spacer>(), {.fill = 1});

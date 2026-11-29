@@ -28,6 +28,15 @@ prism::Ref<prism::Widget> Panel(prism::Ref<prism::Widget> child) {
     return border;
 }
 
+prism::Ref<prism::Widget> WindowFooter(prism::Ref<prism::Widget> row) {
+    const prism::Theme& t = prism::theme();
+    auto footer = prism::make<prism::Border>();
+    footer->setBackground(prism::ThemeColor(&prism::Theme::header));
+    footer->setPadding(prism::Margin(t.space3, t.space2 + 2.0F, t.space3, t.space3));
+    footer->setChild(std::move(row));
+    return footer;
+}
+
 prism::Ref<prism::Button> ToolButton(const prism::Icon icon, std::string tooltip, std::string text) {
     auto button = prism::make<prism::Button>(std::move(text), icon, prism::ButtonStyle::Toolbar);
     button->setTooltip(std::move(tooltip));

@@ -137,8 +137,8 @@ private:
 Ref<Widget> wrapWithWindowChrome(Ref<Widget> content, int windowId, const WindowChromeOptions& opt) {
   const Theme& t = theme();
   auto frame = make<Border>();
-  frame->setBackground(t.panel);
-  frame->setBorder(t.borderStrong, Margin(1));
+  frame->setBackground(&Theme::panel);
+  frame->setBorder(&Theme::borderStrong, Margin(1));
   auto col = vbox();
   col->add(make<OsTitleBar>(windowId, opt));
   col->add(std::move(content), {.fill = 1});

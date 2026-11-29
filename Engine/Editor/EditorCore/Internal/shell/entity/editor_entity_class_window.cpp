@@ -387,7 +387,6 @@ prism::Ref<prism::Widget> EditorEntityClassWindow::Build() {
     window->add(body, prism::Slot{1.0F});
 
     auto buttons = prism::hbox(6.0F);
-    buttons->setPadding(prism::Margin(8.0F, 6.0F, 8.0F, 8.0F));
     m_status = prism::make<prism::Label>("", prism::FontRole::Small);
     m_status->setColor(prism::ThemeColor(&prism::Theme::textDim));
     buttons->add(m_status, prism::Slot{1.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
@@ -397,11 +396,7 @@ prism::Ref<prism::Widget> EditorEntityClassWindow::Build() {
     cancel->onClick = [this] { Cancel(); };
     buttons->add(m_create, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
     buttons->add(cancel, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
-    auto footer = prism::make<prism::Border>();
-    footer->setBackground(prism::ThemeColor(&prism::Theme::header));
-    footer->setBorder(prism::ThemeColor(&prism::Theme::border), prism::Margin(0.0F, 1.0F, 0.0F, 0.0F));
-    footer->setChild(buttons);
-    window->add(footer);
+    window->add(WindowFooter(buttons));
     return window;
 }
 
