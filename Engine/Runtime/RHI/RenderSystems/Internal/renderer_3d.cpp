@@ -399,6 +399,11 @@ struct MaterialGpuResources {
     /// for materials that never cut out (alphaCutoff <= 0), which is what makes dropping the test
     /// correct; every other material keeps `program`.
     std::shared_ptr<Shader::ShaderProgram> earlyZProgram;
+    /// The depth program that builds this material's shadow from the surface its graph actually
+    /// draws: World Offset moves the vertex, so the plain shadow program would cast the shadow of
+    /// a shape the object no longer has. Null for every material whose graph does not write that
+    /// pin, which keeps them on the shared program the pass instances.
+    std::shared_ptr<Shader::ShaderProgram> shadowProgram;
     /// A material graph's extra texture slots (not the material's own maps): the lit map unit each one is read
     /// from, its name (a Scene Capture with that slot name supplies the picture) and the texture it falls back to.
     struct GraphSlotBinding final {
@@ -1660,6 +1665,9 @@ struct Renderer3D::Impl {
     std::unordered_map<std::uint32_t, std::shared_ptr<Shader::ShaderProgram>> standardLitPrograms;
     /// Lit programs with a material graph spliced in, keyed by the graph's code and the pipeline state.
     std::unordered_map<std::uint64_t, std::shared_ptr<Shader::ShaderProgram>> graphLitPrograms;
+    /// The shadow-depth twins, keyed by the same snippet hash. Only a graph that writes World
+    /// Offset has one, because only that output changes where the vertex ends up.
+    std::unordered_map<std::uint64_t, std::shared_ptr<Shader::ShaderProgram>> graphShadowPrograms;
     /// Why each material last failed to apply its graph, so the warning is logged once per reason
     /// instead of once per frame.
     std::unordered_map<std::uint64_t, const char*> graphFailureReasons;
@@ -1796,6 +1804,10 @@ struct Renderer3D::Impl {
         Asset::AssetGuid meshGuid = Asset::kInvalidAssetGuid;
         const Asset::MeshAsset* mesh = nullptr;
         const MeshGpuResources* skinned = nullptr;
+        /// The primitive's own material, so a graph that displaces its vertices can displace them
+        /// in the shadow map too. A per-surface override is a path, not a GUID, and is not resolved
+        /// here: such a draw keeps the component's material or the plain shadow program.
+        Asset::AssetGuid materialGuid = Asset::kInvalidAssetGuid;
     };
     std::array<RenderQueue, kShadowCascadeCount> shadowQueues;
     std::array<std::vector<ShadowPrimitiveDraw>, kShadowCascadeCount> shadowPrimitiveQueues;
@@ -2477,6 +2489,7 @@ struct Renderer3D::Impl {
             // save the graph editor makes. The logged reasons go too: a fixed graph that breaks
             // again must say so again.
             graphLitPrograms.clear();
+            graphShadowPrograms.clear();
             graphFailureReasons.clear();
         }
 
@@ -2772,7 +2785,9 @@ struct Renderer3D::Impl {
     /// graph cannot be read or does not compile, so the material falls back to the plain lit program.
     [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::AssetGuid materialGuid,
                                                                           const Asset::MaterialAsset& material,
-                                                                          std::vector<Asset::MaterialGraphTextureSlot>* slots = nullptr) {
+                                                                          std::vector<Asset::MaterialGraphTextureSlot>* slots = nullptr,
+                                                                          std::string* snippetOut = nullptr,
+                                                                          bool* writesWorldOffsetOut = nullptr) {
         const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
         Asset::MaterialGraphAsset graph;
         if (graphPath.empty() || !Asset::LoadMaterialGraphAsset(graphPath, graph)) {
@@ -2789,6 +2804,12 @@ struct Renderer3D::Impl {
         }
         if (slots != nullptr) {
             *slots = compiled.textureSlots;
+        }
+        if (snippetOut != nullptr) {
+            *snippetOut = compiled.snippet;
+        }
+        if (writesWorldOffsetOut != nullptr) {
+            *writesWorldOffsetOut = compiled.writesWorldOffset;
         }
         const MaterialPipelineState state = ResolveMaterialPipelineState(material);
         // FNV-1a rather than std::hash: the key only has to distinguish snippets within this
@@ -2852,6 +2873,46 @@ struct Renderer3D::Impl {
             graphLitPrograms.clear();
         }
         graphLitPrograms.emplace(key, program);
+        return program;
+    }
+
+    /// The shadow-depth program with the same graph displacement spliced in. Built only for a graph
+    /// that writes World Offset: the shadow map has to be rasterized from the surface the material
+    /// actually draws, or the object casts the shadow of a shape it no longer has. Everything else
+    /// about the graph is fragment work, which a depth-only pass does not do.
+    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphShadowProgram(const std::string& snippet) {
+        std::uint64_t snippetHash = 1469598103934665603ULL;
+        for (const char c : snippet) {
+            snippetHash ^= static_cast<std::uint64_t>(static_cast<unsigned char>(c));
+            snippetHash *= 1099511628211ULL;
+        }
+        if (const auto cached = graphShadowPrograms.find(snippetHash); cached != graphShadowPrograms.end()) {
+            return cached->second;
+        }
+        Shader::ShaderProgramStagesDesc desc;
+        const std::string virtualPath{Shader::BuiltIn::kShadowDepthVirtualPath};
+        for (Shader::ShaderSourceCompileDesc* stage : {&desc.vertexSource, &desc.fragmentSource}) {
+            stage->virtualFilePath = virtualPath + ".graph" + std::to_string(snippetHash);
+            stage->embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kShadowDepthSource);
+            stage->hotReloadEnabled = false;
+        }
+        desc.vertexSource.extraDefines.emplace_back("AE_MATERIAL_GRAPH", "1");
+        desc.vertexSource.extraDefines.emplace_back("AE_MATERIAL_GRAPH_VERTEX", "1");
+        constexpr std::string_view kVertexMarker = "// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS";
+        std::string& source = desc.vertexSource.embeddedFallbackSourceCode;
+        const std::size_t at = source.find(kVertexMarker);
+        if (at == std::string::npos) {
+            return nullptr;   // the plain shadow program still draws: an undisplaced shadow beats none
+        }
+        source.replace(at, kVertexMarker.size(), snippet);
+        desc.vertexLayout = MeshVertexLayout();
+        desc.vertexStride = static_cast<std::uint32_t>(sizeof(Asset::MeshVertex));
+        desc.debugName = "ShadowDepth material graph " + std::to_string(snippetHash);
+        std::shared_ptr<Shader::ShaderProgram> program = shaderManager.CreateProgramFromStages(desc);
+        if (graphShadowPrograms.size() >= kMaxGraphPrograms) {
+            graphShadowPrograms.clear();
+        }
+        graphShadowPrograms.emplace(snippetHash, program);
         return program;
     }
 
@@ -2932,8 +2993,12 @@ struct Renderer3D::Impl {
         if (material->vertexShader == Asset::kInvalidAssetGuid ||
             material->fragmentShader == Asset::kInvalidAssetGuid) {
             std::vector<Asset::MaterialGraphTextureSlot> graphSlotList;
+            std::string graphSnippet;
+            bool graphWritesWorldOffset = false;
             std::shared_ptr<Shader::ShaderProgram> standardProgram =
-                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(guid, *material, &graphSlotList) : nullptr;
+                material->shaderGraph != Asset::kInvalidAssetGuid
+                    ? GraphLitProgram(guid, *material, &graphSlotList, &graphSnippet, &graphWritesWorldOffset)
+                    : nullptr;
             const bool usesGraph = standardProgram != nullptr;
             if (!usesGraph) {
                 standardProgram = StandardLitProgram(*material);
@@ -2964,6 +3029,10 @@ struct Renderer3D::Impl {
             }
             if (usesGraph) {
                 resources.shaderGraphGuid = material->shaderGraph;
+                if (graphWritesWorldOffset) {
+                    // The shadow map is built from the displaced vertices, so it follows the graph.
+                    resources.shadowProgram = GraphShadowProgram(graphSnippet);
+                }
                 // A slot with a name of its own is filled by a picture: a Scene Capture's, at draw time.
                 for (const Asset::MaterialGraphTextureSlot& slot : graphSlotList) {
                     if (!slot.standard) {
@@ -3064,6 +3133,41 @@ struct Renderer3D::Impl {
                                             std::as_bytes(std::span(instanceTransposeStaging)));
     }
 
+    /// Binds the five maps a displaced graph samples while it evaluates, on the units the lit pass
+    /// uses for them, with the material sampler. The shadow pass binds no textures otherwise: this
+    /// is the one thing a depth-only pass needs from the material, and only for a graph that reads
+    /// a map to decide how far to move a vertex.
+    void BindShadowGraphMaps(ICommandBuffer& commandBuffer, const MaterialGpuResources& resources) {
+        std::array<TextureHandle, 5> mapTextures{resources.albedoTexture, resources.normalTexture,
+                                                 resources.metallicRoughnessTexture, resources.aoTexture,
+                                                 resources.emissiveTexture};
+        for (const MaterialGpuResources::GraphSlotBinding& slot : resources.graphSlots) {
+            if (slot.unit < mapTextures.size() && slot.texture != kInvalidTextureHandle) {
+                mapTextures[slot.unit] = slot.texture;
+            }
+        }
+        const std::array<ResourceBinding, 5> bindings{
+            BindTextureCommand{mapTextures[0], kAlbedoTextureSlot},
+            BindTextureCommand{mapTextures[1], kNormalTextureSlot},
+            BindTextureCommand{mapTextures[3], kAoTextureSlot},
+            BindTextureCommand{mapTextures[2], kMetallicRoughnessTextureSlot},
+            BindTextureCommand{mapTextures[4], kEmissiveTextureSlot}};
+        constexpr std::array<BindGroupSlot, 5> layout{{
+            {ResourceBindingKind::Texture, kAlbedoTextureSlot},
+            {ResourceBindingKind::Texture, kNormalTextureSlot},
+            {ResourceBindingKind::Texture, kAoTextureSlot},
+            {ResourceBindingKind::Texture, kMetallicRoughnessTextureSlot},
+            {ResourceBindingKind::Texture, kEmissiveTextureSlot}}};
+        BindGroup(commandBuffer, {bindings, layout});
+        if (materialRepeatSampler != kInvalidSamplerHandle) {
+            commandBuffer.BindSampler(materialRepeatSampler, kAlbedoTextureSlot);
+            commandBuffer.BindSampler(materialRepeatSampler, kNormalTextureSlot);
+            commandBuffer.BindSampler(materialRepeatSampler, kAoTextureSlot);
+            commandBuffer.BindSampler(materialRepeatSampler, kMetallicRoughnessTextureSlot);
+            commandBuffer.BindSampler(materialRepeatSampler, kEmissiveTextureSlot);
+        }
+    }
+
     /// Records one depth-only shadow pass.
     ///
     /// `viewportOverride` confines an atlas tile pass to its own rectangle; `depthLoadOp` defaults
@@ -3095,16 +3199,40 @@ struct Renderer3D::Impl {
             // shadow. It also batches better than the main pass does, because a depth-only draw
             // does not care about the material: two objects sharing a mesh batch together even
             // with completely different materials.
+            //
+            // The one material fact this pass does care about: a graph that writes World Offset
+            // moves the vertex, so its casters cannot share the plain depth program OR a batch
+            // with casters that do not move. Those draw one at a time through their own spliced
+            // program. The partition is only built when such a caster exists, so a scene that
+            // authors no displacement pays nothing for this.
+            const std::vector<RenderItem>* plainItems = &items;
+            std::vector<RenderItem> undisplacedItems;
+            for (const RenderItem& item : items) {
+                const MaterialGpuResources* const resources = ResolveMaterialGpuResources(item.materialHandle);
+                if (resources == nullptr || resources->shadowProgram == nullptr) {
+                    continue;
+                }
+                undisplacedItems.reserve(items.size());
+                for (const RenderItem& candidate : items) {
+                    const MaterialGpuResources* const candidateResources =
+                        ResolveMaterialGpuResources(candidate.materialHandle);
+                    if (candidateResources == nullptr || candidateResources->shadowProgram == nullptr) {
+                        undisplacedItems.push_back(candidate);
+                    }
+                }
+                plainItems = &undisplacedItems;
+                break;
+            }
             bool meshItemsDrawnInstanced = false;
             const bool instancedShadows =
                 instancedShadowProgram != nullptr && instancedShadowProgram->IsValid();
             if (instancedShadows) {
-                BuildShadowBatches(items, batchSet);
+                BuildShadowBatches(*plainItems, batchSet);
                 // Counted here rather than at the draw loop below, because what is being reported
                 // is how well the ORDER batched - a batch that is later skipped for an unresolved
                 // mesh still tells the truth about the merge.
                 *counters.batchesRecorded += batchSet.batches.size();
-                *counters.batchedItems += items.size();
+                *counters.batchedItems += plainItems->size();
                 InstancePassBuffers* const passBuffers =
                     (!batchSet.batches.empty() &&
                      batchSet.instanceMatrices.size() <= activeMaxInstancesPerFrame)
@@ -3116,7 +3244,7 @@ struct Renderer3D::Impl {
                     instancedShadowProgram->SetMatrix4x4("uLightSpaceMatrix", lightSpaceMatrix);
                     for (const RenderBatch& batch : batchSet.batches) {
                         const MeshGpuResources& meshResources =
-                            ResolveMeshGpuResources(items[batch.firstItem]);
+                            ResolveMeshGpuResources((*plainItems)[batch.firstItem]);
                         if (!IsValidMeshGpuResources(meshResources)) {
                             continue;
                         }
@@ -3131,9 +3259,9 @@ struct Renderer3D::Impl {
                         commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
                         commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
                         commandBuffer.DrawIndexed(
-                            ResolveItemIndexCount(items[batch.firstItem], meshResources),
+                            ResolveItemIndexCount((*plainItems)[batch.firstItem], meshResources),
                             static_cast<std::uint32_t>(batch.itemCount),
-                            ResolveItemFirstIndex(items[batch.firstItem]));
+                            ResolveItemFirstIndex((*plainItems)[batch.firstItem]));
                         ++*counters.instancedDrawCalls;
                         ++drawCalls;
                     }
@@ -3145,13 +3273,42 @@ struct Renderer3D::Impl {
                 // Fallback: correct, just one draw per caster. Reached when the instanced program did
                 // not link, or a buffer step failed.
                 shadowProgram->SetMatrix4x4("uLightSpaceMatrix", lightSpaceMatrix);
-                for (const RenderItem& item : items) {
+                for (const RenderItem& item : *plainItems) {
                     const MeshGpuResources& meshResources = ResolveMeshGpuResources(item);
                     if (!IsValidMeshGpuResources(meshResources)) {
                         continue;
                     }
                     shadowProgram->SetMatrix4x4("uModel", item.worldMatrix);
                     shadowProgram->ApplyTo(commandBuffer);
+                    commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
+                    commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
+                    commandBuffer.DrawIndexed(ResolveItemIndexCount(item, meshResources), 1U,
+                                                 ResolveItemFirstIndex(item));
+                    ++drawCalls;
+                }
+            }
+
+            if (plainItems != &items) {
+                // The casters a graph displaces. One draw each - the program differs per material,
+                // so there is nothing to instance them through - and only the graph's own uniforms
+                // travel with them: the displacement is all this pass reads from it.
+                for (const RenderItem& item : items) {
+                    const MaterialGpuResources* const resources = ResolveMaterialGpuResources(item.materialHandle);
+                    if (resources == nullptr || resources->shadowProgram == nullptr ||
+                        !resources->shadowProgram->IsValid()) {
+                        continue;
+                    }
+                    const MeshGpuResources& meshResources = ResolveMeshGpuResources(item);
+                    if (!IsValidMeshGpuResources(meshResources)) {
+                        continue;
+                    }
+                    Shader::ShaderProgram* const displacedProgram = resources->shadowProgram.get();
+                    displacedProgram->SetMatrix4x4("uLightSpaceMatrix", lightSpaceMatrix);
+                    displacedProgram->SetMatrix4x4("uModel", item.worldMatrix);
+                    displacedProgram->SetMatrix3x3("uNormalMatrix", ComputeNormalMatrix(item.worldMatrix));
+                    displacedProgram->SetFloat("uGraphTime", graphTimeSeconds);
+                    BindShadowGraphMaps(commandBuffer, *resources);
+                    displacedProgram->ApplyTo(commandBuffer);
                     commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
                     commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
                     commandBuffer.DrawIndexed(ResolveItemIndexCount(item, meshResources), 1U,
@@ -3172,8 +3329,29 @@ struct Renderer3D::Impl {
                     if (!IsValidMeshGpuResources(meshResources)) {
                         continue;
                     }
-                    shadowProgram->SetMatrix4x4("uModel", primDraw.worldMatrix);
-                    shadowProgram->ApplyTo(commandBuffer);
+                    // A primitive whose material displaces its vertices has to be cast the same way.
+                    Shader::ShaderProgram* program = shadowProgram.get();
+                    const MaterialGpuResources* displaced = nullptr;
+                    if (primDraw.materialGuid != Asset::kInvalidAssetGuid) {
+                        const auto handleIt = primitiveMaterialHandles.find(primDraw.materialGuid);
+                        if (handleIt != primitiveMaterialHandles.end()) {
+                            const MaterialGpuResources* const resources =
+                                ResolveMaterialGpuResources(handleIt->second);
+                            if (resources != nullptr && resources->shadowProgram != nullptr &&
+                                resources->shadowProgram->IsValid()) {
+                                displaced = resources;
+                                program = resources->shadowProgram.get();
+                            }
+                        }
+                    }
+                    program->SetMatrix4x4("uModel", primDraw.worldMatrix);
+                    if (displaced != nullptr) {
+                        program->SetMatrix4x4("uLightSpaceMatrix", lightSpaceMatrix);
+                        program->SetMatrix3x3("uNormalMatrix", ComputeNormalMatrix(primDraw.worldMatrix));
+                        program->SetFloat("uGraphTime", graphTimeSeconds);
+                        BindShadowGraphMaps(commandBuffer, *displaced);
+                    }
+                    program->ApplyTo(commandBuffer);
                     commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
                     commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
                     commandBuffer.DrawIndexed(meshResources.indexCount, 1U, 0U);
@@ -3908,7 +4086,8 @@ struct Renderer3D::Impl {
                     return;
                 }
                 outDraws.push_back(ShadowPrimitiveDraw{
-                    worldMatrix, primitive.kind, Asset::kInvalidAssetGuid, nullptr, nullptr});
+                    worldMatrix, primitive.kind, Asset::kInvalidAssetGuid, nullptr, nullptr,
+                    primitive.materialGuid});
             });
 
         entityManager.ForEach<Scene::WorldTransformComponent, Scene::MeshComponent>(
@@ -3988,7 +4167,8 @@ struct Renderer3D::Impl {
                     return;
                 }
                 outDraws.push_back(ShadowPrimitiveDraw{
-                    worldMatrix, Scene::PrimitiveMeshKind::Cube, meshComponent.meshGuid, mesh, skinned});
+                    worldMatrix, Scene::PrimitiveMeshKind::Cube, meshComponent.meshGuid, mesh, skinned,
+                    Asset::kInvalidAssetGuid});
             });
     }
 

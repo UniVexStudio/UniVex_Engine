@@ -5522,4 +5522,124 @@ TEST_F(Renderer3DTest, MaterialGraph_WorldOffsetSplicesTheVertexStageAndStillDra
     fs::remove_all(graphDirectory);
 }
 
+namespace {
+
+/// Records what a depth-only render pass (a shadow cascade or atlas tile) issued. The plain shadow
+/// pass binds no textures and no graph uniforms; a caster a graph displaces has to bring both, or
+/// its shadow is the shadow of the shape it no longer has.
+struct DepthOnlyPassActivity final {
+    std::size_t textureBinds = 0U;
+    std::size_t graphTimeUploads = 0U;
+    std::size_t draws = 0U;
+};
+
+[[nodiscard]] DepthOnlyPassActivity CollectDepthOnlyPassActivity(const NullRenderDevice& device) {
+    DepthOnlyPassActivity activity{};
+    bool inside = false;
+    for (const RecordedCommand& command : device.GetLastSubmittedCommands()) {
+        if (const auto* begin = std::get_if<BeginRenderPassCommand>(&command)) {
+            inside = begin->desc.colorAttachment == kInvalidTextureHandle &&
+                     begin->desc.depthAttachment != kInvalidTextureHandle;
+            continue;
+        }
+        if (std::holds_alternative<EndRenderPassCommand>(command)) {
+            inside = false;
+            continue;
+        }
+        if (!inside) {
+            continue;
+        }
+        if (std::holds_alternative<BindTextureCommand>(command)) {
+            ++activity.textureBinds;
+        } else if (const auto* uniform = std::get_if<SetUniformFloatCommand>(&command);
+                   uniform != nullptr && uniform->name == "uGraphTime") {
+            ++activity.graphTimeUploads;
+        } else if (std::holds_alternative<DrawIndexedCommand>(command)) {
+            ++activity.draws;
+        }
+    }
+    return activity;
+}
+
+} // namespace
+
+TEST_F(Renderer3DTest, MaterialGraph_WorldOffsetDisplacesTheShadowCasterToo) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph_shadow_offset";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "DisplacedShadow.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    const std::uint32_t offsetNode =
+        Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::ConstantVec3, 0.0F, 200.0F);
+    ASSERT_NE(offsetNode, 0U);
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 5U));   // into World Offset
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph_shadow_offset.aemat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_material_graph_shadow_offset_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity sun = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, sun, Scene::TransformComponent{});
+    Scene::DirectionalLight3DObjectDefinition definition;
+    definition.light.shadowMaxDistance = 0.0F;
+    definition.emitter.shadowEnabled = true;
+    Scene::ApplyDirectionalLight3DObjectDefinition(entityManager, sun, definition);
+    sceneGraph.Update(entityManager);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U);
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+
+    const DepthOnlyPassActivity activity = CollectDepthOnlyPassActivity(renderDevice);
+    EXPECT_GT(activity.draws, 0U) << "the displaced caster still has to cast a shadow";
+    EXPECT_GT(activity.graphTimeUploads, 0U) << "the shadow vertex stage evaluates the graph";
+    EXPECT_GT(activity.textureBinds, 0U)
+        << "a graph that samples a map needs the material's maps in the shadow pass too";
+
+    fs::remove_all(graphDirectory);
+}
+
+TEST_F(Renderer3DTest, MaterialGraph_AShadowPassWithoutDisplacementBindsNoMaterialMaps) {
+    // The guard for the test above: the plain shadow pass stays depth-only. If this ever starts
+    // binding maps, the displaced path stopped being opt-in and every caster is paying for it.
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_plain_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_plain_material.aemat");
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
+
+    const Scene::Entity sun = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, sun, Scene::TransformComponent{});
+    Scene::DirectionalLight3DObjectDefinition definition;
+    definition.light.shadowMaxDistance = 0.0F;
+    definition.emitter.shadowEnabled = true;
+    Scene::ApplyDirectionalLight3DObjectDefinition(entityManager, sun, definition);
+    sceneGraph.Update(entityManager);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const DepthOnlyPassActivity activity = CollectDepthOnlyPassActivity(renderDevice);
+    EXPECT_GT(activity.draws, 0U);
+    EXPECT_EQ(activity.textureBinds, 0U);
+    EXPECT_EQ(activity.graphTimeUploads, 0U);
+}
+
 } // namespace AE::Render::Tests

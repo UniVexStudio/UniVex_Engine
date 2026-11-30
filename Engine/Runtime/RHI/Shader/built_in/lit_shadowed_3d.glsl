@@ -1378,6 +1378,11 @@ void main() {
     surfaceOpacity *= aeGraph.opacity;
 #if defined(AE_GRAPH_WRITES_NORMAL)
     normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+    if (!gl_FrontFacing) {
+        // The graph resolved its normal in the mesh's own frame, which does not flip with the
+        // observed face; the surface still has to face the viewer, exactly as the map path does.
+        normal = -normal;
+    }
 #endif
 #endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
@@ -1523,6 +1528,11 @@ void main() {
     roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
 #if defined(AE_GRAPH_WRITES_NORMAL)
     normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+    if (!gl_FrontFacing) {
+        // The graph resolved its normal in the mesh's own frame, which does not flip with the
+        // observed face; the surface still has to face the viewer, exactly as the map path does.
+        normal = -normal;
+    }
     roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
 #endif
 #endif
