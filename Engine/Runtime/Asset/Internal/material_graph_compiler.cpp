@@ -424,6 +424,7 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     ss << "#define AE_GRAPH_UNLIT " << (settings.unlit ? 1 : 0) << "\n";
     ss << "#define AE_GRAPH_ALPHA_CUTOFF " << Literal(settings.alphaCutoff) << "\n";
     ss << "#ifdef FRAGMENT_SHADER\n";
+    const std::size_t innerStart = ss.str().size();
     for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
         ss << "uniform sampler2D " << slot.sampler << ";\n";
     }
@@ -452,6 +453,9 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     ss << "AeMaterialSurface " << settings.entryPoint << "(vec2 vUv, vec3 vNormal, vec3 vViewDir, vec3 vWorldPos, float uTime) {\n";
     ss << body.str();
     ss << "}\n";
+    // The same code without the #version and the stage guard: what a lit shader splices in (it declares
+    // the time uniform itself, since the graph's function takes the time as an argument).
+    result.snippet = "uniform float uGraphTime;\n" + ss.str().substr(innerStart);
     ss << "#endif\n";
     result.glslSource = ss.str();
     result.ok = true;

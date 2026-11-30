@@ -263,6 +263,15 @@ TEST(MaterialGraphCompilerTest, TexturesAndParametersAreListedForTheMaterialToBi
     EXPECT_NE(result.glslSource.find("s.opacity = clamp(n_4.a, 0.0, 1.0);"), std::string::npos);
 }
 
+TEST(MaterialGraphCompilerTest, TheSnippetIsTheCodeWithoutVersionOrStageGuard) {
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(CreateDefaultPbrMaterialGraph());
+    ASSERT_TRUE(result.ok);
+    EXPECT_EQ(result.snippet.find("#version"), std::string::npos);
+    EXPECT_EQ(result.snippet.find("FRAGMENT_SHADER"), std::string::npos);
+    EXPECT_NE(result.snippet.find("uniform float uGraphTime;"), std::string::npos);
+    EXPECT_NE(result.snippet.find("AeMaterialSurface EvaluateMaterialGraph("), std::string::npos);
+}
+
 TEST(MaterialGraphCompilerTest, TheSettingsShapeTheGeneratedCode) {
     MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
     graph.settings.glslVersion = 330U;

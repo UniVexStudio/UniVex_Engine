@@ -176,6 +176,8 @@ struct MaterialGraphTextureSlot final {
 struct MaterialGraphCompileResult final {
     bool ok = false;
     std::string glslSource;
+    /// The generated code to splice into another fragment shader: uniforms, the surface struct and the function, with no #version or stage guard, plus `uniform float uGraphTime`.
+    std::string snippet;
     /// The errors as text (what stops the code being made).
     std::vector<std::string> errors;
     /// Everything found, errors and warnings, with the node each belongs to.
