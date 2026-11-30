@@ -1363,6 +1363,7 @@ void main() {
     FragColor = ComposeOutput(finalColor, surfaceOpacity, indirectWeight);
 }
 #else
+// AE_MATERIAL_GRAPH_DECLARATIONS
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     UvSet uv2 = MakeUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
@@ -1417,6 +1418,15 @@ void main() {
     float metallic = uShadingMode == 3 ? 0.0 : clamp(uMetallic * metallicRoughnessSample.b, 0.0, 1.0);
     float rawRoughness = uShadingMode == 3 ? 0.5 : clamp(uRoughness * metallicRoughnessSample.g, 0.04, 1.0);
     float roughness = ApplyGeometricSpecularAA(geometricNormal, normal, rawRoughness);
+#ifdef AE_MATERIAL_GRAPH
+    // A material graph decides the surface: colour, metal, rough, occlusion, opacity and glow.
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
+    albedo = aeGraph.baseColor;
+    metallic = aeGraph.metallic;
+    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
+    ambientOcclusion = aeGraph.ambientOcclusion;
+    surfaceOpacity *= aeGraph.opacity;
+#endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     float dielectricF0 = 0.16 * dielectricSpec * dielectricSpec;
     vec3 ambientBaseReflectance = mix(vec3(dielectricF0), albedo, metallic);
@@ -1458,6 +1468,9 @@ void main() {
         uEmissiveColor * max(uEmissiveEnergy, 0.0) *
         ReadMap(uEmissiveTexture, uv1, uv2, uEmissiveMapTransform, uEmissiveMapControl, vec4(1.0)).rgb;
     vec3 lighting = indirectLighting + emissiveLighting;
+#ifdef AE_MATERIAL_GRAPH
+    lighting += aeGraph.emissive;
+#endif
 
     vec3 baseReflectance = mix(vec3(dielectricF0), albedo, metallic);
     float normalDotView = max(dot(normal, viewDirection), 0.001);

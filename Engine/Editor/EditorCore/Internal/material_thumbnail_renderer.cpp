@@ -278,6 +278,7 @@ vec3 SamplePreviewTriplanarNormal(sampler2D normalMap, PreviewUvSet set, vec4 tr
     return normalize(nX * set.weights.x + nY * set.weights.y + nZ * set.weights.z);
 }
 
+// AE_MATERIAL_GRAPH_DECLARATIONS
 void main() {
     PreviewUvSet uv1 = BuildPreviewUvSet(uUvScale, uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     PreviewUvSet uv2 = BuildPreviewUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
@@ -346,6 +347,14 @@ void main() {
         occlusion = mix(1.0, ReadMap(uAOTexture, 3, uv1, uv2, vec4(1.0)).r, clamp(uOcclusionStrength, 0.0, 1.0));
     }
 
+#ifdef AE_MATERIAL_GRAPH
+    // A material graph decides the surface (the editor's live preview of it).
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, shadingNormal, view, vWorldPosition, uGraphTime);
+    albedo = aeGraph.baseColor;
+    metallic = clamp(aeGraph.metallic, 0.0, 1.0);
+    roughness = clamp(aeGraph.roughness, 0.045, 1.0);
+    occlusion = aeGraph.ambientOcclusion;
+#endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     vec3 baseReflectance = mix(vec3(0.16 * dielectricSpec * dielectricSpec), albedo, metallic);
     vec3 color = DirectLight(shadingNormal, view, normalize(uKeyDirection), uKeyColor, albedo, baseReflectance,
@@ -376,6 +385,9 @@ void main() {
         color += uEmissiveColor * uEmissiveEnergy;
     }
 
+#ifdef AE_MATERIAL_GRAPH
+    color += aeGraph.emissive;
+#endif
     FragColor = vec4(LinearToDisplay(ToneMap(color)), outputAlpha);
 }
 )GLSL";
@@ -562,6 +574,8 @@ struct MaterialThumbnailRenderer::GlState {
 
     GLuint shaderProgram = 0U;
     bool programLinked = false;
+    /// Hash of the material graph code the program was built with (0: the plain material program).
+    std::size_t graphSnippetHash = 0U;
     std::array<GLint, kPreviewUniformCount> uniformLocations{};
 
     GLuint previewVertexArray = 0U;
@@ -780,6 +794,41 @@ void SetVector3(const MaterialThumbnailRenderer::GlState& gl, const PreviewUnifo
 MaterialThumbnailRenderer::MaterialThumbnailRenderer() = default;
 MaterialThumbnailRenderer::~MaterialThumbnailRenderer() = default;
 
+/// Compiles the preview's vertex stage and `fragmentSource`, links them, and answers the program (0 when
+/// anything failed, with the reason logged).
+GLuint LinkPreviewProgram(MaterialThumbnailRenderer::GlState& gl, const std::string& fragmentSource) {
+    GLuint vertexShader = 0U;
+    GLuint fragmentShader = 0U;
+    const bool vertexCompiled = CompileShaderStage(gl.table, GL_VERTEX_SHADER, kVertexShaderSource, vertexShader);
+    const bool fragmentCompiled =
+        vertexCompiled && CompileShaderStage(gl.table, GL_FRAGMENT_SHADER, fragmentSource.c_str(), fragmentShader);
+    if (!fragmentCompiled) {
+        if (vertexShader != 0U) {
+            gl.table.glDeleteShader(vertexShader);
+        }
+        return 0U;
+    }
+    const GLuint program = gl.table.glCreateProgram();
+    gl.table.glAttachShader(program, vertexShader);
+    gl.table.glAttachShader(program, fragmentShader);
+    gl.table.glLinkProgram(program);
+    GLint linked = GL_FALSE;
+    gl.table.glGetProgramiv(program, GL_LINK_STATUS, &linked);
+    gl.table.glDeleteShader(vertexShader);
+    gl.table.glDeleteShader(fragmentShader);
+    if (linked == GL_FALSE) {
+        char infoLog[1024]{};
+        GLsizei logLen = 0;
+        if (gl.table.glGetProgramInfoLog != nullptr) {
+            gl.table.glGetProgramInfoLog(program, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
+        }
+        AE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
+        gl.table.glDeleteProgram(program);
+        return 0U;
+    }
+    return program;
+}
+
 void MaterialThumbnailRenderer::Initialize() {
     m_gl = std::make_unique<GlState>();
     GlState& gl = *m_gl;
@@ -793,36 +842,8 @@ void MaterialThumbnailRenderer::Initialize() {
         return;
     }
 
-    GLuint vertexShader = 0U;
-    GLuint fragmentShader = 0U;
-    const bool vertexCompiled = CompileShaderStage(gl.table, GL_VERTEX_SHADER, kVertexShaderSource, vertexShader);
-    const bool fragmentCompiled =
-        vertexCompiled &&
-        CompileShaderStage(gl.table, GL_FRAGMENT_SHADER, kFragmentShaderSource, fragmentShader);
-    if (!fragmentCompiled) {
-        if (vertexShader != 0U) {
-            gl.table.glDeleteShader(vertexShader);
-        }
-        return;
-    }
-
-    gl.shaderProgram = gl.table.glCreateProgram();
-    gl.table.glAttachShader(gl.shaderProgram, vertexShader);
-    gl.table.glAttachShader(gl.shaderProgram, fragmentShader);
-    gl.table.glLinkProgram(gl.shaderProgram);
-    GLint linked = GL_FALSE;
-    gl.table.glGetProgramiv(gl.shaderProgram, GL_LINK_STATUS, &linked);
-    gl.table.glDeleteShader(vertexShader);
-    gl.table.glDeleteShader(fragmentShader);
-    if (linked == GL_FALSE) {
-        char infoLog[1024]{};
-        GLsizei logLen = 0;
-        if (gl.table.glGetProgramInfoLog != nullptr) {
-            gl.table.glGetProgramInfoLog(gl.shaderProgram, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
-        }
-        AE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
-        gl.table.glDeleteProgram(gl.shaderProgram);
-        gl.shaderProgram = 0U;
+    gl.shaderProgram = LinkPreviewProgram(gl, kFragmentShaderSource);
+    if (gl.shaderProgram == 0U) {
         return;
     }
     for (std::size_t index = 0U; index < kPreviewUniformCount; ++index) {
@@ -869,6 +890,42 @@ void MaterialThumbnailRenderer::Initialize() {
     // unbound, glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ...) is an error, and the preview VAO must
     // keep its own index buffer bound anyway.
     gl.previewIndexCount = static_cast<GLsizei>(indices.size());
+}
+
+bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
+    if (!m_gl && glfwGetCurrentContext() != nullptr) {
+        Initialize();
+    }
+    if (!m_gl || !m_gl->functionsLoaded || !m_gl->programLinked) {
+        return false;
+    }
+    GlState& gl = *m_gl;
+    const std::size_t hash = snippet.empty() ? 0U : std::hash<std::string>{}(snippet);
+    if (hash == gl.graphSnippetHash) {
+        return true;
+    }
+    std::string source = kFragmentShaderSource;
+    if (!snippet.empty()) {
+        constexpr std::string_view kMarker = "// AE_MATERIAL_GRAPH_DECLARATIONS";
+        const std::size_t at = source.find(kMarker);
+        const std::size_t versionEnd = source.find('\n');
+        if (at == std::string::npos || versionEnd == std::string::npos) {
+            return false;
+        }
+        source.replace(at, kMarker.size(), snippet);
+        source.insert(versionEnd + 1U, "#define AE_MATERIAL_GRAPH 1\n");
+    }
+    const GLuint program = LinkPreviewProgram(gl, source);
+    if (program == 0U) {
+        return false;   // the previous program stays: the preview keeps showing the last good surface
+    }
+    gl.table.glDeleteProgram(gl.shaderProgram);
+    gl.shaderProgram = program;
+    for (std::size_t index = 0U; index < kPreviewUniformCount; ++index) {
+        gl.uniformLocations[index] = gl.table.glGetUniformLocation(gl.shaderProgram, kPreviewUniformNames[index]);
+    }
+    gl.graphSnippetHash = hash;
+    return true;
 }
 
 void MaterialThumbnailRenderer::Shutdown() noexcept {

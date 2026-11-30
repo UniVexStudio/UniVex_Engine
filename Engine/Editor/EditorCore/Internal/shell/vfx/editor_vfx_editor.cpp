@@ -1506,7 +1506,7 @@ void EditorVfxEditor::Render() {
                 used, input);
             m_host.ApplyViewCursor(m_window, input);
             if (texture != 0U && used.x > 0.0F && used.y > 0.0F) {
-                const float invScale = dpiScale > 1.0F ? (1.0F / dpiScale) : 1.0F;
+                const float invScale = 1.0F / dpiScale;
                 EditorHost::ViewImage view{};
                 view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), used.x * invScale, used.y * invScale};
                 view.texture = static_cast<std::uint32_t>(texture);

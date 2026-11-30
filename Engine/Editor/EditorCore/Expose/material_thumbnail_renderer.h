@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace AE::Asset {
@@ -84,6 +85,12 @@ public:
     /// leaves the renderer permanently inert: RenderThumbnail() returns 0 for every call
     /// without touching the GPU further.
     void Initialize();
+
+    /// Draws the preview with a material graph's surface function (`MaterialGraphCompileResult::snippet`)
+    /// in place of the material's flat values and maps, until called again; an empty snippet goes back to the
+    /// plain material. False (and the last good program kept) when the code does not link. The texture slots read
+    /// the material's own maps, so a Texture Sample node shows only a map the material has.
+    bool SetGraphSnippet(const std::string& snippet);
 
     /// Releases the shader program, the preview sphere buffers and the scratch framebuffer/
     /// depth-renderbuffer. Does not release any texture id previously returned by

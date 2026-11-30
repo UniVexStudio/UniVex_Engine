@@ -3,8 +3,13 @@
 
 #include "editor.h"
 #include "editor_chrome.h"
+#include "editor_asset_thumbnail.h"
 #include "editor_host.h"
 #include "editor_layout_store.h"
+#include "editor_ui_assets.h"
+#include "editor_ui_scale.h"
+#include "material_asset.h"
+#include "material_thumbnail_renderer.h"
 #include "material_graph_asset.h"
 #include "material_graph_editing.h"
 
@@ -146,6 +151,29 @@ constexpr int kWindowHeight = 800;
     return b;
 }
 
+/// The live preview: pixels read back from the GL render, drawn scaled into the area it is given.
+class PixelPreview final : public prism::Widget {
+public:
+    void setPixels(std::vector<std::uint32_t> pixels, const int width, const int height) {
+        m_pixels = std::move(pixels);
+        m_width = width;
+        m_height = height;
+        invalidate();
+    }
+    prism::Vec2 measure(prism::Vec2 available) override { return m_desired = constrain({std::min(available.x, 200.0F), 200.0F}); }
+    void paint(prism::Canvas& c) override {
+        c.fillRect(rect(), prism::theme().window);
+        if (m_width > 0 && m_height > 0 && m_pixels.size() == static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height)) {
+            c.blitBlend(m_pixels.data(), m_width, m_height, m_width, rect());
+        }
+    }
+
+private:
+    std::vector<std::uint32_t> m_pixels;
+    int m_width = 0;
+    int m_height = 0;
+};
+
 [[nodiscard]] prism::Color ToUiColor(const std::array<float, 4>& v) {
     const auto channel = [](const float x) { return static_cast<std::uint8_t>(std::clamp(x, 0.0F, 1.0F) * 255.0F + 0.5F); };
     return prism::Color(channel(v[0]), channel(v[1]), channel(v[2]));
@@ -193,6 +221,12 @@ struct EditorMaterialGraphEditor::Impl final {
     prism::Ref<prism::Label> compileLabel;
     prism::Ref<DocumentTab> tab;
     prism::Ref<prism::TabView> tabs;
+    prism::Ref<PixelPreview> previewView;
+    /// The live preview: a sphere drawn with the graph's own surface, re-drawn when the code or the size changes.
+    std::size_t previewCodeHash = 0U;
+    int previewWidth = 0;
+    int previewHeight = 0;
+    bool previewOk = false;
 
     [[nodiscard]] bool Dirty() const { return !(graph == saved); }
 
@@ -877,9 +911,15 @@ struct EditorMaterialGraphEditor::Impl final {
         tabs->addTab("GLSL", prism::Icon::Script, Panel(glslPage));
         tabs->addTab("Issues", prism::Icon::Warning, Panel(issues));
 
+        previewView = prism::make<PixelPreview>();
+        auto side = prism::make<prism::Splitter>(prism::Orientation::Vertical);
+        side->add(previewView, prism::Splitter::Pane{300.0F, 140.0F, 700.0F, false});
+        side->add(tabs, prism::Splitter::Pane{400.0F, 160.0F, 1e9F, true});
+        EditorLayoutStore::Instance().BindSplitter("materialgraph.side", *side);
+
         auto columns = prism::make<prism::Splitter>(prism::Orientation::Horizontal);
         columns->add(canvas, prism::Splitter::Pane{900.0F, 400.0F, 1e9F, true});
-        columns->add(tabs, prism::Splitter::Pane{380.0F, 260.0F, 900.0F, false});
+        columns->add(side, prism::Splitter::Pane{380.0F, 260.0F, 900.0F, false});
         EditorLayoutStore::Instance().BindSplitter("materialgraph.columns", *columns);
 
         statusLabel = prism::make<prism::Label>("", prism::FontRole::Small);
@@ -1068,6 +1108,36 @@ void EditorMaterialGraphEditor::Frame() {
         return;
     }
     m_host.App().runInWindow(m_window, [this] { m_impl->Refresh(); });
+    if (m_impl->previewView && m_impl->previewView->visible()) {
+        const prism::Rect rect = m_impl->previewView->rect();
+        if (rect.w >= 8.0F && rect.h >= 8.0F) {
+            Impl& impl = *m_impl;
+            const float scale = PixelsPerUnit(m_host.CaptureViewInput(m_window, rect).dpiScale);
+            const int width = std::max(8, static_cast<int>(std::floor(rect.w * scale)));
+            const int height = std::max(8, static_cast<int>(std::floor(rect.h * scale)));
+            const std::size_t codeHash = std::hash<std::string>{}(impl.compiled.ok ? impl.compiled.snippet : std::string());
+            if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight) {
+                MaterialThumbnailRenderer& renderer = m_editor.m_materialThumbnailRenderer;
+                impl.previewOk = impl.compiled.ok && renderer.SetGraphSnippet(impl.compiled.snippet);
+                Asset::MaterialAsset surface;   // the graph decides the surface; the rest is the plain defaults
+                std::uintptr_t texture = renderer.RenderThumbnail(surface, MaterialThumbnailTextures{}, width, height);
+                // Back to the plain material so an Asset Table thumbnail never shows this graph.
+                static_cast<void>(renderer.SetGraphSnippet(std::string()));
+                if (texture != 0U) {
+                    int w = 0;
+                    int h = 0;
+                    std::vector<std::uint32_t> pixels;
+                    if (ReadTexturePixels(texture, true, w, h, pixels)) {
+                        impl.previewView->setPixels(std::move(pixels), w, h);
+                    }
+                    EditorUiAssets::DeleteDynamicTexture(texture);
+                    impl.previewWidth = width;
+                    impl.previewHeight = height;
+                    impl.previewCodeHash = codeHash;
+                }
+            }
+        }
+    }
     m_host.RenderWindow(m_window, {});
 }
 
