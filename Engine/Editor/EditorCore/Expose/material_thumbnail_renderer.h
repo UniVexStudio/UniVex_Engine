@@ -92,6 +92,9 @@ public:
     /// the material's own maps, so a Texture Sample node shows only a map the material has.
     bool SetGraphSnippet(const std::string& snippet);
 
+    /// The seconds a graph's Time node reads (`uGraphTime`) on the next render.
+    void SetGraphTime(float seconds) noexcept;
+
     /// Releases the shader program, the preview sphere buffers and the scratch framebuffer/
     /// depth-renderbuffer. Does not release any texture id previously returned by
     /// RenderThumbnail() - callers own those and must delete them independently (e.g. via

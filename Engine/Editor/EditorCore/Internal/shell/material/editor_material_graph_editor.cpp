@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <optional>
 #include <cmath>
 #include <cstddef>
@@ -236,6 +237,18 @@ struct EditorMaterialGraphEditor::Impl final {
     int previewWidth = 0;
     int previewHeight = 0;
     bool previewOk = false;
+    std::chrono::steady_clock::time_point previewClock = std::chrono::steady_clock::now();
+    float previewTimeDrawn = -1.0F;
+
+    /// Whether the graph reads the clock, so the preview must keep drawing.
+    [[nodiscard]] bool UsesTime() const {
+        for (const Asset::MaterialGraphNode& node : graph.nodes) {
+            if (node.kind == Asset::MaterialGraphNodeKind::Time) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     [[nodiscard]] bool Dirty() const { return !(graph == saved); }
 
@@ -1125,11 +1138,32 @@ void EditorMaterialGraphEditor::Frame() {
             const int width = std::max(8, static_cast<int>(std::floor(rect.w * scale)));
             const int height = std::max(8, static_cast<int>(std::floor(rect.h * scale)));
             const std::size_t codeHash = std::hash<std::string>{}(impl.compiled.ok ? impl.compiled.snippet : std::string());
-            if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight) {
+            const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - impl.previewClock).count();
+            const bool clockMoved = impl.UsesTime() && seconds - impl.previewTimeDrawn >= 1.0F / 30.0F;
+            if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight || clockMoved) {
                 MaterialThumbnailRenderer& renderer = m_editor.m_materialThumbnailRenderer;
+                renderer.SetGraphTime(seconds);
+                impl.previewTimeDrawn = seconds;
                 impl.previewOk = impl.compiled.ok && renderer.SetGraphSnippet(impl.compiled.snippet);
                 Asset::MaterialAsset surface;   // the graph decides the surface; the rest is the plain defaults
-                std::uintptr_t texture = renderer.RenderThumbnail(surface, MaterialThumbnailTextures{}, width, height);
+                // A Texture Sample reads the material's albedo map: a checker stands in so the node shows something.
+                MaterialThumbnailTextures maps;
+                maps.albedo.width = 64;
+                maps.albedo.height = 64;
+                maps.albedo.srgb = true;
+                maps.albedo.rgba8.resize(64U * 64U * 4U);
+                for (int y = 0; y < 64; ++y) {
+                    for (int x = 0; x < 64; ++x) {
+                        const bool light = (((x / 8) + (y / 8)) & 1) == 0;
+                        const std::uint8_t value = light ? 235U : 90U;
+                        std::uint8_t* px = &maps.albedo.rgba8[(static_cast<std::size_t>(y) * 64U + static_cast<std::size_t>(x)) * 4U];
+                        px[0] = value;
+                        px[1] = value;
+                        px[2] = value;
+                        px[3] = 255U;
+                    }
+                }
+                std::uintptr_t texture = renderer.RenderThumbnail(surface, maps, width, height);
                 // Back to the plain material so an Asset Table thumbnail never shows this graph.
                 static_cast<void>(renderer.SetGraphSnippet(std::string()));
                 if (texture != 0U) {

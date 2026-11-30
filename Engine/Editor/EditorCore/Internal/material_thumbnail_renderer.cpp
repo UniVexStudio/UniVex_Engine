@@ -576,6 +576,9 @@ struct MaterialThumbnailRenderer::GlState {
     bool programLinked = false;
     /// Hash of the material graph code the program was built with (0: the plain material program).
     std::size_t graphSnippetHash = 0U;
+    /// The graph's `uGraphTime` (-1 when the program has none) and the value it is given.
+    GLint graphTimeLocation = -1;
+    float graphTime = 0.0F;
     std::array<GLint, kPreviewUniformCount> uniformLocations{};
 
     GLuint previewVertexArray = 0U;
@@ -924,8 +927,15 @@ bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
     for (std::size_t index = 0U; index < kPreviewUniformCount; ++index) {
         gl.uniformLocations[index] = gl.table.glGetUniformLocation(gl.shaderProgram, kPreviewUniformNames[index]);
     }
+    gl.graphTimeLocation = gl.table.glGetUniformLocation(gl.shaderProgram, "uGraphTime");
     gl.graphSnippetHash = hash;
     return true;
+}
+
+void MaterialThumbnailRenderer::SetGraphTime(const float seconds) noexcept {
+    if (m_gl) {
+        m_gl->graphTime = seconds;
+    }
 }
 
 void MaterialThumbnailRenderer::Shutdown() noexcept {
@@ -1150,6 +1160,9 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
         SetBool(gl, PreviewUniform::Unshaded, material.unshaded);
         SetFloat(gl, PreviewUniform::AlphaCutoff, material.alphaCutoff);
         SetBool(gl, PreviewUniform::BlendEnabled, blendEnabled);
+        if (gl.graphTimeLocation >= 0) {
+            gl.table.glUniform1f(gl.graphTimeLocation, gl.graphTime);
+        }
 
         SetBool(gl, PreviewUniform::HasAlbedoTexture, materialTextures[0] != 0U);
         SetBool(gl, PreviewUniform::HasNormalTexture, materialTextures[1] != 0U);
