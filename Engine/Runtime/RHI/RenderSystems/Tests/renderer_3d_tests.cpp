@@ -31,6 +31,7 @@
 #include "file_system.h"
 #include "material_asset.h"
 #include "material_graph_asset.h"
+#include "material_graph_editing.h"
 #include "mesh_asset.h"
 #include "shader_asset.h"
 #include "texture_asset.h"
@@ -5469,6 +5470,56 @@ TEST_F(Renderer3DTest, MaterialGraph_UnreadableGraphIsReportedAndStillDraws) {
     renderer3D->RenderFrame(entityManager, cameraEntity);
     EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialGraphFallbacks, 1U)
         << "the same failure is not re-counted every frame";
+}
+
+// A graph's Normal and World Offset pins used to compile into the snippet and then be read by
+// nobody. They now reach the shader, and the displacement has to move the vertex itself, so a graph
+// that writes one links a vertex stage with the graph spliced into it. A missing seam there shows
+// up as a fallback, which is what the diagnostics below are asserting against.
+TEST_F(Renderer3DTest, MaterialGraph_WorldOffsetSplicesTheVertexStageAndStillDraws) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph_offset";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "Displaced.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    const std::uint32_t offsetNode = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::ConstantVec3, 0.0F, 200.0F);
+    ASSERT_NE(offsetNode, 0U);
+    // PBR Output inputs: 5 World Offset, 6 Normal.
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 5U));
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 6U));
+    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(compiled.ok) << (compiled.errors.empty() ? "" : compiled.errors.front());
+    ASSERT_TRUE(compiled.writesWorldOffset);
+    ASSERT_TRUE(compiled.writesNormal);
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph_offset.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_material_graph_offset_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U);
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U)
+        << "a graph that writes World Offset or Normal must still link, not fall back";
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+    EXPECT_EQ(diagnostics.materialGraphCompileFailures, 0U);
+
+    fs::remove_all(graphDirectory);
 }
 
 } // namespace AE::Render::Tests

@@ -2813,6 +2813,7 @@ struct Renderer3D::Impl {
             desc.depthCompare = DepthCompare::LessOrEqual;
         }
         constexpr std::string_view kMarker = "// AE_MATERIAL_GRAPH_DECLARATIONS";
+        constexpr std::string_view kVertexMarker = "// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS";
         for (Shader::ShaderSourceCompileDesc* stage : {&desc.vertexSource, &desc.fragmentSource}) {
             stage->virtualFilePath = "shaders/lit_material_graph_" + std::to_string(key) + ".glsl";   // never on disk: the embedded text is used
             stage->hotReloadEnabled = false;
@@ -2827,7 +2828,21 @@ struct Renderer3D::Impl {
             ReportGraphFailure(materialGuid, kGraphReasonMarkerMissing);
             return nullptr;
         }
-        desc.vertexSource.embeddedFallbackSourceCode = source;
+        if (compiled.writesWorldOffset) {
+            // World Offset moves the vertex itself, so the graph has to run in the vertex stage as
+            // well; a graph that leaves that pin empty never pays for a second evaluation.
+            std::string vertexSource = desc.vertexSource.embeddedFallbackSourceCode;
+            const std::size_t at = vertexSource.find(kVertexMarker);
+            if (at == std::string::npos) {
+                ReportGraphFailure(materialGuid, kGraphReasonMarkerMissing);
+                return nullptr;
+            }
+            vertexSource.replace(at, kVertexMarker.size(), compiled.snippet);
+            desc.vertexSource.embeddedFallbackSourceCode = std::move(vertexSource);
+            desc.vertexSource.extraDefines.emplace_back("AE_MATERIAL_GRAPH_VERTEX", "1");
+        } else {
+            desc.vertexSource.embeddedFallbackSourceCode = source;
+        }
         desc.debugName = "BuiltInLit material graph " + std::to_string(key);
         std::shared_ptr<Shader::ShaderProgram> program = shaderManager.CreateProgramFromStages(desc);
         if (graphLitPrograms.size() >= kMaxGraphPrograms) {
