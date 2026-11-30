@@ -2782,6 +2782,11 @@ void EditorAssetTable::OpenEntry(const std::size_t entryIndex) {
                 m_editor.m_contentStatusMessage = "Could not open " + name + " in the Motion Montage Editor.";
             }
             break;
+        case ItemType::MaterialGraph:
+            if (!m_editor.OpenMaterialGraphEditor(full)) {
+                m_editor.m_contentStatusMessage = "Could not open " + name + " in the Material Graph Editor.";
+            }
+            break;
         case ItemType::MontageLibrary:
             ShowMontageLibrary(full);
             break;

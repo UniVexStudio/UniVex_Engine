@@ -448,69 +448,27 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
     slider("Height Scale", &Material::heightScale, 0.0F, 0.25F);
 
     {
-        auto openGraphBtn = prism::make<prism::Button>("Open Visual Material Graph...");
-        openGraphBtn->onClick = [this, materialPath = absolutePath, edit] {
-            const std::filesystem::path graphPath =
-                materialPath.parent_path() / (materialPath.stem().string() + ".aematgraph");
-            auto graphAsset = std::make_shared<Asset::MaterialGraphAsset>();
-            if (!Asset::LoadMaterialGraphAsset(graphPath, *graphAsset)) {
-                *graphAsset = Asset::CreateDefaultPbrMaterialGraph();
-                graphAsset->name = materialPath.stem().string();
+        // The graph is the file beside the material, <name>.aematgraph: made once, here, and then only ever
+        // written by the Material Graph Editor's Save, so a material never ends up with a second one.
+        auto openGraphBtn = prism::make<prism::Button>("Open Material Graph...");
+        openGraphBtn->onClick = [this, materialPath = absolutePath] {
+            const std::filesystem::path graphPath = materialPath.parent_path() / (materialPath.stem().string() + ".aematgraph");
+            std::error_code existsError;
+            if (!std::filesystem::exists(graphPath, existsError)) {
+                Asset::MaterialGraphAsset fresh = Asset::CreateDefaultPbrMaterialGraph();
+                fresh.name = materialPath.stem().string();
+                if (!Asset::SaveMaterialGraphAsset(fresh, graphPath)) {
+                    m_editor.m_contentStatusMessage = "Could not create " + graphPath.filename().string() + ".";
+                    return;
+                }
+                m_editor.m_projectFileSnapshotInitialized = false;
+                m_editor.RefreshProjectFileIndex();
             }
-            auto body = prism::vbox(6.0F);
-            auto statusLbl = prism::make<prism::Label>("Shader graph ready");
-            statusLbl->setColor(prism::ThemeColor(&prism::Theme::textDim));
-            auto bpGraph = prism::make<prism::BlueprintGraph>();
-            bpGraph->setPreset(prism::BlueprintGraphPreset::MaterialShader);
-            auto graphBox = prism::make<prism::SizeBox>();
-            graphBox->setWidthOverride(780.0F);
-            graphBox->setHeightOverride(440.0F);
-            graphBox->setContent(bpGraph);
-            body->add(graphBox);
-            body->add(statusLbl);
-            if (prism::Ref<prism::Widget> controls = MakeTouchControlsButton()) {   // touch: Undo, Ctrl, ...
-                body->add(controls, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+            if (!m_editor.OpenMaterialGraphEditor(graphPath)) {
+                return;
             }
-
-            const auto compiled = Asset::CompileMaterialGraphToGlsl(*graphAsset);
-            if (compiled.ok) {
-                statusLbl->setText("Compiled OK (" + std::to_string(graphAsset->nodes.size()) + " nodes, " +
-                                   std::to_string(compiled.glslSource.size()) + " bytes GLSL)");
-            } else if (!compiled.errors.empty()) {
-                statusLbl->setText("Compile error: " + compiled.errors.front());
-            }
-
-            prism::showDialog(
-                "Visual Material Graph — " + materialPath.filename().string(), body,
-                {{"Close", false, nullptr},
-                 {"Save & Compile", true,
-                  [this, graphPath, materialPath, graphAsset, edit] {
-                      (void)Asset::SaveMaterialGraphAsset(*graphAsset, graphPath);
-                      const auto res = Asset::CompileMaterialGraphToGlsl(*graphAsset);
-                      if (res.ok) {
-                          const std::filesystem::path glslPath =
-                              materialPath.parent_path() / (materialPath.stem().string() + "_graph.glsl");
-                          std::ofstream glslOut(glslPath, std::ios::trunc);
-                          if (glslOut) {
-                              glslOut << res.glslSource;
-                          }
-                          if (m_editor.m_services != nullptr) {
-                              const Asset::AssetGuid shaderGuid =
-                                  m_editor.m_services->GetAssetDatabase().Register(glslPath);
-                              edit([shaderGuid](Material& m) {
-                                  m.customShader = shaderGuid;
-                                  m.useCustomShaderCode = true;
-                              });
-                          }
-                          m_editor.m_contentStatusMessage =
-                              "Saved & compiled material graph " + graphPath.filename().string();
-                      } else if (!res.errors.empty()) {
-                          m_editor.m_contentStatusMessage = "Material graph error: " + res.errors.front();
-                      }
-                  }}},
-                820.0F);
         };
-        add("Shader Graph", openGraphBtn, "Author this material visually in the node-based PBR Material Graph.");
+        add("Shader Graph", openGraphBtn, "Author this material's surface as a node graph, with its GLSL and settings, in a window of its own.");
     }
 }
 

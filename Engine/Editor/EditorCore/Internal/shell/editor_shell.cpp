@@ -130,7 +130,7 @@ EditorShell::EditorShell(Editor& editor)
                                   return source;
                               },
                               &editor.m_projectSettingsWindow.focusPending),
-      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_pluginsWindow(editor, m_host), m_montageEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
+      m_shortcutsWindow(editor, m_host), m_inputMapWindow(editor, m_host), m_captureWindow(editor, m_host), m_audioMixerWindow(editor, m_host), m_pluginsWindow(editor, m_host), m_montageEditor(editor, m_host), m_materialGraphEditor(editor, m_host), m_vfxEditor(editor, m_host), m_retargetEditor(editor, m_host), m_animationLibraryEditor(editor, m_host), m_assetTable(editor), m_details2(editor), m_dockPanels(editor),
       m_viewToolbar(editor) {
     m_entityEditor.onBrowse = [this](const std::filesystem::path& path) {
         ShowDockPanel(0, true);
@@ -146,6 +146,10 @@ bool EditorShell::SaveVfxEditorScreenshot(const std::filesystem::path& path) {
 bool EditorShell::SaveEntityEditorScreenshot(const std::filesystem::path& path) {
     const Editor::EntityDocumentScope scope(m_editor);
     return m_entityEditor.SaveScreenshot(path);
+}
+
+bool EditorShell::SaveMaterialGraphScreenshot(const std::filesystem::path& path) {
+    return m_materialGraphEditor.SaveScreenshot(path);
 }
 
 EditorShell::~EditorShell() {
@@ -199,6 +203,9 @@ void EditorShell::Shutdown() {
     }
     if (m_host.IsReady() && m_montageEditor.WindowId() != 0) {
         m_host.CloseWindow(m_montageEditor.WindowId());
+    }
+    if (m_host.IsReady() && m_materialGraphEditor.WindowId() != 0) {
+        m_host.CloseWindow(m_materialGraphEditor.WindowId());
     }
     if (m_host.IsReady() && m_vfxEditor.WindowId() != 0) {
         m_host.CloseWindow(m_vfxEditor.WindowId());
@@ -1745,6 +1752,7 @@ void EditorShell::Frame() {
     m_captureWindow.Frame();
     m_audioMixerWindow.Frame();
     m_pluginsWindow.Frame();
+    m_materialGraphEditor.Frame();
     if (m_editor.m_commandPalette.open) {
         m_editor.m_commandPalette.open = false;
         ShowCommandPalette();

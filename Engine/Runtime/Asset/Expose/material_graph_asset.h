@@ -78,6 +78,7 @@ struct MaterialGraphNode final {
     std::string parameterName;
     /// What each input reads while nothing is wired to it, one per input pin. Missing entries use the pin's own default.
     std::vector<float> inputDefaults;
+    [[nodiscard]] bool operator==(const MaterialGraphNode&) const = default;
 };
 
 struct MaterialGraphLink final {
@@ -119,6 +120,7 @@ struct MaterialGraphAsset final {
     MaterialGraphSettings settings;
     std::vector<MaterialGraphNode> nodes;
     std::vector<MaterialGraphLink> links;
+    [[nodiscard]] bool operator==(const MaterialGraphAsset&) const = default;
 };
 
 /// One input or output pin of a node kind.

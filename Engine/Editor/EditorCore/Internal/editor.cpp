@@ -308,6 +308,10 @@ bool Editor::SaveEntityEditorScreenshot(const std::filesystem::path& path) {
     return m_levelShell != nullptr && m_levelShell->SaveEntityEditorScreenshot(path);
 }
 
+bool Editor::SaveMaterialGraphScreenshot(const std::filesystem::path& path) {
+    return m_levelShell != nullptr && m_levelShell->SaveMaterialGraphScreenshot(path);
+}
+
 void Editor::Init() {
     if (m_state != EditorState::Uninitialized) {
         return;
@@ -6116,6 +6120,9 @@ Editor::AssetTableItemType Editor::ClassifyAssetTableEntry(
     if (extension == ".aefx") {
         return AssetTableItemType::ParticleSystem;
     }
+    if (extension == ".aematgraph") {
+        return AssetTableItemType::MaterialGraph;
+    }
     if (extension == ".aemontage") {
         return AssetTableItemType::MotionMontage;
     }
@@ -6188,6 +6195,8 @@ const char* Editor::GetAssetTableItemTypeLabel(const AssetTableItemType type) no
             return "Particle System";
         case AssetTableItemType::MotionMontage:
             return "Motion Montage";
+        case AssetTableItemType::MaterialGraph:
+            return "Material Graph";
         case AssetTableItemType::MontageLibrary:
             return "Motion Montage Library";
         case AssetTableItemType::Blueprint:
