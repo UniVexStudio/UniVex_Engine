@@ -8,6 +8,7 @@
 #include "i_event_system.h"
 #include "i_project_file_index.h"
 
+#include <filesystem>
 #include <system_error>
 
 namespace AE::Editor {
