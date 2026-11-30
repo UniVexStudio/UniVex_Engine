@@ -191,6 +191,13 @@ struct Renderer3DFrameDiagnostics final {
     /// have a healthy mesh path and a broken primitive material at the same time.
     std::size_t primitiveMaterialPending = 0U;
     std::size_t primitiveMaterialFailed = 0U;
+    /// Resolved materials whose cached program came from a compiled graph, and those that were
+    /// assigned a graph but draw with the plain lit program instead (compileFailures being the
+    /// subset the graph compiler rejected). A graph that "does nothing" is one of these numbers;
+    /// without them the fallback is silent.
+    std::size_t materialsUsingGraph = 0U;
+    std::size_t materialGraphFallbacks = 0U;
+    std::size_t materialGraphCompileFailures = 0U;
     /// This frame's projected decals: how many decals were considered, how many produced a draw,
     /// and what those draws cost in polygons. Counted here rather than left to the pass's own
     /// struct because a decal that paints nothing has several entirely different causes - it

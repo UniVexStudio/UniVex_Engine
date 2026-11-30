@@ -320,6 +320,15 @@ struct UIVertex {
     float alpha = 1.0F;
 };
 
+/// Why a material's graph could not be applied. Kept as stable strings because they are logged and
+/// compared (see Renderer3D::Impl::ReportGraphFailure).
+inline constexpr const char* kGraphReasonUnreadable = "graph file missing or unreadable";
+inline constexpr const char* kGraphReasonCompileFailed = "graph failed to compile";
+inline constexpr const char* kGraphReasonMarkerMissing = "shader has no AE_MATERIAL_GRAPH_DECLARATIONS marker";
+/// Upper bound on cached graph programs. Each graph save produces a new snippet and therefore a new
+/// program; without a bound an editing session keeps one linked program per save alive.
+inline constexpr std::size_t kMaxGraphPrograms = 64U;
+
 /// SSBO slots the instanced lit variant reads its per-instance transforms from. These mirror the
 /// `layout(std430, binding = N)` lines in lit_shadowed_3d.glsl's AE_INSTANCED block; the two must
 /// agree, and a source-level test in the shader suite pins the shader half.
@@ -398,6 +407,13 @@ struct MaterialGpuResources {
         TextureHandle texture = kInvalidTextureHandle;
     };
     std::vector<GraphSlotBinding> graphSlots;
+    /// The graph the material ASSIGNED (kInvalidAssetGuid when it has none), whether or not it
+    /// compiled, and the graph this entry's program was actually built from (invalid on the plain
+    /// lit fallback). Both are tracked so a graph reload can drop the materials that named it, and
+    /// so the fallback stays visible in the frame diagnostics instead of being a silent success.
+    Asset::AssetGuid assignedGraphGuid = Asset::kInvalidAssetGuid;
+    Asset::AssetGuid shaderGraphGuid = Asset::kInvalidAssetGuid;
+    bool graphCompileFailed = false;
 };
 
 /// Picks the program a material draws with. `blended` is true for anything that must not write
@@ -948,6 +964,8 @@ struct FrameUniforms {
     Math::Vector3 skyReflectionGround{};
     bool isOrthographic = false;
     Math::Vector3 cameraForward{0.0F, 0.0F, -1.0F};
+    /// Seconds a material graph's Time node reads (`uGraphTime`). Zero for materials without a graph.
+    float graphTimeSeconds = 0.0F;
 };
 
 } // namespace
@@ -1170,6 +1188,10 @@ struct Renderer3D::Impl {
     /// per frame would make the wind speed depend on the frame rate.
     float skyTimeSeconds = 0.0F;
     std::chrono::steady_clock::time_point skyClockLast{};
+    /// The graph clock: seconds a material graph's Time node reads through `uGraphTime`. Its own
+    /// clock so a graph animates even when the sky is told not to.
+    float graphTimeSeconds = 0.0F;
+    std::chrono::steady_clock::time_point graphClockLast{};
     /// The disc the sky draws where `sunDirection` points. Owned by the active directional light
     /// (DirectionalLight3D or Preview Sun), so a scene with only an environment and no sun draws no disc.
     float sunDiscAngularDiameterDegrees = 0.0F;
@@ -1638,6 +1660,9 @@ struct Renderer3D::Impl {
     std::unordered_map<std::uint32_t, std::shared_ptr<Shader::ShaderProgram>> standardLitPrograms;
     /// Lit programs with a material graph spliced in, keyed by the graph's code and the pipeline state.
     std::unordered_map<std::uint64_t, std::shared_ptr<Shader::ShaderProgram>> graphLitPrograms;
+    /// Why each material last failed to apply its graph, so the warning is logged once per reason
+    /// instead of once per frame.
+    std::unordered_map<std::uint64_t, const char*> graphFailureReasons;
     /// Opaque-only early-z twins of `standardLitPrograms`, keyed the same way.
     std::unordered_map<std::uint32_t, std::shared_ptr<Shader::ShaderProgram>> standardLitEarlyZPrograms;
     std::array<std::shared_ptr<Shader::ShaderProgram>, 3U> defaultLitProgramsByProfile{};
@@ -2398,8 +2423,11 @@ struct Renderer3D::Impl {
             return true;
         }
         // A shader asset has no cache entry of its own, but every material built from it does.
+        // A material graph is the same shape of dependency: its compiled snippet is baked into the
+        // cached program, so a graph edit invalidates every material that assigned it.
         for (const auto& entry : materialCache) {
-            if (entry.second.vertexShaderGuid == guid || entry.second.fragmentShaderGuid == guid) {
+            if (entry.second.vertexShaderGuid == guid || entry.second.fragmentShaderGuid == guid ||
+                entry.second.assignedGraphGuid == guid) {
                 return true;
             }
         }
@@ -2431,15 +2459,25 @@ struct Renderer3D::Impl {
         // remains the sole owner of the linked pipeline lifecycle. Texture source GUIDs are retained
         // in each record so entries no longer referenced by a reloaded material can be retired.
         bool materialAssetReloaded = false;
+        bool graphReloaded = false;
         for (auto materialIt = materialCache.begin(); materialIt != materialCache.end();) {
             const MaterialGpuResources& resources = materialIt->second;
             if (materialIt->first == guid || resources.vertexShaderGuid == guid ||
-                resources.fragmentShaderGuid == guid) {
+                resources.fragmentShaderGuid == guid || resources.assignedGraphGuid == guid) {
                 materialAssetReloaded = materialAssetReloaded || materialIt->first == guid;
+                graphReloaded = graphReloaded || resources.assignedGraphGuid == guid;
                 materialIt = materialCache.erase(materialIt);
             } else {
                 ++materialIt;
             }
+        }
+        if (graphReloaded) {
+            // Programs are keyed by the compiled snippet, so the new bytes would link a new program
+            // anyway; dropping the old ones keeps an editing session's cache from growing with every
+            // save the graph editor makes. The logged reasons go too: a fixed graph that breaks
+            // again must say so again.
+            graphLitPrograms.clear();
+            graphFailureReasons.clear();
         }
 
         const bool textureFailureMemoErased = failedTextureGuids.erase(guid) > 0U;
@@ -2716,24 +2754,51 @@ struct Renderer3D::Impl {
         return program;
     }
 
+    /// Logs the first occurrence of a given failure reason per material. A visible material is
+    /// re-resolved every frame, and repeating the same warning thousands of times buries the one
+    /// line an author needs. The diagnostics report the resulting state instead (see
+    /// GetLastFrameDiagnostics), so the counters do not depend on when the log was deduplicated.
+    void ReportGraphFailure(const Asset::AssetGuid materialGuid, const char* reason) {
+        const auto existing = graphFailureReasons.find(materialGuid.value);
+        if (existing != graphFailureReasons.end() && std::string_view{existing->second} == reason) {
+            return;
+        }
+        graphFailureReasons[materialGuid.value] = reason;
+        AE_WARNING("Renderer3D: material graph not applied to material %llu: %s (falling back to the lit program)",
+                   static_cast<unsigned long long>(materialGuid.value), reason);
+    }
+
     /// The lit program with a material graph's surface function spliced in (AE_MATERIAL_GRAPH). Null when the
     /// graph cannot be read or does not compile, so the material falls back to the plain lit program.
-    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::MaterialAsset& material,
+    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::AssetGuid materialGuid,
+                                                                          const Asset::MaterialAsset& material,
                                                                           std::vector<Asset::MaterialGraphTextureSlot>* slots = nullptr) {
         const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
         Asset::MaterialGraphAsset graph;
         if (graphPath.empty() || !Asset::LoadMaterialGraphAsset(graphPath, graph)) {
+            ReportGraphFailure(materialGuid, kGraphReasonUnreadable);
             return nullptr;
         }
         const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
-        if (!compiled.ok || defaultLitStagesDesc.vertexLayout.empty()) {
+        if (!compiled.ok) {
+            ReportGraphFailure(materialGuid, kGraphReasonCompileFailed);
             return nullptr;
+        }
+        if (defaultLitStagesDesc.vertexLayout.empty()) {
+            return nullptr; // Program creation has not run yet this session: not the graph's fault.
         }
         if (slots != nullptr) {
             *slots = compiled.textureSlots;
         }
         const MaterialPipelineState state = ResolveMaterialPipelineState(material);
-        const std::uint64_t key = (static_cast<std::uint64_t>(std::hash<std::string>{}(compiled.snippet)) << 8U) ^
+        // FNV-1a rather than std::hash: the key only has to distinguish snippets within this
+        // process, but a stable hash keeps the generated debug names reproducible across builds.
+        std::uint64_t snippetHash = 1469598103934665603ULL;
+        for (const char c : compiled.snippet) {
+            snippetHash ^= static_cast<std::uint64_t>(static_cast<unsigned char>(c));
+            snippetHash *= 1099511628211ULL;
+        }
+        const std::uint64_t key = (snippetHash << 8U) ^
                                   static_cast<std::uint64_t>(state.Pack()) ^
                                   (static_cast<std::uint64_t>(rendererProfileResolution.effective) << 60U);
         if (const auto cached = graphLitPrograms.find(key); cached != graphLitPrograms.end()) {
@@ -2757,11 +2822,20 @@ struct Renderer3D::Impl {
         if (const std::size_t at = source.find(kMarker); at != std::string::npos) {
             source.replace(at, kMarker.size(), compiled.snippet);
         } else {
+            // The marker is what makes the splice happen at all; a shader edited without it would
+            // otherwise compile a graph that never runs, which reads as "the graph does nothing".
+            ReportGraphFailure(materialGuid, kGraphReasonMarkerMissing);
             return nullptr;
         }
         desc.vertexSource.embeddedFallbackSourceCode = source;
         desc.debugName = "BuiltInLit material graph " + std::to_string(key);
         std::shared_ptr<Shader::ShaderProgram> program = shaderManager.CreateProgramFromStages(desc);
+        if (graphLitPrograms.size() >= kMaxGraphPrograms) {
+            // Every save in the graph editor produces a new snippet, hence a new key. Bounded by
+            // whole-cache eviction: the entries are cheap to rebuild and this keeps a long editing
+            // session from pinning one program per save.
+            graphLitPrograms.clear();
+        }
         graphLitPrograms.emplace(key, program);
         return program;
     }
@@ -2844,7 +2918,7 @@ struct Renderer3D::Impl {
             material->fragmentShader == Asset::kInvalidAssetGuid) {
             std::vector<Asset::MaterialGraphTextureSlot> graphSlotList;
             std::shared_ptr<Shader::ShaderProgram> standardProgram =
-                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(*material, &graphSlotList) : nullptr;
+                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(guid, *material, &graphSlotList) : nullptr;
             const bool usesGraph = standardProgram != nullptr;
             if (!usesGraph) {
                 standardProgram = StandardLitProgram(*material);
@@ -2868,16 +2942,24 @@ struct Renderer3D::Impl {
                                               *metallicRoughnessTexture,
                                               *emissiveTexture,
                                               defaultLitMaterialResources.blendedProgram});
+            MaterialGpuResources& resources = insertResult.first->second;
+            resources.assignedGraphGuid = material->shaderGraph;
             if (material->alphaCutoff <= 0.0F && !usesGraph) {   // a graph may change the opacity
-                insertResult.first->second.earlyZProgram = StandardLitEarlyZProgram(*material);
+                resources.earlyZProgram = StandardLitEarlyZProgram(*material);
             }
             if (usesGraph) {
+                resources.shaderGraphGuid = material->shaderGraph;
                 // A slot with a name of its own is filled by a picture: a Scene Capture's, at draw time.
                 for (const Asset::MaterialGraphTextureSlot& slot : graphSlotList) {
                     if (!slot.standard) {
-                        insertResult.first->second.graphSlots.push_back(MaterialGpuResources::GraphSlotBinding{slot.name, slot.unit, fallbackWhiteTexture});
+                        resources.graphSlots.push_back(MaterialGpuResources::GraphSlotBinding{slot.name, slot.unit, fallbackWhiteTexture});
                     }
                 }
+            } else if (material->shaderGraph != Asset::kInvalidAssetGuid) {
+                // Assigned a graph but drew without it: record why, so the diagnostics can say so.
+                const auto failure = graphFailureReasons.find(guid.value);
+                resources.graphCompileFailed = failure != graphFailureReasons.end() &&
+                                               std::string_view{failure->second} == kGraphReasonCompileFailed;
             }
             return &insertResult.first->second;
         }
@@ -4144,6 +4226,8 @@ struct Renderer3D::Impl {
         program.SetVector3("uEmissiveColor", Math::ToVector3(material.emissiveColor));
         program.SetFloat("uEmissiveEnergy", material.emissiveEnergy);
         program.SetFloat("uNormalScale", material.normalScale);
+        // A graph's Time node reads this; the plain lit program has no such uniform and ignores it.
+        program.SetFloat("uGraphTime", frameUniforms.graphTimeSeconds);
         program.SetInt("uNormalFlipGreen", material.normalFlipGreen ? 1 : 0);
         program.SetFloat("uDielectricSpecular", std::clamp(material.dielectricSpecular, 0.0F, 1.0F));
         program.SetFloat("uOcclusionStrength", material.occlusionStrength);
@@ -6065,6 +6149,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->skyTimeSeconds += std::clamp(elapsed, 0.0F, 0.1F);
         }
         m_impl->skyClockLast = now;
+        // The graph clock is its own: a Time node in a material graph keeps counting whether or not
+        // the sky animates, and it is what `uGraphTime` receives.
+        if (m_impl->graphClockLast.time_since_epoch().count() != 0) {
+            const float elapsed = std::chrono::duration<float>(now - m_impl->graphClockLast).count();
+            m_impl->graphTimeSeconds += std::clamp(elapsed, 0.0F, 0.1F);
+        }
+        m_impl->graphClockLast = now;
     }
     // Editor preview environment, applied strictly in the gap a real WorldEnvironment would fill.
     // The check is on the RESOLVED frame rather than on the injected value so a scene that gains a
@@ -6626,6 +6717,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         shadowPcfKernelRadius};
 
     frameUniforms.skyReflectionsLinked = m_impl->environmentFrame.skyReflectionsLinked;
+    frameUniforms.graphTimeSeconds = m_impl->graphTimeSeconds;
     frameUniforms.skyReflectionSky = m_impl->environmentFrame.reflectionSky;
     frameUniforms.skyReflectionHorizon = m_impl->environmentFrame.reflectionHorizon;
     frameUniforms.skyReflectionGround = m_impl->environmentFrame.reflectionGround;
@@ -8694,7 +8786,27 @@ SceneDepthExport Renderer3D::GetLastSceneDepth() const noexcept {
 }
 
 Renderer3DFrameDiagnostics Renderer3D::GetLastFrameDiagnostics() const noexcept {
-    return m_impl->lastFrameDiagnostics;
+    Renderer3DFrameDiagnostics diagnostics = m_impl->lastFrameDiagnostics;
+    // Read off the material cache rather than incremented at every insert/erase site: the cache is
+    // the one place that knows, for every resolved material, whether its program came from the
+    // graph or from the plain-lit fallback - and why, so "the graph does nothing" is answerable.
+    std::size_t usingGraph = 0U;
+    std::size_t fallbacks = 0U;
+    std::size_t compileFailures = 0U;
+    for (const auto& entry : m_impl->materialCache) {
+        if (entry.second.shaderGraphGuid != Asset::kInvalidAssetGuid) {
+            ++usingGraph;
+        } else if (entry.second.assignedGraphGuid != Asset::kInvalidAssetGuid) {
+            ++fallbacks;
+            if (entry.second.graphCompileFailed) {
+                ++compileFailures;
+            }
+        }
+    }
+    diagnostics.materialsUsingGraph = usingGraph;
+    diagnostics.materialGraphFallbacks = fallbacks;
+    diagnostics.materialGraphCompileFailures = compileFailures;
+    return diagnostics;
 }
 
 } // namespace AE::Render

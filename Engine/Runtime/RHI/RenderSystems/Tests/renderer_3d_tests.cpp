@@ -30,6 +30,7 @@
 #include "asset_reloaded_event.h"
 #include "file_system.h"
 #include "material_asset.h"
+#include "material_graph_asset.h"
 #include "mesh_asset.h"
 #include "shader_asset.h"
 #include "texture_asset.h"
@@ -5357,6 +5358,117 @@ TEST_F(Renderer3DTest, SetRendererProfile_SwitchesProfilesAndDisablesHeavyPasses
     EXPECT_EQ(renderer3D->GetRendererProfileResolution().requested, Platform::RendererProfile::ForwardPlus);
     renderer3D->RenderFrame(entityManager, cameraEntity);
     EXPECT_TRUE(renderer3D->GetLastFrameDiagnostics().toneMappingPassRecorded);
+}
+
+// A material that assigns a .aematgraph must draw through the graph, and an author saving that
+// graph must see the object change without reassigning the material. Both halves were broken:
+// the material cache tracked the material's shader and texture GUIDs but never the graph's, so a
+// reloaded graph matched nothing, and the fallback to the plain lit program was silent.
+TEST_F(Renderer3DTest, MaterialGraph_DrivesMaterialAndReloadRedrawsWithoutReassigning) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "Surface.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            // No vertex/fragment shader: the built-in lit program is the material's shader, with
+            // the graph's surface function spliced in.
+            material.shaderGraph = graphGuid;
+            material.albedoColor = Math::Color{0.2F, 0.4F, 0.6F};
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_material_graph_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    const auto boundPipeline = [this]() -> std::optional<PipelineHandle> {
+        const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+        for (const RecordedCommand& command : commands) {
+            if (const auto* const bind = std::get_if<BindPipelineCommand>(&command); bind != nullptr) {
+                return bind->pipeline;
+            }
+        }
+        return std::nullopt;
+    };
+    const auto lastGraphTime = [this]() -> std::optional<float> {
+        const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+        std::optional<float> value;
+        for (const RecordedCommand& command : commands) {
+            if (const auto* const uniform = std::get_if<SetUniformFloatCommand>(&command);
+                uniform != nullptr && uniform->name == "uGraphTime") {
+                value = uniform->value;
+            }
+        }
+        return value;
+    };
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    ASSERT_EQ(renderer3D->GetLastFrameDiagnostics().primitiveDrawCallsRecorded, 1U);
+    // The graph reached the material rather than being reported as a silent fallback.
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialsUsingGraph, 1U);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialGraphFallbacks, 0U);
+    const std::optional<PipelineHandle> graphProgram = boundPipeline();
+    ASSERT_TRUE(graphProgram.has_value());
+    // uGraphTime is uploaded with the material: without it a Time-driven graph is frozen at -1.
+    ASSERT_TRUE(lastGraphTime().has_value());
+
+    // The author edits the graph and saves. Only the graph reloads; the material does not.
+    graph.nodes[0].value = {0.15F, 0.85F, 0.35F, 1.0F};
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    eventSystem.Publish(Asset::AssetReloadedEvent{graphGuid});
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().primitiveDrawCallsRecorded, 1U);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialsUsingGraph, 1U);
+    const std::optional<PipelineHandle> reloadedProgram = boundPipeline();
+    ASSERT_TRUE(reloadedProgram.has_value());
+    EXPECT_NE(*reloadedProgram, *graphProgram) << "the saved graph's new snippet must relink, not reuse the old program";
+
+    fs::remove_all(graphDirectory);
+}
+
+// A graph that cannot be read must say so and fall back, not quietly draw the plain lit program.
+// The fallback is counted, and the material is still drawn.
+TEST_F(Renderer3DTest, MaterialGraph_UnreadableGraphIsReportedAndStillDraws) {
+    const Asset::AssetGuid graphGuid = assetDatabase.Register("renderer3d_missing_graph.aematgraph");
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_missing_graph.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_missing_graph_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U) << "a broken graph must not make the object vanish";
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 0U);
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 1U);
+    EXPECT_EQ(diagnostics.materialGraphCompileFailures, 0U);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialGraphFallbacks, 1U)
+        << "the same failure is not re-counted every frame";
 }
 
 } // namespace AE::Render::Tests
