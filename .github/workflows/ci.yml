@@ -23,16 +23,17 @@
 #   a tag v<version>      A versioned release (e.g. v0.2.0, v0.2.0-beta). Tags ending in -beta are
 #                         prereleases, the Hub's Beta channel.
 #
-# Where a release goes is switched by the PUBLISH_RELEASES repository variable:
+# Every build here goes to the development repository in DEV_RELEASES_REPOSITORY below (a repository
+# variable of the same name overrides it). The stable repository (the one Engine/Distribution/engine_feed.json
+# names, which the Hub reads to offer engine versions) is never written from this file: a tested
+# development release reaches it only through the manual "Promote to stable" workflow.
 #
-#   not "true" (default)  The development repository in DEV_RELEASES_REPOSITORY below (a repository
-#                         variable of the same name overrides it).
-#   "true"                Tag releases go to the repository Engine/Distribution/engine_feed.json
-#                         names, the one the Hub reads to offer engine versions. Master builds always
-#                         go to the development repository.
+# Official and fork runs: this file builds and tests everywhere, and holds no secret outside the
+# publish job. Publishing runs only in OFFICIAL_REPOSITORY itself (owner and name checked, not a branch
+# name, and never in a fork). A fork's run builds and tests and stops there.
 #
-# Publishing needs the RELEASES_TOKEN secret: a fine-grained access token with Contents: write on
-# those two repositories only.
+# Publishing needs the RELEASES_TOKEN secret (environment dev-release): a fine-grained access token with
+# Contents: write on the development repository only.
 #
 # Every build compiles through ccache (AEBT_COMPILER_LAUNCHER) with the cache kept between runs, so a
 # run recompiles only what changed since the last one instead of the whole tree.
@@ -41,12 +42,20 @@
 # once published) and, when the DIAGNOSTIC_ARTIFACTS variable is 'true', the test log of a failed run.
 name: CI
 
+# Nothing in the checks needs more than reading the repository; a job that needs more asks for it.
+permissions:
+  contents: read
+
 env:
   AE_DIAGNOSTIC_ARTIFACTS: ${{ vars.DIAGNOSTIC_ARTIFACTS == 'true' }}
   ENGINE_FEED_FILE: Engine/Distribution/engine_feed.json
   DEV_RELEASES_REPOSITORY: ${{ vars.DEV_RELEASES_REPOSITORY || 'WestwardStudio/AfterlightReleases-Dev' }}
-  # True for a run that publishes: a push to master (a development build) or a version tag.
-  IS_RELEASE: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v') }}
+  # The one repository allowed to release. A fork, a copy or a look-alike name is not it.
+  OFFICIAL_REPOSITORY: WestwardStudio/Afterlight_Engine
+  OFFICIAL_OWNER: WestwardStudio
+  # True for a run that publishes: a push to master (a development build) or a version tag, in the
+  # official repository only. In a fork it is always false, so a fork never takes the release path.
+  IS_RELEASE: ${{ github.repository == 'WestwardStudio/Afterlight_Engine' && github.repository_owner == 'WestwardStudio' && github.event.repository.fork == false && ((github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v')) }}
 
 on:
   push:
@@ -617,13 +626,32 @@ jobs:
   # ---------------------------------------------------------------------------------------------
   publish:
     name: Publish the release
-    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'WestwardStudio/Afterlight_Engine' && github.repository_owner == 'WestwardStudio' && github.event.repository.fork == false && ((github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v'))
     needs: [linux, release-linux, release-windows, release-android]
     runs-on: ubuntu-24.04
+    # The release token is an environment secret: only this job can read it.
+    environment: dev-release
     permissions:
       contents: read
       actions: write
     steps:
+      - name: Confirm this is the official repository
+        env:
+          REPOSITORY_ID: ${{ github.repository_id }}
+          EXPECTED_ID: ${{ vars.OFFICIAL_REPOSITORY_ID }}
+          IS_FORK: ${{ github.event.repository.fork }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REPOSITORY}" != "${OFFICIAL_REPOSITORY}" ] || [ "${GITHUB_REPOSITORY_OWNER}" != "${OFFICIAL_OWNER}" ] || [ "${IS_FORK}" != "false" ]; then
+            echo "::error::Releases are made only by ${OFFICIAL_REPOSITORY}; this is ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+          # When the repository variable OFFICIAL_REPOSITORY_ID is set, the numeric id must match too, so a
+          # repository re-created under the same name is not accepted.
+          if [ -n "${EXPECTED_ID}" ] && [ "${REPOSITORY_ID}" != "${EXPECTED_ID}" ]; then
+            echo "::error::Repository id ${REPOSITORY_ID} is not the official one."
+            exit 1
+          fi
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
@@ -632,19 +660,19 @@ jobs:
             Engine/Runtime/RHI/Shader/built_in
           sparse-checkout-cone-mode: false
       - name: Choose the releases repository
-        env:
-          PUBLISH_RELEASES: ${{ vars.PUBLISH_RELEASES }}
         run: |
           set -euo pipefail
-          # Only a version tag reaches the public repository; master builds stay in development.
-          if [ "${PUBLISH_RELEASES}" = "true" ] && [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            repository=$(jq -er '.owner + "/" + .repository' "${ENGINE_FEED_FILE}")
-          elif [ -n "${DEV_RELEASES_REPOSITORY}" ]; then
-            repository="${DEV_RELEASES_REPOSITORY}"
-          else
-            echo "::error::PUBLISH_RELEASES is off and DEV_RELEASES_REPOSITORY is empty; name the development repository."
+          # Builds only ever go to the development repository; the stable one is written by the promote workflow.
+          if [ -z "${DEV_RELEASES_REPOSITORY}" ]; then
+            echo "::error::DEV_RELEASES_REPOSITORY is empty; name the development repository."
             exit 1
           fi
+          stable=$(jq -er '.owner + "/" + .repository' "${ENGINE_FEED_FILE}")
+          if [ "${DEV_RELEASES_REPOSITORY}" = "${stable}" ]; then
+            echo "::error::DEV_RELEASES_REPOSITORY names the stable repository ${stable}; stable is reached only by promotion."
+            exit 1
+          fi
+          repository="${DEV_RELEASES_REPOSITORY}"
           echo "RELEASES_REPOSITORY=${repository}" >> "${GITHUB_ENV}"
           echo "Publishing to ${repository}"
       - name: Collect the release files

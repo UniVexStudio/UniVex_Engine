@@ -1,0 +1,249 @@
+# Copyright (c) 2026 Westward Studio. All Rights Reserved.
+#
+# Promote to stable: the only way a build reaches the stable releases repository.
+#
+# ci.yml builds and tests every version tag (v<version>) and publishes it to the development repository.
+# This workflow takes one of those releases, checks it, and copies its files, unchanged, to the stable
+# repository (the one Engine/Distribution/engine_feed.json names, which the Hub reads). Nothing is
+# rebuilt, so what was tested is what ships.
+#
+# Three locks, in order:
+#   1. The repository variable STABLE_PROMOTION must be "on". Missing or anything else = OFF: the run
+#      stops at once and nothing is read or written.
+#   2. The run must be started by hand, with the confirmation text typed exactly ("PROMOTE v1.2.3").
+#   3. The job runs in the "stable-release" environment: it waits for the required reviewers, and only
+#      that environment holds the STABLE_RELEASES_TOKEN secret.
+#
+# Setup (GitHub, by the repository owner):
+#   - Environment "stable-release": required reviewer(s), deployment branches limited to master, and the
+#     secret STABLE_RELEASES_TOKEN: a fine-grained token with Contents: write on the stable repository and
+#     Contents: read on the development repository, nothing else.
+#   - Repository variable STABLE_PROMOTION = on (set it back to off when done).
+#   - Optional repository variable OFFICIAL_REPOSITORY_ID (the numeric id) for an id check besides the name.
+name: Promote to stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      dev_tag:
+        description: "Development release to promote, a final version tag such as v0.5.8 (not -beta)"
+        required: true
+        type: string
+      confirm:
+        description: "Type PROMOTE followed by the tag, e.g. PROMOTE v0.5.8"
+        required: true
+        type: string
+      dry_run:
+        description: "Check everything but publish nothing"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-stable
+  cancel-in-progress: false
+
+env:
+  OFFICIAL_REPOSITORY: WestwardStudio/Afterlight_Engine
+  OFFICIAL_OWNER: WestwardStudio
+  ENGINE_FEED_FILE: Engine/Distribution/engine_feed.json
+  DEV_RELEASES_REPOSITORY: ${{ vars.DEV_RELEASES_REPOSITORY || 'WestwardStudio/AfterlightReleases-Dev' }}
+
+jobs:
+  # The ON/OFF switch. No environment here, so OFF fails at once without waiting for a reviewer.
+  gate:
+    name: Promotion switch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the switch, the repository and the typed confirmation
+        env:
+          SWITCH: ${{ vars.STABLE_PROMOTION }}
+          DEV_TAG: ${{ inputs.dev_tag }}
+          CONFIRM: ${{ inputs.confirm }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+          EXPECTED_ID: ${{ vars.OFFICIAL_REPOSITORY_ID }}
+          IS_FORK: ${{ github.event.repository.fork }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REPOSITORY}" != "${OFFICIAL_REPOSITORY}" ] || [ "${GITHUB_REPOSITORY_OWNER}" != "${OFFICIAL_OWNER}" ] || [ "${IS_FORK}" != "false" ]; then
+            echo "::error::Promotion runs only in ${OFFICIAL_REPOSITORY}; this is ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+          if [ -n "${EXPECTED_ID}" ] && [ "${REPOSITORY_ID}" != "${EXPECTED_ID}" ]; then
+            echo "::error::Repository id ${REPOSITORY_ID} is not the official one."
+            exit 1
+          fi
+          if [ "${SWITCH}" != "on" ]; then
+            echo "::error::Stable promotion is OFF. Set the repository variable STABLE_PROMOTION to 'on' to allow it."
+            exit 1
+          fi
+          if [ "${REF_NAME}" != "master" ]; then
+            echo "::error::Run this workflow from master (it was started from '${REF_NAME}')."
+            exit 1
+          fi
+          if ! printf '%s' "${DEV_TAG}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'${DEV_TAG}' is not a final version tag such as v1.2.3 (a -beta build says beta inside its packages and is never promoted)."
+            exit 1
+          fi
+          if [ "${CONFIRM}" != "PROMOTE ${DEV_TAG}" ]; then
+            echo "::error::Confirmation text does not match; type exactly: PROMOTE ${DEV_TAG}"
+            exit 1
+          fi
+          echo "Switch is on, repository and confirmation are right."
+
+  promote:
+    name: Verify and promote
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Waits here for the required reviewers; the stable token exists only in this environment.
+    environment: stable-release
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            ${{ env.ENGINE_FEED_FILE }}
+          sparse-checkout-cone-mode: false
+      - name: Choose the repositories
+        run: |
+          set -euo pipefail
+          stable=$(jq -er '.owner + "/" + .repository' "${ENGINE_FEED_FILE}")
+          if [ "${stable}" = "${DEV_RELEASES_REPOSITORY}" ]; then
+            echo "::error::The stable and development repositories are the same (${stable})."
+            exit 1
+          fi
+          echo "STABLE_REPOSITORY=${stable}" >> "${GITHUB_ENV}"
+          echo "Promoting from ${DEV_RELEASES_REPOSITORY} to ${stable}"
+      - name: Read the development release
+        env:
+          GH_TOKEN: ${{ secrets.STABLE_RELEASES_TOKEN }}
+          DEV_TAG: ${{ inputs.dev_tag }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::error::The STABLE_RELEASES_TOKEN secret of the stable-release environment is not set."
+            exit 1
+          fi
+          mkdir -p dist
+          gh release view "${DEV_TAG}" --repo "${DEV_RELEASES_REPOSITORY}" --json isDraft,isPrerelease,tagName,assets > release.json
+          if [ "$(jq -r '.isDraft' release.json)" != "false" ] || [ "$(jq -r '.isPrerelease' release.json)" != "false" ]; then
+            echo "::error::${DEV_TAG} in ${DEV_RELEASES_REPOSITORY} is a draft or a prerelease."
+            exit 1
+          fi
+          version="${DEV_TAG#v}"
+          # Every platform the engine ships for, each with its checksum; nothing else is copied.
+          for target in linux windows android-arm64-v8a android-x86_64; do
+            for file in "afterlight-engine-${version}-${target}.aepackage" "afterlight-engine-${version}-${target}.aepackage.sha256"; do
+              if [ "$(jq -r --arg n "${file}" '[.assets[] | select(.name == $n)] | length' release.json)" != "1" ]; then
+                echo "::error::${DEV_TAG} has no asset ${file}."
+                exit 1
+              fi
+              gh release download "${DEV_TAG}" --repo "${DEV_RELEASES_REPOSITORY}" --pattern "${file}" --dir dist
+            done
+          done
+          ls -l dist
+      - name: Verify the checksums and the channel inside the packages
+        env:
+          DEV_TAG: ${{ inputs.dev_tag }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum --check --strict ./*.sha256
+          for pkg in ./*.aepackage; do
+            channel=$(tar -xzOf "${pkg}" engine.json | jq -er '.channel')
+            version=$(tar -xzOf "${pkg}" engine.json | jq -er '.version')
+            if [ "${channel}" != "stable" ]; then
+              echo "::error::${pkg} says channel '${channel}', not stable."
+              exit 1
+            fi
+            case "${version}" in
+              "${DEV_TAG#v}"|"${DEV_TAG#v}"+build.*) ;;
+              *) echo "::error::${pkg} says version ${version}, not ${DEV_TAG#v}."; exit 1 ;;
+            esac
+          done
+          echo "All packages are stable ${DEV_TAG#v} and match their checksums."
+      - name: Verify the source commit
+        env:
+          GH_TOKEN: ${{ secrets.STABLE_RELEASES_TOKEN }}
+          DEV_TAG: ${{ inputs.dev_tag }}
+        run: |
+          set -euo pipefail
+          # The commit this exact version tag names in the official repository, not a branch name.
+          sha=$(gh api "repos/${OFFICIAL_REPOSITORY}/commits/${DEV_TAG}" --jq '.sha')
+          if ! printf '%s' "${sha}" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::Tag ${DEV_TAG} does not resolve to a commit in ${OFFICIAL_REPOSITORY}."
+            exit 1
+          fi
+          echo "SOURCE_SHA=${sha}" >> "${GITHUB_ENV}"
+          # It is on master: master is level with it or ahead of it.
+          status=$(gh api "repos/${OFFICIAL_REPOSITORY}/compare/${sha}...master" --jq '.status')
+          case "${status}" in
+            identical|ahead) ;;
+            *) echo "::error::Commit ${sha} is not on master (compare says '${status}')."; exit 1 ;;
+          esac
+          # The commit is verified (signed) by GitHub.
+          verified=$(gh api "repos/${OFFICIAL_REPOSITORY}/commits/${sha}" --jq '.commit.verification.verified')
+          if [ "${verified}" != "true" ]; then
+            echo "::error::Commit ${sha} is not a verified (signed) commit."
+            exit 1
+          fi
+          # The whole CI passed on this very commit.
+          passed=$(gh api "repos/${OFFICIAL_REPOSITORY}/commits/${sha}/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name == "All CI Checks" and .conclusion == "success")] | length')
+          if [ "${passed}" -lt 1 ]; then
+            echo "::error::'All CI Checks' did not succeed on ${sha}."
+            exit 1
+          fi
+          # The version the tag names is the version the source says.
+          source_version=$(gh api "repos/${OFFICIAL_REPOSITORY}/contents/Engine/Runtime/Engine/Internal/engine_core.cpp?ref=${sha}" \
+            --jq '.content' | base64 -d | grep -Eo 'Version\{[0-9]+, [0-9]+, [0-9]+' | head -n1 | grep -Eo '[0-9]+, [0-9]+, [0-9]+' | tr -d ' ' | tr ',' '.')
+          if [ "${source_version}" != "${DEV_TAG#v}" ]; then
+            echo "::error::Tag ${DEV_TAG} but the source at ${sha} says version '${source_version}'."
+            exit 1
+          fi
+          echo "Commit ${sha}: on master, verified, 'All CI Checks' passed, version ${source_version}."
+      - name: Stable must not already have this version
+        env:
+          GH_TOKEN: ${{ secrets.STABLE_RELEASES_TOKEN }}
+          DEV_TAG: ${{ inputs.dev_tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "${DEV_TAG}" --repo "${STABLE_REPOSITORY}" > /dev/null 2>&1; then
+            echo "::error::${STABLE_REPOSITORY} already has ${DEV_TAG}; a stable release is never overwritten."
+            exit 1
+          fi
+      - name: Publish to the stable repository
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.STABLE_RELEASES_TOKEN }}
+          DEV_TAG: ${{ inputs.dev_tag }}
+        run: |
+          set -euo pipefail
+          title="AfterlightEngine ${DEV_TAG#v}"
+          notes="${title}. Promoted from ${DEV_RELEASES_REPOSITORY} ${DEV_TAG}, commit ${SOURCE_SHA} (run ${GITHUB_RUN_ID})."
+          gh release create "${DEV_TAG}" dist/* --repo "${STABLE_REPOSITORY}" --title "${title}" --notes "${notes}" --latest
+          # What was uploaded is what was verified.
+          mkdir -p check
+          gh release download "${DEV_TAG}" --repo "${STABLE_REPOSITORY}" --dir check
+          (cd check && sha256sum --check --strict ./*.sha256)
+          echo "Published ${DEV_TAG} to ${STABLE_REPOSITORY}."
+      - name: Summary
+        if: always()
+        env:
+          DEV_TAG: ${{ inputs.dev_tag }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "### Promote ${DEV_TAG} to stable"
+            echo "- From: ${DEV_RELEASES_REPOSITORY}"
+            echo "- To: ${STABLE_REPOSITORY:-unknown}"
+            echo "- Commit: ${SOURCE_SHA:-not checked}"
+            echo "- Dry run: ${DRY_RUN}"
+            echo "- Result: ${RESULT}"
+          } >> "${GITHUB_STEP_SUMMARY}"
