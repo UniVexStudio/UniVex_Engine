@@ -29,6 +29,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <map>
@@ -176,7 +177,11 @@ private:
 
 [[nodiscard]] prism::Color ToUiColor(const std::array<float, 4>& v) {
     const auto channel = [](const float x) { return static_cast<std::uint8_t>(std::clamp(x, 0.0F, 1.0F) * 255.0F + 0.5F); };
-    return prism::Color(channel(v[0]), channel(v[1]), channel(v[2]));
+    prism::Color colour;   // the material's own value, not a theme colour
+    colour.r = channel(v[0]);
+    colour.g = channel(v[1]);
+    colour.b = channel(v[2]);
+    return colour;
 }
 
 } // namespace
