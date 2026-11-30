@@ -292,6 +292,19 @@ void main() {
     vec3 albedo = albedoSample.rgb * uAlbedoColor;
     float surfaceAlpha = clamp(albedoSample.a * uAlbedoAlpha, 0.0, 1.0);
     float outputAlpha = uBlendEnabled ? surfaceAlpha : 1.0;
+#ifdef AE_MATERIAL_GRAPH
+    // The graph's surface, evaluated once: a masked graph cuts its holes, an unlit one skips the lighting.
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normalize(vNormal), normalize(uCameraPosition - vWorldPosition), vWorldPosition, uGraphTime);
+#ifdef AE_PREVIEW_MASK_CUTOFF
+    if (aeGraph.opacity < AE_PREVIEW_MASK_CUTOFF) {
+        discard;
+    }
+#endif
+#ifdef AE_PREVIEW_UNLIT
+    FragColor = vec4(LinearToDisplay(clamp(aeGraph.baseColor + aeGraph.emissive, 0.0, 1.0)), 1.0);
+    return;
+#endif
+#endif
     if (uUnshaded) {
         FragColor = vec4(LinearToDisplay(clamp(albedo, 0.0, 1.0)), outputAlpha);
         return;
@@ -349,7 +362,7 @@ void main() {
 
 #ifdef AE_MATERIAL_GRAPH
     // A material graph decides the surface (the editor's live preview of it).
-    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, shadingNormal, view, vWorldPosition, uGraphTime);
+    aeGraph = EvaluateMaterialGraph(vTexCoord, shadingNormal, view, vWorldPosition, uGraphTime);
     albedo = aeGraph.baseColor;
     metallic = clamp(aeGraph.metallic, 0.0, 1.0);
     roughness = clamp(aeGraph.roughness, 0.045, 1.0);
@@ -507,6 +520,63 @@ void SetGlCapability(const GLenum capability, const GLboolean enabled) noexcept 
     return true;
 }
 
+/// A cube (six faces, each with its own 0..1 UV and tangent) that sits inside the sphere's framing.
+void BuildPreviewBox(std::vector<PreviewVertex>& outVertices, std::vector<std::uint32_t>& outIndices) {
+    struct Face { float n[3]; float t[3]; float up[3]; };
+    // (tangent, up, normal) is right-handed for every face, so the triangles below face outwards.
+    constexpr Face kFaces[6] = {
+        {{0, 0, 1}, {1, 0, 0}, {0, 1, 0}},   {{0, 0, -1}, {-1, 0, 0}, {0, 1, 0}},
+        {{1, 0, 0}, {0, 0, -1}, {0, 1, 0}},  {{-1, 0, 0}, {0, 0, 1}, {0, 1, 0}},
+        {{0, 1, 0}, {1, 0, 0}, {0, 0, -1}},  {{0, -1, 0}, {1, 0, 0}, {0, 0, 1}},
+    };
+    const float half = kPreviewSphereRadius * 0.62F;
+    outVertices.clear();
+    outIndices.clear();
+    for (const Face& face : kFaces) {
+        const std::uint32_t base = static_cast<std::uint32_t>(outVertices.size());
+        for (std::uint32_t corner = 0U; corner < 4U; ++corner) {
+            const float u = static_cast<float>(corner & 1U);
+            const float v = static_cast<float>(corner >> 1U);
+            PreviewVertex vertex{};
+            for (int axis = 0; axis < 3; ++axis) {
+                vertex.position[axis] = half * (face.n[axis] + face.t[axis] * (2.0F * u - 1.0F) + face.up[axis] * (1.0F - 2.0F * v));
+                vertex.normal[axis] = face.n[axis];
+                vertex.tangent[axis] = face.t[axis];
+            }
+            vertex.texCoord[0] = u;
+            vertex.texCoord[1] = v;
+            outVertices.push_back(vertex);
+        }
+        // corners: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+        for (const std::uint32_t index : {0U, 2U, 1U, 1U, 2U, 3U}) {
+            outIndices.push_back(base + index);
+        }
+    }
+}
+
+/// One square facing the camera's side (+Z), UV 0..1 across it: the shape for flat surfaces, decals and lenses.
+void BuildPreviewPlane(std::vector<PreviewVertex>& outVertices, std::vector<std::uint32_t>& outIndices) {
+    const float half = kPreviewSphereRadius * 0.78F;
+    outVertices.clear();
+    outIndices.clear();
+    for (std::uint32_t corner = 0U; corner < 4U; ++corner) {
+        const float u = static_cast<float>(corner & 1U);
+        const float v = static_cast<float>(corner >> 1U);
+        PreviewVertex vertex{};
+        vertex.position[0] = half * (2.0F * u - 1.0F);
+        vertex.position[1] = half * (1.0F - 2.0F * v);
+        vertex.position[2] = 0.0F;
+        vertex.normal[2] = 1.0F;
+        vertex.tangent[0] = 1.0F;
+        vertex.texCoord[0] = u;
+        vertex.texCoord[1] = v;
+        outVertices.push_back(vertex);
+    }
+    for (const std::uint32_t index : {0U, 2U, 1U, 1U, 2U, 3U}) {
+        outIndices.push_back(index);
+    }
+}
+
 /// Builds the fixed preview sphere as UV-sphere geometry with analytic normals and tangents. The
 /// seam duplicates its column (u = 0 and u = 1) so a wrapped albedo/normal map has no tear, and
 /// the two pole rows emit the usual degenerate triangles instead of needing a separate fan path.
@@ -577,6 +647,12 @@ struct MaterialThumbnailRenderer::GlState {
     /// Hash of the material graph code the program was built with (0: the plain material program).
     std::size_t graphSnippetHash = 0U;
     /// The graph's `uGraphTime` (-1 when the program has none) and the value it is given.
+    MaterialPreviewShape shape = MaterialPreviewShape::Sphere;
+    bool shapeDirty = false;
+    /// The preview camera: where it looks from (radians) and how far (1 = the default framing).
+    float cameraYaw = 0.6245F;
+    float cameraPitch = 0.3500F;
+    float cameraZoom = 1.0F;
     GLint graphTimeLocation = -1;
     float graphTime = 0.0F;
     std::array<GLint, kPreviewUniformCount> uniformLocations{};
@@ -895,7 +971,7 @@ void MaterialThumbnailRenderer::Initialize() {
     gl.previewIndexCount = static_cast<GLsizei>(indices.size());
 }
 
-bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
+bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet, const float maskCutoff, const bool unlit) {
     if (!m_gl && glfwGetCurrentContext() != nullptr) {
         Initialize();
     }
@@ -903,7 +979,8 @@ bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
         return false;
     }
     GlState& gl = *m_gl;
-    const std::size_t hash = snippet.empty() ? 0U : std::hash<std::string>{}(snippet);
+    const std::string options = std::to_string(maskCutoff) + (unlit ? "u" : "l");
+    const std::size_t hash = snippet.empty() ? 0U : std::hash<std::string>{}(snippet + options);
     if (hash == gl.graphSnippetHash) {
         return true;
     }
@@ -916,7 +993,14 @@ bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
             return false;
         }
         source.replace(at, kMarker.size(), snippet);
-        source.insert(versionEnd + 1U, "#define AE_MATERIAL_GRAPH 1\n");
+        std::string defines = "#define AE_MATERIAL_GRAPH 1\n";
+        if (maskCutoff > 0.0F) {
+            defines += "#define AE_PREVIEW_MASK_CUTOFF " + std::to_string(maskCutoff) + "\n";
+        }
+        if (unlit) {
+            defines += "#define AE_PREVIEW_UNLIT 1\n";
+        }
+        source.insert(versionEnd + 1U, defines);
     }
     const GLuint program = LinkPreviewProgram(gl, source);
     if (program == 0U) {
@@ -930,6 +1014,21 @@ bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet) {
     gl.graphTimeLocation = gl.table.glGetUniformLocation(gl.shaderProgram, "uGraphTime");
     gl.graphSnippetHash = hash;
     return true;
+}
+
+void MaterialThumbnailRenderer::SetPreviewShape(const MaterialPreviewShape shape) noexcept {
+    if (m_gl && m_gl->shape != shape) {
+        m_gl->shape = shape;
+        m_gl->shapeDirty = true;
+    }
+}
+
+void MaterialThumbnailRenderer::SetPreviewCamera(const float yaw, const float pitch, const float zoom) noexcept {
+    if (m_gl) {
+        m_gl->cameraYaw = yaw;
+        m_gl->cameraPitch = std::clamp(pitch, -1.45F, 1.45F);
+        m_gl->cameraZoom = std::clamp(zoom, 0.35F, 4.0F);
+    }
 }
 
 void MaterialThumbnailRenderer::SetGraphTime(const float seconds) noexcept {
@@ -999,8 +1098,10 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
     // than using a fixed camera distance keeps the preview identical at every thumbnail size.
     const float halfFieldOfView = kFieldOfViewYRadians * 0.5F;
     const float tangentFill = kSphereFillFraction * std::tan(halfFieldOfView);
-    const float distance = kPreviewSphereRadius * std::sqrt(1.0F + 1.0F / (tangentFill * tangentFill));
-    const Math::Vector3 viewDirection = Math::Normalize(Math::Vector3{0.72F, 0.45F, 1.0F});
+    const float distance = kPreviewSphereRadius * std::sqrt(1.0F + 1.0F / (tangentFill * tangentFill)) * m_gl->cameraZoom;
+    const float cosPitch = std::cos(m_gl->cameraPitch);
+    const Math::Vector3 viewDirection{cosPitch * std::sin(m_gl->cameraYaw), std::sin(m_gl->cameraPitch),
+                                      cosPitch * std::cos(m_gl->cameraYaw)};
     const Math::Vector3 cameraPosition = viewDirection * distance;
 
     Math::Quaternion cameraRotation{};
@@ -1223,6 +1324,23 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
         }
 
         gl.table.glBindVertexArray(gl.previewVertexArray);
+        if (gl.shapeDirty) {
+            std::vector<PreviewVertex> shapeVertices;
+            std::vector<std::uint32_t> shapeIndices;
+            switch (gl.shape) {
+                case MaterialPreviewShape::Box: BuildPreviewBox(shapeVertices, shapeIndices); break;
+                case MaterialPreviewShape::Plane: BuildPreviewPlane(shapeVertices, shapeIndices); break;
+                case MaterialPreviewShape::Sphere: BuildPreviewSphere(shapeVertices, shapeIndices); break;
+            }
+            gl.table.glBindBuffer(GL_ARRAY_BUFFER, gl.previewVertexBuffer);
+            gl.table.glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(shapeVertices.size() * sizeof(PreviewVertex)),
+                                  shapeVertices.data(), GL_STATIC_DRAW);
+            gl.table.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gl.previewIndexBuffer);
+            gl.table.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(shapeIndices.size() * sizeof(std::uint32_t)),
+                                  shapeIndices.data(), GL_STATIC_DRAW);
+            gl.previewIndexCount = static_cast<GLsizei>(shapeIndices.size());
+            gl.shapeDirty = false;
+        }
         glDrawElements(GL_TRIANGLES, gl.previewIndexCount, GL_UNSIGNED_INT, nullptr);
         succeeded = glGetError() == GL_NO_ERROR;
         gl.table.glBindVertexArray(0);

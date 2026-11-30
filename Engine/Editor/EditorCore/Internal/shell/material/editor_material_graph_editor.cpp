@@ -174,7 +174,44 @@ public:
         }
     }
 
+    /// Drag (a mouse, or one finger on a touch screen) turns the view; the wheel zooms.
+    std::function<void(float, float)> onOrbit;
+    std::function<void(float)> onZoom;
+
+    bool onMouseDown(const prism::MouseEvent& e) override {
+        if (e.button != prism::MouseButton::Left && e.button != prism::MouseButton::Right) {
+            return false;
+        }
+        m_drag = true;
+        m_last = e.pos;
+        return true;
+    }
+    bool onMouseMove(const prism::MouseEvent& e) override {
+        if (!m_drag) {
+            return false;
+        }
+        if (onOrbit) {
+            onOrbit(e.pos.x - m_last.x, e.pos.y - m_last.y);
+        }
+        m_last = e.pos;
+        return true;
+    }
+    bool onMouseUp(const prism::MouseEvent&) override {
+        const bool was = m_drag;
+        m_drag = false;
+        return was;
+    }
+    bool onMouseWheel(const prism::MouseEvent& e) override {
+        if (onZoom && e.wheel.y != 0.0F) {
+            onZoom(e.wheel.y > 0.0F ? 0.9F : 1.0F / 0.9F);
+        }
+        return true;
+    }
+    prism::Cursor cursor() const override { return prism::Cursor::SizeAll; }
+
 private:
+    bool m_drag = false;
+    prism::Vec2 m_last;
     std::vector<std::uint32_t> m_pixels;
     int m_width = 0;
     int m_height = 0;
@@ -239,6 +276,11 @@ struct EditorMaterialGraphEditor::Impl final {
     bool previewOk = false;
     std::chrono::steady_clock::time_point previewClock = std::chrono::steady_clock::now();
     float previewTimeDrawn = -1.0F;
+    MaterialPreviewShape previewShape = MaterialPreviewShape::Sphere;
+    bool previewShapeChanged = false;
+    float previewYaw = 0.6245F;
+    float previewPitch = 0.35F;
+    float previewZoom = 1.0F;
 
     /// Whether the graph reads the clock, so the preview must keep drawing.
     [[nodiscard]] bool UsesTime() const {
@@ -934,8 +976,53 @@ struct EditorMaterialGraphEditor::Impl final {
         tabs->addTab("Issues", prism::Icon::Warning, Panel(issues));
 
         previewView = prism::make<PixelPreview>();
+        auto previewPane = prism::vbox(0.0F);
+        {
+            auto shapes = prism::make<prism::Segmented>();
+            shapes->add("Sphere", prism::Icon::Sphere, "Preview on a sphere");
+            shapes->add("Box", prism::Icon::Cube, "Preview on a box");
+            shapes->add("Plane", prism::Icon::Plane, "Preview on a flat plane (UV 0 to 1)");
+            // Dev check hook (like the --material-graph flags): AE_MATERIAL_PREVIEW_SHAPE=0|1|2 starts on that shape.
+            int startShape = 0;
+            if (const char* env = std::getenv("AE_MATERIAL_PREVIEW_SHAPE"); env != nullptr && env[0] >= '0' && env[0] <= '2') {
+                startShape = env[0] - '0';
+            }
+            previewShape = startShape == 1 ? MaterialPreviewShape::Box : startShape == 2 ? MaterialPreviewShape::Plane : MaterialPreviewShape::Sphere;
+            previewShapeChanged = startShape != 0;
+            shapes->setSelected(startShape);
+            shapes->onSelect = [this](const int index) {
+                previewShape = index == 1 ? MaterialPreviewShape::Box
+                               : index == 2 ? MaterialPreviewShape::Plane
+                                            : MaterialPreviewShape::Sphere;
+                previewShapeChanged = true;
+            };
+            previewView->onOrbit = [this](const float dx, const float dy) {
+                previewYaw -= dx * 0.01F;
+                previewPitch = std::clamp(previewPitch + dy * 0.01F, -1.45F, 1.45F);
+                previewShapeChanged = true;
+            };
+            previewView->onZoom = [this](const float factor) {
+                previewZoom = std::clamp(previewZoom * factor, 0.35F, 4.0F);
+                previewShapeChanged = true;
+            };
+            // Buttons do what a wheel and a pinch would, so a touch screen needs neither.
+            auto zoomIn = ToolButton(prism::Icon::Plus, "Zoom in", "");
+            zoomIn->onClick = [this] { previewZoom = std::clamp(previewZoom * 0.8F, 0.35F, 4.0F); previewShapeChanged = true; };
+            auto zoomOut = ToolButton(prism::Icon::Minus, "Zoom out", "");
+            zoomOut->onClick = [this] { previewZoom = std::clamp(previewZoom * 1.25F, 0.35F, 4.0F); previewShapeChanged = true; };
+            auto reset = ToolButton(prism::Icon::Refresh, "Reset the view", "");
+            reset->onClick = [this] { previewYaw = 0.6245F; previewPitch = 0.35F; previewZoom = 1.0F; previewShapeChanged = true; };
+            auto shapeRow = prism::hbox(4.0F);
+            shapeRow->setPadding(prism::Margin(6.0F, 4.0F, 6.0F, 4.0F));
+            shapeRow->add(shapes, CentreSlot());
+            shapeRow->add(zoomOut, CentreSlot());
+            shapeRow->add(zoomIn, CentreSlot());
+            shapeRow->add(reset, CentreSlot());
+            previewPane->add(shapeRow);
+            previewPane->add(previewView, prism::Slot{1.0F});
+        }
         auto side = prism::make<prism::Splitter>(prism::Orientation::Vertical);
-        side->add(previewView, prism::Splitter::Pane{300.0F, 140.0F, 700.0F, false});
+        side->add(previewPane, prism::Splitter::Pane{330.0F, 170.0F, 700.0F, false});
         side->add(tabs, prism::Splitter::Pane{400.0F, 160.0F, 1e9F, true});
         EditorLayoutStore::Instance().BindSplitter("materialgraph.side", *side);
 
@@ -1137,14 +1224,21 @@ void EditorMaterialGraphEditor::Frame() {
             const float scale = PixelsPerUnit(m_host.CaptureViewInput(m_window, rect).dpiScale);
             const int width = std::max(8, static_cast<int>(std::floor(rect.w * scale)));
             const int height = std::max(8, static_cast<int>(std::floor(rect.h * scale)));
-            const std::size_t codeHash = std::hash<std::string>{}(impl.compiled.ok ? impl.compiled.snippet : std::string());
+            const std::size_t codeHash = std::hash<std::string>{}(impl.compiled.ok ? impl.compiled.snippet : std::string()) ^
+                                         (static_cast<std::size_t>(impl.graph.settings.blend) << 3U) ^ (impl.graph.settings.unlit ? 0x55U : 0U) ^
+                                         std::hash<float>{}(impl.graph.settings.alphaCutoff);
             const float seconds = std::chrono::duration<float>(std::chrono::steady_clock::now() - impl.previewClock).count();
             const bool clockMoved = impl.UsesTime() && seconds - impl.previewTimeDrawn >= 1.0F / 30.0F;
-            if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight || clockMoved) {
+            if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight || clockMoved || impl.previewShapeChanged) {
                 MaterialThumbnailRenderer& renderer = m_editor.m_materialThumbnailRenderer;
                 renderer.SetGraphTime(seconds);
+                renderer.SetPreviewShape(impl.previewShape);
+                renderer.SetPreviewCamera(impl.previewYaw, impl.previewPitch, impl.previewZoom);
+                impl.previewShapeChanged = false;
                 impl.previewTimeDrawn = seconds;
-                impl.previewOk = impl.compiled.ok && renderer.SetGraphSnippet(impl.compiled.snippet);
+                impl.previewOk = impl.compiled.ok && renderer.SetGraphSnippet(impl.compiled.snippet,
+                    impl.graph.settings.blend == Asset::MaterialGraphBlend::Masked ? std::max(0.001F, impl.graph.settings.alphaCutoff) : 0.0F,
+                    impl.graph.settings.unlit);
                 Asset::MaterialAsset surface;   // the graph decides the surface; the rest is the plain defaults
                 // A Texture Sample reads the material's albedo map: a checker stands in so the node shows something.
                 MaterialThumbnailTextures maps;
