@@ -448,10 +448,31 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
     slider("Height Scale", &Material::heightScale, 0.0F, 0.25F);
 
     {
-        // The graph is the file beside the material, <name>.aematgraph: made once, here, and then only ever
-        // written by the Material Graph Editor's Save, so a material never ends up with a second one.
-        auto openGraphBtn = prism::make<prism::Button>("Open Material Graph...");
-        openGraphBtn->onClick = [this, materialPath = absolutePath, edit] {
+        // The material's graph is any .aematgraph of the project: picked here (like a texture slot), made new
+        // beside the material (<name>.aematgraph, only ever written by the Material Graph Editor's Save, so a
+        // material never ends up with a second one), cleared, or opened in its editor.
+        const auto graphName = [this](const Asset::AssetGuid guid) {
+            if (guid == Asset::AssetGuid{}) {
+                return std::string("Empty");
+            }
+            const std::filesystem::path path = PathOfGuid(guid);
+            return path.empty() ? std::string("Missing graph") : path.stem().string();
+        };
+        auto pickBtn = prism::make<prism::Button>(graphName(loaded.shaderGraph), prism::Icon::Material, prism::ButtonStyle::Default);
+        auto openBtn = prism::make<prism::Button>("Open", prism::Icon::None, prism::ButtonStyle::Default);
+        std::weak_ptr<prism::Button> weakPick = pickBtn;
+        const auto useGraph = [this, edit, weakPick, graphName](const std::filesystem::path& graphPath) {
+            if (m_editor.m_services == nullptr) {
+                return;
+            }
+            const Asset::AssetGuid graphGuid = m_editor.m_services->GetAssetDatabase().Register(graphPath);
+            edit([graphGuid](Material& m) { m.shaderGraph = graphGuid; });
+            if (auto button = weakPick.lock()) {
+                button->setText(graphName(graphGuid));
+            }
+            m_rebuildRequested = true;   // the row (and its Open button) is made again for the graph it now holds
+        };
+        const auto createBesideMaterial = [this, materialPath = absolutePath, useGraph] {
             const std::filesystem::path graphPath = materialPath.parent_path() / (materialPath.stem().string() + ".aematgraph");
             std::error_code existsError;
             if (!std::filesystem::exists(graphPath, existsError)) {
@@ -464,16 +485,42 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
                 m_editor.m_projectFileSnapshotInitialized = false;
                 m_editor.RefreshProjectFileIndex();
             }
-            if (m_editor.m_services != nullptr) {
-                // The material draws with this graph from now on.
-                const Asset::AssetGuid graphGuid = m_editor.m_services->GetAssetDatabase().Register(graphPath);
-                edit([graphGuid](Material& m) { m.shaderGraph = graphGuid; });
-            }
-            if (!m_editor.OpenMaterialGraphEditor(graphPath)) {
-                return;
+            useGraph(graphPath);
+            static_cast<void>(m_editor.OpenMaterialGraphEditor(graphPath));
+        };
+        pickBtn->onClick = [this, edit, weakPick, useGraph, createBesideMaterial, current = loaded.shaderGraph, graphName] {
+            PickerActions actions;
+            actions.current = PathOfGuid(current);
+            actions.empty = [this, edit, weakPick, graphName] {
+                edit([](Material& m) { m.shaderGraph = Asset::AssetGuid{}; });
+                if (auto button = weakPick.lock()) {
+                    button->setText(graphName(Asset::AssetGuid{}));
+                }
+                m_rebuildRequested = true;
+            };
+            actions.file = [useGraph](const std::filesystem::path& absolute) {
+                Asset::MaterialGraphAsset check;
+                if (Asset::LoadMaterialGraphAsset(absolute, check)) {
+                    useGraph(absolute);
+                }
+            };
+            actions.extras.emplace_back("New Graph", createBesideMaterial);
+            if (auto button = weakPick.lock()) {
+                ShowPicker(PickerSpecFor({".aematgraph"}), std::move(actions), button->rect());
             }
         };
-        add("Shader Graph", openGraphBtn, "Author this material's surface as a node graph, with its GLSL and settings, in a window of its own.");
+        openBtn->onClick = [this, current = loaded.shaderGraph, createBesideMaterial] {
+            const std::filesystem::path path = PathOfGuid(current);
+            if (path.empty()) {
+                createBesideMaterial();
+                return;
+            }
+            static_cast<void>(m_editor.OpenMaterialGraphEditor(path));
+        };
+        auto graphRow = prism::hbox(6.0F);
+        graphRow->add(pickBtn, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Top});
+        graphRow->add(openBtn, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Top});
+        add("Shader Graph", graphRow, "The material's surface as a node graph: pick any .aematgraph of the project, make a new one beside the material, or open it in its editor.");
     }
 }
 
