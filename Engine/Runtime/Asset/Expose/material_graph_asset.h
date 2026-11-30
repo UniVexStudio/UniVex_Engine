@@ -178,6 +178,13 @@ struct MaterialGraphParameter final {
 struct MaterialGraphTextureSlot final {
     std::string name;
     std::string sampler;
+    /// Which of the lit shader's five map units reads it when the graph is spliced into the lit shader:
+    /// 0 Albedo, 1 Normal, 2 Metallic-Roughness, 3 Occlusion, 4 Emissive. A standard slot name ("Albedo",
+    /// "Normal", "Roughness", "Metallic", "Occlusion", "Emissive") keeps its own unit; any other name takes a
+    /// free one, and a material (or a scene capture) with that slot name puts its picture there.
+    std::uint8_t unit = 0U;
+    /// A name the material's own maps answer (above) rather than a picture a material or a capture supplies.
+    bool standard = false;
 };
 
 struct MaterialGraphCompileResult final {

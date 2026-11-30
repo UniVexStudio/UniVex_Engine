@@ -87,6 +87,9 @@ public:
     /// Renders every 3D View the UI drew last frame (UIView3DComponent) into its own picture,
     /// which the UI pass then draws in its rect. Called at the start of each frame.
     void CaptureUIViews(Scene::IEntityManager& entityManager, Scene::Entity cameraEntity);
+    /// Renders every enabled Scene Capture (SceneCaptureComponent) into its own picture, which a material graph shows in the
+    /// texture slot of the same name. Called at the start of each frame, after the 3D Views.
+    void CaptureSceneCaptures(Scene::IEntityManager& entityManager, Scene::Entity cameraEntity);
     void SetPhysicsInterpolationAlpha(float alpha) noexcept override;
 
     [[nodiscard]] Renderer3DFrameDiagnostics GetLastFrameDiagnostics() const noexcept override;

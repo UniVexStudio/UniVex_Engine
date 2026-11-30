@@ -7,8 +7,10 @@
 #include "material_graph_asset.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <sstream>
 #include <unordered_map>
@@ -482,21 +484,53 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     ss << "AeMaterialSurface " << settings.entryPoint << "(vec2 vUv, vec3 vNormal, vec3 vViewDir, vec3 vWorldPos, float uTime) {\n";
     ss << body.str();
     ss << "}\n";
+    // The lit shader has five map units. Standard slot names keep their own; any other name takes a free one.
+    {
+        const auto standardUnit = [](const std::string& name) -> int {
+            if (name == "Albedo") return 0;
+            if (name == "Normal") return 1;
+            if (name == "Roughness" || name == "Metallic") return 2;
+            if (name == "Occlusion") return 3;
+            if (name == "Emissive") return 4;
+            return -1;
+        };
+        std::array<bool, 5> taken{};
+        for (MaterialGraphTextureSlot& slot : result.textureSlots) {
+            if (const int unit = standardUnit(slot.name); unit >= 0) {
+                slot.unit = static_cast<std::uint8_t>(unit);
+                slot.standard = true;
+                taken[static_cast<std::size_t>(unit)] = true;
+            }
+        }
+        // Free units, the least useful for a plain picture last.
+        constexpr std::array<std::uint8_t, 5> kOrder{0U, 4U, 3U, 2U, 1U};
+        for (MaterialGraphTextureSlot& slot : result.textureSlots) {
+            if (slot.standard) {
+                continue;
+            }
+            const auto free = std::ranges::find_if(kOrder, [&taken](const std::uint8_t unit) { return !taken[unit]; });
+            if (free == kOrder.end()) {
+                result.errors.push_back("The graph reads more than five different textures");
+                result.issues.push_back(MaterialGraphIssue{0U, "The graph reads more than five different textures", true});
+                result.ok = false;
+                return result;
+            }
+            slot.unit = *free;
+            taken[*free] = true;
+        }
+    }
     // The same code without the #version and the stage guard: what a lit shader splices in (it declares
     // the time uniform itself, since the graph's function takes the time as an argument).
     {
         // For the engine's lit shader: its own maps stand in for the texture slots (an unknown slot reads
         // the albedo map) and a parameter is a constant at its default until a material overrides it.
-        const auto litMap = [](const std::string& slot) {
-            if (slot == "Normal") return std::string("uNormalTexture");
-            if (slot == "Roughness" || slot == "Metallic") return std::string("uMetallicRoughnessTexture");
-            if (slot == "Occlusion") return std::string("uAOTexture");
-            if (slot == "Emissive") return std::string("uEmissiveTexture");
-            return std::string("uAlbedoTexture");
+        const auto litMap = [](const std::uint8_t unit) {
+            static constexpr const char* kNames[5] = {"uAlbedoTexture", "uNormalTexture", "uMetallicRoughnessTexture", "uAOTexture", "uEmissiveTexture"};
+            return std::string(kNames[unit < 5U ? unit : 0U]);
         };
         std::string text = "uniform float uGraphTime;\n";
         for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
-            text += "#define " + slot.sampler + " " + litMap(slot.name) + "\n";
+            text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
         }
         for (const MaterialGraphParameter& p : result.parameters) {
             const std::string value = p.type == T::Float ? Literal(p.defaultValue[0])

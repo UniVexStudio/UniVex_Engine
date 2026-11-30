@@ -383,5 +383,42 @@ TEST(MaterialGraphCompilerTest, CombineMakesAVectorFromNumbersAndLengthTakesItsS
     EXPECT_NE(result.glslSource.find("length(n_" + std::to_string(combine) + ".xy)"), std::string::npos);
 }
 
+TEST(MaterialGraphCompilerTest, StandardTextureSlotsKeepTheirUnitAndOtherNamesTakeAFreeOne) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    const std::uint32_t albedo = AddMaterialGraphNode(graph, K::TextureSample, 0.0F, 0.0F);
+    FindMaterialGraphNode(graph, albedo)->textureSlotName = "Albedo";
+    const std::uint32_t scope = AddMaterialGraphNode(graph, K::TextureSample, 0.0F, 0.0F);
+    FindMaterialGraphNode(graph, scope)->textureSlotName = "Scope";
+    const std::uint32_t reticle = AddMaterialGraphNode(graph, K::TextureSample, 0.0F, 0.0F);
+    FindMaterialGraphNode(graph, reticle)->textureSlotName = "Reticle";
+    ASSERT_TRUE(ConnectMaterialGraph(graph, albedo, 0U, 3U, 0U));
+    ASSERT_TRUE(ConnectMaterialGraph(graph, scope, 0U, 3U, 3U));
+    ASSERT_TRUE(ConnectMaterialGraph(graph, reticle, 0U, 3U, 6U));
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok);
+    ASSERT_EQ(result.textureSlots.size(), 3U);
+    EXPECT_EQ(result.textureSlots[0].unit, 0U);
+    EXPECT_TRUE(result.textureSlots[0].standard);
+    EXPECT_FALSE(result.textureSlots[1].standard);
+    EXPECT_FALSE(result.textureSlots[2].standard);
+    EXPECT_NE(result.textureSlots[1].unit, 0U) << "the albedo unit is already the Albedo slot's";
+    EXPECT_NE(result.textureSlots[1].unit, result.textureSlots[2].unit);
+    EXPECT_NE(result.snippet.find("#define uTex_Scope "), std::string::npos);
+    EXPECT_EQ(result.snippet.find("#define uTex_Scope uAlbedoTexture"), std::string::npos);
+}
+
+TEST(MaterialGraphCompilerTest, MoreThanFiveDifferentTexturesIsAnError) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    constexpr std::uint32_t kPins[6] = {0U, 1U, 2U, 3U, 5U, 6U};   // six different inputs, so every texture is reached
+    for (int i = 0; i < 6; ++i) {
+        const std::uint32_t tex = AddMaterialGraphNode(graph, K::TextureSample, 0.0F, 0.0F);
+        FindMaterialGraphNode(graph, tex)->textureSlotName = "Extra" + std::to_string(i);
+        ASSERT_TRUE(ConnectMaterialGraph(graph, tex, 0U, 3U, kPins[i]));
+    }
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    EXPECT_FALSE(result.ok);
+    ASSERT_FALSE(result.errors.empty());
+}
+
 } // namespace
 } // namespace AE::Asset

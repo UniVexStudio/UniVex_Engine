@@ -27,6 +27,7 @@
 #include "asset_reloaded_event.h"
 #include "material_asset.h"
 #include "material_graph_asset.h"
+#include "scene_capture_component.h"
 #include "mesh_asset.h"
 #include "mesh_skinning.h"
 #include "shader_asset.h"
@@ -389,6 +390,14 @@ struct MaterialGpuResources {
     /// for materials that never cut out (alphaCutoff <= 0), which is what makes dropping the test
     /// correct; every other material keeps `program`.
     std::shared_ptr<Shader::ShaderProgram> earlyZProgram;
+    /// A material graph's extra texture slots (not the material's own maps): the lit map unit each one is read
+    /// from, its name (a Scene Capture with that slot name supplies the picture) and the texture it falls back to.
+    struct GraphSlotBinding final {
+        std::string name;
+        std::uint32_t unit = 0U;
+        TextureHandle texture = kInvalidTextureHandle;
+    };
+    std::vector<GraphSlotBinding> graphSlots;
 };
 
 /// Picks the program a material draws with. `blended` is true for anything that must not write
@@ -1203,6 +1212,11 @@ struct Renderer3D::Impl {
         bool ready = false;
     };
     std::unordered_map<std::uint64_t, UIViewCapture> uiViewCaptures;
+    /// Each Scene Capture's own picture (SceneCaptureComponent), by its entity, and the ones already drawn
+    /// this frame by the texture slot a material graph reads them in. A capture is listed by slot only after
+    /// it is drawn, so a surface that shows a capture never reads the picture being drawn into.
+    std::unordered_map<std::uint64_t, UIViewCapture> sceneCaptures;
+    std::unordered_map<std::string, TextureHandle> sceneCaptureBySlot;
     void DestroyUIViewCapture(UIViewCapture& capture) {
         if (capture.color != kInvalidTextureHandle) {
             renderDevice.DestroyTexture(capture.color);
@@ -2704,7 +2718,8 @@ struct Renderer3D::Impl {
 
     /// The lit program with a material graph's surface function spliced in (AE_MATERIAL_GRAPH). Null when the
     /// graph cannot be read or does not compile, so the material falls back to the plain lit program.
-    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::MaterialAsset& material) {
+    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::MaterialAsset& material,
+                                                                          std::vector<Asset::MaterialGraphTextureSlot>* slots = nullptr) {
         const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
         Asset::MaterialGraphAsset graph;
         if (graphPath.empty() || !Asset::LoadMaterialGraphAsset(graphPath, graph)) {
@@ -2713,6 +2728,9 @@ struct Renderer3D::Impl {
         const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
         if (!compiled.ok || defaultLitStagesDesc.vertexLayout.empty()) {
             return nullptr;
+        }
+        if (slots != nullptr) {
+            *slots = compiled.textureSlots;
         }
         const MaterialPipelineState state = ResolveMaterialPipelineState(material);
         const std::uint64_t key = (static_cast<std::uint64_t>(std::hash<std::string>{}(compiled.snippet)) << 8U) ^
@@ -2824,8 +2842,9 @@ struct Renderer3D::Impl {
         // back-face-culled - the authored control silently doing nothing.
         if (material->vertexShader == Asset::kInvalidAssetGuid ||
             material->fragmentShader == Asset::kInvalidAssetGuid) {
+            std::vector<Asset::MaterialGraphTextureSlot> graphSlotList;
             std::shared_ptr<Shader::ShaderProgram> standardProgram =
-                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(*material) : nullptr;
+                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(*material, &graphSlotList) : nullptr;
             const bool usesGraph = standardProgram != nullptr;
             if (!usesGraph) {
                 standardProgram = StandardLitProgram(*material);
@@ -2851,6 +2870,14 @@ struct Renderer3D::Impl {
                                               defaultLitMaterialResources.blendedProgram});
             if (material->alphaCutoff <= 0.0F && !usesGraph) {   // a graph may change the opacity
                 insertResult.first->second.earlyZProgram = StandardLitEarlyZProgram(*material);
+            }
+            if (usesGraph) {
+                // A slot with a name of its own is filled by a picture: a Scene Capture's, at draw time.
+                for (const Asset::MaterialGraphTextureSlot& slot : graphSlotList) {
+                    if (!slot.standard) {
+                        insertResult.first->second.graphSlots.push_back(MaterialGpuResources::GraphSlotBinding{slot.name, slot.unit, fallbackWhiteTexture});
+                    }
+                }
             }
             return &insertResult.first->second;
         }
@@ -4207,12 +4234,24 @@ struct Renderer3D::Impl {
                 commandBuffer.BindSampler(shadowPointSampler, kShadowAtlasTextureSlot);
             }
         }
+        // A graph's own slots take the lit map unit they were given; a Scene Capture drawn this frame under the
+        // slot's name supplies the picture.
+        std::array<TextureHandle, 5> mapTextures{materialResources.albedoTexture, materialResources.normalTexture,
+                                                  materialResources.metallicRoughnessTexture, materialResources.aoTexture,
+                                                  materialResources.emissiveTexture};
+        for (const MaterialGpuResources::GraphSlotBinding& slot : materialResources.graphSlots) {
+            const auto capture = sceneCaptureBySlot.find(slot.name);
+            const TextureHandle picture = capture != sceneCaptureBySlot.end() ? capture->second : slot.texture;
+            if (slot.unit < mapTextures.size() && picture != kInvalidTextureHandle) {
+                mapTextures[slot.unit] = picture;
+            }
+        }
         const std::array<ResourceBinding, 5> materialBindings{
-            BindTextureCommand{materialResources.albedoTexture, kAlbedoTextureSlot},
-            BindTextureCommand{materialResources.normalTexture, kNormalTextureSlot},
-            BindTextureCommand{materialResources.aoTexture, kAoTextureSlot},
-            BindTextureCommand{materialResources.metallicRoughnessTexture, kMetallicRoughnessTextureSlot},
-            BindTextureCommand{materialResources.emissiveTexture, kEmissiveTextureSlot}};
+            BindTextureCommand{mapTextures[0], kAlbedoTextureSlot},
+            BindTextureCommand{mapTextures[1], kNormalTextureSlot},
+            BindTextureCommand{mapTextures[3], kAoTextureSlot},
+            BindTextureCommand{mapTextures[2], kMetallicRoughnessTextureSlot},
+            BindTextureCommand{mapTextures[4], kEmissiveTextureSlot}};
         constexpr std::array<BindGroupSlot, 5> materialLayout{{
             {ResourceBindingKind::Texture, kAlbedoTextureSlot},
             {ResourceBindingKind::Texture, kNormalTextureSlot},
@@ -5869,6 +5908,79 @@ void Renderer3D::CaptureUIViews(Scene::IEntityManager& entityManager, const Scen
     static_cast<void>(m_impl->ResizeTargets(savedWidth, savedHeight));
 }
 
+void Renderer3D::CaptureSceneCaptures(Scene::IEntityManager& entityManager, const Scene::Entity cameraEntity) {
+    // Every picture is listed again as it is drawn this frame.
+    m_impl->sceneCaptureBySlot.clear();
+    struct Wanted final {
+        Scene::Entity entity;
+        Scene::SceneCaptureComponent capture;
+    };
+    std::vector<Wanted> wanted;
+    entityManager.ForEach<Scene::SceneCaptureComponent>([&](const Scene::Entity entity, const Scene::SceneCaptureComponent& capture) {
+        if (capture.enabled && Scene::IsSceneCaptureComponentValid(capture) && entityManager.HasComponent<Scene::CameraComponent>(entity) &&
+            entityManager.HasComponent<Scene::WorldTransformComponent>(entity) && entity != cameraEntity) {
+            wanted.push_back(Wanted{entity, capture});
+        }
+    });
+    for (auto it = m_impl->sceneCaptures.begin(); it != m_impl->sceneCaptures.end();) {
+        const bool stillWanted = std::any_of(wanted.begin(), wanted.end(), [&it](const Wanted& w) {
+            return ((static_cast<std::uint64_t>(w.entity.generation) << 32U) | w.entity.index) == it->first;
+        });
+        if (!stillWanted) {
+            m_impl->DestroyUIViewCapture(it->second);
+            it = m_impl->sceneCaptures.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    if (wanted.empty() || !entityManager.IsAlive(cameraEntity) || !entityManager.HasComponent<Scene::CameraComponent>(cameraEntity) ||
+        !entityManager.HasComponent<Scene::WorldTransformComponent>(cameraEntity)) {
+        return;
+    }
+    const std::uint32_t savedWidth = m_impl->targetWidth;
+    const std::uint32_t savedHeight = m_impl->targetHeight;
+    const std::optional<ViewportRect> savedRegion = m_impl->destinationViewportOverride;
+    m_impl->destinationViewportOverride.reset();
+    m_impl->probeCaptureViewActive = true;
+    m_impl->uiViewCaptureActive = true;
+    for (const Wanted& item : wanted) {
+        const std::uint64_t key = (static_cast<std::uint64_t>(item.entity.generation) << 32U) | item.entity.index;
+        Impl::UIViewCapture& picture = m_impl->sceneCaptures[key];
+        if (picture.width != item.capture.width || picture.height != item.capture.height) {
+            m_impl->DestroyUIViewCapture(picture);
+            picture = Impl::UIViewCapture{};
+            picture.color = m_impl->renderDevice.CreateTexture(TextureDesc{item.capture.width, item.capture.height, TextureFormat::RGBA8Unorm, 1});
+            picture.depth = m_impl->renderDevice.CreateTexture(TextureDesc{item.capture.width, item.capture.height, TextureFormat::Depth32Float, 1});
+            picture.width = item.capture.width;
+            picture.height = item.capture.height;
+        }
+        if (picture.color == kInvalidTextureHandle || picture.depth == kInvalidTextureHandle ||
+            !m_impl->ResizeTargets(item.capture.width, item.capture.height)) {
+            continue;
+        }
+        const Scene::CameraComponent& lens = entityManager.GetComponent<Scene::CameraComponent>(item.entity);
+        const Scene::WorldTransformComponent& pose = entityManager.GetComponent<Scene::WorldTransformComponent>(item.entity);
+        m_impl->probeCapturePosition = pose.worldPosition;
+        m_impl->probeCaptureRotation = pose.worldRotation;
+        m_impl->probeCaptureFovY = std::clamp(lens.fieldOfViewDegrees, 5.0F, 150.0F) * (Math::kPi / 180.0F);
+        m_impl->probeCaptureNear = std::max(0.01F, lens.nearPlane);
+        m_impl->probeCaptureFar = std::max(m_impl->probeCaptureNear + 0.1F, lens.farPlane);
+        m_impl->probeCaptureVisibilityLayers = 0xFFFFFFFFU;
+        m_impl->captureTransparentBackground = item.capture.transparentBackground;
+        RenderFrameToTarget(entityManager, cameraEntity, picture.color, picture.depth, item.capture.width, item.capture.height, 0U);
+        picture.ready = true;
+        // From now on this picture can be read by the surfaces drawn after it.
+        m_impl->sceneCaptureBySlot[item.capture.slotName] = picture.color;
+    }
+    m_impl->probeCaptureViewActive = false;
+    m_impl->captureTransparentBackground = false;
+    m_impl->uiViewCaptureActive = false;
+    m_impl->probeCaptureFovY = Math::kPi * 0.5F;
+    m_impl->probeCaptureVisibilityLayers = 0xFFFFFFFFU;
+    m_impl->destinationViewportOverride = savedRegion;
+    static_cast<void>(m_impl->ResizeTargets(savedWidth, savedHeight));
+}
+
 void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity cameraEntity) {
     if (!m_impl->probeCaptureViewActive) {
         const std::uint64_t presentEpoch = m_impl->renderDevice.GetPresentEpoch();
@@ -5879,6 +5991,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->nextUiVertexBufferIndex = 0U;
         }
         CaptureUIViews(entityManager, cameraEntity);
+        CaptureSceneCaptures(entityManager, cameraEntity);
     }
     const bool capturingProbe = m_impl->probeCaptureViewActive;
     if (!capturingProbe) {
