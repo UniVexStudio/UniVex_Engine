@@ -570,5 +570,53 @@ TEST(InstancedLitVariantTest, TheInstancedPathIndexesByBaseIndexPlusInstanceId) 
               std::string_view::npos);
 }
 
+// ---------------------------------------------------------------------------
+// The material graph's seams. A graph is spliced into the lit shader as text,
+// so the shader has to keep the points it is spliced into, and every path that
+// shades a surface has to be looking at the graph - otherwise the same material
+// shades differently depending on the renderer profile, which is exactly what
+// happened: the compatibility path never evaluated the graph at all.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+[[nodiscard]] std::size_t CountOccurrences(const std::string_view haystack, const std::string_view needle) {
+    std::size_t count = 0U;
+    for (std::size_t at = haystack.find(needle); at != std::string_view::npos; at = haystack.find(needle, at + 1U)) {
+        ++count;
+    }
+    return count;
+}
+
+} // namespace
+
+TEST(MaterialGraphSpliceTest, BothFragmentPathsShadeFromTheGraph) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    EXPECT_EQ(CountOccurrences(source, "AeMaterialSurface aeGraph = EvaluateMaterialGraph("), 2U)
+        << "the compatibility and the full fragment path must both evaluate the graph";
+    EXPECT_NE(source.find("lighting += aeGraph.emissive;"), std::string_view::npos);
+}
+
+TEST(MaterialGraphSpliceTest, TheGraphNormalIsAppliedInBothFragmentPaths) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    EXPECT_EQ(CountOccurrences(source, "normal = AeGraphNormal(geometricNormal, aeGraph.normal);"), 2U);
+    EXPECT_EQ(CountOccurrences(source, "#if defined(AE_GRAPH_WRITES_NORMAL)"), 2U)
+        << "a graph that leaves the Normal pin empty must not touch the surface";
+}
+
+TEST(MaterialGraphSpliceTest, TheSpliceMarkersPrecedeTheCodeThatNeedsThem) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    const std::size_t fragmentMarker = source.find("// AE_MATERIAL_GRAPH_DECLARATIONS");
+    const std::size_t vertexMarker = source.find("// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS");
+    ASSERT_NE(fragmentMarker, std::string_view::npos);
+    ASSERT_NE(vertexMarker, std::string_view::npos);
+    // Before both fragment mains, the compatibility one first: a marker after either would leave
+    // that path calling a surface function that was never spliced in.
+    EXPECT_LT(fragmentMarker, source.find("AeMaterialSurface aeGraph = EvaluateMaterialGraph("));
+    EXPECT_LT(fragmentMarker, source.find("normal = AeGraphNormal(geometricNormal, aeGraph.normal);"));
+    // Before the vertex main, for the World Offset.
+    EXPECT_LT(vertexMarker, source.find("AeMaterialSurface aeVertexSurface = EvaluateMaterialGraph("));
+    EXPECT_NE(source.find("worldPosition.xyz += aeVertexSurface.worldOffset;"), std::string_view::npos);
+}
 } // namespace
 } // namespace AE::Render::Shader::Tests

@@ -2093,6 +2093,23 @@ uniform mat4 uLightSpaceMatrices[3];
 uniform int uShadowCascadeCount;
 uniform float uShadowMapResolution;
 
+#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)
+// A graph that writes World Offset is evaluated here, per vertex. Only its displacement means
+// anything in this stage; the rest of its surface is read by the fragment shader. The fragment
+// declarations below do not exist here, so the maps it samples and the camera it looks from are
+// declared again.
+uniform sampler2D uAlbedoTexture;
+uniform sampler2D uNormalTexture;
+uniform sampler2D uMetallicRoughnessTexture;
+uniform sampler2D uAOTexture;
+uniform sampler2D uEmissiveTexture;
+uniform vec3 uViewPosition;
+vec3 AeVertexSafeNormalize(vec3 value) {
+    float lengthSquared = dot(value, value);
+    return lengthSquared > 1.0e-8 ? value * inversesqrt(lengthSquared) : vec3(0.0, 0.0, 1.0);
+}
+#endif
+// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS
 void main() {
 #if defined(AE_INDIRECT_INSTANCED)
     int instanceSlot = uInstanceBaseIndex + int(visibleIndices[gl_InstanceID]);
@@ -2107,11 +2124,6 @@ void main() {
     mat4 normalMatrix = uNormalMatrix;
 #endif
     vec4 worldPosition = model * vec4(aPosition, 1.0);
-    vWorldPosition = worldPosition.xyz;
-    vWorldNormal = mat3(normalMatrix) * aNormal;
-    vWorldTangent = mat3(model) * aTangent.xyz;
-    vTangentHandedness = aTangent.w;
-    vTexCoord = aTexCoord;
     // Scale-invariant object-space coordinates: triplanar projection moves and rotates with the
     // mesh while automatically tiling when the mesh is scaled so textures never stretch.
     vec3 objectScale = vec3(
@@ -2119,6 +2131,28 @@ void main() {
         max(length(model[1].xyz), 1.0e-5),
         max(length(model[2].xyz), 1.0e-5)
     );
+#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)
+    {
+        // World Offset: the graph's displacement of the vertex itself. The surface normal is left
+        // alone - the displacement's derivative is not available in this stage - so a graph that
+        // also writes Normal still gets a correctly facing surface from the mesh's own geometry.
+        aeCameraPosition = uViewPosition;
+        aeObjectPosition = model[3].xyz;
+        aeObjectVertex = aPosition * objectScale;
+        AeMaterialSurface aeVertexSurface = EvaluateMaterialGraph(
+            aTexCoord,
+            AeVertexSafeNormalize(mat3(normalMatrix) * aNormal),
+            AeVertexSafeNormalize(uViewPosition - worldPosition.xyz),
+            worldPosition.xyz,
+            uGraphTime);
+        worldPosition.xyz += aeVertexSurface.worldOffset;
+    }
+#endif
+    vWorldPosition = worldPosition.xyz;
+    vWorldNormal = mat3(normalMatrix) * aNormal;
+    vWorldTangent = mat3(model) * aTangent.xyz;
+    vTangentHandedness = aTangent.w;
+    vTexCoord = aTexCoord;
     vObjectPosition = aPosition * objectScale;
     vObjectOrigin = model[3].xyz;
     vObjectNormal = aNormal;
@@ -3286,6 +3320,29 @@ vec3 ApplyNormalMap(vec3 geometricNormal, UvSet uv1, UvSet uv2) {
     tangentSpaceNormal.xy *= uNormalScale;
     return SafeNormalize(mat3(tangent, bitangent, geometricNormal) * tangentSpaceNormal);
 }
+#ifdef AE_MATERIAL_GRAPH
+// The material graph's surface frame: the mesh's tangent basis, with the same fallback the normal
+// map uses, so a mesh that carries no tangents still gets a usable frame.
+vec3 AeGraphTangent(vec3 geometricNormal) {
+    vec3 tangent = vWorldTangent - geometricNormal * dot(geometricNormal, vWorldTangent);
+    if (dot(tangent, tangent) <= 1.0e-8) {
+        vec3 fallbackAxis = abs(geometricNormal.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        tangent = cross(fallbackAxis, geometricNormal);
+    }
+    return SafeNormalize(tangent);
+}
+vec3 AeGraphBitangent(vec3 geometricNormal, vec3 tangent) {
+    return SafeNormalize(cross(geometricNormal, tangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
+}
+/// A graph's Normal output is tangent space against that frame: (0, 0, 1) is the surface as it
+/// already stands, and a zero vector leaves the surface alone rather than blacking it out.
+vec3 AeGraphNormal(vec3 geometricNormal, vec3 tangentSpaceNormal) {
+    const vec3 tangent = AeGraphTangent(geometricNormal);
+    const vec3 worldNormal = mat3(tangent, AeGraphBitangent(geometricNormal, tangent), geometricNormal) * tangentSpaceNormal;
+    return dot(worldNormal, worldNormal) > kBrdfEpsilon * kBrdfEpsilon ? SafeNormalize(worldNormal) : geometricNormal;
+}
+#endif
+// AE_MATERIAL_GRAPH_DECLARATIONS
 #if defined(AE_COMPATIBILITY)
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
@@ -3308,11 +3365,11 @@ void main() {
         return;
     }
     float ambientOcclusion = mix(1.0, ReadMap(uAOTexture, uv1, uv2, uOcclusionMapTransform, uOcclusionMapControl, vec4(1.0)).r, clamp(uOcclusionStrength, 0.0, 1.0));
-    vec3 normal = SafeNormalize(vWorldNormal);
-    if (dot(normal, normal) <= kBrdfEpsilon * kBrdfEpsilon) {
-        normal = vec3(0.0, 0.0, 1.0);
+    vec3 geometricNormal = SafeNormalize(vWorldNormal);
+    if (dot(geometricNormal, geometricNormal) <= kBrdfEpsilon * kBrdfEpsilon) {
+        geometricNormal = vec3(0.0, 0.0, 1.0);
     }
-    normal = ApplyNormalMap(normal, uv1, uv2);
+    vec3 normal = ApplyNormalMap(geometricNormal, uv1, uv2);
     if (uShadingMode == 4) {
         FragColor = ComposeOutput(normal * 0.5 + 0.5, surfaceOpacity, 0.0);
         return;
@@ -3329,6 +3386,29 @@ void main() {
     vec3 mrSample = ReadMap(uMetallicRoughnessTexture, uv1, uv2, uMetallicRoughnessMapTransform, uMetallicRoughnessMapControl, vec4(1.0)).rgb;
     float metallic = uShadingMode == 3 ? 0.0 : clamp(uMetallic * mrSample.b, 0.0, 1.0);
     float roughness = uShadingMode == 3 ? 0.5 : clamp(uRoughness * mrSample.g, 0.06, 1.0);
+#ifdef AE_MATERIAL_GRAPH
+    // A material graph decides the surface in this profile too. Compatibility has its own, smaller
+    // lighting loop, but the surface is not a property of the loop: skipping this made the same
+    // material ignore its graph entirely whenever the project switched renderer profile.
+    aeCameraPosition = uViewPosition;
+    aeObjectPosition = vObjectOrigin;
+    aeObjectVertex = vObjectPosition;
+    {
+        // The view direction in the surface's own frame (tangent, bitangent, normal), the way a lens or parallax effect reads it.
+        const vec3 aeTangentFrame = AeGraphTangent(geometricNormal);
+        const vec3 aeBitangentFrame = AeGraphBitangent(geometricNormal, aeTangentFrame);
+        aeTangentView = vec3(dot(viewDirection, aeTangentFrame), dot(viewDirection, -aeBitangentFrame), dot(viewDirection, geometricNormal));
+    }
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
+    albedo = aeGraph.baseColor;
+    metallic = aeGraph.metallic;
+    roughness = clamp(aeGraph.roughness, 0.06, 1.0);
+    ambientOcclusion = aeGraph.ambientOcclusion;
+    surfaceOpacity *= aeGraph.opacity;
+#if defined(AE_GRAPH_WRITES_NORMAL)
+    normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+#endif
+#endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     float dielectricF0 = 0.16 * dielectricSpec * dielectricSpec;
     vec3 baseReflectance = mix(vec3(dielectricF0), albedo, metallic);
@@ -3342,6 +3422,9 @@ void main() {
         uEmissiveColor * max(uEmissiveEnergy, 0.0) *
         ReadMap(uEmissiveTexture, uv1, uv2, uEmissiveMapTransform, uEmissiveMapControl, vec4(1.0)).rgb;
     vec3 lighting = indirectLighting + emissiveLighting;
+#ifdef AE_MATERIAL_GRAPH
+    lighting += aeGraph.emissive;
+#endif
 
     int activeLightCount = uActiveLightCount < 0 ? 0 : (uActiveLightCount > 0 ? min(uActiveLightCount, 4) : 4);
     for (int lightIndex = 0; lightIndex < activeLightCount; ++lightIndex) {
@@ -3395,7 +3478,6 @@ void main() {
     FragColor = ComposeOutput(finalColor, surfaceOpacity, indirectWeight);
 }
 #else
-// AE_MATERIAL_GRAPH_DECLARATIONS
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     UvSet uv2 = MakeUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
@@ -3451,22 +3533,27 @@ void main() {
     float rawRoughness = uShadingMode == 3 ? 0.5 : clamp(uRoughness * metallicRoughnessSample.g, 0.04, 1.0);
     float roughness = ApplyGeometricSpecularAA(geometricNormal, normal, rawRoughness);
 #ifdef AE_MATERIAL_GRAPH
-    // A material graph decides the surface: colour, metal, rough, occlusion, opacity and glow.
+    // A material graph decides the surface: colour, metal, rough, occlusion, opacity, glow and,
+    // when it writes them, the normal.
     aeCameraPosition = uViewPosition;
     aeObjectPosition = vObjectOrigin;
     aeObjectVertex = vObjectPosition;
     {
         // The view direction in the surface's own frame (tangent, bitangent, normal), the way a lens or parallax effect reads it.
-        vec3 aeTangent = SafeNormalize(vWorldTangent - geometricNormal * dot(geometricNormal, vWorldTangent));
-        vec3 aeBitangent = SafeNormalize(cross(geometricNormal, aeTangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
-        aeTangentView = vec3(dot(viewDirection, aeTangent), dot(viewDirection, -aeBitangent), dot(viewDirection, geometricNormal));
+        const vec3 aeTangentFrame = AeGraphTangent(geometricNormal);
+        const vec3 aeBitangentFrame = AeGraphBitangent(geometricNormal, aeTangentFrame);
+        aeTangentView = vec3(dot(viewDirection, aeTangentFrame), dot(viewDirection, -aeBitangentFrame), dot(viewDirection, geometricNormal));
     }
     AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
     albedo = aeGraph.baseColor;
     metallic = aeGraph.metallic;
-    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
     ambientOcclusion = aeGraph.ambientOcclusion;
     surfaceOpacity *= aeGraph.opacity;
+    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
+#if defined(AE_GRAPH_WRITES_NORMAL)
+    normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
+#endif
 #endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     float dielectricF0 = 0.16 * dielectricSpec * dielectricSpec;
