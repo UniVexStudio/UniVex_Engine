@@ -618,5 +618,35 @@ TEST(MaterialGraphSpliceTest, TheSpliceMarkersPrecedeTheCodeThatNeedsThem) {
     EXPECT_LT(vertexMarker, source.find("AeMaterialSurface aeVertexSurface = EvaluateMaterialGraph("));
     EXPECT_NE(source.find("worldPosition.xyz += aeVertexSurface.worldOffset;"), std::string_view::npos);
 }
+TEST(MaterialGraphSpliceTest, TheGraphNormalFacesTheViewerOnBackFaces) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    // Both paths resolve the graph normal in the mesh's own frame, which does not flip with the
+    // observed face, and then flip the result - the rule the normal-map path already follows.
+    EXPECT_EQ(CountOccurrences(source,
+                                   "    normal = AeGraphNormal(geometricNormal, aeGraph.normal);\n"
+                                   "    if (!gl_FrontFacing) {\n"),
+              2U);
+}
+
+TEST(MaterialGraphSpliceTest, TheShadowDepthShaderDisplacesTheVertexToo) {
+    const std::string_view source = BuiltIn::kShadowDepthSource;
+    const std::size_t marker = source.find("// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS");
+    const std::size_t evaluate = source.find("AeMaterialSurface shadowSurface = EvaluateMaterialGraph(");
+    const std::size_t displace = source.find("world.xyz += shadowSurface.worldOffset;");
+    const std::size_t project = source.find("gl_Position = uLightSpaceMatrix * world;");
+    ASSERT_NE(marker, std::string_view::npos);
+    ASSERT_NE(evaluate, std::string_view::npos);
+    ASSERT_NE(displace, std::string_view::npos);
+    ASSERT_NE(project, std::string_view::npos);
+    EXPECT_LT(marker, evaluate) << "the snippet has to be spliced before the stage that calls it";
+    EXPECT_LT(evaluate, displace);
+    EXPECT_LT(displace, project) << "the offset has to move the vertex that is projected";
+    // Declarations, uniforms and the main block: nothing else in this stage is graph-aware, so a
+    // material that does not displace keeps the plain depth program.
+    EXPECT_EQ(CountOccurrences(source,
+                                  "#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)"),
+              3U);
+}
+
 } // namespace
 } // namespace AE::Render::Shader::Tests
