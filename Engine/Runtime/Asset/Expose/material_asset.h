@@ -206,6 +206,8 @@ struct MaterialAsset {
     /// Advanced custom shader code injection and texture overrides
     bool useCustomShaderCode = false;
     AssetGuid customShader;
+    /// A material graph (`.aematgraph`): when set, the graph decides the surface (colour, metal, rough, glow, opacity, occlusion) in the lit shader.
+    AssetGuid shaderGraph;
     Math::Color textureTint{1.0F, 1.0F, 1.0F};
     float textureTileX = 1.0F;
     float textureTileY = 1.0F;

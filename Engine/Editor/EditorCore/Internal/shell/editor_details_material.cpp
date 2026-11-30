@@ -451,7 +451,7 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         // The graph is the file beside the material, <name>.aematgraph: made once, here, and then only ever
         // written by the Material Graph Editor's Save, so a material never ends up with a second one.
         auto openGraphBtn = prism::make<prism::Button>("Open Material Graph...");
-        openGraphBtn->onClick = [this, materialPath = absolutePath] {
+        openGraphBtn->onClick = [this, materialPath = absolutePath, edit] {
             const std::filesystem::path graphPath = materialPath.parent_path() / (materialPath.stem().string() + ".aematgraph");
             std::error_code existsError;
             if (!std::filesystem::exists(graphPath, existsError)) {
@@ -463,6 +463,11 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
                 }
                 m_editor.m_projectFileSnapshotInitialized = false;
                 m_editor.RefreshProjectFileIndex();
+            }
+            if (m_editor.m_services != nullptr) {
+                // The material draws with this graph from now on.
+                const Asset::AssetGuid graphGuid = m_editor.m_services->GetAssetDatabase().Register(graphPath);
+                edit([graphGuid](Material& m) { m.shaderGraph = graphGuid; });
             }
             if (!m_editor.OpenMaterialGraphEditor(graphPath)) {
                 return;

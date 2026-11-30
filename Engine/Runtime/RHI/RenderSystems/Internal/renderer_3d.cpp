@@ -26,6 +26,7 @@
 #include "asset_load_completed_event.h"
 #include "asset_reloaded_event.h"
 #include "material_asset.h"
+#include "material_graph_asset.h"
 #include "mesh_asset.h"
 #include "mesh_skinning.h"
 #include "shader_asset.h"
@@ -1621,6 +1622,8 @@ struct Renderer3D::Impl {
     Shader::ShaderProgramStagesDesc defaultLitStagesDesc;
     /// Built-in lit programs by (effectiveProfile << 16) | MaterialPipelineState::Pack().
     std::unordered_map<std::uint32_t, std::shared_ptr<Shader::ShaderProgram>> standardLitPrograms;
+    /// Lit programs with a material graph spliced in, keyed by the graph's code and the pipeline state.
+    std::unordered_map<std::uint64_t, std::shared_ptr<Shader::ShaderProgram>> graphLitPrograms;
     /// Opaque-only early-z twins of `standardLitPrograms`, keyed the same way.
     std::unordered_map<std::uint32_t, std::shared_ptr<Shader::ShaderProgram>> standardLitEarlyZPrograms;
     std::array<std::shared_ptr<Shader::ShaderProgram>, 3U> defaultLitProgramsByProfile{};
@@ -2699,6 +2702,52 @@ struct Renderer3D::Impl {
         return program;
     }
 
+    /// The lit program with a material graph's surface function spliced in (AE_MATERIAL_GRAPH). Null when the
+    /// graph cannot be read or does not compile, so the material falls back to the plain lit program.
+    [[nodiscard]] std::shared_ptr<Shader::ShaderProgram> GraphLitProgram(const Asset::MaterialAsset& material) {
+        const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
+        Asset::MaterialGraphAsset graph;
+        if (graphPath.empty() || !Asset::LoadMaterialGraphAsset(graphPath, graph)) {
+            return nullptr;
+        }
+        const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+        if (!compiled.ok || defaultLitStagesDesc.vertexLayout.empty()) {
+            return nullptr;
+        }
+        const MaterialPipelineState state = ResolveMaterialPipelineState(material);
+        const std::uint64_t key = (static_cast<std::uint64_t>(std::hash<std::string>{}(compiled.snippet)) << 8U) ^
+                                  static_cast<std::uint64_t>(state.Pack()) ^
+                                  (static_cast<std::uint64_t>(rendererProfileResolution.effective) << 60U);
+        if (const auto cached = graphLitPrograms.find(key); cached != graphLitPrograms.end()) {
+            return cached->second;
+        }
+        Shader::ShaderProgramStagesDesc desc = MakeLitStagesDescForProfile(rendererProfileResolution.effective);
+        desc.blendMode = state.blendMode;
+        desc.cullMode = state.cullMode;
+        desc.depthTestEnabled = state.depthTestEnabled;
+        desc.depthWriteEnabled = state.depthWriteEnabled;
+        if (state.blendMode != PipelineBlendMode::Opaque) {
+            desc.depthCompare = DepthCompare::LessOrEqual;
+        }
+        constexpr std::string_view kMarker = "// AE_MATERIAL_GRAPH_DECLARATIONS";
+        for (Shader::ShaderSourceCompileDesc* stage : {&desc.vertexSource, &desc.fragmentSource}) {
+            stage->virtualFilePath = "shaders/lit_material_graph_" + std::to_string(key) + ".glsl";   // never on disk: the embedded text is used
+            stage->hotReloadEnabled = false;
+            stage->extraDefines.emplace_back("AE_MATERIAL_GRAPH", "1");
+        }
+        std::string& source = desc.fragmentSource.embeddedFallbackSourceCode;
+        if (const std::size_t at = source.find(kMarker); at != std::string::npos) {
+            source.replace(at, kMarker.size(), compiled.snippet);
+        } else {
+            return nullptr;
+        }
+        desc.vertexSource.embeddedFallbackSourceCode = source;
+        desc.debugName = "BuiltInLit material graph " + std::to_string(key);
+        std::shared_ptr<Shader::ShaderProgram> program = shaderManager.CreateProgramFromStages(desc);
+        graphLitPrograms.emplace(key, program);
+        return program;
+    }
+
     /// Early-z twin of StandardLitProgram, for materials that never alpha-cut out. Returns null for
     /// any state where an early depth test changes nothing (blended or depth-writing off), so those
     /// keep the ordinary program.
@@ -2775,7 +2824,12 @@ struct Renderer3D::Impl {
         // back-face-culled - the authored control silently doing nothing.
         if (material->vertexShader == Asset::kInvalidAssetGuid ||
             material->fragmentShader == Asset::kInvalidAssetGuid) {
-            const std::shared_ptr<Shader::ShaderProgram> standardProgram = StandardLitProgram(*material);
+            std::shared_ptr<Shader::ShaderProgram> standardProgram =
+                material->shaderGraph != Asset::kInvalidAssetGuid ? GraphLitProgram(*material) : nullptr;
+            const bool usesGraph = standardProgram != nullptr;
+            if (!usesGraph) {
+                standardProgram = StandardLitProgram(*material);
+            }
             if (standardProgram == nullptr) {
                 return nullptr; // Program creation has not run yet this session.
             }
@@ -2795,7 +2849,7 @@ struct Renderer3D::Impl {
                                               *metallicRoughnessTexture,
                                               *emissiveTexture,
                                               defaultLitMaterialResources.blendedProgram});
-            if (material->alphaCutoff <= 0.0F) {
+            if (material->alphaCutoff <= 0.0F && !usesGraph) {   // a graph may change the opacity
                 insertResult.first->second.earlyZProgram = StandardLitEarlyZProgram(*material);
             }
             return &insertResult.first->second;

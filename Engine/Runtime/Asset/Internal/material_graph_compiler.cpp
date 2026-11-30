@@ -455,7 +455,33 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     ss << "}\n";
     // The same code without the #version and the stage guard: what a lit shader splices in (it declares
     // the time uniform itself, since the graph's function takes the time as an argument).
-    result.snippet = "uniform float uGraphTime;\n" + ss.str().substr(innerStart);
+    {
+        // For the engine's lit shader: its own maps stand in for the texture slots (an unknown slot reads
+        // the albedo map) and a parameter is a constant at its default until a material overrides it.
+        const auto litMap = [](const std::string& slot) {
+            if (slot == "Normal") return std::string("uNormalTexture");
+            if (slot == "Roughness" || slot == "Metallic") return std::string("uMetallicRoughnessTexture");
+            if (slot == "Occlusion") return std::string("uAOTexture");
+            if (slot == "Emissive") return std::string("uEmissiveTexture");
+            return std::string("uAlbedoTexture");
+        };
+        std::string text = "uniform float uGraphTime;\n";
+        for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
+            text += "#define " + slot.sampler + " " + litMap(slot.name) + "\n";
+        }
+        for (const MaterialGraphParameter& p : result.parameters) {
+            const std::string value = p.type == T::Float ? Literal(p.defaultValue[0])
+                                                          : "vec3(" + Literal(p.defaultValue[0]) + ", " + Literal(p.defaultValue[1]) + ", " + Literal(p.defaultValue[2]) + ")";
+            text += std::string("const ") + GlslType(p.type) + " " + p.uniform + " = " + value + ";\n";
+        }
+        std::istringstream lines(ss.str().substr(innerStart));
+        for (std::string line; std::getline(lines, line);) {
+            if (line.rfind("uniform ", 0U) != 0U) {
+                text += line + "\n";
+            }
+        }
+        result.snippet = std::move(text);
+    }
     ss << "#endif\n";
     result.glslSource = ss.str();
     result.ok = true;
