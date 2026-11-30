@@ -46,6 +46,7 @@
 #include "ui_image_component.h"
 #include "ui_layout_container_component.h"
 #include "ui_progress_bar_component.h"
+#include "scene_capture_component.h"
 #include "ui_view_3d_component.h"
 #include "ui_scroll_container_component.h"
 #include "ui_scrollbar_component.h"
@@ -301,6 +302,20 @@ void DeclareIdentityAndTransform(std::vector<TypeMetadataEntry>& entries) {
 }
 
 void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
+    AddValidated<SceneCaptureComponent, &IsSceneCaptureComponentValid>(
+        entries,
+        MakeEntry("component.scene_capture", "SceneCaptureComponent", "Scene Capture", kSectionOrderTypeSpecific,
+            {
+                Declare<&SceneCaptureComponent::enabled>("enabled", "Enabled", kPropertyTypeBool),
+                WithTooltip(Declare<&SceneCaptureComponent::slotName>("slotName", "Texture Slot", kPropertyTypeString),
+                            "The texture slot of a material graph that shows this picture (a Texture Sample node with the same slot name)"),
+                InGroup(Declare<&SceneCaptureComponent::width>("width", "Width", kPropertyTypeUInt32), "Picture"),
+                InGroup(Declare<&SceneCaptureComponent::height>("height", "Height", kPropertyTypeUInt32), "Picture"),
+                InGroup(WithTooltip(Declare<&SceneCaptureComponent::transparentBackground>(
+                                        "transparentBackground", "Transparent Background", kPropertyTypeBool),
+                                    "No sky behind the scene: where nothing is drawn the picture is see-through"),
+                        "Picture"),
+            }));
     AddValidated<CameraComponent, &IsCameraComponentValid>(
         entries,
         MakeEntry("component.camera", "CameraComponent", "Camera", kSectionOrderTypeSpecific,

@@ -47,7 +47,7 @@ void CollectNotifies(const Asset::MotionMontageAsset& montage, MontagePlayback& 
                 continue;
             }
         }
-        events.push_back(MontageEvent{MontageEvent::Kind::Notify, notify->name});
+        events.push_back(MontageEvent{MontageEvent::Kind::Notify, notify->name, notify->action, -1});
     }
 }
 
@@ -62,7 +62,7 @@ void UpdateStates(const Asset::MotionMontageAsset& montage, MontagePlayback& pla
         if (inside != playback.activeStates[i]) {
             playback.activeStates[i] = inside;
             events.push_back(MontageEvent{inside ? MontageEvent::Kind::NotifyBegin : MontageEvent::Kind::NotifyEnd,
-                                             state.name});
+                                             state.name, state.action, static_cast<std::int32_t>(i)});
         }
     }
 }
@@ -72,7 +72,7 @@ void Finish(const Asset::MotionMontageAsset& montage, MontagePlayback& playback,
     playback.phase = MontagePhase::Stopped;
     playback.weight = 0.0F;
     UpdateStates(montage, playback, events);   // every open state closes
-    events.push_back(MontageEvent{MontageEvent::Kind::Ended, {}});
+    events.push_back(MontageEvent{MontageEvent::Kind::Ended, {}, {}, -1});
 }
 
 void BeginBlendOut(const Asset::MotionMontageAsset& montage, MontagePlayback& playback,

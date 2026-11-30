@@ -2,6 +2,7 @@
 #pragma once
 
 #include "asset_guid.h"
+#include "vector3.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,6 +55,38 @@ struct MontageSection final {
     [[nodiscard]] bool operator==(const MontageSection&) const = default;
 };
 
+/// What a notify (or notify state) does when it fires, on top of telling the character's script its
+/// name: nothing more (Event), or something the montage itself carries out.
+enum class MontageNotifyKind : std::uint8_t {
+    Event = 0,       ///< only the named event reaches the script
+    Vfx = 1,         ///< plays a visual effect (`.aefx`), usually on a bone
+    Sound = 2,       ///< plays a sound from the character or one of its bones
+    CameraShake = 3, ///< shakes the view
+};
+
+inline constexpr std::size_t kMaximumMontageAssetPathBytes = 260U;
+
+/// The settings of a notify's action. Only the fields of its `kind` are used (and saved).
+struct MontageNotifyAction final {
+    MontageNotifyKind kind = MontageNotifyKind::Event;
+    /// Vfx: the `.aefx` file. Sound: the audio file. A project-relative path.
+    std::string asset;
+    /// Vfx and Sound: the bone it is on / heard from; empty is the character itself.
+    std::string bone;
+    /// Vfx and Sound: metres from there, turned with the bone (an effect keeps its size on any skeleton).
+    Math::Vector3 offset{};
+    /// Vfx: its turn on the bone, in degrees.
+    Math::Vector3 rotationDegrees{};
+    /// Vfx: keeps moving with the bone; off places it once, where the bone was.
+    bool follow = true;
+    /// Sound: how loud (1 is the file as it is).
+    float volume = 1.0F;
+    /// CameraShake: how hard (metres) and for how long (seconds).
+    float shakeStrength = 0.2F;
+    float shakeSeconds = 0.4F;
+    [[nodiscard]] bool operator==(const MontageNotifyAction&) const = default;
+};
+
 /// A moment (`notify`) on a notify track.
 struct MontageNotify final {
     std::string name;
@@ -65,6 +98,8 @@ struct MontageNotify final {
     float minWeight = 0.0F;
     /// Its colour on the timeline, 0xRRGGBB (0: the track's own).
     std::uint32_t colour = 0U;
+    /// What it does when the playhead passes it.
+    MontageNotifyAction action;
     [[nodiscard]] bool operator==(const MontageNotify&) const = default;
 };
 
@@ -74,6 +109,9 @@ struct MontageNotifyState final {
     double begin = 0.0;
     double end = 0.0;
     std::uint32_t track = 0U;
+    /// What it does while the playhead is inside: a Vfx starts at `begin` and stops at `end` (or when
+    /// the montage stops or starts blending out); the other kinds act once, at `begin`.
+    MontageNotifyAction action;
     [[nodiscard]] bool operator==(const MontageNotifyState&) const = default;
 };
 
@@ -134,6 +172,14 @@ struct MotionMontageAsset final {
     MontageRootMotion rootMotion = MontageRootMotion::Off;
     [[nodiscard]] bool operator==(const MotionMontageAsset&) const = default;
 };
+
+/// Whether `action` holds what its kind needs, in range: a Vfx names a `.aefx` file, a Sound an
+/// audio file, the numbers are finite and sensible.
+[[nodiscard]] bool IsMontageNotifyActionValid(const MontageNotifyAction& action) noexcept;
+
+/// The kind's name in the file ("event", "vfx", "sound", "shake") and back; false for a name that is none of them.
+[[nodiscard]] const char* MontageNotifyKindName(MontageNotifyKind kind) noexcept;
+[[nodiscard]] bool TryParseMontageNotifyKind(const std::string& name, MontageNotifyKind& outKind) noexcept;
 
 [[nodiscard]] bool IsMotionMontageAssetValid(const MotionMontageAsset& montage) noexcept;
 

@@ -278,6 +278,7 @@ vec3 SamplePreviewTriplanarNormal(sampler2D normalMap, PreviewUvSet set, vec4 tr
     return normalize(nX * set.weights.x + nY * set.weights.y + nZ * set.weights.z);
 }
 
+// AE_MATERIAL_GRAPH_DECLARATIONS
 void main() {
     PreviewUvSet uv1 = BuildPreviewUvSet(uUvScale, uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     PreviewUvSet uv2 = BuildPreviewUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
@@ -291,6 +292,29 @@ void main() {
     vec3 albedo = albedoSample.rgb * uAlbedoColor;
     float surfaceAlpha = clamp(albedoSample.a * uAlbedoAlpha, 0.0, 1.0);
     float outputAlpha = uBlendEnabled ? surfaceAlpha : 1.0;
+#ifdef AE_MATERIAL_GRAPH
+    // The graph's surface, evaluated once: a masked graph cuts its holes, an unlit one skips the lighting.
+    vec3 aeViewToCamera = normalize(uCameraPosition - vWorldPosition);
+    aeCameraPosition = uCameraPosition;
+    aeObjectPosition = vec3(0.0);
+    aeObjectVertex = vWorldPosition;
+    {
+        vec3 aeNormal = normalize(vNormal);
+        vec3 aeTangent = normalize(vTangent - aeNormal * dot(aeNormal, vTangent));
+        vec3 aeBitangent = cross(aeNormal, aeTangent);
+        aeTangentView = vec3(dot(aeViewToCamera, aeTangent), dot(aeViewToCamera, -aeBitangent), dot(aeViewToCamera, aeNormal));
+    }
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normalize(vNormal), aeViewToCamera, vWorldPosition, uGraphTime);
+#ifdef AE_PREVIEW_MASK_CUTOFF
+    if (aeGraph.opacity < AE_PREVIEW_MASK_CUTOFF) {
+        discard;
+    }
+#endif
+#ifdef AE_PREVIEW_UNLIT
+    FragColor = vec4(LinearToDisplay(clamp(aeGraph.baseColor + aeGraph.emissive, 0.0, 1.0)), 1.0);
+    return;
+#endif
+#endif
     if (uUnshaded) {
         FragColor = vec4(LinearToDisplay(clamp(albedo, 0.0, 1.0)), outputAlpha);
         return;
@@ -346,6 +370,14 @@ void main() {
         occlusion = mix(1.0, ReadMap(uAOTexture, 3, uv1, uv2, vec4(1.0)).r, clamp(uOcclusionStrength, 0.0, 1.0));
     }
 
+#ifdef AE_MATERIAL_GRAPH
+    // A material graph decides the surface (the editor's live preview of it).
+    aeGraph = EvaluateMaterialGraph(vTexCoord, shadingNormal, view, vWorldPosition, uGraphTime);
+    albedo = aeGraph.baseColor;
+    metallic = clamp(aeGraph.metallic, 0.0, 1.0);
+    roughness = clamp(aeGraph.roughness, 0.045, 1.0);
+    occlusion = aeGraph.ambientOcclusion;
+#endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     vec3 baseReflectance = mix(vec3(0.16 * dielectricSpec * dielectricSpec), albedo, metallic);
     vec3 color = DirectLight(shadingNormal, view, normalize(uKeyDirection), uKeyColor, albedo, baseReflectance,
@@ -376,6 +408,9 @@ void main() {
         color += uEmissiveColor * uEmissiveEnergy;
     }
 
+#ifdef AE_MATERIAL_GRAPH
+    color += aeGraph.emissive;
+#endif
     FragColor = vec4(LinearToDisplay(ToneMap(color)), outputAlpha);
 }
 )GLSL";
@@ -495,6 +530,63 @@ void SetGlCapability(const GLenum capability, const GLboolean enabled) noexcept 
     return true;
 }
 
+/// A cube (six faces, each with its own 0..1 UV and tangent) that sits inside the sphere's framing.
+void BuildPreviewBox(std::vector<PreviewVertex>& outVertices, std::vector<std::uint32_t>& outIndices) {
+    struct Face { float n[3]; float t[3]; float up[3]; };
+    // (tangent, up, normal) is right-handed for every face, so the triangles below face outwards.
+    constexpr Face kFaces[6] = {
+        {{0, 0, 1}, {1, 0, 0}, {0, 1, 0}},   {{0, 0, -1}, {-1, 0, 0}, {0, 1, 0}},
+        {{1, 0, 0}, {0, 0, -1}, {0, 1, 0}},  {{-1, 0, 0}, {0, 0, 1}, {0, 1, 0}},
+        {{0, 1, 0}, {1, 0, 0}, {0, 0, -1}},  {{0, -1, 0}, {1, 0, 0}, {0, 0, 1}},
+    };
+    const float half = kPreviewSphereRadius * 0.62F;
+    outVertices.clear();
+    outIndices.clear();
+    for (const Face& face : kFaces) {
+        const std::uint32_t base = static_cast<std::uint32_t>(outVertices.size());
+        for (std::uint32_t corner = 0U; corner < 4U; ++corner) {
+            const float u = static_cast<float>(corner & 1U);
+            const float v = static_cast<float>(corner >> 1U);
+            PreviewVertex vertex{};
+            for (int axis = 0; axis < 3; ++axis) {
+                vertex.position[axis] = half * (face.n[axis] + face.t[axis] * (2.0F * u - 1.0F) + face.up[axis] * (1.0F - 2.0F * v));
+                vertex.normal[axis] = face.n[axis];
+                vertex.tangent[axis] = face.t[axis];
+            }
+            vertex.texCoord[0] = u;
+            vertex.texCoord[1] = v;
+            outVertices.push_back(vertex);
+        }
+        // corners: 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right
+        for (const std::uint32_t index : {0U, 2U, 1U, 1U, 2U, 3U}) {
+            outIndices.push_back(base + index);
+        }
+    }
+}
+
+/// One square facing the camera's side (+Z), UV 0..1 across it: the shape for flat surfaces, decals and lenses.
+void BuildPreviewPlane(std::vector<PreviewVertex>& outVertices, std::vector<std::uint32_t>& outIndices) {
+    const float half = kPreviewSphereRadius * 0.78F;
+    outVertices.clear();
+    outIndices.clear();
+    for (std::uint32_t corner = 0U; corner < 4U; ++corner) {
+        const float u = static_cast<float>(corner & 1U);
+        const float v = static_cast<float>(corner >> 1U);
+        PreviewVertex vertex{};
+        vertex.position[0] = half * (2.0F * u - 1.0F);
+        vertex.position[1] = half * (1.0F - 2.0F * v);
+        vertex.position[2] = 0.0F;
+        vertex.normal[2] = 1.0F;
+        vertex.tangent[0] = 1.0F;
+        vertex.texCoord[0] = u;
+        vertex.texCoord[1] = v;
+        outVertices.push_back(vertex);
+    }
+    for (const std::uint32_t index : {0U, 2U, 1U, 1U, 2U, 3U}) {
+        outIndices.push_back(index);
+    }
+}
+
 /// Builds the fixed preview sphere as UV-sphere geometry with analytic normals and tangents. The
 /// seam duplicates its column (u = 0 and u = 1) so a wrapped albedo/normal map has no tear, and
 /// the two pole rows emit the usual degenerate triangles instead of needing a separate fan path.
@@ -562,6 +654,17 @@ struct MaterialThumbnailRenderer::GlState {
 
     GLuint shaderProgram = 0U;
     bool programLinked = false;
+    /// Hash of the material graph code the program was built with (0: the plain material program).
+    std::size_t graphSnippetHash = 0U;
+    /// The graph's `uGraphTime` (-1 when the program has none) and the value it is given.
+    MaterialPreviewShape shape = MaterialPreviewShape::Sphere;
+    bool shapeDirty = false;
+    /// The preview camera: where it looks from (radians) and how far (1 = the default framing).
+    float cameraYaw = 0.6245F;
+    float cameraPitch = 0.3500F;
+    float cameraZoom = 1.0F;
+    GLint graphTimeLocation = -1;
+    float graphTime = 0.0F;
     std::array<GLint, kPreviewUniformCount> uniformLocations{};
 
     GLuint previewVertexArray = 0U;
@@ -780,6 +883,41 @@ void SetVector3(const MaterialThumbnailRenderer::GlState& gl, const PreviewUnifo
 MaterialThumbnailRenderer::MaterialThumbnailRenderer() = default;
 MaterialThumbnailRenderer::~MaterialThumbnailRenderer() = default;
 
+/// Compiles the preview's vertex stage and `fragmentSource`, links them, and answers the program (0 when
+/// anything failed, with the reason logged).
+GLuint LinkPreviewProgram(MaterialThumbnailRenderer::GlState& gl, const std::string& fragmentSource) {
+    GLuint vertexShader = 0U;
+    GLuint fragmentShader = 0U;
+    const bool vertexCompiled = CompileShaderStage(gl.table, GL_VERTEX_SHADER, kVertexShaderSource, vertexShader);
+    const bool fragmentCompiled =
+        vertexCompiled && CompileShaderStage(gl.table, GL_FRAGMENT_SHADER, fragmentSource.c_str(), fragmentShader);
+    if (!fragmentCompiled) {
+        if (vertexShader != 0U) {
+            gl.table.glDeleteShader(vertexShader);
+        }
+        return 0U;
+    }
+    const GLuint program = gl.table.glCreateProgram();
+    gl.table.glAttachShader(program, vertexShader);
+    gl.table.glAttachShader(program, fragmentShader);
+    gl.table.glLinkProgram(program);
+    GLint linked = GL_FALSE;
+    gl.table.glGetProgramiv(program, GL_LINK_STATUS, &linked);
+    gl.table.glDeleteShader(vertexShader);
+    gl.table.glDeleteShader(fragmentShader);
+    if (linked == GL_FALSE) {
+        char infoLog[1024]{};
+        GLsizei logLen = 0;
+        if (gl.table.glGetProgramInfoLog != nullptr) {
+            gl.table.glGetProgramInfoLog(program, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
+        }
+        AE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
+        gl.table.glDeleteProgram(program);
+        return 0U;
+    }
+    return program;
+}
+
 void MaterialThumbnailRenderer::Initialize() {
     m_gl = std::make_unique<GlState>();
     GlState& gl = *m_gl;
@@ -793,36 +931,8 @@ void MaterialThumbnailRenderer::Initialize() {
         return;
     }
 
-    GLuint vertexShader = 0U;
-    GLuint fragmentShader = 0U;
-    const bool vertexCompiled = CompileShaderStage(gl.table, GL_VERTEX_SHADER, kVertexShaderSource, vertexShader);
-    const bool fragmentCompiled =
-        vertexCompiled &&
-        CompileShaderStage(gl.table, GL_FRAGMENT_SHADER, kFragmentShaderSource, fragmentShader);
-    if (!fragmentCompiled) {
-        if (vertexShader != 0U) {
-            gl.table.glDeleteShader(vertexShader);
-        }
-        return;
-    }
-
-    gl.shaderProgram = gl.table.glCreateProgram();
-    gl.table.glAttachShader(gl.shaderProgram, vertexShader);
-    gl.table.glAttachShader(gl.shaderProgram, fragmentShader);
-    gl.table.glLinkProgram(gl.shaderProgram);
-    GLint linked = GL_FALSE;
-    gl.table.glGetProgramiv(gl.shaderProgram, GL_LINK_STATUS, &linked);
-    gl.table.glDeleteShader(vertexShader);
-    gl.table.glDeleteShader(fragmentShader);
-    if (linked == GL_FALSE) {
-        char infoLog[1024]{};
-        GLsizei logLen = 0;
-        if (gl.table.glGetProgramInfoLog != nullptr) {
-            gl.table.glGetProgramInfoLog(gl.shaderProgram, static_cast<GLsizei>(sizeof(infoLog) - 1U), &logLen, infoLog);
-        }
-        AE_ERROR("MaterialThumbnailRenderer: shader link failed: {}", infoLog);
-        gl.table.glDeleteProgram(gl.shaderProgram);
-        gl.shaderProgram = 0U;
+    gl.shaderProgram = LinkPreviewProgram(gl, kFragmentShaderSource);
+    if (gl.shaderProgram == 0U) {
         return;
     }
     for (std::size_t index = 0U; index < kPreviewUniformCount; ++index) {
@@ -869,6 +979,72 @@ void MaterialThumbnailRenderer::Initialize() {
     // unbound, glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ...) is an error, and the preview VAO must
     // keep its own index buffer bound anyway.
     gl.previewIndexCount = static_cast<GLsizei>(indices.size());
+}
+
+bool MaterialThumbnailRenderer::SetGraphSnippet(const std::string& snippet, const float maskCutoff, const bool unlit) {
+    if (!m_gl && glfwGetCurrentContext() != nullptr) {
+        Initialize();
+    }
+    if (!m_gl || !m_gl->functionsLoaded || !m_gl->programLinked) {
+        return false;
+    }
+    GlState& gl = *m_gl;
+    const std::string options = std::to_string(maskCutoff) + (unlit ? "u" : "l");
+    const std::size_t hash = snippet.empty() ? 0U : std::hash<std::string>{}(snippet + options);
+    if (hash == gl.graphSnippetHash) {
+        return true;
+    }
+    std::string source = kFragmentShaderSource;
+    if (!snippet.empty()) {
+        constexpr std::string_view kMarker = "// AE_MATERIAL_GRAPH_DECLARATIONS";
+        const std::size_t at = source.find(kMarker);
+        const std::size_t versionEnd = source.find('\n');
+        if (at == std::string::npos || versionEnd == std::string::npos) {
+            return false;
+        }
+        source.replace(at, kMarker.size(), snippet);
+        std::string defines = "#define AE_MATERIAL_GRAPH 1\n";
+        if (maskCutoff > 0.0F) {
+            defines += "#define AE_PREVIEW_MASK_CUTOFF " + std::to_string(maskCutoff) + "\n";
+        }
+        if (unlit) {
+            defines += "#define AE_PREVIEW_UNLIT 1\n";
+        }
+        source.insert(versionEnd + 1U, defines);
+    }
+    const GLuint program = LinkPreviewProgram(gl, source);
+    if (program == 0U) {
+        return false;   // the previous program stays: the preview keeps showing the last good surface
+    }
+    gl.table.glDeleteProgram(gl.shaderProgram);
+    gl.shaderProgram = program;
+    for (std::size_t index = 0U; index < kPreviewUniformCount; ++index) {
+        gl.uniformLocations[index] = gl.table.glGetUniformLocation(gl.shaderProgram, kPreviewUniformNames[index]);
+    }
+    gl.graphTimeLocation = gl.table.glGetUniformLocation(gl.shaderProgram, "uGraphTime");
+    gl.graphSnippetHash = hash;
+    return true;
+}
+
+void MaterialThumbnailRenderer::SetPreviewShape(const MaterialPreviewShape shape) noexcept {
+    if (m_gl && m_gl->shape != shape) {
+        m_gl->shape = shape;
+        m_gl->shapeDirty = true;
+    }
+}
+
+void MaterialThumbnailRenderer::SetPreviewCamera(const float yaw, const float pitch, const float zoom) noexcept {
+    if (m_gl) {
+        m_gl->cameraYaw = yaw;
+        m_gl->cameraPitch = std::clamp(pitch, -1.45F, 1.45F);
+        m_gl->cameraZoom = std::clamp(zoom, 0.35F, 4.0F);
+    }
+}
+
+void MaterialThumbnailRenderer::SetGraphTime(const float seconds) noexcept {
+    if (m_gl) {
+        m_gl->graphTime = seconds;
+    }
 }
 
 void MaterialThumbnailRenderer::Shutdown() noexcept {
@@ -932,8 +1108,10 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
     // than using a fixed camera distance keeps the preview identical at every thumbnail size.
     const float halfFieldOfView = kFieldOfViewYRadians * 0.5F;
     const float tangentFill = kSphereFillFraction * std::tan(halfFieldOfView);
-    const float distance = kPreviewSphereRadius * std::sqrt(1.0F + 1.0F / (tangentFill * tangentFill));
-    const Math::Vector3 viewDirection = Math::Normalize(Math::Vector3{0.72F, 0.45F, 1.0F});
+    const float distance = kPreviewSphereRadius * std::sqrt(1.0F + 1.0F / (tangentFill * tangentFill)) * m_gl->cameraZoom;
+    const float cosPitch = std::cos(m_gl->cameraPitch);
+    const Math::Vector3 viewDirection{cosPitch * std::sin(m_gl->cameraYaw), std::sin(m_gl->cameraPitch),
+                                      cosPitch * std::cos(m_gl->cameraYaw)};
     const Math::Vector3 cameraPosition = viewDirection * distance;
 
     Math::Quaternion cameraRotation{};
@@ -1093,6 +1271,9 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
         SetBool(gl, PreviewUniform::Unshaded, material.unshaded);
         SetFloat(gl, PreviewUniform::AlphaCutoff, material.alphaCutoff);
         SetBool(gl, PreviewUniform::BlendEnabled, blendEnabled);
+        if (gl.graphTimeLocation >= 0) {
+            gl.table.glUniform1f(gl.graphTimeLocation, gl.graphTime);
+        }
 
         SetBool(gl, PreviewUniform::HasAlbedoTexture, materialTextures[0] != 0U);
         SetBool(gl, PreviewUniform::HasNormalTexture, materialTextures[1] != 0U);
@@ -1153,6 +1334,23 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
         }
 
         gl.table.glBindVertexArray(gl.previewVertexArray);
+        if (gl.shapeDirty) {
+            std::vector<PreviewVertex> shapeVertices;
+            std::vector<std::uint32_t> shapeIndices;
+            switch (gl.shape) {
+                case MaterialPreviewShape::Box: BuildPreviewBox(shapeVertices, shapeIndices); break;
+                case MaterialPreviewShape::Plane: BuildPreviewPlane(shapeVertices, shapeIndices); break;
+                case MaterialPreviewShape::Sphere: BuildPreviewSphere(shapeVertices, shapeIndices); break;
+            }
+            gl.table.glBindBuffer(GL_ARRAY_BUFFER, gl.previewVertexBuffer);
+            gl.table.glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(shapeVertices.size() * sizeof(PreviewVertex)),
+                                  shapeVertices.data(), GL_STATIC_DRAW);
+            gl.table.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gl.previewIndexBuffer);
+            gl.table.glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(shapeIndices.size() * sizeof(std::uint32_t)),
+                                  shapeIndices.data(), GL_STATIC_DRAW);
+            gl.previewIndexCount = static_cast<GLsizei>(shapeIndices.size());
+            gl.shapeDirty = false;
+        }
         glDrawElements(GL_TRIANGLES, gl.previewIndexCount, GL_UNSIGNED_INT, nullptr);
         succeeded = glGetError() == GL_NO_ERROR;
         gl.table.glBindVertexArray(0);

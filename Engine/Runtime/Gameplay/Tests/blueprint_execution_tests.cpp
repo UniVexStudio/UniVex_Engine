@@ -642,6 +642,103 @@ TEST_F(BlueprintTest, EffectsLookClipsAndWalkingReachTheirComponents) {
     EXPECT_EQ(call("camera.shake", {0.5, 1.0}), Blueprint::Value{false}) << "no services: fails closed";
 }
 
+TEST_F(BlueprintTest, VisualEffectsAreStartedStoppedAndTunedByTheirId) {
+    constexpr std::int64_t kEffect = 0x100000007;
+    Core::ScriptServices services;
+    std::string startedPath;
+    Blueprint::Vec3Value startedAt{};
+    Entity attachedTo = kInvalidEntity;
+    std::string attachedBone;
+    bool attachedFollow = false;
+    std::string parameterName;
+    double parameterNumber = 0.0;
+    Blueprint::Vec3Value parameterVector{};
+    std::int64_t stopped = 0;
+    std::int64_t killed = 0;
+    services.spawnEffect = [&](const std::string& path, const Blueprint::Vec3Value& position, const Blueprint::Vec3Value&) {
+        startedPath = path;
+        startedAt = position;
+        return kEffect;
+    };
+    services.spawnEffectAttached = [&](const std::string&, const Entity target, const std::string& bone, const Blueprint::Vec3Value&,
+                                       const Blueprint::Vec3Value&, const bool follow) {
+        attachedTo = target;
+        attachedBone = bone;
+        attachedFollow = follow;
+        return kEffect + 1;
+    };
+    services.stopEffect = [&](const std::int64_t effect) {
+        stopped = effect;
+        return effect == kEffect;
+    };
+    services.killEffect = [&](const std::int64_t effect) {
+        killed = effect;
+        return effect == kEffect;
+    };
+    services.effectPlaying = [&](const std::int64_t effect) { return effect == kEffect; };
+    services.setEffectFloat = [&](const std::int64_t effect, const std::string& name, const double value) {
+        parameterName = name;
+        parameterNumber = value;
+        return effect == kEffect;
+    };
+    services.setEffectVector = [&](const std::int64_t effect, const std::string& name, const Blueprint::Vec3Value& value) {
+        parameterName = name;
+        parameterVector = value;
+        return effect == kEffect;
+    };
+    services.setEffectColor = services.setEffectVector;
+    const Entity self = MakeEverything();
+    Core::BlueprintObjectHost host{entityManager, nullptr, self};
+    host.SetServices(&services);
+    const auto call = [&](const std::string_view name, std::vector<Blueprint::Value> args) { return host.CallFunction(name, args); };
+    const Blueprint::Value id{kEffect};
+
+    EXPECT_EQ(call("effect.spawn", {std::string("Effects/Spark.aefx"), Blueprint::Vec3Value{1.0, 2.0, 3.0}, Blueprint::Vec3Value{}}), id);
+    EXPECT_EQ(startedPath, "Effects/Spark.aefx");
+    EXPECT_DOUBLE_EQ(startedAt.y, 2.0);
+    EXPECT_EQ(call("effect.spawn_attached", {std::string("Effects/Flash.aefx"), call("world.self", {}), std::string("hand_r"),
+                                              Blueprint::Vec3Value{}, Blueprint::Vec3Value{}, true}),
+              Blueprint::Value{kEffect + 1});
+    EXPECT_EQ(attachedTo, self);
+    EXPECT_EQ(attachedBone, "hand_r");
+    EXPECT_TRUE(attachedFollow);
+
+    EXPECT_EQ(call("effect.is_playing", {id}), Blueprint::Value{true});
+    EXPECT_EQ(call("effect.set_float", {id, std::string("Intensity"), 2.5}), Blueprint::Value{true});
+    EXPECT_EQ(parameterName, "Intensity");
+    EXPECT_DOUBLE_EQ(parameterNumber, 2.5);
+    EXPECT_EQ(call("effect.set_vec3", {id, std::string("Direction"), Blueprint::Vec3Value{0.0, 1.0, 0.0}}), Blueprint::Value{true});
+    EXPECT_DOUBLE_EQ(parameterVector.y, 1.0);
+    EXPECT_EQ(call("effect.set_color", {id, std::string("Tint"), Blueprint::Vec3Value{1.0, 0.5, 0.0}}), Blueprint::Value{true});
+    EXPECT_EQ(call("effect.stop", {id}), Blueprint::Value{true});
+    EXPECT_EQ(stopped, kEffect);
+    EXPECT_EQ(call("effect.kill", {id}), Blueprint::Value{true});
+    EXPECT_EQ(killed, kEffect);
+
+    // An id that is not that effect's (an old one, or 0) is refused and never reaches a service.
+    const Blueprint::Value stale{std::int64_t{42}};
+    EXPECT_EQ(call("effect.is_playing", {stale}), Blueprint::Value{false});
+    EXPECT_EQ(call("effect.stop", {stale}), Blueprint::Value{false});
+    stopped = 0;
+    EXPECT_EQ(call("effect.stop", {Blueprint::Value{std::int64_t{0}}}), Blueprint::Value{false});
+    EXPECT_EQ(stopped, 0) << "id 0 is never sent on";
+
+    // Bad input fails closed: no file, a missing target, a name that is empty, a number that is not one.
+    EXPECT_EQ(call("effect.spawn", {std::string(), Blueprint::Vec3Value{}, Blueprint::Vec3Value{}}), Blueprint::Value{std::int64_t{0}});
+    EXPECT_EQ(call("effect.spawn", {std::string("a.aefx"), Blueprint::Vec3Value{std::nan(""), 0.0, 0.0}, Blueprint::Vec3Value{}}),
+              Blueprint::Value{std::int64_t{0}});
+    EXPECT_EQ(call("effect.spawn_attached", {std::string("a.aefx"), Blueprint::Value{Blueprint::ObjectRef{}}, std::string(),
+                                              Blueprint::Vec3Value{}, Blueprint::Vec3Value{}, true}),
+              Blueprint::Value{std::int64_t{0}});
+    EXPECT_EQ(call("effect.set_float", {id, std::string(), 1.0}), Blueprint::Value{false});
+    EXPECT_EQ(call("effect.set_float", {id, std::string("Intensity"), std::nan("")}), Blueprint::Value{false});
+
+    // Without the game's services every call fails closed.
+    host.SetServices(nullptr);
+    EXPECT_EQ(call("effect.spawn", {std::string("a.aefx"), Blueprint::Vec3Value{}, Blueprint::Vec3Value{}}), Blueprint::Value{std::int64_t{0}});
+    EXPECT_EQ(call("effect.stop", {id}), Blueprint::Value{false});
+}
+
 TEST_F(BlueprintTest, ForEachWalksASplitTextIntoAnArray) {
     // Ready -> For Each (String) over Split("red,green,blue", ",") -> Add the item to `seen`, and the
     // index into `last`; Completed -> Set `label` = Format Text("{0} of {1}", Length(seen), "3").

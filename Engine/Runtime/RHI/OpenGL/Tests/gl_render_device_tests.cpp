@@ -28,6 +28,9 @@
 #include "gl_functions.h"
 #include <gtest/gtest.h>
 
+#include "material_graph_asset.h"
+#include "material_graph_editing.h"
+
 #include "Support/test_scratch.h"
 
 #include <chrono>
@@ -3094,6 +3097,32 @@ TEST_F(GlRenderDeviceTest, GetPipelineBinary_UnknownHandle_ReturnsFalse) {
     std::vector<std::byte> binary;
     std::uint32_t format = 0;
     EXPECT_FALSE(renderDevice->GetPipelineBinary(PipelineHandle{999}, binary, format));
+}
+
+TEST_F(GlRenderDeviceTest, LitShadowed3DShader_CompilesWithAMaterialGraphSplicedIn) {
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    const std::uint32_t tex = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::TextureSample, 0.0F, 0.0F);
+    const std::uint32_t noise = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::SimplexNoise, 0.0F, 0.0F);
+    const std::uint32_t fresnel = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::Fresnel, 0.0F, 0.0F);
+    const std::uint32_t time = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::Time, 0.0F, 0.0F);
+    Asset::FindMaterialGraphNode(graph, tex)->textureSlotName = "Normal";
+    Asset::FindMaterialGraphNode(graph, 2U)->parameterName = "Rough";
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, tex, 0U, 3U, 0U));
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, noise, 0U, 3U, 1U));
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, fresnel, 0U, 3U, 3U));
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, time, 0U, 3U, 4U));
+    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(compiled.ok);
+    std::string source{Shader::BuiltIn::kLitShadowed3DSource};
+    const std::size_t marker = source.find("// AE_MATERIAL_GRAPH_DECLARATIONS");
+    ASSERT_NE(marker, std::string::npos);
+    source.replace(marker, std::string("// AE_MATERIAL_GRAPH_DECLARATIONS").size(), compiled.snippet);
+    const std::size_t firstLineEnd = source.find('\n');
+    source.insert(firstLineEnd + 1U, "#define AE_MATERIAL_GRAPH 1\n");
+    std::string infoLog;
+    const ShaderHandle fragment = renderDevice->CreateShader(
+        ShaderDesc{ShaderStage::Fragment, WithShaderStageDefine(source, "FRAGMENT_SHADER")}, &infoLog);
+    EXPECT_NE(fragment, kInvalidShaderHandle) << infoLog << "\n" << compiled.snippet;
 }
 
 TEST_F(GlRenderDeviceTest, LitShadowed3DShader_DepthPrepassDarkensOccludedFragment) {

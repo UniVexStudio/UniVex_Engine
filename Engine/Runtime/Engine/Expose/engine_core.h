@@ -94,6 +94,8 @@
 #include "particle_runtime.h"
 #include "vfx_draw_list.h"
 #include "vfx_world.h"
+#include "effect_attachments.h"
+#include "montage_notify_effects.h"
 #include "i_prefab_system.h"
 #include "i_scene_graph.h"
 #include "i_scene_serializer.h"
@@ -984,6 +986,12 @@ private:
         bool wasEmitting = false;
     };
     std::unordered_map<Scene::Entity, VfxEntityInstanceState> m_vfxEntityInstances;
+    /// The effects a script or Blueprint starts by hand (not on an object's own ParticleEmitter).
+    EffectAttachments m_effectAttachments;
+    /// What the notifies of the playing montages do (their effects, sounds, shakes).
+    MontageNotifyEffects m_montageNotifyEffects;
+    /// Ends every hand-started effect: Play starts or stops, or the level is swapped out.
+    void ClearScriptEffects();
 
     /// Baked navmeshes by region entity, and one steering state per agent entity. Owned here so the
     /// caches live exactly as long as the session that built them; a scene teardown clears them

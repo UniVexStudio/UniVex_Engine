@@ -1565,6 +1565,9 @@ void EngineCore::SyncVfxRuntime() {
         static_cast<void>(m_vfxWorld->PollHotReload());
     }
 
+    // Effects a script started on an object or a bone move with it before this frame's step.
+    m_effectAttachments.Update(*m_vfxWorld, *m_entityManager, scaledDeltaSeconds);
+
     if (!simulationPaused && scaledDeltaSeconds > 0.0F) {
         VFX::VfxFrameView frameView{};
         if (m_activeCamera != Scene::kInvalidEntity &&
@@ -2330,6 +2333,16 @@ void EngineCore::ResetScriptGameState() {
     m_pendingQuit = false;
     m_cameraShakeRemaining = 0.0;
     m_scriptServices.gameData.clear();
+    ClearScriptEffects();
+}
+
+void EngineCore::ClearScriptEffects() {
+    if (m_vfxWorld != nullptr) {
+        m_effectAttachments.KillAll(*m_vfxWorld);
+    } else {
+        m_effectAttachments.Clear();
+    }
+    m_montageNotifyEffects.Clear();
 }
 
 namespace {
@@ -2572,6 +2585,49 @@ void EngineCore::FillScriptServices() {
         m_particleEmitRemainder[emitter] += static_cast<float>(std::min<std::int64_t>(count, 10000));
         return true;
     };
+    // Visual effects started by hand. The effect id a script holds is the VfxWorld's generational
+    // handle packed into 64 bits, so an id of an effect that has ended never reaches another effect.
+    const auto degreesToRotation = [toEngine](const Blueprint::Vec3Value& degrees) {
+        constexpr float kRadians = 0.017453292F;
+        const Math::Vector3 angles = toEngine(degrees);
+        Math::Quaternion turned{};
+        return Math::TryMakeEuler(Math::Vector3{angles.x * kRadians, angles.y * kRadians, angles.z * kRadians}, turned)
+                   ? turned
+                   : Math::Quaternion{};
+    };
+    const auto effectHandle = [](const std::int64_t id) { return VFX::VfxHandle::FromPackedInt64(id); };
+    s.spawnEffect = [this, toEngine, degreesToRotation](const std::string& path, const Blueprint::Vec3Value& position,
+                                                         const Blueprint::Vec3Value& rotation) -> std::int64_t {
+        if (m_vfxWorld == nullptr) {
+            return 0;
+        }
+        const VFX::VfxHandle handle =
+            m_effectAttachments.SpawnAt(*m_vfxWorld, path, toEngine(position), degreesToRotation(rotation));
+        return handle.IsValid() ? handle.ToPackedInt64() : 0;
+    };
+    s.spawnEffectAttached = [this, toEngine, degreesToRotation](const std::string& path, const Scene::Entity target,
+                                                                const std::string& bone, const Blueprint::Vec3Value& offset,
+                                                                const Blueprint::Vec3Value& rotation, const bool follow) -> std::int64_t {
+        if (m_vfxWorld == nullptr || m_entityManager == nullptr) {
+            return 0;
+        }
+        const VFX::VfxHandle handle = m_effectAttachments.SpawnAttached(
+            *m_vfxWorld, *m_entityManager, path, target, bone, toEngine(offset), degreesToRotation(rotation), follow);
+        return handle.IsValid() ? handle.ToPackedInt64() : 0;
+    };
+    s.stopEffect = [this, effectHandle](const std::int64_t id) { return m_vfxWorld != nullptr && m_vfxWorld->Stop(effectHandle(id)); };
+    s.killEffect = [this, effectHandle](const std::int64_t id) { return m_vfxWorld != nullptr && m_vfxWorld->Kill(effectHandle(id)); };
+    s.effectPlaying = [this, effectHandle](const std::int64_t id) { return m_vfxWorld != nullptr && m_vfxWorld->IsAlive(effectHandle(id)); };
+    s.setEffectFloat = [this, effectHandle](const std::int64_t id, const std::string& name, const double value) {
+        return m_vfxWorld != nullptr && m_vfxWorld->SetParameterFloat(effectHandle(id), name, static_cast<float>(value));
+    };
+    s.setEffectVector = [this, effectHandle, toEngine](const std::int64_t id, const std::string& name, const Blueprint::Vec3Value& value) {
+        return m_vfxWorld != nullptr && m_vfxWorld->SetParameterVector(effectHandle(id), name, toEngine(value));
+    };
+    s.setEffectColor = [this, effectHandle, toEngine](const std::int64_t id, const std::string& name, const Blueprint::Vec3Value& rgb) {
+        const Math::Vector3 c = toEngine(rgb);
+        return m_vfxWorld != nullptr && m_vfxWorld->SetParameterColor(effectHandle(id), name, Math::Color{c.x, c.y, c.z}, 1.0F);
+    };
     s.activateCamera = [this](const Scene::Entity camera) {
         if (!m_entityManager->IsAlive(camera) || !m_entityManager->HasComponent<Scene::CameraComponent>(camera)) {
             return false;
@@ -2780,6 +2836,8 @@ void EngineCore::FinishScriptFrame(const double dt, const bool simulationPaused)
     if (m_pendingLevel.has_value()) {
         const std::string level = std::move(*m_pendingLevel);
         m_pendingLevel.reset();
+        // The level that is ending takes the effects its scripts started with it.
+        ClearScriptEffects();
         if (m_openLevelHandler) {
             static_cast<void>(m_openLevelHandler(level));
         }
@@ -3193,6 +3251,58 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                 static_cast<void>(slot->second.instance->RaiseEvent(event, args));
             }
         };
+        // What a notify's action reaches in the engine: an effect on the right bone, a sound heard from
+        // it, the view's shake. `skeletonEntity` is the skeleton the montage poses, where a bone is looked up.
+        const auto effectHostFor = [this](const Scene::Entity player, const Scene::Entity skeletonEntity) {
+            MontageNotifyEffects::Host host;
+            const auto targetOf = [player, skeletonEntity](const Asset::MontageNotifyAction& action) {
+                return !action.bone.empty() && skeletonEntity != Scene::kInvalidEntity ? skeletonEntity : player;
+            };
+            host.startEffect = [this, targetOf](const Asset::MontageNotifyAction& action) -> std::int64_t {
+                if (m_vfxWorld == nullptr) {
+                    return 0;
+                }
+                constexpr float kRadians = 0.017453292F;
+                Math::Quaternion turned{};
+                if (!Math::TryMakeEuler(Math::Vector3{action.rotationDegrees.x * kRadians, action.rotationDegrees.y * kRadians,
+                                                      action.rotationDegrees.z * kRadians},
+                                        turned)) {
+                    turned = Math::Quaternion{};
+                }
+                const VFX::VfxHandle handle = m_effectAttachments.SpawnAttached(
+                    *m_vfxWorld, *m_entityManager, action.asset, targetOf(action), action.bone, action.offset, turned, action.follow);
+                return handle.IsValid() ? handle.ToPackedInt64() : 0;
+            };
+            host.stopEffect = [this](const std::int64_t effect) {
+                if (m_vfxWorld != nullptr) {
+                    static_cast<void>(m_vfxWorld->Stop(VFX::VfxHandle::FromPackedInt64(effect)));
+                }
+            };
+            host.playSound = [this, player, targetOf](const Asset::MontageNotifyAction& action) {
+                if (!m_scriptServices.playSound) {
+                    return;
+                }
+                Math::Vector3 place{};
+                Scene::EffectAnchor anchor{};
+                Scene::ObjectWorldFrame frame{};
+                if (Scene::TryFindEffectAnchor(*m_entityManager, targetOf(action), action.bone, anchor) &&
+                    Scene::TryResolveEffectAnchorFrame(*m_entityManager, anchor, action.offset, Math::Quaternion{}, frame)) {
+                    place = frame.position;
+                } else if (m_entityManager->HasComponent<Scene::WorldTransformComponent>(player)) {
+                    place = m_entityManager->GetComponent<Scene::WorldTransformComponent>(player).worldPosition;
+                }
+                m_scriptServices.playSound(action.asset,
+                                           Blueprint::Vec3Value{static_cast<double>(place.x), static_cast<double>(place.y),
+                                                                static_cast<double>(place.z)},
+                                           static_cast<double>(action.volume), true);
+            };
+            host.shakeCamera = [this](const Asset::MontageNotifyAction& action) {
+                if (m_scriptServices.cameraShake) {
+                    m_scriptServices.cameraShake(static_cast<double>(action.shakeStrength), static_cast<double>(action.shakeSeconds));
+                }
+            };
+            return host;
+        };
         for (const Scene::Entity entity :
              CollectFixedStepOrder<Scene::MontageSequencerComponent>(*m_entityManager, *m_sceneGraph)) {
             Scene::MontageSequencerComponent& player = m_entityManager->GetComponent<Scene::MontageSequencerComponent>(entity);
@@ -3226,6 +3336,8 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                             player.playback = Scene::MontagePlayback{};   // another montage takes over
                         }
                         if (Scene::StartMontage(*montage, player.playback, player.requestSection)) {
+                            // A restart closes no notify state: what the old run held stops here.
+                            m_montageNotifyEffects.StopStates(entity, effectHostFor(entity, Scene::kInvalidEntity));
                             player.playing = guid;
                             player.playingName = m_assetDatabase->Resolve(guid).stem().string();
                         }
@@ -3302,6 +3414,16 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             }
             Scene::MontageSequencerComponent& livePlayer =
                 m_entityManager->GetComponent<Scene::MontageSequencerComponent>(entity);
+            {
+                const MontageNotifyEffects::Host effectHost = effectHostFor(entity, skeletonEntity);
+                if (m_simulationExecutionMode == SimulationExecutionMode::Running) {
+                    m_montageNotifyEffects.Run(entity, events, effectHost);
+                }
+                // The pose an effect belongs to is going (blending out, stopped): the effect goes with it.
+                if (!livePlayer.IsPlaying() || livePlayer.playback.phase == Scene::MontagePhase::BlendOut) {
+                    m_montageNotifyEffects.StopStates(entity, effectHost);
+                }
+            }
             if (!livePlayer.IsPlaying() && livePlayer.playing != Asset::kInvalidAssetGuid) {
                 // Ended: an undriven skeleton goes back to its rest pose (after the drivers, below).
                 if (skeletonEntity != Scene::kInvalidEntity && m_entityManager->IsAlive(skeletonEntity)) {
@@ -3316,6 +3438,10 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                 livePlayer.curveValues.clear();
             }
         }
+        // A character that is gone takes the effects that rode it with it.
+        m_montageNotifyEffects.Prune([this](const Scene::Entity player) {
+            return m_entityManager->IsAlive(player) && m_entityManager->HasComponent<Scene::MontageSequencerComponent>(player);
+        });
     }
 
     for (const Scene::Entity entity :
@@ -5433,6 +5559,8 @@ void EngineCore::Shutdown() {
     m_blueprintFailedSources.clear();
     m_blueprints.clear(); // hosts point into the entity manager, so they go first
     m_vfxEntityInstances.clear();
+    m_effectAttachments.Clear();
+    m_montageNotifyEffects.Clear();
     m_vfxDrawList.Clear();
     m_services.reset();
     m_checkpointManager.reset();
@@ -5574,6 +5702,10 @@ bool EngineCore::SetTransientSimulationSessionActive(const bool active) noexcept
     if (active && !m_transientSimulationSessionActive) {
         // Play starts: a fresh clock, no messages from last time, the game data empty.
         ResetScriptGameState();
+    }
+    if (!active && m_transientSimulationSessionActive) {
+        // Play ends: nothing a script started keeps playing in the editor.
+        ClearScriptEffects();
     }
     m_transientSimulationSessionActive = active;
     return true;

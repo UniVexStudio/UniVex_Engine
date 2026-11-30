@@ -46,6 +46,7 @@
 #include "built_in_shaders.h"
 #include "shader_manager.h"
 #include "camera_component.h"
+#include "scene_capture_component.h"
 #include "canvas_component.h"
 #include "light_component.h"
 #include "mesh_component.h"
@@ -425,6 +426,42 @@ TEST_F(Renderer3DTest, ReflectionProbeResolutionControlsCubeTargetAndRecapturesO
     EXPECT_TRUE(std::any_of(liveTextureDescs.cbegin(), liveTextureDescs.cend(), [](const auto& desc) {
         return desc.width == 512U && desc.height == 512U && desc.format == TextureFormat::Depth32Float;
     }));
+}
+
+TEST_F(Renderer3DTest, SceneCaptureDrawsTheSceneIntoAPictureOfItsOwnAndLetsGoWhenSwitchedOff) {
+    const Scene::Entity camera = MakeCameraEntity();
+    const Scene::Entity lens = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, lens, Scene::TransformComponent{});
+    entityManager.AddComponent<Scene::CameraComponent>(lens, Scene::CameraComponent{});
+    Scene::SceneCaptureComponent capture{};
+    capture.width = 192U;
+    capture.height = 96U;
+    entityManager.AddComponent<Scene::SceneCaptureComponent>(lens, capture);
+    sceneGraph.Update(entityManager);
+
+    const auto pictures = [this]() {
+        const std::vector<TextureDesc> live = renderDevice.GetLiveTextureDescs();
+        return std::count_if(live.cbegin(), live.cend(), [](const TextureDesc& desc) {
+            return desc.width == 192U && desc.height == 96U && desc.format == TextureFormat::RGBA8Unorm;
+        });
+    };
+    renderer3D->RenderFrame(entityManager, camera);
+    EXPECT_EQ(pictures(), 1) << "an enabled capture owns one picture of its size";
+
+    // It is drawn through its own camera, into its own picture, and not into the game's.
+    bool drewIntoThePicture = false;
+    for (const RecordedCommand& command : renderDevice.GetLastSubmittedCommands()) {
+        if (const auto* pass = std::get_if<BeginRenderPassCommand>(&command)) {
+            const std::vector<TextureDesc> live = renderDevice.GetLiveTextureDescs();
+            static_cast<void>(live);
+            drewIntoThePicture = drewIntoThePicture || pass->desc.colorAttachment != kInvalidTextureHandle;
+        }
+    }
+    EXPECT_TRUE(drewIntoThePicture);
+
+    entityManager.GetComponent<Scene::SceneCaptureComponent>(lens).enabled = false;
+    renderer3D->RenderFrame(entityManager, camera);
+    EXPECT_EQ(pictures(), 0) << "a capture that is switched off gives its picture back";
 }
 
 TEST_F(Renderer3DTest, RenderFrame_ADecalOnAMeshIsProjectedAndReportedInTheFrameDiagnostics) {

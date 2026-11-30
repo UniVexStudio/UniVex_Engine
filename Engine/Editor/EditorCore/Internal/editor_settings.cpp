@@ -670,6 +670,8 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.uiScaleFactor; },
          [](Editor& editor, const SettingValue& value) {
              editor.m_extendedPreferences.uiScaleFactor = std::get<double>(value);
+             // Live: the next frame is laid out at the new zoom (it used to be stored and never read).
+             SetPreferenceInterfaceScale(static_cast<float>(editor.m_extendedPreferences.uiScaleFactor));
              return true;
          }},
         {Config::MakeIntSetting(SettingKey(Id::kFontSizePx), 14, 10, 32, "Font Size (px)", "Editor/Interface"),

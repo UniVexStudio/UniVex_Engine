@@ -39,6 +39,7 @@ public class EditorCoreModule : ModuleRules
             "Internal/shell/anim_graph",
             "Internal/shell/widget",
             "Internal/shell/montage",
+            "Internal/shell/material",
             "Internal/shell/retarget",
             "Internal/shell/anim_library",
             "Internal/shell/vfx"

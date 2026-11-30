@@ -2,9 +2,9 @@
 
 using AEBuildTool;
 
-public class AEEditorTarget : TargetRules
+public class AEditorTarget : TargetRules
 {
-    public AEEditorTarget(TargetInfo Target) : base(Target)
+    public AEditorTarget(TargetInfo Target) : base(Target)
     {
         Type = TargetType.Editor;
         OutputName = "ae_editor";

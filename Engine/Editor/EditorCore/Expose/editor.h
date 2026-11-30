@@ -525,6 +525,7 @@ class Editor final {
     friend class EditorObjectMenu;
     friend class EditorEntityClassWindow;
     friend class EditorMontageEditor;
+    friend class EditorMaterialGraphEditor;
     friend class EditorBlueprintPanel;
     friend class EditorRetargetWindow;
     friend class EditorAnimationLibraryWindow;
@@ -578,6 +579,8 @@ public:
     bool SavePrismScreenshot(const std::filesystem::path& path);
     /// Saves the open Entity Editor window as PNG (false when no entity is open in its window).
     bool SaveEntityEditorScreenshot(const std::filesystem::path& path);
+    /// A screenshot of the Material Graph Editor's window (for the automated checks: --material-graph-screenshot).
+    bool SaveMaterialGraphScreenshot(const std::filesystem::path& path);
 
     /// Validates a possibly deleted selection, cancels an invalid gizmo drag, and performs
     /// non-rendering per-frame maintenance.
@@ -1111,6 +1114,9 @@ public:
     /// Opens `path` in the Motion Montage Editor (replacing a montage already open, which must be saved or
     /// discarded first: false while it has unsaved changes).
     bool OpenMontageEditor(const std::filesystem::path& path);
+    /// Opens `path` (a `.aematgraph`) in the Material Graph Editor, which takes the request on its next frame.
+    /// A graph already open with unsaved changes stays open; the status line says so.
+    bool OpenMaterialGraphEditor(const std::filesystem::path& path);
     [[nodiscard]] bool IsMontageEditorOpen() const noexcept { return m_montageEdit.has_value(); }
     [[nodiscard]] bool IsMontageEditorDirty() const noexcept {
         return m_montageEdit.has_value() && !(m_montageEdit->montage == m_montageEdit->saved);
@@ -2268,6 +2274,8 @@ private:
         Font,
         /// A Particle System (`.aefx`): opens in the VFX / Particle Graph Editor.
         ParticleSystem,
+        /// A Material Graph (`.aematgraph`): opens in the Material Graph Editor.
+        MaterialGraph,
         File,
     };
 
@@ -3799,6 +3807,8 @@ private:
     FilePickerHost m_filePickerHost;
     std::unique_ptr<Core::DocumentScene> m_entityScene;
     std::optional<MontageEditSession> m_montageEdit;
+    /// The material graph the next frame should open (see OpenMaterialGraphEditor).
+    std::optional<std::filesystem::path> m_materialGraphOpenRequest;
     /// The Motion Montage Editor's preview scene (its character), beside the level and the entity.
     std::unique_ptr<Core::DocumentScene> m_montageScene;
     std::map<std::uint64_t, std::optional<Asset::AnimationClipAsset>> m_montageClips;

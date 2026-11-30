@@ -296,6 +296,9 @@ bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMate
         if (payload.contains("kind")) {
             material.kind = static_cast<MaterialKind>(payload.at("kind").get<std::uint8_t>());
         }
+        if (payload.contains("shaderGraph")) {
+            material.shaderGraph = AssetGuid{payload.at("shaderGraph").get<std::uint64_t>()};
+        }
         if (payload.contains("customShader")) {
             material.customShader = AssetGuid{payload.at("customShader").get<std::uint64_t>()};
         }
@@ -496,6 +499,9 @@ bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::pat
     }
     if (material.customShader != kInvalidAssetGuid) {
         payload["customShader"] = material.customShader.value;
+    }
+    if (material.shaderGraph != kInvalidAssetGuid) {
+        payload["shaderGraph"] = material.shaderGraph.value;
     }
     if (material.textureTint.r != defaults.textureTint.r || material.textureTint.g != defaults.textureTint.g ||
         material.textureTint.b != defaults.textureTint.b) {

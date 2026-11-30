@@ -103,6 +103,30 @@ struct ScriptServices final {
     std::function<bool(const std::string& path, const Blueprint::Vec3Value& position, double volume, bool spatial)> playSound;
     /// Particles at once from `emitter`'s ParticleEmitter, on top of its rate.
     std::function<bool(Scene::Entity emitter, std::int64_t count)> burstParticles;
+    /// Visual effects (`.aefx` files) a script starts by hand. Each start answers an effect id - 0
+    /// when it could not start - and every later call names the effect by it; an id of an effect
+    /// that has ended is just stale (the calls answer false), never another effect.
+    /// At a world place, turned by `rotation` (degrees).
+    std::function<std::int64_t(const std::string& path, const Blueprint::Vec3Value& position,
+                                  const Blueprint::Vec3Value& rotation)>
+        spawnEffect;
+    /// On `target` - or its bone `bone` when named - `offset` metres away (turned with it) and
+    /// `rotation` degrees turned; `follow` keeps it moving with what it rides.
+    std::function<std::int64_t(const std::string& path, Scene::Entity target, const std::string& bone,
+                                  const Blueprint::Vec3Value& offset, const Blueprint::Vec3Value& rotation,
+                                  bool follow)>
+        spawnEffectAttached;
+    /// Stops it emitting (what is in the air finishes) / removes it at once / is it still playing.
+    std::function<bool(std::int64_t effect)> stopEffect;
+    std::function<bool(std::int64_t effect)> killEffect;
+    std::function<bool(std::int64_t effect)> effectPlaying;
+    /// One of the effect's own parameters, by the name it has in the effect: a number, a vector, or
+    /// a colour (red, green, blue 0..1).
+    std::function<bool(std::int64_t effect, const std::string& name, double value)> setEffectFloat;
+    std::function<bool(std::int64_t effect, const std::string& name, const Blueprint::Vec3Value& value)>
+        setEffectVector;
+    std::function<bool(std::int64_t effect, const std::string& name, const Blueprint::Vec3Value& rgb)>
+        setEffectColor;
     /// Makes `camera` the view (the others stop being current).
     std::function<bool(Scene::Entity camera)> activateCamera;
     /// Shakes the view: `strength` metres at first, fading out over `seconds`.

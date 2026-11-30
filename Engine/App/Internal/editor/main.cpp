@@ -118,6 +118,8 @@ struct EditorLaunchOptions final {
     std::filesystem::path openEntity;
     bool entitySimulate = false;
     std::filesystem::path entityScreenshot;
+    std::filesystem::path openMaterialGraph;
+    std::filesystem::path materialGraphScreenshot;
     /// Screenshot aid: put a folder, a sun, a camera and a box in the level and select the box, so the
     /// panels and the viewport gizmos have content.
     bool prismDemoObject = false;
@@ -195,6 +197,14 @@ struct EditorLaunchOptions final {
         }
         if (argument == "--entity-screenshot" && index + 1 < argc) {
             options.entityScreenshot = argv[++index];
+            continue;
+        }
+        if (argument == "--open-material-graph" && index + 1 < argc) {
+            options.openMaterialGraph = argv[++index];
+            continue;
+        }
+        if (argument == "--material-graph-screenshot" && index + 1 < argc) {
+            options.materialGraphScreenshot = argv[++index];
             continue;
         }
         if (argument == "--decorated") {
@@ -733,6 +743,11 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
                 std::fprintf(stderr, "ae_editor: could not open the entity \"%s\"\n",
                              options.openEntity.string().c_str());
             }
+            if (framesRun == kOpenEntityFrame && !options.openMaterialGraph.empty() &&
+                !editor.OpenMaterialGraphEditor(options.openMaterialGraph)) {
+                std::fprintf(stderr, "ae_editor: could not open the material graph \"%s\"\n",
+                             options.openMaterialGraph.string().c_str());
+            }
             if (framesRun == kSimulateEntityFrame && options.entitySimulate && !editor.PlayEntitySimulation()) {
                 std::fprintf(stderr, "ae_editor: could not start the entity simulation\n");
             }
@@ -746,6 +761,9 @@ int AE::App::RunEditor(const int argc, char** argv, const EditorPlatform& platfo
         }
         if (!options.entityScreenshot.empty() && !editor.SaveEntityEditorScreenshot(options.entityScreenshot)) {
             std::fprintf(stderr, "ae_editor: could not save the Entity Editor screenshot\n");
+        }
+        if (!options.materialGraphScreenshot.empty() && !editor.SaveMaterialGraphScreenshot(options.materialGraphScreenshot)) {
+            std::fprintf(stderr, "ae_editor: could not save the Material Graph Editor screenshot\n");
         }
         engine.SetPostRenderCallback({});
         if (viewportHost != nullptr) {

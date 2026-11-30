@@ -1,217 +1,476 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
+//
+// Compiles a material graph into GLSL: a function that returns the surface (colour, metallic,
+// roughness, emissive, opacity, offset, normal, occlusion) for one pixel. Every pin has a type; the
+// math nodes take the widest type wired to them, so a float stays a float until it meets a vector.
 
 #include "material_graph_asset.h"
 
 #include <algorithm>
+#include <array>
+#include <cctype>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
-#include <fstream>
 #include <sstream>
 #include <unordered_map>
-#include <unordered_set>
+#include <utility>
+#include <vector>
 
 namespace AE::Asset {
 namespace {
 
-[[nodiscard]] std::string FormatFloat(const float v) {
+using T = MaterialPinType;
+
+struct Value final {
+    std::string expr;
+    T type = T::Float;
+};
+
+[[nodiscard]] int Width(const T type) noexcept {
+    switch (type) {
+        case T::Vec2: return 2;
+        case T::Vec3: return 3;
+        case T::Vec4: return 4;
+        case T::Float:
+        case T::Texture2D:
+        case T::Auto: break;
+    }
+    return 1;
+}
+
+[[nodiscard]] T Widest(const T a, const T b) noexcept {
+    return Width(a) >= Width(b) ? a : b;
+}
+
+[[nodiscard]] const char* GlslType(const T type) noexcept {
+    switch (type) {
+        case T::Vec2: return "vec2";
+        case T::Vec3: return "vec3";
+        case T::Vec4: return "vec4";
+        case T::Float:
+        case T::Texture2D:
+        case T::Auto: break;
+    }
+    return "float";
+}
+
+[[nodiscard]] std::string Literal(const float v) {
     char buf[48];
-    std::snprintf(buf, sizeof(buf), "%.5f", static_cast<double>(v));
+    std::snprintf(buf, sizeof(buf), "%.5f", static_cast<double>(std::isfinite(v) ? v : 0.0F));
     return std::string(buf);
 }
 
-[[nodiscard]] MaterialPinType OutputTypeForNode(const MaterialGraphNodeKind kind) noexcept {
-    switch (kind) {
-        case MaterialGraphNodeKind::ConstantFloat:
-        case MaterialGraphNodeKind::Time:
-        case MaterialGraphNodeKind::Sin:
-        case MaterialGraphNodeKind::Fresnel:
-        case MaterialGraphNodeKind::SimplexNoise:
-            return MaterialPinType::Float;
-        case MaterialGraphNodeKind::UvCoord:
-            return MaterialPinType::Vec2;
-        case MaterialGraphNodeKind::ConstantVec3:
-        case MaterialGraphNodeKind::Color:
-        case MaterialGraphNodeKind::TextureSample:
-        case MaterialGraphNodeKind::Add:
-        case MaterialGraphNodeKind::Subtract:
-        case MaterialGraphNodeKind::Multiply:
-        case MaterialGraphNodeKind::Lerp:
-        case MaterialGraphNodeKind::Clamp:
-        case MaterialGraphNodeKind::Pow:
-        case MaterialGraphNodeKind::PbrOutput:
-            return MaterialPinType::Vec3;
-    }
-    return MaterialPinType::Float;
+/// `value` in every component of `type`.
+[[nodiscard]] std::string Splat(const T type, const std::string& value) {
+    return type == T::Float ? value : std::string(GlslType(type)) + "(" + value + ")";
 }
 
-[[nodiscard]] std::string CastExpr(const std::string& expr, const MaterialPinType fromType,
-                                      const MaterialPinType toType) {
-    if (fromType == toType) {
-        return expr;
+[[nodiscard]] std::string Cast(const Value& v, const T toType) {
+    const T to = toType == T::Auto ? v.type : toType;
+    if (v.type == to) {
+        return v.expr;
     }
-    if (toType == MaterialPinType::Float) {
-        if (fromType == MaterialPinType::Vec2 || fromType == MaterialPinType::Vec3 ||
-            fromType == MaterialPinType::Vec4) {
-            return "(" + expr + ").x";
-        }
-    } else if (toType == MaterialPinType::Vec2) {
-        if (fromType == MaterialPinType::Float) return "vec2(" + expr + ")";
-        if (fromType == MaterialPinType::Vec3 || fromType == MaterialPinType::Vec4)
-            return "(" + expr + ").xy";
-    } else if (toType == MaterialPinType::Vec3) {
-        if (fromType == MaterialPinType::Float) return "vec3(" + expr + ")";
-        if (fromType == MaterialPinType::Vec2) return "vec3(" + expr + ", 0.0)";
-        if (fromType == MaterialPinType::Vec4) return "(" + expr + ").xyz";
-    } else if (toType == MaterialPinType::Vec4) {
-        if (fromType == MaterialPinType::Float) return "vec4(" + expr + ")";
-        if (fromType == MaterialPinType::Vec2) return "vec4(" + expr + ", 0.0, 1.0)";
-        if (fromType == MaterialPinType::Vec3) return "vec4(" + expr + ", 1.0)";
+    switch (to) {
+        case T::Float:
+            return "(" + v.expr + ").x";
+        case T::Vec2:
+            return v.type == T::Float ? "vec2(" + v.expr + ")" : "(" + v.expr + ").xy";
+        case T::Vec3:
+            if (v.type == T::Float) return "vec3(" + v.expr + ")";
+            if (v.type == T::Vec2) return "vec3(" + v.expr + ", 0.0)";
+            return "(" + v.expr + ").xyz";
+        case T::Vec4:
+            if (v.type == T::Float) return "vec4(" + v.expr + ")";
+            if (v.type == T::Vec2) return "vec4(" + v.expr + ", 0.0, 1.0)";
+            return "vec4(" + v.expr + ", 1.0)";
+        case T::Texture2D:
+        case T::Auto: break;
     }
-    return expr;
+    return v.expr;
+}
+
+[[nodiscard]] std::string Sanitize(const std::string& name) {
+    std::string out;
+    for (const char c : name) {
+        out.push_back(std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_' ? c : '_');
+    }
+    if (out.empty() || std::isdigit(static_cast<unsigned char>(out.front())) != 0) {
+        out.insert(out.begin(), '_');
+    }
+    return out;
+}
+
+[[nodiscard]] bool IsIdentifier(const std::string& name) noexcept {
+    if (name.empty() || std::isdigit(static_cast<unsigned char>(name.front())) != 0) {
+        return false;
+    }
+    return std::ranges::all_of(name, [](const char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; });
 }
 
 } // namespace
 
-MaterialGraphAsset CreateDefaultPbrMaterialGraph() {
-    MaterialGraphAsset graph{};
-    graph.name = "DefaultPbrMaterial";
-    MaterialGraphNode colorNode{};
-    colorNode.id = 1U;
-    colorNode.kind = MaterialGraphNodeKind::Color;
-    colorNode.label = "Base Color";
-    colorNode.posX = 80.0F;
-    colorNode.posY = 120.0F;
-    colorNode.value = {0.75F, 0.78F, 0.82F, 1.0F};
-
-    MaterialGraphNode roughNode{};
-    roughNode.id = 2U;
-    roughNode.kind = MaterialGraphNodeKind::ConstantFloat;
-    roughNode.label = "Roughness";
-    roughNode.posX = 80.0F;
-    roughNode.posY = 260.0F;
-    roughNode.value = {0.45F, 0.0F, 0.0F, 0.0F};
-
-    MaterialGraphNode outNode{};
-    outNode.id = 3U;
-    outNode.kind = MaterialGraphNodeKind::PbrOutput;
-    outNode.label = "PBR Surface Output";
-    outNode.posX = 420.0F;
-    outNode.posY = 160.0F;
-
-    graph.nodes = {colorNode, roughNode, outNode};
-    // Output inputs: 0=BaseColor, 1=Metallic, 2=Roughness, 3=Emissive, 4=Opacity, 5=WorldPositionOffset
-    graph.links = {
-        MaterialGraphLink{1U, 0U, 3U, 0U},
-        MaterialGraphLink{2U, 0U, 3U, 2U},
-    };
-    return graph;
-}
-
-const char* MaterialGraphNodeKindName(const MaterialGraphNodeKind kind) noexcept {
-    switch (kind) {
-        case MaterialGraphNodeKind::PbrOutput: return "PBR Output";
-        case MaterialGraphNodeKind::ConstantFloat: return "Float";
-        case MaterialGraphNodeKind::ConstantVec3: return "Vector3";
-        case MaterialGraphNodeKind::Color: return "Color";
-        case MaterialGraphNodeKind::UvCoord: return "UV";
-        case MaterialGraphNodeKind::Time: return "Time";
-        case MaterialGraphNodeKind::TextureSample: return "Texture Sample";
-        case MaterialGraphNodeKind::Add: return "Add";
-        case MaterialGraphNodeKind::Subtract: return "Subtract";
-        case MaterialGraphNodeKind::Multiply: return "Multiply";
-        case MaterialGraphNodeKind::Lerp: return "Lerp";
-        case MaterialGraphNodeKind::Clamp: return "Clamp";
-        case MaterialGraphNodeKind::Pow: return "Pow";
-        case MaterialGraphNodeKind::Sin: return "Sin";
-        case MaterialGraphNodeKind::Fresnel: return "Fresnel";
-        case MaterialGraphNodeKind::SimplexNoise: return "Noise";
-    }
-    return "Node";
-}
-
 MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& graph) {
     MaterialGraphCompileResult result{};
+    const auto issue = [&result](const std::uint32_t nodeId, const std::string& message, const bool error = true) {
+        result.issues.push_back(MaterialGraphIssue{nodeId, message, error});
+        if (error) {
+            result.errors.push_back(nodeId == 0U ? message : "Node " + std::to_string(nodeId) + ": " + message);
+        }
+    };
+
+    std::string why;
+    if (!IsMaterialGraphValid(graph, &why)) {
+        issue(0U, why);
+        return result;
+    }
+    if (!IsIdentifier(graph.settings.entryPoint)) {
+        issue(0U, "The function name \"" + graph.settings.entryPoint + "\" is not a valid GLSL name");
+        return result;
+    }
+
     std::unordered_map<std::uint32_t, const MaterialGraphNode*> byId;
     const MaterialGraphNode* outputNode = nullptr;
     for (const MaterialGraphNode& node : graph.nodes) {
-        if (byId.find(node.id) != byId.end()) {
-            result.errors.push_back("Duplicate node ID " + std::to_string(node.id));
-            return result;
-        }
         byId.emplace(node.id, &node);
         if (node.kind == MaterialGraphNodeKind::PbrOutput) {
-            if (outputNode != nullptr) {
-                result.errors.push_back("Multiple PBR Output nodes are not allowed");
-                return result;
-            }
             outputNode = &node;
         }
     }
     if (outputNode == nullptr) {
-        result.errors.push_back("Graph is missing a PBR Output node");
+        issue(0U, "Graph is missing a PBR Output node");
         return result;
     }
 
-    // Build incoming links map per (toNodeId, toInputIndex) and validate links.
-    struct LinkKey final {
-        std::uint32_t nodeId = 0U;
-        std::uint32_t inputIdx = 0U;
-        bool operator==(const LinkKey&) const = default;
+    struct Source final {
+        std::uint32_t node = 0U;
+        std::uint32_t output = 0U;
     };
-    struct LinkKeyHash final {
-        std::size_t operator()(const LinkKey& k) const noexcept {
-            return (static_cast<std::size_t>(k.nodeId) << 16U) ^ static_cast<std::size_t>(k.inputIdx);
-        }
+    const auto keyOf = [](const std::uint32_t node, const std::uint32_t input) {
+        return (static_cast<std::uint64_t>(node) << 32U) | static_cast<std::uint64_t>(input);
     };
-    std::unordered_map<LinkKey, std::uint32_t, LinkKeyHash> inputSource;
+    std::unordered_map<std::uint64_t, Source> inputSource;
     std::unordered_map<std::uint32_t, std::vector<std::uint32_t>> deps;
     for (const MaterialGraphLink& link : graph.links) {
-        if (byId.find(link.fromNodeId) == byId.end() || byId.find(link.toNodeId) == byId.end()) {
-            result.errors.push_back("Link references unknown node ID");
+        if (byId.at(link.fromNodeId)->kind == MaterialGraphNodeKind::PbrOutput) {
+            issue(link.fromNodeId, "The output has nothing to give to another node");
             return result;
         }
-        inputSource[LinkKey{link.toNodeId, link.toInputIndex}] = link.fromNodeId;
+        inputSource[keyOf(link.toNodeId, link.toInputIndex)] = Source{link.fromNodeId, link.fromOutputIndex};
         deps[link.toNodeId].push_back(link.fromNodeId);
     }
 
-    // Topological sort from PbrOutput with cycle detection.
+    // Topological order from the output, with cycle detection.
     std::vector<std::uint32_t> order;
-    std::unordered_map<std::uint32_t, int> state; // 0=unvisited, 1=visiting, 2=done
+    std::unordered_map<std::uint32_t, int> state;   // 0 unvisited, 1 visiting, 2 done
     bool hasCycle = false;
-    auto dfs = [&](auto& self, const std::uint32_t id) -> void {
-        if (hasCycle) return;
+    const auto visit = [&](auto& self, const std::uint32_t id) -> void {
+        if (hasCycle) {
+            return;
+        }
         const int st = state[id];
         if (st == 1) {
             hasCycle = true;
             return;
         }
-        if (st == 2) return;
+        if (st == 2) {
+            return;
+        }
         state[id] = 1;
-        const auto depIt = deps.find(id);
-        if (depIt != deps.end()) {
-            for (const std::uint32_t dep : depIt->second) {
+        if (const auto found = deps.find(id); found != deps.end()) {
+            for (const std::uint32_t dep : found->second) {
                 self(self, dep);
             }
         }
         state[id] = 2;
         order.push_back(id);
     };
-    dfs(dfs, outputNode->id);
+    visit(visit, outputNode->id);
     if (hasCycle) {
-        result.errors.push_back("Cycle detected in material graph");
+        issue(0U, "Cycle detected in material graph");
+        return result;
+    }
+    for (const MaterialGraphNode& node : graph.nodes) {
+        if (state[node.id] != 2) {
+            issue(node.id, "Not connected to the output, so it does nothing", false);
+        }
+    }
+
+    std::ostringstream body;
+    std::unordered_map<std::uint32_t, std::vector<Value>> outs;
+    bool usesNoise = false;
+    const bool comments = graph.settings.comments;
+
+    const auto input = [&](const MaterialGraphNode& node, const std::uint32_t index) -> Value {
+        const MaterialGraphNodeInfo& info = MaterialGraphNodeInfoOf(node.kind);
+        if (const auto found = inputSource.find(keyOf(node.id, index)); found != inputSource.end()) {
+            const std::vector<Value>& from = outs[found->second.node];
+            if (found->second.output < from.size()) {
+                return from[found->second.output];
+            }
+            issue(node.id, "Reads an output of a node that is not made, so it uses its default", false);
+        }
+        const MaterialGraphPinInfo& pin = info.inputs[index];
+        const T type = pin.type == T::Auto ? T::Float : pin.type;
+        if (pin.defaultsToUv) {
+            return Value{"vUv", T::Vec2};   // a texture coordinate input reads the mesh's own until one is wired
+        }
+        const float v = index < node.inputDefaults.size() ? node.inputDefaults[index] : pin.defaultValue;
+        return Value{Splat(type, Literal(v)), type};
+    };
+    // The widest type among the inputs `first` .. `first + count - 1` (a float when none is wider).
+    const auto autoType = [&](const MaterialGraphNode& node, const std::uint32_t first, const std::uint32_t count) {
+        T widest = T::Float;
+        for (std::uint32_t i = first; i < first + count; ++i) {
+            widest = Widest(widest, input(node, i).type);
+        }
+        return widest;
+    };
+    const auto describe = [&](const MaterialGraphNode& node) {
+        if (!comments) {
+            return std::string();
+        }
+        return "  // " + (node.label.empty() ? std::string(MaterialGraphNodeInfoOf(node.kind).title) : node.label) + " (#" +
+               std::to_string(node.id) + ")";
+    };
+    const auto declare = [&](const MaterialGraphNode& node, const T type, const std::string& expr) {
+        const std::string name = "n_" + std::to_string(node.id);
+        body << "    " << GlslType(type) << " " << name << " = " << expr << ";" << describe(node) << "\n";
+        outs[node.id] = {Value{name, type}};
+    };
+    const auto parameter = [&](const MaterialGraphNode& node, const T type) {
+        const std::string uniform = "uParam_" + Sanitize(node.parameterName);
+        const auto same = std::ranges::find(result.parameters, node.parameterName, &MaterialGraphParameter::name);
+        if (same != result.parameters.end()) {
+            if (same->type != type) {
+                issue(node.id, "The parameter \"" + node.parameterName + "\" is already used as another type");
+            }
+            return uniform;
+        }
+        result.parameters.push_back(MaterialGraphParameter{node.parameterName, type, node.value, uniform});
+        return uniform;
+    };
+
+    for (const std::uint32_t id : order) {
+        const MaterialGraphNode& n = *byId.at(id);
+        using K = MaterialGraphNodeKind;
+        switch (n.kind) {
+            case K::PbrOutput:
+                break;
+            case K::ConstantFloat:
+                declare(n, T::Float, n.parameterName.empty() ? Literal(n.value[0]) : parameter(n, T::Float));
+                break;
+            case K::ConstantVec3:
+                declare(n, T::Vec3,
+                        n.parameterName.empty() ? "vec3(" + Literal(n.value[0]) + ", " + Literal(n.value[1]) + ", " + Literal(n.value[2]) + ")"
+                                                : parameter(n, T::Vec3));
+                break;
+            case K::Color:
+                declare(n, T::Vec3,
+                        n.parameterName.empty() ? "vec3(" + Literal(n.value[0]) + ", " + Literal(n.value[1]) + ", " + Literal(n.value[2]) + ")"
+                                                : parameter(n, T::Vec3));
+                outs[id].push_back(Value{Literal(n.value[3]), T::Float});
+                break;
+            case K::UvCoord:
+                declare(n, T::Vec2, "vUv");
+                break;
+            case K::Time:
+                declare(n, T::Float, "uTime");
+                break;
+            case K::WorldPosition:
+                declare(n, T::Vec3, "vWorldPos");
+                break;
+            case K::WorldNormal:
+                declare(n, T::Vec3, "normalize(vNormal)");
+                break;
+            case K::ViewDirection:
+                declare(n, T::Vec3, "normalize(vViewDir)");
+                break;
+            case K::UvTransform:
+                declare(n, T::Vec2, "(" + Cast(input(n, 0U), T::Vec2) + " * " + Cast(input(n, 1U), T::Vec2) + " + " + Cast(input(n, 2U), T::Vec2) + ")");
+                break;
+            case K::TextureSample: {
+                const std::string slot = Sanitize(n.textureSlotName.empty() ? std::string("Albedo") : n.textureSlotName);
+                if (n.textureSlotName.empty()) {
+                    issue(id, "Has no texture slot, so it reads the Albedo slot", false);
+                }
+                if (std::ranges::none_of(result.textureSlots, [&slot](const MaterialGraphTextureSlot& s) { return s.name == slot; })) {
+                    result.textureSlots.push_back(MaterialGraphTextureSlot{slot, "uTex_" + slot});
+                }
+                const std::string name = "n_" + std::to_string(id);
+                body << "    vec4 " << name << " = texture(uTex_" << slot << ", " << Cast(input(n, 0U), T::Vec2) << ");" << describe(n) << "\n";
+                outs[id] = {Value{name + ".rgb", T::Vec3}, Value{name + ".r", T::Float}, Value{name + ".g", T::Float},
+                            Value{name + ".b", T::Float}, Value{name + ".a", T::Float}};
+                break;
+            }
+            case K::Add:
+            case K::Subtract:
+            case K::Multiply:
+            case K::Divide:
+            case K::Min:
+            case K::Max:
+            case K::Pow: {
+                const T t = autoType(n, 0U, 2U);
+                const std::string a = Cast(input(n, 0U), t);
+                const std::string b = Cast(input(n, 1U), t);
+                std::string expr;
+                switch (n.kind) {
+                    case K::Add: expr = "(" + a + " + " + b + ")"; break;
+                    case K::Subtract: expr = "(" + a + " - " + b + ")"; break;
+                    case K::Multiply: expr = "(" + a + " * " + b + ")"; break;
+                    case K::Divide: expr = "(" + a + " / " + b + ")"; break;
+                    case K::Min: expr = "min(" + a + ", " + b + ")"; break;
+                    case K::Max: expr = "max(" + a + ", " + b + ")"; break;
+                    default: expr = "pow(max(" + a + ", " + Splat(t, "1e-4") + "), " + b + ")"; break;
+                }
+                declare(n, t, expr);
+                break;
+            }
+            case K::Lerp: {
+                const T t = autoType(n, 0U, 2U);
+                declare(n, t, "mix(" + Cast(input(n, 0U), t) + ", " + Cast(input(n, 1U), t) + ", clamp(" + Cast(input(n, 2U), T::Float) + ", 0.0, 1.0))");
+                break;
+            }
+            case K::Clamp: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, t, "clamp(" + Cast(input(n, 0U), t) + ", " + Cast(input(n, 1U), t) + ", " + Cast(input(n, 2U), t) + ")");
+                break;
+            }
+            case K::Saturate: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, t, "clamp(" + Cast(input(n, 0U), t) + ", " + Splat(t, "0.0") + ", " + Splat(t, "1.0") + ")");
+                break;
+            }
+            case K::Abs:
+            case K::Floor:
+            case K::Fract:
+            case K::Sin:
+            case K::Cos: {
+                const T t = autoType(n, 0U, 1U);
+                const char* fn = n.kind == K::Abs ? "abs" : n.kind == K::Floor ? "floor" : n.kind == K::Fract ? "fract" : n.kind == K::Sin ? "sin" : "cos";
+                declare(n, t, std::string(fn) + "(" + Cast(input(n, 0U), t) + ")");
+                break;
+            }
+            case K::OneMinus: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, t, "(" + Splat(t, "1.0") + " - " + Cast(input(n, 0U), t) + ")");
+                break;
+            }
+            case K::Sqrt: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, t, "sqrt(max(" + Cast(input(n, 0U), t) + ", " + Splat(t, "0.0") + "))");
+                break;
+            }
+            case K::Step: {
+                const T t = autoType(n, 0U, 2U);
+                declare(n, t, "step(" + Cast(input(n, 0U), t) + ", " + Cast(input(n, 1U), t) + ")");
+                break;
+            }
+            case K::Smoothstep: {
+                const T t = autoType(n, 0U, 3U);
+                declare(n, t, "smoothstep(" + Cast(input(n, 0U), t) + ", " + Cast(input(n, 1U), t) + ", " + Cast(input(n, 2U), t) + ")");
+                break;
+            }
+            case K::Dot: {
+                const T t = autoType(n, 0U, 2U);
+                const std::string a = Cast(input(n, 0U), t);
+                const std::string b = Cast(input(n, 1U), t);
+                declare(n, T::Float, t == T::Float ? "(" + a + " * " + b + ")" : "dot(" + a + ", " + b + ")");
+                break;
+            }
+            case K::Normalize: {
+                const std::string x = Cast(input(n, 0U), T::Vec3);
+                declare(n, T::Vec3, "(" + x + " / max(length(" + x + "), 1e-6))");
+                break;
+            }
+            case K::Fresnel:
+                declare(n, T::Float,
+                        "pow(1.0 - max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), max(" + Cast(input(n, 0U), T::Float) + ", 0.0))");
+                break;
+            case K::SimplexNoise:
+                usesNoise = true;
+                declare(n, T::Float, "aeNoise2D(" + Cast(input(n, 0U), T::Vec2) + " * " + Cast(input(n, 1U), T::Float) + ")");
+                break;
+            case K::Length: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, T::Float, "length(" + Cast(input(n, 0U), t) + ")");
+                break;
+            }
+            case K::Combine: {
+                const std::string name = "n_" + std::to_string(id);
+                body << "    vec4 " << name << " = vec4(" << Cast(input(n, 0U), T::Float) << ", " << Cast(input(n, 1U), T::Float) << ", "
+                     << Cast(input(n, 2U), T::Float) << ", " << Cast(input(n, 3U), T::Float) << ");" << describe(n) << "\n";
+                outs[id] = {Value{name + ".xy", T::Vec2}, Value{name + ".xyz", T::Vec3}, Value{name, T::Vec4}};
+                break;
+            }
+            case K::ObjectPosition:
+                declare(n, T::Vec3, "aeObjectPosition");
+                break;
+            case K::CameraPosition:
+                declare(n, T::Vec3, "aeCameraPosition");
+                break;
+            case K::EyeDistance:
+                declare(n, T::Float, "length(aeCameraPosition - aeObjectPosition)");
+                break;
+            case K::TangentViewDirection:
+                declare(n, T::Vec3, "normalize(aeTangentView)");
+                break;
+            case K::ObjectSpaceVertex:
+                declare(n, T::Vec3, "aeObjectVertex");
+                break;
+            case K::Split: {
+                const std::string name = "n_" + std::to_string(id);
+                body << "    vec4 " << name << " = " << Cast(input(n, 0U), T::Vec4) << ";" << describe(n) << "\n";
+                outs[id] = {Value{name + ".x", T::Float}, Value{name + ".y", T::Float}, Value{name + ".z", T::Float}, Value{name + ".w", T::Float}};
+                break;
+            }
+        }
+    }
+
+    const MaterialGraphNode& out = *outputNode;
+    body << "    AeMaterialSurface s;\n";
+    body << "    s.baseColor = " << Cast(input(out, 0U), T::Vec3) << ";\n";
+    body << "    s.metallic = clamp(" << Cast(input(out, 1U), T::Float) << ", 0.0, 1.0);\n";
+    body << "    s.roughness = clamp(" << Cast(input(out, 2U), T::Float) << ", 0.04, 1.0);\n";
+    body << "    s.emissive = " << Cast(input(out, 3U), T::Vec3) << ";\n";
+    body << "    s.opacity = clamp(" << Cast(input(out, 4U), T::Float) << ", 0.0, 1.0);\n";
+    body << "    s.worldOffset = " << Cast(input(out, 5U), T::Vec3) << ";\n";
+    body << "    s.normal = "
+         << (inputSource.contains(keyOf(out.id, 6U)) ? Cast(input(out, 6U), T::Vec3) : std::string("vec3(0.0, 0.0, 1.0)")) << ";\n";
+    body << "    s.ambientOcclusion = clamp(" << Cast(input(out, 7U), T::Float) << ", 0.0, 1.0);\n";
+    body << "    return s;\n";
+
+    if (!result.errors.empty()) {
         return result;
     }
 
+    const MaterialGraphSettings& settings = graph.settings;
     std::ostringstream ss;
-    ss << "// Generated by AfterlightEngine Visual Material Graph: " << graph.name << "\n";
-    ss << "#version 430 core\n";
+    ss << "// Generated by AfterlightEngine Material Graph: " << graph.name << "\n";
+    ss << "#version " << settings.glslVersion << " core\n";
+    ss << "#define AE_GRAPH_BLEND_MODE " << static_cast<int>(settings.blend) << "\n";
+    ss << "#define AE_GRAPH_TWO_SIDED " << (settings.twoSided ? 1 : 0) << "\n";
+    ss << "#define AE_GRAPH_UNLIT " << (settings.unlit ? 1 : 0) << "\n";
+    ss << "#define AE_GRAPH_ALPHA_CUTOFF " << Literal(settings.alphaCutoff) << "\n";
     ss << "#ifdef FRAGMENT_SHADER\n";
-    ss << "float aeHash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n";
-    ss << "float aeNoise2D(vec2 p) {\n"
-       << "    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);\n"
-       << "    float a = aeHash21(i); float b = aeHash21(i + vec2(1.0, 0.0));\n"
-       << "    float c = aeHash21(i + vec2(0.0, 1.0)); float d = aeHash21(i + vec2(1.0, 1.0));\n"
-       << "    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n"
-       << "}\n";
+    const std::size_t innerStart = ss.str().size();
+    for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
+        ss << "uniform sampler2D " << slot.sampler << ";\n";
+    }
+    for (const MaterialGraphParameter& p : result.parameters) {
+        ss << "uniform " << GlslType(p.type) << " " << p.uniform << ";\n";
+    }
+    if (usesNoise) {
+        ss << "float aeHash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\n";
+        ss << "float aeNoise2D(vec2 p) {\n"
+           << "    vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);\n"
+           << "    float a = aeHash21(i); float b = aeHash21(i + vec2(1.0, 0.0));\n"
+           << "    float c = aeHash21(i + vec2(0.0, 1.0)); float d = aeHash21(i + vec2(1.0, 1.0));\n"
+           << "    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n"
+           << "}\n";
+    }
+    // Where the lit shader tells the graph about the camera, the object and the surface's own frame.
+    ss << "vec3 aeCameraPosition = vec3(0.0);\nvec3 aeObjectPosition = vec3(0.0);\nvec3 aeObjectVertex = vec3(0.0);\nvec3 aeTangentView = vec3(0.0, 0.0, 1.0);\n";
     ss << "struct AeMaterialSurface {\n"
        << "    vec3 baseColor;\n"
        << "    float metallic;\n"
@@ -219,187 +478,77 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
        << "    vec3 emissive;\n"
        << "    float opacity;\n"
        << "    vec3 worldOffset;\n"
+       << "    vec3 normal;\n"
+       << "    float ambientOcclusion;\n"
        << "};\n";
-    ss << "AeMaterialSurface EvaluateMaterialGraph(vec2 vUv, vec3 vNormal, vec3 vViewDir, float uTime, sampler2D uAlbedoMap) {\n";
-
-    std::unordered_map<std::uint32_t, std::string> varName;
-    std::unordered_map<std::uint32_t, MaterialPinType> varType;
-
-    const auto readInput = [&](const std::uint32_t nodeId, const std::uint32_t idx,
-                               const MaterialPinType expected, const std::string& fallback) -> std::string {
-        const auto it = inputSource.find(LinkKey{nodeId, idx});
-        if (it == inputSource.end()) {
-            return fallback;
+    ss << "AeMaterialSurface " << settings.entryPoint << "(vec2 vUv, vec3 vNormal, vec3 vViewDir, vec3 vWorldPos, float uTime) {\n";
+    ss << body.str();
+    ss << "}\n";
+    // The lit shader has five map units. Standard slot names keep their own; any other name takes a free one.
+    {
+        const auto standardUnit = [](const std::string& name) -> int {
+            if (name == "Albedo") return 0;
+            if (name == "Normal") return 1;
+            if (name == "Roughness" || name == "Metallic") return 2;
+            if (name == "Occlusion") return 3;
+            if (name == "Emissive") return 4;
+            return -1;
+        };
+        std::array<bool, 5> taken{};
+        for (MaterialGraphTextureSlot& slot : result.textureSlots) {
+            if (const int unit = standardUnit(slot.name); unit >= 0) {
+                slot.unit = static_cast<std::uint8_t>(unit);
+                slot.standard = true;
+                taken[static_cast<std::size_t>(unit)] = true;
+            }
         }
-        return CastExpr(varName[it->second], varType[it->second], expected);
-    };
-
-    for (const std::uint32_t id : order) {
-        const MaterialGraphNode& n = *byId[id];
-        if (n.kind == MaterialGraphNodeKind::PbrOutput) {
-            continue;
-        }
-        const std::string vn = "n_" + std::to_string(id);
-        const MaterialPinType outT = OutputTypeForNode(n.kind);
-        varName[id] = vn;
-        varType[id] = outT;
-
-        switch (n.kind) {
-            case MaterialGraphNodeKind::ConstantFloat:
-                ss << "    float " << vn << " = " << FormatFloat(n.value[0]) << ";\n";
-                break;
-            case MaterialGraphNodeKind::ConstantVec3:
-            case MaterialGraphNodeKind::Color:
-                ss << "    vec3 " << vn << " = vec3(" << FormatFloat(n.value[0]) << ", "
-                   << FormatFloat(n.value[1]) << ", " << FormatFloat(n.value[2]) << ");\n";
-                break;
-            case MaterialGraphNodeKind::UvCoord:
-                ss << "    vec2 " << vn << " = vUv;\n";
-                break;
-            case MaterialGraphNodeKind::Time:
-                ss << "    float " << vn << " = uTime;\n";
-                break;
-            case MaterialGraphNodeKind::TextureSample: {
-                const std::string uv = readInput(id, 0U, MaterialPinType::Vec2, "vUv");
-                ss << "    vec3 " << vn << " = texture(uAlbedoMap, " << uv << ").rgb;\n";
-                break;
+        // Free units, the least useful for a plain picture last.
+        constexpr std::array<std::uint8_t, 5> kOrder{0U, 4U, 3U, 2U, 1U};
+        for (MaterialGraphTextureSlot& slot : result.textureSlots) {
+            if (slot.standard) {
+                continue;
             }
-            case MaterialGraphNodeKind::Add: {
-                const std::string a = readInput(id, 0U, MaterialPinType::Vec3, "vec3(0.0)");
-                const std::string b = readInput(id, 1U, MaterialPinType::Vec3, "vec3(0.0)");
-                ss << "    vec3 " << vn << " = (" << a << " + " << b << ");\n";
-                break;
+            const auto free = std::ranges::find_if(kOrder, [&taken](const std::uint8_t unit) { return !taken[unit]; });
+            if (free == kOrder.end()) {
+                result.errors.push_back("The graph reads more than five different textures");
+                result.issues.push_back(MaterialGraphIssue{0U, "The graph reads more than five different textures", true});
+                result.ok = false;
+                return result;
             }
-            case MaterialGraphNodeKind::Subtract: {
-                const std::string a = readInput(id, 0U, MaterialPinType::Vec3, "vec3(0.0)");
-                const std::string b = readInput(id, 1U, MaterialPinType::Vec3, "vec3(0.0)");
-                ss << "    vec3 " << vn << " = (" << a << " - " << b << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Multiply: {
-                const std::string a = readInput(id, 0U, MaterialPinType::Vec3, "vec3(1.0)");
-                const std::string b = readInput(id, 1U, MaterialPinType::Vec3, "vec3(1.0)");
-                ss << "    vec3 " << vn << " = (" << a << " * " << b << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Lerp: {
-                const std::string a = readInput(id, 0U, MaterialPinType::Vec3, "vec3(0.0)");
-                const std::string b = readInput(id, 1U, MaterialPinType::Vec3, "vec3(1.0)");
-                const std::string t = readInput(id, 2U, MaterialPinType::Float, "0.5");
-                ss << "    vec3 " << vn << " = mix(" << a << ", " << b << ", clamp(" << t << ", 0.0, 1.0));\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Clamp: {
-                const std::string x = readInput(id, 0U, MaterialPinType::Vec3, "vec3(0.0)");
-                ss << "    vec3 " << vn << " = clamp(" << x << ", vec3(0.0), vec3(1.0));\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Pow: {
-                const std::string a = readInput(id, 0U, MaterialPinType::Vec3, "vec3(1.0)");
-                const std::string b = readInput(id, 1U, MaterialPinType::Vec3, "vec3(1.0)");
-                ss << "    vec3 " << vn << " = pow(max(" << a << ", vec3(1e-4)), " << b << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Sin: {
-                const std::string x = readInput(id, 0U, MaterialPinType::Float, "uTime");
-                ss << "    float " << vn << " = sin(" << x << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::Fresnel: {
-                const std::string exp = readInput(id, 0U, MaterialPinType::Float, FormatFloat(std::max(n.value[0], 1.0F)));
-                ss << "    float " << vn << " = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewDir)), 0.0), " << exp << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::SimplexNoise: {
-                const std::string uv = readInput(id, 0U, MaterialPinType::Vec2, "vUv * 4.0");
-                ss << "    float " << vn << " = aeNoise2D(" << uv << ");\n";
-                break;
-            }
-            case MaterialGraphNodeKind::PbrOutput:
-                break;
+            slot.unit = *free;
+            taken[*free] = true;
         }
     }
-
-    const std::uint32_t outId = outputNode->id;
-    ss << "    AeMaterialSurface s;\n";
-    ss << "    s.baseColor = " << readInput(outId, 0U, MaterialPinType::Vec3, "vec3(0.8)") << ";\n";
-    ss << "    s.metallic = clamp(" << readInput(outId, 1U, MaterialPinType::Float, "0.0") << ", 0.0, 1.0);\n";
-    ss << "    s.roughness = clamp(" << readInput(outId, 2U, MaterialPinType::Float, "0.5") << ", 0.04, 1.0);\n";
-    ss << "    s.emissive = " << readInput(outId, 3U, MaterialPinType::Vec3, "vec3(0.0)") << ";\n";
-    ss << "    s.opacity = clamp(" << readInput(outId, 4U, MaterialPinType::Float, "1.0") << ", 0.0, 1.0);\n";
-    ss << "    s.worldOffset = " << readInput(outId, 5U, MaterialPinType::Vec3, "vec3(0.0)") << ";\n";
-    ss << "    return s;\n";
-    ss << "}\n";
+    // The same code without the #version and the stage guard: what a lit shader splices in (it declares
+    // the time uniform itself, since the graph's function takes the time as an argument).
+    {
+        // For the engine's lit shader: its own maps stand in for the texture slots (an unknown slot reads
+        // the albedo map) and a parameter is a constant at its default until a material overrides it.
+        const auto litMap = [](const std::uint8_t unit) {
+            static constexpr const char* kNames[5] = {"uAlbedoTexture", "uNormalTexture", "uMetallicRoughnessTexture", "uAOTexture", "uEmissiveTexture"};
+            return std::string(kNames[unit < 5U ? unit : 0U]);
+        };
+        std::string text = "uniform float uGraphTime;\n";
+        for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
+            text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
+        }
+        for (const MaterialGraphParameter& p : result.parameters) {
+            const std::string value = p.type == T::Float ? Literal(p.defaultValue[0])
+                                                          : "vec3(" + Literal(p.defaultValue[0]) + ", " + Literal(p.defaultValue[1]) + ", " + Literal(p.defaultValue[2]) + ")";
+            text += std::string("const ") + GlslType(p.type) + " " + p.uniform + " = " + value + ";\n";
+        }
+        std::istringstream lines(ss.str().substr(innerStart));
+        for (std::string line; std::getline(lines, line);) {
+            if (line.rfind("uniform ", 0U) != 0U) {
+                text += line + "\n";
+            }
+        }
+        result.snippet = std::move(text);
+    }
     ss << "#endif\n";
-
     result.glslSource = ss.str();
     result.ok = true;
     return result;
-}
-
-bool SaveMaterialGraphAsset(const MaterialGraphAsset& graph, const std::filesystem::path& path) {
-    std::ofstream out(path, std::ios::trunc);
-    if (!out) {
-        return false;
-    }
-    out << "UVMATGRAPH 1\n";
-    out << "NAME " << graph.name << "\n";
-    for (const MaterialGraphNode& n : graph.nodes) {
-        out << "NODE " << n.id << " " << static_cast<int>(n.kind) << " " << n.posX << " " << n.posY << " "
-            << n.value[0] << " " << n.value[1] << " " << n.value[2] << " " << n.value[3] << " |" << n.label
-            << "|" << n.textureSlotName << "\n";
-    }
-    for (const MaterialGraphLink& l : graph.links) {
-        out << "LINK " << l.fromNodeId << " " << l.fromOutputIndex << " " << l.toNodeId << " "
-            << l.toInputIndex << "\n";
-    }
-    return static_cast<bool>(out);
-}
-
-bool LoadMaterialGraphAsset(const std::filesystem::path& path, MaterialGraphAsset& outGraph) {
-    std::ifstream in(path);
-    if (!in) {
-        return false;
-    }
-    MaterialGraphAsset parsed{};
-    std::string line;
-    if (!std::getline(in, line) || line.rfind("UVMATGRAPH", 0U) != 0U) {
-        return false;
-    }
-    while (std::getline(in, line)) {
-        if (line.rfind("NAME ", 0U) == 0U) {
-            parsed.name = line.substr(5U);
-        } else if (line.rfind("NODE ", 0U) == 0U) {
-            const std::size_t bar1 = line.find('|');
-            const std::string header = bar1 == std::string::npos ? line.substr(5U) : line.substr(5U, bar1 - 5U);
-            std::istringstream ls(header);
-            MaterialGraphNode n{};
-            int kindInt = 0;
-            if (!(ls >> n.id >> kindInt >> n.posX >> n.posY >> n.value[0] >> n.value[1] >> n.value[2] >>
-                  n.value[3])) {
-                continue;
-            }
-            n.kind = static_cast<MaterialGraphNodeKind>(kindInt);
-            if (bar1 != std::string::npos) {
-                const std::size_t bar2 = line.find('|', bar1 + 1U);
-                if (bar2 != std::string::npos) {
-                    n.label = line.substr(bar1 + 1U, bar2 - bar1 - 1U);
-                    n.textureSlotName = line.substr(bar2 + 1U);
-                } else {
-                    n.label = line.substr(bar1 + 1U);
-                }
-            }
-            parsed.nodes.push_back(std::move(n));
-        } else if (line.rfind("LINK ", 0U) == 0U) {
-            std::istringstream ls(line.substr(5U));
-            MaterialGraphLink l{};
-            if (ls >> l.fromNodeId >> l.fromOutputIndex >> l.toNodeId >> l.toInputIndex) {
-                parsed.links.push_back(l);
-            }
-        }
-    }
-    outGraph = std::move(parsed);
-    return true;
 }
 
 } // namespace AE::Asset

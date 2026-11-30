@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace AE::Asset {
@@ -35,6 +36,9 @@ struct MaterialThumbnailImage final {
         return rgba8.size() == expected;
     }
 };
+
+/// The shape the preview draws the material on.
+enum class MaterialPreviewShape : std::uint8_t { Sphere = 0, Box = 1, Plane = 2 };
 
 /// The decoded texture set for one material. An invalid (default) image means that slot has no
 /// texture and the material's flat value applies, exactly like `kInvalidAssetGuid` in the asset.
@@ -84,6 +88,22 @@ public:
     /// leaves the renderer permanently inert: RenderThumbnail() returns 0 for every call
     /// without touching the GPU further.
     void Initialize();
+
+    /// Draws the preview with a material graph's surface function (`MaterialGraphCompileResult::snippet`)
+    /// in place of the material's flat values and maps, until called again; an empty snippet goes back to the
+    /// plain material. False (and the last good program kept) when the code does not link. The texture slots read
+    /// the material's own maps, so a Texture Sample node shows only a map the material has.
+    /// `maskCutoff` above 0 drops pixels whose opacity is below it (a Masked graph); `unlit` shows base colour plus emissive.
+    bool SetGraphSnippet(const std::string& snippet, float maskCutoff = 0.0F, bool unlit = false);
+
+    /// Where the preview camera looks from (yaw and pitch in radians, around the shape) and how far (1 is the default framing).
+    void SetPreviewCamera(float yaw, float pitch, float zoom) noexcept;
+
+    /// The shape the next renders draw (the sphere by default).
+    void SetPreviewShape(MaterialPreviewShape shape) noexcept;
+
+    /// The seconds a graph's Time node reads (`uGraphTime`) on the next render.
+    void SetGraphTime(float seconds) noexcept;
 
     /// Releases the shader program, the preview sphere buffers and the scratch framebuffer/
     /// depth-renderbuffer. Does not release any texture id previously returned by

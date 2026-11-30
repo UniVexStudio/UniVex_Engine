@@ -169,6 +169,8 @@ void AppendUtf8(std::string& out, const char32_t cp) {
 /// The user's zoom (--ui-scale, the launcher) and whether the display's own scale is followed (Preferences >
 /// Interface > UI Scale Mode "Auto from DPI", the default).
 std::atomic<float> g_userInterfaceScale{1.0F};
+/// The zoom in Preferences > Interface (UI Scale Factor), applied on top of the launcher's.
+std::atomic<float> g_preferenceInterfaceScale{1.0F};
 std::atomic<bool> g_autoDisplayScale{true};
 std::atomic<bool> g_forceTouchTargets{false};
 std::atomic<bool> g_touchPreview{false};
@@ -181,7 +183,8 @@ std::atomic<float> g_simulatedKeyboard{0.0F};
     if (window != nullptr) {
         glfwGetWindowContentScale(window, &sx, &sy);
     }
-    return ResolveUiScale(sx, g_userInterfaceScale.load(), fbWidth, fbHeight, g_autoDisplayScale.load(), singleSurface);
+    return ResolveUiScale(sx, CombineInterfaceZoom(g_userInterfaceScale.load(), g_preferenceInterfaceScale.load()), fbWidth,
+                          fbHeight, g_autoDisplayScale.load(), singleSurface);
 }
 
 } // namespace
@@ -2208,6 +2211,14 @@ float SimulatedKeyboardHeight() {
 
 void SetUserInterfaceScale(const float scale) {
     g_userInterfaceScale.store(std::isfinite(scale) ? std::clamp(scale, 0.4F, 4.0F) : 1.0F);
+}
+
+void SetPreferenceInterfaceScale(const float scale) {
+    g_preferenceInterfaceScale.store(std::isfinite(scale) && scale > 0.0F ? std::clamp(scale, 0.4F, 4.0F) : 1.0F);
+}
+
+float PreferenceInterfaceScale() {
+    return g_preferenceInterfaceScale.load();
 }
 
 } // namespace AE::Editor

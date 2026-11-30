@@ -137,5 +137,5 @@ public class MyGameTarget : TargetRules
 | :--- | :--- | :--- | :--- |
 | `AEPack` | Program | `.aebt/bin/<Platform>/<Config>/ae_pack` | Standalone asset cooker and project packaging tool |
 | `AERuntime` | Game | `.aebt/bin/<Platform>/<Config>/ae_runtime` | Standalone engine executable (supports `--headless`) |
-| `AEEditor` | Editor | `.aebt/bin/<Platform>/<Config>/ae_editor` | AfterlightEngine Editor Foundation application |
+| `AEditor` | Editor | `.aebt/bin/<Platform>/<Config>/ae_editor` | AfterlightEngine Editor Foundation application |
 | `AETests` | Test | `.aebt/bin/<Platform>/<Config>/AETests` | Full engine test suite linking GoogleTest |

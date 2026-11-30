@@ -48,6 +48,10 @@ inline constexpr int kExtraCaptionId = 100;
 /// The user's interface zoom on top of the display's own scale (1.0 = 100%), applied live; the Hub
 /// hands it over with --ui-scale.
 void SetUserInterfaceScale(float scale);
+/// The zoom set in Preferences > Interface (UI Scale Factor): it multiplies the launcher's zoom and
+/// takes effect on the next frame, with no restart.
+void SetPreferenceInterfaceScale(float scale);
+[[nodiscard]] float PreferenceInterfaceScale();
 
 /// Whether the interface follows the display's own scale (on by default; the UI Scale Mode preference). Applied live.
 void SetAutoDisplayScale(bool on);

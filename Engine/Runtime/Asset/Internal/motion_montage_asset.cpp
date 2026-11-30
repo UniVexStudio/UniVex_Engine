@@ -7,10 +7,12 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -25,7 +27,146 @@ namespace {
     return !name.empty() && name.size() <= kMaximumMontageNameBytes;
 }
 
+[[nodiscard]] bool VectorOk(const Math::Vector3& value) noexcept {
+    constexpr float kLimit = 10000.0F;
+    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) && std::abs(value.x) <= kLimit &&
+           std::abs(value.y) <= kLimit && std::abs(value.z) <= kLimit;
+}
+
+[[nodiscard]] bool HasExtension(const std::string& path, const std::string_view extension) noexcept {
+    if (path.size() < extension.size()) {
+        return false;
+    }
+    for (std::size_t i = 0U; i < extension.size(); ++i) {
+        const char c = path[path.size() - extension.size() + i];
+        if (static_cast<char>(std::tolower(static_cast<unsigned char>(c))) != extension[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] nlohmann::json VectorJson(const Math::Vector3& value) {
+    return nlohmann::json::array({value.x, value.y, value.z});
+}
+
+[[nodiscard]] Math::Vector3 ReadVector(const nlohmann::json& entry, const char* key) {
+    const auto found = entry.find(key);
+    if (found == entry.end()) {
+        return Math::Vector3{};
+    }
+    return Math::Vector3{found->at(0).get<float>(), found->at(1).get<float>(), found->at(2).get<float>()};
+}
+
+/// Writes what the action's kind uses and nothing else; an Event adds nothing to its entry.
+void WriteAction(nlohmann::json& entry, const MontageNotifyAction& action) {
+    if (action.kind == MontageNotifyKind::Event) {
+        return;
+    }
+    entry["kind"] = MontageNotifyKindName(action.kind);
+    const MontageNotifyAction defaults{};
+    switch (action.kind) {
+        case MontageNotifyKind::Vfx:
+            entry["asset"] = action.asset;
+            if (!action.bone.empty()) {
+                entry["bone"] = action.bone;
+            }
+            if (action.offset != defaults.offset) {
+                entry["offset"] = VectorJson(action.offset);
+            }
+            if (action.rotationDegrees != defaults.rotationDegrees) {
+                entry["rotation"] = VectorJson(action.rotationDegrees);
+            }
+            if (action.follow != defaults.follow) {
+                entry["follow"] = action.follow;
+            }
+            break;
+        case MontageNotifyKind::Sound:
+            entry["asset"] = action.asset;
+            if (!action.bone.empty()) {
+                entry["bone"] = action.bone;
+            }
+            if (action.offset != defaults.offset) {
+                entry["offset"] = VectorJson(action.offset);
+            }
+            if (action.volume != defaults.volume) {
+                entry["volume"] = action.volume;
+            }
+            break;
+        case MontageNotifyKind::CameraShake:
+            if (action.shakeStrength != defaults.shakeStrength) {
+                entry["strength"] = action.shakeStrength;
+            }
+            if (action.shakeSeconds != defaults.shakeSeconds) {
+                entry["seconds"] = action.shakeSeconds;
+            }
+            break;
+        case MontageNotifyKind::Event:
+            break;
+    }
+}
+
+/// Reads an entry's action. False, with `error` set, for a kind it does not know: a file from a newer
+/// engine must fail to load rather than quietly lose what its notifies do.
+[[nodiscard]] bool ReadAction(const nlohmann::json& entry, MontageNotifyAction& action, std::string& error) {
+    const MontageNotifyAction defaults{};
+    const std::string kindName = entry.value("kind", std::string("event"));
+    if (!TryParseMontageNotifyKind(kindName, action.kind)) {
+        error = "unknown notify kind \"" + kindName + "\"";
+        return false;
+    }
+    action.asset = entry.value("asset", std::string{});
+    action.bone = entry.value("bone", std::string{});
+    action.offset = ReadVector(entry, "offset");
+    action.rotationDegrees = ReadVector(entry, "rotation");
+    action.follow = entry.value("follow", defaults.follow);
+    action.volume = entry.value("volume", defaults.volume);
+    action.shakeStrength = entry.value("strength", defaults.shakeStrength);
+    action.shakeSeconds = entry.value("seconds", defaults.shakeSeconds);
+    return true;
+}
+
 } // namespace
+
+const char* MontageNotifyKindName(const MontageNotifyKind kind) noexcept {
+    switch (kind) {
+        case MontageNotifyKind::Event: return "event";
+        case MontageNotifyKind::Vfx: return "vfx";
+        case MontageNotifyKind::Sound: return "sound";
+        case MontageNotifyKind::CameraShake: return "shake";
+    }
+    return "event";
+}
+
+bool TryParseMontageNotifyKind(const std::string& name, MontageNotifyKind& outKind) noexcept {
+    for (const MontageNotifyKind kind : {MontageNotifyKind::Event, MontageNotifyKind::Vfx, MontageNotifyKind::Sound,
+                                         MontageNotifyKind::CameraShake}) {
+        if (name == MontageNotifyKindName(kind)) {
+            outKind = kind;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool IsMontageNotifyActionValid(const MontageNotifyAction& action) noexcept {
+    switch (action.kind) {
+        case MontageNotifyKind::Event:
+            return true;
+        case MontageNotifyKind::Vfx:
+            return !action.asset.empty() && action.asset.size() <= kMaximumMontageAssetPathBytes &&
+                   HasExtension(action.asset, ".aefx") && action.bone.size() <= kMaximumMontageNameBytes &&
+                   VectorOk(action.offset) && VectorOk(action.rotationDegrees);
+        case MontageNotifyKind::Sound:
+            return !action.asset.empty() && action.asset.size() <= kMaximumMontageAssetPathBytes &&
+                   action.bone.size() <= kMaximumMontageNameBytes && VectorOk(action.offset) &&
+                   std::isfinite(action.volume) && action.volume >= 0.0F && action.volume <= 4.0F;
+        case MontageNotifyKind::CameraShake:
+            return std::isfinite(action.shakeStrength) && action.shakeStrength >= 0.0F && action.shakeStrength <= 10.0F &&
+                   std::isfinite(action.shakeSeconds) && action.shakeSeconds > 0.0F && action.shakeSeconds <= 60.0F;
+    }
+    return false;
+}
 
 float MontageBlendCurveWeight(const MontageBlendCurve curve, const double t) noexcept {
     const float x = static_cast<float>(std::clamp(t, 0.0, 1.0));
@@ -73,13 +214,14 @@ bool IsMotionMontageAssetValid(const MotionMontageAsset& montage) noexcept {
     for (const MontageNotify& notify : montage.notifies) {
         if (!NameOk(notify.name) || !Finite(notify.time) || notify.time < 0.0 || !std::isfinite(notify.triggerChance) ||
             notify.triggerChance < 0.0F || notify.triggerChance > 1.0F || !std::isfinite(notify.minWeight) ||
-            notify.minWeight < 0.0F || notify.minWeight > 1.0F || notify.colour > 0xFFFFFFU) {
+            notify.minWeight < 0.0F || notify.minWeight > 1.0F || notify.colour > 0xFFFFFFU ||
+            !IsMontageNotifyActionValid(notify.action)) {
             return false;
         }
     }
     for (const MontageNotifyState& state : montage.notifyStates) {
         if (!NameOk(state.name) || !Finite(state.begin) || !Finite(state.end) || state.begin < 0.0 ||
-            state.end < state.begin) {
+            state.end < state.begin || !IsMontageNotifyActionValid(state.action)) {
             return false;
         }
     }
@@ -140,12 +282,15 @@ bool SaveMotionMontageAsset(const MotionMontageAsset& montage, const std::filesy
         if (notify.colour != 0U) {
             entry["colour"] = notify.colour;
         }
+        WriteAction(entry, notify.action);
         notifies.push_back(std::move(entry));
     }
     payload["notifies"] = std::move(notifies);
     nlohmann::json states = nlohmann::json::array();
     for (const MontageNotifyState& state : montage.notifyStates) {
-        states.push_back(nlohmann::json{{"name", state.name}, {"begin", state.begin}, {"end", state.end}, {"track", state.track}});
+        nlohmann::json entry{{"name", state.name}, {"begin", state.begin}, {"end", state.end}, {"track", state.track}};
+        WriteAction(entry, state.action);
+        states.push_back(std::move(entry));
     }
     payload["notifyStates"] = std::move(states);
     if (!montage.curves.empty()) {
@@ -232,11 +377,22 @@ bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsse
             notify.triggerChance = n.value("chance", 1.0F);
             notify.minWeight = n.value("minWeight", 0.0F);
             notify.colour = n.value("colour", 0U);
+            std::string actionError;
+            if (!ReadAction(n, notify.action, actionError)) {
+                AE_ERROR("MotionMontageAsset: \"{}\": notify \"{}\" has an {}", path.string(), notify.name, actionError);
+                return false;
+            }
             montage.notifies.push_back(std::move(notify));
         }
         for (const nlohmann::json& n : payload.value("notifyStates", nlohmann::json::array())) {
-            montage.notifyStates.push_back(MontageNotifyState{n.at("name").get<std::string>(), n.value("begin", 0.0),
-                                                                 n.value("end", 0.0), n.value("track", 0U)});
+            MontageNotifyState state{n.at("name").get<std::string>(), n.value("begin", 0.0), n.value("end", 0.0),
+                                     n.value("track", 0U)};
+            std::string actionError;
+            if (!ReadAction(n, state.action, actionError)) {
+                AE_ERROR("MotionMontageAsset: \"{}\": notify state \"{}\" has an {}", path.string(), state.name, actionError);
+                return false;
+            }
+            montage.notifyStates.push_back(std::move(state));
         }
         for (const nlohmann::json& c : payload.value("curves", nlohmann::json::array())) {
             MontageCurve curve;

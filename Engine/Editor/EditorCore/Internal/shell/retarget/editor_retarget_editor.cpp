@@ -4,6 +4,7 @@
 
 #include "editor.h"
 #include "editor_chrome.h"
+#include "editor_ui_scale.h"
 #include "editor_host.h"
 #include "editor_retarget_plan.h"
 #include "editor_retarget_diagram.h"
@@ -766,14 +767,14 @@ void EditorRetargetWindow::Render() {
         const prism::Rect rect = m_viewport->rect();
         if (rect.w >= 1.0F && rect.h >= 1.0F) {
             const EditorViewportInput input = m_host.CaptureViewInput(m_window, rect);
-            const float dpiScale = std::max(1.0F, input.dpiScale);
+            const float dpiScale = PixelsPerUnit(input.dpiScale);
             Math::Vector2 used{0.0F, 0.0F};
             const std::uint64_t texture = m_editor.RenderRetargetPreview(
                 Math::Vector2{std::max(1.0F, std::floor(rect.w * dpiScale)), std::max(1.0F, std::floor(rect.h * dpiScale))},
                 used, input);
             m_host.ApplyViewCursor(m_window, input);
             if (texture != 0U && used.x > 0.0F && used.y > 0.0F) {
-                const float invScale = dpiScale > 1.0F ? (1.0F / dpiScale) : 1.0F;
+                const float invScale = 1.0F / dpiScale;
                 EditorHost::ViewImage view{};
                 view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), used.x * invScale, used.y * invScale};
                 view.texture = static_cast<std::uint32_t>(texture);
