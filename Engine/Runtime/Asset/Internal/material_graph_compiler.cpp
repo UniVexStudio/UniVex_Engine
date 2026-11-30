@@ -389,6 +389,33 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
                 usesNoise = true;
                 declare(n, T::Float, "aeNoise2D(" + Cast(input(n, 0U), T::Vec2) + " * " + Cast(input(n, 1U), T::Float) + ")");
                 break;
+            case K::Length: {
+                const T t = autoType(n, 0U, 1U);
+                declare(n, T::Float, "length(" + Cast(input(n, 0U), t) + ")");
+                break;
+            }
+            case K::Combine: {
+                const std::string name = "n_" + std::to_string(id);
+                body << "    vec4 " << name << " = vec4(" << Cast(input(n, 0U), T::Float) << ", " << Cast(input(n, 1U), T::Float) << ", "
+                     << Cast(input(n, 2U), T::Float) << ", " << Cast(input(n, 3U), T::Float) << ");" << describe(n) << "\n";
+                outs[id] = {Value{name + ".xy", T::Vec2}, Value{name + ".xyz", T::Vec3}, Value{name, T::Vec4}};
+                break;
+            }
+            case K::ObjectPosition:
+                declare(n, T::Vec3, "aeObjectPosition");
+                break;
+            case K::CameraPosition:
+                declare(n, T::Vec3, "aeCameraPosition");
+                break;
+            case K::EyeDistance:
+                declare(n, T::Float, "length(aeCameraPosition - aeObjectPosition)");
+                break;
+            case K::TangentViewDirection:
+                declare(n, T::Vec3, "normalize(aeTangentView)");
+                break;
+            case K::ObjectSpaceVertex:
+                declare(n, T::Vec3, "aeObjectVertex");
+                break;
             case K::Split: {
                 const std::string name = "n_" + std::to_string(id);
                 body << "    vec4 " << name << " = " << Cast(input(n, 0U), T::Vec4) << ";" << describe(n) << "\n";
@@ -440,6 +467,8 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
            << "    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n"
            << "}\n";
     }
+    // Where the lit shader tells the graph about the camera, the object and the surface's own frame.
+    ss << "vec3 aeCameraPosition = vec3(0.0);\nvec3 aeObjectPosition = vec3(0.0);\nvec3 aeObjectVertex = vec3(0.0);\nvec3 aeTangentView = vec3(0.0, 0.0, 1.0);\n";
     ss << "struct AeMaterialSurface {\n"
        << "    vec3 baseColor;\n"
        << "    float metallic;\n"

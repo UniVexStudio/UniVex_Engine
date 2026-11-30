@@ -2042,6 +2042,7 @@ out float vTangentHandedness;
 out vec2 vTexCoord;
 // Object-space position, normal, and object-to-world normal basis for triplanar mapping.
 out vec3 vObjectPosition;
+out vec3 vObjectOrigin;
 out vec3 vObjectNormal;
 out vec3 vNormalAxisX;
 out vec3 vNormalAxisY;
@@ -2119,6 +2120,7 @@ void main() {
         max(length(model[2].xyz), 1.0e-5)
     );
     vObjectPosition = aPosition * objectScale;
+    vObjectOrigin = model[3].xyz;
     vObjectNormal = aNormal;
     mat3 normalMat3 = mat3(normalMatrix);
     vNormalAxisX = normalMat3[0];
@@ -2179,6 +2181,7 @@ in vec3 vWorldTangent;
 in float vTangentHandedness;
 in vec2 vTexCoord;
 in vec3 vObjectPosition;
+in vec3 vObjectOrigin;
 in vec3 vObjectNormal;
 in vec3 vNormalAxisX;
 in vec3 vNormalAxisY;
@@ -3449,6 +3452,15 @@ void main() {
     float roughness = ApplyGeometricSpecularAA(geometricNormal, normal, rawRoughness);
 #ifdef AE_MATERIAL_GRAPH
     // A material graph decides the surface: colour, metal, rough, occlusion, opacity and glow.
+    aeCameraPosition = uViewPosition;
+    aeObjectPosition = vObjectOrigin;
+    aeObjectVertex = vObjectPosition;
+    {
+        // The view direction in the surface's own frame (tangent, bitangent, normal), the way a lens or parallax effect reads it.
+        vec3 aeTangent = SafeNormalize(vWorldTangent - geometricNormal * dot(geometricNormal, vWorldTangent));
+        vec3 aeBitangent = SafeNormalize(cross(geometricNormal, aeTangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
+        aeTangentView = vec3(dot(viewDirection, aeTangent), dot(viewDirection, -aeBitangent), dot(viewDirection, geometricNormal));
+    }
     AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
     albedo = aeGraph.baseColor;
     metallic = aeGraph.metallic;

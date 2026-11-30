@@ -294,7 +294,17 @@ void main() {
     float outputAlpha = uBlendEnabled ? surfaceAlpha : 1.0;
 #ifdef AE_MATERIAL_GRAPH
     // The graph's surface, evaluated once: a masked graph cuts its holes, an unlit one skips the lighting.
-    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normalize(vNormal), normalize(uCameraPosition - vWorldPosition), vWorldPosition, uGraphTime);
+    vec3 aeViewToCamera = normalize(uCameraPosition - vWorldPosition);
+    aeCameraPosition = uCameraPosition;
+    aeObjectPosition = vec3(0.0);
+    aeObjectVertex = vWorldPosition;
+    {
+        vec3 aeNormal = normalize(vNormal);
+        vec3 aeTangent = normalize(vTangent - aeNormal * dot(aeNormal, vTangent));
+        vec3 aeBitangent = cross(aeNormal, aeTangent);
+        aeTangentView = vec3(dot(aeViewToCamera, aeTangent), dot(aeViewToCamera, -aeBitangent), dot(aeViewToCamera, aeNormal));
+    }
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normalize(vNormal), aeViewToCamera, vWorldPosition, uGraphTime);
 #ifdef AE_PREVIEW_MASK_CUTOFF
     if (aeGraph.opacity < AE_PREVIEW_MASK_CUTOFF) {
         discard;

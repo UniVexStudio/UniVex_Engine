@@ -57,8 +57,15 @@ enum class MaterialGraphNodeKind : std::uint8_t {
     ViewDirection = 32,
     UvTransform = 33,
     Split = 34,
+    Length = 35,
+    Combine = 36,
+    ObjectPosition = 37,
+    CameraPosition = 38,
+    EyeDistance = 39,
+    TangentViewDirection = 40,
+    ObjectSpaceVertex = 41,
 };
-inline constexpr std::size_t kMaterialGraphNodeKindCount = 35U;
+inline constexpr std::size_t kMaterialGraphNodeKindCount = 42U;
 
 inline constexpr std::size_t kMaximumMaterialGraphNodes = 512U;
 inline constexpr std::size_t kMaximumMaterialGraphLinks = 2048U;

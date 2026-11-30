@@ -91,6 +91,15 @@ using T = MaterialPinType;
         {In("Value", T::Float)});
     put(K::Split, "Split", "Utility", "Takes a vector apart into its numbers.", {In("Value", T::Auto, 0.0F)},
         {In("R", T::Float), In("G", T::Float), In("B", T::Float), In("A", T::Float)});
+    put(K::Length, "Length", "Math", "How long a vector is (the distance from the origin).", {In("Value", T::Auto, 0.0F)}, {In("Result", T::Float)});
+    put(K::Combine, "Combine", "Utility", "Puts numbers together into a vector.", {In("X", T::Float, 0.0F), In("Y", T::Float, 0.0F), In("Z", T::Float, 0.0F), In("W", T::Float, 0.0F)},
+        {In("XY", T::Vec2), In("XYZ", T::Vec3), In("XYZW", T::Vec4)});
+    put(K::ObjectPosition, "Object Position", "Inputs", "Where the object's own origin is in the world.", {}, {In("Position", T::Vec3)});
+    put(K::CameraPosition, "Camera Position", "Inputs", "Where the camera is in the world.", {}, {In("Position", T::Vec3)});
+    put(K::EyeDistance, "Eye Distance", "Inputs", "How far the camera is from the object's origin.", {}, {In("Distance", T::Float)});
+    put(K::TangentViewDirection, "Tangent View Direction", "Inputs",
+        "From this pixel towards the camera, in the surface's own frame: x along the texture's right, y along its up, z out of the surface.", {}, {In("Direction", T::Vec3)});
+    put(K::ObjectSpaceVertex, "Object Space Position", "Inputs", "Where this pixel is on the object, from its origin, at the object's own scale.", {}, {In("Position", T::Vec3)});
     return table;
 }
 

@@ -42,8 +42,8 @@ TEST(MaterialGraphNodesTest, EveryKindHasWordsAndPinsAndTheTableMatchesTheEnum) 
             EXPECT_FALSE(info.outputs.empty()) << info.title;
         }
     }
-    EXPECT_TRUE(IsMaterialGraphNodeKindValid(34U));
-    EXPECT_FALSE(IsMaterialGraphNodeKindValid(35U));
+    EXPECT_TRUE(IsMaterialGraphNodeKindValid(41U));
+    EXPECT_FALSE(IsMaterialGraphNodeKindValid(42U));
 }
 
 TEST(MaterialGraphNodesTest, TheFileRoundTripsEverythingIncludingAwkwardText) {
@@ -345,6 +345,42 @@ TEST(MaterialGraphCompilerTest, EveryKindCompilesAloneWithItsDefaults) {
         EXPECT_TRUE(result.ok) << MaterialGraphNodeInfoOf(kind).title << ": " << (result.errors.empty() ? "" : result.errors.front());
         EXPECT_NE(result.glslSource.find("n_" + std::to_string(id)), std::string::npos) << MaterialGraphNodeInfoOf(kind).title;
     }
+}
+
+TEST(MaterialGraphCompilerTest, CameraObjectAndSurfaceFrameInputsReadTheGlobalsTheLitShaderFills) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    const std::uint32_t tangentView = AddMaterialGraphNode(graph, K::TangentViewDirection, 0.0F, 0.0F);
+    const std::uint32_t eye = AddMaterialGraphNode(graph, K::EyeDistance, 0.0F, 0.0F);
+    const std::uint32_t camera = AddMaterialGraphNode(graph, K::CameraPosition, 0.0F, 0.0F);
+    const std::uint32_t vertex = AddMaterialGraphNode(graph, K::ObjectSpaceVertex, 0.0F, 0.0F);
+    const std::uint32_t length = AddMaterialGraphNode(graph, K::Length, 0.0F, 0.0F);
+    ASSERT_TRUE(ConnectMaterialGraph(graph, vertex, 0U, length, 0U));
+    ASSERT_TRUE(ConnectMaterialGraph(graph, length, 0U, 3U, 1U));        // Metallic
+    ASSERT_TRUE(ConnectMaterialGraph(graph, eye, 0U, 3U, 2U));           // Roughness
+    ASSERT_TRUE(ConnectMaterialGraph(graph, tangentView, 0U, 3U, 3U));   // Emissive
+    ASSERT_TRUE(ConnectMaterialGraph(graph, camera, 0U, 3U, 6U));        // Normal
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok) << (result.errors.empty() ? "" : result.errors.front());
+    EXPECT_NE(result.glslSource.find("normalize(aeTangentView)"), std::string::npos);
+    EXPECT_NE(result.glslSource.find("length(aeCameraPosition - aeObjectPosition)"), std::string::npos);
+    EXPECT_NE(result.glslSource.find("= aeObjectVertex;"), std::string::npos);
+    EXPECT_NE(result.glslSource.find(" = length(n_"), std::string::npos);
+    // The globals the lit shader fills are declared once, in the snippet too (it has no other way to see them).
+    EXPECT_NE(result.snippet.find("vec3 aeTangentView"), std::string::npos);
+    EXPECT_NE(result.snippet.find("vec3 aeCameraPosition"), std::string::npos);
+}
+
+TEST(MaterialGraphCompilerTest, CombineMakesAVectorFromNumbersAndLengthTakesItsSize) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    const std::uint32_t combine = AddMaterialGraphNode(graph, K::Combine, 0.0F, 0.0F);
+    FindMaterialGraphNode(graph, combine)->inputDefaults = {3.0F, 4.0F, 0.0F, 0.0F};
+    const std::uint32_t length = AddMaterialGraphNode(graph, K::Length, 0.0F, 0.0F);
+    ASSERT_TRUE(ConnectMaterialGraph(graph, combine, 0U, length, 0U));   // the XY output
+    ASSERT_TRUE(ConnectMaterialGraph(graph, length, 0U, 3U, 1U));
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok);
+    EXPECT_NE(result.glslSource.find("vec4 n_" + std::to_string(combine) + " = vec4(3.00000, 4.00000, 0.00000, 0.00000);"), std::string::npos);
+    EXPECT_NE(result.glslSource.find("length(n_" + std::to_string(combine) + ".xy)"), std::string::npos);
 }
 
 } // namespace
