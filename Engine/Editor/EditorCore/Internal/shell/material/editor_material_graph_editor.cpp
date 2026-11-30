@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #include "editor_material_graph_editor.h"
 
+#include "editor_asset_notice.h"
+
 #include "editor.h"
 #include "editor_chrome.h"
 #include "editor_asset_thumbnail.h"
@@ -354,6 +356,10 @@ struct EditorMaterialGraphEditor::Impl final {
         status = "Saved " + path.filename().string() + ".";
         editor.m_projectFileSnapshotInitialized = false;
         editor.RefreshProjectFileIndex();
+        // The material that uses this graph is not the file that changed, and the graph is not an
+        // asset the manager loads, so nothing else would tell the renderer: without this the
+        // viewport keeps the surface the graph had when the material was last assigned.
+        NotifyAssetChangedOnDisk(*editor.m_services, path);
         return true;
     }
     void RequestClose() {
