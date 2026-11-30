@@ -64,6 +64,7 @@
 #include "skeleton_asset.h"
 #include "mesh_skinning.h"
 #include "material_asset.h"
+#include "material_graph_asset.h"
 #include "shader_asset.h"
 #include "png_metadata.h"
 #include "tga_metadata.h"
@@ -6842,8 +6843,30 @@ std::uintptr_t Editor::GetMaterialThumbnail(const std::filesystem::path& relativ
     loadSlot(material.metallicRoughnessTexture, false, textures.metallicRoughness);
     loadSlot(material.aoTexture, false, textures.ao);
     loadSlot(material.emissiveTexture, true, textures.emissive);
+    // The material's preview shows its assigned graph: the scene draws it, so a preview that
+    // ignored the graph would show a surface the game never draws. The snippet is cleared after so
+    // a material without a graph, or a mesh thumbnail, never inherits this material's graph.
+    std::string graphSnippet;
+    float graphMaskCutoff = 0.0F;
+    bool graphUnlit = false;
+    if (material.shaderGraph != Asset::kInvalidAssetGuid) {
+        const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
+        Asset::MaterialGraphAsset graph;
+        if (!graphPath.empty() && Asset::LoadMaterialGraphAsset(graphPath, graph)) {
+            const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+            if (compiled.ok) {
+                graphSnippet = compiled.snippet;
+                graphMaskCutoff = graph.settings.blend == Asset::MaterialGraphBlend::Masked
+                                      ? std::max(0.001F, graph.settings.alphaCutoff)
+                                      : 0.0F;
+                graphUnlit = graph.settings.unlit;
+            }
+        }
+    }
+    static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(graphSnippet, graphMaskCutoff, graphUnlit));
     textureId = m_materialThumbnailRenderer.RenderThumbnail(material, textures, kMaterialThumbnailSize,
                                                                kMaterialThumbnailSize);
+    static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(std::string()));
     // Only cache successful GPU renders so a transient GL state issue never locks an asset onto its SVG fallback.
     if (textureId != 0U) {
         m_materialThumbnailCache.emplace(cacheKey, textureId);
@@ -6860,6 +6883,16 @@ void Editor::ClearMaterialThumbnailCache() noexcept {
         EditorUiAssets::DeleteDynamicTexture(textureId);
     }
     m_retiredMaterialThumbnailTextures.clear();
+    ++m_materialThumbnailGeneration;
+}
+
+void Editor::RetireAllMaterialThumbnails() noexcept {
+    // Retired, not deleted: a save can happen on a window whose GL context does not own these
+    // textures, and this is the same deferred-free path InvalidateMaterialThumbnailCache uses.
+    for (auto& [path, textureId] : m_materialThumbnailCache) {
+        m_retiredMaterialThumbnailTextures.push_back(textureId);
+    }
+    m_materialThumbnailCache.clear();
     ++m_materialThumbnailGeneration;
 }
 

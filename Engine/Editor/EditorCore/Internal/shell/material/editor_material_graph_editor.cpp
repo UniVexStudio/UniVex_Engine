@@ -360,6 +360,9 @@ struct EditorMaterialGraphEditor::Impl final {
         // asset the manager loads, so nothing else would tell the renderer: without this the
         // viewport keeps the surface the graph had when the material was last assigned.
         NotifyAssetChangedOnDisk(*editor.m_services, path);
+        // The material's own preview caches by material path, which the graph edit did not touch,
+        // so it would keep the old surface too. Drop them; the next frame re-renders them.
+        editor.RetireAllMaterialThumbnails();
         return true;
     }
     void RequestClose() {
