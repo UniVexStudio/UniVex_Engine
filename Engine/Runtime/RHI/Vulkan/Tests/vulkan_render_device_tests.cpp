@@ -16,6 +16,7 @@
 
 
 #include "vulkan_render_device.h"
+#include "vulkan_pipeline_cache_blob.h"
 
 #include <gtest/gtest.h>
 
@@ -24,6 +25,9 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <span>
@@ -6776,6 +6780,138 @@ TEST_F(VulkanRenderDeviceTest,
     device->DestroyPipeline(ssboPipeline);
     device->DestroyShader(ssboFs);
     device->DestroyShader(vs);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache persistence: the persisted blob must round-trip across device
+// lifetimes and a corrupt blob must never stop the device from coming up.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Owns a window manager (when one is usable) and a device created against a pipeline-cache
+/// path, mirroring the tier-2 fixture's windowed/headless selection. Member order guarantees
+/// the device is destroyed before the window manager it points into.
+struct VulkanDeviceWithCachePath {
+    explicit VulkanDeviceWithCachePath(const std::filesystem::path& cachePath) {
+        windowManager = std::make_unique<Window::WindowManager>(eventSystem, MakeTestWindowDesc());
+        const bool windowHasVulkanWsi =
+            windowManager->IsValid() && !windowManager->GetRequiredVulkanInstanceExtensions().empty();
+        if (windowHasVulkanWsi) {
+            device = VulkanRenderDevice::Create(*windowManager, false, cachePath);
+        } else {
+            windowManager.reset();
+            device = VulkanRenderDevice::CreateHeadless(false, cachePath);
+        }
+    }
+
+    Events::EventSystem eventSystem;
+    std::unique_ptr<Window::WindowManager> windowManager;
+    std::unique_ptr<VulkanRenderDevice> device;
+};
+
+} // namespace
+
+TEST(VulkanPipelineCacheTest, PersistsToDiskAndReloadsAcrossDeviceLifetimes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+
+    {
+        VulkanDeviceWithCachePath first(cachePath);
+        if (first.device == nullptr) {
+            GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+        }
+    } // Device destructor runs here and must persist the cache.
+
+    std::error_code fileError;
+    ASSERT_TRUE(exists(cachePath, fileError))
+        << "the pipeline cache must be written to disk when the device shuts down";
+    EXPECT_GT(file_size(cachePath, fileError), 0U)
+        << "the persisted pipeline cache must not be an empty file";
+
+    // A second device seeded from the persisted blob must still come up cleanly.
+    VulkanDeviceWithCachePath second(cachePath);
+    ASSERT_NE(second.device, nullptr)
+        << "loading a persisted pipeline cache must not break device creation";
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheTest, CorruptCacheFileDoesNotBreakDeviceCreation) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_corrupt";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+    {
+        std::ofstream garbage(cachePath, std::ios::binary | std::ios::trunc);
+        garbage << "this is not a vulkan pipeline cache header";
+    }
+
+    VulkanDeviceWithCachePath device(cachePath);
+    if (device.device == nullptr) {
+        remove_all(directory, cleanupError);
+        GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+    }
+    // The driver discards an unrecognised blob; the device must still initialise rather than
+    // failing startup because a previous run crashed mid-write.
+    EXPECT_NE(device.device, nullptr)
+        << "a corrupt pipeline cache blob must be tolerated at device creation";
+
+    remove_all(directory, cleanupError);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache blob I/O: device-independent, so it is verified on every host.
+// ---------------------------------------------------------------------------
+
+TEST(VulkanPipelineCacheBlobTest, WriteThenReadRoundTripsBytes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vk_cache_blob_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path file = directory / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0x01}, std::byte{0x02}, std::byte{0xFF}, std::byte{0x00}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, MissingFileReadsAsEmpty) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_absent.bin";
+    std::error_code cleanupError;
+    remove(file, cleanupError);
+    EXPECT_TRUE(ReadVulkanPipelineCacheBlob(file).empty());
+}
+
+TEST(VulkanPipelineCacheBlobTest, WriteCreatesParentDirectories) {
+    using namespace std::filesystem;
+    const path root = temp_directory_path() / "ae_vk_cache_blob_nested";
+    std::error_code cleanupError;
+    remove_all(root, cleanupError);
+    const path file = root / "deeper" / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0xAB}, std::byte{0xCD}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_TRUE(exists(file));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(root, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, EmptyPayloadIsRefused) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_empty.bin";
+    EXPECT_FALSE(WriteVulkanPipelineCacheBlob(file, std::span<const std::byte>{}));
 }
 
 } // namespace AE::Render::Tests

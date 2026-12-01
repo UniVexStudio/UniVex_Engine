@@ -843,7 +843,8 @@ void EngineCore::Init() {
                 // an ICD, or the GLFW bridge's surface capability. IsUsable() remains a guard
                 // against a future early-inert state.
                 auto vulkanDevice = Render::VulkanRenderDevice::Create(
-                    *m_windowManager, m_config.vulkanValidationLayersEnabled);
+                    *m_windowManager, m_config.vulkanValidationLayersEnabled,
+                    m_config.shaderCachePath / "vulkan_pipeline.cache");
                 if (vulkanDevice != nullptr && vulkanDevice->IsUsable()) {
                     m_renderDevice = std::move(vulkanDevice);
                     AE_INFO("EngineCore: render backend = {}", m_renderDevice->GetBackendName());

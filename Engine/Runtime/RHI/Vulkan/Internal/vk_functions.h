@@ -116,6 +116,11 @@ struct VkFunctions {
     PFN_vkDestroyPipelineLayout vkDestroyPipelineLayout = nullptr;
     PFN_vkCreateGraphicsPipelines vkCreateGraphicsPipelines = nullptr;
     PFN_vkCreateComputePipelines vkCreateComputePipelines = nullptr; // M5a (core since Vulkan 1.0)
+    // Pipeline-cache persistence (core since Vulkan 1.0). Resolved opportunistically so a minimal
+    // ICD that lacks them still brings up the device; the cache simply stays disabled there.
+    PFN_vkCreatePipelineCache vkCreatePipelineCache = nullptr;
+    PFN_vkGetPipelineCacheData vkGetPipelineCacheData = nullptr;
+    PFN_vkDestroyPipelineCache vkDestroyPipelineCache = nullptr;
     PFN_vkDestroyPipeline vkDestroyPipeline = nullptr;
     PFN_vkCmdBindPipeline vkCmdBindPipeline = nullptr;
     PFN_vkCmdDispatch vkCmdDispatch = nullptr; // M5a (core since Vulkan 1.0)
