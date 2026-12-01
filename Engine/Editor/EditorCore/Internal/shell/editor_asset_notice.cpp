@@ -10,6 +10,7 @@
 #include "material_asset.h"
 
 #include <filesystem>
+#include <functional>
 #include <system_error>
 
 namespace AE::Editor {
