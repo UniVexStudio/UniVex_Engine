@@ -2,6 +2,7 @@
 
 #include "network_prediction.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <optional>
@@ -46,6 +47,26 @@ struct WireInput final {
         payload.push_back(static_cast<std::uint8_t>(byte));
     }
     return payload;
+}
+
+[[nodiscard]] PredictedInput ClampInput(PredictedInput input,
+                                          const PredictionConfig& config) noexcept {
+    if (config.maxInputMoveMagnitude > 0.0F) {
+        const float magSq = input.move.x * input.move.x + input.move.y * input.move.y +
+                            input.move.z * input.move.z;
+        const float maxMag = config.maxInputMoveMagnitude;
+        if (magSq > maxMag * maxMag) {
+            const float scale = maxMag / std::sqrt(magSq);
+            input.move.x *= scale;
+            input.move.y *= scale;
+            input.move.z *= scale;
+        }
+    }
+    if (config.maxInputRiseMagnitude > 0.0F) {
+        input.rise = std::clamp(input.rise, -config.maxInputRiseMagnitude,
+                                config.maxInputRiseMagnitude);
+    }
+    return input;
 }
 
 [[nodiscard]] std::vector<std::byte> EncodeInput(const std::vector<WireInput>& window) {
@@ -360,6 +381,7 @@ bool NetworkPrediction::SeedPawn(const PredictionPawn pawn, const PredictedState
 void NetworkPrediction::Update(const std::uint64_t nowMs) {
     Session().Update(nowMs);
     m_lastSeenMs = nowMs;
+    m_serverStepsThisUpdate = 0U;
     for (;;) {
         const std::optional<std::vector<std::uint8_t>> payload = ReceivePayload();
         if (!payload.has_value()) {
@@ -391,6 +413,13 @@ void NetworkPrediction::Update(const std::uint64_t nowMs) {
                 continue;
             }
             const PredictionTick oldest = stream.buffer.begin()->first;
+            if (oldest == stream.lastApplied + 1U) {
+                ApplyBuffered(stream, pawn);
+                if (stream.buffer.empty()) {
+                    stream.lastApplyMs = nowMs;
+                }
+                continue;
+            }
             if (oldest > stream.lastApplied + 1U &&
                 nowMs - stream.lastApplyMs >= kPredictionGapTimeoutMs) {
                 // The gap is unfillable (the client evicted those ticks an age ago): jump the
@@ -411,6 +440,14 @@ void NetworkPrediction::HandleInputMessage(const std::vector<std::uint8_t>& payl
     if (!decoded.has_value()) {
         ++m_stats.framesIgnoredMalformed;
         return;
+    }
+    if (m_config.maxServerTickDtSeconds > 0.0F) {
+        for (const auto& entry : *decoded) {
+            if (entry.dtSeconds > m_config.maxServerTickDtSeconds) {
+                ++m_stats.framesIgnoredMalformed;
+                return;
+            }
+        }
     }
     for (const auto& entry : *decoded) {
         ++m_stats.inputsReceived;
@@ -433,7 +470,8 @@ void NetworkPrediction::HandleInputMessage(const std::vector<std::uint8_t>& payl
             continue;
         }
         const bool wasEmpty = stream->buffer.empty();
-        stream->buffer.emplace(entry.tick, std::make_pair(entry.input, entry.dtSeconds));
+        stream->buffer.emplace(entry.tick,
+                               std::make_pair(ClampInput(entry.input, m_config), entry.dtSeconds));
         if (wasEmpty) {
             stream->lastApplyMs = m_lastSeenMs;
         }
@@ -485,15 +523,20 @@ void NetworkPrediction::HandleStateMessage(const std::vector<std::uint8_t>& payl
 void NetworkPrediction::ApplyBuffered(ServerPawnStream& stream,
                                             const PredictionPawn pawn) {
     for (;;) {
+        if (m_config.maxServerStepsPerUpdate > 0U &&
+            m_serverStepsThisUpdate >= m_config.maxServerStepsPerUpdate) {
+            return;
+        }
         const PredictionTick expected = stream.lastApplied + 1U;
         const auto buffered = stream.buffer.find(expected);
         if (buffered == stream.buffer.end()) {
             return;
         }
-        const PredictedInput input = buffered->second.first;
+        const PredictedInput input = ClampInput(buffered->second.first, m_config);
         const float dtSeconds = buffered->second.second;
         stream.buffer.erase(buffered);
         m_local[pawn] = Step(m_local[pawn], input, dtSeconds);
+        ++m_serverStepsThisUpdate;
         stream.lastApplied = expected;
         stream.lastApplyMs = m_lastSeenMs;
         ++m_stats.inputsApplied;

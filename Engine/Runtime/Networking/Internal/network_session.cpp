@@ -312,11 +312,16 @@ void NetworkSession::HandleDatagram(const std::vector<std::uint8_t>& datagram,
                 if (datagram.size() < 2U) {
                     return;
                 }
-                m_inboundChannels[datagram[1]].emplace_back(datagram.begin() + 2, datagram.end());
+                auto& queue = m_inboundChannels[datagram[1]];
+                if (queue.size() < kSessionMaximumInboundDatagrams) {
+                    queue.emplace_back(datagram.begin() + 2, datagram.end());
+                }
                 m_lastActivityMs = nowMs;
                 return;
             }
-            m_inboundData.emplace_back(datagram.begin() + 1, datagram.end());
+            if (m_inboundData.size() < kSessionMaximumInboundDatagrams) {
+                m_inboundData.emplace_back(datagram.begin() + 1, datagram.end());
+            }
             m_lastActivityMs = nowMs;
             return;
         }

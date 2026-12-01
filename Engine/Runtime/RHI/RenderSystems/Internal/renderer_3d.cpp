@@ -2777,7 +2777,7 @@ struct Renderer3D::Impl {
             return;
         }
         graphFailureReasons[materialGuid.value] = reason;
-        AE_WARNING("Renderer3D: material graph not applied to material %llu: %s (falling back to the lit program)",
+        AE_WARNING("Renderer3D: material graph not applied to material {}: {} (falling back to the lit program)",
                    static_cast<unsigned long long>(materialGuid.value), reason);
     }
 
@@ -4643,7 +4643,8 @@ struct Renderer3D::Impl {
         const RenderBatchSet& batchSet,
         const std::vector<FrustumCullIndirect*>& preparedIndirectCulls,
         const FrameUniforms& frameUniforms,
-        ICommandBuffer& commandBuffer) {
+        ICommandBuffer& commandBuffer,
+        std::size_t* const outTrianglesRecorded = nullptr) {
         if (batchSet.batches.empty()) {
             return 0U;
         }
@@ -4694,7 +4695,8 @@ struct Renderer3D::Impl {
             if (!instancingUsable || !materialResources->supportsInstancing) {
                 // Correct, just not batched. Every item in the run still gets its own uModel.
                 drawCalls += RecordItemRangeUnbatched(items, batch.firstItem, batch.itemCount,
-                                                         frameUniforms, commandBuffer);
+                                                         frameUniforms, commandBuffer,
+                                                         outTrianglesRecorded);
                 continue;
             }
 
@@ -4702,7 +4704,8 @@ struct Renderer3D::Impl {
                 AcquireInstanceBaseBuffer(static_cast<std::int32_t>(batch.firstItem));
             if (baseBuffer == kInvalidBufferHandle) {
                 drawCalls += RecordItemRangeUnbatched(items, batch.firstItem, batch.itemCount,
-                                                         frameUniforms, commandBuffer);
+                                                         frameUniforms, commandBuffer,
+                                                         outTrianglesRecorded);
                 continue;
             }
 
@@ -4716,6 +4719,7 @@ struct Renderer3D::Impl {
             commandBuffer.BindStorageBuffer(baseBuffer, kInstanceBaseSlot);
             commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
             commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
+            const std::uint32_t indexCount = ResolveItemIndexCount(representative, meshResources);
             FrustumCullIndirect* const cullIndirect =
                 batchIndex < preparedIndirectCulls.size() ? preparedIndirectCulls[batchIndex] : nullptr;
             if (cullIndirect != nullptr) {
@@ -4726,13 +4730,19 @@ struct Renderer3D::Impl {
                 instancedDrawCallsThisFrame += 1U;
                 indirectInstancedDrawCallsThisFrame += 1U;
                 instancedObjectsThisFrame += batch.itemCount;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += static_cast<std::size_t>(indexCount / 3U) * batch.itemCount;
+                }
             } else {
-                commandBuffer.DrawIndexed(ResolveItemIndexCount(representative, meshResources),
+                commandBuffer.DrawIndexed(indexCount,
                                              static_cast<std::uint32_t>(batch.itemCount),
                                              ResolveItemFirstIndex(representative));
                 ++drawCalls;
                 instancedDrawCallsThisFrame += 1U;
                 instancedObjectsThisFrame += batch.itemCount;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += static_cast<std::size_t>(indexCount / 3U) * batch.itemCount;
+                }
             }
         }
         return drawCalls;
@@ -4751,7 +4761,8 @@ struct Renderer3D::Impl {
                                                           const std::size_t firstItem,
                                                           const std::size_t itemCount,
                                                           const FrameUniforms& frameUniforms,
-                                                          ICommandBuffer& commandBuffer) {
+                                                          ICommandBuffer& commandBuffer,
+                                                          std::size_t* const outTrianglesRecorded = nullptr) {
         std::size_t drawCalls = 0U;
         const Shader::ShaderProgram* lastProgram = nullptr;
         const Asset::MaterialAsset* lastMaterial = nullptr;
@@ -4830,9 +4841,12 @@ struct Renderer3D::Impl {
                 commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
                 lastIndexBuffer = meshResources.indexBuffer;
             }
-            commandBuffer.DrawIndexed(ResolveItemIndexCount(item, meshResources), 1U,
-                                         ResolveItemFirstIndex(item));
+            const std::uint32_t indexCount = ResolveItemIndexCount(item, meshResources);
+            commandBuffer.DrawIndexed(indexCount, 1U, ResolveItemFirstIndex(item));
             ++drawCalls;
+            if (outTrianglesRecorded != nullptr) {
+                *outTrianglesRecorded += indexCount / 3U;
+            }
         }
         return drawCalls;
     }
@@ -5198,7 +5212,8 @@ struct Renderer3D::Impl {
 
     [[nodiscard]] std::size_t RecordPrimitiveItems(const std::vector<PrimitiveRenderItem>& items,
                                                        const FrameUniforms& frameUniforms,
-                                                       ICommandBuffer& commandBuffer) {
+                                                       ICommandBuffer& commandBuffer,
+                                                       std::size_t* const outTrianglesRecorded = nullptr) {
         std::size_t drawCalls = 0U;
         const Shader::ShaderProgram* lastProgram = nullptr;
         const Asset::MaterialAsset* lastMaterial = nullptr;
@@ -5351,6 +5366,9 @@ struct Renderer3D::Impl {
                 const std::uint32_t first = item.indexCount == 0U ? 0U : item.firstIndex;
                 commandBuffer.DrawIndexed(count, 1U, first);
                 ++drawCalls;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += count / 3U;
+                }
             }
         };
 
@@ -5449,6 +5467,9 @@ struct Renderer3D::Impl {
                 representative.indexCount == 0U ? 0U : representative.firstIndex;
             commandBuffer.DrawIndexed(count, static_cast<std::uint32_t>(batch.itemCount), first);
             ++drawCalls;
+            if (outTrianglesRecorded != nullptr) {
+                *outTrianglesRecorded += static_cast<std::size_t>(count / 3U) * batch.itemCount;
+            }
             // The per-item path caches what it last bound; an instanced draw replaced that state
             // behind its back, so the next range re-applies everything.
             lastProgram = nullptr;
@@ -5999,6 +6020,12 @@ Renderer3D::~Renderer3D() {
         m_impl->DestroyUIViewCapture(capture);
     }
     m_impl->uiViewCaptures.clear();
+    for (auto& [captureKey, capture] : m_impl->sceneCaptures) {
+        static_cast<void>(captureKey);
+        m_impl->DestroyUIViewCapture(capture);
+    }
+    m_impl->sceneCaptures.clear();
+    m_impl->sceneCaptureBySlot.clear();
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackWhiteTexture);
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackWhiteCubeTexture);
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackNormalTexture);
@@ -7270,11 +7297,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->indirectInstancedDrawCallsThisFrame = 0U;
             m_impl->lastFrameDiagnostics.meshDrawCallsRecorded += m_impl->RecordItemsInstanced(
                 queue.opaqueItems, m_impl->opaqueBatches, m_impl->opaquePreparedIndirectCulls,
-                frameUniforms, commandBuffer);
+                frameUniforms, commandBuffer,
+                &m_impl->lastFrameDiagnostics.meshTrianglesRecorded);
             if (!wboitActive) {
                 m_impl->lastFrameDiagnostics.meshDrawCallsRecorded += m_impl->RecordItemsInstanced(
                     queue.transparentItems, m_impl->transparentBatches,
-                    m_impl->transparentPreparedIndirectCulls, frameUniforms, commandBuffer);
+                    m_impl->transparentPreparedIndirectCulls, frameUniforms, commandBuffer,
+                    &m_impl->lastFrameDiagnostics.meshTrianglesRecorded);
             }
             m_impl->lastFrameDiagnostics.instancedDrawCallsRecorded = m_impl->instancedDrawCallsThisFrame;
             m_impl->lastFrameDiagnostics.instancedObjectsRecorded = m_impl->instancedObjectsThisFrame;
@@ -7293,7 +7322,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->lastFrameDiagnostics.particleDrawCallsRecorded =
                 m_impl->lastFrameDiagnostics.particleDrawCommandsSubmitted > 0U ? 1U : 0U;
             m_impl->lastFrameDiagnostics.primitiveDrawCallsRecorded +=
-                m_impl->RecordPrimitiveItems(m_impl->primitiveItems, frameUniforms, commandBuffer);
+                m_impl->RecordPrimitiveItems(m_impl->primitiveItems, frameUniforms, commandBuffer,
+                                             &m_impl->lastFrameDiagnostics.primitiveTrianglesRecorded);
             if (!m_impl->probeCaptureViewActive &&
                 m_impl->vfxSpriteRenderer.HasOpaqueBatches() &&
                 m_impl->vfxSpriteRenderer.AreOpaqueProgramsReady()) {
@@ -8127,7 +8157,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             const TextureHandle historyWriteTex = taaSet->taaHistoryTargets[writeIdx];
             const bool historyReady = taaSet->taaHistoryValid && motionBlurHistoryReady;
             Math::Matrix4x4 inverseCurrentVp{};
-            const bool vpInvertible = Math::TryInverse(viewProjection, inverseCurrentVp);
+            const bool vpInvertible = Math::TryInverse(effectiveViewProjection, inverseCurrentVp);
             const RenderGraphResourceHandle taaHistoryReadRes =
                 renderGraph.ImportTexture(historyReadTex, "TAAHistoryRead");
             const RenderGraphResourceHandle taaHistoryWriteRes =

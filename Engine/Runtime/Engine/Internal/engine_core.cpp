@@ -1301,6 +1301,7 @@ void EngineCore::InitPlugins() {
     if (!projectPlugins.empty()) {
         m_pluginManager->SetSettingsFile(projectPlugins / "plugins.json");
         m_pluginManager->SetDisabledIds(Plugins::PluginManager::ReadDisabledIds(projectPlugins / "plugins.json"));
+        m_pluginManager->SetEnabledIds(Plugins::PluginManager::ReadEnabledIds(projectPlugins / "plugins.json"));
     }
     const std::string_view platform = Plugins::PluginManager::CurrentPlatform();
     if (!m_config.enginePluginsDirectory.empty()) {
@@ -3699,6 +3700,11 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                     if (node.clip != Asset::kInvalidAssetGuid) {
                         referenced.insert(node.clip.value);
                     }
+                    for (const Scene::AnimationBlendPoint& point : node.blendPoints) {
+                        if (point.clip != Asset::kInvalidAssetGuid) {
+                            referenced.insert(point.clip.value);
+                        }
+                    }
                 }
                 if (tree.sequencer != Scene::kInvalidEntity && m_entityManager->IsAlive(tree.sequencer) &&
                     m_entityManager->HasComponent<Scene::AnimationSequencerComponent>(tree.sequencer)) {
@@ -5057,12 +5063,17 @@ void EngineCore::Update() {
     Utilities::FixedStepResult fixedStep{};
     if (m_simulationExecutionMode == SimulationExecutionMode::Running) {
         fixedStep = m_timer->AdvanceFixedStep();
-        if (m_simulationSpeedScale > 1.0F && fixedStep.stepsToRun > 0) {
-            fixedStep.stepsToRun = std::clamp(
-                static_cast<int>(std::lround(static_cast<float>(fixedStep.stepsToRun) * m_simulationSpeedScale)),
-                1, 32);
+        if (m_simulationSpeedScale != 1.0F) {
+            m_simulationStepCarry +=
+                static_cast<double>(fixedStep.stepsToRun) * static_cast<double>(m_simulationSpeedScale);
+            const int scaledSteps = static_cast<int>(std::floor(m_simulationStepCarry + 1.0e-6));
+            m_simulationStepCarry = std::max(0.0, m_simulationStepCarry - static_cast<double>(scaledSteps));
+            fixedStep.stepsToRun = std::clamp(scaledSteps, 0, 32);
+        } else {
+            m_simulationStepCarry = 0.0;
         }
     } else {
+        m_simulationStepCarry = 0.0;
         m_timer->DiscardFixedStepAccumulator();
         if (m_singleSimulationStepPending) {
             fixedStep.stepsToRun = 1;
@@ -5531,6 +5542,7 @@ void EngineCore::Shutdown() {
     m_singleSimulationStepPending = false;
     m_transientSimulationSessionActive = false;
     m_simulationSpeedScale = 1.0F;
+    m_simulationStepCarry = 0.0;
     AE_INFO("EngineCore: shutting down");
     // The plugins go first: nothing they registered may outlive the engine systems they borrowed.
     if (m_services.has_value()) {

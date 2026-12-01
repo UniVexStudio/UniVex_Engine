@@ -557,5 +557,58 @@ TEST(NetworkRpcTest, Results_RetainedPeekedForgottenAndEvicted) {
     EXPECT_FALSE(harness.a.Result(doomedId)->ok);
 }
 
+TEST(NetworkRpcTest, MultiplexedSession_RespectsChannelPayloadBudget) {
+    auto echo = [](const std::span<const Blueprint::Value> args) {
+        return args.empty() ? RpcOk(Blueprint::Value{}) : RpcOk(args.front());
+    };
+
+    // Probe the maximum single-string argument size that fits an unmultiplexed session datagram
+    // (1199 bytes) so we hit the exact 1-byte difference for a multiplexed channel (1198 bytes).
+    std::size_t maxUnmuxedLen = 0U;
+    {
+        RpcHarness unmuxed = MakeRpc();
+        ASSERT_TRUE(unmuxed.b.RegisterMethod("echo", echo));
+        ASSERT_TRUE(unmuxed.Establish(1000U));
+        for (std::size_t len = kSessionMaximumChannelPayloadBytes - 32U;
+             len <= kSessionMaximumPayloadBytes; ++len) {
+            const RpcCallId id = unmuxed.a.Call(
+                "echo", {Blueprint::Value{std::string(len, 'x')}}, unmuxed.FileA());
+            if (id != kInvalidRpcCallId) {
+                maxUnmuxedLen = len;
+            }
+        }
+    }
+    ASSERT_GT(maxUnmuxedLen, 0U);
+
+    LoopbackTransportPair pair = CreateLoopbackTransportPair(64U);
+    NetworkSession sessA(SessionRole::Client, std::make_unique<LoopbackEndpoint>(pair.a));
+    NetworkSession sessB(SessionRole::Server, std::make_unique<LoopbackEndpoint>(pair.b));
+    ASSERT_TRUE(sessA.EnableMultiplexing());
+    ASSERT_TRUE(sessB.EnableMultiplexing());
+    NetworkRpc rpcA(sessA, 3U);
+    NetworkRpc rpcB(sessB, 3U);
+    ASSERT_TRUE(rpcB.RegisterMethod("echo", echo));
+    ASSERT_TRUE(rpcA.Session().Connect(1000U));
+    rpcA.Update(1000U);
+    rpcB.Update(1000U);
+    rpcA.Update(1000U);
+    rpcB.Update(1000U);
+    ASSERT_EQ(rpcA.Session().State(), SessionState::Established);
+
+    std::optional<RpcOutcome> captured;
+    EXPECT_EQ(rpcA.Call("echo", {Blueprint::Value{std::string(maxUnmuxedLen, 'x')}},
+                        [&](const RpcCallId, const RpcOutcome& o) { captured = o; }),
+              kInvalidRpcCallId);
+    const RpcCallId okId = rpcA.Call(
+        "echo", {Blueprint::Value{std::string(maxUnmuxedLen - 1U, 'y')}},
+        [&](const RpcCallId, const RpcOutcome& o) { captured = o; });
+    ASSERT_NE(okId, kInvalidRpcCallId);
+    rpcA.Update(1000U);
+    rpcB.Update(1000U);
+    rpcA.Update(1000U);
+    ASSERT_TRUE(captured.has_value());
+    EXPECT_TRUE(captured->ok);
+}
+
 } // namespace
 } // namespace AE::Network::Tests

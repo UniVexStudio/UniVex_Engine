@@ -179,6 +179,8 @@ private:
 
     BufferHandle m_fallbackVertexBuffer = kInvalidBufferHandle;
     std::size_t m_fallbackVertexCapacity = 0U;
+    SamplerHandle m_albedoSampler = kInvalidSamplerHandle;
+    SamplerHandle m_depthSampler = kInvalidSamplerHandle;
 
     std::vector<VfxSpriteBatch> m_preparedBatches;
     std::vector<PreparedBatchRange> m_opaqueRanges;

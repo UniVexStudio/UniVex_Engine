@@ -49,6 +49,12 @@ bool HiZDepthPyramid::BuildFromDepthBuffer(const std::span<const float> depth01,
                     maxD = std::max(maxD, prev.maxDepth[static_cast<std::size_t>(sy1 + 1U) * prev.width + sx0]);
                     maxD = std::max(maxD, prev.maxDepth[static_cast<std::size_t>(sy1 + 1U) * prev.width + sx1]);
                 }
+                if ((prev.width & 1U) != 0U && (prev.height & 1U) != 0U &&
+                    x + 1U == next.width && y + 1U == next.height &&
+                    sx1 + 1U < prev.width && sy1 + 1U < prev.height) {
+                    maxD = std::max(
+                        maxD, prev.maxDepth[static_cast<std::size_t>(sy1 + 1U) * prev.width + sx1 + 1U]);
+                }
                 next.maxDepth[static_cast<std::size_t>(y) * next.width + x] = maxD;
             }
         }

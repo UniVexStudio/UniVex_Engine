@@ -84,7 +84,10 @@ jobs:
         include:
           - mode: Debug
             sanitizers: 'OFF'
+          - mode: Sanitizers
+            sanitizers: 'ON'
     env:
+      ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=1
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       AEBT_REQUIRE_RUST: '1'
       AEBT_COMPILER_LAUNCHER: ccache
@@ -169,6 +172,7 @@ jobs:
           key: ccache-linux-${{ matrix.mode }}-${{ github.sha }}
 
       - name: Cooked project smoke test & RSS budget gate
+        if: matrix.mode == 'Debug'
         run: |
           ./.aebt/bin/Linux/${{ matrix.mode }}/ae_asset_workload --create-fixture /tmp/ae-ci-cook-source
           ./.aebt/bin/Linux/${{ matrix.mode }}/ae_pack --project /tmp/ae-ci-cook-source/sample.aeproject --runtime ./.aebt/bin/Linux/${{ matrix.mode }}/ae_runtime --output /tmp/ae-ci-cooked --cook android
@@ -261,6 +265,8 @@ jobs:
           python3 -m unittest discover -s Engine/Tools -p 'test_package_engine.py'
           python3 -m unittest discover -s Engine/Tools -p 'test_shared_names.py'
           python3 -m unittest discover -s Engine/Tools -p 'test_aebt.py'
+          python3 -m unittest discover -s Engine/Tools -p 'test_compile_shaders.py'
+          python3 -m unittest discover -s Engine/Tools -p 'test_ae_asset_diff.py'
 
   # ---------------------------------------------------------------------------------------------
   # Release / <platform>: the engine (editor, runtime, packer) in Release. Built on every push;

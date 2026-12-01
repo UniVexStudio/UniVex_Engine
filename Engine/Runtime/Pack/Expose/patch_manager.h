@@ -18,7 +18,7 @@ struct MountedPatchEntry final {
     std::string expectedManifestHashHex;
 };
 
-/// Computes a deterministic 64-bit FNV-1a lowercase hex digest of a file on disk.
+/// Computes a lowercase hexadecimal SHA-256 digest of a file on disk.
 [[nodiscard]] bool ComputeFileIntegrityHashHex(const std::filesystem::path& filePath,
                                                   std::string& outHexDigest);
 

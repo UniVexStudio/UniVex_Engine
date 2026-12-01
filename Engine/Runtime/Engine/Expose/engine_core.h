@@ -924,6 +924,7 @@ private:
     bool m_singleSimulationStepPending = false;
     bool m_transientSimulationSessionActive = false;
     float m_simulationSpeedScale = 1.0F;
+    double m_simulationStepCarry = 0.0;
     bool m_graphicsBackendLossLogged = false;
     bool m_adaptiveResizeFailureLogged = false;
     bool m_integerScaleFallbackLogged = false;

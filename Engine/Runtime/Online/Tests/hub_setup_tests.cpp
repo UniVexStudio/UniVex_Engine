@@ -30,8 +30,15 @@ void WritePayload(const std::filesystem::path& archive, const std::vector<std::p
         std::memcpy(header.data(), name.data(), name.size());
         std::snprintf(header.data() + 100, 8, "%07o", 0755U);
         std::snprintf(header.data() + 124, 12, "%011llo", static_cast<unsigned long long>(contents.size()));
+        std::memset(header.data() + 148, ' ', 8U);
         header[156] = '0';
         std::memcpy(header.data() + 257, "ustar", 6);
+        unsigned checksum = 0U;
+        for (const char ch : header) {
+            checksum += static_cast<unsigned char>(ch);
+        }
+        std::snprintf(header.data() + 148, 7, "%06o", checksum);
+        header[155] = ' ';
         tar.append(header.data(), header.size());
         tar.append(contents);
         tar.append((512U - (contents.size() % 512U)) % 512U, '\0');

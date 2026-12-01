@@ -264,7 +264,8 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativeTimestampMetadata) {
     const std::filesystem::path slotPath = saveDirectory / "slot_18.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
-    std::vector<std::byte> payload = originalFile->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(originalFile->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
     std::uint32_t metadataLength = 0U;
     std::memcpy(&metadataLength, payload.data(), sizeof(metadataLength));
@@ -278,7 +279,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativeTimestampMetadata) {
     ASSERT_NE(timestampValueEnd, std::string::npos);
     metadataText.replace(timestampValueOffset, timestampValueEnd - timestampValueOffset, "-1");
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(18, loadedManager).empty());
@@ -295,7 +296,8 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativePlaytimeMetadata) {
     const std::filesystem::path slotPath = saveDirectory / "slot_17.aesave";
     const auto originalFile = Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(originalFile.has_value());
-    std::vector<std::byte> payload = originalFile->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(originalFile->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
     std::uint32_t metadataLength = 0U;
     std::memcpy(&metadataLength, payload.data(), sizeof(metadataLength));
@@ -308,7 +310,7 @@ TEST_F(SaveGameSystemTest, Load_RejectsTamperedNegativePlaytimeMetadata) {
     ASSERT_EQ(validToken.size(), invalidToken.size());
     metadataText.replace(playtimeOffset, validToken.size(), invalidToken);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(17, loadedManager).empty());
@@ -442,13 +444,14 @@ TEST_F(SaveGameSystemTest, Load_PayloadWithBogusLengthPrefix_ReturnsEmptyVectorW
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
-    std::vector<std::byte> payload = file->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(file->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
     // Overwrite the metadataJsonLength prefix with an absurdly large value, so
     // SplitSavePayload's bounds check fails deterministically.
     const std::uint32_t bogusLength = 0xFFFFFFFFU;
     std::memcpy(payload.data(), &bogusLength, sizeof(bogusLength));
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     EntityManager freshManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(12, freshManager).empty());
@@ -634,7 +637,8 @@ TEST_F(SaveGameSystemTest, SaveGameSystem_LoadsRegisteredVersionTransformAtomica
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
-    std::vector<std::byte> payload = file->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(file->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
     std::uint32_t metadataLength = 0U;
     std::memcpy(&metadataLength, payload.data(), sizeof(metadataLength));
@@ -646,7 +650,7 @@ TEST_F(SaveGameSystemTest, SaveGameSystem_LoadsRegisteredVersionTransformAtomica
     ASSERT_NE(tokenOffset, std::string::npos);
     metadataText.replace(tokenOffset, currentVersionToken.size(), "\"payloadSchemaVersion\":0");
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     ASSERT_TRUE(saveGameSystem.RegisterMigration(0U, 1U, [](std::vector<std::byte>& payloadBytes, std::string& reason) {
         const std::string oldToken = "\"payloadSchemaVersion\":0";
@@ -682,7 +686,8 @@ TEST_F(SaveGameSystemTest, LegacyMetadataMigrationRunsBeforeDecodeForLoadAndMeta
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
-    std::vector<std::byte> payload = file->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(file->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
     std::uint32_t metadataLength = 0U;
     std::memcpy(&metadataLength, payload.data(), sizeof(metadataLength));
@@ -701,7 +706,7 @@ TEST_F(SaveGameSystemTest, LegacyMetadataMigrationRunsBeforeDecodeForLoadAndMeta
     metadataText.replace(playtimeOffset, currentPlaytimeKey.size(), legacyPlaytimeKey);
     ASSERT_EQ(metadataText.size(), metadataLength);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     ASSERT_TRUE(saveGameSystem.RegisterMigration(0U, 1U, [](std::vector<std::byte>& payloadBytes, std::string& reason) {
         std::string text(reinterpret_cast<const char*>(payloadBytes.data()), payloadBytes.size());
@@ -764,7 +769,8 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
     std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file =
         Asset::ReadAeFile(slotPath);
     ASSERT_TRUE(file.has_value());
-    std::vector<std::byte> payload = file->second;
+    std::vector<std::byte> payload;
+    ASSERT_TRUE(DecompressSavePayload(file->second, payload));
     ASSERT_GE(payload.size(), sizeof(std::uint32_t));
 
     std::uint32_t metadataLength = 0U;
@@ -778,7 +784,7 @@ TEST_F(SaveGameSystemTest, Load_UnsupportedSchemaReportsBoundedMigrationDiagnost
     metadataText.replace(tokenOffset, currentVersionToken.size(), "\"payloadSchemaVersion\":9");
     ASSERT_EQ(metadataText.size(), metadataLength);
     std::memcpy(payload.data() + sizeof(metadataLength), metadataText.data(), metadataLength);
-    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, payload));
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, CompressSavePayload(payload)));
 
     EntityManager freshManager(memoryManager.GetDefaultAllocator(), eventSystem);
     EXPECT_TRUE(saveGameSystem.Load(14, freshManager).empty());
@@ -908,6 +914,79 @@ TEST(SaveGameSystem, Save_DirectoryPreparationFailureSkipsSceneSerialization) {
     EXPECT_EQ(sceneSerializer.saveCallCount, 0);
 
     std::filesystem::remove(blockerFile);
+}
+
+TEST_F(SaveGameSystemTest, Save_IncompressiblePayloadIsChecksummedAndCorruptionFails) {
+    const Entity entity = entityManager.CreateEntity();
+    entityManager.AddComponent<Rigid3DComponent>(entity, Rigid3DComponent{3.5F, false});
+    ASSERT_TRUE(saveGameSystem.Save(11, entityManager, {entity}, GameStateMetadata{}));
+
+    const std::filesystem::path slotPath = saveDirectory / "slot_11.aesave";
+    const auto originalFile = Asset::ReadAeFile(slotPath);
+    ASSERT_TRUE(originalFile.has_value());
+    std::vector<std::byte> tampered = originalFile->second;
+    ASSERT_FALSE(tampered.empty());
+    tampered.back() ^= std::byte{0x01};
+    ASSERT_TRUE(Asset::WriteAeFile(slotPath, Asset::AssetKind::Save, tampered));
+
+    EXPECT_FALSE(saveGameSystem.GetSaveMetadata(11).has_value());
+    EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
+    EXPECT_TRUE(saveGameSystem.Load(11, loadedManager).empty());
+}
+
+TEST_F(SaveGameSystemTest, Load_RecoversFromBackupWhenPrimarySaveIsCorrupted) {
+    const Entity first = entityManager.CreateEntity();
+    entityManager.AddComponent<Rigid3DComponent>(first, Rigid3DComponent{7.5F, false});
+    GameStateMetadata firstMeta;
+    firstMeta.saveName = "Checkpoint A";
+    ASSERT_TRUE(saveGameSystem.Save(12, entityManager, {first}, firstMeta));
+
+    const Entity second = entityManager.CreateEntity();
+    entityManager.AddComponent<Rigid3DComponent>(second, Rigid3DComponent{9.5F, true});
+    GameStateMetadata secondMeta;
+    secondMeta.saveName = "Checkpoint B";
+    ASSERT_TRUE(saveGameSystem.Save(12, entityManager, {second}, secondMeta));
+
+    const std::filesystem::path slotPath = saveDirectory / "slot_12.aesave";
+    ASSERT_TRUE(std::filesystem::exists(saveDirectory / "slot_12.aesave.bak"));
+    {
+        std::ofstream corrupt(slotPath, std::ios::binary | std::ios::trunc);
+        corrupt << "corrupted-bytes";
+    }
+
+    const std::optional<GameStateMetadata> recoveredMeta = saveGameSystem.GetSaveMetadata(12);
+    ASSERT_TRUE(recoveredMeta.has_value());
+    EXPECT_EQ(recoveredMeta->saveName, "Checkpoint A");
+
+    EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
+    const std::vector<Entity> roots = saveGameSystem.Load(12, loadedManager);
+    ASSERT_EQ(roots.size(), 1U);
+    EXPECT_FLOAT_EQ(loadedManager.GetComponent<Rigid3DComponent>(roots[0]).mass, 7.5F);
+}
+
+TEST_F(SaveGameSystemTest, Load_SucceedsOnReadOnlySaveDirectory) {
+    const Entity entity = entityManager.CreateEntity();
+    entityManager.AddComponent<Rigid3DComponent>(entity, Rigid3DComponent{4.25F, false});
+    ASSERT_TRUE(saveGameSystem.Save(19, entityManager, {entity}, GameStateMetadata{}));
+
+#if !defined(_WIN32)
+    std::error_code ec;
+    std::filesystem::permissions(
+        saveDirectory,
+        std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec,
+        std::filesystem::perm_options::replace, ec);
+    ASSERT_FALSE(ec);
+#endif
+    EntityManager loadedManager(memoryManager.GetDefaultAllocator(), eventSystem);
+    const std::vector<Entity> roots = saveGameSystem.Load(19, loadedManager);
+#if !defined(_WIN32)
+    std::filesystem::permissions(
+        saveDirectory,
+        std::filesystem::perms::owner_all,
+        std::filesystem::perm_options::replace, ec);
+#endif
+    ASSERT_EQ(roots.size(), 1U);
+    EXPECT_FLOAT_EQ(loadedManager.GetComponent<Rigid3DComponent>(roots[0]).mass, 4.25F);
 }
 
 } // namespace

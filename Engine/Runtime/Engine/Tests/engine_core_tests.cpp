@@ -88,6 +88,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 #include "scene_serializer.h"
+#include "animation_graph_component.h"
 #include "animation_sequencer.h"
 #include "skeleton_3d.h"
 #include "bone_attachment_3d.h"
@@ -6674,6 +6675,161 @@ TEST(EngineCoreTest, Plugins_TheProjectsPluginsAreFoundLoadedAndTheSwitchedOffOn
     EXPECT_EQ(disabled->state, Plugins::PluginState::Disabled) << "its bad library was never opened";
     engine.Shutdown();
     std::filesystem::remove_all(project);
+}
+
+TEST(EngineCoreTest, Plugins_OptInEnabledByDefaultFalsePersistsAcrossRestart) {
+    const std::filesystem::path project = "ae_engine_core_tests_optin_plugins_project";
+    std::filesystem::remove_all(project);
+    const std::filesystem::path optInDir = project / "Plugins" / "optin";
+    std::filesystem::create_directories(optInDir);
+    const std::string platform(Plugins::PluginManager::CurrentPlatform());
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_VALID_PATH}, optInDir / "plugin.bin");
+    std::ofstream(optInDir / "plugin.json")
+        << R"({"id":"ae.test-plugin","version":"1.0.0","enabledByDefault":false,"libraries":{")"
+        << platform << R"(":"plugin.bin"}})";
+    std::ofstream(project / "Plugins" / "plugins.json")
+        << R"({"disabled":[],"enabled":["ae.test-plugin"]})";
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = project;
+    config.enginePluginsDirectory = project / "no-engine-plugins";
+    EngineCore engine(config);
+    engine.Init();
+    Plugins::PluginManager* const manager = engine.GetPluginManager();
+    ASSERT_NE(manager, nullptr);
+    const Plugins::PluginInfo* optIn = manager->Find("ae.test-plugin");
+    ASSERT_NE(optIn, nullptr);
+    EXPECT_EQ(optIn->state, Plugins::PluginState::Loaded) << optIn->reason;
+    EXPECT_TRUE(optIn->enabled);
+    engine.Shutdown();
+    std::filesystem::remove_all(project);
+}
+
+TEST(EngineCoreTest, SyncAnimation_RetainsBlendSpaceClipsBeyondGcThreshold) {
+    const std::filesystem::path dir = "ae_engine_core_tests_blendspace_gc";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    EngineConfig config = MakeTestConfig();
+    config.assetDatabaseFilePath = dir / "assets.aeassetdb";
+    config.settingsFilePath = dir / "settings.aesettings";
+    config.projectSettingsFilePath = dir / "project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Asset::IAssetDatabase& assetDatabase = engine.GetServices().GetAssetDatabase();
+    Asset::IAssetManager& assetManager = engine.GetServices().GetAssetManager();
+
+    Asset::AnimationClipAsset baseClip;
+    baseClip.clipId = "idle";
+    baseClip.durationSeconds = 0.5;
+    Asset::AnimationAssetSample s0;
+    s0.pose.position = Math::Vector3{0.0F, 1.0F, 0.0F};
+    baseClip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {s0}}};
+
+    const std::filesystem::path blendPath = dir / "blend_kept.aeanim";
+    ASSERT_TRUE(Asset::SaveAnimationClipAsset(baseClip, blendPath));
+    const Asset::AssetGuid blendGuid = assetDatabase.Register(blendPath);
+
+    // Load blendGuid via a temporary sequencer first so it sits in m_animationClips alongside the
+    // 66 filler clips (> 64U GC threshold), while referenced ONLY by the AnimationGraph BlendSpace1D.
+    std::vector<Scene::Entity> fillerEntities;
+    for (int i = 0; i < 66; ++i) {
+        const std::filesystem::path p = dir / ("filler_" + std::to_string(i) + ".aeanim");
+        ASSERT_TRUE(Asset::SaveAnimationClipAsset(baseClip, p));
+        const Asset::AssetGuid g = assetDatabase.Register(p);
+        const Scene::Entity e = entityManager.CreateEntity();
+        Scene::AnimationSequencerComponent seq{};
+        seq.clip = g;
+        entityManager.AddComponent<Scene::AnimationSequencerComponent>(e, seq);
+        fillerEntities.push_back(e);
+    }
+    const Scene::Entity tempHolder = entityManager.CreateEntity();
+    {
+        Scene::AnimationSequencerComponent seq{};
+        seq.clip = blendGuid;
+        entityManager.AddComponent<Scene::AnimationSequencerComponent>(tempHolder, seq);
+    }
+
+    const Scene::Entity graphEntity = entityManager.CreateEntity();
+    {
+        Scene::AnimationGraphComponent graph{};
+        Scene::AnimationGraphNode outNode{};
+        outNode.id = 1U;
+        outNode.kind = Scene::AnimationGraphNodeKind::Output;
+        outNode.inputs = {2U};
+        Scene::AnimationGraphNode blendNode{};
+        blendNode.id = 2U;
+        blendNode.kind = Scene::AnimationGraphNodeKind::BlendSpace1D;
+        Scene::AnimationBlendPoint pt{};
+        pt.position = Math::Vector2{0.0F, 0.0F};
+        pt.clip = blendGuid;
+        blendNode.blendPoints = {pt};
+        graph.nodes = {outNode, blendNode};
+        entityManager.AddComponent<Scene::AnimationGraphComponent>(graphEntity, graph);
+    }
+
+    // Pump until all 67 clips finish async loading into m_animationClips, then drop all sequencers.
+    const auto waitStart = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(5) &&
+           assetManager.GetLoadedAssetCount() < 67U) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        engine.TickFrame();
+    }
+    ASSERT_GE(assetManager.GetLoadedAssetCount(), 67U);
+    entityManager.DestroyEntity(tempHolder);
+    for (const Scene::Entity e : fillerEntities) {
+        entityManager.DestroyEntity(e);
+    }
+    // Pump a frame so m_animationClips GC (> 64 -> sweep) runs, then collect unreferenced assets.
+    engine.TickFrame();
+    assetManager.CollectGarbage();
+    EXPECT_EQ(assetManager.GetLoadState(blendGuid), Asset::AssetLoadState::Loaded);
+
+    engine.Shutdown();
+    std::filesystem::remove_all(dir);
+}
+
+TEST(EngineCoreTest, SimulationSpeedScale_SlowMotionScalesFixedStepsFractionally) {
+    EngineConfig config = MakeTestConfig();
+    config.fixedUpdateFps = 1000.0;
+    config.maxFixedStepsPerFrame = 8;
+    config.settingsFilePath = "ae_slowmo_test.aesettings";
+    config.projectSettingsFilePath = "ae_slowmo_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+
+    auto runDropTest = [&](const float speedScale) {
+        EXPECT_TRUE(engine.SetSimulationSpeedScale(speedScale));
+        const Scene::Entity body = entityManager.CreateEntity();
+        Scene::TransformComponent local{};
+        local.localPosition = Math::Vector3{0.0F, 10.0F, 0.0F};
+        sceneGraph.AttachTransform(entityManager, body, local);
+        entityManager.AddComponent<Scene::Rigid3DComponent>(body);
+        for (int frame = 0; frame < 30; ++frame) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            engine.TickFrame();
+        }
+        const float y = entityManager.GetComponent<Scene::WorldTransformComponent>(body).worldPosition.y;
+        entityManager.DestroyEntity(body);
+        return 10.0F - y;
+    };
+
+    const float normalDrop = runDropTest(1.0F);
+    const float slowDrop = runDropTest(0.25F);
+    EXPECT_GT(normalDrop, 0.0F);
+    EXPECT_GT(slowDrop, 0.0F);
+    EXPECT_LT(slowDrop, normalDrop * 0.35F);
+
+    engine.Shutdown();
+    std::filesystem::remove("ae_slowmo_test.aesettings");
+    std::filesystem::remove("ae_slowmo_test.project.aesettings");
 }
 
 } // namespace

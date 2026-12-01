@@ -536,7 +536,10 @@ void EditorDockPanels::FeedTimeline(const bool shown, const float gpuMs) {
     frame.gpuMs = gpuMs;
     frame.drawCalls = static_cast<int>(diagnostics.meshDrawCallsRecorded + diagnostics.decalDrawCallsRecorded +
                                        diagnostics.primitiveItemsExtracted);
-    frame.triangles = static_cast<int>(diagnostics.decalTrianglesExtracted);
+    frame.triangles = static_cast<int>(diagnostics.meshTrianglesRecorded +
+                                       diagnostics.primitiveTrianglesRecorded +
+                                       diagnostics.decalTrianglesExtracted +
+                                       diagnostics.vfxInstancesDrawn * 2U);
     if (m_editor.m_profilerCapture.IsActive()) {
         const Core::DiagnosticCaptureBundle live = m_editor.m_profilerCapture.Snapshot();
         std::uint64_t latest = 0U;

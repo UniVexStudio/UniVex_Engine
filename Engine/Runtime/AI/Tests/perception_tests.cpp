@@ -210,4 +210,16 @@ TEST(PerceptionTest, Validity_RejectsBrokenSensorsEmittersAndVectors) {
     EXPECT_FALSE(IsBlackboardComponentValid(dupeVectors));
 }
 
+TEST(PerceptionTest, Sight_HandlesEmptyOcclusionQuerySafely) {
+    PerceptionComponent sensor = MakeSensor();
+    sensor.requiresLineOfSight = true;
+    const std::vector<SightTarget> candidates{
+        SightTarget{MakeEntity(5U), Math::Vector3{0.0F, 0.0F, -4.0F}},
+    };
+    const SightResult seen =
+        SenseSight(Math::Vector3{}, Math::Vector3{0.0F, 0.0F, -1.0F}, sensor, candidates, {});
+    EXPECT_TRUE(seen.visible);
+    EXPECT_EQ(seen.entity, MakeEntity(5U));
+}
+
 } // namespace AE::Scene::Tests

@@ -146,7 +146,7 @@ void ImaAdpcmVoiceCodec::DecodeFrame(const std::span<const std::uint8_t> encoded
                                            const std::size_t sampleCount,
                                            std::vector<float>& outMonoPcm) {
     outMonoPcm.clear();
-    if (encoded.size() < 4U || sampleCount == 0U) {
+    if (encoded.size() < 4U || sampleCount == 0U || sampleCount > kMaximumVoiceFrameSamples) {
         return;
     }
     outMonoPcm.reserve(sampleCount);
@@ -259,19 +259,29 @@ bool VoiceChatSession::CaptureAndEncode(const std::span<const float> monoPcm,
     if (monoPcm.empty() || !m_vad.EvaluateFrame(monoPcm)) {
         return false;
     }
+    const std::span<const float> bounded =
+        monoPcm.size() > kMaximumVoiceFrameSamples
+            ? monoPcm.first(kMaximumVoiceFrameSamples)
+            : monoPcm;
     outPacket.peerId = m_localPeerId;
     outPacket.sequence = m_txSequence++;
     outPacket.sampleRateHz = sampleRateHz > 0U ? sampleRateHz : kDefaultVoiceSampleRateHz;
-    outPacket.sampleCount = static_cast<std::uint16_t>(std::min<std::size_t>(monoPcm.size(), 65535U));
+    outPacket.sampleCount = static_cast<std::uint16_t>(bounded.size());
     outPacket.codecId = m_codec->CodecId();
-    m_codec->EncodeFrame(monoPcm, outPacket.payload);
+    m_codec->EncodeFrame(bounded, outPacket.payload);
     return true;
 }
 
 void VoiceChatSession::ReceivePacket(VoiceFramePacket packet) {
+    if (packet.sampleCount > kMaximumVoiceFrameSamples) {
+        return;
+    }
     const std::uint32_t peerId = packet.peerId;
     auto it = m_peerBuffers.find(peerId);
     if (it == m_peerBuffers.end()) {
+        if (m_peerBuffers.size() >= kMaximumVoicePeers) {
+            return;
+        }
         it = m_peerBuffers.emplace(peerId, VoiceJitterBuffer{}).first;
     }
     it->second.PushPacket(std::move(packet));

@@ -5697,6 +5697,7 @@ TEST_F(Renderer3DTest, RenderFrame_MeshSurfaceWithGraphMaterial_DrawsThroughTheG
         << " invalidRefs=" << diagnostics.invalidAssetReferences;
     EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "the mesh's surface graph must be used, not dropped";
     EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+    EXPECT_EQ(diagnostics.meshTrianglesRecorded, 1U);
 
     fs::remove_all(graphDirectory);
 }

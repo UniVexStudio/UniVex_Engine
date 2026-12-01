@@ -232,10 +232,15 @@ void BuildLightClusterGrid(const std::span<const LightData> lights, const LightS
         if (isPerspective) {
             if (centerDepth - radius > safeNear) {
                 const float invMinZ = 1.0F / std::max(centerDepth - radius, safeNear);
-                ndcMinX = (viewPos.x - radius) * projX * invMinZ;
-                ndcMaxX = (viewPos.x + radius) * projX * invMinZ;
-                ndcMinY = (viewPos.y - radius) * projY * invMinZ;
-                ndcMaxY = (viewPos.y + radius) * projY * invMinZ;
+                const float invMaxZ = 1.0F / std::max(centerDepth + radius, safeNear);
+                const float xMin = viewPos.x - radius;
+                const float xMax = viewPos.x + radius;
+                const float yMin = viewPos.y - radius;
+                const float yMax = viewPos.y + radius;
+                ndcMinX = std::min(xMin * projX * invMinZ, xMin * projX * invMaxZ);
+                ndcMaxX = std::max(xMax * projX * invMinZ, xMax * projX * invMaxZ);
+                ndcMinY = std::min(yMin * projY * invMinZ, yMin * projY * invMaxZ);
+                ndcMaxY = std::max(yMax * projY * invMinZ, yMax * projY * invMaxZ);
             }
         } else {
             ndcMinX = (viewPos.x - radius) * projX;

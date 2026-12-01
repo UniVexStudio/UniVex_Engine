@@ -174,4 +174,19 @@ TEST(NativePluginHostTest, ReloadAfterUnload_Succeeds) {
     EXPECT_TRUE(host.Unload("ae.test-plugin"));
 }
 
+TEST(NativePluginHostTest, LoadExpectedIdMismatch_RejectsWithoutRegistering) {
+    NativePluginRegistry registry;
+    NativePluginHost host(registry);
+    const NativePluginLoadResult mismatch = host.Load(kValidPluginPath, {}, "ae.other-plugin");
+    EXPECT_EQ(mismatch.code, NativePluginLoadCode::ManifestRejected);
+    EXPECT_FALSE(host.IsLoaded("ae.test-plugin"));
+    EXPECT_FALSE(host.IsLoaded("ae.other-plugin"));
+    EXPECT_EQ(host.LoadedCount(), 0U);
+    EXPECT_EQ(registry.GetManifestCount(), 0U);
+
+    const NativePluginLoadResult matched = host.Load(kValidPluginPath, {}, "ae.test-plugin");
+    EXPECT_TRUE(matched.IsLoaded()) << matched.message;
+    EXPECT_TRUE(host.Unload("ae.test-plugin"));
+}
+
 } // namespace AE::Plugins::Tests
