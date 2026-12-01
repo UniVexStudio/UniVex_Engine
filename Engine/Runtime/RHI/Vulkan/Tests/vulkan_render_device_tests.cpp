@@ -16,6 +16,7 @@
 
 
 #include "vulkan_render_device.h"
+#include "vulkan_pipeline_cache_blob.h"
 
 #include <gtest/gtest.h>
 
@@ -24,6 +25,7 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -6862,6 +6864,54 @@ TEST(VulkanPipelineCacheTest, CorruptCacheFileDoesNotBreakDeviceCreation) {
         << "a corrupt pipeline cache blob must be tolerated at device creation";
 
     remove_all(directory, cleanupError);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache blob I/O: device-independent, so it is verified on every host.
+// ---------------------------------------------------------------------------
+
+TEST(VulkanPipelineCacheBlobTest, WriteThenReadRoundTripsBytes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vk_cache_blob_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path file = directory / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0x01}, std::byte{0x02}, std::byte{0xFF}, std::byte{0x00}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, MissingFileReadsAsEmpty) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_absent.bin";
+    std::error_code cleanupError;
+    remove(file, cleanupError);
+    EXPECT_TRUE(ReadVulkanPipelineCacheBlob(file).empty());
+}
+
+TEST(VulkanPipelineCacheBlobTest, WriteCreatesParentDirectories) {
+    using namespace std::filesystem;
+    const path root = temp_directory_path() / "ae_vk_cache_blob_nested";
+    std::error_code cleanupError;
+    remove_all(root, cleanupError);
+    const path file = root / "deeper" / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0xAB}, std::byte{0xCD}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_TRUE(exists(file));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(root, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, EmptyPayloadIsRefused) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_empty.bin";
+    EXPECT_FALSE(WriteVulkanPipelineCacheBlob(file, std::span<const std::byte>{}));
 }
 
 } // namespace AE::Render::Tests

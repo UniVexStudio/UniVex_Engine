@@ -49,6 +49,8 @@
 
 #include <vulkan/vulkan_core.h>
 
+#include "vulkan_pipeline_cache_blob.h"
+
 #include "spirv_reflect.h"
 
 #include "logging_macros.h"
@@ -2190,18 +2192,7 @@ bool VulkanRenderDevice::Impl::Initialize() {
     // failure here is non-fatal — the device simply falls back to per-launch compilation.
     if (!pipelineCachePath.empty() && vk.vkCreatePipelineCache != nullptr &&
         vk.vkGetPipelineCacheData != nullptr && vk.vkDestroyPipelineCache != nullptr) {
-        std::vector<std::byte> initialData;
-        if (std::error_code existsError; std::filesystem::exists(pipelineCachePath, existsError)) {
-            std::ifstream cacheFile(pipelineCachePath, std::ios::binary | std::ios::ate);
-            if (cacheFile) {
-                const auto byteCount = static_cast<std::streamsize>(cacheFile.tellg());
-                if (byteCount > 0) {
-                    initialData.resize(static_cast<std::size_t>(byteCount));
-                    cacheFile.seekg(0);
-                    cacheFile.read(reinterpret_cast<char*>(initialData.data()), byteCount);
-                }
-            }
-        }
+        const std::vector<std::byte> initialData = ReadVulkanPipelineCacheBlob(pipelineCachePath);
         VkPipelineCacheCreateInfo cacheInfo{};
         cacheInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
         cacheInfo.initialDataSize = initialData.size();
@@ -2845,13 +2836,7 @@ VulkanRenderDevice::~VulkanRenderDevice() {
                     cacheSize > 0U) {
                     std::vector<std::byte> cacheData(cacheSize);
                     if (m_impl->vk.vkGetPipelineCacheData(m_impl->device, m_impl->pipelineCache, &cacheSize, cacheData.data()) == VK_SUCCESS) {
-                        std::error_code directoryError;
-                        std::filesystem::create_directories(m_impl->pipelineCachePath.parent_path(), directoryError);
-                        std::ofstream cacheFile(m_impl->pipelineCachePath, std::ios::binary | std::ios::trunc);
-                        if (cacheFile) {
-                            cacheFile.write(reinterpret_cast<const char*>(cacheData.data()),
-                                            static_cast<std::streamsize>(cacheSize));
-                        } else {
+                        if (!WriteVulkanPipelineCacheBlob(m_impl->pipelineCachePath, cacheData)) {
                             AE_WARNING("VulkanRenderDevice: could not write pipeline cache to '{}'",
                                        m_impl->pipelineCachePath.string());
                         }
