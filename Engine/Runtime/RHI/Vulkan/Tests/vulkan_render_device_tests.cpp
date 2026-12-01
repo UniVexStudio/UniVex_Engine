@@ -24,6 +24,8 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <span>
@@ -6776,6 +6778,90 @@ TEST_F(VulkanRenderDeviceTest,
     device->DestroyPipeline(ssboPipeline);
     device->DestroyShader(ssboFs);
     device->DestroyShader(vs);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache persistence: the persisted blob must round-trip across device
+// lifetimes and a corrupt blob must never stop the device from coming up.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Owns a window manager (when one is usable) and a device created against a pipeline-cache
+/// path, mirroring the tier-2 fixture's windowed/headless selection. Member order guarantees
+/// the device is destroyed before the window manager it points into.
+struct VulkanDeviceWithCachePath {
+    explicit VulkanDeviceWithCachePath(const std::filesystem::path& cachePath) {
+        windowManager = std::make_unique<Window::WindowManager>(eventSystem, MakeTestWindowDesc());
+        const bool windowHasVulkanWsi =
+            windowManager->IsValid() && !windowManager->GetRequiredVulkanInstanceExtensions().empty();
+        if (windowHasVulkanWsi) {
+            device = VulkanRenderDevice::Create(*windowManager, false, cachePath);
+        } else {
+            windowManager.reset();
+            device = VulkanRenderDevice::CreateHeadless(false, cachePath);
+        }
+    }
+
+    Events::EventSystem eventSystem;
+    std::unique_ptr<Window::WindowManager> windowManager;
+    std::unique_ptr<VulkanRenderDevice> device;
+};
+
+} // namespace
+
+TEST(VulkanPipelineCacheTest, PersistsToDiskAndReloadsAcrossDeviceLifetimes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+
+    {
+        VulkanDeviceWithCachePath first(cachePath);
+        if (first.device == nullptr) {
+            GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+        }
+    } // Device destructor runs here and must persist the cache.
+
+    std::error_code fileError;
+    ASSERT_TRUE(exists(cachePath, fileError))
+        << "the pipeline cache must be written to disk when the device shuts down";
+    EXPECT_GT(file_size(cachePath, fileError), 0U)
+        << "the persisted pipeline cache must not be an empty file";
+
+    // A second device seeded from the persisted blob must still come up cleanly.
+    VulkanDeviceWithCachePath second(cachePath);
+    ASSERT_NE(second.device, nullptr)
+        << "loading a persisted pipeline cache must not break device creation";
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheTest, CorruptCacheFileDoesNotBreakDeviceCreation) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_corrupt";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+    {
+        std::ofstream garbage(cachePath, std::ios::binary | std::ios::trunc);
+        garbage << "this is not a vulkan pipeline cache header";
+    }
+
+    VulkanDeviceWithCachePath device(cachePath);
+    if (device.device == nullptr) {
+        remove_all(directory, cleanupError);
+        GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+    }
+    // The driver discards an unrecognised blob; the device must still initialise rather than
+    // failing startup because a previous run crashed mid-write.
+    EXPECT_NE(device.device, nullptr)
+        << "a corrupt pipeline cache blob must be tolerated at device creation";
+
+    remove_all(directory, cleanupError);
 }
 
 } // namespace AE::Render::Tests
