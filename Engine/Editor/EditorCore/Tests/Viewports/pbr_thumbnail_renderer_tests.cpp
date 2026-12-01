@@ -10,6 +10,7 @@
 
 #include "event_system.h"
 #include "material_asset.h"
+#include "material_graph_asset.h"
 #include "material_thumbnail_renderer.h"
 #include "mesh_asset.h"
 #include "mesh_thumbnail_renderer.h"
@@ -120,6 +121,61 @@ TEST(PbrThumbnailRendererTest, MaterialAndMeshThumbnailsCompileAndRenderOnRealOp
 
     meshRenderer.Shutdown();
     materialRenderer.Shutdown();
+}
+
+// The material's own preview (the .aemat's thumbnail) must show the graph it assigned, not the flat
+// material. This is the path Editor::GetMaterialThumbnail now drives: compile the graph, install its
+// snippet, render, then clear so a material without a graph never inherits it.
+TEST(PbrThumbnailRendererTest, AssignedGraphDrivesTheMaterialPreviewSurface) {
+    Events::EventSystem eventSystem;
+    Window::WindowManager windowManager(eventSystem, MakeThumbnailGlWindowDesc());
+    if (!windowManager.IsValid()) {
+        GTEST_SKIP() << "No display available for OpenGL 3.3 thumbnail verification - skipping";
+    }
+
+    MaterialThumbnailRenderer renderer;
+    renderer.Initialize();
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    graph.nodes[0].value = {1.0F, 0.0F, 0.0F, 1.0F}; // BaseColor = pure red
+    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(compiled.ok);
+    ASSERT_FALSE(compiled.snippet.empty());
+
+    Asset::MaterialAsset material{};
+    material.albedoColor = Math::Color{0.0F, 1.0F, 0.0F}; // green, so a graph that applies is obvious
+
+    constexpr int kSize = 128;
+    const std::size_t centerIdx =
+        (static_cast<std::size_t>(kSize / 2) * static_cast<std::size_t>(kSize) + static_cast<std::size_t>(kSize / 2)) * 4U;
+
+    const std::uintptr_t plainTex = renderer.RenderThumbnail(material, MaterialThumbnailTextures{}, kSize, kSize);
+    ASSERT_NE(plainTex, 0U);
+    const std::vector<std::uint8_t> plain = ReadTextureRgba8(plainTex, kSize, kSize);
+    EXPECT_GT(static_cast<int>(plain[centerIdx + 1U]), static_cast<int>(plain[centerIdx + 0U]))
+        << "a material without a graph previews its own green albedo";
+    GLuint plainGl = static_cast<GLuint>(plainTex);
+    glDeleteTextures(1, &plainGl);
+
+    ASSERT_TRUE(renderer.SetGraphSnippet(compiled.snippet, 0.0F, false));
+    const std::uintptr_t graphTex = renderer.RenderThumbnail(material, MaterialThumbnailTextures{}, kSize, kSize);
+    ASSERT_NE(graphTex, 0U);
+    const std::vector<std::uint8_t> shaded = ReadTextureRgba8(graphTex, kSize, kSize);
+    EXPECT_GT(static_cast<int>(shaded[centerIdx + 0U]), static_cast<int>(shaded[centerIdx + 1U]))
+        << "the graph's red BaseColor must win over the material's green albedo";
+    GLuint graphGl = static_cast<GLuint>(graphTex);
+    glDeleteTextures(1, &graphGl);
+
+    ASSERT_TRUE(renderer.SetGraphSnippet(std::string()));
+    const std::uintptr_t resetTex = renderer.RenderThumbnail(material, MaterialThumbnailTextures{}, kSize, kSize);
+    ASSERT_NE(resetTex, 0U);
+    const std::vector<std::uint8_t> reset = ReadTextureRgba8(resetTex, kSize, kSize);
+    EXPECT_GT(static_cast<int>(reset[centerIdx + 1U]), static_cast<int>(reset[centerIdx + 0U]))
+        << "clearing the snippet returns the plain material, so the graph never leaks to another thumbnail";
+    GLuint resetGl = static_cast<GLuint>(resetTex);
+    glDeleteTextures(1, &resetGl);
+
+    renderer.Shutdown();
 }
 
 } // namespace

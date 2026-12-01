@@ -2871,6 +2871,10 @@ private:
     /// back to the generic per-type icon in that case.
     [[nodiscard]] std::uintptr_t GetMaterialThumbnail(const std::filesystem::path& relativePath);
     void ClearMaterialThumbnailCache() noexcept;
+    /// Drops every material's cached preview without touching GL now (textures are retired and freed
+    /// with the rest at shutdown), for a change that can affect more than one material at once - a
+    /// material graph's save reaches every material that uses it. The next draw re-renders them.
+    void RetireAllMaterialThumbnails() noexcept;
     /// Drops one material's cached preview after its asset was saved, so the Asset Table shows
     /// the edit. `absolutePath` is the material file the Inspector wrote; it is matched against the
     /// project content root and ignored when outside it.
