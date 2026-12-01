@@ -13,6 +13,7 @@
 #include "editor.h"
 #include "editor_asset_notice.h"
 #include "engine_core.h"
+#include "material_asset.h"
 
 namespace AE::Editor::Tests {
 namespace {
@@ -112,6 +113,55 @@ TEST(EditorAssetChangeNoticeTest, AnnouncesARecordRegisteredByRelativePath) {
         ASSERT_EQ(announced.size(), 1U);
         EXPECT_EQ(announced.front(), relativeGuid);
         EXPECT_EQ(services.GetAssetDatabase().GetRegisteredAssets().size(), 1U);
+
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::error_code error;
+    std::filesystem::remove_all(scratch, error);
+}
+
+// The Details panel saves a material by writing the file, but the scene draws it through the
+// renderer's material cache, which a thumbnail invalidation does not touch. The save has to announce
+// the write so an edit - a graph, or any other field - reaches the object using the material.
+TEST(EditorAssetChangeNoticeTest, MaterialSaveAnnouncesTheMaterialGuid) {
+    const std::filesystem::path scratch = AE::Tests::MakeTestCaseDirectory("asset_notice_material");
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+    const std::filesystem::path materialPath = content / "Notice.aemat";
+    {
+        Asset::MaterialAsset material{};
+        ASSERT_TRUE(Asset::SaveMaterialAsset(material, materialPath));
+    }
+
+    Core::EngineConfig config = MakeAssetNoticeTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "asset_notice_material.aescene", 16U, &engine);
+        editor.Init();
+        Core::EngineServices& services = engine.GetServices();
+        const Asset::AssetGuid materialGuid = services.GetAssetDatabase().Register(materialPath);
+        ASSERT_NE(materialGuid, Asset::kInvalidAssetGuid);
+
+        std::vector<Asset::AssetGuid> announced;
+        services.GetEventSystem().Subscribe<Asset::AssetReloadedEvent>(
+            [&announced](const Asset::AssetReloadedEvent& event) { announced.push_back(event.guid); });
+
+        ASSERT_TRUE(SaveMaterialAndNotify(services, materialPath, [](Asset::MaterialAsset& material) {
+            material.metallic = 0.5F;
+        }));
+        services.GetEventSystem().DispatchQueued();
+
+        ASSERT_EQ(announced.size(), 1U)
+            << "a material save must announce the material GUID so the scene redraws it";
+        EXPECT_EQ(announced.front(), materialGuid);
+
+        Asset::MaterialAsset reloaded{};
+        ASSERT_TRUE(Asset::LoadMaterialAsset(materialPath, reloaded));
+        EXPECT_FLOAT_EQ(reloaded.metallic, 0.5F) << "the edit is written to the file";
 
         editor.Shutdown();
     }
