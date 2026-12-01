@@ -7,6 +7,7 @@
 #include "i_asset_database.h"
 #include "i_event_system.h"
 #include "i_project_file_index.h"
+#include "material_asset.h"
 
 #include <filesystem>
 #include <system_error>
@@ -44,6 +45,20 @@ void NotifyAssetChangedOnDisk(Core::EngineServices& services, const std::filesys
         return;
     }
     services.GetEventSystem().QueueEvent(Asset::AssetReloadedEvent{guid});
+}
+
+bool SaveMaterialAndNotify(Core::EngineServices& services, const std::filesystem::path& absolutePath,
+                           const std::function<void(Asset::MaterialAsset&)>& change) {
+    Asset::MaterialAsset material{};
+    if (!Asset::LoadMaterialAsset(absolutePath, material)) {
+        return false;
+    }
+    change(material);
+    if (!Asset::SaveMaterialAsset(material, absolutePath)) {
+        return false;
+    }
+    NotifyAssetChangedOnDisk(services, absolutePath);
+    return true;
 }
 
 } // namespace AE::Editor

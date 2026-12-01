@@ -5642,4 +5642,63 @@ TEST_F(Renderer3DTest, MaterialGraph_AShadowPassWithoutDisplacementBindsNoMateri
     EXPECT_EQ(activity.graphTimeUploads, 0U);
 }
 
+// An imported mesh whose SURFACE material assigns a .aematgraph must draw through the graph, the
+// same way a primitive does. The mesh path pre-checks the material GUID against the asset database
+// and drops the material when the lookup comes back empty, so a graph material has to survive that
+// check and still reach the graph program.
+TEST_F(Renderer3DTest, RenderFrame_MeshSurfaceWithGraphMaterial_DrawsThroughTheGraph) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_mesh_graph";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "MeshSurface.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_mesh_graph.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_mesh_graph.aemat");
+
+    assetManager.RegisterLoader<Asset::MeshAsset>(
+        [materialGuid](const std::filesystem::path&, Asset::MeshAsset& mesh) {
+            mesh.vertices = {
+                Asset::MeshVertex{Math::Vector3{-0.5F, -0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 0.0F, 0.0F},
+                Asset::MeshVertex{Math::Vector3{0.5F, -0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 1.0F, 0.0F},
+                Asset::MeshVertex{Math::Vector3{0.0F, 0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 0.5F, 1.0F},
+            };
+            mesh.indices = {0U, 1U, 2U};
+            mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{}, Math::Vector3{0.5F, 0.5F, 0.5F});
+            mesh.materialGuids = {materialGuid};
+            mesh.surfaces = {Asset::MeshSurface{0U, 3U, 0U}};
+            return true;
+        });
+    // No vertex/fragment shader: the built-in lit program is the shader, with the graph spliced in.
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            material.albedoColor = Math::Color{0.2F, 0.4F, 0.6F};
+            return true;
+        });
+    // The object names no material; the mesh's own surface material decides.
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.meshDrawCallsRecorded, 1U)
+        << "meshItems=" << diagnostics.meshItemsExtracted
+        << " pendingLoads=" << diagnostics.pendingAssetLoads
+        << " failedLoads=" << diagnostics.failedAssetLoads
+        << " usingGraph=" << diagnostics.materialsUsingGraph
+        << " fallbacks=" << diagnostics.materialGraphFallbacks
+        << " compileFails=" << diagnostics.materialGraphCompileFailures
+        << " invalidRefs=" << diagnostics.invalidAssetReferences;
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "the mesh's surface graph must be used, not dropped";
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+
+    fs::remove_all(graphDirectory);
+}
+
 } // namespace AE::Render::Tests

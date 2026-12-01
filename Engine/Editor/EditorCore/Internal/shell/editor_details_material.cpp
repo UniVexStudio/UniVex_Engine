@@ -8,6 +8,7 @@
 #include "texture_asset.h"
 
 #include "editor_asset_thumbnail.h"
+#include "editor_asset_notice.h"
 
 #include "asset_guid.h"
 #include "color.h"
@@ -167,12 +168,10 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
     // thumbnails and the renderer pick up the new file (as the previous Inspector did).
     Editor& editor = m_editor;
     const auto edit = [&editor, absolutePath](const std::function<void(Material&)>& change) {
-        Material material{};
-        if (!Asset::LoadMaterialAsset(absolutePath, material)) {
-            return;
-        }
-        change(material);
-        if (Asset::SaveMaterialAsset(material, absolutePath)) {
+        // SaveMaterialAndNotify writes the file and announces the new bytes, so both the Content
+        // Browser thumbnail (invalidated here) and the renderer's material cache - which is what the
+        // scene actually draws the object with - rebuild from the saved file next frame.
+        if (SaveMaterialAndNotify(editor.GetActiveServices(), absolutePath, change)) {
             editor.InvalidateMaterialThumbnailCache(absolutePath);
         }
     };
