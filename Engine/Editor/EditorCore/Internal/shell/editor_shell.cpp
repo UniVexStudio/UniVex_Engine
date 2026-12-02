@@ -763,18 +763,25 @@ void EditorShell::ShowTerrainBrushMenu() {
     if (!m_terrainBrushButton) {
         return;
     }
+    const auto syncPreview = [this] {
+        if (m_gizmos) {
+            m_gizmos->SetTerrainBrushPreview(m_terrainBrushEnabled, m_terrainBrushSettings.radiusMetres);
+        }
+    };
     std::vector<prism::MenuItem> items;
-    items.push_back(prism::MenuItem::Check("Terrain Brush Active", m_terrainBrushEnabled, [this] {
+    items.push_back(prism::MenuItem::Check("Terrain Brush Active", m_terrainBrushEnabled, [this, syncPreview] {
         m_terrainBrushEnabled = !m_terrainBrushEnabled;
+        syncPreview();
     }));
     items.push_back(prism::MenuItem::Sep());
 
     {
         std::vector<prism::MenuItem> modes;
         const auto addMode = [&](const char* label, const EditorTerrainBrushMode mode) {
-            modes.push_back(prism::MenuItem::Check(label, m_terrainBrushSettings.mode == mode, [this, mode] {
+            modes.push_back(prism::MenuItem::Check(label, m_terrainBrushSettings.mode == mode, [this, mode, syncPreview] {
                 m_terrainBrushSettings.mode = mode;
                 m_terrainBrushEnabled = true;
+                syncPreview();
             }));
         };
         addMode("Raise", EditorTerrainBrushMode::Raise);
@@ -791,7 +798,11 @@ void EditorShell::ShowTerrainBrushMenu() {
             char buf[32];
             std::snprintf(buf, sizeof(buf), "%.0f m", static_cast<double>(r));
             radii.push_back(prism::MenuItem::Check(buf, std::abs(m_terrainBrushSettings.radiusMetres - r) < 0.01F,
-                                                   [this, r] { m_terrainBrushSettings.radiusMetres = r; }));
+                                                   [this, r, syncPreview] {
+                                                       m_terrainBrushSettings.radiusMetres = r;
+                                                       m_terrainBrushEnabled = true;
+                                                       syncPreview();
+                                                   }));
         }
         items.push_back(prism::MenuItem::Sub("Brush Radius", std::move(radii), prism::Icon::Sphere));
     }

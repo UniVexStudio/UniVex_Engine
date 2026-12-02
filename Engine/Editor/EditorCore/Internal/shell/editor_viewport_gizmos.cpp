@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cmath>
+#include <cstdio>
 #include <functional>
 #include <array>
 #include <cstddef>
@@ -789,6 +790,14 @@ void EditorViewportGizmos::SetDropPreview(std::optional<std::array<float, 3>> wo
     }
 }
 
+void EditorViewportGizmos::SetTerrainBrushPreview(const bool active, const float radiusMetres) noexcept {
+    if (m_terrainBrushPreviewActive != active || m_terrainBrushRadiusMetres != radiusMetres) {
+        m_terrainBrushPreviewActive = active;
+        m_terrainBrushRadiusMetres = radiusMetres;
+        invalidate();
+    }
+}
+
 void EditorViewportGizmos::paint(prism::Canvas& c) {
     if (!m_cameraValid) {
         return;
@@ -901,6 +910,41 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
     // Corner navigation.
     if (!m_gameWorkspace) {
         m_nav.draw(c);
+    }
+    // Terrain brush 3D radius ring gizmo under the cursor.
+    if (m_terrainBrushPreviewActive && m_cameraValid && prism::Application::exists()) {
+        const prism::Vec2 cursor = prism::Application::get().mousePos();
+        if (rect().contains(cursor)) {
+            if (const std::optional<std::array<float, 3>> hit = WorldPointUnder(cursor)) {
+                constexpr int kSegments = 32;
+                constexpr float kTwoPi = 6.28318530718F;
+                const float r = std::max(0.1F, m_terrainBrushRadiusMetres);
+                const float cx = (*hit)[0];
+                const float cy = (*hit)[1] + 0.05F;
+                const float cz = (*hit)[2];
+                const prism::Color ringColor = prism::theme().highlight;
+                for (int i = 0; i < kSegments; ++i) {
+                    const float a0 = (static_cast<float>(i) / static_cast<float>(kSegments)) * kTwoPi;
+                    const float a1 = (static_cast<float>(i + 1) / static_cast<float>(kSegments)) * kTwoPi;
+                    prism::Vec2 p0{};
+                    prism::Vec2 p1{};
+                    if (m_camera.project(prism::Vec3{cx + r * std::cos(a0), cy, cz + r * std::sin(a0)}, p0) &&
+                        m_camera.project(prism::Vec3{cx + r * std::cos(a1), cy, cz + r * std::sin(a1)}, p1)) {
+                        c.line(p0, p1, ringColor, 2.0F);
+                    }
+                }
+                prism::Vec2 center2D{};
+                if (m_camera.project(prism::Vec3{cx, cy, cz}, center2D)) {
+                    c.strokeCircle(center2D, 4.0F, ringColor, 1.5F);
+                }
+                char label[32];
+                std::snprintf(label, sizeof(label), "R: %.1f m", static_cast<double>(r));
+                const prism::Theme& t = prism::theme();
+                const prism::Rect tag{cursor.x + 14.0F, cursor.y - 22.0F, t.small->width(label) + 12.0F, 18.0F};
+                c.fillRoundRect(tag, 3.0F, t.panel);
+                c.textIn(*t.small, tag, label, t.textBright, prism::HAlign::Center, false);
+            }
+        }
     }
     // Marquee box selection rectangle (Desktop LMB hold+drag & Android non-controller hold+drag).
     if (m_marqueeActive && m_marqueeRect.w >= 1.0F && m_marqueeRect.h >= 1.0F) {

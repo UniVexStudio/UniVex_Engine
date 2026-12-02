@@ -51,6 +51,8 @@ public:
     [[nodiscard]] std::optional<std::array<float, 3>> WorldPointUnder(prism::Vec2 p) const;
     /// Marks where dragged content would land (or clears it with nullopt); drawn as a small marker.
     void SetDropPreview(std::optional<std::array<float, 3>> worldPoint);
+    /// Shows or hides the 3D terrain brush radius ring under the cursor.
+    void SetTerrainBrushPreview(bool active, float radiusMetres) noexcept;
 
     void paint(prism::Canvas& c) override;
     bool onMouseDown(const prism::MouseEvent& e) override;
@@ -120,6 +122,8 @@ private:
     // Scene depth (occlusion), the ground grid and the selection outline band for this view.
     prism::GizmoDepth m_depth;
     std::optional<std::array<float, 3>> m_dropPreview;
+    bool m_terrainBrushPreviewActive = false;
+    float m_terrainBrushRadiusMetres = 5.0F;
     std::vector<float> m_depthCopy;
     std::vector<Editor::ViewportOverlayState::GizmoLine> m_lines;
     std::vector<Editor::ViewportOverlayState::GizmoTriangle> m_triangles;
