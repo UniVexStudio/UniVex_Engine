@@ -312,5 +312,70 @@ TEST_F(PhysicsConstraintSystemTest, AddFixedConstraint_RejectsDegenerateOrNonFin
         FixedConstraint{first, second, {}, {0.0F, nan, 0.0F}}).IsAccepted());
 }
 
+TEST_F(PhysicsConstraintSystemTest, Solve_RotatedAnchorsAndFixedRotationLockAlignBodies) {
+    const Scene::Entity anchorBase = MakeStatic({0.0F, 0.0F, 0.0F});
+    const Scene::Entity dynamicBody = MakeBody({2.0F, 0.0F, 0.0F}, 1.0F);
+    auto& bodyRb = entityManager.GetComponent<Scene::Rigid3DComponent>(dynamicBody);
+    bodyRb.inverseInertia = {1.0F, 1.0F, 1.0F};
+
+    // Rotate base 90 deg around Z -> local anchor (1, 0, 0) becomes world (0, 1, 0).
+    Math::Quaternion baseRot{};
+    ASSERT_TRUE(Math::TryMakeAxisAngle({0.0F, 0.0F, 1.0F}, std::numbers::pi_v<float> * 0.5F, baseRot));
+    Scene::TransformComponent baseTf =
+        entityManager.GetComponent<Scene::TransformComponent>(anchorBase);
+    baseTf.localRotation = baseRot;
+    sceneGraph.SetLocalTransform(entityManager, anchorBase, baseTf);
+    sceneGraph.Update(entityManager);
+
+    FixedConstraint fc{};
+    fc.firstEntity = anchorBase;
+    fc.secondEntity = dynamicBody;
+    fc.firstAnchor = {1.0F, 0.0F, 0.0F};
+    fc.secondAnchor = {0.0F, 0.0F, 0.0F};
+    fc.lockRotation = true;
+    fc.targetRelativeRotation = {0.0F, 0.0F, 0.0F, 1.0F};
+    ASSERT_TRUE(constraintSystem.AddFixedConstraint(fc).IsAccepted());
+
+    const auto res = constraintSystem.Solve(entityManager, sceneGraph, 8U, 1.0F / 60.0F);
+    EXPECT_GT(res.solvedConstraintCount, 0U);
+    EXPECT_NEAR(WorldPosition(dynamicBody).x, 0.0F, kEpsilon);
+    EXPECT_NEAR(WorldPosition(dynamicBody).y, 1.0F, kEpsilon);
+    const Math::Quaternion bodyWorldRot =
+        entityManager.GetComponent<Scene::WorldTransformComponent>(dynamicBody).worldRotation;
+    EXPECT_NEAR(std::fabs(bodyWorldRot.z), std::fabs(baseRot.z), 1.0e-2F);
+}
+
+TEST_F(PhysicsConstraintSystemTest, Solve_HingeMotorAndBreakThresholdWorkDeterministically) {
+    const Scene::Entity base = MakeStatic({0.0F, 0.0F, 0.0F});
+    const Scene::Entity rotor = MakeBody({0.0F, 0.0F, 0.0F}, 1.0F);
+    entityManager.GetComponent<Scene::Rigid3DComponent>(rotor).inverseInertia = {1.0F, 1.0F, 1.0F};
+
+    HingeConstraint motorHinge{};
+    motorHinge.firstEntity = base;
+    motorHinge.secondEntity = rotor;
+    motorHinge.worldAxis = {0.0F, 1.0F, 0.0F};
+    motorHinge.enableMotor = true;
+    motorHinge.motorTargetVelocity = 4.0F;
+    motorHinge.maxMotorTorque = 100.0F;
+    ASSERT_TRUE(constraintSystem.AddHingeConstraint(motorHinge).IsAccepted());
+
+    static_cast<void>(constraintSystem.Solve(entityManager, sceneGraph, 4U, 0.1F));
+    EXPECT_GT(entityManager.GetComponent<Scene::Rigid3DComponent>(rotor).angularVelocity.y, 0.5F);
+
+    constraintSystem.Clear();
+    const Scene::Entity farBody = MakeBody({10.0F, 0.0F, 0.0F}, 1.0F);
+    DistanceConstraint breakable{};
+    breakable.firstEntity = base;
+    breakable.secondEntity = farBody;
+    breakable.restLength = 1.0F;
+    breakable.breakImpulse = 5.0F;
+    const auto handle = constraintSystem.AddDistanceConstraint(breakable);
+    ASSERT_TRUE(handle.IsAccepted());
+
+    static_cast<void>(constraintSystem.Solve(entityManager, sceneGraph, 4U, 1.0F / 60.0F));
+    EXPECT_TRUE(constraintSystem.IsConstraintBroken(handle.handle));
+    EXPECT_EQ(constraintSystem.GetBrokenConstraintCount(), 1U);
+}
+
 } // namespace
 } // namespace AE::Physics::Tests

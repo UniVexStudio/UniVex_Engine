@@ -11,6 +11,7 @@
 
 #include "aabb.h"
 #include "collider_world_aabb_cache.h"
+#include "convex_narrow_phase.h"
 #include "shape_narrow_phase.h"
 #include "physics_material.h"
 
@@ -39,27 +40,7 @@ namespace {
 [[nodiscard]] std::optional<Math::RayHit> IntersectColliderShape(
     const RaycastQuery& query, const Detail::ColliderWorldAabb& collider,
     const float effectiveMaxDistance) noexcept {
-    if (!Math::IntersectRay(query.ray, collider.worldAabb, effectiveMaxDistance).has_value()) {
-        return std::nullopt;
-    }
-    switch (collider.shapeType) {
-    case Scene::ColliderShapeType::Sphere:
-        return Detail::IntersectRaySphere(
-            query.ray, Math::Sphere{collider.worldAabb.GetCenter(), collider.shapeRadius},
-            effectiveMaxDistance);
-    case Scene::ColliderShapeType::Capsule:
-        return Detail::IntersectRayCapsule(
-            query.ray, collider.shapeSegmentStart, collider.shapeSegmentEnd, collider.shapeRadius,
-            effectiveMaxDistance);
-    case Scene::ColliderShapeType::Box:
-        return Detail::IntersectRayOrientedBox(
-            query.ray,
-            Math::OrientedBox{collider.worldAabb.GetCenter(), collider.shapeHalfExtents,
-                              collider.shapeRotation},
-            effectiveMaxDistance);
-    default:
-        return Math::IntersectRay(query.ray, collider.worldAabb, effectiveMaxDistance);
-    }
+    return Detail::IntersectRayColliderEntry(query.ray, collider, effectiveMaxDistance);
 }
 
 [[nodiscard]] std::optional<RaycastHit> RaycastLinear(

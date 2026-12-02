@@ -42,6 +42,15 @@ struct ColliderWorldAabb {
     /// a contact (ragdoll bodies today) does not have to re-fetch the component it was built from.
     /// Defaults are the zero the collision pair resolver already treats as "unset".
     PhysicsMaterial material{};
+    std::optional<Math::Vector3> shapeOrigin = std::nullopt;
+    float shapeHeight = 1.0F;
+    std::vector<Math::Vector3> shapeConvexPoints{};
+    std::vector<Scene::CompoundChildCollider> shapeCompoundChildren{};
+    Scene::HeightfieldColliderData shapeHeightfield{};
+
+    [[nodiscard]] Math::Vector3 GetShapeOrigin() const noexcept {
+        return shapeOrigin.value_or(worldAabb.GetCenter());
+    }
 };
 
 enum class DynamicColliderWorldAabbUpdateCode : std::uint8_t {

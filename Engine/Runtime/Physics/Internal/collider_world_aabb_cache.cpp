@@ -45,56 +45,23 @@ std::vector<ColliderWorldAabb> BuildColliderWorldAabbCache(Scene::IEntityManager
                 Scene::ScaleCollider(collider, worldTransform.worldScale);
             const bool isSphere = scaled.shapeType == Scene::ColliderShapeType::Sphere;
             const bool isCapsule = scaled.shapeType == Scene::ColliderShapeType::Capsule;
+            const bool isCylinder = scaled.shapeType == Scene::ColliderShapeType::Cylinder;
             const Math::Vector3 localHalfExtents = Scene::GetColliderLocalHalfExtents(scaled);
             Math::Quaternion shapeRotation{};
             if (!Math::TryNormalize(worldTransform.worldRotation, shapeRotation)) {
                 shapeRotation = {};
             }
-            const float capsuleHalfSegment = isCapsule ? scaled.height * 0.5F - scaled.radius : 0.0F;
-            const Math::Vector3 localCapsuleOffset{0.0F, capsuleHalfSegment, 0.0F};
-            const Math::Vector3 worldCapsuleOffset =
-                isCapsule ? Math::RotateVector(shapeRotation, localCapsuleOffset) : Math::Vector3{};
-            const Math::Vector3 capsuleSegmentStart = worldTransform.worldPosition - worldCapsuleOffset;
-            const Math::Vector3 capsuleSegmentEnd = worldTransform.worldPosition + worldCapsuleOffset;
-            const Math::Vector3 worldHalfExtents = isCapsule
-                                                          ? Math::Vector3{
-                                                                scaled.radius + std::fabs(worldCapsuleOffset.x),
-                                                                scaled.radius + std::fabs(worldCapsuleOffset.y),
-                                                                scaled.radius + std::fabs(worldCapsuleOffset.z),
-                                                            }
-                                                          : isSphere
-                                                                ? localHalfExtents
-                                                                : Math::Vector3{
-                                                                      std::fabs(Math::RotateVector(
-                                                                          shapeRotation, {localHalfExtents.x, 0.0F, 0.0F})
-                                                                            .x) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, localHalfExtents.y, 0.0F})
-                                                                                .x) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, 0.0F, localHalfExtents.z})
-                                                                                .x),
-                                                                      std::fabs(Math::RotateVector(
-                                                                          shapeRotation, {localHalfExtents.x, 0.0F, 0.0F})
-                                                                            .y) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, localHalfExtents.y, 0.0F})
-                                                                                .y) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, 0.0F, localHalfExtents.z})
-                                                                                .y),
-                                                                      std::fabs(Math::RotateVector(
-                                                                          shapeRotation, {localHalfExtents.x, 0.0F, 0.0F})
-                                                                            .z) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, localHalfExtents.y, 0.0F})
-                                                                                .z) +
-                                                                          std::fabs(Math::RotateVector(
-                                                                              shapeRotation, {0.0F, 0.0F, localHalfExtents.z})
-                                                                                .z),
-                                                                  };
-            const Math::Aabb worldAabb =
-                Math::Aabb::FromCenterExtents(worldTransform.worldPosition, worldHalfExtents);
+            const float halfSegment =
+                isCapsule ? (scaled.height * 0.5F - scaled.radius)
+                          : (isCylinder ? (scaled.height * 0.5F) : 0.0F);
+            const Math::Vector3 localAxisOffset{0.0F, halfSegment, 0.0F};
+            const Math::Vector3 worldAxisOffset =
+                (isCapsule || isCylinder) ? Math::RotateVector(shapeRotation, localAxisOffset)
+                                          : Math::Vector3{};
+            const Math::Vector3 segmentStart = worldTransform.worldPosition - worldAxisOffset;
+            const Math::Vector3 segmentEnd = worldTransform.worldPosition + worldAxisOffset;
+            const Math::Aabb worldAabb = Scene::Collider3D::GetWorldAabb(
+                collider, worldTransform.worldPosition, shapeRotation, worldTransform.worldScale);
             if (!IsValidAabb(worldAabb)) {
                 return;
             }
@@ -104,12 +71,22 @@ std::vector<ColliderWorldAabb> BuildColliderWorldAabbCache(Scene::IEntityManager
                 scaled.collisionLayer,
                 scaled.collisionMask,
                 scaled.shapeType,
-                (isSphere || isCapsule) ? scaled.radius : 0.0F,
+                (isSphere || isCapsule || isCylinder) ? scaled.radius : 0.0F,
                 localHalfExtents,
                 shapeRotation,
-                capsuleSegmentStart,
-                capsuleSegmentEnd,
+                segmentStart,
+                segmentEnd,
                 PhysicsMaterial{scaled.friction, scaled.restitution, scaled.density},
+                worldTransform.worldPosition,
+                (isCapsule || isCylinder) ? scaled.height : 1.0F,
+                scaled.shapeType == Scene::ColliderShapeType::ConvexHull ? scaled.convexPoints
+                                                                         : std::vector<Math::Vector3>{},
+                scaled.shapeType == Scene::ColliderShapeType::Compound
+                    ? scaled.compoundChildren
+                    : std::vector<Scene::CompoundChildCollider>{},
+                scaled.shapeType == Scene::ColliderShapeType::Heightfield
+                    ? scaled.heightfield
+                    : Scene::HeightfieldColliderData{},
             });
         });
     return cache;

@@ -35,6 +35,9 @@ struct Rigid3DComponent final {
     /// Multiplies PhysicsSystem's gravity before integration — 1 = normal gravity, 0 =
     /// unaffected by gravity (but still collides/integrates other forces), > 1 = falls faster.
     float gravityScale = 1.0F;
+    /// When true and `inverseInertia == {0,0,0}`, PhysicsSystem derives the diagonal inertia tensor
+    /// automatically from `mass` and the entity's ColliderComponent shape.
+    bool autoComputeInertia = false;
 };
 
 /// Validates the value-only rigid-body contract before scene persistence and physics integration.
@@ -52,6 +55,10 @@ struct Rigid3DComponent final {
 /// Applies an instantaneous linear impulse (`impulseNs * inverseMass`) when dynamic (`!isKinematic && mass > 0`).
 void ApplyRigid3DLinearImpulse(Rigid3DComponent& rigidBody,
                                   const Math::Vector3& impulseNs) noexcept;
+
+/// Applies an instantaneous angular impulse (`inverseInertia * angularImpulseNms`) when dynamic.
+void ApplyRigid3DAngularImpulse(Rigid3DComponent& rigidBody,
+                                   const Math::Vector3& angularImpulseNms) noexcept;
 
 /// Clears accumulated persistent `force` and `torque` vectors to zero.
 void ClearRigid3DForcesAndTorques(Rigid3DComponent& rigidBody) noexcept;

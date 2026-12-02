@@ -3,26 +3,56 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <vector>
 
+#include "quaternion.h"
 #include "vector3.h"
 
 namespace AE::Scene {
 
-/// Supported authored collider descriptors. Box remains the legacy default; sphere and capsule
-/// are represented here for validation and conservative world-AABB broad-phase bounds. Exact
-/// shape narrow phases remain a separate future contract.
+/// Supported authored collider descriptors: primitive boxes/spheres/capsules/cylinders as well as
+/// bounded convex hulls, multi-child compounds, and terrain heightfields.
 enum class ColliderShapeType : std::uint8_t {
     Box = 0,
     Sphere = 1,
     Capsule = 2,
     Cylinder = 3,
+    ConvexHull = 4,
+    Compound = 5,
+    Heightfield = 6,
+};
+
+inline constexpr std::size_t kMaximumColliderConvexPoints = 256U;
+inline constexpr std::size_t kMaximumColliderCompoundChildren = 64U;
+inline constexpr std::size_t kMaximumColliderHeightfieldDimension = 256U;
+
+/// Local primitive sub-shape inside a Compound ColliderComponent.
+struct CompoundChildCollider final {
+    ColliderShapeType shapeType = ColliderShapeType::Box;
+    Math::Vector3 localPosition{};
+    Math::Quaternion localRotation{};
+    Math::Vector3 halfExtents{0.5F, 0.5F, 0.5F};
+    float radius = 0.5F;
+    float height = 1.0F;
+};
+
+/// Grid-sampled terrain surface payload for a Heightfield ColliderComponent.
+/// Sample (`col`, `row`) sits at local X = `(col - 0.5*(columns-1)) * cellSizeX`,
+/// Y = `heights[row * columns + col]`, Z = `(row - 0.5*(rows-1)) * cellSizeZ`.
+struct HeightfieldColliderData final {
+    std::uint32_t columns = 0U;
+    std::uint32_t rows = 0U;
+    float cellSizeX = 1.0F;
+    float cellSizeZ = 1.0F;
+    std::vector<float> heights{};
 };
 
 /// One of the master spec's named built-in components. The original halfExtents/layer/material
 /// fields remain in their established order so existing aggregate initializers stay source
-/// compatible; shape fields are trailing defaults. Capsule height is the total end-to-end height
-/// along the local Y axis, including both hemispherical caps.
+/// compatible; shape fields and extended shape payloads are trailing defaults. Capsule height is
+/// the total end-to-end height along the local Y axis, including both hemispherical caps.
 struct ColliderComponent final {
     Math::Vector3 halfExtents{0.5F, 0.5F, 0.5F};
     std::uint32_t collisionLayer = 1;
@@ -34,11 +64,13 @@ struct ColliderComponent final {
     float radius = 0.5F;
     float height = 1.0F;
     bool disabled = false;
+    std::vector<Math::Vector3> convexPoints{};
+    std::vector<CompoundChildCollider> compoundChildren{};
+    HeightfieldColliderData heightfield{};
 };
 
 /// Returns conservative local half-extents for the supported descriptors. Collision and raycast
-/// systems intentionally consume these as broad-phase AABBs in v1; callers that need exact sphere
-/// or capsule contacts must not infer them from this helper.
+/// systems consume exact narrow phases per shape while using these bounds for broad-phase framing.
 [[nodiscard]] Math::Vector3 GetColliderLocalHalfExtents(
     const ColliderComponent& collider) noexcept;
 

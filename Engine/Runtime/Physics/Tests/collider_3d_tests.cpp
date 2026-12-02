@@ -23,6 +23,7 @@ namespace {
 using Scene::Collider3D;
 using Scene::ColliderComponent;
 using Scene::ColliderShapeType;
+using Scene::CompoundChildCollider;
 
 constexpr float kTolerance = 1.0e-4F;
 
@@ -233,6 +234,50 @@ TEST_F(Collider3DRuntimeTest, CollisionSystem_EnabledOverlappingBoxesStillCollid
     MakeCollider({0.0F, 0.0F, 0.0F}, box);
     MakeCollider({0.5F, 0.0F, 0.0F}, box);
     EXPECT_EQ(collisionSystem.DetectCollisions(entityManager).size(), 1U);
+}
+
+TEST(Collider3DTest, ExtendedShapes_CylinderConvexHullCompoundHeightfieldQueries) {
+    const ColliderComponent cylinder = Collider3D::MakeCylinder(1.0F, 2.0F);
+    EXPECT_TRUE(Collider3D::IsParticipating(cylinder));
+    EXPECT_NEAR(Collider3D::GetVolume(cylinder), 2.0F * std::numbers::pi_v<float>, kTolerance);
+    EXPECT_TRUE(Collider3D::ContainsPoint(cylinder, {}, {}, {0.9F, 0.9F, 0.0F}));
+    EXPECT_FALSE(Collider3D::ContainsPoint(cylinder, {}, {}, {0.9F, 0.9F, 0.9F}));
+    const auto cylRayHit =
+        Collider3D::IntersectRay(cylinder, {}, {}, {{-5.0F, 0.5F, 0.0F}, {1.0F, 0.0F, 0.0F}}, 10.0F);
+    ASSERT_TRUE(cylRayHit.has_value());
+    EXPECT_NEAR(cylRayHit->distance, 4.0F, kTolerance);
+    EXPECT_NEAR(cylRayHit->normal.x, -1.0F, kTolerance);
+
+    const std::vector<Math::Vector3> unitBoxPts{
+        {-0.5F, -0.5F, -0.5F}, {0.5F, -0.5F, -0.5F}, {0.5F, 0.5F, -0.5F}, {-0.5F, 0.5F, -0.5F},
+        {-0.5F, -0.5F, 0.5F},  {0.5F, -0.5F, 0.5F},  {0.5F, 0.5F, 0.5F},  {-0.5F, 0.5F, 0.5F},
+    };
+    const ColliderComponent hull = Collider3D::MakeConvexHull(unitBoxPts);
+    EXPECT_NEAR(Collider3D::GetVolume(hull), 1.0F, kTolerance);
+    EXPECT_TRUE(Collider3D::ContainsPoint(hull, {}, {}, {0.4F, -0.4F, 0.4F}));
+    EXPECT_FALSE(Collider3D::ContainsPoint(hull, {}, {}, {0.6F, 0.0F, 0.0F}));
+    const auto hullHit =
+        Collider3D::IntersectRay(hull, {}, {}, {{-3.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}}, 10.0F);
+    ASSERT_TRUE(hullHit.has_value());
+    EXPECT_NEAR(hullHit->distance, 2.5F, kTolerance);
+    EXPECT_NEAR(hullHit->normal.x, -1.0F, kTolerance);
+
+    const ColliderComponent compound = Collider3D::MakeCompound({
+        CompoundChildCollider{ColliderShapeType::Sphere, {-2.0F, 0.0F, 0.0F}, {}, {0.5F, 0.5F, 0.5F}, 0.5F, 1.0F},
+        CompoundChildCollider{ColliderShapeType::Sphere, {2.0F, 0.0F, 0.0F}, {}, {0.5F, 0.5F, 0.5F}, 0.5F, 1.0F},
+    });
+    EXPECT_TRUE(Collider3D::ContainsPoint(compound, {}, {}, {-2.0F, 0.2F, 0.0F}));
+    EXPECT_FALSE(Collider3D::ContainsPoint(compound, {}, {}, {0.0F, 0.0F, 0.0F}));
+    EXPECT_NEAR(Collider3D::GetVolume(compound),
+                2.0F * (4.0F / 3.0F) * std::numbers::pi_v<float> * 0.125F, kTolerance);
+
+    const ColliderComponent heightfield =
+        Collider3D::MakeHeightfield(2U, 2U, 4.0F, 4.0F, {0.0F, 0.0F, 2.0F, 2.0F});
+    const auto hfHit = Collider3D::IntersectRay(
+        heightfield, {}, {}, {{0.0F, 5.0F, 0.0F}, {0.0F, -1.0F, 0.0F}}, 10.0F);
+    ASSERT_TRUE(hfHit.has_value());
+    EXPECT_NEAR(hfHit->distance, 4.0F, kTolerance);
+    EXPECT_GT(hfHit->normal.y, 0.5F);
 }
 
 } // namespace

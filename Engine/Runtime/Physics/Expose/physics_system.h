@@ -3,9 +3,13 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
+#include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
+#include "contact_manifold.h"
 #include "vector3.h"
 #include "i_collision_system.h"
 #include "i_physics_system.h"
@@ -60,6 +64,14 @@ public:
         return m_lastStepParallelIslandCount;
     }
 
+    /// Returns whether `entity` is currently sleeping under `PhysicsSimulationSettings::allowSleeping`.
+    [[nodiscard]] bool IsEntitySleeping(Scene::Entity entity) const noexcept;
+
+    /// Returns the number of cached warm-start contact impulses currently tracked.
+    [[nodiscard]] std::size_t GetCachedManifoldContactCount() const noexcept {
+        return m_warmStartCache.size();
+    }
+
     void SetGravity(Math::Vector3 gravity) noexcept override;
     [[nodiscard]] Math::Vector3 GetGravity() const noexcept override;
 
@@ -72,11 +84,24 @@ public:
     [[nodiscard]] std::uint64_t GetLastStepDigest() const noexcept override { return m_lastStepDigest; }
 
 private:
+    struct WarmStartEntry final {
+        Math::Vector3 normal{};
+        Math::Vector3 contactPoint{};
+        float normalImpulse = 0.0F;
+        float tangentImpulse1 = 0.0F;
+        float tangentImpulse2 = 0.0F;
+    };
+
     /// Resolves every pair in the step's list, island by island. Sequential order and island order
     /// produce identical state (islands share no bodies), so this is the one place parallelism is
     /// allowed to change how the work runs without changing what it computes.
     void ResolveCollisionPairs(Scene::IEntityManager& entityManager, Scene::ISceneGraph& sceneGraph,
                                   const std::vector<CollisionPair>& pairs, float fixedDeltaTimeSeconds);
+
+    void ResolveRotationalManifolds(Scene::IEntityManager& entityManager,
+                                    Scene::ISceneGraph& sceneGraph,
+                                    const std::vector<ContactManifold>& manifolds,
+                                    float fixedDeltaTimeSeconds);
 
     ICollisionSystem* m_collisionSystem;
     PhysicsConstraintSystem* m_constraintSystem = nullptr;
@@ -86,6 +111,9 @@ private:
     std::uint64_t m_lastStepDigest = 0U;
     std::uint32_t m_lastStepIslandCount = 0U;
     std::uint32_t m_lastStepParallelIslandCount = 0U;
+    std::unordered_map<std::uint64_t, WarmStartEntry> m_warmStartCache{};
+    std::unordered_map<std::uint64_t, float> m_sleepTimers{};
+    std::unordered_set<std::uint64_t> m_sleepingEntities{};
 };
 
 } // namespace AE::Physics

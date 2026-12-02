@@ -2,8 +2,10 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 #include "collider_component.h"
 #include "entity.h"
@@ -31,6 +33,12 @@ public:
     [[nodiscard]] static ColliderComponent MakeBox(const Math::Vector3& halfExtents) noexcept;
     [[nodiscard]] static ColliderComponent MakeSphere(float radius) noexcept;
     [[nodiscard]] static ColliderComponent MakeCapsule(float radius, float height) noexcept;
+    [[nodiscard]] static ColliderComponent MakeCylinder(float radius, float height) noexcept;
+    [[nodiscard]] static ColliderComponent MakeConvexHull(std::vector<Math::Vector3> points);
+    [[nodiscard]] static ColliderComponent MakeCompound(std::vector<CompoundChildCollider> children);
+    [[nodiscard]] static ColliderComponent MakeHeightfield(std::uint32_t columns, std::uint32_t rows,
+                                                           float cellSizeX, float cellSizeZ,
+                                                           std::vector<float> heights);
 
     [[nodiscard]] static bool IsParticipating(const ColliderComponent& collider) noexcept;
     [[nodiscard]] static Math::Aabb GetLocalAabb(const ColliderComponent& collider) noexcept;

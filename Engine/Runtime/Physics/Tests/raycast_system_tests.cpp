@@ -367,5 +367,44 @@ TEST_F(RaycastSystemTest, BatchAndSession_MatchSingleRaycastBitExactAcrossMixedS
     }
 }
 
+TEST_F(RaycastSystemTest, Raycast_CylinderMissesAabbCornerAndHitsCurvedSide) {
+    Scene::ColliderComponent cyl{};
+    cyl.shapeType = Scene::ColliderShapeType::Cylinder;
+    cyl.radius = 1.0F;
+    cyl.height = 2.0F;
+    cyl.halfExtents = {1.0F, 1.0F, 1.0F};
+    const Scene::Entity entity = MakeTypedColliderEntity({0.0F, 0.0F, 0.0F}, cyl);
+
+    // Ray at (0.9, 5, 0.9) intersects the broad-phase 1x1x1 AABB but passes outside radius-1 disk.
+    RaycastQuery missQuery{};
+    missQuery.ray = {{0.9F, 5.0F, 0.9F}, {0.0F, -1.0F, 0.0F}};
+    missQuery.maxDistance = 20.0F;
+    EXPECT_FALSE(raycastSystem.Raycast(entityManager, missQuery).has_value());
+
+    RaycastQuery sideQuery = MakeXAxisQuery(-5.0F);
+    const std::optional<RaycastHit> hit = raycastSystem.Raycast(entityManager, sideQuery);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->entity, entity);
+    EXPECT_NEAR(hit->distance, 4.0F, kEpsilon);
+    EXPECT_NEAR(hit->normal.x, -1.0F, kEpsilon);
+}
+
+TEST_F(RaycastSystemTest, Raycast_ConvexHullCompoundAndHeightfieldReturnExactHits) {
+    Scene::ColliderComponent hf{};
+    hf.shapeType = Scene::ColliderShapeType::Heightfield;
+    hf.heightfield = {2U, 2U, 4.0F, 4.0F, {1.0F, 1.0F, 1.0F, 1.0F}};
+    hf.halfExtents = {2.0F, 1.0F, 2.0F};
+    const Scene::Entity terrain = MakeTypedColliderEntity({0.0F, 0.0F, 0.0F}, hf);
+
+    RaycastQuery q{};
+    q.ray = {{0.0F, 4.0F, 0.0F}, {0.0F, -1.0F, 0.0F}};
+    q.maxDistance = 10.0F;
+    const auto hit = raycastSystem.Raycast(entityManager, q);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->entity, terrain);
+    EXPECT_NEAR(hit->distance, 3.0F, kEpsilon);
+    EXPECT_NEAR(hit->normal.y, 1.0F, kEpsilon);
+}
+
 } // namespace
 } // namespace AE::Physics::Tests

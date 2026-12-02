@@ -8,6 +8,8 @@
 #include <limits>
 #include <optional>
 
+#include "collider_world_aabb_cache.h"
+#include "convex_narrow_phase.h"
 #include "shape_narrow_phase.h"
 #include "physics_material.h"
 
@@ -315,9 +317,27 @@ RagdollContactStats BuildRagdollContacts(const RagdollSolver& solver,
                     body.radius);
                 break;
             case Scene::ColliderShapeType::Cylinder:
-                penetration = Detail::ComputeCapsuleAabbPenetration(collider.worldAabb, segmentStart, segmentEnd,
-                                                                       body.radius);
+            case Scene::ColliderShapeType::ConvexHull:
+            case Scene::ColliderShapeType::Compound:
+            case Scene::ColliderShapeType::Heightfield: {
+                Detail::ColliderWorldAabb capsuleProxy{};
+                capsuleProxy.entity = Scene::kInvalidEntity;
+                capsuleProxy.shapeType = Scene::ColliderShapeType::Capsule;
+                capsuleProxy.shapeRadius = body.radius;
+                capsuleProxy.shapeSegmentStart = segmentStart;
+                capsuleProxy.shapeSegmentEnd = segmentEnd;
+                capsuleProxy.shapeOrigin = (segmentStart + segmentEnd) * 0.5F;
+                const Math::Vector3 rExt{body.radius, body.radius, body.radius};
+                capsuleProxy.worldAabb = Math::Aabb{
+                    Math::Vector3{std::min(segmentStart.x, segmentEnd.x),
+                                  std::min(segmentStart.y, segmentEnd.y),
+                                  std::min(segmentStart.z, segmentEnd.z)} - rExt,
+                    Math::Vector3{std::max(segmentStart.x, segmentEnd.x),
+                                  std::max(segmentStart.y, segmentEnd.y),
+                                  std::max(segmentStart.z, segmentEnd.z)} + rExt};
+                penetration = Detail::ComputeColliderPairPenetration(capsuleProxy, collider);
                 break;
+            }
             }
             if (!penetration.has_value() || !(penetration->depth > 0.0F)) continue;
             if (!Math::IsFinite(penetration->axis)) continue;
@@ -362,17 +382,13 @@ RagdollContactStats BuildRagdollContacts(const RagdollSolver& solver,
                 }
                 break;
             }
-            case Scene::ColliderShapeType::Cylinder: {
-                const Math::Vector3 aabbHalfExtents = (collider.worldAabb.max - collider.worldAabb.min) * 0.5F;
-                const Math::Vector3 localStart = segmentStart - colliderCenter;
-                const Math::Vector3 localEnd = segmentEnd - colliderCenter;
-                std::array<float, 2U> ts{};
-                ComputeCapsuleLocalBoxContactPoints(localStart, localEnd, aabbHalfExtents, body.radius,
-                                                       penetration->depth, ts, contactDepths, manifoldCount);
-                const Math::Vector3 segDelta = segmentEnd - segmentStart;
-                for (std::size_t m = 0U; m < manifoldCount; ++m) {
-                    axisPoints[m] = segmentStart + segDelta * ts[m];
-                }
+            case Scene::ColliderShapeType::Cylinder:
+            case Scene::ColliderShapeType::ConvexHull:
+            case Scene::ColliderShapeType::Compound:
+            case Scene::ColliderShapeType::Heightfield: {
+                axisPoints[0] = (segmentStart + segmentEnd) * 0.5F;
+                contactDepths[0] = penetration->depth;
+                manifoldCount = 1U;
                 break;
             }
             }

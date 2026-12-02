@@ -266,5 +266,41 @@ TEST(DynamicAabbBvhTest, FindCacheIndexAndQueryRay_PrunesUnrelatedCollidersDeter
     EXPECT_LT(rayCandidates.size(), 10U);
 }
 
+TEST_F(CollisionSystemTest, DetectCollisions_CylinderVsCylinderCornerRejectionIsExact) {
+    const auto makeCylinder = [this](Math::Vector3 pos, float r, float h) {
+        const Scene::Entity entity = entityManager.CreateEntity();
+        Scene::TransformComponent local{};
+        local.localPosition = pos;
+        sceneGraph.AttachTransform(entityManager, entity, local);
+        sceneGraph.Update(entityManager);
+        Scene::ColliderComponent col{};
+        col.shapeType = Scene::ColliderShapeType::Cylinder;
+        col.radius = r;
+        col.height = h;
+        col.halfExtents = {r, h * 0.5F, r};
+        entityManager.AddComponent<Scene::ColliderComponent>(entity, col);
+        return entity;
+    };
+
+    // Diagonal spacing: 1.5 * sqrt(2) ~= 2.121 > 2.0 (disjoint even though world AABBs overlap!)
+    makeCylinder({0.0F, 0.0F, 0.0F}, 1.0F, 2.0F);
+    makeCylinder({1.5F, 0.0F, 1.5F}, 1.0F, 2.0F);
+    EXPECT_TRUE(collisionSystem.DetectCollisions(entityManager).empty());
+}
+
+TEST_F(CollisionSystemTest, DetectContactManifolds_StackedBoxesEmitFourCornerContacts) {
+    const Scene::Entity floor =
+        MakeColliderEntity(Math::Vector3{0.0F, 0.0F, 0.0F}, Math::Vector3{5.0F, 0.5F, 5.0F});
+    const Scene::Entity box =
+        MakeColliderEntity(Math::Vector3{0.0F, 0.9F, 0.0F}, Math::Vector3{0.5F, 0.5F, 0.5F});
+
+    const std::vector<ContactManifold> manifolds = collisionSystem.DetectContactManifolds(entityManager);
+    ASSERT_EQ(manifolds.size(), 1U);
+    EXPECT_EQ(manifolds[0].first, floor);
+    EXPECT_EQ(manifolds[0].second, box);
+    EXPECT_NEAR(manifolds[0].normal.y, 1.0F, 1.0e-3F);
+    ASSERT_EQ(manifolds[0].pointCount, 4U);
+}
+
 } // namespace
 } // namespace AE::Physics::Tests

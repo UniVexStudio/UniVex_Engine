@@ -11,6 +11,7 @@
 #include "aabb.h"
 #include "vector3.h"
 #include "collider_world_aabb_cache.h"
+#include "convex_narrow_phase.h"
 #include "shape_narrow_phase.h"
 #include "physics_material.h"
 
@@ -40,9 +41,24 @@ std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
     const std::vector<Detail::ColliderWorldAabb> colliders =
         Detail::BuildColliderWorldAabbCache(entityManager);
     std::optional<SphereCastHit> closestHit;
+    Detail::ConvexSupportShape movingSphere{};
+    movingSphere.kind = Detail::ConvexPrimitiveKind::Sphere;
+    movingSphere.center = query.ray.origin;
+    movingSphere.radius = query.radius;
+
     for (const Detail::ColliderWorldAabb& collider : colliders) {
         if (collider.entity == query.ignoreEntity || collider.entity == query.alsoIgnoreEntity ||
             (collider.collisionLayer & query.layerMask) == 0U) {
+            continue;
+        }
+
+        const Math::Vector3 radiusExtents{query.radius, query.radius, query.radius};
+        const Math::Aabb expandedAabb{
+            collider.worldAabb.min - radiusExtents,
+            collider.worldAabb.max + radiusExtents,
+        };
+        if (!IsFiniteAabb(expandedAabb) ||
+            !Math::IntersectRay(query.ray, expandedAabb, query.maxDistance).has_value()) {
             continue;
         }
 
@@ -50,23 +66,16 @@ std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
         if (collider.shapeType == Scene::ColliderShapeType::Sphere) {
             hit = Detail::IntersectMovingSphereSphere(
                 query.ray, query.radius,
-                Math::Sphere{collider.worldAabb.GetCenter(), collider.shapeRadius}, query.maxDistance);
+                Math::Sphere{collider.GetShapeOrigin(), collider.shapeRadius}, query.maxDistance);
         } else if (collider.shapeType == Scene::ColliderShapeType::Capsule) {
             const float expandedRadius = query.radius + collider.shapeRadius;
             if (std::isfinite(expandedRadius) && expandedRadius >= 0.0F) {
-                hit = Detail::IntersectRayCapsule(query.ray, collider.shapeSegmentStart, collider.shapeSegmentEnd,
-                                                     expandedRadius, query.maxDistance);
+                hit = Detail::IntersectRayCapsule(query.ray, collider.shapeSegmentStart,
+                                                  collider.shapeSegmentEnd, expandedRadius,
+                                                  query.maxDistance);
             }
         } else {
-            const Math::Vector3 radiusExtents{query.radius, query.radius, query.radius};
-            const Math::Aabb expandedAabb{
-                collider.worldAabb.min - radiusExtents,
-                collider.worldAabb.max + radiusExtents,
-            };
-            if (!IsFiniteAabb(expandedAabb)) {
-                continue;
-            }
-            hit = Math::IntersectRay(query.ray, expandedAabb, query.maxDistance);
+            hit = Detail::SweepConvexVsCollider(query.ray, movingSphere, collider, query.maxDistance);
         }
         if (!hit.has_value() || (closestHit.has_value() && hit->distance >= closestHit->distance)) {
             continue;
@@ -75,10 +84,10 @@ std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
         const Scene::ColliderComponent& colliderComponent =
             entityManager.GetComponent<Scene::ColliderComponent>(collider.entity);
         closestHit = SphereCastHit{collider.entity,
-                                      query.ray.origin + query.ray.direction * hit->distance,
-                                      hit->normal,
-                                      hit->distance,
-                                      MaterialOf(colliderComponent)};
+                                   query.ray.origin + query.ray.direction * hit->distance,
+                                   hit->normal,
+                                   hit->distance,
+                                   MaterialOf(colliderComponent)};
     }
     return closestHit;
 }
@@ -98,6 +107,16 @@ std::optional<CapsuleCastHit> ShapeCastSystem::CapsuleCast(
     const std::vector<Detail::ColliderWorldAabb> colliders =
         Detail::BuildColliderWorldAabbCache(entityManager);
     std::optional<CapsuleCastHit> closestHit;
+
+    Detail::ConvexSupportShape movingCapsule{};
+    movingCapsule.kind = Detail::ConvexPrimitiveKind::Capsule;
+    movingCapsule.center = query.ray.origin;
+    movingCapsule.radius = query.radius;
+    movingCapsule.height = query.height;
+    const float halfSeg = std::max(0.0F, query.height * 0.5F - query.radius);
+    movingCapsule.segmentStart = query.ray.origin - Math::Vector3{0.0F, halfSeg, 0.0F};
+    movingCapsule.segmentEnd = query.ray.origin + Math::Vector3{0.0F, halfSeg, 0.0F};
+
     for (const Detail::ColliderWorldAabb& collider : colliders) {
         if (collider.entity == query.ignoreEntity || (collider.collisionLayer & query.layerMask) == 0U) {
             continue;
@@ -106,11 +125,12 @@ std::optional<CapsuleCastHit> ShapeCastSystem::CapsuleCast(
             collider.worldAabb.min - halfExtents,
             collider.worldAabb.max + halfExtents,
         };
-        if (!IsFiniteAabb(expandedAabb)) {
+        if (!IsFiniteAabb(expandedAabb) ||
+            !Math::IntersectRay(query.ray, expandedAabb, query.maxDistance).has_value()) {
             continue;
         }
         const std::optional<Math::RayHit> hit =
-            Math::IntersectRay(query.ray, expandedAabb, query.maxDistance);
+            Detail::SweepConvexVsCollider(query.ray, movingCapsule, collider, query.maxDistance);
         if (!hit.has_value()) {
             continue;
         }
@@ -123,10 +143,10 @@ std::optional<CapsuleCastHit> ShapeCastSystem::CapsuleCast(
         const Scene::ColliderComponent& colliderComponent =
             entityManager.GetComponent<Scene::ColliderComponent>(collider.entity);
         closestHit = CapsuleCastHit{collider.entity,
-                                       query.ray.origin + query.ray.direction * hit->distance,
-                                       hit->normal,
-                                       hit->distance,
-                                       MaterialOf(colliderComponent)};
+                                    query.ray.origin + query.ray.direction * hit->distance,
+                                    hit->normal,
+                                    hit->distance,
+                                    MaterialOf(colliderComponent)};
     }
     return closestHit;
 }
@@ -142,6 +162,12 @@ std::optional<BoxCastHit> ShapeCastSystem::BoxCast(
     const std::vector<Detail::ColliderWorldAabb> colliders =
         Detail::BuildColliderWorldAabbCache(entityManager);
     std::optional<BoxCastHit> closestHit;
+
+    Detail::ConvexSupportShape movingBox{};
+    movingBox.kind = Detail::ConvexPrimitiveKind::Box;
+    movingBox.center = query.ray.origin;
+    movingBox.halfExtents = query.halfExtents;
+
     for (const Detail::ColliderWorldAabb& collider : colliders) {
         if (collider.entity == query.ignoreEntity || (collider.collisionLayer & query.layerMask) == 0U) {
             continue;
@@ -151,11 +177,12 @@ std::optional<BoxCastHit> ShapeCastSystem::BoxCast(
             collider.worldAabb.min - query.halfExtents,
             collider.worldAabb.max + query.halfExtents,
         };
-        if (!IsFiniteAabb(expandedAabb)) {
+        if (!IsFiniteAabb(expandedAabb) ||
+            !Math::IntersectRay(query.ray, expandedAabb, query.maxDistance).has_value()) {
             continue;
         }
         const std::optional<Math::RayHit> hit =
-            Math::IntersectRay(query.ray, expandedAabb, query.maxDistance);
+            Detail::SweepConvexVsCollider(query.ray, movingBox, collider, query.maxDistance);
         if (!hit.has_value()) {
             continue;
         }
@@ -169,10 +196,10 @@ std::optional<BoxCastHit> ShapeCastSystem::BoxCast(
         const Scene::ColliderComponent& colliderComponent =
             entityManager.GetComponent<Scene::ColliderComponent>(collider.entity);
         closestHit = BoxCastHit{collider.entity,
-                                   query.ray.origin + query.ray.direction * hit->distance,
-                                   hit->normal,
-                                   hit->distance,
-                                   MaterialOf(colliderComponent)};
+                                query.ray.origin + query.ray.direction * hit->distance,
+                                hit->normal,
+                                hit->distance,
+                                MaterialOf(colliderComponent)};
     }
     return closestHit;
 }
