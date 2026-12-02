@@ -1773,24 +1773,30 @@ TEST_F(Object3DDefinitionsTest, VisibleOnScreenNotifier3DTracksCameraFrustumTran
     // Place in front of default camera (looking down -Z).
     setWorldPosition(notifierEntity, Math::Vector3{0.0F, 0.0F, -5.0F});
     EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
-    const auto& state1 =
-        entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
-    EXPECT_TRUE(state1.isOnScreen);
-    EXPECT_TRUE(state1.enteredScreenThisFrame);
-    EXPECT_FALSE(state1.exitedScreenThisFrame);
+    {
+        const auto& state1 =
+            entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
+        EXPECT_TRUE(state1.isOnScreen);
+        EXPECT_TRUE(state1.enteredScreenThisFrame);
+        EXPECT_FALSE(state1.exitedScreenThisFrame);
 
-    // Second frame still visible: entered pulse clears.
-    EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
-    EXPECT_TRUE(state1.isOnScreen);
-    EXPECT_FALSE(state1.enteredScreenThisFrame);
-    EXPECT_FALSE(state1.exitedScreenThisFrame);
+        // Second frame still visible: entered pulse clears.
+        EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
+        EXPECT_TRUE(state1.isOnScreen);
+        EXPECT_FALSE(state1.enteredScreenThisFrame);
+        EXPECT_FALSE(state1.exitedScreenThisFrame);
+    }
 
     // Move behind the camera (+Z): exits frustum.
+    // Re-acquire after setWorldPosition because RemoveComponent/AddComponent migrates the entity out
+    // of its previous ArchetypeChunk and frees the old storage reference.
     setWorldPosition(notifierEntity, Math::Vector3{0.0F, 0.0F, 20.0F});
     EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 0U);
-    EXPECT_FALSE(state1.isOnScreen);
-    EXPECT_FALSE(state1.enteredScreenThisFrame);
-    EXPECT_TRUE(state1.exitedScreenThisFrame);
+    const auto& state2 =
+        entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
+    EXPECT_FALSE(state2.isOnScreen);
+    EXPECT_FALSE(state2.enteredScreenThisFrame);
+    EXPECT_TRUE(state2.exitedScreenThisFrame);
 }
 
 TEST_F(Object3DDefinitionsTest, Path3DAndPathFollow3DSampleAndStepFollowerTransform) {
