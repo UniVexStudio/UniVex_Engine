@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -163,6 +164,53 @@ TEST(AudioStreamRingBufferTest, MonoFramesStayOneSampleWide) {
     float frame[2] = {0.0F, 0.0F};
     ASSERT_TRUE(ring.PeekFrame(1U, frame));
     EXPECT_FLOAT_EQ(frame[0], -0.5F);
+}
+
+TEST(AudioStreamRingBufferTest, ConcurrentProducerConsumerPreservesEverySampleWithoutLocks) {
+    constexpr std::size_t kCapacityFrames = 64U;
+    constexpr std::size_t kTotalFrames = 50000U;
+    AudioStreamRingBuffer ring{kCapacityFrames, 2U};
+
+    std::thread producer([&]() {
+        std::vector<float> chunk(26U * 2U, 0.0F);
+        std::size_t produced = 0U;
+        while (produced < kTotalFrames) {
+            const std::size_t batch = std::min<std::size_t>(26U, kTotalFrames - produced);
+            for (std::size_t i = 0U; i < batch; ++i) {
+                const float val = static_cast<float>(produced + i);
+                chunk[i * 2U] = val;
+                chunk[i * 2U + 1U] = -val;
+            }
+            const std::size_t accepted = ring.Write(chunk.data(), batch);
+            produced += accepted;
+            if (accepted == 0U) {
+                std::this_thread::yield();
+            }
+        }
+    });
+
+    std::size_t consumed = 0U;
+    float peeked[2] = {0.0F, 0.0F};
+    std::vector<float> out(19U * 2U, 0.0F);
+    while (consumed < kTotalFrames) {
+        if (ring.PeekFrame(0U, peeked)) {
+            const float expected = static_cast<float>(consumed);
+            ASSERT_FLOAT_EQ(peeked[0], expected);
+            ASSERT_FLOAT_EQ(peeked[1], -expected);
+        }
+        const std::size_t read = ring.Read(out.data(), 19U);
+        for (std::size_t i = 0U; i < read; ++i) {
+            const float expected = static_cast<float>(consumed + i);
+            ASSERT_FLOAT_EQ(out[i * 2U], expected);
+            ASSERT_FLOAT_EQ(out[i * 2U + 1U], -expected);
+        }
+        consumed += read;
+        if (read == 0U) {
+            std::this_thread::yield();
+        }
+    }
+    producer.join();
+    EXPECT_EQ(ring.GetBufferedFrames(), 0U);
 }
 
 // --- The file-backed source: a `.aeaudio` streamed window by window. ---
