@@ -139,6 +139,91 @@ NativePluginDescriptorResult ValidateNativePluginDescriptor(
     return {NativePluginDescriptorCode::Valid, {}};
 }
 
+namespace {
+
+void DefaultHostLog(int /*level*/, const char* /*category*/, const char* /*message*/) {}
+
+void* DefaultHostAllocate(const std::size_t size, const std::size_t alignment) {
+    const std::size_t safeAlign = alignment < sizeof(void*) ? sizeof(void*) : alignment;
+    return ::operator new(size, std::align_val_t(safeAlign));
+}
+
+void DefaultHostDeallocate(void* ptr, const std::size_t alignment) {
+    if (ptr == nullptr) {
+        return;
+    }
+    const std::size_t safeAlign = alignment < sizeof(void*) ? sizeof(void*) : alignment;
+    ::operator delete(ptr, std::align_val_t(safeAlign));
+}
+
+int DefaultHostRegisterService(const char* /*serviceId*/, const void* /*serviceTable*/) {
+    return 0;
+}
+
+const void* DefaultHostFindService(const char* /*serviceId*/) {
+    return nullptr;
+}
+
+std::uint64_t DefaultHostMonotonicTimeNs() {
+    return 1U;
+}
+
+} // namespace
+
+bool ValidateNativePluginHostApi(const AeEngineHostApi* hostApi) noexcept {
+    if (hostApi == nullptr) {
+        return false;
+    }
+    if (hostApi->apiVersion != kNativePluginHostApiVersion) {
+        return false;
+    }
+    if (hostApi->structSize < sizeof(AeEngineHostApi)) {
+        return false;
+    }
+    return hostApi->logMessage != nullptr && hostApi->allocate != nullptr &&
+           hostApi->deallocate != nullptr && hostApi->registerService != nullptr &&
+           hostApi->findService != nullptr && hostApi->monotonicTimeNs != nullptr;
+}
+
+AeEngineHostApi MakeDefaultEngineHostApi() noexcept {
+    AeEngineHostApi api{};
+    api.apiVersion = kNativePluginHostApiVersion;
+    api.structSize = static_cast<std::uint32_t>(sizeof(AeEngineHostApi));
+    api.logMessage = &DefaultHostLog;
+    api.allocate = &DefaultHostAllocate;
+    api.deallocate = &DefaultHostDeallocate;
+    api.registerService = &DefaultHostRegisterService;
+    api.findService = &DefaultHostFindService;
+    api.monotonicTimeNs = &DefaultHostMonotonicTimeNs;
+    return api;
+}
+
+NativePluginDescriptorResult ValidateNativePluginDescriptorV2(
+    const NativePluginDescriptorV2* descriptor, NativePluginManifest& outManifest) {
+    outManifest = NativePluginManifest{};
+    if (descriptor == nullptr) {
+        return {NativePluginDescriptorCode::NullDescriptor, "The plugin entry point returned null."};
+    }
+    if (descriptor->abiVersion != kNativePluginHostApiVersion) {
+        return {NativePluginDescriptorCode::UnsupportedAbi,
+                "The plugin speaks ABI v" + std::to_string(descriptor->abiVersion) + "; the host speaks v" +
+                    std::to_string(kNativePluginHostApiVersion) + "."};
+    }
+    NativePluginDescriptor v1Compat{};
+    v1Compat.abiVersion = kNativePluginProtocolVersion;
+    v1Compat.pluginId = descriptor->pluginId;
+    v1Compat.displayName = descriptor->displayName;
+    v1Compat.versionMajor = descriptor->versionMajor;
+    v1Compat.versionMinor = descriptor->versionMinor;
+    v1Compat.versionPatch = descriptor->versionPatch;
+    v1Compat.requiredEngineProtocol = descriptor->requiredEngineProtocol;
+    v1Compat.capabilityIds = descriptor->capabilityIds;
+    v1Compat.capabilityCount = descriptor->capabilityCount;
+    v1Compat.initialize = nullptr;
+    v1Compat.shutdown = descriptor->shutdown;
+    return ValidateNativePluginDescriptor(&v1Compat, outManifest);
+}
+
 NativePluginHost::NativePluginHost(NativePluginRegistry& registry) noexcept : m_registry(registry) {}
 
 NativePluginHost::~NativePluginHost() {

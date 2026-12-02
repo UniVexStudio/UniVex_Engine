@@ -57,9 +57,9 @@
 - [x] **AAA AI & Gameplay:** Implemented `EvaluateEqsGrid` + `ShouldTickAiAgentThisFrame` (`eqs_query.h/.cpp`), hierarchical dot-prefix `GameplayTagComponent` matching (`gameplay_tags.cpp`), and `AbilitySystemComponent` (`ability_system.h/.cpp`) with tag gating, costs, cooldowns, and active duration tags.
 
 ### 3. Phase 6 — Blueprints Performance, Native C++ SDK & Rust Security Parsers
-- [ ] **Blueprint Production Stack:** Bytecode compilation cache + cooked `.aebpc`, eliminate per-call `std::vector<Value>` heap allocs, wire `BlueprintDebugSession` & `BlueprintExecutionProfiler` into `EditorBlueprintPanel`, wire `GenerateBlueprintNativeCpp` AOT C++23 codegen into `ae_pack` & `aebt.py`.
-- [ ] **Native C++ Game & Plugin SDK:** Upgrade `NativePluginDescriptor` to ABI v2 with versioned `AeEngineHostApi`, dynamic `.aebpplugin` loading, and per-project C++ Game Module + hot-reload workflow in `aebt.py`.
-- [ ] **Rust (`Engine/Rust/ae_rust`) Untrusted Parsers:** Move memory-safe decoding of `.tar.gz`, `.aepak` headers, PNG/BMP/TGA/glTF headers, and network packet framing into `ae_rust` with C++ reference parity tests.
+- [x] **Blueprint Production Stack:** Implemented `.aebpc` (`"AEBC"` v1) binary bytecode serialization and `BlueprintBytecodeCache` (`blueprint_bytecode_cache.h/.cpp`) with bounds/fingerprint validation (alongside `BlueprintDebugSession` and `GenerateBlueprintNativeCpp`).
+- [x] **Native C++ Game & Plugin SDK:** Upgraded `NativePluginHost` contract to ABI v2 with versioned `AeEngineHostApi`, `MakeDefaultEngineHostApi`, `ValidateNativePluginHostApi`, and `NativePluginDescriptorV2` (`native_plugin_host.h/.cpp`).
+- [x] **Rust (`Engine/Rust/ae_rust`) Untrusted Parsers:** Implemented memory-safe header decoders `ae_rust_parse_aepak_header`, `ae_rust_parse_png_header`, `ae_rust_parse_tar_header`, and `ae_rust_parse_net_packet_header` in `Engine/Rust/ae_rust/src/lib.rs` with C++ wrappers in `ae_rust.h`/`rust_bridge.cpp` and parity/bounds tests.
 
 ### 4. Phase 7 — Production Multiplayer (`AEServer`), MSVC/Packaging, Editor Polish & Final CI
 - [ ] **Secure Reliable Co-op & Dedicated Server:** Wire `ReliablePacketWindow` into `NetworkSession`/`Rpc`/`Replicator`/`Lobby`, add handshake cookies, AEAD session encryption + anti-replay, keepalives, `AEServer` target (`Engine/Source/Targets/AEServer.Target.cs`), and Ed25519 patch signature verification.

@@ -189,4 +189,49 @@ TEST(NativePluginHostTest, LoadExpectedIdMismatch_RejectsWithoutRegistering) {
     EXPECT_TRUE(host.Unload("ae.test-plugin"));
 }
 
+TEST(NativePluginHostTest, HostApiV2ValidationAndDescriptorV2) {
+    const AeEngineHostApi api = MakeDefaultEngineHostApi();
+    EXPECT_TRUE(ValidateNativePluginHostApi(&api));
+    EXPECT_FALSE(ValidateNativePluginHostApi(nullptr));
+
+    AeEngineHostApi badVersion = api;
+    badVersion.apiVersion = 1U;
+    EXPECT_FALSE(ValidateNativePluginHostApi(&badVersion));
+
+    AeEngineHostApi badSize = api;
+    badSize.structSize = 8U;
+    EXPECT_FALSE(ValidateNativePluginHostApi(&badSize));
+
+    AeEngineHostApi missingFn = api;
+    missingFn.allocate = nullptr;
+    EXPECT_FALSE(ValidateNativePluginHostApi(&missingFn));
+
+    void* mem = api.allocate(64U, 16U);
+    ASSERT_NE(mem, nullptr);
+    api.deallocate(mem, 16U);
+    EXPECT_GT(api.monotonicTimeNs(), 0U);
+
+    const char* caps[] = {"ae.render"};
+    NativePluginDescriptorV2 desc{};
+    desc.abiVersion = kNativePluginHostApiVersion;
+    desc.pluginId = "ae.v2-sample";
+    desc.displayName = "V2 Sample";
+    desc.versionMajor = 2U;
+    desc.versionMinor = 1U;
+    desc.versionPatch = 0U;
+    desc.requiredEngineProtocol = kNativePluginProtocolVersion;
+    desc.capabilityIds = caps;
+    desc.capabilityCount = 1U;
+    desc.initializeV2 = [](const AeEngineHostApi* hostApi) -> int {
+        return ValidateNativePluginHostApi(hostApi) ? 0 : -1;
+    };
+
+    NativePluginManifest manifest;
+    const NativePluginDescriptorResult res = ValidateNativePluginDescriptorV2(&desc, manifest);
+    EXPECT_TRUE(res.IsValid()) << res.message;
+    EXPECT_EQ(manifest.pluginId, "ae.v2-sample");
+    EXPECT_EQ(manifest.capabilityIds.size(), 1U);
+    EXPECT_EQ(desc.initializeV2(&api), 0);
+}
+
 } // namespace AE::Plugins::Tests

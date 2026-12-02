@@ -77,6 +77,42 @@ struct NativePluginDescriptorResult final {
 [[nodiscard]] NativePluginDescriptorResult ValidateNativePluginDescriptor(
     const NativePluginDescriptor* descriptor, NativePluginManifest& outManifest);
 
+inline constexpr std::uint32_t kNativePluginHostApiVersion = 2U;
+
+/// Plain C ABI host service table passed to Native C++ Plugin SDK ABI v2 plugins.
+struct AeEngineHostApi final {
+    std::uint32_t apiVersion = kNativePluginHostApiVersion;
+    std::uint32_t structSize = 0U;
+    void (*logMessage)(int level, const char* category, const char* message) = nullptr;
+    void* (*allocate)(std::size_t size, std::size_t alignment) = nullptr;
+    void (*deallocate)(void* ptr, std::size_t alignment) = nullptr;
+    int (*registerService)(const char* serviceId, const void* serviceTable) = nullptr;
+    const void* (*findService)(const char* serviceId) = nullptr;
+    std::uint64_t (*monotonicTimeNs)() = nullptr;
+};
+
+using NativePluginInitializeV2Fn = int (*)(const AeEngineHostApi* hostApi);
+
+/// ABI v2 entry descriptor receiving `const AeEngineHostApi*` during initialization.
+struct NativePluginDescriptorV2 final {
+    std::uint32_t abiVersion = kNativePluginHostApiVersion;
+    const char* pluginId = nullptr;
+    const char* displayName = nullptr;
+    std::uint16_t versionMajor = 0U;
+    std::uint16_t versionMinor = 0U;
+    std::uint16_t versionPatch = 0U;
+    std::uint32_t requiredEngineProtocol = 0U;
+    const char* const* capabilityIds = nullptr;
+    std::uint32_t capabilityCount = 0U;
+    NativePluginInitializeV2Fn initializeV2 = nullptr;
+    NativePluginShutdownFn shutdown = nullptr;
+};
+
+[[nodiscard]] bool ValidateNativePluginHostApi(const AeEngineHostApi* hostApi) noexcept;
+[[nodiscard]] AeEngineHostApi MakeDefaultEngineHostApi() noexcept;
+[[nodiscard]] NativePluginDescriptorResult ValidateNativePluginDescriptorV2(
+    const NativePluginDescriptorV2* descriptor, NativePluginManifest& outManifest);
+
 // ---- The host side -----------------------------------------------------------------
 //
 // NativePluginHost binds to ONE registry for life and owns every OS library handle it opens:
