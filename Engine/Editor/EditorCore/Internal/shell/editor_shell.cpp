@@ -765,7 +765,7 @@ void EditorShell::ShowTerrainBrushMenu() {
     }
     const auto syncPreview = [this] {
         if (m_gizmos) {
-            m_gizmos->SetTerrainBrushPreview(m_terrainBrushEnabled, m_terrainBrushSettings.radiusMetres);
+            m_gizmos->SetTerrainBrushPreview(m_terrainBrushEnabled, m_terrainBrushSettings);
         }
     };
     std::vector<prism::MenuItem> items;

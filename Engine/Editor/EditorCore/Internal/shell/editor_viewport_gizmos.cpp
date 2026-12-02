@@ -10,6 +10,7 @@
 #include "children_index.h"
 #include "transform_component.h"
 #include "world_transform_component.h"
+#include "terrain_3d.h"
 
 #include "prism/Application.h"
 #include "prism/Theme.h"
@@ -663,6 +664,11 @@ bool EditorViewportGizmos::onMouseDown(const prism::MouseEvent& e) {
             m_gizmo.end();
         }
     }
+    if (m_terrainBrushPreviewActive && ApplyTerrainBrushAt(e.pos, 0.05F)) {
+        m_dragging = Drag::TerrainBrush;
+        prism::Application::get().captureMouse(this);
+        return true;
+    }
     const int billboard = BillboardAt(e.pos);
     if (billboard >= 0) {
         m_editor.SelectEntity(m_billboards[static_cast<std::size_t>(billboard)].entity);
@@ -672,6 +678,10 @@ bool EditorViewportGizmos::onMouseDown(const prism::MouseEvent& e) {
 }
 
 bool EditorViewportGizmos::onMouseMove(const prism::MouseEvent& e) {
+    if (m_dragging == Drag::TerrainBrush) {
+        static_cast<void>(ApplyTerrainBrushAt(e.pos, 0.03F));
+        return true;
+    }
     if (m_dragging == Drag::Nav) {
         const float dx = e.pos.x - m_navLast.x;
         const float dy = e.pos.y - m_navLast.y;
@@ -711,12 +721,21 @@ bool EditorViewportGizmos::onMouseMove(const prism::MouseEvent& e) {
         return true;
     }
     UpdateHover(e.pos);
+    if (m_terrainBrushPreviewActive) {
+        invalidate();
+    }
     return false;
 }
 
 bool EditorViewportGizmos::onMouseUp(const prism::MouseEvent& e) {
     if (e.button != prism::MouseButton::Left) {
         return false;
+    }
+    if (m_dragging == Drag::TerrainBrush) {
+        m_dragging = Drag::None;
+        prism::Application::get().releaseMouse();
+        UpdateHover(e.pos);
+        return true;
     }
     if (m_dragging == Drag::Nav) {
         if (!m_navMoved && m_navPressedBall >= 0) {
@@ -790,12 +809,49 @@ void EditorViewportGizmos::SetDropPreview(std::optional<std::array<float, 3>> wo
     }
 }
 
-void EditorViewportGizmos::SetTerrainBrushPreview(const bool active, const float radiusMetres) noexcept {
-    if (m_terrainBrushPreviewActive != active || m_terrainBrushRadiusMetres != radiusMetres) {
+void EditorViewportGizmos::SetTerrainBrushPreview(const bool active,
+                                                  const EditorTerrainBrushSettings& settings) noexcept {
+    m_terrainBrushSettings = settings;
+    if (m_terrainBrushPreviewActive != active ||
+        m_terrainBrushSettings.radiusMetres != settings.radiusMetres) {
         m_terrainBrushPreviewActive = active;
-        m_terrainBrushRadiusMetres = radiusMetres;
+        invalidate();
+    } else {
+        m_terrainBrushPreviewActive = active;
         invalidate();
     }
+}
+
+bool EditorViewportGizmos::ApplyTerrainBrushAt(const prism::Vec2 p, const float deltaSeconds) {
+    if (!m_terrainBrushPreviewActive || !m_cameraValid || m_editor.m_services == nullptr) {
+        return false;
+    }
+    Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+    const Scene::Entity selected = m_editor.GetSelectedEntity();
+    if (!em.IsAlive(selected) || !em.HasComponent<Scene::Terrain3DComponent>(selected)) {
+        return false;
+    }
+    const std::optional<std::array<float, 3>> hit = WorldPointUnder(p);
+    if (!hit.has_value()) {
+        return false;
+    }
+    float localX = (*hit)[0];
+    float localZ = (*hit)[2];
+    if (em.HasComponent<Scene::WorldTransformComponent>(selected)) {
+        const auto& wt = em.GetComponent<Scene::WorldTransformComponent>(selected);
+        localX -= wt.worldPosition.x;
+        localZ -= wt.worldPosition.z;
+    } else if (em.HasComponent<Scene::TransformComponent>(selected)) {
+        const auto& lt = em.GetComponent<Scene::TransformComponent>(selected);
+        localX -= lt.localPosition.x;
+        localZ -= lt.localPosition.z;
+    }
+    auto& terrain = em.GetComponent<Scene::Terrain3DComponent>(selected);
+    Scene::Terrain3D::InitializeHeightData(terrain);
+    ApplyEditorTerrainBrushStroke(terrain, localX, localZ, m_terrainBrushSettings, deltaSeconds);
+    m_editor.m_sceneDirty = true;
+    invalidate();
+    return true;
 }
 
 void EditorViewportGizmos::paint(prism::Canvas& c) {
@@ -918,7 +974,7 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
             if (const std::optional<std::array<float, 3>> hit = WorldPointUnder(cursor)) {
                 constexpr int kSegments = 32;
                 constexpr float kTwoPi = 6.28318530718F;
-                const float r = std::max(0.1F, m_terrainBrushRadiusMetres);
+                const float r = std::max(0.1F, m_terrainBrushSettings.radiusMetres);
                 const float cx = (*hit)[0];
                 const float cy = (*hit)[1] + 0.05F;
                 const float cz = (*hit)[2];
