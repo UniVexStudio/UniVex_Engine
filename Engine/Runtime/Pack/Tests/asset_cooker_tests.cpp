@@ -199,5 +199,14 @@ TEST_F(AssetCookerTest, CooksAuthoredMaterialsEntitiesAndHonorsConfiguredMaxText
     ASSERT_TRUE(Asset::LoadTextureAsset(output/"content/hero.aetex", cookedTex));
     EXPECT_EQ(cookedTex.width, 4096U);
 }
+
+TEST_F(AssetCookerTest, CookLinuxTargetWritesLinuxMetadata) {
+    const auto cooked = CookProjectAssets(root/"game.aeproject", output, CookTarget::Linux);
+    ASSERT_TRUE(cooked.success) << cooked.message;
+    std::ifstream report(output/"cooked.json");
+    ASSERT_TRUE(report.good());
+    const std::string contents((std::istreambuf_iterator<char>(report)), std::istreambuf_iterator<char>());
+    EXPECT_NE(contents.find("\"target\": \"linux\""), std::string::npos);
+}
 } // namespace
 } // namespace AE::Pack::Tests
