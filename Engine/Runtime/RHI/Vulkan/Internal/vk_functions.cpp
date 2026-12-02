@@ -191,6 +191,7 @@ bool VkFunctions::LoadDevice(const VkDevice device) {
     (void)ResolveDevice(vkSignalSemaphore, gdpa, device, "vkSignalSemaphore");
     allResolved &= ResolveDevice(vkCreateFence, gdpa, device, "vkCreateFence");
     allResolved &= ResolveDevice(vkDestroyFence, gdpa, device, "vkDestroyFence");
+    allResolved &= ResolveDevice(vkGetFenceStatus, gdpa, device, "vkGetFenceStatus");
     allResolved &= ResolveDevice(vkWaitForFences, gdpa, device, "vkWaitForFences");
     allResolved &= ResolveDevice(vkResetFences, gdpa, device, "vkResetFences");
     allResolved &= ResolveDevice(vkQueueSubmit, gdpa, device, "vkQueueSubmit");
@@ -198,6 +199,9 @@ bool VkFunctions::LoadDevice(const VkDevice device) {
     allResolved &= ResolveDevice(vkQueueWaitIdle, gdpa, device, "vkQueueWaitIdle");
     allResolved &= ResolveDevice(vkCreateShaderModule, gdpa, device, "vkCreateShaderModule");
     allResolved &= ResolveDevice(vkDestroyShaderModule, gdpa, device, "vkDestroyShaderModule");
+    allResolved &= ResolveDevice(vkCreatePipelineCache, gdpa, device, "vkCreatePipelineCache");
+    allResolved &= ResolveDevice(vkDestroyPipelineCache, gdpa, device, "vkDestroyPipelineCache");
+    allResolved &= ResolveDevice(vkGetPipelineCacheData, gdpa, device, "vkGetPipelineCacheData");
     allResolved &= ResolveDevice(vkCreatePipelineLayout, gdpa, device, "vkCreatePipelineLayout");
     allResolved &= ResolveDevice(vkDestroyPipelineLayout, gdpa, device, "vkDestroyPipelineLayout");
     allResolved &= ResolveDevice(vkCreateGraphicsPipelines, gdpa, device, "vkCreateGraphicsPipelines");

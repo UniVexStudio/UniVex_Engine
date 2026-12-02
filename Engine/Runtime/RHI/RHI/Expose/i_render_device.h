@@ -93,6 +93,11 @@ public:
     [[nodiscard]] virtual RenderOperationResult WaitIdle() {
         return RenderOperationResult::Unsupported;
     }
+    /// Drains already-submitted command buffers on retained backends without advancing or
+    /// presenting the swapchain, so compute readback helpers stay safe mid-frame.
+    [[nodiscard]] virtual RenderOperationResult FlushPendingWork() {
+        return RenderOperationResult::Success;
+    }
     /// Creates a timeline semaphore object. Its counter starts at `desc.initialValue`; the
     /// backend refuses (Unsupported) when it cannot provide a real counter. Output is untouched
     /// on failure.

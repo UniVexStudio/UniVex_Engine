@@ -65,6 +65,8 @@ public:
   void DrawIndexed(std::uint32_t indexCount, std::uint32_t instanceCount,
                       std::uint32_t firstIndex) override;
   void DrawIndexedIndirect(BufferHandle buffer, std::uint64_t offsetBytes) override;
+  void MultiDrawIndexedIndirect(BufferHandle buffer, std::uint64_t offsetBytes,
+                                std::uint32_t drawCount, std::uint32_t strideBytes) override;
   void Draw(std::uint32_t vertexCount, std::uint32_t instanceCount) override;
   void DrawRange(std::uint32_t vertexCount, std::uint32_t instanceCount,
                  std::uint32_t firstVertex) override;

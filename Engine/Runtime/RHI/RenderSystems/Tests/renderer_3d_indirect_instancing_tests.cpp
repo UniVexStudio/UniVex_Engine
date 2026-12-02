@@ -485,7 +485,8 @@ TEST_F(Renderer3DIndirectInstancingTest, RenderFrame_SingleObjectBatch_UsesIndir
 
     const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
     EXPECT_EQ(CountDrawIndexedIndirectCommands(commands), 1U);
-    EXPECT_EQ(CountStorageBufferBindingsForSlot(commands, kExpectedInstanceVisibleIndexSlot), 1U);
+    // 1 binding for the inline compute cull output + 1 binding for the indirect draw read.
+    EXPECT_EQ(CountStorageBufferBindingsForSlot(commands, kExpectedInstanceVisibleIndexSlot), 2U);
 }
 
 // ---------------------------------------------------------------------------
@@ -558,7 +559,8 @@ TEST_F(Renderer3DIndirectInstancingTest, RenderFrame_TransformedAabbsPassedToCom
 
     const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
     EXPECT_EQ(CountDrawIndexedIndirectCommands(commands), 1U);
-    EXPECT_EQ(CountStorageBufferBindingsForSlot(commands, kExpectedInstanceVisibleIndexSlot), 1U);
+    // 1 binding for the inline compute cull output + 1 binding for the indirect draw read.
+    EXPECT_EQ(CountStorageBufferBindingsForSlot(commands, kExpectedInstanceVisibleIndexSlot), 2U);
 }
 
 } // namespace

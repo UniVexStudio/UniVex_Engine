@@ -4636,7 +4636,8 @@ struct Renderer3D::Impl {
     void PrepareIndirectCullsForBatches(const std::vector<RenderItem>& items,
                                         const RenderBatchSet& batchSet,
                                         const FrameUniforms& frameUniforms,
-                                        std::vector<FrustumCullIndirect*>& outPrepared) {
+                                        std::vector<FrustumCullIndirect*>& outPrepared,
+                                        ICommandBuffer* const externalCommands = nullptr) {
         outPrepared.assign(batchSet.batches.size(), nullptr);
         if (!cullingSettings.frustumCullingEnabled || batchSet.batches.empty() ||
             batchSet.instanceMatrices.size() > activeMaxInstancesPerFrame) {
@@ -4679,7 +4680,11 @@ struct Renderer3D::Impl {
             meshParams.firstIndex = ResolveItemFirstIndex(representative);
             meshParams.vertexOffset = 0;
             meshParams.firstInstance = 0U;
-            if (cullIndirect->Prepare(instanceBoundsScratch, cullFrustum, meshParams)) {
+            const bool ok = externalCommands != nullptr
+                ? cullIndirect->RecordPrepare(*externalCommands, instanceBoundsScratch,
+                                              cullFrustum, meshParams)
+                : cullIndirect->Prepare(instanceBoundsScratch, cullFrustum, meshParams);
+            if (ok) {
                 outPrepared[batchIndex] = cullIndirect;
             }
         }
@@ -7333,12 +7338,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->nextIndirectCullIndex = 0U;
             BuildRenderBatches(queue.opaqueItems, m_impl->opaqueBatches);
             m_impl->PrepareIndirectCullsForBatches(queue.opaqueItems, m_impl->opaqueBatches,
-                                                   frameUniforms, m_impl->opaquePreparedIndirectCulls);
+                                                   frameUniforms, m_impl->opaquePreparedIndirectCulls,
+                                                   &commandBuffer);
             if (!wboitActive) {
                 BuildRenderBatches(queue.transparentItems, m_impl->transparentBatches);
                 m_impl->PrepareIndirectCullsForBatches(
                     queue.transparentItems, m_impl->transparentBatches, frameUniforms,
-                    m_impl->transparentPreparedIndirectCulls);
+                    m_impl->transparentPreparedIndirectCulls, &commandBuffer);
             } else {
                 m_impl->transparentPreparedIndirectCulls.clear();
             }
