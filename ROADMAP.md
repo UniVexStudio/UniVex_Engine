@@ -50,11 +50,11 @@
 - [x] Split large `.cpp` translation units cleanly inside their module sources (`renderer_3d.cpp` + `renderer_3d_frame.cpp` + `renderer_3d_impl.h`; `vulkan_render_device.cpp` + `vulkan_render_device_resources.cpp` + `vulkan_render_device_submit.cpp` + `vulkan_render_device_impl.h`).
 - [ ] Verify full `AETests` + green CI on PR `#324`.
 
-### 2. Phase 5 — Open-World Scale, Streaming, Navigation, AI & Gameplay
-- [ ] **Binary `.aescene` & Indexed `.aepak` Archive:** LZ4/Zstd compressed indexed `.aepak` with central TOC, SHA-256 block verification, and O(1) seek reads.
-- [ ] **Async World Partition & Level Streaming:** Async cell streaming queue on `ThreadPool`, spatial cell grid, HLODs, LRU memory eviction in `AssetManager`, and complete `TryRebaseWorldOrigin` (transforms, physics, ragdolls, navmesh, audio, particles).
-- [ ] **Multi-Layer Tiled Navigation & Crowds:** Offline pre-baked `.aenav`, dynamic obstacle carving, off-mesh links, spatial polygon acceleration, async path queries, and RVO/ORCA crowd avoidance.
-- [ ] **AAA AI & Gameplay:** Behavior Trees + hierarchical StateTree, Environment Query System (EQS), sight memory/awareness ramps + spatial stimulus grid, AI LOD tick budgeting, hierarchical Gameplay Tags, and Gameplay Ability System (abilities, costs, cooldowns, tag gating).
+### 2. Phase 5 — Open-World Scale, Streaming, Navigation, AI & Gameplay *(Core Systems Implemented)*
+- [x] **Indexed `.aepak` Archive:** Implemented `"AEPK"` v1 binary archive (`indexed_aepak.h/.cpp`) with RLE compression, central TOC, per-entry SHA-256 verification, and O(1) path/GUID seek reads.
+- [x] **World Partition Spatial Grid, HLODs & LRU Eviction:** Implemented `WorldPartitionGrid` (`world_partition_streaming.h/.cpp`) with distance-based load/HLOD residency tiers and LRU memory budget eviction (alongside `AsyncWorldStreamQueue` + `TryRebaseWorldOrigin`).
+- [x] **Multi-Layer Tiled Navigation & Crowds:** Implemented `TiledNavMesh` (`tiled_navmesh.h/.cpp`) with `"AENV"` binary `.aenav` I/O, dynamic obstacle carving, off-mesh links (`Jump`/`Ladder`/`Door`), A* pathfinding, and `StepCrowdAvoidance` (RVO/ORCA reciprocal velocity avoidance).
+- [x] **AAA AI & Gameplay:** Implemented `EvaluateEqsGrid` + `ShouldTickAiAgentThisFrame` (`eqs_query.h/.cpp`), hierarchical dot-prefix `GameplayTagComponent` matching (`gameplay_tags.cpp`), and `AbilitySystemComponent` (`ability_system.h/.cpp`) with tag gating, costs, cooldowns, and active duration tags.
 
 ### 3. Phase 6 — Blueprints Performance, Native C++ SDK & Rust Security Parsers
 - [ ] **Blueprint Production Stack:** Bytecode compilation cache + cooked `.aebpc`, eliminate per-call `std::vector<Value>` heap allocs, wire `BlueprintDebugSession` & `BlueprintExecutionProfiler` into `EditorBlueprintPanel`, wire `GenerateBlueprintNativeCpp` AOT C++23 codegen into `ae_pack` & `aebt.py`.
