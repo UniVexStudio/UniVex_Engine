@@ -1517,19 +1517,43 @@ std::optional<Math::RayHit> SweepConvexShapes(const Math::Ray& ray,
     };
 
     float t = 0.0F;
-    constexpr float kHitEpsilon = 1.0e-4F;
+    float prevT = 0.0F;
+    Math::Vector3 lastSeparatingNormal{};
+    constexpr float kHitEpsilon = 1.0e-5F;
     for (std::size_t iter = 0U; iter < 64U; ++iter) {
         const ConvexSupportShape moved = shapeAtDistance(t);
         const GjkClosestResult gjk = GjkIntersectOrDistance(moved, targetShape, true);
+        if (!gjk.intersecting && Math::LengthSquared(gjk.normal) > 1.0e-8F) {
+            lastSeparatingNormal = gjk.normal;
+        }
         if (gjk.intersecting || gjk.distance <= kHitEpsilon) {
             if (iter == 0U && gjk.intersecting) {
                 return Math::RayHit{0.0F, {}};
             }
+            float hitT = t;
+            if (gjk.intersecting && iter > 0U) {
+                float low = prevT;
+                float high = t;
+                for (int b = 0; b < 10; ++b) {
+                    const float mid = 0.5F * (low + high);
+                    const ConvexSupportShape probeShape = shapeAtDistance(mid);
+                    const GjkClosestResult probe = GjkIntersectOrDistance(probeShape, targetShape, true);
+                    if (probe.intersecting) {
+                        high = mid;
+                    } else {
+                        low = mid;
+                        if (Math::LengthSquared(probe.normal) > 1.0e-8F) {
+                            lastSeparatingNormal = probe.normal;
+                        }
+                    }
+                }
+                hitT = low;
+            }
             const Math::Vector3 hitNormal =
-                Math::LengthSquared(gjk.normal) > 1.0e-8F
-                    ? -gjk.normal
+                Math::LengthSquared(lastSeparatingNormal) > 1.0e-8F
+                    ? -lastSeparatingNormal
                     : SafeNormalizeOr(-unitDir, Math::Vector3{0.0F, 1.0F, 0.0F});
-            return Math::RayHit{std::min(t, maxDistance), hitNormal};
+            return Math::RayHit{std::min(hitT, maxDistance), hitNormal};
         }
 
         // `gjk.normal` points from `moved` -> `target`, separating the two convex sets.
@@ -1537,6 +1561,7 @@ std::optional<Math::RayHit> SweepConvexShapes(const Math::Ray& ray,
         if (closingRate <= 1.0e-6F) {
             return std::nullopt;
         }
+        prevT = t;
         const float advance = std::max(kHitEpsilon * 0.5F, gjk.distance / closingRate);
         t += advance;
         if (!std::isfinite(t) || t > maxDistance) {

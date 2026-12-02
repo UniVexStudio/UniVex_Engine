@@ -29,6 +29,11 @@ namespace {
            aabb.min.x <= aabb.max.x && aabb.min.y <= aabb.max.y && aabb.min.z <= aabb.max.z;
 }
 
+[[nodiscard]] bool IsIdentityRotation(const Math::Quaternion& rotation) noexcept {
+    return std::abs(rotation.x) <= 1.0e-5F && std::abs(rotation.y) <= 1.0e-5F &&
+           std::abs(rotation.z) <= 1.0e-5F && std::abs(std::abs(rotation.w) - 1.0F) <= 1.0e-5F;
+}
+
 } // namespace
 
 std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
@@ -57,8 +62,12 @@ std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
             collider.worldAabb.min - radiusExtents,
             collider.worldAabb.max + radiusExtents,
         };
-        if (!IsFiniteAabb(expandedAabb) ||
-            !Math::IntersectRay(query.ray, expandedAabb, query.maxDistance).has_value()) {
+        if (!IsFiniteAabb(expandedAabb)) {
+            continue;
+        }
+        const std::optional<Math::RayHit> broadHit =
+            Math::IntersectRay(query.ray, expandedAabb, query.maxDistance);
+        if (!broadHit.has_value()) {
             continue;
         }
 
@@ -74,6 +83,9 @@ std::optional<SphereCastHit> ShapeCastSystem::SphereCast(
                                                   collider.shapeSegmentEnd, expandedRadius,
                                                   query.maxDistance);
             }
+        } else if (collider.shapeType == Scene::ColliderShapeType::Box &&
+                   IsIdentityRotation(collider.shapeRotation)) {
+            hit = broadHit;
         } else {
             hit = Detail::SweepConvexVsCollider(query.ray, movingSphere, collider, query.maxDistance);
         }
@@ -177,12 +189,19 @@ std::optional<BoxCastHit> ShapeCastSystem::BoxCast(
             collider.worldAabb.min - query.halfExtents,
             collider.worldAabb.max + query.halfExtents,
         };
-        if (!IsFiniteAabb(expandedAabb) ||
-            !Math::IntersectRay(query.ray, expandedAabb, query.maxDistance).has_value()) {
+        if (!IsFiniteAabb(expandedAabb)) {
+            continue;
+        }
+        const std::optional<Math::RayHit> broadHit =
+            Math::IntersectRay(query.ray, expandedAabb, query.maxDistance);
+        if (!broadHit.has_value()) {
             continue;
         }
         const std::optional<Math::RayHit> hit =
-            Detail::SweepConvexVsCollider(query.ray, movingBox, collider, query.maxDistance);
+            (collider.shapeType == Scene::ColliderShapeType::Box &&
+             IsIdentityRotation(collider.shapeRotation))
+                ? broadHit
+                : Detail::SweepConvexVsCollider(query.ray, movingBox, collider, query.maxDistance);
         if (!hit.has_value()) {
             continue;
         }

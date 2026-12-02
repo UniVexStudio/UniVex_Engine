@@ -207,5 +207,25 @@ TEST(ConvexNarrowPhaseTest, SweepConvexShapes_DetectsRotatedCylinderHitCleanly) 
     EXPECT_NEAR(hit->normal.x, -1.0F, 5.0e-3F);
 }
 
+TEST(ConvexNarrowPhaseTest, SweepConvexShapes_ObliqueSweepReportsSurfaceNormalRatherThanRayDirection) {
+    const ColliderWorldAabb floor =
+        MakeBoxCache({1U, 1U}, {0.0F, -1.0F, 0.0F}, {4.0F, 0.5F, 4.0F});
+    ConvexSupportShape sphere{};
+    sphere.kind = ConvexPrimitiveKind::Sphere;
+    sphere.center = {0.0F, 0.0F, 0.0F};
+    sphere.radius = 0.1F;
+
+    // Sweeping obliquely at 45 degrees down and forward (normalized (0, -6, 6)).
+    const float invSqrt2 = 1.0F / std::sqrt(2.0F);
+    const auto hit = SweepConvexVsCollider(
+        Math::Ray{sphere.center, {0.0F, -invSqrt2, invSqrt2}}, sphere, floor, 2.0F);
+    ASSERT_TRUE(hit.has_value());
+    // Must contact top face at y = -0.4 (dy = 0.4 along Y -> distance = 0.4 * sqrt(2)).
+    EXPECT_NEAR(hit->distance, 0.4F * std::sqrt(2.0F), kTol);
+    EXPECT_NEAR(hit->normal.x, 0.0F, kTol);
+    EXPECT_NEAR(hit->normal.y, 1.0F, kTol);
+    EXPECT_NEAR(hit->normal.z, 0.0F, kTol);
+}
+
 } // namespace
 } // namespace AE::Physics::Detail::Tests
