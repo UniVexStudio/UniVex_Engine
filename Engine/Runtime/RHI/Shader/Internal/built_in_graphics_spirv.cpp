@@ -68,39 +68,41 @@ static_assert(std::endian::native == std::endian::little,
 #include "BakedSpirv/kBlob_50_particle_vert.inc"
 #include "BakedSpirv/kBlob_51_particle_frag.inc"
 #include "BakedSpirv/kBlob_52_particle_simulate_comp.inc"
-#include "BakedSpirv/kBlob_53_procedural_sky_vert.inc"
-#include "BakedSpirv/kBlob_54_procedural_sky_frag.inc"
-#include "BakedSpirv/kBlob_55_rt_trace_comp.inc"
-#include "BakedSpirv/kBlob_56_shadow_depth_vert.inc"
-#include "BakedSpirv/kBlob_57_shadow_depth_vert.inc"
+#include "BakedSpirv/kBlob_53_prism_ui_vert.inc"
+#include "BakedSpirv/kBlob_54_prism_ui_frag.inc"
+#include "BakedSpirv/kBlob_55_procedural_sky_vert.inc"
+#include "BakedSpirv/kBlob_56_procedural_sky_frag.inc"
+#include "BakedSpirv/kBlob_57_rt_trace_comp.inc"
 #include "BakedSpirv/kBlob_58_shadow_depth_vert.inc"
 #include "BakedSpirv/kBlob_59_shadow_depth_vert.inc"
 #include "BakedSpirv/kBlob_60_shadow_depth_vert.inc"
 #include "BakedSpirv/kBlob_61_shadow_depth_vert.inc"
-#include "BakedSpirv/kBlob_62_shadow_depth_frag.inc"
-#include "BakedSpirv/kBlob_63_shadow_depth_frag.inc"
-#include "BakedSpirv/kBlob_64_ssao_frag.inc"
-#include "BakedSpirv/kBlob_65_ssr_frag.inc"
-#include "BakedSpirv/kBlob_66_ssr_compute_comp.inc"
-#include "BakedSpirv/kBlob_67_studio_floor_pbr_vert.inc"
-#include "BakedSpirv/kBlob_68_studio_floor_pbr_frag.inc"
-#include "BakedSpirv/kBlob_69_taa_resolve_frag.inc"
-#include "BakedSpirv/kBlob_70_ui_overlay_vert.inc"
-#include "BakedSpirv/kBlob_71_ui_overlay_frag.inc"
-#include "BakedSpirv/kBlob_72_vfx_sprite_vert.inc"
-#include "BakedSpirv/kBlob_73_vfx_sprite_vert.inc"
-#include "BakedSpirv/kBlob_74_vfx_sprite_frag.inc"
-#include "BakedSpirv/kBlob_75_vfx_sprite_frag.inc"
-#include "BakedSpirv/kBlob_76_water_vert.inc"
-#include "BakedSpirv/kBlob_77_water_frag.inc"
-#include "BakedSpirv/kBlob_78_wboit_composite_frag.inc"
+#include "BakedSpirv/kBlob_62_shadow_depth_vert.inc"
+#include "BakedSpirv/kBlob_63_shadow_depth_vert.inc"
+#include "BakedSpirv/kBlob_64_shadow_depth_frag.inc"
+#include "BakedSpirv/kBlob_65_shadow_depth_frag.inc"
+#include "BakedSpirv/kBlob_66_ssao_frag.inc"
+#include "BakedSpirv/kBlob_67_ssr_frag.inc"
+#include "BakedSpirv/kBlob_68_ssr_compute_comp.inc"
+#include "BakedSpirv/kBlob_69_studio_floor_pbr_vert.inc"
+#include "BakedSpirv/kBlob_70_studio_floor_pbr_frag.inc"
+#include "BakedSpirv/kBlob_71_taa_resolve_frag.inc"
+#include "BakedSpirv/kBlob_72_ui_overlay_vert.inc"
+#include "BakedSpirv/kBlob_73_ui_overlay_frag.inc"
+#include "BakedSpirv/kBlob_74_vfx_sprite_vert.inc"
+#include "BakedSpirv/kBlob_75_vfx_sprite_vert.inc"
+#include "BakedSpirv/kBlob_76_vfx_sprite_frag.inc"
+#include "BakedSpirv/kBlob_77_vfx_sprite_frag.inc"
+#include "BakedSpirv/kBlob_78_water_vert.inc"
+#include "BakedSpirv/kBlob_79_water_frag.inc"
+#include "BakedSpirv/kBlob_80_wboit_composite_frag.inc"
 
 struct RelevantMaskEntry {
     std::string_view fileName;
     std::uint32_t mask;
 };
 
-constexpr std::array<RelevantMaskEntry, 33U> kRelevantMasks{{
+constexpr std::array<RelevantMaskEntry, 34U> kRelevantMasks{{
     {"basic_3d.glsl", 0x00000000U},
     {"basic_3d_textured.glsl", 0x00000000U},
     {"bloom_blur.glsl", 0x00000000U},
@@ -122,6 +124,7 @@ constexpr std::array<RelevantMaskEntry, 33U> kRelevantMasks{{
     {"occlusion_proxy.glsl", 0x00000000U},
     {"particle.glsl", 0x00000000U},
     {"particle_simulate.glsl", 0x00000000U},
+    {"prism_ui.glsl", 0x00000000U},
     {"procedural_sky.glsl", 0x00000000U},
     {"rt_trace.glsl", 0x00000000U},
     {"shadow_depth.glsl", 0x00000070U},
@@ -144,7 +147,7 @@ struct SpirvEntry {
     std::size_t sizeBytes;
 };
 
-constexpr std::array<SpirvEntry, 220U> kEntries{{
+constexpr std::array<SpirvEntry, 222U> kEntries{{
     {"basic_3d.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_0_basic_3d_vert, 1280U},
     {"basic_3d.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_1_basic_3d_frag, 664U},
     {"basic_3d_textured.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_2_basic_3d_textured_vert, 1468U},
@@ -325,46 +328,48 @@ constexpr std::array<SpirvEntry, 220U> kEntries{{
     {"particle.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_50_particle_vert, 1276U},
     {"particle.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_51_particle_frag, 376U},
     {"particle_simulate.glsl", ShaderStage::Compute, 0x00000000U, kBlob_52_particle_simulate_comp, 4720U},
-    {"procedural_sky.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_53_procedural_sky_vert, 1228U},
-    {"procedural_sky.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_54_procedural_sky_frag, 60908U},
-    {"rt_trace.glsl", ShaderStage::Compute, 0x00000000U, kBlob_55_rt_trace_comp, 9648U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_56_shadow_depth_vert, 1436U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000010U, kBlob_57_shadow_depth_vert, 1992U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000020U, kBlob_58_shadow_depth_vert, 2296U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000040U, kBlob_59_shadow_depth_vert, 1624U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000050U, kBlob_60_shadow_depth_vert, 2180U},
-    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000060U, kBlob_61_shadow_depth_vert, 2484U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_62_shadow_depth_frag, 180U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000010U, kBlob_62_shadow_depth_frag, 180U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000020U, kBlob_62_shadow_depth_frag, 180U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000040U, kBlob_63_shadow_depth_frag, 1812U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000050U, kBlob_63_shadow_depth_frag, 1812U},
-    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000060U, kBlob_63_shadow_depth_frag, 1812U},
+    {"prism_ui.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_53_prism_ui_vert, 1960U},
+    {"prism_ui.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_54_prism_ui_frag, 6792U},
+    {"procedural_sky.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_55_procedural_sky_vert, 1228U},
+    {"procedural_sky.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_56_procedural_sky_frag, 60908U},
+    {"rt_trace.glsl", ShaderStage::Compute, 0x00000000U, kBlob_57_rt_trace_comp, 9648U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_58_shadow_depth_vert, 1436U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000010U, kBlob_59_shadow_depth_vert, 1992U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000020U, kBlob_60_shadow_depth_vert, 2296U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000040U, kBlob_61_shadow_depth_vert, 1624U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000050U, kBlob_62_shadow_depth_vert, 2180U},
+    {"shadow_depth.glsl", ShaderStage::Vertex, 0x00000060U, kBlob_63_shadow_depth_vert, 2484U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_64_shadow_depth_frag, 180U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000010U, kBlob_64_shadow_depth_frag, 180U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000020U, kBlob_64_shadow_depth_frag, 180U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000040U, kBlob_65_shadow_depth_frag, 1812U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000050U, kBlob_65_shadow_depth_frag, 1812U},
+    {"shadow_depth.glsl", ShaderStage::Fragment, 0x00000060U, kBlob_65_shadow_depth_frag, 1812U},
     {"ssao.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_4_bloom_blur_vert, 1244U},
-    {"ssao.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_64_ssao_frag, 22436U},
+    {"ssao.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_66_ssao_frag, 22436U},
     {"ssr.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_4_bloom_blur_vert, 1244U},
-    {"ssr.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_65_ssr_frag, 20772U},
-    {"ssr_compute.glsl", ShaderStage::Compute, 0x00000000U, kBlob_66_ssr_compute_comp, 15624U},
-    {"studio_floor_pbr.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_67_studio_floor_pbr_vert, 2376U},
-    {"studio_floor_pbr.glsl", ShaderStage::Vertex, 0x00000001U, kBlob_67_studio_floor_pbr_vert, 2376U},
-    {"studio_floor_pbr.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_68_studio_floor_pbr_frag, 16044U},
-    {"studio_floor_pbr.glsl", ShaderStage::Fragment, 0x00000001U, kBlob_68_studio_floor_pbr_frag, 16044U},
+    {"ssr.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_67_ssr_frag, 20772U},
+    {"ssr_compute.glsl", ShaderStage::Compute, 0x00000000U, kBlob_68_ssr_compute_comp, 15624U},
+    {"studio_floor_pbr.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_69_studio_floor_pbr_vert, 2376U},
+    {"studio_floor_pbr.glsl", ShaderStage::Vertex, 0x00000001U, kBlob_69_studio_floor_pbr_vert, 2376U},
+    {"studio_floor_pbr.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_70_studio_floor_pbr_frag, 16044U},
+    {"studio_floor_pbr.glsl", ShaderStage::Fragment, 0x00000001U, kBlob_70_studio_floor_pbr_frag, 16044U},
     {"taa_resolve.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_4_bloom_blur_vert, 1244U},
-    {"taa_resolve.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_69_taa_resolve_frag, 11728U},
-    {"ui_overlay.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_70_ui_overlay_vert, 1424U},
-    {"ui_overlay.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_71_ui_overlay_frag, 672U},
-    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_72_vfx_sprite_vert, 9916U},
-    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000200U, kBlob_73_vfx_sprite_vert, 1768U},
-    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000400U, kBlob_72_vfx_sprite_vert, 9916U},
-    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000600U, kBlob_73_vfx_sprite_vert, 1768U},
-    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_74_vfx_sprite_frag, 11292U},
-    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000200U, kBlob_74_vfx_sprite_frag, 11292U},
-    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000400U, kBlob_75_vfx_sprite_frag, 14968U},
-    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000600U, kBlob_75_vfx_sprite_frag, 14968U},
-    {"water.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_76_water_vert, 8044U},
-    {"water.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_77_water_frag, 11304U},
+    {"taa_resolve.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_71_taa_resolve_frag, 11728U},
+    {"ui_overlay.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_72_ui_overlay_vert, 1424U},
+    {"ui_overlay.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_73_ui_overlay_frag, 672U},
+    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_74_vfx_sprite_vert, 9916U},
+    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000200U, kBlob_75_vfx_sprite_vert, 1768U},
+    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000400U, kBlob_74_vfx_sprite_vert, 9916U},
+    {"vfx_sprite.glsl", ShaderStage::Vertex, 0x00000600U, kBlob_75_vfx_sprite_vert, 1768U},
+    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_76_vfx_sprite_frag, 11292U},
+    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000200U, kBlob_76_vfx_sprite_frag, 11292U},
+    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000400U, kBlob_77_vfx_sprite_frag, 14968U},
+    {"vfx_sprite.glsl", ShaderStage::Fragment, 0x00000600U, kBlob_77_vfx_sprite_frag, 14968U},
+    {"water.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_78_water_vert, 8044U},
+    {"water.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_79_water_frag, 11304U},
     {"wboit_composite.glsl", ShaderStage::Vertex, 0x00000000U, kBlob_4_bloom_blur_vert, 1244U},
-    {"wboit_composite.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_78_wboit_composite_frag, 2036U},
+    {"wboit_composite.glsl", ShaderStage::Fragment, 0x00000000U, kBlob_80_wboit_composite_frag, 2036U},
 }};
 
 } // namespace

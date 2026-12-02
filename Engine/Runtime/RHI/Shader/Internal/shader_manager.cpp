@@ -243,6 +243,7 @@ struct BuiltInSourceEntry {
         {BuiltIn::kGBufferMotionVirtualPath, "gbuffer_motion.glsl", BuiltIn::kGBufferMotionSource},
         {BuiltIn::kSsrComputeVirtualPath, "ssr_compute.glsl", BuiltIn::kSsrComputeSource},
         {BuiltIn::kFroxelFogVirtualPath, "froxel_fog.glsl", BuiltIn::kFroxelFogSource},
+        {BuiltIn::kPrismUiVirtualPath, "prism_ui.glsl", BuiltIn::kPrismUiSource},
     };
     if (!virtualPath.empty()) {
         for (const BuiltInSourceEntry& entry : kBuiltIns) {
