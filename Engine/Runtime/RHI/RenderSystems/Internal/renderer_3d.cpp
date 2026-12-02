@@ -63,6 +63,7 @@
 #include "light_cluster_grid.h"
 #include "taa_math.h"
 #include "frustum_cull_indirect.h"
+#include "gi_reflection_probes.h"
 #include "i_light_system.h"
 #include "light_shadow_planner.h"
 #include "particle_draw_command.h"
@@ -494,12 +495,72 @@ constexpr std::size_t kShadowCascadeCount = 3;
 constexpr std::uint32_t kShadowCascadeFirstTextureSlot = kShadowMapTextureSlot;
 constexpr std::uint32_t kReflectionProbeFirstTextureSlot = 6U;
 constexpr std::uint32_t kReflectionProbeSecondaryTextureSlot = 7U;
+constexpr std::uint32_t kBrdfLutTextureSlot = 8U;
 constexpr std::uint32_t kSkyTextureSlot = 1U;
 constexpr std::uint32_t kToneMappingLutTextureSlot = 2U;
+constexpr std::uint32_t kToneMappingFroxelFogTextureSlot = 9U;
 constexpr std::uint32_t kToneMappingSsaoTextureSlot = 14U;
 constexpr std::uint32_t kToneMappingContactShadowTextureSlot = 11U;
 constexpr std::uint32_t kToneMappingSsrTextureSlot = 12U;
 constexpr std::uint32_t kToneMappingBloomTextureSlot = 13U;
+
+[[nodiscard]] std::vector<std::uint8_t> BuildBrdfLutRgba8(const std::uint32_t size = 64U) {
+    constexpr std::uint32_t kSamples = 32U;
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(size) * size * 4U, 255U);
+    const auto radicalInverseVdc = [](std::uint32_t bits) noexcept -> float {
+        bits = (bits << 16U) | (bits >> 16U);
+        bits = ((bits & 0x55555555U) << 1U) | ((bits & 0xAAAAAAAAU) >> 1U);
+        bits = ((bits & 0x33333333U) << 2U) | ((bits & 0xCCCCCCCCU) >> 2U);
+        bits = ((bits & 0x0F0F0F0FU) << 4U) | ((bits & 0xF0F0F0F0U) >> 4U);
+        bits = ((bits & 0x00FF00FFU) << 8U) | ((bits & 0xFF00FF00U) >> 8U);
+        return static_cast<float>(bits) * 2.3283064365386963e-10F;
+    };
+    const auto geometrySchlickIbl = [](const float nDotV, const float roughness) noexcept -> float {
+        const float k = (roughness * roughness) * 0.5F;
+        return nDotV / std::max(nDotV * (1.0F - k) + k, 1.0e-5F);
+    };
+    for (std::uint32_t y = 0U; y < size; ++y) {
+        const float roughness =
+            std::clamp((static_cast<float>(y) + 0.5F) / static_cast<float>(size), 0.02F, 1.0F);
+        const float alpha = roughness * roughness;
+        const float alpha2 = alpha * alpha;
+        for (std::uint32_t x = 0U; x < size; ++x) {
+            const float nDotV =
+                std::clamp((static_cast<float>(x) + 0.5F) / static_cast<float>(size), 0.01F, 1.0F);
+            const Math::Vector3 view{std::sqrt(std::max(1.0F - nDotV * nDotV, 0.0F)), 0.0F, nDotV};
+            float accumA = 0.0F;
+            float accumB = 0.0F;
+            for (std::uint32_t sampleIdx = 0U; sampleIdx < kSamples; ++sampleIdx) {
+                const float xi1 = static_cast<float>(sampleIdx) / static_cast<float>(kSamples);
+                const float xi2 = radicalInverseVdc(sampleIdx);
+                const float phi = 2.0F * Math::kPi * xi1;
+                const float cosTheta =
+                    std::sqrt(std::max((1.0F - xi2) / (1.0F + (alpha2 - 1.0F) * xi2), 0.0F));
+                const float sinTheta = std::sqrt(std::max(1.0F - cosTheta * cosTheta, 0.0F));
+                const Math::Vector3 half{std::cos(phi) * sinTheta, std::sin(phi) * sinTheta, cosTheta};
+                const float vDotH = std::max(Math::Dot(view, half), 0.0F);
+                const Math::Vector3 lightDir = half * (2.0F * vDotH) - view;
+                const float nDotL = std::max(lightDir.z, 0.0F);
+                const float nDotH = std::max(half.z, 1.0e-5F);
+                if (nDotL > 0.0F) {
+                    const float g = geometrySchlickIbl(nDotV, roughness) * geometrySchlickIbl(nDotL, roughness);
+                    const float gVis = (g * vDotH) / std::max(nDotH * nDotV, 1.0e-5F);
+                    const float fc = std::pow(std::clamp(1.0F - vDotH, 0.0F, 1.0F), 5.0F);
+                    accumA += (1.0F - fc) * gVis;
+                    accumB += fc * gVis;
+                }
+            }
+            const float scale = std::clamp(accumA / static_cast<float>(kSamples), 0.0F, 1.0F);
+            const float bias = std::clamp(accumB / static_cast<float>(kSamples), 0.0F, 1.0F);
+            const std::size_t idx = (static_cast<std::size_t>(y) * size + x) * 4U;
+            pixels[idx + 0U] = static_cast<std::uint8_t>(std::lround(scale * 255.0F));
+            pixels[idx + 1U] = static_cast<std::uint8_t>(std::lround(bias * 255.0F));
+            pixels[idx + 2U] = 0U;
+            pixels[idx + 3U] = 255U;
+        }
+    }
+    return pixels;
+}
 
 // Phase 2b post-process defaults. User-facing SSAO radius, intensity, power, and sample quality live
 // in PostProcessSettings; without a WorldEnvironment the renderer keeps bloom's legacy hard knee.
@@ -540,6 +601,9 @@ struct LightUniformNames {
     std::string spotAngleDegrees;
     std::string cullMask;
     std::string specular;
+    std::string areaParams;
+    std::string axisX;
+    std::string axisY;
 };
 
 struct FogVolumeUniformNames {
@@ -576,15 +640,23 @@ struct RendererUniformNames {
     std::array<std::string, kMaxShadowedLights> lightShadowDepthRanges{};
     std::array<std::string, kMaxShadowTiles> lightShadowCubeRects{};
     std::array<std::string, kMaxLights> lightShadowSlots{};
+    std::array<std::string, 9U> giShL2{};
     std::string shadowAtlasTexelSize;
 
     RendererUniformNames() : legacyLightSpaceMatrix("uLightSpaceMatrix") {
         for (std::size_t lightIndex = 0; lightIndex < kMaxLights; ++lightIndex) {
-            const std::string prefix = "uLights[" + std::to_string(lightIndex) + "].";
+            const std::string indexStr = std::to_string(lightIndex);
+            const std::string prefix = "uLights[" + indexStr + "].";
             lights[lightIndex] = LightUniformNames{
                 prefix + "type", prefix + "position", prefix + "direction", prefix + "color",
                 prefix + "intensity", prefix + "range", prefix + "spotAngleDegrees",
-                prefix + "cullMask", prefix + "specular"};
+                prefix + "cullMask", prefix + "specular",
+                "uLightAreaParams[" + indexStr + "]",
+                "uLightAxisX[" + indexStr + "]",
+                "uLightAxisY[" + indexStr + "]"};
+        }
+        for (std::size_t shIndex = 0; shIndex < 9U; ++shIndex) {
+            giShL2[shIndex] = "uGiShL2[" + std::to_string(shIndex) + "]";
         }
         for (std::size_t volumeIndex = 0; volumeIndex < Scene::kMaximumFogVolumesPerFrame; ++volumeIndex) {
             const std::string prefix = "uFogVolumes[" + std::to_string(volumeIndex) + "].";
@@ -979,6 +1051,9 @@ struct FrameUniforms {
     Math::Vector3 cameraForward{0.0F, 0.0F, -1.0F};
     /// Seconds a material graph's Time node reads (`uGraphTime`). Zero for materials without a graph.
     float graphTimeSeconds = 0.0F;
+    std::array<Math::Vector3, 9U> giShL2{};
+    bool giShEnabled = false;
+    float reflectionProbeMaxMip = 0.0F;
 };
 
 } // namespace
@@ -1029,6 +1104,8 @@ struct Renderer3D::Impl {
         std::uint32_t taaHistoryWriteIndex = 0U;
         TextureHandle wboitAccumTarget = kInvalidTextureHandle;
         TextureHandle wboitRevealTarget = kInvalidTextureHandle;
+        TextureHandle gBufferNormalTarget = kInvalidTextureHandle;
+        TextureHandle velocityTarget = kInvalidTextureHandle;
     };
 
     /// Bounded on purpose. A caller that resizes to a genuinely new size every frame - a window
@@ -1219,8 +1296,18 @@ struct Renderer3D::Impl {
         TextureHandle cube = kInvalidTextureHandle;
         std::uint32_t captureGeneration = 0;
         std::uint32_t captureResolution = 0U;
+        std::uint32_t mipLevels = 1U;
         bool ready = false;
     };
+    TextureHandle brdfLutTexture = kInvalidTextureHandle;
+    SamplerHandle reflectionProbeSampler = kInvalidSamplerHandle;
+    float reflectionProbeMaxMip = 0.0F;
+    TextureHandle froxelFogTexture = kInvalidTextureHandle;
+    TextureHandle gBufferNormalTarget = kInvalidTextureHandle;
+    TextureHandle velocityTarget = kInvalidTextureHandle;
+    std::shared_ptr<Shader::ShaderProgram> gBufferMotionProgram;
+    PipelineHandle ssrComputeProgram = kInvalidPipelineHandle;
+    PipelineHandle froxelFogComputeProgram = kInvalidPipelineHandle;
     std::unordered_map<Scene::Entity, ReflectionProbeGpuCache> reflectionProbeCaptures;
     // Keep one shared depth texture per tier alive for the renderer's lifetime. Captures submit
     // recorded command buffers before Present replays them, so destroying a depth texture while
@@ -1456,6 +1543,7 @@ struct Renderer3D::Impl {
         cache.cube = kInvalidTextureHandle;
         cache.captureGeneration = 0U;
         cache.captureResolution = 0U;
+        cache.mipLevels = 1U;
         cache.ready = false;
     }
 
@@ -1468,14 +1556,47 @@ struct Renderer3D::Impl {
         if (cache.cube == kInvalidTextureHandle) {
             const TextureFormat sceneColorFormat =
                 SceneColorTargetFormat(renderDevice, rendererProfileResolution.effective);
-            TextureDesc cubeDesc{resolution, resolution, sceneColorFormat, 1};
+            const std::uint32_t requestedMips =
+                renderDevice.GetCapabilities().mipGeneration != RenderFeatureSupport::Unsupported
+                    ? std::min<std::uint32_t>(5U, MaximumTextureMipLevelCount(resolution, resolution, 1U))
+                    : 1U;
+            TextureDesc cubeDesc{resolution, resolution, sceneColorFormat, requestedMips};
             cubeDesc.type = TextureType::Cubemap;
             cubeDesc.arrayLayers =
                 static_cast<std::uint32_t>(Scene::kReflectionProbeCubemapFaceCount);
-            cache.cube = renderDevice.CreateTexture(cubeDesc);
+            std::uint64_t expectedMipBytes = 0U;
+            if (requestedMips > 1U && CalculateTextureUploadByteCount(cubeDesc, expectedMipBytes) &&
+                expectedMipBytes > 0U) {
+                std::vector<std::byte> zeroMips(static_cast<std::size_t>(expectedMipBytes), std::byte{0});
+                cache.cube = renderDevice.CreateTexture(cubeDesc, zeroMips);
+                if (cache.cube == kInvalidTextureHandle && sceneColorFormat != TextureFormat::RGBA8Unorm) {
+                    TextureDesc fallbackRgbDesc = cubeDesc;
+                    fallbackRgbDesc.format = TextureFormat::RGBA8Unorm;
+                    std::uint64_t fallbackBytes = 0U;
+                    if (CalculateTextureUploadByteCount(fallbackRgbDesc, fallbackBytes) &&
+                        fallbackBytes > 0U) {
+                        std::vector<std::byte> fallbackZeroMips(
+                            static_cast<std::size_t>(fallbackBytes), std::byte{0});
+                        cache.cube = renderDevice.CreateTexture(fallbackRgbDesc, fallbackZeroMips);
+                        if (cache.cube != kInvalidTextureHandle) {
+                            cubeDesc = fallbackRgbDesc;
+                        }
+                    }
+                }
+            } else {
+                cache.cube = renderDevice.CreateTexture(cubeDesc);
+            }
+            if (cache.cube == kInvalidTextureHandle && requestedMips > 1U) {
+                cubeDesc.mipLevels = 1U;
+                cache.cube = renderDevice.CreateTexture(cubeDesc);
+            }
             if (cache.cube == kInvalidTextureHandle && sceneColorFormat != TextureFormat::RGBA8Unorm) {
                 cubeDesc.format = TextureFormat::RGBA8Unorm;
+                cubeDesc.mipLevels = 1U;
                 cache.cube = renderDevice.CreateTexture(cubeDesc);
+            }
+            if (cache.cube != kInvalidTextureHandle) {
+                cache.mipLevels = cubeDesc.mipLevels;
             }
         }
         if (cache.cube == kInvalidTextureHandle) {
@@ -1508,6 +1629,7 @@ struct Renderer3D::Impl {
         reflectionProbeCube = kInvalidTextureHandle;
         reflectionProbeSecondaryCube = kInvalidTextureHandle;
         reflectionProbeBlendWeight = 0.0F;
+        reflectionProbeMaxMip = 0.0F;
     }
 
     void EvictDeadReflectionProbeCaptures(Scene::IEntityManager& entityManager) {
@@ -1545,6 +1667,10 @@ struct Renderer3D::Impl {
                 reflectionProbeAxisZ = frame.axisZ;
                 reflectionProbeHalfExtents = frame.halfExtents;
                 reflectionProbeCube = cacheIt->second.cube;
+                reflectionProbeMaxMip =
+                    cacheIt->second.mipLevels > 1U ? static_cast<float>(cacheIt->second.mipLevels - 1U) : 0.0F;
+                lastFrameDiagnostics.pmremProbeMipLevels =
+                    std::max(lastFrameDiagnostics.pmremProbeMipLevels, cacheIt->second.mipLevels);
                 primaryWeight = std::max(frame.influenceWeight, 1.0e-4F);
             } else {
                 reflectionProbeSecondaryCube = cacheIt->second.cube;
@@ -2063,6 +2189,8 @@ struct Renderer3D::Impl {
         DestroyTextureIfValid(renderDevice, set.taaHistoryTargets[1]);
         DestroyTextureIfValid(renderDevice, set.wboitAccumTarget);
         DestroyTextureIfValid(renderDevice, set.wboitRevealTarget);
+        DestroyTextureIfValid(renderDevice, set.gBufferNormalTarget);
+        DestroyTextureIfValid(renderDevice, set.velocityTarget);
     }
 
     void RecreateTargetSetsForProfileFormatChange() {
@@ -2080,6 +2208,8 @@ struct Renderer3D::Impl {
         ssaoBlurTarget = kInvalidTextureHandle;
         contactShadowTarget = kInvalidTextureHandle;
         ssrTarget = kInvalidTextureHandle;
+        gBufferNormalTarget = kInvalidTextureHandle;
+        velocityTarget = kInvalidTextureHandle;
         if (activeW > 0U && activeH > 0U) {
             if (std::optional<SizedTargetSet> recreated = CreateTargetSet(activeW, activeH);
                 recreated.has_value()) {
@@ -2214,6 +2344,48 @@ struct Renderer3D::Impl {
         return true;
     }
 
+    [[nodiscard]] bool EnsureGBufferAndMotionTargets() {
+        SizedTargetSet* const set = ActiveTargetSetMutable();
+        if (set == nullptr || targetWidth == 0U || targetHeight == 0U) {
+            return false;
+        }
+        if (set->gBufferNormalTarget != kInvalidTextureHandle &&
+            set->velocityTarget != kInvalidTextureHandle) {
+            return true;
+        }
+        const TextureFormat sceneColorFormat =
+            SceneColorTargetFormat(renderDevice, rendererProfileResolution.effective);
+        if (set->gBufferNormalTarget == kInvalidTextureHandle) {
+            set->gBufferNormalTarget = renderDevice.CreateTexture(
+                TextureDesc{targetWidth, targetHeight, sceneColorFormat, 1});
+            if (set->gBufferNormalTarget == kInvalidTextureHandle &&
+                sceneColorFormat != TextureFormat::RGBA8Unorm) {
+                set->gBufferNormalTarget = renderDevice.CreateTexture(
+                    TextureDesc{targetWidth, targetHeight, TextureFormat::RGBA8Unorm, 1});
+            }
+        }
+        if (set->velocityTarget == kInvalidTextureHandle) {
+            set->velocityTarget = renderDevice.CreateTexture(
+                TextureDesc{targetWidth, targetHeight, sceneColorFormat, 1});
+            if (set->velocityTarget == kInvalidTextureHandle &&
+                sceneColorFormat != TextureFormat::RGBA8Unorm) {
+                set->velocityTarget = renderDevice.CreateTexture(
+                    TextureDesc{targetWidth, targetHeight, TextureFormat::RGBA8Unorm, 1});
+            }
+        }
+        if (set->gBufferNormalTarget == kInvalidTextureHandle ||
+            set->velocityTarget == kInvalidTextureHandle) {
+            DestroyTextureIfValid(renderDevice, set->gBufferNormalTarget);
+            DestroyTextureIfValid(renderDevice, set->velocityTarget);
+            set->gBufferNormalTarget = kInvalidTextureHandle;
+            set->velocityTarget = kInvalidTextureHandle;
+            return false;
+        }
+        gBufferNormalTarget = set->gBufferNormalTarget;
+        velocityTarget = set->velocityTarget;
+        return true;
+    }
+
     [[nodiscard]] bool EnsureClusteredLightBuffers() {
         if (rendererProfileResolution.effective != Platform::RendererProfile::ForwardPlus ||
             renderDevice.GetCapabilities().storageBuffers == RenderFeatureSupport::Unsupported) {
@@ -2262,6 +2434,8 @@ struct Renderer3D::Impl {
         ssaoBlurTarget = set.ssaoBlurTarget;
         contactShadowTarget = set.contactShadowTarget;
         ssrTarget = set.ssrTarget;
+        gBufferNormalTarget = set.gBufferNormalTarget;
+        velocityTarget = set.velocityTarget;
         targetWidth = width;
         targetHeight = height;
     }
@@ -2352,6 +2526,8 @@ struct Renderer3D::Impl {
             ssaoBlurTarget = kInvalidTextureHandle;
             contactShadowTarget = kInvalidTextureHandle;
             ssrTarget = kInvalidTextureHandle;
+            gBufferNormalTarget = kInvalidTextureHandle;
+            velocityTarget = kInvalidTextureHandle;
         }
 
         std::optional<SizedTargetSet> created = CreateTargetSet(newWidth, newHeight);
@@ -4386,6 +4562,10 @@ struct Renderer3D::Impl {
             program.SetFloat(names.spotAngleDegrees, light.spotAngleDegrees);
             program.SetInt(names.cullMask, static_cast<std::int32_t>(light.cullMask));
             program.SetFloat(names.specular, light.specular);
+            program.SetVector4(names.areaParams,
+                               Math::Vector4{light.areaWidth, light.areaHeight, light.areaRadius, 0.0F});
+            program.SetVector3(names.axisX, light.axisX);
+            program.SetVector3(names.axisY, light.axisY);
         }
     }
 
@@ -4465,7 +4645,16 @@ struct Renderer3D::Impl {
                               static_cast<std::int32_t>(kReflectionProbeFirstTextureSlot));
             program.SetInt("uReflectionProbeSecondaryCube",
                               static_cast<std::int32_t>(kReflectionProbeSecondaryTextureSlot));
+            program.SetInt("uBrdfLutTexture", static_cast<std::int32_t>(kBrdfLutTextureSlot));
+            program.SetInt("uBrdfLutEnabled", brdfLutTexture != kInvalidTextureHandle ? 1 : 0);
+            program.SetFloat("uReflectionProbeMaxMip", frameUniforms.reflectionProbeMaxMip);
             program.SetVector3("uGiIndirectIrradiance", frameUniforms.giIndirectIrradiance);
+            program.SetInt("uGiShEnabled", frameUniforms.giShEnabled ? 1 : 0);
+            if (frameUniforms.giShEnabled) {
+                for (std::size_t shIndex = 0U; shIndex < 9U; ++shIndex) {
+                    program.SetVector3(uniformNames.giShL2[shIndex], frameUniforms.giShL2[shIndex]);
+                }
+            }
             frameUniformUploadedPrograms.push_back(&program);
         }
         program.SetInt("uDisableReceiveShadows", material.receiveShadows ? 0 : 1);
@@ -4479,6 +4668,13 @@ struct Renderer3D::Impl {
         program.SetFloat("uGraphTime", frameUniforms.graphTimeSeconds);
         program.SetInt("uNormalFlipGreen", material.normalFlipGreen ? 1 : 0);
         program.SetFloat("uDielectricSpecular", std::clamp(material.dielectricSpecular, 0.0F, 1.0F));
+        program.SetFloat("uClearcoatAmount", std::clamp(material.clearcoatAmount, 0.0F, 1.0F));
+        program.SetFloat("uClearcoatRoughness", std::clamp(material.clearcoatRoughness, 0.04F, 1.0F));
+        program.SetFloat("uAnisotropyAmount", std::clamp(material.anisotropyAmount, -1.0F, 1.0F));
+        program.SetFloat("uSubsurfaceStrength", std::clamp(material.subsurfaceStrength, 0.0F, 1.0F));
+        program.SetFloat("uRefractionAmount", std::clamp(material.refractionAmount, 0.0F, 1.0F));
+        program.SetFloat("uRimAmount", std::clamp(material.rimAmount, 0.0F, 2.0F));
+        program.SetVector3("uRimTint", Math::ToVector3(material.rimTint));
         program.SetFloat("uOcclusionStrength", material.occlusionStrength);
         program.SetVector3("uUvScale", Math::Vector3{material.uvScale.x, material.uvScale.y, material.uvScale.x});
         program.SetVector3("uUvOffset", Math::Vector3{material.uvOffset.x, material.uvOffset.y, 0.0F});
@@ -4610,6 +4806,16 @@ struct Renderer3D::Impl {
                 reflectionProbeSecondaryCube != kInvalidTextureHandle ? reflectionProbeSecondaryCube
                                                                          : fallbackWhiteCubeTexture;
             commandBuffer.BindTexture(secondaryCube, kReflectionProbeSecondaryTextureSlot);
+            if (reflectionProbeSampler != kInvalidSamplerHandle) {
+                commandBuffer.BindSampler(reflectionProbeSampler, kReflectionProbeFirstTextureSlot);
+                commandBuffer.BindSampler(reflectionProbeSampler, kReflectionProbeSecondaryTextureSlot);
+            }
+        }
+        const TextureHandle brdfLut =
+            brdfLutTexture != kInvalidTextureHandle ? brdfLutTexture : fallbackWhiteTexture;
+        commandBuffer.BindTexture(brdfLut, kBrdfLutTextureSlot);
+        if (clampLinearSampler != kInvalidSamplerHandle) {
+            commandBuffer.BindSampler(clampLinearSampler, kBrdfLutTextureSlot);
         }
         // The built-in lit shaders declare this sampler statically, so bind a valid fallback even
         // when the mode disables sampling; Vulkan still requires every active sampler descriptor.
@@ -5763,6 +5969,32 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
     envEquirectDesc.maxAnisotropy = 1.0F;
     m_impl->environmentEquirectSampler = renderDevice.CreateSampler(envEquirectDesc);
 
+    SamplerDesc reflectionProbeSamplerDesc;
+    reflectionProbeSamplerDesc.magFilter = SamplerFilter::Linear;
+    reflectionProbeSamplerDesc.minFilter = SamplerFilter::Linear;
+    reflectionProbeSamplerDesc.mipMode = SamplerMipMode::Linear;
+    reflectionProbeSamplerDesc.wrapU = SamplerWrap::ClampToEdge;
+    reflectionProbeSamplerDesc.wrapV = SamplerWrap::ClampToEdge;
+    reflectionProbeSamplerDesc.wrapW = SamplerWrap::ClampToEdge;
+    reflectionProbeSamplerDesc.maxAnisotropy = 1.0F;
+    m_impl->reflectionProbeSampler = renderDevice.CreateSampler(reflectionProbeSamplerDesc);
+
+    const std::vector<std::uint8_t> brdfLutPixels = BuildBrdfLutRgba8(64U);
+    TextureDesc brdfLutDesc{64U, 64U, TextureFormat::RGBA8Unorm, 1U};
+    brdfLutDesc.colorSpace = TextureColorSpace::Linear;
+    m_impl->brdfLutTexture = renderDevice.CreateTexture(
+        brdfLutDesc,
+        std::span<const std::byte>(reinterpret_cast<const std::byte*>(brdfLutPixels.data()),
+                                   brdfLutPixels.size()));
+
+    const RenderDeviceCapabilities initialCaps = renderDevice.GetCapabilities();
+    if (initialCaps.storageBuffers != RenderFeatureSupport::Unsupported &&
+        initialCaps.halfFloatColorTargets != RenderFeatureSupport::Unsupported) {
+        TextureDesc froxelFogDesc{384U, 9U, TextureFormat::RGBA16Float, 1U};
+        froxelFogDesc.colorSpace = TextureColorSpace::Linear;
+        m_impl->froxelFogTexture = renderDevice.CreateTexture(froxelFogDesc);
+    }
+
     Shader::ShaderProgramDesc shadowProgramDesc;
     shadowProgramDesc.virtualFilePath = std::string(Shader::BuiltIn::kShadowDepthVirtualPath);
     shadowProgramDesc.embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kShadowDepthSource);
@@ -5874,6 +6106,46 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
     ssrProgramDesc.depthWriteEnabled = false;
     ssrProgramDesc.debugName = "SSR";
     m_impl->ssrProgram = shaderManager.CreateProgram(ssrProgramDesc);
+
+    Shader::ShaderProgramDesc gBufferMotionDesc;
+    gBufferMotionDesc.virtualFilePath = std::string(Shader::BuiltIn::kGBufferMotionVirtualPath);
+    gBufferMotionDesc.embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kGBufferMotionSource);
+    gBufferMotionDesc.depthTestEnabled = false;
+    gBufferMotionDesc.depthWriteEnabled = false;
+    gBufferMotionDesc.debugName = "GBufferMotionVectors";
+    m_impl->gBufferMotionProgram = shaderManager.CreateProgram(gBufferMotionDesc);
+
+    if (initialCaps.storageBuffers != RenderFeatureSupport::Unsupported &&
+        initialCaps.halfFloatColorTargets != RenderFeatureSupport::Unsupported) {
+        const bool isVulkan = renderDevice.GetBackendName().starts_with("Vulkan");
+        const auto resolveComputeSource = [isVulkan](const std::string_view fileName,
+                                                     const std::string_view glslSource) -> std::string {
+            if (isVulkan) {
+                if (const std::optional<std::string_view> spirv =
+                        Shader::BuiltIn::LookupBuiltInComputeSpirv(fileName);
+                    spirv.has_value()) {
+                    return std::string(*spirv);
+                }
+                return {};
+            }
+            return std::string(glslSource);
+        };
+        ComputeProgramDesc ssrComputeDesc;
+        ssrComputeDesc.sourceCode =
+            resolveComputeSource("ssr_compute.glsl", Shader::BuiltIn::kSsrComputeSource);
+        ssrComputeDesc.debugName = "SsrCompute";
+        if (!ssrComputeDesc.sourceCode.empty()) {
+            m_impl->ssrComputeProgram = m_impl->computeSystem.CreateProgram(ssrComputeDesc);
+        }
+
+        ComputeProgramDesc froxelFogDesc;
+        froxelFogDesc.sourceCode =
+            resolveComputeSource("froxel_fog.glsl", Shader::BuiltIn::kFroxelFogSource);
+        froxelFogDesc.debugName = "FroxelVolumetricFog";
+        if (!froxelFogDesc.sourceCode.empty()) {
+            m_impl->froxelFogComputeProgram = m_impl->computeSystem.CreateProgram(froxelFogDesc);
+        }
+    }
 
     Shader::ShaderProgramDesc taaProgramDesc;
     taaProgramDesc.virtualFilePath = std::string(Shader::BuiltIn::kTaaResolveVirtualPath);
@@ -6101,6 +6373,17 @@ Renderer3D::~Renderer3D() {
     DestroySamplerIfValid(m_impl->renderDevice, m_impl->materialRepeatSampler);
     DestroySamplerIfValid(m_impl->renderDevice, m_impl->clampLinearSampler);
     DestroySamplerIfValid(m_impl->renderDevice, m_impl->environmentEquirectSampler);
+    DestroySamplerIfValid(m_impl->renderDevice, m_impl->reflectionProbeSampler);
+    DestroyTextureIfValid(m_impl->renderDevice, m_impl->brdfLutTexture);
+    DestroyTextureIfValid(m_impl->renderDevice, m_impl->froxelFogTexture);
+    if (m_impl->ssrComputeProgram != kInvalidPipelineHandle) {
+        m_impl->computeSystem.DestroyProgram(m_impl->ssrComputeProgram);
+        m_impl->ssrComputeProgram = kInvalidPipelineHandle;
+    }
+    if (m_impl->froxelFogComputeProgram != kInvalidPipelineHandle) {
+        m_impl->computeSystem.DestroyProgram(m_impl->froxelFogComputeProgram);
+        m_impl->froxelFogComputeProgram = kInvalidPipelineHandle;
+    }
     DestroyBufferIfValid(m_impl->renderDevice, m_impl->particleVertexBuffer);
     DestroyBufferIfValid(m_impl->renderDevice, m_impl->uiVertexBuffer);
     for (const BufferHandle extraUiBuffer : m_impl->uiVertexBuffers) {
@@ -6190,6 +6473,10 @@ void Renderer3D::CaptureDueReflectionProbes(Scene::IEntityManager& entityManager
                                    resolution, static_cast<std::uint32_t>(faceIndex));
         }
         if (facesOk) {
+            if (cache.mipLevels > 1U) {
+                static_cast<void>(m_impl->renderDevice.FlushPendingWork());
+                static_cast<void>(m_impl->renderDevice.GenerateMipmaps(cache.cube));
+            }
             cache.captureGeneration = candidate.generation;
             cache.ready = true;
             ++captured;
@@ -6511,6 +6798,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         }
         m_impl->skyTanHalfFov = std::tan(m_impl->probeCaptureFovY * 0.5F);
     } else {
+        const float physicalExposureScale = Scene::ComputePhysicalCameraExposure(camera);
+        m_impl->environmentFrame.exposure *= physicalExposureScale;
+        m_impl->lastFrameDiagnostics.physicalExposureScale = physicalExposureScale;
         m_impl->humanEyeEnabled = camera.projection == Scene::CameraProjectionMode::HumanEye;
         m_impl->humanEyeCenterScale =
             m_impl->humanEyeEnabled ? Scene::HumanEyeCenterScale(aspectRatio) : 1.0F;
@@ -7034,6 +7324,47 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         Scene::EvaluateIndirectGI3DIrradianceAtPoint(entityManager, viewPosition);
     frameUniforms.giIndirectIrradiance =
         Math::Vector3{sceneGiIrradiance.r, sceneGiIrradiance.g, sceneGiIrradiance.b};
+    frameUniforms.reflectionProbeMaxMip = m_impl->reflectionProbeMaxMip;
+    if (!capturingProbe) {
+        m_impl->lastFrameDiagnostics.brdfLutReady =
+            (m_impl->brdfLutTexture != kInvalidTextureHandle);
+        m_impl->lastFrameDiagnostics.pmremProbeMipLevels =
+            m_impl->reflectionProbeMaxMip > 0.0F
+                ? static_cast<std::uint32_t>(m_impl->reflectionProbeMaxMip) + 1U
+                : (m_impl->reflectionProbeEnabled != 0 ? 1U : 0U);
+        std::size_t areaLightCount = 0U;
+        for (std::size_t lightIndex = 0U; lightIndex < lights.Size(); ++lightIndex) {
+            const LightData& light = lights[lightIndex];
+            if (light.type == Scene::LightType::AreaRect ||
+                light.type == Scene::LightType::AreaTube) {
+                ++areaLightCount;
+            }
+        }
+        m_impl->lastFrameDiagnostics.areaLightsUploaded = areaLightCount;
+    }
+    {
+        SphericalHarmonicsL2 sceneSh{};
+        const Math::Vector3 giBounce = frameUniforms.giIndirectIrradiance;
+        const Math::Vector3 skyColor = m_impl->environmentFrame.skyColor + giBounce;
+        const Math::Vector3 horizonColor = m_impl->environmentFrame.horizonColor + giBounce;
+        const Math::Vector3 groundColor = m_impl->environmentFrame.groundColor + giBounce;
+        AccumulateShL2Sample(sceneSh, Math::Vector3{0.0F, 1.0F, 0.0F}, skyColor * 0.45F, 1.25F);
+        AccumulateShL2Sample(sceneSh, Math::Vector3{0.0F, -1.0F, 0.0F}, groundColor * 0.45F, 1.25F);
+        AccumulateShL2Sample(sceneSh, Math::Vector3{1.0F, 0.1F, 0.0F}, horizonColor * 0.45F, 0.85F);
+        AccumulateShL2Sample(sceneSh, Math::Vector3{-1.0F, 0.1F, 0.0F}, horizonColor * 0.45F, 0.85F);
+        AccumulateShL2Sample(sceneSh, Math::Vector3{0.0F, 0.1F, 1.0F}, horizonColor * 0.45F, 0.85F);
+        AccumulateShL2Sample(sceneSh, Math::Vector3{0.0F, 0.1F, -1.0F}, horizonColor * 0.45F, 0.85F);
+        if (m_impl->sunEnergy > 0.0F && Math::IsFinite(m_impl->sunDirection) &&
+            Math::LengthSquared(m_impl->sunDirection) > 1.0e-8F) {
+            AccumulateShL2Sample(sceneSh, Math::Normalize(m_impl->sunDirection),
+                                 m_impl->sunColor * (m_impl->sunEnergy * 0.35F), 0.75F);
+        }
+        frameUniforms.giShL2 = sceneSh.coefficients;
+        frameUniforms.giShEnabled = !sceneSh.IsZero();
+        if (!capturingProbe) {
+            m_impl->lastFrameDiagnostics.giShL2Uploaded = frameUniforms.giShEnabled;
+        }
+    }
 
     // Forward+ clustered lighting: runs whenever explicitly enabled or when the scene has more
     // active lights than the 16-slot uniform path can hold.
@@ -7778,6 +8109,66 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     }
     const bool bloomActive = bloomRequested && bloomTargetsValid && bloomBaseProgramsReady && bloomMipCountUsed > 0U;
 
+    Math::Matrix4x4 inverseCurrentViewProjection{};
+    const bool currentViewProjectionInvertible =
+        Math::TryInverse(effectiveViewProjection, inverseCurrentViewProjection);
+    const bool gBufferMotionActive =
+        !capturingProbe && m_impl->postProcessSettings.gBufferEnabled &&
+        currentViewProjectionInvertible && projectionInvertible &&
+        m_impl->gBufferMotionProgram != nullptr && m_impl->gBufferMotionProgram->IsValid() &&
+        m_impl->EnsureGBufferAndMotionTargets();
+    RenderGraphResourceHandle gBufferNormalResource{};
+    RenderGraphResourceHandle velocityResource{};
+    if (gBufferMotionActive) {
+        m_impl->lastFrameDiagnostics.gBufferPassRecorded = true;
+        m_impl->lastFrameDiagnostics.motionVectorsPassRecorded = true;
+        gBufferNormalResource =
+            renderGraph.ImportTexture(m_impl->gBufferNormalTarget, "GBufferNormalRoughness");
+        velocityResource = renderGraph.ImportTexture(m_impl->velocityTarget, "Velocity");
+        const std::array<RenderGraphResourceUse, 3U> gBufferPassResources{
+            RenderGraphResourceUse{depthResource, RenderGraphResourceAccess::Read},
+            RenderGraphResourceUse{gBufferNormalResource, RenderGraphResourceAccess::Write},
+            RenderGraphResourceUse{velocityResource, RenderGraphResourceAccess::Write}};
+        renderGraph.AddPass(
+            "GBufferMotionVectors", gBufferPassResources,
+            [this, inverseCurrentViewProjection, previousMotionBlurViewProjection, inverseProjection,
+             motionBlurHistoryReady, isOrthographic, depthNdcScale, depthNdcBias, projA, projB,
+             invProjX, invProjY, fastDepthReconstruct](ICommandBuffer& commandBuffer) {
+                RenderPassDesc passDesc;
+                passDesc.colorAttachment = m_impl->gBufferNormalTarget;
+                passDesc.depthAttachment = kInvalidTextureHandle;
+                passDesc.colorLoadOp = LoadOp::Clear;
+                passDesc.clearColor = {0.5F, 0.5F, 1.0F, 0.0F};
+                passDesc.extraColorAttachments[0].target = m_impl->velocityTarget;
+                passDesc.extraColorAttachments[0].loadOp = LoadOp::Clear;
+                passDesc.extraColorAttachments[0].clearColor = {0.0F, 0.0F, 0.0F, 0.0F};
+                commandBuffer.BeginRenderPass(passDesc);
+                m_impl->gBufferMotionProgram->SetInt("uDepthTexture", 0);
+                m_impl->gBufferMotionProgram->SetMatrix4x4("uInverseViewProjection",
+                                                            inverseCurrentViewProjection);
+                m_impl->gBufferMotionProgram->SetMatrix4x4("uPreviousViewProjection",
+                                                            previousMotionBlurViewProjection);
+                m_impl->gBufferMotionProgram->SetMatrix4x4("uInverseProjection", inverseProjection);
+                m_impl->gBufferMotionProgram->SetInt("uOrthographic", isOrthographic ? 1 : 0);
+                m_impl->gBufferMotionProgram->SetFloat("uDepthNdcScale", depthNdcScale);
+                m_impl->gBufferMotionProgram->SetFloat("uDepthNdcBias", depthNdcBias);
+                m_impl->gBufferMotionProgram->SetFloat("uProjA", projA);
+                m_impl->gBufferMotionProgram->SetFloat("uProjB", projB);
+                m_impl->gBufferMotionProgram->SetFloat("uInvProjX", invProjX);
+                m_impl->gBufferMotionProgram->SetFloat("uInvProjY", invProjY);
+                m_impl->gBufferMotionProgram->SetInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0);
+                m_impl->gBufferMotionProgram->SetInt("uHistoryValid", motionBlurHistoryReady ? 1 : 0);
+                m_impl->gBufferMotionProgram->SetFloat("uCameraFar", m_impl->environmentCameraFar);
+                m_impl->gBufferMotionProgram->ApplyTo(commandBuffer);
+                commandBuffer.BindTexture(m_impl->depthTarget, 0U);
+                if (m_impl->shadowPointSampler != kInvalidSamplerHandle) {
+                    commandBuffer.BindSampler(m_impl->shadowPointSampler, 0U);
+                }
+                commandBuffer.Draw(3);
+                commandBuffer.EndRenderPass();
+            });
+    }
+
     RenderGraphResourceHandle ssaoResource{};
     if (ssaoActive) {
         m_impl->lastFrameDiagnostics.ssaoPassRecorded = true;
@@ -7987,61 +8378,142 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             });
     }
 
+    const RenderDeviceCapabilities frameCaps = m_impl->renderDevice.GetCapabilities();
+    const bool computeImagePassSupported =
+        frameCaps.storageBuffers != RenderFeatureSupport::Unsupported &&
+        frameCaps.memoryBarriers != RenderFeatureSupport::Unsupported &&
+        frameCaps.halfFloatColorTargets != RenderFeatureSupport::Unsupported;
+    const bool ssrComputeReady =
+        computeImagePassSupported && m_impl->postProcessSettings.computeSsrEnabled &&
+        gBufferMotionActive && gBufferNormalResource.IsValid() &&
+        m_impl->ssrComputeProgram != kInvalidPipelineHandle &&
+        m_impl->computeSystem.IsProgramLive(m_impl->ssrComputeProgram) &&
+        SceneColorTargetFormat(m_impl->renderDevice, effectiveProfile) == TextureFormat::RGBA16Float;
+    const bool ssrFragmentReady =
+        m_impl->ssrProgram != nullptr && m_impl->ssrProgram->IsValid();
     const bool ssrActive = !capturingProbe && environmentAllowsPost &&
                            m_impl->postProcessSettings.ssrEnabled &&
                            m_impl->ssrTarget != kInvalidTextureHandle && projectionInvertible &&
-                           m_impl->ssrProgram != nullptr && m_impl->ssrProgram->IsValid();
+                           (ssrComputeReady || ssrFragmentReady);
     RenderGraphResourceHandle ssrResource{};
     if (ssrActive) {
         m_impl->lastFrameDiagnostics.ssrPassRecorded = true;
         ssrResource =
             renderGraph.ImportTexture(m_impl->ssrTarget, "ScreenSpaceReflections");
-        const std::array<RenderGraphResourceUse, 3U> ssrPassResources{
-            RenderGraphResourceUse{colorResource, RenderGraphResourceAccess::Read},
-            RenderGraphResourceUse{depthResource, RenderGraphResourceAccess::Read},
-            RenderGraphResourceUse{ssrResource, RenderGraphResourceAccess::Write}};
-        renderGraph.AddPass(
-            "ScreenSpaceReflections", ssrPassResources,
-            [this, projection, inverseProjection, isOrthographic,
-             depthNdcScale, depthNdcBias, projA, projB, invProjX, invProjY, fastDepthReconstruct](
-                ICommandBuffer& commandBuffer) {
-                RenderPassDesc passDesc;
-                passDesc.colorAttachment = m_impl->ssrTarget;
-                passDesc.depthAttachment = kInvalidTextureHandle;
-                passDesc.colorLoadOp = LoadOp::Clear;
-                passDesc.clearColor = {0.0F, 0.0F, 0.0F, 0.0F};
-                commandBuffer.BeginRenderPass(passDesc);
-                m_impl->ssrProgram->SetInt("uColorTexture", 0);
-                m_impl->ssrProgram->SetInt("uDepthTexture", 1);
-                m_impl->ssrProgram->SetMatrix4x4("uProjection", projection);
-                m_impl->ssrProgram->SetMatrix4x4("uInverseProjection", inverseProjection);
-                m_impl->ssrProgram->SetInt("uOrthographic", isOrthographic ? 1 : 0);
-                m_impl->ssrProgram->SetFloat("uDepthNdcScale", depthNdcScale);
-                m_impl->ssrProgram->SetFloat("uDepthNdcBias", depthNdcBias);
-                m_impl->ssrProgram->SetFloat("uProjA", projA);
-                m_impl->ssrProgram->SetFloat("uProjB", projB);
-                m_impl->ssrProgram->SetFloat("uInvProjX", invProjX);
-                m_impl->ssrProgram->SetFloat("uInvProjY", invProjY);
-                m_impl->ssrProgram->SetInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0);
-                m_impl->ssrProgram->SetVector3("uCameraPosition", m_impl->environmentCameraPosition);
-                m_impl->ssrProgram->SetFloat("uCameraNear", m_impl->environmentCameraNear);
-                m_impl->ssrProgram->SetFloat("uCameraFar", m_impl->environmentCameraFar);
-                m_impl->ssrProgram->SetInt("uMaxSteps", static_cast<std::int32_t>(m_impl->postProcessSettings.ssrMaxSteps));
-                m_impl->ssrProgram->SetFloat("uDepthTolerance", m_impl->postProcessSettings.ssrDepthTolerance);
-                m_impl->ssrProgram->SetFloat("uFadeIn", m_impl->postProcessSettings.ssrFadeIn);
-                m_impl->ssrProgram->SetFloat("uFadeOut", m_impl->postProcessSettings.ssrFadeOut);
-                m_impl->ssrProgram->ApplyTo(commandBuffer);
-                commandBuffer.BindTexture(m_impl->colorTarget, 0U);
-                if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
-                    commandBuffer.BindSampler(m_impl->clampLinearSampler, 0U);
-                }
-                commandBuffer.BindTexture(m_impl->depthTarget, 1U);
-                if (m_impl->shadowPointSampler != kInvalidSamplerHandle) {
-                    commandBuffer.BindSampler(m_impl->shadowPointSampler, 1U);
-                }
-                commandBuffer.Draw(3);
-                commandBuffer.EndRenderPass();
-            });
+        if (ssrComputeReady) {
+            const std::array<RenderGraphResourceUse, 4U> ssrPassResources{
+                RenderGraphResourceUse{colorResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{depthResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{gBufferNormalResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{ssrResource, RenderGraphResourceAccess::Write}};
+            renderGraph.AddPass(
+                "ScreenSpaceReflections", ssrPassResources,
+                [this, projection, inverseProjection, isOrthographic,
+                 depthNdcScale, depthNdcBias, projA, projB, invProjX, invProjY, fastDepthReconstruct](
+                    ICommandBuffer& commandBuffer) {
+                    TextureDesc ssrDesc{};
+                    if (m_impl->renderDevice.GetTextureDesc(m_impl->ssrTarget, ssrDesc) !=
+                            RenderOperationResult::Success ||
+                        ssrDesc.width == 0U || ssrDesc.height == 0U) {
+                        return;
+                    }
+                    ComputeDispatchDesc dispatch;
+                    dispatch.program = m_impl->ssrComputeProgram;
+                    dispatch.groupCountX = (ssrDesc.width + 7U) / 8U;
+                    dispatch.groupCountY = (ssrDesc.height + 7U) / 8U;
+                    dispatch.groupCountZ = 1U;
+                    dispatch.textures.push_back(ComputeTextureBinding{
+                        m_impl->colorTarget, 0U, m_impl->clampLinearSampler});
+                    dispatch.textures.push_back(ComputeTextureBinding{
+                        m_impl->depthTarget, 1U, m_impl->shadowPointSampler});
+                    dispatch.textures.push_back(ComputeTextureBinding{
+                        m_impl->gBufferNormalTarget, 2U, m_impl->clampLinearSampler});
+                    dispatch.textures.push_back(ComputeTextureBinding{m_impl->ssrTarget, 3U});
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformMatrix4x4("uProjection", projection));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformMatrix4x4("uInverseProjection", inverseProjection));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformInt("uOrthographic", isOrthographic ? 1 : 0));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uDepthNdcScale", depthNdcScale));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uDepthNdcBias", depthNdcBias));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat("uProjA", projA));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat("uProjB", projB));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat("uInvProjX", invProjX));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat("uInvProjY", invProjY));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uCameraNear", m_impl->environmentCameraNear));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uCameraFar", m_impl->environmentCameraFar));
+                    dispatch.uniforms.push_back(MakeComputeUniformInt(
+                        "uMaxSteps", static_cast<std::int32_t>(m_impl->postProcessSettings.ssrMaxSteps)));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat(
+                        "uDepthTolerance", m_impl->postProcessSettings.ssrDepthTolerance));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uFadeIn", m_impl->postProcessSettings.ssrFadeIn));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat("uFadeOut", m_impl->postProcessSettings.ssrFadeOut));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformInt("uDestWidth", static_cast<std::int32_t>(ssrDesc.width)));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformInt("uDestHeight", static_cast<std::int32_t>(ssrDesc.height)));
+                    if (m_impl->computeSystem.EnqueueDispatch(dispatch) &&
+                        m_impl->computeSystem.ExecuteQueuedDispatches(commandBuffer) > 0U) {
+                        m_impl->lastFrameDiagnostics.computeSsrUsed = true;
+                    }
+                });
+        } else {
+            const std::array<RenderGraphResourceUse, 3U> ssrPassResources{
+                RenderGraphResourceUse{colorResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{depthResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{ssrResource, RenderGraphResourceAccess::Write}};
+            renderGraph.AddPass(
+                "ScreenSpaceReflections", ssrPassResources,
+                [this, projection, inverseProjection, isOrthographic,
+                 depthNdcScale, depthNdcBias, projA, projB, invProjX, invProjY, fastDepthReconstruct](
+                    ICommandBuffer& commandBuffer) {
+                    RenderPassDesc passDesc;
+                    passDesc.colorAttachment = m_impl->ssrTarget;
+                    passDesc.depthAttachment = kInvalidTextureHandle;
+                    passDesc.colorLoadOp = LoadOp::Clear;
+                    passDesc.clearColor = {0.0F, 0.0F, 0.0F, 0.0F};
+                    commandBuffer.BeginRenderPass(passDesc);
+                    m_impl->ssrProgram->SetInt("uColorTexture", 0);
+                    m_impl->ssrProgram->SetInt("uDepthTexture", 1);
+                    m_impl->ssrProgram->SetMatrix4x4("uProjection", projection);
+                    m_impl->ssrProgram->SetMatrix4x4("uInverseProjection", inverseProjection);
+                    m_impl->ssrProgram->SetInt("uOrthographic", isOrthographic ? 1 : 0);
+                    m_impl->ssrProgram->SetFloat("uDepthNdcScale", depthNdcScale);
+                    m_impl->ssrProgram->SetFloat("uDepthNdcBias", depthNdcBias);
+                    m_impl->ssrProgram->SetFloat("uProjA", projA);
+                    m_impl->ssrProgram->SetFloat("uProjB", projB);
+                    m_impl->ssrProgram->SetFloat("uInvProjX", invProjX);
+                    m_impl->ssrProgram->SetFloat("uInvProjY", invProjY);
+                    m_impl->ssrProgram->SetInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0);
+                    m_impl->ssrProgram->SetVector3("uCameraPosition", m_impl->environmentCameraPosition);
+                    m_impl->ssrProgram->SetFloat("uCameraNear", m_impl->environmentCameraNear);
+                    m_impl->ssrProgram->SetFloat("uCameraFar", m_impl->environmentCameraFar);
+                    m_impl->ssrProgram->SetInt("uMaxSteps", static_cast<std::int32_t>(m_impl->postProcessSettings.ssrMaxSteps));
+                    m_impl->ssrProgram->SetFloat("uDepthTolerance", m_impl->postProcessSettings.ssrDepthTolerance);
+                    m_impl->ssrProgram->SetFloat("uFadeIn", m_impl->postProcessSettings.ssrFadeIn);
+                    m_impl->ssrProgram->SetFloat("uFadeOut", m_impl->postProcessSettings.ssrFadeOut);
+                    m_impl->ssrProgram->ApplyTo(commandBuffer);
+                    commandBuffer.BindTexture(m_impl->colorTarget, 0U);
+                    if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->clampLinearSampler, 0U);
+                    }
+                    commandBuffer.BindTexture(m_impl->depthTarget, 1U);
+                    if (m_impl->shadowPointSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->shadowPointSampler, 1U);
+                    }
+                    commandBuffer.Draw(3);
+                    commandBuffer.EndRenderPass();
+                });
+        }
     }
 
     RenderGraphResourceHandle finalBloomResource{};
@@ -8299,10 +8771,108 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         }
     }
 
+    const bool froxelFogActive =
+        !capturingProbe && computeImagePassSupported &&
+        m_impl->postProcessSettings.froxelFogEnabled &&
+        (m_impl->environmentFrame.fogEnabled || m_impl->fogVolumeCount > 0U) &&
+        m_impl->froxelFogTexture != kInvalidTextureHandle &&
+        m_impl->froxelFogComputeProgram != kInvalidPipelineHandle &&
+        m_impl->computeSystem.IsProgramLive(m_impl->froxelFogComputeProgram);
+    RenderGraphResourceHandle froxelFogResource{};
+    if (froxelFogActive) {
+        m_impl->lastFrameDiagnostics.froxelFogPassRecorded = true;
+        froxelFogResource =
+            renderGraph.ImportTexture(m_impl->froxelFogTexture, "FroxelVolumetricFog");
+        const std::array<RenderGraphResourceUse, 1U> froxelPassResources{
+            RenderGraphResourceUse{froxelFogResource, RenderGraphResourceAccess::Write}};
+        renderGraph.AddPass(
+            "FroxelVolumetricFog", froxelPassResources,
+            [this, isOrthographic, orthoHalfHeight](ICommandBuffer& commandBuffer) {
+                ComputeDispatchDesc dispatch;
+                dispatch.program = m_impl->froxelFogComputeProgram;
+                dispatch.groupCountX = 2U;
+                dispatch.groupCountY = 2U;
+                dispatch.groupCountZ = 1U;
+                dispatch.textures.push_back(ComputeTextureBinding{m_impl->froxelFogTexture, 0U});
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uCameraPosition", m_impl->environmentCameraPosition));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uCameraRight", m_impl->skyCameraRight));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uCameraUp", m_impl->skyCameraUp));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uCameraForward", m_impl->skyCameraForward));
+                dispatch.uniforms.push_back(MakeComputeUniformFloat("uTanHalfFov", m_impl->skyTanHalfFov));
+                dispatch.uniforms.push_back(MakeComputeUniformFloat("uAspect", m_impl->environmentAspect));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformInt("uOrthographic", isOrthographic ? 1 : 0));
+                dispatch.uniforms.push_back(MakeComputeUniformFloat("uOrthoHalfHeight", orthoHalfHeight));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uCameraNear", m_impl->environmentCameraNear));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uCameraFar", m_impl->environmentCameraFar));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformInt("uFlipClipY", m_impl->ClipSpaceYDown() ? 1 : 0));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformInt("uFogEnabled", m_impl->environmentFrame.fogEnabled ? 1 : 0));
+                dispatch.uniforms.push_back(MakeComputeUniformInt(
+                    "uFogMode", static_cast<std::int32_t>(m_impl->environmentFrame.fogMode)));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uFogDensity", m_impl->environmentFrame.fogDensity));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uFogStart", m_impl->environmentFrame.fogStart));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uFogEnd", m_impl->environmentFrame.fogEnd));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uFogHeight", m_impl->environmentFrame.fogHeight));
+                dispatch.uniforms.push_back(MakeComputeUniformFloat(
+                    "uFogHeightFalloff", m_impl->environmentFrame.fogHeightFalloff));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uFogColor", m_impl->environmentFrame.fogColor));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uFogSunScatter", m_impl->environmentFrame.fogSunScatter));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uSunDirection", m_impl->sunDirection));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformVector3("uSunColor", m_impl->sunColor));
+                dispatch.uniforms.push_back(
+                    MakeComputeUniformFloat("uSunEnergy", m_impl->sunEnergy));
+                dispatch.uniforms.push_back(MakeComputeUniformFloat(
+                    "uLightVolumetricFogEnergy", m_impl->sunVolumetricFogEnergy));
+
+                const std::size_t activeFogVolumes =
+                    std::min(m_impl->fogVolumeCount, Scene::kMaximumFogVolumesPerFrame);
+                dispatch.uniforms.push_back(MakeComputeUniformInt(
+                    "uFogVolumeCount", static_cast<std::int32_t>(activeFogVolumes)));
+                const auto& fogNames = GetRendererUniformNames().fogVolumes;
+                for (std::size_t volumeIndex = 0U; volumeIndex < activeFogVolumes; ++volumeIndex) {
+                    const Scene::FogVolume3DFrame& volume = m_impl->fogVolumes[volumeIndex];
+                    const FogVolumeUniformNames& names = fogNames[volumeIndex];
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.position, volume.worldPosition));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.axisX, volume.axisX));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.axisY, volume.axisY));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.axisZ, volume.axisZ));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.scale, volume.worldScale));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.size, volume.size));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat(names.density, volume.density));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.albedo, volume.albedo));
+                    dispatch.uniforms.push_back(MakeComputeUniformVector3(names.emission, volume.emission));
+                    dispatch.uniforms.push_back(MakeComputeUniformFloat(names.edgeFade, volume.edgeFade));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformFloat(names.heightFalloff, volume.heightFalloff));
+                    dispatch.uniforms.push_back(
+                        MakeComputeUniformInt(names.shape, static_cast<std::int32_t>(volume.shape)));
+                }
+                if (m_impl->computeSystem.EnqueueDispatch(dispatch)) {
+                    static_cast<void>(m_impl->computeSystem.ExecuteQueuedDispatches(commandBuffer));
+                }
+            });
+    }
+
     // The default framebuffer is an external presentation surface, not a TextureHandle; the
     // scene color, depth, shadow cascades, and active post-process targets are declared explicitly
     // as Read dependencies while this unified pass writes that external output.
-    std::array<RenderGraphResourceUse, 9U> toneMappingResources{};
+    std::array<RenderGraphResourceUse, 10U> toneMappingResources{};
     std::size_t toneMappingResourceCount = 0U;
     toneMappingResources[toneMappingResourceCount++] =
         RenderGraphResourceUse{toneMappingColorResource, RenderGraphResourceAccess::Read};
@@ -8330,6 +8900,10 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         toneMappingResources[toneMappingResourceCount++] =
             RenderGraphResourceUse{finalBloomResource, RenderGraphResourceAccess::Read};
     }
+    if (froxelFogActive && froxelFogResource.IsValid()) {
+        toneMappingResources[toneMappingResourceCount++] =
+            RenderGraphResourceUse{froxelFogResource, RenderGraphResourceAccess::Read};
+    }
 
     // An unlinked program records no work: do not declare a phantom read (and barrier) while
     // shader compilation is pending. The callback retains its defensive readiness check.
@@ -8338,7 +8912,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         std::span<const RenderGraphResourceUse>{toneMappingResources.data(), toneMappingResourceCount},
         [this, toneMappingColorTexture, inverseProjection, previousMotionBlurViewProjection, motionBlurHistoryReady,
          shadowsReady, isOrthographic, orthoHalfHeight, sunDiscActive, capturingProbe, hasPostOverride,
-         ssaoActive, contactShadowActive, ssrActive, bloomActive,
+         ssaoActive, contactShadowActive, ssrActive, bloomActive, froxelFogActive,
          depthNdcScale, depthNdcBias, projA, projB, invProjX, invProjY, fastDepthReconstruct,
          &lightSpaceMatrices, &cascadeSplits](
             ICommandBuffer& commandBuffer) {
@@ -8433,6 +9007,12 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                                                  static_cast<std::int32_t>(kToneMappingSsrTextureSlot));
             toneMappingProgram->SetInt("uBloomTexture",
                                                  static_cast<std::int32_t>(kToneMappingBloomTextureSlot));
+            if (!leanToneMapping) {
+                toneMappingProgram->SetInt("uFroxelFogEnabled", froxelFogActive ? 1 : 0);
+                toneMappingProgram->SetInt(
+                    "uFroxelFogTexture",
+                    static_cast<std::int32_t>(kToneMappingFroxelFogTextureSlot));
+            }
             toneMappingProgram->SetFloat("uDepthNdcScale", depthNdcScale);
             toneMappingProgram->SetFloat("uDepthNdcBias", depthNdcBias);
             toneMappingProgram->SetFloat("uProjA", projA);
@@ -8636,6 +9216,12 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                 commandBuffer.BindTexture(m_impl->bloomMipTargets[0U].blurB, kToneMappingBloomTextureSlot);
                 if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
                     commandBuffer.BindSampler(m_impl->clampLinearSampler, kToneMappingBloomTextureSlot);
+                }
+            }
+            if (froxelFogActive) {
+                commandBuffer.BindTexture(m_impl->froxelFogTexture, kToneMappingFroxelFogTextureSlot);
+                if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
+                    commandBuffer.BindSampler(m_impl->clampLinearSampler, kToneMappingFroxelFogTextureSlot);
                 }
             }
             commandBuffer.Draw(3);
@@ -9105,6 +9691,9 @@ void Renderer3D::SetScalabilityMode(const std::int32_t scalabilityMode) noexcept
         m_impl->activeMaxClusteredLights = 16U;
         m_impl->postProcessSettings.temporalAAEnabled = false;
         m_impl->postProcessSettings.orderIndependentTransparencyEnabled = false;
+        m_impl->postProcessSettings.froxelFogEnabled = false;
+        m_impl->postProcessSettings.computeSsrEnabled = false;
+        m_impl->postProcessSettings.gBufferEnabled = false;
     } else if (clampedLevel == 1) {
         m_impl->postProcessSettings.ssaoQuality = 1U;
         m_impl->postProcessSettings.ssaoBlurEnabled = true;
@@ -9172,6 +9761,9 @@ void Renderer3D::SetRendererProfile(const Platform::RendererProfile profile) noe
         m_impl->postProcessSettings.temporalAAEnabled = false;
         m_impl->postProcessSettings.orderIndependentTransparencyEnabled = false;
         m_impl->postProcessSettings.clusteredLightingEnabled = false;
+        m_impl->postProcessSettings.froxelFogEnabled = false;
+        m_impl->postProcessSettings.computeSsrEnabled = false;
+        m_impl->postProcessSettings.gBufferEnabled = false;
     } else if (resolved.effective == Platform::RendererProfile::Mobile) {
         m_impl->scalabilityMode = 1;
         m_impl->shadowPcfKernelRadius = 1;
@@ -9189,6 +9781,9 @@ void Renderer3D::SetRendererProfile(const Platform::RendererProfile profile) noe
         m_impl->postProcessSettings.temporalAAEnabled = false;
         m_impl->postProcessSettings.orderIndependentTransparencyEnabled = false;
         m_impl->postProcessSettings.clusteredLightingEnabled = false;
+        m_impl->postProcessSettings.froxelFogEnabled = false;
+        m_impl->postProcessSettings.computeSsrEnabled = false;
+        m_impl->postProcessSettings.gBufferEnabled = false;
     } else {
         m_impl->scalabilityMode = 2;
         m_impl->shadowPcfKernelRadius = 2;
@@ -9201,6 +9796,9 @@ void Renderer3D::SetRendererProfile(const Platform::RendererProfile profile) noe
         m_impl->postProcessSettings.ssaoQuality = 1U;
         m_impl->postProcessSettings.ssaoBlurEnabled = true;
         m_impl->postProcessSettings.bloomEnabled = true;
+        m_impl->postProcessSettings.froxelFogEnabled = true;
+        m_impl->postProcessSettings.computeSsrEnabled = true;
+        m_impl->postProcessSettings.gBufferEnabled = true;
         m_impl->postProcessSettings.clusteredLightingEnabled =
             caps.storageBuffers != RenderFeatureSupport::Unsupported;
         if (m_impl->wboitLitProgram == nullptr &&

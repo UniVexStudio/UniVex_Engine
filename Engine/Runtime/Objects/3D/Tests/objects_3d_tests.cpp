@@ -2021,4 +2021,44 @@ TEST(Expanded3DObjectComponentsTest, ComponentAndObjectHelpersValidateSanitizeAn
     EXPECT_FALSE(Camera3D::IsDepthWithinClipPlanes(cam3d, 0.01F));
 }
 
+TEST(Camera3DPhysicalExposureTest, ComputesEv100ExposureAndValidatesPhysicalSettings) {
+    CameraComponent disabledCam{};
+    disabledCam.physicalExposureEnabled = false;
+    disabledCam.apertureFStop = 2.8F;
+    EXPECT_FLOAT_EQ(ComputePhysicalCameraExposure(disabledCam), 1.0F);
+    EXPECT_TRUE(IsCameraComponentValid(disabledCam));
+
+    CameraComponent ev10Cam{};
+    ev10Cam.physicalExposureEnabled = true;
+    ev10Cam.apertureFStop = 4.0F;
+    ev10Cam.shutterSpeedSeconds = 1.0F / 64.0F;
+    ev10Cam.iso = 100.0F;
+    EXPECT_TRUE(IsCameraComponentValid(ev10Cam));
+    const float expectedEv10Exposure = 1.0F / (1.2F * 1024.0F);
+    EXPECT_NEAR(ComputePhysicalCameraExposure(ev10Cam), expectedEv10Exposure, 1.0e-7F);
+
+    CameraComponent brightIsoCam = ev10Cam;
+    brightIsoCam.iso = 400.0F;
+    EXPECT_NEAR(ComputePhysicalCameraExposure(brightIsoCam), expectedEv10Exposure * 4.0F, 1.0e-6F);
+
+    CameraComponent sunny16Cam = ev10Cam;
+    sunny16Cam.apertureFStop = 16.0F;
+    sunny16Cam.shutterSpeedSeconds = 1.0F / 128.0F;
+    sunny16Cam.iso = 100.0F;
+    EXPECT_FLOAT_EQ(ComputePhysicalCameraExposure(sunny16Cam), 1.0e-4F);
+
+    CameraComponent invalidAperture = sunny16Cam;
+    invalidAperture.apertureFStop = 0.0F;
+    EXPECT_FALSE(IsCameraComponentValid(invalidAperture));
+    EXPECT_FLOAT_EQ(ComputePhysicalCameraExposure(invalidAperture), 1.0F);
+
+    CameraComponent invalidShutter = sunny16Cam;
+    invalidShutter.shutterSpeedSeconds = -0.01F;
+    EXPECT_FALSE(IsCameraComponentValid(invalidShutter));
+
+    CameraComponent invalidIso = sunny16Cam;
+    invalidIso.iso = 0.0F;
+    EXPECT_FALSE(IsCameraComponentValid(invalidIso));
+}
+
 } // namespace AE::Scene::Tests

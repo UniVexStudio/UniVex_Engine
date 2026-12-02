@@ -517,7 +517,13 @@ INSTANTIATE_TEST_SUITE_P(
                        std::pair<std::string_view, std::string_view>{"rt_trace.glsl",
                                                                       BuiltIn::kRtTraceSource},
                        std::pair<std::string_view, std::string_view>{"hiz_downsample.glsl",
-                                                                      BuiltIn::kHiZDownsampleSource}));
+                                                                      BuiltIn::kHiZDownsampleSource},
+                       std::pair<std::string_view, std::string_view>{"gbuffer_motion.glsl",
+                                                                      BuiltIn::kGBufferMotionSource},
+                       std::pair<std::string_view, std::string_view>{"ssr_compute.glsl",
+                                                                      BuiltIn::kSsrComputeSource},
+                       std::pair<std::string_view, std::string_view>{"froxel_fog.glsl",
+                                                                      BuiltIn::kFroxelFogSource}));
 
 
 // ---------------------------------------------------------------------------

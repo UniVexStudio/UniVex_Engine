@@ -565,5 +565,37 @@ TEST_F(LightSystemTest, ExtractActiveLights_SkipsLightsHiddenViaVisibilityCompon
         lightSystem.ExtractActiveLightsForView(entityManager, Math::Vector3{}).Empty());
 }
 
+TEST_F(LightSystemTest, ExtractActiveLights_AreaRectAndAreaTubePreserveSizeAndTangentAxes) {
+    Scene::LightComponent rect{Math::Color{0.9F, 0.85F, 1.0F}, 8.0F};
+    rect.type = Scene::LightType::AreaRect;
+    rect.range = 15.0F;
+    rect.areaWidth = 4.0F;
+    rect.areaHeight = 2.0F;
+    rect.areaRadius = 0.5F;
+    Math::Quaternion yawQuarter{};
+    ASSERT_TRUE(Math::TryMakeAxisAngle(Math::Vector3{0.0F, 1.0F, 0.0F}, 1.57079633F, yawQuarter));
+    static_cast<void>(MakeLightEntity(Math::Vector3{1.0F, 2.0F, 3.0F}, yawQuarter, rect));
+
+    Scene::LightComponent tube{Math::Color{1.0F, 0.4F, 0.2F}, 5.0F};
+    tube.type = Scene::LightType::AreaTube;
+    tube.range = 12.0F;
+    tube.areaWidth = 6.0F;
+    tube.areaRadius = 0.3F;
+    static_cast<void>(MakeLightEntity(Math::Vector3{-2.0F, 1.0F, 0.0F}, Math::Quaternion{}, tube));
+
+    const LightList result = lightSystem.ExtractActiveLights(entityManager);
+    ASSERT_EQ(result.Size(), 2U);
+    EXPECT_EQ(result[0].type, Scene::LightType::AreaRect);
+    EXPECT_FLOAT_EQ(result[0].areaWidth, 4.0F);
+    EXPECT_FLOAT_EQ(result[0].areaHeight, 2.0F);
+    EXPECT_FLOAT_EQ(result[0].areaRadius, 0.5F);
+    EXPECT_NEAR(std::abs(result[0].axisX.z), 1.0F, 1.0e-4F);
+
+    EXPECT_EQ(result[1].type, Scene::LightType::AreaTube);
+    EXPECT_FLOAT_EQ(result[1].areaWidth, 6.0F);
+    EXPECT_FLOAT_EQ(result[1].areaRadius, 0.3F);
+    EXPECT_NEAR(result[1].axisX.x, 1.0F, 1.0e-4F);
+}
+
 } // namespace
 } // namespace AE::Render::Tests

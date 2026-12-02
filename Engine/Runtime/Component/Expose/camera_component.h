@@ -24,9 +24,15 @@ struct CameraComponent final {
     CameraProjectionMode projection = CameraProjectionMode::Perspective;
     float orthographicSize = 5.0F;
     bool current = false;
+    bool physicalExposureEnabled = false;
+    float apertureFStop = 8.0F;
+    float shutterSpeedSeconds = 1.0F / 125.0F;
+    float iso = 100.0F;
 };
 
 [[nodiscard]] bool IsCameraComponentValid(const CameraComponent& camera) noexcept;
+
+[[nodiscard]] float ComputePhysicalCameraExposure(const CameraComponent& camera) noexcept;
 
 [[nodiscard]] float HumanEyeVerticalFieldOfViewDegrees(float aspectRatio) noexcept;
 

@@ -36,6 +36,7 @@ struct ComputeStorageBufferBinding {
 struct ComputeTextureBinding {
     TextureHandle texture;
     std::uint32_t slot = 0U;
+    SamplerHandle sampler = kInvalidSamplerHandle;
 };
 
 /// One named uniform write applied to a dispatch's program after its pipeline bind and before the
