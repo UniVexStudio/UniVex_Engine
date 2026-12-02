@@ -4,16 +4,20 @@
 #include "entity_manager.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "event_system.h"
+#include "hierarchy_component.h"
 #include "memory_manager.h"
 #include "platform.h"
+#include "thread_pool.h"
 #include "entity_lifecycle_events.h"
 
 namespace AE::Scene::Tests {
@@ -216,7 +220,7 @@ TEST_F(EntityManagerTest, SwapRemove_DestroyingMiddleEntity_KeepsSurvivorsCorrec
 }
 
 TEST_F(EntityManagerTest, ChunkOverflow_MoreThanOneChunkCapacity_AllEntitiesRemainCorrect) {
-    constexpr int kEntityCount = 600; // > kChunkCapacity (512), forces a second chunk
+    constexpr int kEntityCount = 2500; // > ~1360 rows in one 16 KB chunk, forces multiple chunks
     std::vector<Entity> entities;
     entities.reserve(kEntityCount);
     for (int i = 0; i < kEntityCount; ++i) {
@@ -292,10 +296,10 @@ TEST(EntityManagerDestructorTest, DestructorWithLiveEntities_LeavesNoMemoryLeaks
 // ---------------------------------------------------------------------------
 
 TEST_F(EntityManagerTest, ForEach_AcrossManyChunks_VisitsEveryEntityExactlyOnce) {
-    // Deliberately several times kChunkCapacity, because the hoist is per chunk: a bug that
+    // Deliberately several times a 16 KB chunk capacity, because the hoist is per chunk: a bug that
     // reuses the first chunk's column bases for every chunk only shows up past the first boundary,
     // and would read another chunk's memory rather than fail.
-    constexpr int kEntityCount = 1700;
+    constexpr int kEntityCount = 4500;
     std::vector<Entity> created;
     created.reserve(kEntityCount);
     for (int i = 0; i < kEntityCount; ++i) {
@@ -516,6 +520,97 @@ TEST_F(EntityManagerTest, DestroyEntity_ReentrantDestroyAndCreateInListenerRemai
         EXPECT_TRUE(entityManager.IsAlive(e));
         EXPECT_EQ(entityManager.GetComponent<PositionComponent>(e).value, i);
     }
+}
+
+TEST_F(EntityManagerTest, ForEachChunk_VisitsContiguousSpansAcrossChunks) {
+    constexpr int kEntityCount = 2500;
+    std::vector<int> expected;
+    expected.reserve(static_cast<std::size_t>(kEntityCount));
+    for (int i = 0; i < kEntityCount; ++i) {
+        const Entity entity = entityManager.CreateEntity();
+        entityManager.AddComponent<PositionComponent>(entity).value = i;
+        entityManager.AddComponent<TagComponent>(entity).value = i * 3;
+        expected.push_back(i);
+    }
+
+    std::size_t chunkCount = 0U;
+    std::vector<int> seen;
+    seen.reserve(static_cast<std::size_t>(kEntityCount));
+    entityManager.ForEachChunk<PositionComponent, TagComponent>(
+        [&](const std::span<const Entity> entities, const std::span<PositionComponent> positions,
+            const std::span<TagComponent> tags) {
+            ASSERT_EQ(entities.size(), positions.size());
+            ASSERT_EQ(entities.size(), tags.size());
+            EXPECT_GT(entities.size(), 0U);
+            ++chunkCount;
+            for (std::size_t i = 0U; i < entities.size(); ++i) {
+                EXPECT_EQ(tags[i].value, positions[i].value * 3);
+                seen.push_back(positions[i].value);
+            }
+        });
+
+    EXPECT_GE(chunkCount, 2U);
+    std::sort(seen.begin(), seen.end());
+    EXPECT_EQ(seen, expected);
+}
+
+TEST_F(EntityManagerTest, EntityQuery_CountForEachAndParallelForEachCoverAllMatches) {
+    Threading::ThreadPool pool(4U);
+    constexpr int kMatchCount = 2600;
+    for (int i = 0; i < kMatchCount; ++i) {
+        const Entity entity = entityManager.CreateEntity();
+        entityManager.AddComponent<PositionComponent>(entity).value = i;
+        entityManager.AddComponent<TagComponent>(entity).value = 1;
+    }
+    for (int i = 0; i < 150; ++i) {
+        const Entity decoy = entityManager.CreateEntity();
+        entityManager.AddComponent<PositionComponent>(decoy).value = i;
+    }
+
+    const auto query = entityManager.CreateQuery<PositionComponent, TagComponent>();
+    EXPECT_EQ(query.Count(), static_cast<std::size_t>(kMatchCount));
+    EXPECT_EQ(entityManager.GetEntityCount(), static_cast<std::size_t>(kMatchCount + 150));
+
+    std::size_t serialSum = 0U;
+    query.ForEach([&serialSum](Entity, const PositionComponent& pos, const TagComponent& tag) {
+        serialSum += static_cast<std::size_t>(pos.value + tag.value);
+    });
+    const std::size_t expectedSum =
+        (static_cast<std::size_t>(kMatchCount) * static_cast<std::size_t>(kMatchCount - 1U)) / 2U +
+        static_cast<std::size_t>(kMatchCount);
+    EXPECT_EQ(serialSum, expectedSum);
+
+    std::atomic<std::size_t> parallelSum{0U};
+    query.ParallelForEach(pool, [&parallelSum](Entity, PositionComponent& pos, TagComponent& tag) {
+        tag.value += 2;
+        parallelSum.fetch_add(static_cast<std::size_t>(pos.value + tag.value),
+                              std::memory_order_relaxed);
+    });
+    EXPECT_EQ(parallelSum.load(std::memory_order_acquire),
+              expectedSum + static_cast<std::size_t>(kMatchCount) * 2U);
+}
+
+TEST_F(EntityManagerTest, GetHierarchyVersion_ConstReadPreservesVersionWhileMutationBumps) {
+    const std::uint64_t initialVersion = entityManager.GetHierarchyVersion();
+    const Entity root = entityManager.CreateEntity();
+    EXPECT_EQ(entityManager.GetHierarchyVersion(), initialVersion);
+
+    entityManager.AddComponent<HierarchyComponent>(root);
+    const std::uint64_t afterAdd = entityManager.GetHierarchyVersion();
+    EXPECT_GT(afterAdd, initialVersion);
+
+    const IEntityManager& constView = entityManager;
+    const HierarchyComponent& readOnly = constView.GetComponent<HierarchyComponent>(root);
+    EXPECT_EQ(readOnly.parent, kInvalidEntity);
+    EXPECT_EQ(entityManager.GetHierarchyVersion(), afterAdd);
+
+    static_cast<void>(entityManager.GetComponent<HierarchyComponent>(root));
+    const std::uint64_t afterMutableGet = entityManager.GetHierarchyVersion();
+    EXPECT_GT(afterMutableGet, afterAdd);
+
+    entityManager.DestroyEntity(root);
+    EXPECT_GT(entityManager.GetHierarchyVersion(), afterMutableGet);
+    EXPECT_EQ(entityManager.GetEntityCount(), 0U);
 }
 
 } // namespace

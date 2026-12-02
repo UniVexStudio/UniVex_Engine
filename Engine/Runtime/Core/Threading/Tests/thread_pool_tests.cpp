@@ -318,5 +318,67 @@ TEST(ThreadPoolTest, IdleWorkerStealsJobsQueuedBehindBlockedWorkers) {
     EXPECT_GT(pool.GetStolenJobCount(), 0U);
 }
 
+TEST(ThreadPoolTest, InlineJobAvoidsHeapForSmallCapturesAndSupportsLargeCaptures) {
+    int x = 1;
+    int y = 2;
+    Job small([&x, &y] { x += y; });
+    EXPECT_TRUE(static_cast<bool>(small));
+    EXPECT_TRUE(small.IsInline());
+    small();
+    EXPECT_EQ(x, 3);
+    small = nullptr;
+    EXPECT_FALSE(static_cast<bool>(small));
+
+    struct LargeCapture {
+        std::byte payload[Job::kInlineCapacityBytes + 32U]{};
+        int* out = nullptr;
+    };
+    int result = 0;
+    LargeCapture largeCapture{};
+    largeCapture.out = &result;
+    Job large([largeCapture] { *largeCapture.out = 77; });
+    EXPECT_TRUE(static_cast<bool>(large));
+    EXPECT_FALSE(large.IsInline());
+
+    ThreadPool pool(2U);
+    JobCounter counter;
+    pool.Submit(std::move(large), counter);
+    counter.Wait();
+    EXPECT_EQ(result, 77);
+}
+
+TEST(ThreadPoolTest, SaturatedWorkers_NestedJobCounterWaitCompletesViaWorkHelping) {
+    ThreadPool pool(1U);
+    JobCounter outer;
+    std::atomic<int> completed{0};
+    for (int i = 0; i < 4; ++i) {
+        pool.Submit(
+            [&pool, &completed] {
+                JobCounter inner;
+                for (int j = 0; j < 8; ++j) {
+                    pool.Submit(
+                        [&completed] { completed.fetch_add(1, std::memory_order_relaxed); },
+                        inner);
+                }
+                inner.Wait();
+            },
+            outer);
+    }
+    outer.Wait();
+    EXPECT_EQ(completed.load(), 32);
+}
+
+TEST(ThreadPoolTest, OverflowBurstBeyondBoundedRing_RunsEveryJobExactlyOnce) {
+    ThreadPool pool(2U);
+    JobCounter counter;
+    constexpr int kBurstCount = 3000;
+    std::atomic<int> ran{0};
+    for (int i = 0; i < kBurstCount; ++i) {
+        pool.Submit([&ran] { ran.fetch_add(1, std::memory_order_relaxed); }, counter);
+    }
+    counter.Wait();
+    EXPECT_EQ(ran.load(), kBurstCount);
+}
+
 } // namespace
 } // namespace AE::Threading::Tests

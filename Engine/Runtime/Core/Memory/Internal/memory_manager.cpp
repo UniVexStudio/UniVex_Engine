@@ -43,6 +43,22 @@ IAllocator& MemoryManager::GetDefaultAllocator() {
     return m_defaultAllocator;
 }
 
+IAllocator& MemoryManager::GetFrameAllocator() {
+    return m_frameArena;
+}
+
+void MemoryManager::BeginFrame() noexcept {
+    m_frameArena.BeginFrame();
+}
+
+std::size_t MemoryManager::GetFrameArenaAllocatedBytes() const noexcept {
+    return m_frameArena.GetAllocatedBytes();
+}
+
+std::size_t MemoryManager::GetFrameArenaPeakBytes() const noexcept {
+    return m_frameArena.GetPeakBytes();
+}
+
 std::size_t MemoryManager::GetActiveAllocationCount() const {
     const std::lock_guard<std::mutex> lock(m_mutex);
     return m_activeAllocations.size();

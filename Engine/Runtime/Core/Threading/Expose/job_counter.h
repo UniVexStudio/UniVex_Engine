@@ -8,6 +8,8 @@
 
 namespace AE::Threading {
 
+class IThreadPool;
+
 /// JobCounter is a small, reusable "pending-count latch": a batch of jobs submitted to
 /// IThreadPool alongside the same counter can be waited on as a group via Wait(), without
 /// the pool needing to know anything about futures or return values. A plain concrete utility
@@ -40,10 +42,14 @@ public:
     /// future Wait() on this counter.
     void DecrementAndNotify();
 
-    /// Blocks the calling thread until the pending-job count reaches zero. Returns immediately
-    /// if it is already zero (e.g. a freshly constructed counter, or one whose jobs already all
-    /// completed).
+    /// Blocks until the pending-job count reaches zero. If called from inside a ThreadPool
+    /// worker thread, participates in work-helping (`TryHelpOneJob`) while waiting so nested
+    /// waits and ParallelFor calls never deadlock even when all workers are occupied.
     void Wait();
+
+    /// Waits until pending count reaches zero while explicitly assisting `helpingPool` with
+    /// queued jobs (safe from both worker and non-worker calling threads, e.g. ParallelFor).
+    void WaitAndHelp(IThreadPool& helpingPool);
 
 private:
     std::mutex m_mutex;

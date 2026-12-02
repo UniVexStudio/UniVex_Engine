@@ -14,16 +14,12 @@ ArchetypeSignature::ArchetypeSignature(std::vector<std::type_index> componentTyp
 }
 
 bool ArchetypeSignature::Contains(std::type_index type) const {
-    return std::find(m_sortedTypes.begin(), m_sortedTypes.end(), type) != m_sortedTypes.end();
+    return std::binary_search(m_sortedTypes.begin(), m_sortedTypes.end(), type);
 }
 
 bool ArchetypeSignature::IsSupersetOf(const ArchetypeSignature& other) const {
-    for (const std::type_index& type : other.m_sortedTypes) {
-        if (!Contains(type)) {
-            return false;
-        }
-    }
-    return true;
+    return std::includes(m_sortedTypes.begin(), m_sortedTypes.end(),
+                         other.m_sortedTypes.begin(), other.m_sortedTypes.end());
 }
 
 ArchetypeSignature ArchetypeSignature::With(std::type_index type) const {

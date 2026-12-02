@@ -35,7 +35,10 @@ protected:
 };
 
 TEST_F(ArchetypeChunkTest, ReserveRow_ReturnsSequentialRowsUntilFull) {
-    for (std::size_t expectedRow = 0; expectedRow < kChunkCapacity; ++expectedRow) {
+    const std::size_t capacity = chunk.GetCapacity();
+    EXPECT_GT(capacity, 0U);
+    EXPECT_LE(chunk.GetAllocatedBlockBytes(), kChunkTargetBytes);
+    for (std::size_t expectedRow = 0; expectedRow < capacity; ++expectedRow) {
         EXPECT_EQ(chunk.ReserveRow(Entity{}), expectedRow);
     }
     EXPECT_TRUE(chunk.IsFull());
@@ -59,7 +62,8 @@ TEST_F(ArchetypeChunkTest, GetComponentPointer_UnregisteredComponentTypeThrowsOu
 
 #if AE_DEBUG
 TEST_F(ArchetypeChunkTest, ReserveRow_OnFullChunkAsserts) {
-    for (std::size_t i = 0; i < kChunkCapacity; ++i) {
+    const std::size_t capacity = chunk.GetCapacity();
+    for (std::size_t i = 0; i < capacity; ++i) {
         static_cast<void>(chunk.ReserveRow(Entity{}));
     }
     EXPECT_DEATH({ static_cast<void>(chunk.ReserveRow(Entity{})); }, "");
@@ -74,7 +78,8 @@ TEST_F(ArchetypeChunkTest, GetEntityAtRow_OutOfRangeRowAsserts) {
 }
 #else
 TEST_F(ArchetypeChunkTest, ReserveRow_OnFullChunkReturnsSentinelInsteadOfOverrunningStorage) {
-    for (std::size_t i = 0; i < kChunkCapacity; ++i) {
+    const std::size_t capacity = chunk.GetCapacity();
+    for (std::size_t i = 0; i < capacity; ++i) {
         static_cast<void>(chunk.ReserveRow(Entity{}));
     }
     EXPECT_EQ(chunk.ReserveRow(Entity{}), kInvalidRow);
@@ -90,6 +95,39 @@ TEST_F(ArchetypeChunkTest, GetEntityAtRow_OutOfRangeRowReturnsInvalidEntity) {
     EXPECT_EQ(chunk.GetEntityAtRow(0), kInvalidEntity);
 }
 #endif
+
+struct SecondTestComponent {
+    double a = 1.0;
+    double b = 2.0;
+};
+
+struct alignas(32) AlignedTestComponent {
+    float values[8]{};
+};
+
+TEST(ArchetypeChunkLayoutTest, MultipleColumnsAllocateOneContiguous16KbBlock) {
+    Memory::HeapAllocator localAllocator;
+    std::unordered_map<std::type_index, ComponentTypeInfo> infos{
+        {std::type_index(typeid(TestComponent)), MakeComponentTypeInfo<TestComponent>()},
+        {std::type_index(typeid(SecondTestComponent)), MakeComponentTypeInfo<SecondTestComponent>()},
+        {std::type_index(typeid(AlignedTestComponent)), MakeComponentTypeInfo<AlignedTestComponent>()},
+    };
+    ArchetypeChunk multiChunk{
+        localAllocator,
+        {std::type_index(typeid(TestComponent)), std::type_index(typeid(SecondTestComponent)),
+         std::type_index(typeid(AlignedTestComponent))},
+        infos};
+    EXPECT_LE(multiChunk.GetAllocatedBlockBytes(), kChunkTargetBytes);
+    EXPECT_EQ(localAllocator.GetAllocatedBytes(), multiChunk.GetAllocatedBlockBytes());
+
+    const std::size_t row = multiChunk.ReserveRow(Entity{42U, 1U});
+    multiChunk.ConstructDefault(std::type_index(typeid(AlignedTestComponent)), row);
+    void* const alignedPtr =
+        multiChunk.GetComponentPointer(std::type_index(typeid(AlignedTestComponent)), row);
+    EXPECT_EQ(reinterpret_cast<std::uintptr_t>(alignedPtr) % 32U, 0U);
+    EXPECT_EQ(multiChunk.GetEntities().size(), 1U);
+    EXPECT_EQ(multiChunk.GetEntities()[0U], (Entity{42U, 1U}));
+}
 
 } // namespace
 } // namespace AE::Scene::Detail::Tests

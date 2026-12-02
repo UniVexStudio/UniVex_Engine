@@ -38,16 +38,28 @@ public:
     void DestroyEntity(Entity entity) override;
     [[nodiscard]] bool IsAlive(Entity entity) const noexcept override;
     [[nodiscard]] std::size_t GetEntityCount() const noexcept override;
+    [[nodiscard]] std::uint64_t GetArchetypeVersion() const noexcept override;
+    [[nodiscard]] std::uint64_t GetHierarchyVersion() const noexcept override;
     [[nodiscard]] std::vector<std::type_index> GetComponentTypes(Entity entity) const override;
 
 protected:
     [[nodiscard]] void* AddComponentErased(Entity entity, std::type_index componentType,
-                                            const ComponentTypeInfo& typeInfo) override;
+                                           const ComponentTypeInfo& typeInfo) override;
     void RemoveComponentErased(Entity entity, std::type_index componentType) override;
     [[nodiscard]] bool HasComponentErased(Entity entity, std::type_index componentType) const override;
     [[nodiscard]] void* GetComponentErased(Entity entity, std::type_index componentType) override;
+    [[nodiscard]] const void* GetComponentConstErased(Entity entity,
+                                                      std::type_index componentType) const override;
+    [[nodiscard]] void* GetComponentSceneGraphErased(Entity entity,
+                                                     std::type_index componentType) override;
     void ForEachErased(const std::vector<std::type_index>& componentTypes,
-                        const std::function<void(Entity, const std::vector<void*>&)>& callback) override;
+                       const std::function<void(Entity, const std::vector<void*>&)>& callback) override;
+    void ForEachSpanErased(std::span<const std::type_index> componentTypes,
+                           const std::function<void(Entity, std::span<void* const>)>& callback,
+                           bool isSceneGraphAccess) override;
+    void ForEachChunkSpanErased(
+        std::span<const std::type_index> componentTypes,
+        const std::function<void(std::span<const Entity>, std::span<void* const>)>& callback) override;
 
 private:
     struct Impl;

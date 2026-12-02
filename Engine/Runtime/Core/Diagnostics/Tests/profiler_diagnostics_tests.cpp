@@ -260,4 +260,35 @@ TEST(ProfilerViewTest, Counter_PrintsWholeWhenIntegral) {
     EXPECT_EQ(FormatProfilerCounter(1.5), "1.500");
     EXPECT_EQ(FormatProfilerCounter(0.123456), "0.123");
 }
+
+TEST(ProfilerCaptureTest, FastLockFreeRingsDrainIntoSnapshotAndEndAcrossThreads) {
+    ProfilerCapture capture;
+    ASSERT_TRUE(capture.Begin("fast-rings", 10U).IsAccepted());
+    EXPECT_TRUE(capture.IsActive());
+
+    capture.EmitSpanFast(DiagnosticCategory::Cpu, "main-tick", 100U, 250U, 1U, 7U);
+    capture.EmitCounterFast(DiagnosticCategory::ECS, "ecs.entities", 120U, 42.0, 1U, 7U);
+    DiagnosticRuntimeSnapshot rt{};
+    rt.frameNumber = 7U;
+    rt.renderPassCount = 5U;
+    capture.SetRuntimeSnapshotFast(rt);
+
+    const DiagnosticCaptureBundle live = capture.Snapshot();
+    ASSERT_EQ(live.spans.size(), 1U);
+    EXPECT_EQ(live.spans[0].name, "main-tick");
+    ASSERT_EQ(live.counters.size(), 1U);
+    EXPECT_DOUBLE_EQ(live.counters[0].value, 42.0);
+    EXPECT_EQ(live.runtimeSnapshot.renderPassCount, 5U);
+
+    capture.EmitSpanFast(DiagnosticCategory::Render, "submit", 300U, 500U, 2U, 7U);
+    {
+        ScopedDiagnosticSpan scope(&capture, DiagnosticCategory::Task, "step", 1U, 7U);
+    }
+
+    const DiagnosticCaptureStopResult stopped = capture.End(1000000000000ULL);
+    ASSERT_TRUE(stopped.IsAccepted());
+    EXPECT_EQ(stopped.bundle.spans.size(), 3U);
+    EXPECT_EQ(stopped.bundle.counters.size(), 1U);
+}
+
 } // namespace AE::Core

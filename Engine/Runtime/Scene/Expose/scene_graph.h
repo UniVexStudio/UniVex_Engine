@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <span>
 #include <unordered_map>
@@ -42,10 +43,14 @@ public:
                              const TransformComponent& localTransform) override;
     void SetLocalTransform(IEntityManager& entityManager, Entity entity,
                                const TransformComponent& localTransform) override;
+    [[nodiscard]] bool ResetInterpolationSubtree(IEntityManager& entityManager,
+                                                 Entity root) override;
     void SetParent(IEntityManager& entityManager, Entity child, Entity newParent) override;
     void Update(IEntityManager& entityManager) override;
     [[nodiscard]] std::vector<Entity> GetChildren(IEntityManager& entityManager,
                                                          Entity parent) override;
+    [[nodiscard]] std::span<const Entity> GetCachedChildren(IEntityManager& entityManager,
+                                                              Entity parent) override;
     [[nodiscard]] std::optional<std::size_t> GetSiblingIndex(IEntityManager& entityManager,
                                                                  Entity entity) override;
     [[nodiscard]] bool SetSiblingIndex(IEntityManager& entityManager, Entity entity,
@@ -188,10 +193,21 @@ private:
     /// free - and it is what lets the second pass be skipped entirely by the overwhelming majority
     /// of scenes, which use no redirects at all. It also bounds the chain-following guard: no
     /// legitimate chain can be longer than the number of entities that have a redirect.
+    [[nodiscard]] bool IsChildrenCacheSynced(const IEntityManager& entityManager) const noexcept;
+    void EnsureChildrenCache(IEntityManager& entityManager);
+    void InsertChildSorted(const IEntityManager& entityManager, Entity parent, Entity child);
+
     std::size_t m_visibilityRedirectCount = 0U;
 
     std::vector<PendingEntity> m_pendingScratch;
     std::unordered_map<Entity, WorldTransformPassState> m_passStateScratch;
+
+    /// Incremental parent->children lookup synchronized against `IEntityManager::GetHierarchyVersion()`.
+    const IEntityManager* m_childrenCacheOwner = nullptr;
+    std::uint64_t m_childrenCacheVersion = 0U;
+    bool m_childrenCacheValid = false;
+    std::unordered_map<Entity, std::vector<Entity>> m_childrenCache;
+    std::unordered_map<Entity, Entity> m_cachedParent;
 
     /// Frame-held children lookup for bulk queries; rebuilt only by RebuildChildrenIndex.
     ChildrenIndex m_childrenIndex;

@@ -7,7 +7,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -16,31 +16,19 @@
 
 namespace AE::Threading {
 
-/// ThreadPool is the concrete, engine-standard implementation of IThreadPool: a
-/// fixed-size pool of worker threads, each with its own job deque, sharing one mutex +
-/// condition_variable rather than a lock-free structure (no ThreadSanitizer/data-race detector
-/// is wired into this project yet, so correct-by-construction was chosen over peak throughput —
-/// see docs/CODING_STANDARDS.md). A worker pops its own queue from the back (LIFO, cache-
-/// friendly); when empty, it steals from the front of another worker's queue (FIFO, minimizing
-/// contention with that worker's own back-pops) — the "work-stealing queue" the spec asks for.
-/// Fixed worker count, chosen at construction — does not grow or shrink.
+/// ThreadPool is the concrete, engine-standard implementation of IThreadPool: a fixed-size pool of
+/// worker threads with per-worker lock-free Chase-Lev work-stealing deques (LIFO owner pushes/pops
+/// for L1 cache locality on nested jobs), lock-free bounded MPMC submission inboxes (with spinlock
+/// overflow fallback), and work-helping support via TryHelpOneJob().
 /// Thread-safety: thread-safe. Every public method may be called concurrently from any thread,
-/// including from inside a currently-running job (recursive/nested submission is fully
-/// supported — a job's own Submit() call never deadlocks against the pool's mutex, since the
-/// mutex is never held while a job is executing).
+/// including from inside a currently-running job.
 class ThreadPool final : public IThreadPool {
 public:
     /// Spawns `workerCount` worker threads immediately. `0` (the default) means "auto":
     /// `max(1, hardware_concurrency() - 1)`, reserving one core for the calling/main thread.
     explicit ThreadPool(std::size_t workerCount = 0);
 
-    /// Requests every worker to stop, then joins them all, blocking until they do. Workers
-    /// drain whatever is already queued (their own and anything stealable) before honoring the
-    /// stop request — no silently dropped work on teardown. Precondition: no new top-level
-    /// Submit() call is made once destruction begins (a submission racing the very start of
-    /// destruction is not guaranteed to run — this is not a distributed-shutdown-consensus
-    /// mechanism); must not be called from within one of this pool's own jobs (a worker thread
-    /// cannot join itself).
+    /// Requests every worker to stop, then joins them all after draining queued and child work.
     ~ThreadPool() override;
 
     ThreadPool(const ThreadPool&) = delete;
@@ -54,8 +42,10 @@ public:
     [[nodiscard]] std::size_t GetActiveWorkerCount() const noexcept override;
     [[nodiscard]] std::uint64_t GetStolenJobCount() const noexcept override;
     [[nodiscard]] bool IsWorkerThread() const noexcept override;
+    [[nodiscard]] bool TryHelpOneJob() override;
 
 private:
+    struct WorkerState;
     struct QueuedJob {
         Job function;
         JobCounter* counter = nullptr;
@@ -64,20 +54,20 @@ private:
     void SubmitInternal(QueuedJob job);
     void WorkerLoop(std::size_t workerIndex);
     void RunJob(QueuedJob& job);
+    [[nodiscard]] bool TryPopOrStealForWorker(std::size_t workerIndex, QueuedJob& outJob);
+    [[nodiscard]] bool TryStealFromAnyWorker(std::size_t startIndex, QueuedJob& outJob);
+    void NotifyOneIdleWorker();
 
-    /// Requires m_mutex already held by the caller.
-    [[nodiscard]] bool HasAnyWorkLocked() const noexcept;
-    /// Requires m_mutex already held by the caller, and that some queue other than
-    /// `workerIndex`'s own is non-empty (checked by the caller before calling this).
-    [[nodiscard]] std::size_t FindStealVictimLocked(std::size_t workerIndex) const noexcept;
-
-    mutable std::mutex m_mutex;
-    std::condition_variable m_condVar;
-    std::vector<std::deque<QueuedJob>> m_queues;
+    std::vector<std::unique_ptr<WorkerState>> m_workersState;
     std::vector<std::thread> m_workers;
-    bool m_stopRequested = false;
+
+    std::mutex m_wakeMutex;
+    std::condition_variable m_wakeCv;
+    std::atomic<bool> m_stopRequested{false};
+    std::atomic<std::size_t> m_sleepingWorkers{0};
 
     std::atomic<std::size_t> m_nextSubmitIndex{0};
+    std::atomic<std::size_t> m_helpVictimCursor{0};
     std::atomic<std::uint64_t> m_stolenJobCount{0};
     std::atomic<std::size_t> m_pendingJobCount{0};
     std::atomic<std::size_t> m_activeWorkerCount{0};
