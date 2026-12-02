@@ -240,6 +240,7 @@ struct UniformMemberRef {
     std::uint32_t size = 0U;      // byte size (GL-style write bounds)
     std::int32_t blockIndex = -1; // index into uniformBlocks; -1 == push-constant member
     std::uint32_t arraySize = 1U;
+    std::uint32_t arrayStride = 0U;
 };
 /// Vulkan guarantees maxBoundDescriptorSets >= 4 on every conformant device. WP5a builds one
 /// VkDescriptorSetLayout per descriptor set up to the highest set index reflected by the shader
@@ -271,8 +272,9 @@ struct PushConstantBlockRef {
 struct TextureSlotRef {
     std::uint32_t set = 0U;
     std::uint32_t binding = 0U;
-    std::string name; // reflected sampler/image name (diagnostics only; binding is by slot)
+    std::string name; // reflected sampler/image name (diagnostics or SetUniformInt mapping)
     VkShaderStageFlags stageFlags = 0U;
+    std::uint32_t arrayCount = 1U;
     bool separateSampler = false; // M2f: SAMPLED_IMAGE form (pairs with the fixed device sampler)
     // M5b: STORAGE_IMAGE form (imageLoad/imageStore). Such slots write a STORAGE_IMAGE
     // descriptor with VK_IMAGE_LAYOUT_GENERAL and permanently transition their texture to
@@ -503,7 +505,6 @@ struct VulkanRenderDevice::Impl {
 
     VkCommandPool commandPool = VK_NULL_HANDLE;
     VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
     static constexpr std::uint32_t kFramesInFlight = 2U;
 
     struct RetiredBuffer {
@@ -936,6 +937,8 @@ struct VulkanRenderDevice::Impl {
         std::vector<StorageSlotRef> storageSlots;  // M2f SSBOs, same slot rule
         std::vector<SamplerSlotRef> samplerBindings; // M2f standalone samplers (fixed sampler)
         std::vector<UniformReflection> reflectedUniforms; // served by GetPipelineUniforms()
+        // Maps shader sampler/image names (including "arr[i]") to the RHI BindTexture unit set via SetUniformInt.
+        std::unordered_map<std::string, std::uint32_t> samplerUnitOverrides;
         bool uniformsDirty = true; // first bind of any frame flushes everything
         // M5a: true for pipelines from CreateComputePipeline(). Chooses the
         // VK_PIPELINE_BIND_POINT_COMPUTE side at bind/flush time; texture/sampler slots stay
@@ -1193,13 +1196,15 @@ bool VulkanRenderDevice::Impl::BeginSwapchainPassDynamic() {
             barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
             barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         }
-        entryBarriers[0].srcAccessMask = loadColor ? VK_ACCESS_MEMORY_READ_BIT : 0U;
+        entryBarriers[0].srcAccessMask =
+            loadColor ? static_cast<VkAccessFlags>(VK_ACCESS_MEMORY_READ_BIT) : 0U;
         entryBarriers[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
         entryBarriers[0].oldLayout = loadColor ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR : VK_IMAGE_LAYOUT_UNDEFINED;
         entryBarriers[0].newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         entryBarriers[0].image = swapchainImages[state.swapchainImageIndex];
         entryBarriers[0].subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0U, 1U, 0U, 1U};
-        entryBarriers[1].srcAccessMask = loadDepth ? VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT : 0U;
+        entryBarriers[1].srcAccessMask =
+            loadDepth ? static_cast<VkAccessFlags>(VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT) : 0U;
         entryBarriers[1].dstAccessMask =
             VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
         entryBarriers[1].oldLayout = loadDepth ? VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
@@ -2766,12 +2771,9 @@ constexpr VkFormatFeatureFlags kNativeColorFormatFeatures =
     return ShaderDataType::Unsupported;
 }
 
-/// Gathers the flat top-level members of one reflected block variable (block-level wrapping
-/// struct), internet into `outMembers` with each member's stage-unknown push/UBO context set
-/// by the caller. Nested-struct members are intentionally skipped for M2b (documented in the
-/// pipeline reflection contract): flat members cover the RHI's whole GL-era uniform shape.
-void CollectBlockMembers(const SpvReflectBlockVariable& block, const VkShaderStageFlags stageFlags,
-                            const std::int32_t blockIndex, std::vector<UniformMemberRef>& outMembers) {
+void CollectBlockMembersImpl(const SpvReflectBlockVariable& block, const std::uint32_t baseOffset,
+                             const std::string& namePrefix, const VkShaderStageFlags stageFlags,
+                             const std::int32_t blockIndex, std::vector<UniformMemberRef>& outMembers) {
     for (std::uint32_t index = 0; index < block.member_count; ++index) {
         const SpvReflectBlockVariable& member = block.members[index];
         const char* memberName = member.name != nullptr ? member.name
@@ -2780,23 +2782,49 @@ void CollectBlockMembers(const SpvReflectBlockVariable& block, const VkShaderSta
         if (memberName == nullptr || memberName[0] == '\0') {
             continue;
         }
+        const std::uint32_t memberBaseOffset = baseOffset + member.offset;
         if (member.member_count != 0U) {
-            continue; // nested structs: out of the M2b flat-member contract
+            if (member.array.dims_count != 0U) {
+                const std::uint32_t elemCount = member.array.dims[0];
+                const std::uint32_t elemStride = member.array.stride != 0U
+                    ? member.array.stride
+                    : (member.padded_size != 0U ? member.padded_size / std::max(elemCount, 1U)
+                                                : member.size / std::max(elemCount, 1U));
+                for (std::uint32_t elem = 0U; elem < elemCount; ++elem) {
+                    const std::string childPrefix =
+                        namePrefix + memberName + "[" + std::to_string(elem) + "].";
+                    CollectBlockMembersImpl(member, memberBaseOffset + elem * elemStride, childPrefix,
+                                            stageFlags, blockIndex, outMembers);
+                }
+            } else {
+                const std::string childPrefix = namePrefix + memberName + ".";
+                CollectBlockMembersImpl(member, memberBaseOffset, childPrefix, stageFlags, blockIndex,
+                                        outMembers);
+            }
+            continue;
         }
         const ShaderDataType type = ToRhiUniformType(member);
         if (type == ShaderDataType::Unsupported) {
             continue;
         }
         UniformMemberRef ref;
-        ref.name = memberName;
+        ref.name = namePrefix + memberName;
         ref.type = type;
-        ref.offset = member.offset;
+        ref.offset = memberBaseOffset;
         ref.size = member.padded_size != 0U ? member.padded_size : member.size;
         ref.blockIndex = blockIndex;
         ref.arraySize = member.array.dims_count != 0U ? member.array.dims[0] : 1U;
+        ref.arrayStride = member.array.dims_count != 0U ? member.array.stride : 0U;
         outMembers.push_back(std::move(ref));
     }
     (void)stageFlags;
+}
+
+/// Gathers reflected UBO/push-constant members (including nested structs and arrays of structs)
+/// into `outMembers`.
+void CollectBlockMembers(const SpvReflectBlockVariable& block, const VkShaderStageFlags stageFlags,
+                            const std::int32_t blockIndex, std::vector<UniformMemberRef>& outMembers) {
+    CollectBlockMembersImpl(block, 0U, {}, stageFlags, blockIndex, outMembers);
 }
 
 } // namespace
@@ -4118,7 +4146,7 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
         impl.vk.vkGetPhysicalDeviceFormatProperties(impl.physicalDevice, format, &formatProperties);
         const VkFormatFeatureFlags required =
             IsDepthFormat(desc.format)
-                ? VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT
+                ? static_cast<VkFormatFeatureFlags>(VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)
             : (desc.format == TextureFormat::RGBA8Unorm)
                 ? (VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT |
                    VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT)
@@ -4197,8 +4225,9 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
     VkImageCreateInfo imageInfo{};
     imageInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     imageInfo.flags = imageFlags |
-                      (desc.type == TextureType::Cubemap ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT
-                                                            : 0U);
+                      (desc.type == TextureType::Cubemap
+                           ? static_cast<VkImageCreateFlags>(VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT)
+                           : 0U);
     imageInfo.imageType = isVolume ? VK_IMAGE_TYPE_3D : VK_IMAGE_TYPE_2D;
     imageInfo.format = format;
     imageInfo.extent = {desc.width, desc.height, isVolume ? desc.depth : 1U};
@@ -4433,7 +4462,7 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
                                                                       : VK_IMAGE_VIEW_TYPE_2D;
     viewInfo.format = sampledFormat;
     viewInfo.subresourceRange = {desc.format == TextureFormat::Depth24Stencil8
-                                     ? VK_IMAGE_ASPECT_DEPTH_BIT
+                                     ? static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT)
                                      : aspect,
                                  0U, desc.mipLevels, 0U, desc.arrayLayers};
     VkImageView view = VK_NULL_HANDLE;
@@ -4523,7 +4552,7 @@ TextureHandle VulkanRenderDevice::CreateTexture(const TextureDesc& desc,
     const std::uint32_t handleValue = impl.nextHandleValue++;
     impl.textures.emplace(handleValue,
         Impl::TextureRecord{image, imageAllocation, view, attachmentView, storageView,
-                                  sampler, format, attachmentFormat, desc, finalLayout, {}});
+                                  sampler, format, attachmentFormat, desc, finalLayout, false, {}});
     return TextureHandle{handleValue};
 }
 
@@ -5205,21 +5234,24 @@ PipelineHandle VulkanRenderDevice::CreatePipeline(const PipelineDesc& desc,
                     binding->descriptor_type == SPV_REFLECT_DESCRIPTOR_TYPE_STORAGE_IMAGE;
                 if (isCombinedSampler || isSampledImage || isStorageImage) {
                     const bool isCubemap = binding->image.dim == SpvDimCube;
+                    const std::uint32_t arrayCount = binding->count > 0U ? binding->count : 1U;
                     TextureSlotRef& slot = textureSlotsByBinding[setBindingKey];
                     if (slot.stageFlags != 0U &&
                         (slot.name != (binding->name != nullptr ? binding->name : "") ||
+                         slot.arrayCount != arrayCount ||
                          slot.separateSampler != isSampledImage ||
                          slot.isStorageImage != isStorageImage ||
                          slot.isCubemap != isCubemap)) {
-                        reflectionError = "the same texture binding carries different names or "
-                                          "descriptor kinds (combined vs separate vs storage) "
-                                          "across stages";
+                        reflectionError = "the same texture binding carries different names, array "
+                                          "counts, or descriptor kinds (combined vs separate vs "
+                                          "storage) across stages";
                         reflectionFailed = true;
                         break;
                     }
                     slot.set = binding->set;
                     slot.binding = binding->binding;
                     slot.name = binding->name != nullptr ? binding->name : "";
+                    slot.arrayCount = arrayCount;
                     slot.separateSampler = isSampledImage;
                     slot.isStorageImage = isStorageImage;
                     slot.isCubemap = isCubemap;
@@ -5434,7 +5466,7 @@ PipelineHandle VulkanRenderDevice::CreatePipeline(const PipelineDesc& desc,
                     ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
                     : (slot.separateSampler ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
                                             : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-                layoutBinding.descriptorCount = 1U;
+                layoutBinding.descriptorCount = slot.arrayCount;
                 layoutBinding.stageFlags = slot.stageFlags;
                 layoutBindings.push_back(layoutBinding);
             }
@@ -5988,6 +6020,7 @@ PipelineHandle VulkanRenderDevice::CreateComputePipeline(const ComputePipelineDe
                 slot.set = binding->set;
                 slot.binding = binding->binding;
                 slot.name = binding->name != nullptr ? binding->name : "";
+                slot.arrayCount = binding->count > 0U ? binding->count : 1U;
                 slot.separateSampler = isSampledImage;
                 slot.isStorageImage = isStorageImage;
                 slot.isCubemap = isCubemap;
@@ -6136,7 +6169,7 @@ PipelineHandle VulkanRenderDevice::CreateComputePipeline(const ComputePipelineDe
                     ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
                     : (slot.separateSampler ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
                                             : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-                layoutBinding.descriptorCount = 1U;
+                layoutBinding.descriptorCount = slot.arrayCount;
                 layoutBinding.stageFlags = slot.stageFlags;
                 layoutBindings.push_back(layoutBinding);
             }
@@ -6724,9 +6757,13 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
             tupleRecords.clear();
             tupleValues.clear();
             tupleKey.clear();
+            std::size_t totalTextureElemCount = 0U;
+            for (const TextureSlotRef& slot : record.textureSlots) {
+                totalTextureElemCount += std::max(1U, slot.arrayCount);
+            }
             const std::size_t tupleSamplerSlotCount =
-                std::max(record.textureSlots.size(), record.samplerBindings.size());
-            tupleKey.reserve((record.textureSlots.size() + tupleSamplerSlotCount +
+                std::max(totalTextureElemCount, record.samplerBindings.size());
+            tupleKey.reserve((totalTextureElemCount + tupleSamplerSlotCount +
                               record.storageSlots.size() + tupleUniformValues.size()) *
                              8U);
             const auto appendUintToKey = [](std::string& key, const std::uint32_t v) {
@@ -6737,109 +6774,115 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                 }
                 key.push_back('#');
             };
-            tupleValues.reserve(record.textureSlots.size());
-            tupleRecords.reserve(record.textureSlots.size());
+            static thread_local std::vector<std::uint32_t> tupleUnitForElem;
+            tupleUnitForElem.clear();
+            tupleUnitForElem.reserve(totalTextureElemCount);
+            tupleValues.reserve(totalTextureElemCount);
+            tupleRecords.reserve(totalTextureElemCount);
+            std::uint32_t defaultUnitBase = 0U;
             for (std::size_t slotIndex = 0; slotIndex < record.textureSlots.size(); ++slotIndex) {
-                // M5b: storage-image slots resolve to their OWN deterministic sink (1x1 black,
-                // write-throwaway) — imageStore into the shared white sampling fallback would
-                // corrupt its "unbound slots sample white" invariant.
-                const bool storageImageSlot = record.textureSlots[slotIndex].isStorageImage;
-                const bool cubemapSlot = !storageImageSlot && record.textureSlots[slotIndex].isCubemap;
+                const TextureSlotRef& texSlot = record.textureSlots[slotIndex];
+                const std::uint32_t count = std::max(1U, texSlot.arrayCount);
+                const bool storageImageSlot = texSlot.isStorageImage;
+                const bool cubemapSlot = !storageImageSlot && texSlot.isCubemap;
                 const std::uint32_t sampledFallback =
                     cubemapSlot ? impl.fallbackCubemapValue : impl.fallbackTextureValue;
-                std::uint32_t value = storageImageSlot ? impl.fallbackStorageImageValue
-                                                       : sampledFallback;
-                const auto bound = currentTextureValues.find(static_cast<std::uint32_t>(slotIndex));
-                if (bound != currentTextureValues.end() &&
-                    impl.textures.find(bound->second) != impl.textures.end()) {
-                    value = bound->second; // destroyed-after-bind resolves to the fallback
-                }
-                Impl::TextureRecord& slotRecord = impl.textures.at(value);
-                const TextureUsage slotUsage = GetEffectiveTextureUsage(slotRecord.desc);
-                if (!storageImageSlot &&
-                    ((cubemapSlot && slotRecord.desc.type != TextureType::Cubemap) ||
-                     (!cubemapSlot && slotRecord.desc.type == TextureType::Cubemap))) {
-                    value = sampledFallback;
-                } else if (storageImageSlot && !HasTextureUsage(slotUsage, TextureUsage::Storage)) {
-                    impl.WarnOnce(
-                        VulkanRenderDevice::Impl::kWarnedTextureUsageStorage,
-                        "BindTexture: a texture created without TextureUsage::Storage was bound "
-                        "to a storage-image slot; the 1x1 black storage sink receives the writes instead");
-                    value = impl.fallbackStorageImageValue;
-                } else if (!storageImageSlot && !HasTextureUsage(slotUsage, TextureUsage::Sampled)) {
-                    impl.WarnOnce(
-                        VulkanRenderDevice::Impl::kWarnedTextureUsageSampled,
-                        "BindTexture: a texture created without TextureUsage::Sampled was bound "
-                        "to a sampler slot; the 1x1 white fallback is sampled instead");
-                    value = sampledFallback;
-                } else if (storageImageSlot && IsTextureFormatCompressed(slotRecord.desc.format)) {
-                    impl.WarnOnce(
-                        VulkanRenderDevice::Impl::kWarnedStorageImageCompressed,
-                        "BindTexture: a block-compressed texture was bound to a storage-image "
-                        "slot; compressed formats are sampled-only — the 1x1 black storage sink "
-                        "receives the writes instead");
-                    value = impl.fallbackStorageImageValue;
-                } else if (storageImageSlot && slotRecord.desc.arrayLayers > 1U) {
-                    // Tier 2.3: layered storage images are a follow-up (storage views are
-                    // single-layer 2D) — writes deterministically go to the black sink.
-                    impl.WarnOnce(
-                        VulkanRenderDevice::Impl::kWarnedStorageImageLayered,
-                        "BindTexture: an array/cubemap texture was bound to a storage-image "
-                        "slot; layered storage images are not supported in Tier 2.3, so the 1x1 "
-                        "black storage sink receives the writes instead");
-                    value = impl.fallbackStorageImageValue;
-                } else if (IsDepthFormat(slotRecord.desc.format) &&
-                           (storageImageSlot || !impl.useDynamicRendering)) {
-                    if (storageImageSlot) {
-                        // M5b scope: depth images are never storage-bound (imageStore into a
-                        // depth attachment needs a layout/aspect story this slice refuses to
-                        // fake) — writes go to the black sink, deterministically.
+                for (std::uint32_t elem = 0U; elem < count; ++elem) {
+                    std::uint32_t resolvedUnit = defaultUnitBase + elem;
+                    if (!record.samplerUnitOverrides.empty() && !texSlot.name.empty()) {
+                        const std::string indexedName =
+                            texSlot.name + "[" + std::to_string(elem) + "]";
+                        if (const auto ovIt = record.samplerUnitOverrides.find(indexedName);
+                            ovIt != record.samplerUnitOverrides.end()) {
+                            resolvedUnit = ovIt->second;
+                        } else if (elem == 0U) {
+                            if (const auto baseIt = record.samplerUnitOverrides.find(texSlot.name);
+                                baseIt != record.samplerUnitOverrides.end()) {
+                                resolvedUnit = baseIt->second;
+                            }
+                        }
+                    }
+                    tupleUnitForElem.push_back(resolvedUnit);
+
+                    std::uint32_t value = storageImageSlot ? impl.fallbackStorageImageValue
+                                                           : sampledFallback;
+                    const auto bound = currentTextureValues.find(resolvedUnit);
+                    if (bound != currentTextureValues.end() &&
+                        impl.textures.find(bound->second) != impl.textures.end()) {
+                        value = bound->second; // destroyed-after-bind resolves to the fallback
+                    }
+                    Impl::TextureRecord& slotRecord = impl.textures.at(value);
+                    const TextureUsage slotUsage = GetEffectiveTextureUsage(slotRecord.desc);
+                    if (!storageImageSlot &&
+                        ((cubemapSlot && slotRecord.desc.type != TextureType::Cubemap) ||
+                         (!cubemapSlot && slotRecord.desc.type == TextureType::Cubemap))) {
+                        value = sampledFallback;
+                    } else if (storageImageSlot && !HasTextureUsage(slotUsage, TextureUsage::Storage)) {
                         impl.WarnOnce(
-                            VulkanRenderDevice::Impl::kWarnedStorageImageDepth,
-                            "BindTexture: a Depth32Float texture was bound to a storage-image "
-                            "slot; depth images are never storage-bound by this RHI — the 1x1 "
+                            VulkanRenderDevice::Impl::kWarnedTextureUsageStorage,
+                            "BindTexture: a texture created without TextureUsage::Storage was bound "
+                            "to a storage-image slot; the 1x1 black storage sink receives the writes instead");
+                        value = impl.fallbackStorageImageValue;
+                    } else if (!storageImageSlot && !HasTextureUsage(slotUsage, TextureUsage::Sampled)) {
+                        impl.WarnOnce(
+                            VulkanRenderDevice::Impl::kWarnedTextureUsageSampled,
+                            "BindTexture: a texture created without TextureUsage::Sampled was bound "
+                            "to a sampler slot; the 1x1 white fallback is sampled instead");
+                        value = sampledFallback;
+                    } else if (storageImageSlot && IsTextureFormatCompressed(slotRecord.desc.format)) {
+                        impl.WarnOnce(
+                            VulkanRenderDevice::Impl::kWarnedStorageImageCompressed,
+                            "BindTexture: a block-compressed texture was bound to a storage-image "
+                            "slot; compressed formats are sampled-only — the 1x1 black storage sink "
+                            "receives the writes instead");
+                        value = impl.fallbackStorageImageValue;
+                    } else if (storageImageSlot && slotRecord.desc.arrayLayers > 1U) {
+                        // Tier 2.3: layered storage images are a follow-up (storage views are
+                        // single-layer 2D) — writes deterministically go to the black sink.
+                        impl.WarnOnce(
+                            VulkanRenderDevice::Impl::kWarnedStorageImageLayered,
+                            "BindTexture: an array/cubemap texture was bound to a storage-image "
+                            "slot; layered storage images are not supported in Tier 2.3, so the 1x1 "
                             "black storage sink receives the writes instead");
                         value = impl.fallbackStorageImageValue;
-                    } else {
-                        // M2e boundary, classic arm only: depth textures are sampleable for real
-                        // on the dynamic-rendering path. On pre-1.3 devices no offscreen pass can
-                        // ever run (bit13 degrades them), so no real depth content can exist
-                        // there — the 1x1-white fallback keeps the classic contract honest
-                        // instead of faking a sample of an unrenderable image.
+                    } else if (IsDepthFormat(slotRecord.desc.format) &&
+                               (storageImageSlot || !impl.useDynamicRendering)) {
+                        if (storageImageSlot) {
+                            impl.WarnOnce(
+                                VulkanRenderDevice::Impl::kWarnedStorageImageDepth,
+                                "BindTexture: a Depth32Float texture was bound to a storage-image "
+                                "slot; depth images are never storage-bound by this RHI — the 1x1 "
+                                "black storage sink receives the writes instead");
+                            value = impl.fallbackStorageImageValue;
+                        } else {
+                            impl.WarnOnce(
+                                VulkanRenderDevice::Impl::kWarnedDepthTextureSampled,
+                                "BindTexture: a Depth32Float texture was bound on a device without "
+                                "core dynamic rendering; depth-texture sampling needs the M2e dynamic "
+                                "arm — the 1x1 white fallback is sampled instead");
+                            value = sampledFallback;
+                        }
+                    } else if (impl.framePassState.passOpen && !impl.framePassState.openPassIsSwapchain &&
+                               (&slotRecord == impl.framePassState.openOffscreenDepthRecord ||
+                                slotRecord.image == impl.framePassState.openOffscreenColorImage ||
+                                impl.IsRecordAnOpenExtraColor(&slotRecord))) {
                         impl.WarnOnce(
-                            VulkanRenderDevice::Impl::kWarnedDepthTextureSampled,
-                            "BindTexture: a Depth32Float texture was bound on a device without "
-                            "core dynamic rendering; depth-texture sampling needs the M2e dynamic "
-                            "arm — the 1x1 white fallback is sampled instead");
-                        value = sampledFallback;
+                            VulkanRenderDevice::Impl::kWarnedOffscreenFeedback,
+                            "BindTexture: texture is attached to the currently-open offscreen "
+                            "pass (feedback loop, undefined in GL as well) — the deterministic "
+                            "fallback (1x1 white for sampling, black sink for storage writes) is "
+                            "used for this draw");
+                        value = storageImageSlot ? impl.fallbackStorageImageValue
+                                                 : sampledFallback;
                     }
-                } else if (impl.framePassState.passOpen && !impl.framePassState.openPassIsSwapchain &&
-                           (&slotRecord == impl.framePassState.openOffscreenDepthRecord ||
-                            slotRecord.image == impl.framePassState.openOffscreenColorImage ||
-                            impl.IsRecordAnOpenExtraColor(&slotRecord))) {
-                    // M2e feedback guard: sampling OR storage-writing a texture WHILE it is
-                    // attached to the open pass is the Vulkan-illegal/GL-undefined feedback
-                    // loop. Keep the frame deterministic: use the kind-matched fallback once,
-                    // warn loudly — never corrupt.
-                    impl.WarnOnce(
-                        VulkanRenderDevice::Impl::kWarnedOffscreenFeedback,
-                        "BindTexture: texture is attached to the currently-open offscreen "
-                        "pass (feedback loop, undefined in GL as well) — the deterministic "
-                        "fallback (1x1 white for sampling, black sink for storage writes) is "
-                        "used for this draw");
-                    value = storageImageSlot ? impl.fallbackStorageImageValue
-                                             : sampledFallback;
+                    tupleValues.push_back(value);
+                    tupleRecords.push_back(&impl.textures.at(value));
+                    appendUintToKey(tupleKey, value);
                 }
-                tupleValues.push_back(value);
-                tupleRecords.push_back(&impl.textures.at(value));
-                appendUintToKey(tupleKey, value);
+                defaultUnitBase += count;
             }
             // Tier 2.2: sampler section of the tuple key ('p'-prefixed like the 's' storage
-            // section below). Covers every slot a bound sampler can feed: combined-image
-            // sampler slots AND standalone M2f SAMPLER bindings. 0 is never a live handle —
-            // an unbound (or destroyed-after-bind) slot resolves to the device default at
-            // write time (the texture's own sampler for combined slots, the fixed sampler
-            // for standalone ones).
+            // section below).
             static thread_local std::vector<const Impl::SamplerRecord*> tupleSamplerRecords;
             static thread_local std::vector<std::uint32_t> tupleSamplerValues;
             tupleSamplerRecords.clear();
@@ -6847,9 +6890,11 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
             tupleSamplerValues.reserve(tupleSamplerSlotCount);
             tupleSamplerRecords.reserve(tupleSamplerSlotCount);
             for (std::size_t slotIndex = 0; slotIndex < tupleSamplerSlotCount; ++slotIndex) {
+                const std::uint32_t unitKey = slotIndex < tupleUnitForElem.size()
+                    ? tupleUnitForElem[slotIndex]
+                    : static_cast<std::uint32_t>(slotIndex);
                 std::uint32_t samplerValue = 0U;
-                const auto samplerBound =
-                    currentSamplerValues.find(static_cast<std::uint32_t>(slotIndex));
+                const auto samplerBound = currentSamplerValues.find(unitKey);
                 if (samplerBound != currentSamplerValues.end() &&
                     impl.samplers.find(samplerBound->second) != impl.samplers.end()) {
                     samplerValue = samplerBound->second;
@@ -6902,12 +6947,18 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                 // cached sets; on failure this flush skips the draw/dispatch loudly. (A cache
                 // HIT never needs this: pinning is permanent and happened at the set's own
                 // first-write, and any set predating the pin was invalidated then.)
+                std::size_t elemCursor = 0U;
                 for (std::size_t slotIndex = 0; slotIndex < record.textureSlots.size();
                      ++slotIndex) {
-                    if (record.textureSlots[slotIndex].isStorageImage &&
-                        !ensureStorageImageGeneral(tupleValues[slotIndex])) {
-                        return false;
+                    const std::uint32_t count = std::max(1U, record.textureSlots[slotIndex].arrayCount);
+                    if (record.textureSlots[slotIndex].isStorageImage) {
+                        for (std::uint32_t elem = 0U; elem < count; ++elem) {
+                            if (!ensureStorageImageGeneral(tupleValues[elemCursor + elem])) {
+                                return false;
+                            }
+                        }
                     }
+                    elemCursor += count;
                 }
                 VkDescriptorSetAllocateInfo allocateInfo{};
                 allocateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -6927,7 +6978,7 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                 }
                 std::vector<VkWriteDescriptorSet> writes;
                 std::vector<VkDescriptorBufferInfo> bufferInfos(record.uniformBlocks.size());
-                std::vector<VkDescriptorImageInfo> imageInfos(record.textureSlots.size());
+                std::vector<VkDescriptorImageInfo> imageInfos(totalTextureElemCount);
                 std::vector<VkDescriptorImageInfo> samplerInfos(record.samplerBindings.size());
                 std::vector<VkDescriptorBufferInfo> storageInfos(record.storageSlots.size());
                 writes.reserve(record.uniformBlocks.size() + record.textureSlots.size() +
@@ -6953,49 +7004,44 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                     write.pBufferInfo = &bufferInfo;
                     writes.push_back(write);
                 }
+                std::size_t writeElemOffset = 0U;
                 for (std::size_t index = 0; index < record.textureSlots.size(); ++index) {
-                    VkDescriptorImageInfo& imageInfo = imageInfos[index];
-                    imageInfo = {};
-                    const bool storageImageSlot = record.textureSlots[index].isStorageImage;
-                    // M2f: the separate SAMPLED_IMAGE form ignores the sampler member (the
-                    // standalone SAMPLER bindings below carry the fixed device sampler).
-                    // M5b: STORAGE_IMAGE ignores it too.
-                    imageInfo.sampler =
-                        (storageImageSlot || record.textureSlots[index].separateSampler)
-                            ? VK_NULL_HANDLE
-                            : (tupleSamplerRecords[index] != nullptr
-                                   ? tupleSamplerRecords[index]->sampler
-                                   : tupleRecords[index]->sampler);
-                    // M5b fix: storage descriptors take the rgba8-qualified alias view when
-                    // the swapchain-format policy aliased the image into the B,G,R,A or sRGB
-                    // family (the sampled view's format has no matching SPIR-V storage
-                    // qualifier); sampled descriptors keep the sampling view.
-                    imageInfo.imageView =
-                        (storageImageSlot && tupleRecords[index]->storageView != VK_NULL_HANDLE)
-                            ? tupleRecords[index]->storageView
-                            : tupleRecords[index]->view;
-                    // M5b: storage descriptors always say GENERAL (guaranteed by the
-                    // transitions above). Sampled descriptors must match the texture's ACTUAL
-                    // layout — a storage-pinned texture sampled through another pipeline is
-                    // GENERAL now (its stale cached sets were invalidated at pin time and
-                    // rewrite through this same branch).
-                    imageInfo.imageLayout = storageImageSlot
-                        ? VK_IMAGE_LAYOUT_GENERAL
-                        : (tupleRecords[index]->pinnedGeneral
-                               ? VK_IMAGE_LAYOUT_GENERAL
-                               : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                    const TextureSlotRef& texSlot = record.textureSlots[index];
+                    const std::uint32_t count = std::max(1U, texSlot.arrayCount);
+                    const bool storageImageSlot = texSlot.isStorageImage;
+                    for (std::uint32_t elem = 0U; elem < count; ++elem) {
+                        const std::size_t flatIdx = writeElemOffset + elem;
+                        VkDescriptorImageInfo& imageInfo = imageInfos[flatIdx];
+                        imageInfo = {};
+                        imageInfo.sampler =
+                            (storageImageSlot || texSlot.separateSampler)
+                                ? VK_NULL_HANDLE
+                                : (tupleSamplerRecords[flatIdx] != nullptr
+                                       ? tupleSamplerRecords[flatIdx]->sampler
+                                       : tupleRecords[flatIdx]->sampler);
+                        imageInfo.imageView =
+                            (storageImageSlot && tupleRecords[flatIdx]->storageView != VK_NULL_HANDLE)
+                                ? tupleRecords[flatIdx]->storageView
+                                : tupleRecords[flatIdx]->view;
+                        imageInfo.imageLayout = storageImageSlot
+                            ? VK_IMAGE_LAYOUT_GENERAL
+                            : (tupleRecords[flatIdx]->pinnedGeneral
+                                   ? VK_IMAGE_LAYOUT_GENERAL
+                                   : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+                    }
                     VkWriteDescriptorSet write{};
                     write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-                    write.dstSet = freshSets[record.textureSlots[index].set];
-                    write.dstBinding = record.textureSlots[index].binding;
-                    write.descriptorCount = 1U;
+                    write.dstSet = freshSets[texSlot.set];
+                    write.dstBinding = texSlot.binding;
+                    write.descriptorCount = count;
                     write.descriptorType = storageImageSlot
                         ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
-                        : (record.textureSlots[index].separateSampler
+                        : (texSlot.separateSampler
                                ? VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
                                : VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER);
-                    write.pImageInfo = &imageInfo;
+                    write.pImageInfo = &imageInfos[writeElemOffset];
                     writes.push_back(write);
+                    writeElemOffset += count;
                 }
                 for (std::size_t index = 0; index < record.samplerBindings.size(); ++index) {
                     VkDescriptorImageInfo& samplerInfo = samplerInfos[index];
@@ -7086,53 +7132,85 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
             return;
         }
         Impl::PipelineRecord& record = found->second;
-        UniformMemberRef* target = nullptr;
-        std::vector<std::byte>* ownerShadow = nullptr;
+
+        // Parse optional trailing "[index]" for scalar/vector/matrix array uniforms (e.g.
+        // "uShadowCascadeSplits[1]"); structs and arrays-of-structs already match exact names
+        // via CollectBlockMembersImpl (e.g. "uLights[0].position").
+        std::string_view baseName;
+        std::uint32_t parsedElemIndex = 0U;
+        bool hasBracketIndex = false;
+        if (name.size() >= 3U && name.back() == ']') {
+            const std::size_t openBracket = name.rfind('[');
+            if (openBracket != std::string::npos && openBracket > 0U &&
+                openBracket + 1U < name.size() - 1U) {
+                const std::string_view idxStr(name.data() + openBracket + 1U,
+                                              name.size() - openBracket - 2U);
+                std::uint32_t parsed = 0U;
+                const auto [ptr, ec] = std::from_chars(idxStr.data(), idxStr.data() + idxStr.size(),
+                                                       parsed);
+                if (ec == std::errc{} && ptr == idxStr.data() + idxStr.size()) {
+                    baseName = std::string_view(name.data(), openBracket);
+                    parsedElemIndex = parsed;
+                    hasBracketIndex = true;
+                }
+            }
+        }
+
+        bool wroteAny = false;
+        bool failedValidation = false;
+        const auto applyToMemberList = [&](std::vector<UniformMemberRef>& members,
+                                           std::vector<std::byte>& shadow) {
+            for (UniformMemberRef& member : members) {
+                std::uint32_t targetOffset = 0U;
+                std::uint32_t targetSlotSize = 0U;
+                if (member.name == name) {
+                    targetOffset = member.offset;
+                    targetSlotSize = member.size;
+                } else if (hasBracketIndex && member.name == baseName &&
+                           parsedElemIndex < member.arraySize) {
+                    const std::uint32_t stride = member.arrayStride != 0U
+                        ? member.arrayStride
+                        : (member.size / std::max(member.arraySize, 1U));
+                    targetOffset = member.offset + parsedElemIndex * stride;
+                    targetSlotSize = stride;
+                } else {
+                    continue;
+                }
+                const bool isIntBoolPair =
+                    (member.type == ShaderDataType::Int || member.type == ShaderDataType::Bool) &&
+                    (writtenType == ShaderDataType::Int || writtenType == ShaderDataType::Bool);
+                if (member.type != writtenType && !(acceptIntBoolCross && isIntBoolPair)) {
+                    impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedUniformTypeMiss,
+                        "SetUniform* replay: value type does not match the reflected member type "
+                        "(e.g. float write onto a mat4); write dropped");
+                    failedValidation = true;
+                    continue;
+                }
+                if (static_cast<std::uint64_t>(targetOffset) + byteCount > shadow.size() ||
+                    byteCount > targetSlotSize) {
+                    impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedUniformTypeMiss,
+                        "SetUniform* replay: value would overflow its reflected member slot "
+                        "(suspicious layout); write dropped");
+                    failedValidation = true;
+                    continue;
+                }
+                std::memcpy(shadow.data() + targetOffset, bytes, byteCount);
+                record.uniformsDirty = true;
+                wroteAny = true;
+            }
+        };
+
         for (UniformBlockRef& block : record.uniformBlocks) {
-            for (UniformMemberRef& member : block.members) {
-                if (member.name == name) {
-                    target = &member;
-                    ownerShadow = &block.shadow;
-                    break;
-                }
-            }
-            if (target != nullptr) {
-                break;
-            }
+            applyToMemberList(block.members, block.shadow);
         }
-        if (target == nullptr) {
-            for (UniformMemberRef& member : record.pushBlock.members) {
-                if (member.name == name) {
-                    target = &member;
-                    ownerShadow = &record.pushBlock.shadow;
-                    break;
-                }
-            }
+        if (record.pushBlock.valid) {
+            applyToMemberList(record.pushBlock.members, record.pushBlock.shadow);
         }
-        if (target == nullptr) {
+        if (!wroteAny && !failedValidation) {
             impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedUniformNameMiss,
                 "SetUniform* replay: a uniform name does not exist in the bound pipeline's "
                 "reflected table (typo, or optimized out by the shader compiler); write dropped");
-            return;
         }
-        const bool isIntBoolPair =
-            (target->type == ShaderDataType::Int || target->type == ShaderDataType::Bool) &&
-            (writtenType == ShaderDataType::Int || writtenType == ShaderDataType::Bool);
-        if (target->type != writtenType && !(acceptIntBoolCross && isIntBoolPair)) {
-            impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedUniformTypeMiss,
-                "SetUniform* replay: value type does not match the reflected member type "
-                "(e.g. float write onto a mat4); write dropped");
-            return;
-        }
-        if (static_cast<std::uint64_t>(target->offset) + byteCount > ownerShadow->size() ||
-            byteCount > target->size) {
-            impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedUniformTypeMiss,
-                "SetUniform* replay: value would overflow its reflected member slot "
-                "(suspicious layout); write dropped");
-            return;
-        }
-        std::memcpy(ownerShadow->data() + target->offset, bytes, byteCount);
-        record.uniformsDirty = true; // informational today; the draw path snapshots every draw
     };
 
     // Shared viewport-override application (GL top-origin rect -> Vulkan positive-Y-down);
@@ -7731,12 +7809,20 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                 } else {
                     currentTextureValues[op.slot] = op.texture.value;
                     const auto activePipeline = impl.pipelines.find(impl.activePipelineValue);
-                    if (activePipeline != impl.pipelines.end() &&
-                        op.slot >= activePipeline->second.textureSlots.size()) {
-                        impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedTextureSlotOob,
-                            "submit replay: BindTexture slot exceeds the bound pipeline's "
-                            "reflected sampler count; the bind is recorded (GL texture-unit "
-                            "semantics) but no sampler reads it in this pipeline");
+                    if (activePipeline != impl.pipelines.end()) {
+                        std::size_t totalTextureElemCount = 0U;
+                        for (const TextureSlotRef& texSlot : activePipeline->second.textureSlots) {
+                            totalTextureElemCount += std::max(1U, texSlot.arrayCount);
+                        }
+                        const std::size_t unitLimit =
+                            totalTextureElemCount > 0U ? std::max<std::size_t>(totalTextureElemCount, 16U)
+                                                       : 0U;
+                        if (op.slot >= unitLimit) {
+                            impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedTextureSlotOob,
+                                "submit replay: BindTexture slot exceeds the bound pipeline's "
+                                "reflected sampler count; the bind is recorded (GL texture-unit "
+                                "semantics) but no sampler reads it in this pipeline");
+                        }
                     }
                 }
             } else if constexpr (std::is_same_v<OpT, BindSamplerCommand>) {
@@ -7805,7 +7891,42 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
             } else if constexpr (std::is_same_v<OpT, SetUniformFloatCommand>) {
                 writeUniform(op.name, ShaderDataType::Float, &op.value, sizeof(op.value), false);
             } else if constexpr (std::is_same_v<OpT, SetUniformIntCommand>) {
-                writeUniform(op.name, ShaderDataType::Int, &op.value, sizeof(op.value), true);
+                bool handledSamplerOverride = false;
+                if (const auto activePipeline = impl.pipelines.find(impl.activePipelineValue);
+                    activePipeline != impl.pipelines.end()) {
+                    for (const TextureSlotRef& texSlot : activePipeline->second.textureSlots) {
+                        if (texSlot.name.empty()) {
+                            continue;
+                        }
+                        bool matchesSlot = (op.name == texSlot.name);
+                        if (!matchesSlot && texSlot.arrayCount > 0U &&
+                            op.name.size() > texSlot.name.size() + 2U &&
+                            op.name.compare(0U, texSlot.name.size(), texSlot.name) == 0 &&
+                            op.name[texSlot.name.size()] == '[' && op.name.back() == ']') {
+                            const std::string_view idxStr(
+                                op.name.data() + texSlot.name.size() + 1U,
+                                op.name.size() - texSlot.name.size() - 2U);
+                            std::uint32_t idx = 0U;
+                            const auto [ptr, ec] =
+                                std::from_chars(idxStr.data(), idxStr.data() + idxStr.size(), idx);
+                            if (ec == std::errc{} && ptr == idxStr.data() + idxStr.size() &&
+                                idx < texSlot.arrayCount) {
+                                matchesSlot = true;
+                            }
+                        }
+                        if (matchesSlot) {
+                            if (op.value >= 0) {
+                                activePipeline->second.samplerUnitOverrides[op.name] =
+                                    static_cast<std::uint32_t>(op.value);
+                            }
+                            handledSamplerOverride = true;
+                            break;
+                        }
+                    }
+                }
+                if (!handledSamplerOverride) {
+                    writeUniform(op.name, ShaderDataType::Int, &op.value, sizeof(op.value), true);
+                }
             } else if constexpr (std::is_same_v<OpT, SetUniformBoolCommand>) {
                 // SPIR-V bool block members occupy a 4-byte slot (0/1) in every standard layout.
                 const std::int32_t packed = op.value ? 1 : 0;
@@ -7824,10 +7945,16 @@ void VulkanRenderDevice::ReplayRecordedCommands(const std::vector<RecordedComman
                 const float lanes[4] = {op.value.x, op.value.y, op.value.z, op.value.w};
                 writeUniform(op.name, ShaderDataType::Vec4, lanes, sizeof(lanes), false);
             } else if constexpr (std::is_same_v<OpT, SetUniformMatrix4x4Command>) {
-                // Std140 mat4 = four vec4 columns stride-16 == 64 dense bytes, the same dense
-                // float[16] packing the RHI's matrix type stores. Column-major either way.
-                writeUniform(op.name, ShaderDataType::Mat4, op.value.m,
-                                sizeof(op.value.m), false);
+                // AE::Math::Matrix4x4 is row-major (m[row][col]); GLSL std140 mat4 is
+                // column-major, matching GlCommandBuffer::SetUniformMatrix4x4 (GL_TRUE).
+                std::array<float, 16> columnMajor{};
+                for (std::size_t row = 0U; row < 4U; ++row) {
+                    for (std::size_t column = 0U; column < 4U; ++column) {
+                        columnMajor[column * 4U + row] = op.value.m[row][column];
+                    }
+                }
+                writeUniform(op.name, ShaderDataType::Mat4, columnMajor.data(),
+                             sizeof(columnMajor), false);
             } else if constexpr (std::is_same_v<OpT, DrawCommand>) {
                 if (activePipelineIsCompute()) {
                     impl.WarnOnce(VulkanRenderDevice::Impl::kWarnedDrawWithCompute,
@@ -9336,7 +9463,8 @@ RenderOperationResult VulkanRenderDevice::GenerateMipmaps(const TextureHandle te
             levelBarrier(mip - 1U,
                          sourceIsLevelZero ? found->second.currentLayout : VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                          VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                         sourceIsLevelZero ? priorAccess : VK_ACCESS_TRANSFER_WRITE_BIT,
+                         sourceIsLevelZero ? priorAccess
+                                           : static_cast<VkAccessFlags>(VK_ACCESS_TRANSFER_WRITE_BIT),
                          VK_ACCESS_TRANSFER_READ_BIT),
             levelBarrier(mip, found->second.currentLayout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, priorAccess,
                          VK_ACCESS_TRANSFER_WRITE_BIT)};

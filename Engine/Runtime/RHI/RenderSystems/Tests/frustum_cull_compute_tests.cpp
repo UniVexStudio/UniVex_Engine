@@ -254,7 +254,7 @@ TEST_F(FrustumCullComputeGlTest, Cull_AgreesWithTheCpuFrustumTestOnEveryBox) {
 
     std::vector<bool> onGpu;
     ASSERT_TRUE(cull->Cull(boxes, frustum, onGpu));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     const std::vector<bool> onCpu = CullOnCpu(boxes, frustum);
     ASSERT_NO_FATAL_FAILURE(ExpectBothAnswersPresent(onCpu));
@@ -298,7 +298,7 @@ TEST_F(FrustumCullComputeGlTest, Cull_AgreesOnBoxesSittingExactlyOnThePlanes) {
 
     std::vector<bool> onGpu;
     ASSERT_TRUE(cull->Cull(boxes, frustum, onGpu));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     const std::vector<bool> onCpu = CullOnCpu(boxes, frustum);
     // The nudges must actually land on both sides of the boundary - if every boundary box came
@@ -331,7 +331,7 @@ TEST_F(FrustumCullComputeGlTest, Cull_PartialWorkgroupAndRepeatedCalls_StayInAgr
     // And back down again, reusing the grown buffers.
     ASSERT_TRUE(cull->Cull(few, frustum, onGpu));
     ExpectVisibilityIdentical(onGpu, fewOnCpu, few);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
 } // namespace

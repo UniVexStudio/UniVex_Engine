@@ -102,6 +102,13 @@ namespace {
     return true;
 }
 
+[[nodiscard]] Math::Matrix4x4 FlipProjectionClipY(Math::Matrix4x4 matrix) noexcept {
+    for (int col = 0; col < 4; ++col) {
+        matrix.m[1][col] = -matrix.m[1][col];
+    }
+    return matrix;
+}
+
 [[nodiscard]] bool IsOrderedFiniteAabb(const Math::Aabb& bounds) noexcept {
     return Math::IsFinite(bounds.min) && Math::IsFinite(bounds.max) && bounds.min.x <= bounds.max.x &&
            bounds.min.y <= bounds.max.y && bounds.min.z <= bounds.max.z;
@@ -399,12 +406,12 @@ struct MaterialGpuResources {
     /// so an opaque draw rejects hidden fragments before shading them instead of after. Only built
     /// for materials that never cut out (alphaCutoff <= 0), which is what makes dropping the test
     /// correct; every other material keeps `program`.
-    std::shared_ptr<Shader::ShaderProgram> earlyZProgram;
+    std::shared_ptr<Shader::ShaderProgram> earlyZProgram{};
     /// The depth program that builds this material's shadow from the surface its graph actually
     /// draws: World Offset moves the vertex, so the plain shadow program would cast the shadow of
     /// a shape the object no longer has. Null for every material whose graph does not write that
     /// pin, which keeps them on the shared program the pass instances.
-    std::shared_ptr<Shader::ShaderProgram> shadowProgram;
+    std::shared_ptr<Shader::ShaderProgram> shadowProgram{};
     /// A material graph's extra texture slots (not the material's own maps): the lit map unit each one is read
     /// from, its name (a Scene Capture with that slot name supplies the picture) and the texture it falls back to.
     struct GraphSlotBinding final {
@@ -412,7 +419,7 @@ struct MaterialGpuResources {
         std::uint32_t unit = 0U;
         TextureHandle texture = kInvalidTextureHandle;
     };
-    std::vector<GraphSlotBinding> graphSlots;
+    std::vector<GraphSlotBinding> graphSlots{};
     /// The graph the material ASSIGNED (kInvalidAssetGuid when it has none), whether or not it
     /// compiled, and the graph this entry's program was actually built from (invalid on the plain
     /// lit fallback). Both are tracked so a graph reload can drop the materials that named it, and
@@ -5537,6 +5544,11 @@ struct Renderer3D::Impl {
         return drawCalls;
     }
 
+    /// True when the active backend uses top-down clip coordinates (`ndc.y = -1` at row 0).
+    [[nodiscard]] bool ClipSpaceYDown() const noexcept {
+        return renderDevice.GetBackendName().find("Vulkan") != std::string_view::npos;
+    }
+
     /// Acquires a per-call UI vertex buffer so multiple UI passes/chunks in the same frame do not
     /// overwrite earlier UpdateBuffer contents before deferred Vulkan replay.
     [[nodiscard]] BufferHandle AcquireUiVertexBuffer() {
@@ -6477,6 +6489,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         m_impl->EvictUnreferencedTextureCacheEntries();
     }
     Math::Matrix4x4 viewProjection{};
+    const bool clipSpaceYDown =
+        m_impl->renderDevice.GetBackendName().find("Vulkan") != std::string_view::npos;
     Math::Vector3 viewPosition{};
     Math::Quaternion viewRotation = normalizedCameraRotation;
     if (capturingProbe) {
@@ -6492,6 +6506,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         viewProjection = Math::Matrix4x4::Perspective(m_impl->probeCaptureFovY, aspectRatio, m_impl->probeCaptureNear,
                                                             m_impl->probeCaptureFar) *
                          Math::Matrix4x4::ViewFromPositionAndRotation(viewPosition, viewRotation);
+        if (clipSpaceYDown) {
+            viewProjection = FlipProjectionClipY(viewProjection);
+        }
         m_impl->skyTanHalfFov = std::tan(m_impl->probeCaptureFovY * 0.5F);
     } else {
         m_impl->humanEyeEnabled = camera.projection == Scene::CameraProjectionMode::HumanEye;
@@ -6500,6 +6517,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         m_impl->environmentCameraNear = camera.nearPlane;
         m_impl->environmentCameraFar = camera.farPlane;
         viewProjection = m_impl->cameraSystem.ComputeViewProjection(entityManager, cameraEntity, aspectRatio);
+        if (clipSpaceYDown) {
+            viewProjection = FlipProjectionClipY(viewProjection);
+        }
         viewPosition = m_impl->cameraSystem.GetWorldPosition(entityManager, cameraEntity);
         m_impl->lastSceneDepth = SceneDepthExport{};
         if (Math::TryInverse(viewProjection, m_impl->lastSceneDepth.inverseViewProjection)) {
@@ -6535,11 +6555,14 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     // SSAO reconstructs view-space position from depth using only the projection step (see
     // ssao.glsl's doc comment) - a singular projection (never expected in practice for a valid
     // perspective camera) just means SSAO is skipped this frame, not a fatal error.
-    const Math::Matrix4x4 projection =
+    Math::Matrix4x4 projection =
         capturingProbe
             ? Math::Matrix4x4::Perspective(m_impl->probeCaptureFovY, aspectRatio, m_impl->probeCaptureNear,
                                                  m_impl->probeCaptureFar)
             : m_impl->cameraSystem.ComputeProjectionMatrix(entityManager, cameraEntity, aspectRatio);
+    if (clipSpaceYDown) {
+        projection = FlipProjectionClipY(projection);
+    }
     Math::Matrix4x4 inverseProjection{};
     const bool projectionInvertible = Math::TryInverse(projection, inverseProjection);
     // Selected by contribution at the camera, not by whichever four the ECS happened to visit
@@ -7416,6 +7439,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                 m_impl->proceduralSkyProgram->SetVector3("uCameraForward", m_impl->skyCameraForward);
                 m_impl->proceduralSkyProgram->SetFloat("uTanHalfFov", m_impl->skyTanHalfFov);
                 m_impl->proceduralSkyProgram->SetFloat("uAspect", m_impl->environmentAspect);
+                if (m_impl->ClipSpaceYDown()) {
+                    m_impl->proceduralSkyProgram->SetInt("uFlipClipY", 1);
+                }
                 m_impl->proceduralSkyProgram->SetInt(
                     "uHasEnvironment", m_impl->environmentFrame.hasEnvironment ? 1 : 0);
                 m_impl->proceduralSkyProgram->SetVector3("uSkyColor", m_impl->environmentFrame.skyColor);
@@ -8414,6 +8440,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             toneMappingProgram->SetFloat("uInvProjX", invProjX);
             toneMappingProgram->SetFloat("uInvProjY", invProjY);
             toneMappingProgram->SetInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0);
+            if (m_impl->ClipSpaceYDown()) {
+                toneMappingProgram->SetInt("uFlipClipY", 1);
+            }
             toneMappingProgram->SetInt("uHumanEye", m_impl->humanEyeEnabled ? 1 : 0);
             toneMappingProgram->SetFloat("uHumanEyeCenterScale", m_impl->humanEyeCenterScale);
             toneMappingProgram->SetFloat("uHumanEyeTexelX", m_impl->humanEyeTexelX);
@@ -8706,8 +8735,11 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                             });
                     }
 
-                    const Math::Matrix4x4 uiProjection = Math::Matrix4x4::Orthographic(
+                    Math::Matrix4x4 uiProjection = Math::Matrix4x4::Orthographic(
                         0.0F, static_cast<float>(uiWidth), static_cast<float>(uiHeight), 0.0F, -1.0F, 1.0F);
+                    if (m_impl->ClipSpaceYDown()) {
+                        uiProjection = FlipProjectionClipY(uiProjection);
+                    }
                     static_cast<void>(m_impl->RecordUIOverlayItems(m_impl->uiRuntimeForFrame->GetDrawBatch(),
                                                                        uiProjection, commandBuffer));
                     commandBuffer.EndRenderPass();

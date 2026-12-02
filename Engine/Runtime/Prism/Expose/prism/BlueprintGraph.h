@@ -44,7 +44,7 @@ struct BlueprintPin {
   std::string name;
   BlueprintPinType type = BlueprintPinType::Exec;
   BlueprintPinKind kind = BlueprintPinKind::Input;
-  std::string defaultValue;   // inline value shown in a box while an input is unconnected ("Self", "0.5", "true")
+  std::string defaultValue{}; // inline value shown in a box while an input is unconnected ("Self", "0.5", "true")
   bool hideLabel = false;
   bool required = false;      // unconnected required inputs are reported by compile()
   bool editable = false;      // keeps its value box even while empty (text a user may clear)

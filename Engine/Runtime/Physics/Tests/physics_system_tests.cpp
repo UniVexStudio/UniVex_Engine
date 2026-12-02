@@ -1062,8 +1062,6 @@ TEST_F(PhysicsSystemTest, Step_AutoComputeInertia_OffCenterImpactGeneratesTorque
     MakeStaticColliderEntity(Math::Vector3{0.0F, -0.5F, 0.0F}, Math::Vector3{10.0F, 0.5F, 10.0F});
 
     // Drop a flat box onto an edge overhang so contact induces realistic tipping torque!
-    Scene::Rigid3DComponent tilted{};
-    tilted.autoComputeInertia = true;
     const Scene::Entity stepLedge =
         MakeStaticColliderEntity(Math::Vector3{-1.0F, 0.25F, 0.0F}, Math::Vector3{0.5F, 0.25F, 2.0F});
     (void)stepLedge;

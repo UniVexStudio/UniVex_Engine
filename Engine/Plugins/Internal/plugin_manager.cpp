@@ -51,10 +51,9 @@ constexpr std::size_t kMaximumManifestBytes = 64U * 1024U;
            name != "." && name != "..";
 }
 
-[[nodiscard]] std::string Failure(PluginInfo& info, std::string reason) {
+void Failure(PluginInfo& info, std::string reason) {
     info.state = PluginState::Failed;
     info.reason = std::move(reason);
-    return info.reason;
 }
 
 } // namespace

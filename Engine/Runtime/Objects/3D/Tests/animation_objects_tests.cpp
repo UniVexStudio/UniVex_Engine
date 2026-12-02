@@ -1380,6 +1380,7 @@ TEST(AnimationGraphBridgeTest, ConvertCorePoseGraphToAnimationGraph_ClonesShared
             Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
             Core::PoseSample{1.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
         },
+        {},
     });
     // Shared diamond DAG: Clip 1 referenced by both slow (0.5x) and full (1.0x) TimeScale branches.
     coreTree.nodes = {
@@ -1417,11 +1418,11 @@ TEST(AnimationGraphBridgeTest, ConvertCoreStateMachineToAnimationGraph_ExecutesT
         Core::AnimationClip{"idleClip", 1.0, {
             Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
             Core::PoseSample{1.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
-        }},
+        }, {}},
         Core::AnimationClip{"runClip", 1.0, {
             Core::PoseSample{0.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
             Core::PoseSample{1.0, Core::TransformPose{{20.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
-        }},
+        }, {}},
     };
     machine.states = {
         Core::AnimationState{"idle", "idleClip", "locomotion", {}, 1.0F},
@@ -1498,11 +1499,11 @@ TEST(AnimationGraphBridgeTest, ConvertAnimationGraphToCorePoseGraph_RoundTripsAn
         Core::AnimationClip{"clipA", 1.0, {
             Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
             Core::PoseSample{1.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
-        }},
+        }, {}},
         Core::AnimationClip{"clipB", 1.0, {
             Core::PoseSample{0.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
             Core::PoseSample{1.0, Core::TransformPose{{20.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
-        }},
+        }, {}},
     };
 
     Core::PoseGraph coreGraph;

@@ -46,12 +46,6 @@ namespace {
 
 using Material = Asset::MaterialAsset;
 
-[[nodiscard]] std::string LowerExtension(const std::filesystem::path& path) {
-    std::string e = path.extension().string();
-    std::transform(e.begin(), e.end(), e.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return e;
-}
-
 [[nodiscard]] prism::Color ToColor(const Math::Color& c, const float alpha = 1.0F) {
     const auto toByte = [](const float v) {
         return static_cast<std::uint8_t>(std::lround(std::clamp(v, 0.0F, 1.0F) * 255.0F));

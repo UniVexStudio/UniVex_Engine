@@ -62,10 +62,10 @@ struct InstalledEngine final {
 
 struct EngineInstallOutcome final {
     bool installed = false;
-    std::string message;
-    std::filesystem::path directory;
+    std::string message{};
+    std::filesystem::path directory{};
     /// The engine version that was installed (or that the package holds, when that is known).
-    std::optional<Core::Version> version;
+    std::optional<Core::Version> version{};
     /// True when the package was checked against a published SHA-256 before it was installed.
     bool verified = false;
 };

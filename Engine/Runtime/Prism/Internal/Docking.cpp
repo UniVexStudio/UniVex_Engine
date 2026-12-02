@@ -260,7 +260,6 @@ Ref<Widget> makeWindowTitleBar(const std::string& title, Icon icon, bool shadeab
 }
 
 Ref<Widget> showFloatingWindow(Ref<Widget> content, FloatingWindowOptions o) {
-  const Theme& t = theme();
   auto root = make<ResizablePopupFrame>();
   root->resizable = o.resizable;
   root->minSize = o.minSize;

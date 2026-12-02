@@ -80,6 +80,7 @@ uniform float uFogSkyAffect;
 uniform int uSkyCovers;
 uniform int uOrthographic;
 uniform float uOrthoHalfHeight;
+uniform int uFlipClipY;
 uniform float uBrightness;
 uniform float uContrast;
 uniform float uSaturation;
@@ -943,6 +944,9 @@ void main() {
     int volumeCount = clamp(uFogVolumeCount, 0, 8);
     if (uFogEnabled != 0 || volumeCount > 0) {
         vec2 ndc = sourceUV * 2.0 - 1.0;
+        if (uFlipClipY != 0) {
+            ndc.y = -ndc.y;
+        }
         vec3 view = vec3(ndc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), ndc.y * max(uTanHalfFov, 0.0), -1.0);
         vec3 viewDir = uOrthographic != 0
                            ? normalize(uCameraForward)
@@ -1050,6 +1054,9 @@ void main() {
     bool sunDiscCovers = false;
     if (uSkyCovers == 0 && uSunEnergy > 0.0 && uSunAngularDiameter > 0.0) {
         vec2 skyNdc = sourceUV * 2.0 - 1.0;
+        if (uFlipClipY != 0) {
+            skyNdc.y = -skyNdc.y;
+        }
         vec3 skyView =
             vec3(skyNdc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), skyNdc.y * max(uTanHalfFov, 0.0), -1.0);
         vec3 skyWorldDir = normalize(uCameraRight * skyView.x + uCameraUp * skyView.y + uCameraForward);

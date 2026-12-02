@@ -584,27 +584,28 @@ ae::gizmo::GizmoMesh ViewportObjectGizmos::BuildColliderMesh(Scene::IEntityManag
                 }
             };
 
+            const auto addLocalBox = [&](const float hx, const float hy, const float hz) {
+                const ae::math::Vec3 c[8] = {
+                    toWorld(-hx, -hy, -hz), toWorld(hx, -hy, -hz), toWorld(hx, -hy, hz), toWorld(-hx, -hy, hz),
+                    toWorld(-hx, hy, -hz),  toWorld(hx, hy, -hz),  toWorld(hx, hy, hz),  toWorld(-hx, hy, hz),
+                };
+                addEdge(c[0], c[1]);
+                addEdge(c[1], c[2]);
+                addEdge(c[2], c[3]);
+                addEdge(c[3], c[0]);
+                addEdge(c[4], c[5]);
+                addEdge(c[5], c[6]);
+                addEdge(c[6], c[7]);
+                addEdge(c[7], c[4]);
+                addEdge(c[0], c[4]);
+                addEdge(c[1], c[5]);
+                addEdge(c[2], c[6]);
+                addEdge(c[3], c[7]);
+            };
+
             switch (collider.shapeType) {
                 case Scene::ColliderShapeType::Box: {
-                    const float hx = collider.halfExtents.x;
-                    const float hy = collider.halfExtents.y;
-                    const float hz = collider.halfExtents.z;
-                    const ae::math::Vec3 c[8] = {
-                        toWorld(-hx, -hy, -hz), toWorld(hx, -hy, -hz), toWorld(hx, -hy, hz), toWorld(-hx, -hy, hz),
-                        toWorld(-hx, hy, -hz),  toWorld(hx, hy, -hz),  toWorld(hx, hy, hz),  toWorld(-hx, hy, hz),
-                    };
-                    addEdge(c[0], c[1]);
-                    addEdge(c[1], c[2]);
-                    addEdge(c[2], c[3]);
-                    addEdge(c[3], c[0]);
-                    addEdge(c[4], c[5]);
-                    addEdge(c[5], c[6]);
-                    addEdge(c[6], c[7]);
-                    addEdge(c[7], c[4]);
-                    addEdge(c[0], c[4]);
-                    addEdge(c[1], c[5]);
-                    addEdge(c[2], c[6]);
-                    addEdge(c[3], c[7]);
+                    addLocalBox(collider.halfExtents.x, collider.halfExtents.y, collider.halfExtents.z);
                     break;
                 }
                 case Scene::ColliderShapeType::Sphere: {
@@ -703,6 +704,13 @@ ae::gizmo::GizmoMesh ViewportObjectGizmos::BuildColliderMesh(Scene::IEntityManag
                         const float z = r * std::sin(phi);
                         addEdge(toWorld(x, -halfH, z), toWorld(x, halfH, z));
                     }
+                    break;
+                }
+                case Scene::ColliderShapeType::ConvexHull:
+                case Scene::ColliderShapeType::Compound:
+                case Scene::ColliderShapeType::Heightfield: {
+                    const Math::Vector3 bounds = Scene::GetColliderLocalHalfExtents(collider);
+                    addLocalBox(bounds.x, bounds.y, bounds.z);
                     break;
                 }
             }

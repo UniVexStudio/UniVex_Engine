@@ -1828,7 +1828,7 @@ TEST(EngineCoreTest, WindowedMode_NoActiveCameraStillClearsDefaultFramebuffer) {
     EXPECT_EQ(emptyScenePixel[0], 13U);
     EXPECT_EQ(emptyScenePixel[1], 13U);
     EXPECT_EQ(emptyScenePixel[2], 13U);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }
@@ -3821,7 +3821,7 @@ TEST(EngineCoreTest, WindowedMode_ReachesRunningAndPresentsEmptyRendererScene) {
     EXPECT_EQ(scenePixel[0], 11U);
     EXPECT_EQ(scenePixel[1], 11U);
     EXPECT_EQ(scenePixel[2], 11U);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }
@@ -3932,7 +3932,7 @@ TEST(EngineCoreTest, WindowedMode_PresentsDeterministicPrimitiveFixtureToDefault
     EXPECT_GT(sphere[2], static_cast<unsigned char>(sphere[0] + 12U)) << "sphere RGB=" << static_cast<int>(sphere[0])
                                                                         << ',' << static_cast<int>(sphere[1]) << ','
                                                                         << static_cast<int>(sphere[2]);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }

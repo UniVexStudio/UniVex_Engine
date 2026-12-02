@@ -124,7 +124,6 @@ void BlueprintGraph::openLoadMenu(Rect anchor) {
 }
 
 void BlueprintGraph::openFind(Rect anchor, bool allGraphs) {
-  const Theme& t = theme();
   auto root = make<Border>();
   root->setBackground(&Theme::panel);
   root->setBorder(&Theme::borderStrong, Margin(1));

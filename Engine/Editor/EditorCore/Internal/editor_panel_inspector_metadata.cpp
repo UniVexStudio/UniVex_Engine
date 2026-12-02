@@ -88,10 +88,6 @@ using Core::TypeMetadataEntry;
 using Core::TypeMetadataPropertyFlags;
 using Core::TypeMetadataProperty;
 
-[[nodiscard]] std::vector<std::string> FileDrawerExtensions(std::string_view drawerId);
-[[nodiscard]] std::filesystem::path ClampPickerStartDirectory(const Asset::ProjectFileSnapshot& project,
-                                                                 const std::filesystem::path& wanted);
-
 }
 
 void Editor::ApplyPendingComponentChange() {
@@ -117,40 +113,6 @@ void Editor::ApplyPendingComponentChange() {
         entityManager.RemoveComponent<Scene::Sky3DComponent>(target);
     }
 }
-
-namespace {
-
-/// "file:aeaudio,wav" -> {".aeaudio", ".wav"}.
-[[nodiscard]] std::vector<std::string> FileDrawerExtensions(std::string_view drawerId) {
-    constexpr std::string_view kPrefix = "file:";
-    if (drawerId.size() <= kPrefix.size()) {
-        return {};
-    }
-    std::vector<std::string> extensions;
-    std::string_view rest = drawerId.substr(kPrefix.size());
-    while (!rest.empty()) {
-        const std::size_t comma = rest.find(',');
-        extensions.push_back("." + std::string{rest.substr(0U, comma)});
-        rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1U);
-    }
-    return extensions;
-}
-
-/// `wanted` when it is Content itself or a folder the snapshot knows, else Content itself.
-[[nodiscard]] std::filesystem::path ClampPickerStartDirectory(const Asset::ProjectFileSnapshot& project,
-                                                                 const std::filesystem::path& wanted) {
-    if (wanted.empty()) {
-        return std::filesystem::path{};
-    }
-    for (const Asset::ProjectFileEntry& entry : project.entries) {
-        if (entry.kind == Asset::ProjectFileEntryKind::Directory && entry.relativePath == wanted) {
-            return wanted;
-        }
-    }
-    return std::filesystem::path{};
-}
-
-} // namespace
 
 Asset::AssetGuid Editor::PublishTextureSource(const std::filesystem::path& absolutePath) {
     Asset::IAssetDatabase& database = m_services->GetAssetDatabase();

@@ -248,6 +248,12 @@ void BuildLightClusterGrid(const std::span<const LightData> lights, const LightS
             ndcMinY = (viewPos.y - radius) * projY;
             ndcMaxY = (viewPos.y + radius) * projY;
         }
+        if (projectionMatrix.m[1][1] < 0.0F) {
+            const float flippedMinY = -ndcMaxY;
+            const float flippedMaxY = -ndcMinY;
+            ndcMinY = flippedMinY;
+            ndcMaxY = flippedMaxY;
+        }
 
         if (ndcMaxX < -1.0F || ndcMinX > 1.0F || ndcMaxY < -1.0F || ndcMinY > 1.0F) {
             continue;

@@ -144,7 +144,15 @@ public:
 } // namespace
 
 EditorEntityEditor::EditorEntityEditor(Editor& editor, EditorHost& host)
-    : m_editor(editor), m_host(host), m_details(editor), m_viewToolbar(editor), m_dockPanels(editor), m_sequencer(editor), m_animGraphPanel(editor), m_blueprintPanel(editor), m_assetTable(editor) {}
+    : m_editor(editor),
+      m_host(host),
+      m_details(editor),
+      m_viewToolbar(editor),
+      m_assetTable(editor),
+      m_dockPanels(editor),
+      m_sequencer(editor),
+      m_animGraphPanel(editor),
+      m_blueprintPanel(editor) {}
 
 EditorEntityEditor::~EditorEntityEditor() {
     m_editor.m_openBlueprintProvider = nullptr;

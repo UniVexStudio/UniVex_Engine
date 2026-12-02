@@ -27,12 +27,14 @@ namespace Detail {
 template <typename... TComponents, typename TFunc, std::size_t... Is>
 void InvokeForEachCallback(TFunc& callback, Entity entity, std::span<void* const> pointers,
                            std::index_sequence<Is...>) {
+    static_cast<void>(pointers);
     callback(entity, *static_cast<TComponents*>(pointers[Is])...);
 }
 
 template <typename... TComponents, typename TFunc, std::size_t... Is>
 void InvokeForEachChunkCallback(TFunc& callback, std::span<const Entity> entities,
                                 std::span<void* const> bases, std::index_sequence<Is...>) {
+    static_cast<void>(bases);
     callback(entities,
              std::span<TComponents>{static_cast<TComponents*>(bases[Is]), entities.size()}...);
 }
