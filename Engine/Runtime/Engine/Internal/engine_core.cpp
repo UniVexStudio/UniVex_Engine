@@ -41,12 +41,15 @@
 #include <filesystem>
 #include <cstdio>
 #include <fstream>
+#include <memory>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include <utility>
@@ -1866,7 +1869,7 @@ Scene::Entity EngineCore::FindWidgetStage(Scene::Entity widget) const {
     if (root == Scene::kInvalidEntity) {
         return Scene::kInvalidEntity;
     }
-    for (const Scene::Entity child : m_sceneGraph->GetChildren(*m_entityManager, root)) {
+    for (const Scene::Entity child : m_sceneGraph->GetCachedChildren(*m_entityManager, root)) {
         if (m_entityManager->HasComponent<Scene::NameComponent>(child) &&
             m_entityManager->GetComponent<Scene::NameComponent>(child).name == Scene::kWidgetStageName) {
             return child;
@@ -1883,7 +1886,8 @@ Scene::Entity EngineCore::FindNamedUnder(const Scene::Entity root, const std::st
             m_entityManager->GetComponent<Scene::NameComponent>(entity).name == name) {
             return entity;
         }
-        const std::vector<Scene::Entity> children = m_sceneGraph->GetChildren(*m_entityManager, entity);
+        const std::span<const Scene::Entity> children =
+            m_sceneGraph->GetCachedChildren(*m_entityManager, entity);
         open.insert(open.end(), children.begin(), children.end());
     }
     return Scene::kInvalidEntity;
@@ -1946,7 +1950,8 @@ void EngineCore::StripWidgetStage(const Scene::Entity stage) {
             light.type = Scene::LightType::Point;
             light.range = std::max(light.range, 12.0F);
         }
-        const std::vector<Scene::Entity> children = m_sceneGraph->GetChildren(*m_entityManager, entity);
+        const std::span<const Scene::Entity> children =
+            m_sceneGraph->GetCachedChildren(*m_entityManager, entity);
         open.insert(open.end(), children.begin(), children.end());
     }
 }
@@ -1987,7 +1992,7 @@ void EngineCore::SyncUIView3DStages(const float deltaSeconds) {
         if (m_entityManager->HasComponent<Scene::CameraComponent>(entity)) {
             m_entityManager->RemoveComponent<Scene::CameraComponent>(entity);
         }
-        for (const Scene::Entity child : m_sceneGraph->GetChildren(*m_entityManager, entity)) {
+        for (const Scene::Entity child : m_sceneGraph->GetCachedChildren(*m_entityManager, entity)) {
             strip(child);
         }
     };
@@ -3040,7 +3045,8 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             if (m_entityManager->HasComponent<Scene::Skeleton3DComponent>(candidate)) {
                 return candidate;
             }
-            const std::vector<Scene::Entity> children = m_sceneGraph->GetChildren(*m_entityManager, candidate);
+            const std::span<const Scene::Entity> children =
+                m_sceneGraph->GetCachedChildren(*m_entityManager, candidate);
             queue.insert(queue.end(), children.begin(), children.end());
         }
         return Scene::kInvalidEntity;
@@ -3078,7 +3084,8 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                     }
                 }
             }
-            const std::vector<Scene::Entity> children = m_sceneGraph->GetChildren(*m_entityManager, candidate);
+            const std::span<const Scene::Entity> children =
+                m_sceneGraph->GetCachedChildren(*m_entityManager, candidate);
             queue.insert(queue.end(), children.begin(), children.end());
         }
     };
@@ -3156,6 +3163,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
     // solve over its own previous result and let a limb creep toward the target instead of reaching
     // it. Which skeletons were posed is exactly what the drivers just decided.
     std::vector<Scene::Entity> posedSkeletons;
+    std::unordered_set<Scene::Entity> posedSkeletonSet;
     // A player or tree loaded without its mixer (an older save) runs with the mixer's defaults.
     const auto mixerOf = [this](const Scene::Entity entity) {
         return Scene::ResolveAnimationDriver(*m_entityManager, entity);
@@ -3204,9 +3212,24 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
         bool ended = false;
     };
     std::vector<MontageFrame> montageFrames;
+    std::unordered_map<Scene::Entity, std::vector<Scene::Entity>> slotGraphsBySkeleton;
     if (!physicsStep) {
         m_entityManager->ForEach<Scene::AnimationGraphComponent>(
-            [](const Scene::Entity, Scene::AnimationGraphComponent& graph) { graph.slotPoses.clear(); });
+            [&](const Scene::Entity graphEntity, Scene::AnimationGraphComponent& graph) {
+                graph.slotPoses.clear();
+                const bool hasAnySlot = std::any_of(
+                    graph.nodes.begin(), graph.nodes.end(), [](const Scene::AnimationGraphNode& node) {
+                        return node.kind == Scene::AnimationGraphNodeKind::Slot;
+                    });
+                if (!hasAnySlot) {
+                    return;
+                }
+                const Scene::Entity graphSkeleton =
+                    resolveSkeleton(graphEntity, mixerOf(graphEntity).target);
+                if (graphSkeleton != Scene::kInvalidEntity) {
+                    slotGraphsBySkeleton[graphSkeleton].push_back(graphEntity);
+                }
+            });
         const auto montageFor = [this](const Asset::AssetGuid guid) -> const Asset::MotionMontageAsset* {
             if (guid == Asset::kInvalidAssetGuid || !m_assetDatabase) {
                 return nullptr;
@@ -3369,16 +3392,19 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                     frame.pose = Scene::PoseMontage(*montage, player.playback.time, clipFor,
                                                        m_entityManager->GetComponent<Scene::Skeleton3DComponent>(skeletonEntity));
                     // A graph posing the same skeleton with a Slot node for this montage's slot takes it.
-                    m_entityManager->ForEach<Scene::AnimationGraphComponent>(
-                        [&](const Scene::Entity graphEntity, Scene::AnimationGraphComponent& graph) {
-                            if (frame.viaSlot || frame.pose.empty() ||
-                                resolveSkeleton(graphEntity, mixerOf(graphEntity).target) != skeletonEntity) {
-                                return;
+                    if (const auto slotGraphsIt = slotGraphsBySkeleton.find(skeletonEntity);
+                        slotGraphsIt != slotGraphsBySkeleton.end() && !frame.pose.empty()) {
+                        for (const Scene::Entity graphEntity : slotGraphsIt->second) {
+                            if (frame.viaSlot) {
+                                break;
                             }
+                            Scene::AnimationGraphComponent& graph =
+                                m_entityManager->GetComponent<Scene::AnimationGraphComponent>(graphEntity);
                             // A graph linked to another MontageSequencer leaves this one's montages alone.
-                            if (graph.montageSequencer != Scene::kInvalidEntity && graph.montageSequencer != entity &&
+                            if (graph.montageSequencer != Scene::kInvalidEntity &&
+                                graph.montageSequencer != entity &&
                                 m_entityManager->IsAlive(graph.montageSequencer)) {
-                                return;
+                                continue;
                             }
                             const bool hasSlot = std::any_of(graph.nodes.begin(), graph.nodes.end(),
                                                              [&](const Scene::AnimationGraphNode& node) {
@@ -3386,7 +3412,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                                        (node.parameter.empty() ? std::string("DefaultSlot") : node.parameter) == montage->slot;
                             });
                             if (!hasSlot) {
-                                return;
+                                continue;
                             }
                             Scene::AnimationGraphSlotPose slot;
                             slot.slot = montage->slot;
@@ -3396,7 +3422,8 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                             }
                             graph.slotPoses.push_back(std::move(slot));
                             frame.viaSlot = true;
-                        });
+                        }
+                    }
                     montageFrames.push_back(std::move(frame));
                 }
             }
@@ -3485,7 +3512,9 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             const bool posed = Scene::StepSkeletalAnimationSequencer(player, *clip, animDeltaSeconds * mixer.speedScale,
                                                                      skeleton, mixer);
             if (posed) {
-                posedSkeletons.push_back(skeletonEntity);
+                if (posedSkeletonSet.insert(skeletonEntity).second) {
+                    posedSkeletons.push_back(skeletonEntity);
+                }
                 poseObjectTracks(entity, mixer.target, *clip, static_cast<double>(player.currentTimeSeconds));
             }
             const std::vector<std::string> firedEvents = player.firedEvents;
@@ -3564,7 +3593,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
                 m_entityManager->GetComponent<Scene::Skeleton3DComponent>(skeletonEntity);
             const bool posed = Scene::StepSkeletalAnimationGraph(tree, clipFor, animDeltaSeconds * mixer.speedScale,
                                                                    skeleton, mixer);
-            if (posed) {
+            if (posed && posedSkeletonSet.insert(skeletonEntity).second) {
                 posedSkeletons.push_back(skeletonEntity);
             }
             const std::vector<std::string> firedEvents = tree.firedEvents;
@@ -3593,7 +3622,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             continue;
         }
         Scene::Skeleton3DComponent& skeleton = m_entityManager->GetComponent<Scene::Skeleton3DComponent>(frame.skeleton);
-        const bool driven = std::find(posedSkeletons.begin(), posedSkeletons.end(), frame.skeleton) != posedSkeletons.end();
+        const bool driven = posedSkeletonSet.contains(frame.skeleton);
         if (frame.ended) {
             if (!driven) {
                 skeleton.pose.clear();
@@ -3604,7 +3633,9 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             skeleton.pose.clear();
         }
         if (Scene::BlendBonePoses(skeleton, frame.pose, frame.weight) && !driven) {
-            posedSkeletons.push_back(frame.skeleton);
+            if (posedSkeletonSet.insert(frame.skeleton).second) {
+                posedSkeletons.push_back(frame.skeleton);
+            }
         }
     }
 
@@ -3619,12 +3650,13 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
     // the pose the author left (see AuthoredIkPose), on the frame clock, with nothing about gravity or the
     // simulation involved.
     std::vector<Scene::Entity> authoredSkeletons;
+    std::unordered_set<Scene::Entity> authoredSkeletonSet;
     if (!physicsStep) {
         const auto consider = [&](const Scene::Entity skeletonEntity) {
             if (!m_entityManager->IsAlive(skeletonEntity) ||
                 !m_entityManager->HasComponent<Scene::Skeleton3DComponent>(skeletonEntity) ||
-                std::find(posedSkeletons.begin(), posedSkeletons.end(), skeletonEntity) != posedSkeletons.end() ||
-                std::find(authoredSkeletons.begin(), authoredSkeletons.end(), skeletonEntity) != authoredSkeletons.end()) {
+                posedSkeletonSet.contains(skeletonEntity) ||
+                authoredSkeletonSet.contains(skeletonEntity)) {
                 return;
             }
             Scene::Skeleton3DComponent& skeleton = m_entityManager->GetComponent<Scene::Skeleton3DComponent>(skeletonEntity);
@@ -3654,6 +3686,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
             } else {
                 entry.base = skeleton.pose;
             }
+            authoredSkeletonSet.insert(skeletonEntity);
             authoredSkeletons.push_back(skeletonEntity);
         };
         m_entityManager->ForEach<Scene::TwoBoneIK3DComponent>(
@@ -3661,9 +3694,7 @@ void EngineCore::SyncAnimation(const float deltaSeconds, const bool physicsStep)
         m_entityManager->ForEach<Scene::FullBodyIK3DComponent>(
             [&consider](const Scene::Entity, const Scene::FullBodyIK3DComponent& solve) { consider(solve.skeleton); });
         for (auto it = m_authoredIkPoses.begin(); it != m_authoredIkPoses.end();) {
-            it = std::find(authoredSkeletons.begin(), authoredSkeletons.end(), it->first) == authoredSkeletons.end()
-                     ? m_authoredIkPoses.erase(it)
-                     : std::next(it);
+            it = !authoredSkeletonSet.contains(it->first) ? m_authoredIkPoses.erase(it) : std::next(it);
         }
         posedSkeletons.insert(posedSkeletons.end(), authoredSkeletons.begin(), authoredSkeletons.end());
     }
@@ -4008,13 +4039,47 @@ void EngineCore::SyncNavigation(const float fixedDeltaTimeSeconds) {
 }
 
 void EngineCore::SyncPerception(const float deltaSeconds) {
-    for (const Scene::Entity entity :
+    std::vector<Scene::HeardNoise> sharedNoises;
+    for (const Scene::Entity emitter :
          CollectFixedStepOrder<Scene::NoiseEmitterComponent>(*m_entityManager, *m_sceneGraph)) {
-        Scene::DecayNoiseEmitter(
-            m_entityManager->GetComponent<Scene::NoiseEmitterComponent>(entity), deltaSeconds);
+        auto& noise = m_entityManager->GetComponent<Scene::NoiseEmitterComponent>(emitter);
+        Scene::DecayNoiseEmitter(noise, deltaSeconds);
+        if (noise.loudness > 0.0F &&
+            m_entityManager->HasComponent<Scene::WorldTransformComponent>(emitter)) {
+            sharedNoises.push_back(Scene::HeardNoise{
+                m_entityManager->GetComponent<Scene::WorldTransformComponent>(emitter)
+                    .worldPosition,
+                noise.loudness});
+        }
     }
-    for (const Scene::Entity entity :
-         CollectFixedStepOrder<Scene::PerceptionComponent>(*m_entityManager, *m_sceneGraph)) {
+
+    const std::vector<Scene::Entity> sensors =
+        CollectFixedStepOrder<Scene::PerceptionComponent>(*m_entityManager, *m_sceneGraph);
+    if (sensors.empty()) {
+        return;
+    }
+
+    struct TaggedSightCandidate final {
+        Scene::Entity entity = Scene::kInvalidEntity;
+        Math::Vector3 worldPosition{};
+    };
+    std::vector<TaggedSightCandidate> taggedCandidates;
+    for (const Scene::Entity tagged :
+         CollectFixedStepOrder<Scene::GameplayTagComponent>(*m_entityManager, *m_sceneGraph)) {
+        if (!m_entityManager->HasComponent<Scene::WorldTransformComponent>(tagged)) {
+            continue;
+        }
+        taggedCandidates.push_back(TaggedSightCandidate{
+            tagged,
+            m_entityManager->GetComponent<Scene::WorldTransformComponent>(tagged).worldPosition});
+    }
+
+    const std::unique_ptr<Physics::IRaycastQuerySession> raycastSession =
+        m_raycastSystem->CreateQuerySession(*m_entityManager);
+    std::vector<Scene::SightTarget> targets;
+    targets.reserve(taggedCandidates.size());
+
+    for (const Scene::Entity entity : sensors) {
         if (!m_entityManager->HasComponent<Scene::BlackboardComponent>(entity) ||
             !m_entityManager->HasComponent<Scene::WorldTransformComponent>(entity)) {
             continue; // nowhere to record, or nowhere to stand: sensing needs both
@@ -4023,41 +4088,21 @@ void EngineCore::SyncPerception(const float deltaSeconds) {
             m_entityManager->GetComponent<Scene::PerceptionComponent>(entity);
         const Scene::WorldTransformComponent& sensorWorld =
             m_entityManager->GetComponent<Scene::WorldTransformComponent>(entity);
-        std::vector<Scene::SightTarget> targets;
-        for (const Scene::Entity tagged :
-             CollectFixedStepOrder<Scene::GameplayTagComponent>(*m_entityManager, *m_sceneGraph)) {
-            if (tagged == entity ||
+        targets.clear();
+        for (const TaggedSightCandidate& candidate : taggedCandidates) {
+            if (candidate.entity == entity ||
                 !Scene::HasGameplayTag(
-                    m_entityManager->GetComponent<Scene::GameplayTagComponent>(tagged),
-                    sensor.watchedTag) ||
-                !m_entityManager->HasComponent<Scene::WorldTransformComponent>(tagged)) {
+                    m_entityManager->GetComponent<Scene::GameplayTagComponent>(candidate.entity),
+                    sensor.watchedTag)) {
                 continue;
             }
-            targets.push_back(Scene::SightTarget{
-                tagged, m_entityManager->GetComponent<Scene::WorldTransformComponent>(tagged)
-                            .worldPosition});
-        }
-        std::vector<Scene::HeardNoise> noises;
-        for (const Scene::Entity emitter :
-             CollectFixedStepOrder<Scene::NoiseEmitterComponent>(*m_entityManager, *m_sceneGraph)) {
-            if (!m_entityManager->HasComponent<Scene::WorldTransformComponent>(emitter)) {
-                continue;
-            }
-            const float loudness =
-                m_entityManager->GetComponent<Scene::NoiseEmitterComponent>(emitter).loudness;
-            if (loudness <= 0.0F) {
-                continue;
-            }
-            noises.push_back(Scene::HeardNoise{
-                m_entityManager->GetComponent<Scene::WorldTransformComponent>(emitter)
-                    .worldPosition,
-                loudness});
+            targets.push_back(Scene::SightTarget{candidate.entity, candidate.worldPosition});
         }
         const Math::Vector3 forward = Math::RotateVector(
             sensorWorld.worldRotation, Math::Vector3{0.0F, 0.0F, -1.0F});
         const Scene::SightOcclusionQuery occluded =
-            [this, entity](const Math::Vector3& from, const Math::Vector3& to,
-                           const Scene::Entity target) {
+            [&raycastSession, entity](const Math::Vector3& from, const Math::Vector3& to,
+                                      const Scene::Entity target) {
                 const Math::Vector3 delta = to - from;
                 const float distance =
                     std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
@@ -4067,12 +4112,12 @@ void EngineCore::SyncPerception(const float deltaSeconds) {
                 query.maxDistance = distance;
                 query.ignoreEntity = entity;
                 query.excludedEntities = std::span<const Scene::Entity>(&target, 1);
-                return m_raycastSystem->Raycast(*m_entityManager, query).has_value();
+                return raycastSession->Raycast(query).has_value();
             };
         const Scene::SightResult sight = Scene::SenseSight(
             sensorWorld.worldPosition, forward, sensor, targets, occluded);
         const Scene::HearingResult hearing = Scene::SenseHearing(
-            sensorWorld.worldPosition, sensor.hearingRadiusMetres, noises);
+            sensorWorld.worldPosition, sensor.hearingRadiusMetres, sharedNoises);
         Scene::WritePerceptionResults(
             m_entityManager->GetComponent<Scene::BlackboardComponent>(entity),
             sensor.watchedTag, sight, hearing);
@@ -4660,9 +4705,8 @@ void EngineCore::SyncWorldPartition3DObjects() {
             if (!m_entityManager->IsAlive(current)) {
                 continue; // the scene graph hands over handles; destruction can invalidate them
             }
-            const std::vector<Scene::Entity> children =
-                m_sceneGraph->GetChildren(*m_entityManager, current);
-            for (const Scene::Entity child : children) {
+            for (const Scene::Entity child :
+                 m_sceneGraph->GetCachedChildren(*m_entityManager, current)) {
                 if (!m_entityManager->IsAlive(child)) {
                     continue;
                 }
@@ -4715,42 +4759,44 @@ void EngineCore::SyncWorldPartition3DObjects() {
         // Occupied cells: priority = nearest member's squared distance to the nearest viewer.
         // The first maximumLoadedCells stay drawn - this is a vis-budget, not a file load.
         std::vector<Scene::WorldPartition3DOccupiedCell> occupied;
-        std::vector<float> memberDistances;
-        memberDistances.reserve(members.size());
+        std::unordered_map<std::size_t, std::size_t> occupiedByLinearCell;
+        occupiedByLinearCell.reserve(members.size());
         for (const MemberSnapshot& member : members) {
-            memberDistances.push_back(
-                Scene::ResolveLevelStreamer3DNearestViewerDistanceSquared(
-                    member.worldPosition, viewerPositions)
-                    .value_or(std::numeric_limits<float>::max()));
-        }
-        for (std::size_t i = 0U; i < members.size(); ++i) {
-            if (!members[i].cell.has_value()) {
+            if (!member.cell.has_value()) {
                 continue; // outside the partitioned volume: unmanaged, always renders
             }
-            auto found = std::find_if(occupied.begin(), occupied.end(),
-                                      [&members, i](const Scene::WorldPartition3DOccupiedCell& cell) {
-                                          return cell.id == *members[i].cell;
-                                      });
-            if (found == occupied.end()) {
-                occupied.push_back(
-                    Scene::WorldPartition3DOccupiedCell{*members[i].cell, memberDistances[i]});
-            } else if (memberDistances[i] < found->nearestDistanceSquared) {
-                found->nearestDistanceSquared = memberDistances[i];
+            const float memberDistSq =
+                Scene::ResolveLevelStreamer3DNearestViewerDistanceSquared(
+                    member.worldPosition, viewerPositions)
+                    .value_or(std::numeric_limits<float>::max());
+            const std::size_t linearIdx =
+                Scene::ResolveWorldPartition3DCellLinearIndex(*member.cell, config.cellCounts);
+            const auto [it, inserted] = occupiedByLinearCell.emplace(linearIdx, occupied.size());
+            if (inserted) {
+                occupied.push_back(Scene::WorldPartition3DOccupiedCell{*member.cell, memberDistSq});
+            } else if (memberDistSq < occupied[it->second].nearestDistanceSquared) {
+                occupied[it->second].nearestDistanceSquared = memberDistSq;
             }
         }
         Scene::SortWorldPartition3DOccupiedCells(occupied, config.cellCounts);
         const std::size_t liveCells = Scene::CountWorldPartition3DAdmittedCells(
             occupied.size(), config.maximumLoadedCells);
+        std::unordered_set<std::size_t> admittedLinearCells;
+        admittedLinearCells.reserve(liveCells);
+        for (std::size_t cellIdx = 0U; cellIdx < liveCells; ++cellIdx) {
+            admittedLinearCells.insert(
+                Scene::ResolveWorldPartition3DCellLinearIndex(occupied[cellIdx].id, config.cellCounts));
+        }
         // Admission wholly-cellular: every member of an admitted cell goes live together, and
         // every member outside it fades together. Unmanaged members never join the verdict.
-        for (std::size_t i = 0U; i < members.size(); ++i) {
+        for (const MemberSnapshot& member : members) {
             const bool live =
-                !members[i].cell.has_value() ||
-                Scene::IsWorldPartition3DCellAdmitted(*members[i].cell, occupied,
-                                                         config.maximumLoadedCells);
+                !member.cell.has_value() ||
+                admittedLinearCells.contains(
+                    Scene::ResolveWorldPartition3DCellLinearIndex(*member.cell, config.cellCounts));
             auto& membership =
                 m_entityManager->GetComponent<Scene::WorldPartition3DMembershipComponent>(
-                    members[i].entity);
+                    member.entity);
             membership.live = live;
         }
         config.loadedCellCount = static_cast<std::uint32_t>(liveCells);

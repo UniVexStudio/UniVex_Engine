@@ -240,5 +240,31 @@ TEST(DynamicAabbBvhTest, UpdateAabb_RejectsInvalidAndStaleProxyIdentities) {
               Detail::DynamicColliderWorldAabbUpdateCode::InvalidAabb);
 }
 
+TEST(DynamicAabbBvhTest, FindCacheIndexAndQueryRay_PrunesUnrelatedCollidersDeterministically) {
+    std::vector<Detail::ColliderWorldAabb> entries;
+    entries.reserve(200U);
+    for (std::uint32_t i = 0U; i < 200U; ++i) {
+        const float x = static_cast<float>(i) * 4.0F;
+        const float y = (i == 42U || i == 105U) ? 0.0F : 50.0F;
+        entries.push_back(Detail::ColliderWorldAabb{
+            Scene::Entity{i + 1U, 1U},
+            Math::Aabb::FromCenterExtents({x, y, 0.0F}, {1.0F, 1.0F, 1.0F}),
+            1U,
+            0xFFFFFFFFU});
+    }
+    const Detail::DynamicAabbBvh bvh(entries);
+    ASSERT_TRUE(bvh.IsValid());
+    EXPECT_EQ(bvh.FindCacheIndex(Scene::Entity{43U, 1U}), std::optional<std::size_t>{42U});
+    EXPECT_FALSE(bvh.FindCacheIndex(Scene::Entity{43U, 2U}).has_value());
+    EXPECT_FALSE(bvh.FindCacheIndex(Scene::kInvalidEntity).has_value());
+
+    std::vector<std::size_t> rayCandidates;
+    ASSERT_TRUE(bvh.QueryRay(Math::Ray{{-5.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}}, 1000.0F,
+                             rayCandidates));
+    EXPECT_NE(std::find(rayCandidates.begin(), rayCandidates.end(), 42U), rayCandidates.end());
+    EXPECT_NE(std::find(rayCandidates.begin(), rayCandidates.end(), 105U), rayCandidates.end());
+    EXPECT_LT(rayCandidates.size(), 10U);
+}
+
 } // namespace
 } // namespace AE::Physics::Tests

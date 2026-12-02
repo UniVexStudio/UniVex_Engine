@@ -314,16 +314,17 @@ void PhysicsSystem::Step(Scene::IEntityManager& entityManager, Scene::ISceneGrap
     // reuses the same deterministic cache the collision and raycast systems already build rather
     // than introducing a second extraction path that could disagree with theirs.
     const bool continuousCollisionEnabled = m_settings.continuousCollision.enabled;
-    std::vector<Detail::ColliderWorldAabb> ccdColliders;
+    std::optional<Detail::DynamicAabbBvh> ccdBvh;
     if (continuousCollisionEnabled) {
-        ccdColliders = Detail::BuildColliderWorldAabbCache(entityManager);
+        ccdBvh.emplace(Detail::BuildColliderWorldAabbCache(entityManager));
     }
     // Scratch for one mover's filtered target list, reused across entities. Cleared per body so a
     // body that stops being fast cannot inherit the previous body's targets.
     std::vector<Math::Aabb> ccdTargets;
+    std::vector<std::size_t> ccdCandidateIndices;
     entityManager.ForEach<Scene::TransformComponent, Scene::Rigid3DComponent>(
-        [&entityManager, &sceneGraph, &areaSpaces, &ccdColliders, &ccdTargets, continuousCollisionEnabled,
-         this, fixedDeltaTimeSeconds](
+        [&entityManager, &sceneGraph, &areaSpaces, &ccdBvh, &ccdTargets, &ccdCandidateIndices,
+         continuousCollisionEnabled, this, fixedDeltaTimeSeconds](
             Scene::Entity entity, const Scene::TransformComponent& transform,
             Scene::Rigid3DComponent& rigidBody) {
             if (!Scene::IsRigid3DComponentValid(rigidBody)) {
@@ -412,35 +413,55 @@ void PhysicsSystem::Step(Scene::IEntityManager& entityManager, Scene::ISceneGrap
             // can pass clean through a wall. The sweep answers exactly one question - "how far can
             // this body travel before it touches something?" - and shortens the step to that.
             Math::Vector3 integrationVelocity = finalLinearVelocity;
-            if (continuousCollisionEnabled && fixedDeltaTimeSeconds > 0.0F) {
-                const Detail::ColliderWorldAabb* ownCollider = nullptr;
-                for (const Detail::ColliderWorldAabb& candidate : ccdColliders) {
-                    if (candidate.entity == entity) {
-                        ownCollider = &candidate;
-                        break;
-                    }
-                }
-                if (ownCollider != nullptr) {
+            if (continuousCollisionEnabled && fixedDeltaTimeSeconds > 0.0F && ccdBvh.has_value()) {
+                if (const std::optional<std::size_t> ownIndex = ccdBvh->FindCacheIndex(entity)) {
+                    const std::vector<Detail::ColliderWorldAabb>& ccdColliders =
+                        ccdBvh->GetColliders();
+                    const Detail::ColliderWorldAabb& ownCollider = ccdColliders[*ownIndex];
                     const Math::Vector3 displacement{
                         finalLinearVelocity.x * fixedDeltaTimeSeconds,
                         finalLinearVelocity.y * fixedDeltaTimeSeconds,
                         finalLinearVelocity.z * fixedDeltaTimeSeconds};
+                    const SweptSphere mover = MakeSweptSphere(ownCollider, displacement);
+                    const float pad = mover.radius + 1.0e-3F;
+                    const Math::Vector3 endCenter = mover.center + mover.displacement;
+                    const Math::Aabb sweptBounds{
+                        {std::min(mover.center.x, endCenter.x) - pad,
+                         std::min(mover.center.y, endCenter.y) - pad,
+                         std::min(mover.center.z, endCenter.z) - pad},
+                        {std::max(mover.center.x, endCenter.x) + pad,
+                         std::max(mover.center.y, endCenter.y) + pad,
+                         std::max(mover.center.z, endCenter.z) + pad}};
                     ccdTargets.clear();
-                    for (const Detail::ColliderWorldAabb& target : ccdColliders) {
-                        if (target.entity == entity) {
-                            continue;
+                    if (ccdBvh->Query(sweptBounds, ccdCandidateIndices)) {
+                        std::sort(ccdCandidateIndices.begin(), ccdCandidateIndices.end());
+                        for (const std::size_t candidateIdx : ccdCandidateIndices) {
+                            if (candidateIdx == *ownIndex) {
+                                continue;
+                            }
+                            const Detail::ColliderWorldAabb& target = ccdColliders[candidateIdx];
+                            if ((ownCollider.collisionLayer & target.collisionMask) == 0U ||
+                                (target.collisionLayer & ownCollider.collisionMask) == 0U) {
+                                continue;
+                            }
+                            ccdTargets.push_back(target.worldAabb);
                         }
-                        // Same two-way mask rule the collision system uses, so CCD cannot stop a
-                        // body against geometry the discrete resolver would have ignored.
-                        if ((ownCollider->collisionLayer & target.collisionMask) == 0U ||
-                            (target.collisionLayer & ownCollider->collisionMask) == 0U) {
-                            continue;
+                    } else {
+                        for (std::size_t candidateIdx = 0U; candidateIdx < ccdColliders.size();
+                             ++candidateIdx) {
+                            if (candidateIdx == *ownIndex) {
+                                continue;
+                            }
+                            const Detail::ColliderWorldAabb& target = ccdColliders[candidateIdx];
+                            if ((ownCollider.collisionLayer & target.collisionMask) == 0U ||
+                                (target.collisionLayer & ownCollider.collisionMask) == 0U) {
+                                continue;
+                            }
+                            ccdTargets.push_back(target.worldAabb);
                         }
-                        ccdTargets.push_back(target.worldAabb);
                     }
                     const ContinuousMotionResult swept = ResolveContinuousMotion(
-                        MakeSweptSphere(*ownCollider, displacement), ccdTargets,
-                        m_settings.continuousCollision);
+                        mover, ccdTargets, m_settings.continuousCollision);
                     if (swept.contact.has_value()) {
                         const Math::Vector3& normal = swept.contact->normal;
                         const float intoSurface =

@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <span>
 
 #include "audio_occlusion.h"
 #include "i_entity_manager.h"
@@ -27,9 +28,9 @@ namespace AE::Core {
 /// out from behind a wall fades instead of popping. The system's own smoothing turns that into a
 /// continuous curve.
 ///
-/// Cost: three raycasts per source per query, and the audio system only queries at
-/// kAudioOcclusionQueryIntervalSeconds (10 Hz), so a scene with fifty occluded sources costs at
-/// most 1500 raycasts a second - two orders of magnitude below a frame's render work.
+/// Cost: three raycasts per source per query, batched through `IRaycastSystem::RaycastBatch()` so
+/// every source in a frame shares one collider BVH build at `kAudioOcclusionQueryIntervalSeconds`
+/// (10 Hz).
 ///
 /// Thread-safety: read-only once constructed. Raycast() performs no mutation, so the provider is
 /// safe to call from the engine thread alongside the rest of the audio update; the borrows it takes
@@ -49,6 +50,9 @@ public:
     static constexpr float kMinimumTraceDistanceMeters = 0.01F;
 
     [[nodiscard]] float QueryOcclusion(const Audio::AudioOcclusionQuery& query) const override;
+
+    void QueryOcclusionBatch(std::span<const Audio::AudioOcclusionQuery> queries,
+                             std::span<float> outBlockages) const override;
 
 private:
     Scene::IEntityManager& m_entityManager;

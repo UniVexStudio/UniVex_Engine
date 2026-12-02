@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <span>
 
 #include "entity.h"
 #include "vector3.h"
@@ -173,6 +175,16 @@ public:
     /// for a per-source query and must never throw; a provider that cannot answer should return 0
     /// rather than guess, because the caller treats a non-finite answer as clear.
     [[nodiscard]] virtual float QueryOcclusion(const AudioOcclusionQuery& query) const = 0;
+
+    /// Evaluates multiple occlusion queries in one batch so physics-backed providers can share
+    /// a single BVH across all active spatial emitters.
+    virtual void QueryOcclusionBatch(const std::span<const AudioOcclusionQuery> queries,
+                                     const std::span<float> outBlockages) const {
+        const std::size_t count = std::min(queries.size(), outBlockages.size());
+        for (std::size_t i = 0U; i < count; ++i) {
+            outBlockages[i] = QueryOcclusion(queries[i]);
+        }
+    }
 };
 
 } // namespace AE::Audio
