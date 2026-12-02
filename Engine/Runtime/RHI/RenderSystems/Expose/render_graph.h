@@ -57,6 +57,10 @@ struct RenderGraphOptions final {
     bool cullUnusedPasses = true;
     bool aliasTransientTextures = true;
     bool emitBarriers = true;
+    std::function<void(ICommandBuffer&, std::size_t passOrderIndex, std::string_view debugName)>
+        onPassBegin{};
+    std::function<void(ICommandBuffer&, std::size_t passOrderIndex, std::string_view debugName)>
+        onPassEnd{};
 };
 enum class RenderGraphCompileCode : std::uint8_t {
     Valid = 0,

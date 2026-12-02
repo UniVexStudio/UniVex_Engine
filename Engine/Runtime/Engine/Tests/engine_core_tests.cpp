@@ -120,6 +120,8 @@
 #include "ui_text_component.h"
 #include "world_transform_component.h"
 #include "null_render_device.h"
+#include "profiler_diagnostics.h"
+#include "thread_pool.h"
 #include "i_window_manager.h"
 #include "engine_project_settings.h"
 #include "config_manager.h"
@@ -6830,6 +6832,182 @@ TEST(EngineCoreTest, SimulationSpeedScale_SlowMotionScalesFixedStepsFractionally
     engine.Shutdown();
     std::filesystem::remove("ae_slowmo_test.aesettings");
     std::filesystem::remove("ae_slowmo_test.project.aesettings");
+}
+
+class BackendNameTestRenderDevice final : public Render::IRenderDevice {
+public:
+    explicit BackendNameTestRenderDevice(std::string_view backendName) noexcept
+        : m_backendName(backendName) {}
+
+    [[nodiscard]] Render::BufferHandle CreateBuffer(const Render::BufferDesc&,
+                                                    std::span<const std::byte>) override {
+        return Render::BufferHandle{1};
+    }
+    void DestroyBuffer(Render::BufferHandle) override {}
+    [[nodiscard]] bool UpdateBuffer(Render::BufferHandle, std::span<const std::byte>, std::uint64_t) override {
+        return true;
+    }
+    [[nodiscard]] bool ReadbackBuffer(Render::BufferHandle, std::span<std::byte>, std::uint64_t) override {
+        return false;
+    }
+    [[nodiscard]] Render::TextureHandle CreateTexture(const Render::TextureDesc&,
+                                                      std::span<const std::byte>) override {
+        return Render::TextureHandle{1};
+    }
+    [[nodiscard]] bool SupportsTextureFormat(const Render::TextureFormat,
+                                             const Render::TextureColorSpace) const noexcept override {
+        return true;
+    }
+    void DestroyTexture(Render::TextureHandle) override {}
+    [[nodiscard]] Render::SamplerHandle CreateSampler(const Render::SamplerDesc&) override {
+        return Render::SamplerHandle{1};
+    }
+    void DestroySampler(Render::SamplerHandle) override {}
+    [[nodiscard]] Render::ShaderHandle CreateShader(const Render::ShaderDesc&, std::string*) override {
+        return Render::ShaderHandle{1};
+    }
+    void DestroyShader(Render::ShaderHandle) override {}
+    [[nodiscard]] Render::PipelineHandle CreatePipeline(const Render::PipelineDesc&, std::string*) override {
+        return Render::PipelineHandle{1};
+    }
+    [[nodiscard]] Render::PipelineHandle CreateComputePipeline(const Render::ComputePipelineDesc&,
+                                                               std::string*) override {
+        return Render::PipelineHandle{1};
+    }
+    void DestroyPipeline(Render::PipelineHandle) override {}
+    [[nodiscard]] std::vector<Render::UniformReflection> GetPipelineUniforms(
+        Render::PipelineHandle) const override {
+        return {};
+    }
+    [[nodiscard]] bool GetPipelineBinary(Render::PipelineHandle, std::vector<std::byte>&,
+                                         std::uint32_t&) const override {
+        return false;
+    }
+    [[nodiscard]] Render::PipelineHandle CreatePipelineFromBinary(
+        std::span<const std::byte>, std::uint32_t, const Render::PipelineBinaryDesc&) override {
+        return Render::PipelineHandle{1};
+    }
+    [[nodiscard]] std::unique_ptr<Render::ICommandBuffer> CreateCommandBuffer() override { return nullptr; }
+    void Submit(std::unique_ptr<Render::ICommandBuffer>) override {}
+    void Present() override {}
+    [[nodiscard]] bool IsUsable() const noexcept override { return true; }
+    [[nodiscard]] std::string_view GetBackendName() const noexcept override { return m_backendName; }
+
+private:
+    std::string_view m_backendName;
+};
+
+TEST(EngineCoreTest, CanSubmitRenderOffMainThread_EnforcesOpenGLAffinity) {
+    Threading::ThreadPool pool(2U);
+    BackendNameTestRenderDevice glDevice("OpenGL");
+    BackendNameTestRenderDevice vkDevice("Vulkan (M5b storage images)");
+    Render::NullRenderDevice nullDevice;
+
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(glDevice, true, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(glDevice, false, &pool));
+    EXPECT_TRUE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, true, &pool));
+    EXPECT_TRUE(EngineCore::CanSubmitRenderOffMainThread(nullDevice, true, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, false, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, true, nullptr));
+}
+
+TEST(EngineCoreTest, FrameRenderPacket_PreparesInLateUpdateAndResetsOnShutdown) {
+    EngineConfig config = MakeTestConfig();
+    config.multiThreadedRendering = true;
+    config.settingsFilePath = "ae_packet_test.aesettings";
+    config.projectSettingsFilePath = "ae_packet_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+    const Scene::Entity camera = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, camera, Scene::TransformComponent{});
+    entityManager.AddComponent<Scene::CameraComponent>(camera);
+    engine.SetActiveCamera(camera);
+
+    engine.TickFrame();
+
+    const EngineCore::FrameRenderPacket& packet = engine.GetLastFrameRenderPacket();
+    EXPECT_TRUE(packet.prepared);
+    EXPECT_EQ(packet.frameNumber, 1U);
+    EXPECT_EQ(packet.activeCamera, camera);
+    EXPECT_TRUE(packet.usableDevice);
+    EXPECT_TRUE(packet.multiThreadedSubmission);
+
+    engine.Shutdown();
+    EXPECT_FALSE(engine.GetLastFrameRenderPacket().prepared);
+    std::filesystem::remove("ae_packet_test.aesettings");
+    std::filesystem::remove("ae_packet_test.project.aesettings");
+}
+
+TEST(EngineCoreTest, ProfilerCapture_RecordsSpansCountersSnapshotAndFrameArenaReset) {
+    EngineConfig config = MakeTestConfig();
+    config.settingsFilePath = "ae_profiler_test.aesettings";
+    config.projectSettingsFilePath = "ae_profiler_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    ProfilerCapture capture;
+    ASSERT_TRUE(capture.Begin("engine-core-session", 1U).IsAccepted());
+    engine.SetProfilerCapture(&capture);
+    EXPECT_EQ(engine.GetProfilerCapture(), &capture);
+
+    Memory::IMemoryManager& memoryManager = engine.GetServices().GetMemoryManager();
+    void* scratch = memoryManager.GetFrameAllocator().Allocate(256U, 16U, __FILE__, __LINE__);
+    ASSERT_NE(scratch, nullptr);
+    EXPECT_GE(memoryManager.GetFrameArenaAllocatedBytes(), 256U);
+
+    engine.TickFrame();
+    // BeginFrame() flipped the double-buffered frame arena before frame work started.
+    EXPECT_EQ(memoryManager.GetFrameArenaAllocatedBytes(), 0U);
+    EXPECT_GE(memoryManager.GetFrameArenaPeakBytes(), 256U);
+
+    const DiagnosticCaptureBundle live = capture.Snapshot();
+    bool sawTick = false;
+    bool sawUpdate = false;
+    bool sawLateUpdate = false;
+    bool sawRender = false;
+    bool sawEndFrame = false;
+    for (const DiagnosticSpan& span : live.spans) {
+        if (span.name == "EngineCore::TickFrame") {
+            sawTick = true;
+        } else if (span.name == "EngineCore::Update") {
+            sawUpdate = true;
+        } else if (span.name == "EngineCore::LateUpdate") {
+            sawLateUpdate = true;
+        } else if (span.name == "EngineCore::Render") {
+            sawRender = true;
+        } else if (span.name == "EngineCore::EndFrame") {
+            sawEndFrame = true;
+        }
+    }
+    EXPECT_TRUE(sawTick);
+    EXPECT_TRUE(sawUpdate);
+    EXPECT_TRUE(sawLateUpdate);
+    EXPECT_TRUE(sawRender);
+    EXPECT_TRUE(sawEndFrame);
+    EXPECT_EQ(live.runtimeSnapshot.frameNumber, 1U);
+    EXPECT_GT(live.runtimeSnapshot.workerCount, 0U);
+
+    // Clearing explicit capture override falls back to ProfilerCapture::GetGlobalCapture().
+    engine.SetProfilerCapture(nullptr);
+    EXPECT_EQ(engine.GetProfilerCapture(), nullptr);
+    ProfilerCapture::SetGlobalCapture(&capture);
+    EXPECT_EQ(engine.GetProfilerCapture(), &capture);
+    engine.TickFrame();
+
+    const DiagnosticCaptureStopResult stopped = capture.End(1000000000000ULL);
+    ASSERT_TRUE(stopped.IsAccepted());
+    EXPECT_EQ(stopped.bundle.runtimeSnapshot.frameNumber, 2U);
+    EXPECT_FALSE(stopped.bundle.counters.empty());
+    ProfilerCapture::SetGlobalCapture(nullptr);
+
+    engine.Shutdown();
+    std::filesystem::remove("ae_profiler_test.aesettings");
+    std::filesystem::remove("ae_profiler_test.project.aesettings");
 }
 
 } // namespace

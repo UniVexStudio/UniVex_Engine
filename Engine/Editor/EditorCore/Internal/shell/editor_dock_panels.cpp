@@ -533,7 +533,7 @@ void EditorDockPanels::FeedTimeline(const bool shown, const float gpuMs) {
         m_editor.m_services->GetRenderer3D().GetLastFrameDiagnostics();
     prism::ProfileFrame frame;
     frame.cpuMs = frameMs;
-    frame.gpuMs = gpuMs;
+    frame.gpuMs = gpuMs > 0.0F ? gpuMs : diagnostics.lastGpuFrameMs;
     frame.drawCalls = static_cast<int>(diagnostics.meshDrawCallsRecorded + diagnostics.decalDrawCallsRecorded +
                                        diagnostics.primitiveItemsExtracted);
     frame.triangles = static_cast<int>(diagnostics.meshTrianglesRecorded +
@@ -558,7 +558,9 @@ void EditorDockPanels::FeedTimeline(const bool shown, const float gpuMs) {
             }
             prism::ProfileScope scope;
             scope.name = span.name;
-            scope.track = span.category == Core::DiagnosticCategory::Render ? 1 : 0;
+            scope.track = (span.category == Core::DiagnosticCategory::Gpu)
+                              ? 2
+                              : ((span.category == Core::DiagnosticCategory::Render) ? 1 : 0);
             scope.startMs = static_cast<float>(span.beginTimestampNanoseconds - start) / 1.0e6F;
             scope.durMs = static_cast<float>(span.endTimestampNanoseconds - span.beginTimestampNanoseconds) / 1.0e6F;
             frame.scopes.push_back(std::move(scope));

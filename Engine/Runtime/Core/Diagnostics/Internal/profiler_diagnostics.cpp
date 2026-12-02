@@ -142,11 +142,26 @@ struct ProfilerCapture::ThreadRingBank final {
     }
 };
 
+namespace {
+std::atomic<ProfilerCapture*> g_globalCapture{nullptr};
+} // namespace
+
+void ProfilerCapture::SetGlobalCapture(ProfilerCapture* const capture) noexcept {
+    g_globalCapture.store(capture, std::memory_order_release);
+}
+
+ProfilerCapture* ProfilerCapture::GetGlobalCapture() noexcept {
+    return g_globalCapture.load(std::memory_order_acquire);
+}
+
 ProfilerCapture::ProfilerCapture()
     : m_instanceId(g_nextCaptureInstanceId.fetch_add(1U, std::memory_order_relaxed)),
       m_ringBank(std::make_unique<ThreadRingBank>()) {}
 
 ProfilerCapture::~ProfilerCapture() {
+    ProfilerCapture* expected = this;
+    static_cast<void>(g_globalCapture.compare_exchange_strong(expected, nullptr,
+                                                              std::memory_order_acq_rel));
     m_activeAtomic.store(false, std::memory_order_release);
 }
 

@@ -401,10 +401,14 @@ RenderGraphExecuteResult RenderGraph::ExecuteInternal(IRenderDevice *device,
                     return {RenderGraphExecuteCode::BarrierFailed, completed};
             }
             const auto &pass = m_passes[plan.passOrder[position]];
+            if (options.onPassBegin)
+                options.onPassBegin(commands, position, pass.debugName);
             if (pass.recordCallback)
                 pass.recordCallback(commands);
             else
                 pass.executeCallback(commands, context);
+            if (options.onPassEnd)
+                options.onPassEnd(commands, position, pass.debugName);
             ++completed;
             if (m_buildError != RenderGraphCompileCode::Valid)
                 return {RenderGraphExecuteCode::CallbackFailed, completed};

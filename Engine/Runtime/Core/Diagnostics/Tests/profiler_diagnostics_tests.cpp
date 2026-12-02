@@ -291,4 +291,20 @@ TEST(ProfilerCaptureTest, FastLockFreeRingsDrainIntoSnapshotAndEndAcrossThreads)
     EXPECT_EQ(stopped.bundle.counters.size(), 1U);
 }
 
+TEST(ProfilerCaptureTest, GpuCategoryAndGlobalCaptureLifecycleStaySafe) {
+    EXPECT_EQ(ProfilerCategoryName(DiagnosticCategory::Gpu), "gpu");
+    EXPECT_EQ(ProfilerCapture::GetGlobalCapture(), nullptr);
+    {
+        ProfilerCapture scoped;
+        ASSERT_TRUE(scoped.Begin("global-test", 1U).IsAccepted());
+        ProfilerCapture::SetGlobalCapture(&scoped);
+        EXPECT_EQ(ProfilerCapture::GetGlobalCapture(), &scoped);
+        scoped.EmitSpanFast(DiagnosticCategory::Gpu, "MainColor", 100U, 300U, 0U, 1U);
+        const DiagnosticCaptureBundle live = scoped.Snapshot();
+        ASSERT_EQ(live.spans.size(), 1U);
+        EXPECT_EQ(live.spans[0].category, DiagnosticCategory::Gpu);
+    }
+    EXPECT_EQ(ProfilerCapture::GetGlobalCapture(), nullptr);
+}
+
 } // namespace AE::Core

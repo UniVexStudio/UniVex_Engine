@@ -152,13 +152,19 @@ void Editor::BeginProfilerCapture() {
     ++m_profilerSession;
     const std::string session = "editor-" + std::to_string(m_profilerSession);
     const Core::DiagnosticCaptureResult begun = m_profilerCapture.Begin(session, ProfilerNowNs());
-    m_profilerStatus = begun.IsAccepted() ? "Capturing " + session + "." : begun.message;
+    if (begun.IsAccepted()) {
+        Core::ProfilerCapture::SetGlobalCapture(&m_profilerCapture);
+        m_profilerStatus = "Capturing " + session + ".";
+    } else {
+        m_profilerStatus = begun.message;
+    }
 }
 
 void Editor::EndProfilerCapture() {
     if (!m_profilerCapture.IsActive()) {
         return;
     }
+    Core::ProfilerCapture::SetGlobalCapture(nullptr);
     Core::DiagnosticCaptureStopResult ended = m_profilerCapture.End(ProfilerNowNs());
     if (ended.IsAccepted()) {
         m_profilerBundle = std::move(ended.bundle);

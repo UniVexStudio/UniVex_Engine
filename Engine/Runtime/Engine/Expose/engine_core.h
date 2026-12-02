@@ -107,6 +107,8 @@
 
 namespace AE::Core {
 
+class ProfilerCapture;
+
 /// EngineCore owns the foundational engine services (CommandLine, Logger,
 /// MemoryManager, ThreadPool, Timer, EventSystem, EntityManager, SceneGraph,
 /// AssetDatabase, ProjectFileIndex, DerivedArtifactCache, ProjectChangeWatcher, SceneSerializer, PrefabSystem,
@@ -509,6 +511,40 @@ public:
     /// future systems (assets, plugins, projects, crash reports, Hub
     /// integration) are expected to read.
     [[nodiscard]] static Version GetEngineVersion() noexcept;
+
+    /// Immutable frame-render snapshot assembled at the end of LateUpdate() so simulation and
+    /// render submission hand off cleanly via a fixed packet boundary.
+    struct FrameRenderPacket final {
+        std::uint64_t frameNumber = 0U;
+        Scene::Entity activeCamera = Scene::kInvalidEntity;
+        float physicsInterpolationAlpha = 1.0F;
+        bool usableDevice = false;
+        bool hasParticles = false;
+        bool hasVfx = false;
+        bool windowedRenderingActive = false;
+        bool presentationSurfaceReady = false;
+        bool clearPresentationBars = false;
+        bool multiThreadedSubmission = false;
+        std::array<float, 4U> backgroundColor{0.0F, 0.0F, 0.0F, 1.0F};
+        std::optional<Render::ViewportRect> editorViewportRegion;
+        std::optional<Render::ViewportRect> contentRegion;
+        bool prepared = false;
+    };
+
+    /// Binds an explicit diagnostic capture sink (passing nullptr falls back to
+    /// ProfilerCapture::GetGlobalCapture()).
+    void SetProfilerCapture(ProfilerCapture* capture) noexcept;
+    /// Returns the active diagnostic capture override, or the process-wide global capture.
+    [[nodiscard]] ProfilerCapture* GetProfilerCapture() const noexcept;
+    /// Returns the most recently prepared FrameRenderPacket snapshot.
+    [[nodiscard]] const FrameRenderPacket& GetLastFrameRenderPacket() const noexcept {
+        return m_pendingRenderPacket;
+    }
+    /// Returns true iff render-packet submission can safely run on a ThreadPool worker without
+    /// violating graphics API thread affinity (OpenGL context stays strictly on main thread).
+    [[nodiscard]] static bool CanSubmitRenderOffMainThread(
+        const Render::IRenderDevice& renderDevice, bool multiThreadedRendering,
+        const Threading::IThreadPool* threadPool) noexcept;
 
 private:
     /// Finds and loads the plugins (engine and project folders) at the end of Init.
@@ -1134,6 +1170,14 @@ private:
     /// Optional application-owned drawing invoked after Renderer3D tone-maps the scene and
     /// before RenderDevice::Present(). No editor/UI type enters core.
     std::function<void()> m_postRenderCallback;
+
+    [[nodiscard]] ProfilerCapture* ResolveProfilerCapture() const noexcept;
+    [[nodiscard]] FrameRenderPacket PrepareFrameRenderPacket();
+    void ExecuteFrameRenderPacket(const FrameRenderPacket& packet);
+
+    ProfilerCapture* m_profilerCapture = nullptr;
+    float m_pendingPhysicsInterpolationAlpha = 1.0F;
+    FrameRenderPacket m_pendingRenderPacket{};
 };
 
 } // namespace AE::Core

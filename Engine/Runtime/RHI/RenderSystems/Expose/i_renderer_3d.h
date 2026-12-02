@@ -367,6 +367,8 @@ struct Renderer3DFrameDiagnostics final {
     bool vfxPassRecorded = false;
     std::size_t meshTrianglesRecorded = 0U;
     std::size_t primitiveTrianglesRecorded = 0U;
+    float lastGpuFrameMs = 0.0F;
+    std::uint32_t gpuTimedPassesCount = 0U;
 };
 
 /// IRenderer3D is the engine's final per-frame render orchestrator (the spec's `Renderer3D`,

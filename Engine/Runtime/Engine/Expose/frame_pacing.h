@@ -49,4 +49,25 @@ struct FramePacingDecision final {
                                   sameCapHasFutureDeadline ? nextFrameDeadline : std::nullopt};
 }
 
+/// Computes the next frame deadline without accumulating OS wake-up overshoot drift:
+/// advances from the previous deadline (`previousDeadline + framePeriod`) on small overruns,
+/// and resets to `now + framePeriod` if execution hitched behind by an entire frame period.
+[[nodiscard]] inline FramePacingDecision::Clock::time_point AdvanceFrameDeadline(
+    const std::optional<FramePacingDecision::Clock::time_point>& previousDeadline,
+    const std::uint32_t previousFrameRateCap,
+    const FramePacingDecision& currentDecision,
+    const FramePacingDecision::Clock::time_point now) noexcept {
+    if (currentDecision.frameRateCap == 0U ||
+        currentDecision.framePeriod <= FramePacingDecision::Clock::duration::zero()) {
+        return now;
+    }
+    if (!previousDeadline.has_value() || previousFrameRateCap != currentDecision.frameRateCap) {
+        return now + currentDecision.framePeriod;
+    }
+    if (now - *previousDeadline >= currentDecision.framePeriod) {
+        return now + currentDecision.framePeriod;
+    }
+    return *previousDeadline + currentDecision.framePeriod;
+}
+
 } // namespace AE::Core

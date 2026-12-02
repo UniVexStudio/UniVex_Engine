@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "asset_load_completed_event.h"
+#include "profiler_diagnostics.h"
 #include "asset_reloaded_event.h"
 #include "material_asset.h"
 #include "material_graph_asset.h"
@@ -1717,6 +1718,52 @@ struct Renderer3D::Impl {
     std::vector<RenderItem> occlusionKeptItems;
     std::uint64_t occlusionFrame = 0U;
     bool occlusionQueryCreationFailed = false;
+
+    static constexpr std::size_t kGpuTimestampRingFrames = 3U;
+    static constexpr std::size_t kMaximumTimedGpuPasses = 32U;
+    struct GpuPassTimingSlot final {
+        std::string name;
+        QueryHandle beginQuery{};
+        QueryHandle endQuery{};
+        bool active = false;
+    };
+    struct GpuFrameTimingSlot final {
+        QueryHandle frameBeginQuery{};
+        QueryHandle frameEndQuery{};
+        bool frameActive = false;
+        std::uint64_t cpuFrameAnchorNs = 0U;
+        std::uint64_t frameNumber = 0U;
+        std::vector<GpuPassTimingSlot> passes;
+    };
+    std::array<GpuFrameTimingSlot, kGpuTimestampRingFrames> gpuTimingSlots{};
+    std::array<std::uint64_t, kMaximumTimedGpuPasses> activePassCpuBeginNs{};
+    std::uint64_t gpuTimingFrame = 0U;
+    float lastResolvedGpuFrameMs = 0.0F;
+    std::uint32_t lastResolvedGpuPassCount = 0U;
+    bool gpuTimestampCreationFailed = false;
+
+    void DestroyGpuTimestampRing() {
+        for (GpuFrameTimingSlot& slot : gpuTimingSlots) {
+            if (slot.frameBeginQuery != kInvalidQueryHandle) {
+                static_cast<void>(renderDevice.DestroyQuery(slot.frameBeginQuery));
+                slot.frameBeginQuery = kInvalidQueryHandle;
+            }
+            if (slot.frameEndQuery != kInvalidQueryHandle) {
+                static_cast<void>(renderDevice.DestroyQuery(slot.frameEndQuery));
+                slot.frameEndQuery = kInvalidQueryHandle;
+            }
+            for (GpuPassTimingSlot& pass : slot.passes) {
+                if (pass.beginQuery != kInvalidQueryHandle) {
+                    static_cast<void>(renderDevice.DestroyQuery(pass.beginQuery));
+                }
+                if (pass.endQuery != kInvalidQueryHandle) {
+                    static_cast<void>(renderDevice.DestroyQuery(pass.endQuery));
+                }
+            }
+            slot.passes.clear();
+            slot.frameActive = false;
+        }
+    }
 
     /// A 1x1 opaque-white texture, used whenever a material leaves albedoTexture/aoTexture unset
     /// (kInvalidAssetGuid) — sampling it always yields {1,1,1,1}, so
@@ -5953,6 +6000,7 @@ Renderer3D::~Renderer3D() {
     m_impl->vfxMaterialHandles.clear();
     m_impl->vfxReferencedTextureGuids.clear();
     m_impl->DestroyOcclusionProbes();
+    m_impl->DestroyGpuTimestampRing();
     for (const auto& [guid, meshResources] : m_impl->meshCache) {
         DestroyBufferIfValid(m_impl->renderDevice, meshResources.vertexBuffer);
         DestroyBufferIfValid(m_impl->renderDevice, meshResources.indexBuffer);
@@ -6288,6 +6336,10 @@ void Renderer3D::CaptureSceneCaptures(Scene::IEntityManager& entityManager, cons
 }
 
 void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity cameraEntity) {
+    Core::ScopedDiagnosticSpan renderFrameSpan(
+        !m_impl->probeCaptureViewActive ? Core::ProfilerCapture::GetGlobalCapture() : nullptr,
+        Core::DiagnosticCategory::Render, "Renderer3D::RenderFrame", 0U,
+        m_impl->gpuTimingFrame + 1U);
     if (!m_impl->probeCaptureViewActive) {
         const std::uint64_t presentEpoch = m_impl->renderDevice.GetPresentEpoch();
         if (presentEpoch != m_impl->lastPoolResetPresentEpoch) {
@@ -8657,13 +8709,182 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         }
     }
 
+    const bool gpuTimestampsEnabled =
+        !capturingProbe && m_impl->renderDevice.IsUsable() && !m_impl->gpuTimestampCreationFailed &&
+        m_impl->renderDevice.GetCapabilities().timestampQueries != RenderFeatureSupport::Unsupported;
+    Impl::GpuFrameTimingSlot* activeWriteSlot = nullptr;
+    if (gpuTimestampsEnabled) {
+        const std::size_t harvestIdx =
+            static_cast<std::size_t>((m_impl->gpuTimingFrame + 1U) % Impl::kGpuTimestampRingFrames);
+        Impl::GpuFrameTimingSlot& harvestSlot = m_impl->gpuTimingSlots[harvestIdx];
+        if (harvestSlot.frameActive) {
+            RenderQueryResult beginRes{};
+            RenderQueryResult endRes{};
+            if (m_impl->renderDevice.GetQueryResult(harvestSlot.frameBeginQuery, beginRes, false) ==
+                    RenderOperationResult::Success &&
+                m_impl->renderDevice.GetQueryResult(harvestSlot.frameEndQuery, endRes, false) ==
+                    RenderOperationResult::Success &&
+                endRes.value >= beginRes.value) {
+                m_impl->lastResolvedGpuFrameMs =
+                    static_cast<float>(endRes.value - beginRes.value) / 1.0e6F;
+                std::uint32_t resolvedPasses = 0U;
+                Core::ProfilerCapture* const capture = Core::ProfilerCapture::GetGlobalCapture();
+                for (const Impl::GpuPassTimingSlot& pass : harvestSlot.passes) {
+                    if (!pass.active) {
+                        continue;
+                    }
+                    RenderQueryResult passBegin{};
+                    RenderQueryResult passEnd{};
+                    if (m_impl->renderDevice.GetQueryResult(pass.beginQuery, passBegin, false) ==
+                            RenderOperationResult::Success &&
+                        m_impl->renderDevice.GetQueryResult(pass.endQuery, passEnd, false) ==
+                            RenderOperationResult::Success &&
+                        passEnd.value >= passBegin.value &&
+                        passBegin.value >= beginRes.value) {
+                        ++resolvedPasses;
+                        if (capture != nullptr && capture->IsActive()) {
+                            capture->EmitSpanFast(
+                                Core::DiagnosticCategory::Gpu, pass.name,
+                                harvestSlot.cpuFrameAnchorNs + (passBegin.value - beginRes.value),
+                                harvestSlot.cpuFrameAnchorNs + (passEnd.value - beginRes.value), 0U,
+                                harvestSlot.frameNumber);
+                        }
+                    }
+                }
+                m_impl->lastResolvedGpuPassCount = resolvedPasses;
+            }
+            harvestSlot.frameActive = false;
+            for (Impl::GpuPassTimingSlot& pass : harvestSlot.passes) {
+                pass.active = false;
+            }
+        }
+
+        const std::size_t writeIdx =
+            static_cast<std::size_t>(m_impl->gpuTimingFrame % Impl::kGpuTimestampRingFrames);
+        Impl::GpuFrameTimingSlot& writeSlot = m_impl->gpuTimingSlots[writeIdx];
+        writeSlot.frameActive = false;
+        for (Impl::GpuPassTimingSlot& pass : writeSlot.passes) {
+            pass.active = false;
+        }
+        if (writeSlot.frameBeginQuery == kInvalidQueryHandle) {
+            if (m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp,
+                                                 writeSlot.frameBeginQuery) !=
+                RenderOperationResult::Success) {
+                m_impl->gpuTimestampCreationFailed = true;
+            }
+        }
+        if (!m_impl->gpuTimestampCreationFailed && writeSlot.frameEndQuery == kInvalidQueryHandle) {
+            if (m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp,
+                                                 writeSlot.frameEndQuery) !=
+                RenderOperationResult::Success) {
+                m_impl->gpuTimestampCreationFailed = true;
+            }
+        }
+        if (!m_impl->gpuTimestampCreationFailed &&
+            writeSlot.frameBeginQuery != kInvalidQueryHandle &&
+            writeSlot.frameEndQuery != kInvalidQueryHandle) {
+            activeWriteSlot = &writeSlot;
+            writeSlot.cpuFrameAnchorNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            writeSlot.frameNumber = m_impl->gpuTimingFrame + 1U;
+        }
+    }
+
     m_impl->renderSystem.BeginFrame();
     ICommandBuffer& commandBuffer = m_impl->renderSystem.GetFrameCommandBuffer();
+    if (activeWriteSlot != nullptr) {
+        const RenderOperationResult stamped =
+            commandBuffer.WriteTimestamp(activeWriteSlot->frameBeginQuery);
+        activeWriteSlot->frameActive =
+            (stamped == RenderOperationResult::Success ||
+             stamped == RenderOperationResult::Recorded);
+    }
+
     RenderGraphOptions graphOptions;
     graphOptions.emitBarriers = commandBuffer.GetMemoryBarrierSupport() != RenderFeatureSupport::Unsupported;
+    Core::ProfilerCapture* const activeCapture = Core::ProfilerCapture::GetGlobalCapture();
+    if (!capturingProbe && activeCapture != nullptr && activeCapture->IsActive()) {
+        const std::uint64_t captureFrame = m_impl->gpuTimingFrame + 1U;
+        graphOptions.onPassBegin = [this, activeWriteSlot](ICommandBuffer& commands,
+                                                           const std::size_t passOrderIndex,
+                                                           const std::string_view debugName) {
+            if (passOrderIndex >= Impl::kMaximumTimedGpuPasses) {
+                return;
+            }
+            const std::uint64_t nowNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            m_impl->activePassCpuBeginNs[passOrderIndex] = nowNs;
+            if (activeWriteSlot != nullptr && activeWriteSlot->frameActive &&
+                !m_impl->gpuTimestampCreationFailed) {
+                if (activeWriteSlot->passes.size() <= passOrderIndex) {
+                    activeWriteSlot->passes.resize(passOrderIndex + 1U);
+                }
+                Impl::GpuPassTimingSlot& slot = activeWriteSlot->passes[passOrderIndex];
+                slot.name.assign(debugName);
+                slot.active = false;
+                if (slot.beginQuery == kInvalidQueryHandle &&
+                    m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp, slot.beginQuery) !=
+                        RenderOperationResult::Success) {
+                    m_impl->gpuTimestampCreationFailed = true;
+                    return;
+                }
+                if (slot.endQuery == kInvalidQueryHandle &&
+                    m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp, slot.endQuery) !=
+                        RenderOperationResult::Success) {
+                    m_impl->gpuTimestampCreationFailed = true;
+                    return;
+                }
+                const RenderOperationResult stamped = commands.WriteTimestamp(slot.beginQuery);
+                slot.active = (stamped == RenderOperationResult::Success ||
+                               stamped == RenderOperationResult::Recorded);
+            }
+        };
+        graphOptions.onPassEnd = [this, activeCapture, activeWriteSlot, captureFrame](
+                                     ICommandBuffer& commands, const std::size_t passOrderIndex,
+                                     const std::string_view debugName) {
+            if (passOrderIndex >= Impl::kMaximumTimedGpuPasses) {
+                return;
+            }
+            const std::uint64_t endNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            const std::uint64_t beginNs = m_impl->activePassCpuBeginNs[passOrderIndex];
+            activeCapture->EmitSpanFast(Core::DiagnosticCategory::Render, debugName, beginNs,
+                                        endNs >= beginNs ? endNs : beginNs, 0U, captureFrame);
+            if (activeWriteSlot != nullptr && activeWriteSlot->frameActive &&
+                passOrderIndex < activeWriteSlot->passes.size() &&
+                activeWriteSlot->passes[passOrderIndex].active) {
+                const RenderOperationResult stamped =
+                    commands.WriteTimestamp(activeWriteSlot->passes[passOrderIndex].endQuery);
+                if (stamped != RenderOperationResult::Success &&
+                    stamped != RenderOperationResult::Recorded) {
+                    activeWriteSlot->passes[passOrderIndex].active = false;
+                }
+            }
+        };
+    }
+
     const bool graphExecuted = renderGraph.Execute(commandBuffer, graphOptions).IsCompleted();
     AE_ASSERT(graphExecuted && "Renderer3D must build a valid render graph");
+    if (activeWriteSlot != nullptr && activeWriteSlot->frameActive) {
+        const RenderOperationResult stamped =
+            commandBuffer.WriteTimestamp(activeWriteSlot->frameEndQuery);
+        if (stamped != RenderOperationResult::Success &&
+            stamped != RenderOperationResult::Recorded) {
+            activeWriteSlot->frameActive = false;
+        }
+    }
     m_impl->renderSystem.EndFrame();
+    if (!capturingProbe) {
+        ++m_impl->gpuTimingFrame;
+        m_impl->lastFrameDiagnostics.lastGpuFrameMs = m_impl->lastResolvedGpuFrameMs;
+        m_impl->lastFrameDiagnostics.gpuTimedPassesCount = m_impl->lastResolvedGpuPassCount;
+    }
     if (!capturingProbe && graphExecuted) {
         m_impl->previousMotionBlurViewProjection = viewProjection;
         m_impl->previousMotionBlurCameraEntity = cameraEntity;

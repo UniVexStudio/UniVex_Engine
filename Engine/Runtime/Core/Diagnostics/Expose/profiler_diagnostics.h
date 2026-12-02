@@ -41,6 +41,7 @@ enum class DiagnosticCategory : std::uint8_t {
     Audio,
     Streaming,
     Net,
+    Gpu,
     Count,
 };
 
@@ -198,6 +199,9 @@ public:
     [[nodiscard]] bool IsActive() const noexcept {
         return m_activeAtomic.load(std::memory_order_acquire);
     }
+
+    static void SetGlobalCapture(ProfilerCapture* capture) noexcept;
+    [[nodiscard]] static ProfilerCapture* GetGlobalCapture() noexcept;
 
 private:
     struct ThreadRingBank;
