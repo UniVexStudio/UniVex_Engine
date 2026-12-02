@@ -43,11 +43,11 @@
 
 ## Remaining Work (Sequential Checklist)
 
-### 1. Phase 4D — RHI/Vulkan-Capable PRISM UI, Editor Viewport & Large `.cpp` Split *(In Progress — `42df28a`)*
+### 1. Phase 4D — RHI/Vulkan-Capable PRISM UI, Editor Viewport & Large `.cpp` Split *(In Progress — Awaiting CI)*
 - [x] Add built-in Vulkan/OpenGL `prism_ui.glsl` shader + `.spv` blobs and implement `RhiPrismGpuDevice` (`prism::GpuDevice` over `IRenderDevice`/`ICommandBuffer` + `IRenderDevice::ReadbackTextureRGBA8`) with Null/Vulkan unit tests (`rhi_prism_gpu_device_tests.cpp`).
 - [x] Verify `AEBT_WERROR=1 ./aebt build AEPrismTests Linux Debug` and run `ae_prism_tests` (`13657 checks, 0 failed`).
-- [ ] Wire `RhiPrismGpuDevice` into `EditorHost` (`Engine/Editor/EditorCore/Internal/shell/editor_host.cpp`) so Editor viewport compositing runs on Vulkan/RHI as well as OpenGL.
-- [ ] Split large `.cpp` translation units cleanly inside their module sources (`Engine/Runtime/RHI/RenderSystems/Internal/renderer_3d.cpp` and `Engine/Runtime/RHI/Vulkan/Internal/vulkan_render_device.cpp`) so each TU stays focused and fast to compile.
+- [x] Wire `RhiPrismGpuDevice` into `EditorHost` (`Engine/Editor/EditorCore/Internal/shell/editor_host.cpp`) via `InitializeRhi(...)` so Editor viewport compositing runs on Vulkan/RHI as well as OpenGL.
+- [x] Split large `.cpp` translation units cleanly inside their module sources (`renderer_3d.cpp` + `renderer_3d_frame.cpp` + `renderer_3d_impl.h`; `vulkan_render_device.cpp` + `vulkan_render_device_resources.cpp` + `vulkan_render_device_submit.cpp` + `vulkan_render_device_impl.h`).
 - [ ] Verify full `AETests` + green CI on PR `#324`.
 
 ### 2. Phase 5 — Open-World Scale, Streaming, Navigation, AI & Gameplay

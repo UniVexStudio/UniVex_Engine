@@ -10,6 +10,7 @@
 
 #include <gtest/gtest.h>
 
+#include "asset_bundle.h"
 #include "event_system.h"
 #include "file_system.h"
 #include "null_render_device.h"
@@ -23,9 +24,10 @@ namespace AE::Render::Tests {
 namespace {
 
 TEST(RhiPrismGpuDeviceTest, NullDevice_SubmitsClearAndDrawsViaDeviceBackend) {
-    Core::EventSystem eventSystem;
+    Events::EventSystem eventSystem;
     NullRenderDevice nullDevice;
-    FileSystem::FileSystem fileSystem;
+    Asset::AssetBundle assetBundle;
+    Asset::FileSystem fileSystem{assetBundle};
     Threading::ThreadPool threadPool(2U);
     Shader::ShaderManager shaderManager(threadPool, eventSystem, nullDevice, fileSystem,
                                         Shader::ShaderManagerConfig{});
@@ -37,8 +39,19 @@ TEST(RhiPrismGpuDeviceTest, NullDevice_SubmitsClearAndDrawsViaDeviceBackend) {
     prism::DrawList list;
     list.width = 128;
     list.height = 128;
-    list.clear(prism::Color{20, 24, 32, 255});
-    list.fillRoundRect(prism::Rect{16, 16, 64, 32}, 4.0F, prism::Color{240, 120, 40, 255});
+    {
+        prism::DrawCmd clr;
+        clr.op = prism::DrawOp::Clear;
+        clr.c = prism::Color{20, 24, 32, 255};
+        list.cmds.push_back(clr);
+
+        prism::DrawCmd box;
+        box.op = prism::DrawOp::FillRoundRect;
+        box.r = prism::Rect{16, 16, 64, 32};
+        box.f0 = 4.0F;
+        box.c = prism::Color{240, 120, 40, 255};
+        list.cmds.push_back(box);
+    }
 
     // Pump shader compilation until ready, then submit once more.
     for (int i = 0; i < 200; ++i) {
@@ -62,8 +75,9 @@ TEST(RhiPrismGpuDeviceTest, VulkanDevice_RendersPrismBoxAndBlitToNonBlackTarget)
         GTEST_SKIP() << "No headless Vulkan device on this host - skipping";
     }
 
-    Core::EventSystem eventSystem;
-    FileSystem::FileSystem fileSystem;
+    Events::EventSystem eventSystem;
+    Asset::AssetBundle assetBundle;
+    Asset::FileSystem fileSystem{assetBundle};
     Threading::ThreadPool threadPool(2U);
     Shader::ShaderManager shaderManager(threadPool, eventSystem, *vulkanDevice, fileSystem,
                                         Shader::ShaderManagerConfig{});
@@ -75,8 +89,18 @@ TEST(RhiPrismGpuDeviceTest, VulkanDevice_RendersPrismBoxAndBlitToNonBlackTarget)
     prism::DrawList list;
     list.width = 64;
     list.height = 64;
-    list.clear(prism::Color{0, 0, 0, 255});
-    list.fillRect(prism::Rect{8, 8, 48, 48}, prism::Color{220, 80, 40, 255});
+    {
+        prism::DrawCmd clr;
+        clr.op = prism::DrawOp::Clear;
+        clr.c = prism::Color{0, 0, 0, 255};
+        list.cmds.push_back(clr);
+
+        prism::DrawCmd box;
+        box.op = prism::DrawOp::FillRect;
+        box.r = prism::Rect{8, 8, 48, 48};
+        box.c = prism::Color{220, 80, 40, 255};
+        list.cmds.push_back(box);
+    }
 
     for (int i = 0; i < 500; ++i) {
         backend.submit(list);
@@ -92,9 +116,9 @@ TEST(RhiPrismGpuDeviceTest, VulkanDevice_RendersPrismBoxAndBlitToNonBlackTarget)
     const prism::PixelView view = backend.readback();
     ASSERT_EQ(view.width, 64);
     ASSERT_EQ(view.height, 64);
-    ASSERT_NE(view.pixels, nullptr);
+    ASSERT_NE(view.data, nullptr);
 
-    const std::uint32_t centerPixel = view.pixels[32 * view.stride + 32];
+    const std::uint32_t centerPixel = view.data[32 * view.stride + 32];
     const std::uint8_t r = static_cast<std::uint8_t>((centerPixel >> 16U) & 0xFFU);
     const std::uint8_t g = static_cast<std::uint8_t>((centerPixel >> 8U) & 0xFFU);
     const std::uint8_t b = static_cast<std::uint8_t>(centerPixel & 0xFFU);
