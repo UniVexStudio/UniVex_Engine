@@ -119,6 +119,7 @@ private:
 
     const AnimationStateMachine& m_machine;
     AnimationStateMachineDebugSnapshot m_debug;
+    double m_targetNormalizedTime = 0.0;
 };
 
 } // namespace AE::Core

@@ -2078,6 +2078,40 @@ TEST_F(Object3DDefinitionsTest, Joint3DDefinitionsSyncWithPhysicsConstraintSyste
     EXPECT_GT(hingeState.lastAppliedAngularSpeedDeltaRadians, 0.0F);
 }
 
+TEST_F(Object3DDefinitionsTest, Joint3DHingeForwardsMotorAndLimitsIntoPhysicsConstraintSolver) {
+    const Entity anchorBody = CreateEntity();
+    Rigid3DObjectDefinition anchorDef{};
+    anchorDef.body.mass = 1.0F;
+    anchorDef.body.isKinematic = true;
+    anchorDef.body.inverseInertia = {};
+    ApplyRigid3DObjectDefinition(entityManager, anchorBody, anchorDef);
+
+    const Entity rotorBody = CreateEntity();
+    Rigid3DObjectDefinition rotorDef{};
+    rotorDef.body.mass = 1.0F;
+    rotorDef.body.isKinematic = false;
+    rotorDef.body.inverseInertia = Math::Vector3{1.0F, 1.0F, 1.0F};
+    ApplyRigid3DObjectDefinition(entityManager, rotorBody, rotorDef);
+
+    const Entity hingeEntity = CreateEntity();
+    HingeJoint3DObjectDefinition hingeDef{};
+    hingeDef.joint.nodeA = anchorBody;
+    hingeDef.joint.nodeB = rotorBody;
+    hingeDef.joint.axis = Math::Vector3{0.0F, 1.0F, 0.0F};
+    hingeDef.joint.motorEnabled = true;
+    hingeDef.joint.motorTargetVelocity = 3.0F;
+    hingeDef.joint.motorMaxImpulse = 20.0F;
+    hingeDef.joint.limitsEnabled = true;
+    hingeDef.joint.lowerLimit = -1.0F;
+    hingeDef.joint.upperLimit = 1.0F;
+    ApplyHingeJoint3DObjectDefinition(entityManager, hingeEntity, hingeDef);
+
+    EXPECT_EQ(UpdateJoint3DObjects(entityManager, sceneGraph, 0.1F), 1U);
+    const auto& rotorRigid = entityManager.GetComponent<Rigid3DComponent>(rotorBody);
+    EXPECT_GT(rotorRigid.angularVelocity.y, 1.0F);
+    EXPECT_LE(rotorRigid.angularVelocity.y, 3.05F);
+}
+
 TEST_F(Object3DDefinitionsTest, MultiMeshInstance3DSprite3DAnimatedSprite3DAndLabel3DExtendSurfaceInstanceBase) {
     const Entity multiMeshEntity = CreateEntity();
     MultiMeshInstance3DObjectDefinition mmDef{};
