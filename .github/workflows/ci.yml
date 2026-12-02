@@ -132,6 +132,7 @@ jobs:
             xvfb \
             libvulkan1 \
             mesa-vulkan-drivers \
+            glslang-tools \
             ccache
 
       - name: Math boundary check
@@ -303,7 +304,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build libglfw3-dev libglew-dev libgl1-mesa-dev \
-            libglu1-mesa-dev zlib1g-dev libjpeg-dev libfreetype-dev libcurl4-openssl-dev patchelf xvfb ccache
+            libglu1-mesa-dev zlib1g-dev libjpeg-dev libfreetype-dev libcurl4-openssl-dev patchelf xvfb glslang-tools ccache
       - name: Build
         run: |
           set -euo pipefail

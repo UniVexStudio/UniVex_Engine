@@ -53,6 +53,12 @@ public:
     /// call it automatically. Clients may also drain discarded, unsubmitted command-buffer leases.
     std::size_t CollectRetiredTextures();
 
+    /// Takes exclusive retirement responsibility for newly allocated, distinct live buffers.
+    /// Same deferred owner-thread retirement contract as AdoptTransientTextures.
+    [[nodiscard]] std::shared_ptr<void> AdoptTransientBuffers(std::vector<BufferHandle>&& buffers);
+    /// Owner-thread drain for retired transient buffer leases.
+    std::size_t CollectRetiredBuffers();
+
     /// Optional capabilities are explicit. The default is unsupported for third-party adapters;
     /// it never fabricates success or changes output. Model recording is distinct from GPU work.
     [[nodiscard]] virtual RenderDeviceCapabilities GetCapabilities() const noexcept { return {}; }
@@ -360,7 +366,9 @@ public:
     [[nodiscard]] virtual bool UsesZeroToOneDepthBuffer() const noexcept { return false; }
 private:
     struct TextureRetirementState;
+    struct BufferRetirementState;
     std::shared_ptr<TextureRetirementState> m_textureRetirement;
+    std::shared_ptr<BufferRetirementState> m_bufferRetirement;
 };
 
 } // namespace AE::Render

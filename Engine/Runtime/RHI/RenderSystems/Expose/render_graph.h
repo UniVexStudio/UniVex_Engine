@@ -7,6 +7,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "buffer_handle.h"
+#include "device_operations.h"
 #include "object_registry.h"
 #include "render_resource_descs.h"
 #include "texture_handle.h"
@@ -28,20 +30,37 @@ struct RenderGraphPassHandle {
     [[nodiscard]] constexpr bool IsValid() const noexcept { return value != UINT32_MAX && owner != 0U; }
     friend constexpr bool operator==(RenderGraphPassHandle, RenderGraphPassHandle) = default;
 };
-enum class RenderGraphResourceAccess : std::uint8_t { Read, Write, ReadWrite };
+enum class RenderGraphResourceKind : std::uint8_t { Texture = 0, Buffer };
+enum class RenderGraphQueue : std::uint8_t { Graphics = 0, Compute, Transfer };
+enum class RenderGraphResourceAccess : std::uint8_t {
+    Read = 0,
+    Write = 1,
+    ReadWrite = 2,
+    ComputeWrite = 3,
+    StorageRead = 4,
+    StorageWrite = 5,
+    TransferRead = 6,
+    TransferWrite = 7,
+    IndirectRead = 8,
+    VertexRead = 9
+};
 struct RenderGraphResourceUse {
     RenderGraphResourceHandle resource;
     RenderGraphResourceAccess access = RenderGraphResourceAccess::Read;
+    std::uint32_t baseMip = 0U;
+    std::uint32_t mipCount = UINT32_MAX;
 };
 /// Borrowed for the callback only. Native transient handles must not escape their recording:
 /// their command-buffer lease, not the graph's lifetime, owns their eventual GPU retirement.
 class RenderGraphExecutionContext final {
   public:
     [[nodiscard]] TextureHandle GetTexture(RenderGraphResourceHandle resource) const noexcept;
+    [[nodiscard]] BufferHandle GetBuffer(RenderGraphResourceHandle resource) const noexcept;
 
   private:
     friend class RenderGraph;
     std::span<const TextureHandle> m_textures;
+    std::span<const BufferHandle> m_buffers;
     std::uint64_t m_owner = 0U, m_generation = 0U;
 };
 struct RenderGraphPassDesc {
@@ -52,6 +71,7 @@ struct RenderGraphPassDesc {
     std::vector<RenderGraphPassHandle> after{};
     bool sideEffects = true; // legacy passes are never implicitly culled
     std::function<void(ICommandBuffer &, const RenderGraphExecutionContext &)> executeCallback{};
+    RenderGraphQueue queue = RenderGraphQueue::Graphics;
 };
 struct RenderGraphOptions final {
     bool cullUnusedPasses = true;
@@ -61,6 +81,8 @@ struct RenderGraphOptions final {
         onPassBegin{};
     std::function<void(ICommandBuffer&, std::size_t passOrderIndex, std::string_view debugName)>
         onPassEnd{};
+    bool aliasTransientBuffers = true;
+    bool mergeCompatibleReaderBarriers = true;
 };
 enum class RenderGraphCompileCode : std::uint8_t {
     Valid = 0,
@@ -75,6 +97,7 @@ enum class RenderGraphCompileCode : std::uint8_t {
 struct RenderGraphResourceLifetime final {
     std::uint32_t firstUse = UINT32_MAX, lastUse = UINT32_MAX;
     std::uint32_t physicalSlot = UINT32_MAX; // imported/unused resources have no transient allocation
+    RenderGraphResourceKind kind = RenderGraphResourceKind::Texture;
 };
 /// An inspectable planning result, not an externally mutable execution authority. Execute always
 /// compiles current declarations, preventing stale/tampered plans from bypassing validation.
@@ -84,6 +107,9 @@ struct RenderGraphPlan final {
     std::vector<RenderGraphResourceLifetime> lifetimes;
     std::vector<TextureDesc> transientTextures;
     std::vector<bool> barrierBeforePass;
+    std::vector<BufferDesc> transientBuffers;
+    std::vector<RenderGraphQueue> passQueues;
+    std::vector<MemoryBarrierMask> barrierMasksBeforePass;
 };
 enum class RenderGraphExecuteCode : std::uint8_t {
     Completed = 0,
@@ -103,14 +129,11 @@ struct RenderGraphExecuteResult final {
     }
 };
 
-/// Single-queue texture graph: explicit dependencies, RAW/WAR/WAW ordering, stable topological
-/// planning, opt-in pure-pass culling, lifetime-based compatible transient reuse and visibility
-/// barriers. Subresources/parallel queues are not silently inferred. Imported textures remain
-/// caller owned and duplicate imports coalesce. Transients are one-level render targets; first
-/// use must write their required contents. Marked outputs remain live through frame completion.
-/// Callbacks must close every render pass they open. No graph mutation during execution.
-/// Clear invalidates graph-local handles but cannot destroy resources retained by recorded work.
-/// Owner-thread only; returned plan/context storage is not a concurrent mutation API.
+/// Resource-tracked render graph: explicit dependencies, RAW/WAR/WAW ordering per subresource mip,
+/// stable topological planning, pure-pass culling, lifetime-based compatible transient texture and
+/// buffer aliasing, merged scope barriers, and pass queue classification. Imported resources
+/// remain caller owned and duplicate imports coalesce. Clear invalidates graph-local handles but
+/// cannot destroy resources retained by recorded work. Owner-thread only.
 class RenderGraph final {
   public:
     static constexpr std::size_t kMaximumPasses = 512U;
@@ -122,6 +145,9 @@ class RenderGraph final {
                                                                 std::string_view name);
     [[nodiscard]] RenderGraphResourceHandle CreateTransientTexture(const TextureDesc &desc,
                                                                          std::string_view name);
+    [[nodiscard]] RenderGraphResourceHandle ImportBuffer(BufferHandle buffer, std::string_view name);
+    [[nodiscard]] RenderGraphResourceHandle CreateTransientBuffer(const BufferDesc &desc,
+                                                                        std::string_view name);
     [[nodiscard]] bool MarkOutput(RenderGraphResourceHandle resource);
     RenderGraphPassHandle AddPass(RenderGraphPassDesc desc);
     RenderGraphPassHandle AddPass(std::string_view name,
@@ -146,9 +172,12 @@ class RenderGraph final {
 
   private:
     struct Resource {
-        TextureHandle texture;
+        RenderGraphResourceKind kind = RenderGraphResourceKind::Texture;
+        TextureHandle texture{};
+        BufferHandle buffer{};
         std::string name;
-        TextureDesc desc;
+        TextureDesc textureDesc{};
+        BufferDesc bufferDesc{};
         bool transient = false, output = false;
     };
     [[nodiscard]] bool Contains(RenderGraphResourceHandle handle) const noexcept;

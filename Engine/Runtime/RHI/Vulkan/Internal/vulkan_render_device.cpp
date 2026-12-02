@@ -30,6 +30,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <charconv>
 #include <cstdint>
 #include <cstddef>
 #include <cstring>
@@ -3369,6 +3370,7 @@ VulkanRenderDevice::~VulkanRenderDevice() {
             }
         }
         CollectRetiredTextures();
+        CollectRetiredBuffers();
         m_impl->DestroyAllResources();
         if (m_impl->commandPool != VK_NULL_HANDLE) {
             m_impl->vk.vkDestroyCommandPool(m_impl->device, m_impl->commandPool, nullptr);
@@ -8079,6 +8081,7 @@ void VulkanRenderDevice::Present() {
     slot.inFlightWaits.clear();
     impl.FlushFrameSlotRetirements(slot);
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     // Each frame-in-flight owns a disjoint slice [base, base + kFrameUboCapacity) in frameUbo.
     impl.frameUboBaseOffset = impl.currentFrameSlot * Impl::kFrameUboCapacity;
     impl.frameUboCursor = 0U;
@@ -8860,6 +8863,7 @@ RenderOperationResult VulkanRenderDevice::FlushPendingWork() {
     impl.vk.vkFreeCommandBuffers(impl.device, impl.commandPool, 1U, &flushCmd);
     pendingSubmissions.clear();
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     return ok ? RenderOperationResult::Success : RenderOperationResult::SystemError;
 }
 RenderOperationResult VulkanRenderDevice::WaitIdle() {
@@ -8876,6 +8880,7 @@ RenderOperationResult VulkanRenderDevice::WaitIdle() {
         m_impl->FlushFrameSlotRetirements(slot);
     }
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     return RenderOperationResult::Success;
 }
 RenderOperationResult VulkanRenderDevice::InsertFence(FenceHandle &output) {
