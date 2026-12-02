@@ -35,6 +35,7 @@ public:
 
     [[nodiscard]] bool IsValid() const noexcept override;
     void AttachInputSystem(Input::IInputSystem* inputSystem) noexcept override;
+    void AttachGamepadInputSystem(Input::IGamepadInputSystem* gamepadInputSystem) noexcept override;
     void PollEvents() override;
     void SwapBuffers() override;
     [[nodiscard]] bool IsCloseRequested() const noexcept override;

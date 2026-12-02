@@ -1031,6 +1031,7 @@ void EngineCore::Init() {
     Gameplay::RegisterDefaultGameplayActions(*m_inputSystem);
     m_inputMap.Apply(*m_inputSystem);
     m_windowManager->AttachInputSystem(m_inputSystem.get());
+    m_windowManager->AttachGamepadInputSystem(m_gamepadInputSystem.get());
 
     // AudioDevice twenty-ninth: no dependencies of its own. Lightweight UI hosts (Hub/Setup) opt
     // into skipAudio to avoid opening an unused OS audio stream; otherwise prefers miniaudio
