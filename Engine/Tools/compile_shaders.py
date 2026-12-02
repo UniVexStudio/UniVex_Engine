@@ -972,7 +972,14 @@ def emit_builtin_registry(shader_dir: Path, header_path: Path, compiler_kind: st
                     sym, stored_bytes = unique_blobs[digest]
                     entries.append((shader_path.name, stage_enum, mask, sym, len(stored_bytes)))
 
-    import struct
+    spv_out_dir = header_path.parent / "BakedSpirv"
+    spv_out_dir.mkdir(parents=True, exist_ok=True)
+    expected_spv_names = {f"{sym}.spv" for sym, _ in unique_blobs.values()}
+    for old_spv in spv_out_dir.glob("*.spv"):
+        if old_spv.name not in expected_spv_names:
+            old_spv.unlink()
+    for sym, data in unique_blobs.values():
+        (spv_out_dir / f"{sym}.spv").write_bytes(data)
 
     h_lines: List[str] = [
         "// Copyright (c) 2026 Westward Studio. All Rights Reserved.",
@@ -1021,13 +1028,8 @@ def emit_builtin_registry(shader_dir: Path, header_path: Path, compiler_kind: st
         "",
     ]
 
-    for sym, data in unique_blobs.values():
-        words = [w[0] for w in struct.iter_unpack("<I", data)]
-        c_lines.append(f"constexpr std::uint32_t {sym}[] = {{")
-        for offset in range(0, len(words), 12):
-            chunk = ",".join(f"0x{w:08x}U" for w in words[offset:offset + 12])
-            c_lines.append(f"    {chunk},")
-        c_lines.append("};")
+    for sym, _ in unique_blobs.values():
+        c_lines.append(f'#include "BakedSpirv/{sym}.inc"')
 
     c_lines.append("")
     c_lines.append("struct RelevantMaskEntry {")

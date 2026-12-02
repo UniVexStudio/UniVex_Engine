@@ -54,10 +54,12 @@
 #include "mesh_component.h"
 #include "primitive_mesh_component.h"
 #include "surface_instance_component.h"
+#include "terrain_3d.h"
 #include "transform_component.h"
 #include "ui_button_component.h"
 #include "ui_image_component.h"
 #include "ui_text_component.h"
+#include "water_3d.h"
 #include "world_transform_component.h"
 #include "entity_manager.h"
 #include "decal_3d.h"
@@ -5907,6 +5909,77 @@ TEST_F(Renderer3DTest, GBufferMotionVectorsAndFroxelFogRecordPasses) {
         }
     }
     EXPECT_EQ(froxelFogEnabledUniform, 1);
+}
+
+TEST_F(Renderer3DTest, TerrainAndWaterRecordDrawCalls) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    const Scene::Entity terrainEntity = entityManager.CreateEntity();
+    Scene::TransformComponent terrainTf{};
+    terrainTf.localPosition = Math::Vector3{0.0F, -4.0F, -15.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(terrainEntity, terrainTf);
+    Scene::WorldTransformComponent terrainWorld{};
+    terrainWorld.worldPosition = terrainTf.localPosition;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(terrainEntity, terrainWorld);
+    Scene::Terrain3DComponent terrain{};
+    terrain.resolution = 17U;
+    terrain.size = Math::Vector2{32.0F, 32.0F};
+    terrain.heightScale = 4.0F;
+    terrain.heightData.assign(17U * 17U, 0.25F);
+    entityManager.AddComponent<Scene::Terrain3DComponent>(terrainEntity, std::move(terrain));
+
+    const Scene::Entity waterEntity = entityManager.CreateEntity();
+    Scene::TransformComponent waterTf{};
+    waterTf.localPosition = Math::Vector3{0.0F, -2.0F, -15.0F};
+    waterTf.localScale = Math::Vector3{16.0F, 1.0F, 16.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(waterEntity, waterTf);
+    Scene::WorldTransformComponent waterWorld{};
+    waterWorld.worldPosition = waterTf.localPosition;
+    waterWorld.worldScale = waterTf.localScale;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(waterEntity, waterWorld);
+    entityManager.AddComponent<Scene::Water3DComponent>(waterEntity, Scene::Water3DComponent{});
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.terrainDrawCallsRecorded, 0U);
+    EXPECT_GT(diagnostics.waterDrawCallsRecorded, 0U);
+}
+
+TEST_F(Renderer3DTest, HiZOcclusionCullsOccludedMeshAcrossFrames) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    // Large occluder box right in front of the camera (camera is at 0,0,0 looking down -Z).
+    const Scene::Entity occluder = entityManager.CreateEntity();
+    Scene::TransformComponent occTf{};
+    occTf.localPosition = Math::Vector3{0.0F, 0.0F, -0.5F};
+    occTf.localScale = Math::Vector3{2.0F, 2.0F, 0.2F};
+    sceneGraph.AttachTransform(entityManager, occluder, occTf);
+    Scene::PrimitiveMeshComponent occMesh{};
+    occMesh.kind = Scene::PrimitiveMeshKind::Cube;
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(occluder, occMesh);
+    Scene::Occluder3DComponent occComp{};
+    occComp.halfExtents = Math::Vector3{1.0F, 1.0F, 0.1F};
+    occComp.enabled = true;
+    entityManager.AddComponent<Scene::Occluder3DComponent>(occluder, occComp);
+    sceneGraph.Update(entityManager);
+
+    // Small mesh far behind the occluder.
+    const Scene::Entity occluded = MakePrimitiveEntity(
+        Math::Vector3{0.0F, 0.0F, -20.0F},
+        Scene::PrimitiveMeshComponent{Scene::PrimitiveMeshKind::Cube, Math::Vector3{1.0F, 1.0F, 1.0F}});
+
+    WaitUntilShadowProgramReady();
+    // Frame 1 builds the previous-frame Hi-Z pyramid from the occluder.
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    // Disable the analytic occluder on Frame 2 so Hi-Z pyramid culling is exercised directly.
+    entityManager.GetComponent<Scene::Occluder3DComponent>(occluder).enabled = false;
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.hizCulledItems, 0U);
+    (void)occluded;
 }
 
 } // namespace AE::Render::Tests

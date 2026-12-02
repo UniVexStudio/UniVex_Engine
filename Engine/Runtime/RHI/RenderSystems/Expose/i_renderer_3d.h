@@ -381,6 +381,13 @@ struct Renderer3DFrameDiagnostics final {
     bool giShL2Uploaded = false;
     std::uint32_t pmremProbeMipLevels = 0U;
     std::size_t areaLightsUploaded = 0U;
+    std::size_t terrainDrawCallsRecorded = 0U;
+    std::size_t waterDrawCallsRecorded = 0U;
+    std::size_t hizCulledItems = 0U;
+    std::size_t residencyMipUpdates = 0U;
+    std::size_t gpuSkinnedMeshes = 0U;
+    std::size_t vfxRibbonDrawCallsRecorded = 0U;
+    std::size_t vfxGpuIndirectDrawCallsRecorded = 0U;
 };
 
 /// IRenderer3D is the engine's final per-frame render orchestrator (the spec's `Renderer3D`,

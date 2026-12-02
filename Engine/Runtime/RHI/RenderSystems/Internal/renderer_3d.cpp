@@ -80,6 +80,11 @@
 #include "shader_program.h"
 #include "ui_runtime.h"
 #include "vfx_sprite_renderer.h"
+#include "hiz_occlusion.h"
+#include "mesh_skin_compute.h"
+#include "terrain_3d.h"
+#include "texture_residency_planner.h"
+#include "water_3d.h"
 
 namespace AE::Render {
 
@@ -1106,6 +1111,7 @@ struct Renderer3D::Impl {
         TextureHandle wboitRevealTarget = kInvalidTextureHandle;
         TextureHandle gBufferNormalTarget = kInvalidTextureHandle;
         TextureHandle velocityTarget = kInvalidTextureHandle;
+        TextureHandle waterBackdropTarget = kInvalidTextureHandle;
     };
 
     /// Bounded on purpose. A caller that resizes to a genuinely new size every frame - a window
@@ -1305,7 +1311,33 @@ struct Renderer3D::Impl {
     TextureHandle froxelFogTexture = kInvalidTextureHandle;
     TextureHandle gBufferNormalTarget = kInvalidTextureHandle;
     TextureHandle velocityTarget = kInvalidTextureHandle;
+    TextureHandle waterBackdropTarget = kInvalidTextureHandle;
     std::shared_ptr<Shader::ShaderProgram> gBufferMotionProgram;
+    std::shared_ptr<Shader::ShaderProgram> waterProgram;
+    BufferHandle waterGridVertexBuffer = kInvalidBufferHandle;
+    BufferHandle waterGridIndexBuffer = kInvalidBufferHandle;
+    std::uint32_t waterGridIndexCount = 0U;
+    struct TerrainGpuCache final {
+        BufferHandle vertexBuffer = kInvalidBufferHandle;
+        BufferHandle indexBuffer = kInvalidBufferHandle;
+        std::uint32_t indexCount = 0U;
+        std::uint64_t geometryHash = 0U;
+        Math::Aabb localBounds{};
+        std::uint64_t lastSeenFrame = 0U;
+    };
+    std::unordered_map<std::uint64_t, TerrainGpuCache> terrainCache;
+    std::unique_ptr<MeshSkinCompute> meshSkinCompute;
+    struct TextureResidencyEntry final {
+        std::uint32_t width = 0U;
+        std::uint32_t height = 0U;
+        std::uint32_t mipLevels = 1U;
+        std::uint32_t residentMip = 0U;
+        float screenSizePixels = 0.0F;
+    };
+    std::unordered_map<Asset::AssetGuid, TextureResidencyEntry> textureResidency;
+    HiZDepthPyramid hiZPyramid;
+    Math::Matrix4x4 previousHiZViewProjection{};
+    bool hiZHistoryValid = false;
     PipelineHandle ssrComputeProgram = kInvalidPipelineHandle;
     PipelineHandle froxelFogComputeProgram = kInvalidPipelineHandle;
     std::unordered_map<Scene::Entity, ReflectionProbeGpuCache> reflectionProbeCaptures;
@@ -2191,6 +2223,7 @@ struct Renderer3D::Impl {
         DestroyTextureIfValid(renderDevice, set.wboitRevealTarget);
         DestroyTextureIfValid(renderDevice, set.gBufferNormalTarget);
         DestroyTextureIfValid(renderDevice, set.velocityTarget);
+        DestroyTextureIfValid(renderDevice, set.waterBackdropTarget);
     }
 
     void RecreateTargetSetsForProfileFormatChange() {
@@ -2210,6 +2243,7 @@ struct Renderer3D::Impl {
         ssrTarget = kInvalidTextureHandle;
         gBufferNormalTarget = kInvalidTextureHandle;
         velocityTarget = kInvalidTextureHandle;
+        waterBackdropTarget = kInvalidTextureHandle;
         if (activeW > 0U && activeH > 0U) {
             if (std::optional<SizedTargetSet> recreated = CreateTargetSet(activeW, activeH);
                 recreated.has_value()) {
@@ -2386,6 +2420,85 @@ struct Renderer3D::Impl {
         return true;
     }
 
+    [[nodiscard]] bool EnsureWaterBackdropTarget() {
+        SizedTargetSet* const set = ActiveTargetSetMutable();
+        if (set == nullptr || targetWidth == 0U || targetHeight == 0U) {
+            return false;
+        }
+        if (set->waterBackdropTarget == kInvalidTextureHandle) {
+            const TextureFormat sceneColorFormat =
+                SceneColorTargetFormat(renderDevice, rendererProfileResolution.effective);
+            set->waterBackdropTarget = renderDevice.CreateTexture(
+                TextureDesc{targetWidth, targetHeight, sceneColorFormat, 1});
+            if (set->waterBackdropTarget == kInvalidTextureHandle &&
+                sceneColorFormat != TextureFormat::RGBA8Unorm) {
+                set->waterBackdropTarget = renderDevice.CreateTexture(
+                    TextureDesc{targetWidth, targetHeight, TextureFormat::RGBA8Unorm, 1});
+            }
+        }
+        if (set->waterBackdropTarget == kInvalidTextureHandle) {
+            return false;
+        }
+        waterBackdropTarget = set->waterBackdropTarget;
+        return true;
+    }
+
+    [[nodiscard]] bool EnsureWaterGridMesh() {
+        if (waterGridVertexBuffer != kInvalidBufferHandle &&
+            waterGridIndexBuffer != kInvalidBufferHandle && waterGridIndexCount > 0U) {
+            return true;
+        }
+        constexpr std::uint32_t kGridDivs = 16U;
+        constexpr std::uint32_t kVertsPerSide = kGridDivs + 1U;
+        std::vector<Asset::MeshVertex> vertices;
+        std::vector<std::uint32_t> indices;
+        vertices.reserve(static_cast<std::size_t>(kVertsPerSide) * kVertsPerSide);
+        indices.reserve(static_cast<std::size_t>(kGridDivs) * kGridDivs * 6U);
+        for (std::uint32_t r = 0U; r < kVertsPerSide; ++r) {
+            const float v = static_cast<float>(r) / static_cast<float>(kGridDivs);
+            const float z = v - 0.5F;
+            for (std::uint32_t c = 0U; c < kVertsPerSide; ++c) {
+                const float u = static_cast<float>(c) / static_cast<float>(kGridDivs);
+                const float x = u - 0.5F;
+                vertices.push_back(Asset::MeshVertex{
+                    Math::Vector3{x, 0.0F, z}, Math::Vector3{0.0F, 1.0F, 0.0F}, u, v});
+            }
+        }
+        for (std::uint32_t r = 0U; r < kGridDivs; ++r) {
+            for (std::uint32_t c = 0U; c < kGridDivs; ++c) {
+                const std::uint32_t i00 = r * kVertsPerSide + c;
+                const std::uint32_t i10 = i00 + 1U;
+                const std::uint32_t i01 = (r + 1U) * kVertsPerSide + c;
+                const std::uint32_t i11 = i01 + 1U;
+                indices.push_back(i00);
+                indices.push_back(i01);
+                indices.push_back(i10);
+                indices.push_back(i10);
+                indices.push_back(i01);
+                indices.push_back(i11);
+            }
+        }
+        const std::span<const std::byte> vBytes =
+            std::as_bytes(std::span<const Asset::MeshVertex>(vertices));
+        const std::span<const std::byte> iBytes =
+            std::as_bytes(std::span<const std::uint32_t>(indices));
+        waterGridVertexBuffer =
+            renderDevice.CreateBuffer(BufferDesc{vBytes.size(), BufferUsage::Vertex}, vBytes);
+        waterGridIndexBuffer =
+            renderDevice.CreateBuffer(BufferDesc{iBytes.size(), BufferUsage::Index}, iBytes);
+        if (waterGridVertexBuffer == kInvalidBufferHandle ||
+            waterGridIndexBuffer == kInvalidBufferHandle) {
+            DestroyBufferIfValid(renderDevice, waterGridVertexBuffer);
+            DestroyBufferIfValid(renderDevice, waterGridIndexBuffer);
+            waterGridVertexBuffer = kInvalidBufferHandle;
+            waterGridIndexBuffer = kInvalidBufferHandle;
+            waterGridIndexCount = 0U;
+            return false;
+        }
+        waterGridIndexCount = static_cast<std::uint32_t>(indices.size());
+        return true;
+    }
+
     [[nodiscard]] bool EnsureClusteredLightBuffers() {
         if (rendererProfileResolution.effective != Platform::RendererProfile::ForwardPlus ||
             renderDevice.GetCapabilities().storageBuffers == RenderFeatureSupport::Unsupported) {
@@ -2436,6 +2549,7 @@ struct Renderer3D::Impl {
         ssrTarget = set.ssrTarget;
         gBufferNormalTarget = set.gBufferNormalTarget;
         velocityTarget = set.velocityTarget;
+        waterBackdropTarget = set.waterBackdropTarget;
         targetWidth = width;
         targetHeight = height;
     }
@@ -2949,6 +3063,9 @@ struct Renderer3D::Impl {
             return fallbackHandle;
         }
         textureCache.emplace(textureGuid, handle);
+        textureResidency[textureGuid] = TextureResidencyEntry{
+            desc.width, desc.height, std::max(desc.mipLevels, 1U), 0U,
+            static_cast<float>(std::max(desc.width, desc.height))};
         return handle;
     }
 
@@ -3774,7 +3891,16 @@ struct Renderer3D::Impl {
                 skinning[index] = correctedModel * mesh.joints[index].inverseBindMatrix;
             }
         }
-        if (!Asset::TrySkinMesh(mesh, skinning, vertices) || vertices.empty()) {
+        bool skinnedOnGpu = false;
+        if (mesh.vertices.size() >= 64U && meshSkinCompute != nullptr &&
+            meshSkinCompute->IsReady()) {
+            skinnedOnGpu = meshSkinCompute->Skin(mesh, skinning, vertices);
+            if (skinnedOnGpu) {
+                ++lastFrameDiagnostics.gpuSkinnedMeshes;
+            }
+        }
+        if (!skinnedOnGpu &&
+            (!Asset::TrySkinMesh(mesh, skinning, vertices) || vertices.empty())) {
             return nullptr;
         }
         Math::Aabb skinnedBounds{vertices.front().position, vertices.front().position};
@@ -3988,6 +4114,13 @@ struct Renderer3D::Impl {
                     (!frustumCullingFrozen && !frustum.Intersects(worldBounds)) ||
                     (!(surfaceInstance != nullptr && surfaceInstance->ignoreOcclusionCulling) &&
                      Scene::IsOccluder3DAabbDrawHidden(occluders, viewPosition, worldBounds))) {
+                    return;
+                }
+                if (!probeCaptureViewActive && !frustumCullingFrozen && hiZHistoryValid &&
+                    hiZPyramid.IsValid() &&
+                    !(surfaceInstance != nullptr && surfaceInstance->ignoreOcclusionCulling) &&
+                    !hiZPyramid.TestWorldAabbVisible(worldBounds, previousHiZViewProjection)) {
+                    ++lastFrameDiagnostics.hizCulledItems;
                     return;
                 }
                 const float sortDepth = frustum.planes[4U].GetSignedDistance(worldBounds.GetCenter());
@@ -4213,6 +4346,13 @@ struct Renderer3D::Impl {
                 }
                 if (!(surface != nullptr && surface->ignoreOcclusionCulling) &&
                     Scene::IsOccluder3DAabbDrawHidden(occluders, viewPosition, cullBounds)) {
+                    return;
+                }
+                if (!probeCaptureViewActive && !frustumCullingFrozen && hiZHistoryValid &&
+                    hiZPyramid.IsValid() &&
+                    !(surface != nullptr && surface->ignoreOcclusionCulling) &&
+                    !hiZPyramid.TestWorldAabbVisible(cullBounds, previousHiZViewProjection)) {
+                    ++lastFrameDiagnostics.hizCulledItems;
                     return;
                 }
                 const float sortDepth = frustum.planes[4U].GetSignedDistance(cacheEntry.worldBounds.GetCenter());
@@ -6115,6 +6255,26 @@ Renderer3D::Renderer3D(IRenderDevice& renderDevice, IRenderSystem& renderSystem,
     gBufferMotionDesc.debugName = "GBufferMotionVectors";
     m_impl->gBufferMotionProgram = shaderManager.CreateProgram(gBufferMotionDesc);
 
+    Shader::ShaderProgramDesc waterDesc;
+    waterDesc.virtualFilePath = std::string(Shader::BuiltIn::kWaterVirtualPath);
+    waterDesc.embeddedFallbackSourceCode = std::string(Shader::BuiltIn::kWaterSource);
+    waterDesc.vertexLayout = MeshVertexLayout();
+    waterDesc.vertexStride = static_cast<std::uint32_t>(sizeof(Asset::MeshVertex));
+    waterDesc.depthTestEnabled = true;
+    waterDesc.depthWriteEnabled = false;
+    waterDesc.blendMode = PipelineBlendMode::SourceAlphaOver;
+    waterDesc.cullMode = CullMode::None;
+    waterDesc.debugName = "WaterSurface";
+    m_impl->waterProgram = shaderManager.CreateProgram(waterDesc);
+
+    if (initialCaps.storageBuffers != RenderFeatureSupport::Unsupported) {
+        m_impl->meshSkinCompute =
+            std::make_unique<MeshSkinCompute>(m_impl->renderDevice, m_impl->computeSystem);
+        if (!m_impl->meshSkinCompute->Initialize()) {
+            m_impl->meshSkinCompute.reset();
+        }
+    }
+
     if (initialCaps.storageBuffers != RenderFeatureSupport::Unsupported &&
         initialCaps.halfFloatColorTargets != RenderFeatureSupport::Unsupported) {
         const bool isVulkan = renderDevice.GetBackendName().starts_with("Vulkan");
@@ -6384,6 +6544,15 @@ Renderer3D::~Renderer3D() {
         m_impl->computeSystem.DestroyProgram(m_impl->froxelFogComputeProgram);
         m_impl->froxelFogComputeProgram = kInvalidPipelineHandle;
     }
+    m_impl->meshSkinCompute.reset();
+    DestroyBufferIfValid(m_impl->renderDevice, m_impl->waterGridVertexBuffer);
+    DestroyBufferIfValid(m_impl->renderDevice, m_impl->waterGridIndexBuffer);
+    for (const auto& [terrainKey, terrainEntry] : m_impl->terrainCache) {
+        static_cast<void>(terrainKey);
+        DestroyBufferIfValid(m_impl->renderDevice, terrainEntry.vertexBuffer);
+        DestroyBufferIfValid(m_impl->renderDevice, terrainEntry.indexBuffer);
+    }
+    m_impl->terrainCache.clear();
     DestroyBufferIfValid(m_impl->renderDevice, m_impl->particleVertexBuffer);
     DestroyBufferIfValid(m_impl->renderDevice, m_impl->uiVertexBuffer);
     for (const BufferHandle extraUiBuffer : m_impl->uiVertexBuffers) {
@@ -7442,6 +7611,38 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     m_impl->visibilitySet.frustumTestsDisabled = frustumCullingFrozen;
     m_impl->meshRenderer.CullVisibilitySetInto(m_impl->visibilitySet, frustum, queue);
 
+    if (!capturingProbe && !m_impl->textureResidency.empty()) {
+        std::vector<Asset::AssetGuid> residencyGuids;
+        std::vector<TextureResidencyRequest> residencyRequests;
+        residencyGuids.reserve(m_impl->textureResidency.size());
+        residencyRequests.reserve(m_impl->textureResidency.size());
+        for (const auto& [texGuid, entry] : m_impl->textureResidency) {
+            if (!m_impl->textureCache.contains(texGuid)) {
+                continue;
+            }
+            residencyGuids.push_back(texGuid);
+            TextureResidencyRequest req{};
+            req.width = entry.width;
+            req.height = entry.height;
+            req.mipLevels = entry.mipLevels;
+            req.currentResidentMip = entry.residentMip;
+            req.screenSizePixels = static_cast<float>(std::max(m_impl->targetWidth, m_impl->targetHeight));
+            req.importance = 1.0F;
+            residencyRequests.push_back(req);
+        }
+        if (!residencyRequests.empty()) {
+            const std::vector<std::uint32_t> plannedMips =
+                PlanTextureResidency(residencyRequests, TextureResidencyConfig{});
+            for (std::size_t idx = 0U; idx < plannedMips.size(); ++idx) {
+                auto& entry = m_impl->textureResidency[residencyGuids[idx]];
+                if (plannedMips[idx] != entry.residentMip) {
+                    entry.residentMip = plannedMips[idx];
+                    ++m_impl->lastFrameDiagnostics.residencyMipUpdates;
+                }
+            }
+        }
+    }
+
     // The decal pass, run against the same frame data the mesh pass just built: the receiving
     // surfaces are already resolved, placed and bounds-transformed, so this asks where each decal's
     // volume lands rather than walking the scene a second time to find out what it landed on.
@@ -7675,8 +7876,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
 
     renderGraph.AddPass(
         "MainColor", std::span<const RenderGraphResourceUse>{mainResources.data(), mainResourceCount},
-        [this, &queue, &frameUniforms, wboitActive, skyActive, shadowsReady, &lightSpaceMatrices,
-             &cascadeSplits, shadowOpacity, shadowBias, floorActive, floorSettings,
+        [this, &entityManager, &frustum, &queue, &frameUniforms, wboitActive, skyActive, shadowsReady,
+             &lightSpaceMatrices, &cascadeSplits, shadowOpacity, shadowBias, floorActive, floorSettings,
              viewProjection, viewPosition, lights](ICommandBuffer& commandBuffer) {
             RenderPassDesc passDesc;
             passDesc.colorAttachment = m_impl->colorTarget;
@@ -7746,7 +7947,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                         [this](const std::string_view texPath, const std::string_view matPath) {
                             return m_impl->ResolveVfxBatchAppearance(texPath, matPath);
                         },
-                        &m_impl->lastFrameDiagnostics.vfxInstancesDrawn);
+                        &m_impl->lastFrameDiagnostics.vfxInstancesDrawn,
+                        &m_impl->lastFrameDiagnostics.vfxGpuIndirectDrawCallsRecorded);
             }
             // WP3: the occlusion proxies go last, after every opaque writer of this pass, so a
             // zero-sample bracket means "behind everything that was drawn this frame".
@@ -7939,8 +8141,256 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                     ++m_impl->lastFrameDiagnostics.glDrawCallsIssued;
                 }
             }
+            if (!m_impl->probeCaptureViewActive) {
+                const Asset::MaterialAsset& terrainMaterial = kDefaultLitMaterial;
+                const MaterialGpuResources& terrainMatRes = m_impl->defaultLitMaterialResources;
+                Shader::ShaderProgram* const terrainProg =
+                    MeshColorProgram(terrainMatRes, false);
+                if (terrainProg != nullptr) {
+                    entityManager.ForEach<Scene::Terrain3DComponent, Scene::WorldTransformComponent>(
+                        [&](const Scene::Entity entity, const Scene::Terrain3DComponent& terrain,
+                            const Scene::WorldTransformComponent& world) {
+                            if (IsHiddenInHierarchy(entityManager, entity) ||
+                                !Scene::IsTerrain3DComponentValid(terrain) ||
+                                !Scene::IsWorldTransformComponentValid(world)) {
+                                return;
+                            }
+                            const Math::Matrix4x4 modelMatrix = Math::Matrix4x4::ComposeTrs(
+                                world.worldPosition, world.worldRotation, world.worldScale);
+                            if (!IsFiniteMatrix(modelMatrix)) {
+                                return;
+                            }
+                            const Math::Aabb localBounds = Scene::Terrain3D::LocalBounds(terrain);
+                            const Math::Aabb worldBounds = localBounds.Transform(modelMatrix);
+                            if (!frustum.Intersects(worldBounds)) {
+                                return;
+                            }
+                            std::uint64_t geoHash = 1469598103934665603ULL;
+                            const auto mixHash = [&geoHash](const std::uint64_t v) noexcept {
+                                geoHash ^= v;
+                                geoHash *= 1099511628211ULL;
+                            };
+                            mixHash(terrain.resolution);
+                            mixHash(static_cast<std::uint64_t>(terrain.heightData.size()));
+                            mixHash(static_cast<std::uint64_t>(std::lround(terrain.size.x * 100.0F)));
+                            mixHash(static_cast<std::uint64_t>(std::lround(terrain.size.y * 100.0F)));
+                            mixHash(static_cast<std::uint64_t>(std::lround(terrain.heightScale * 100.0F)));
+                            if (!terrain.heightData.empty()) {
+                                const std::size_t step = std::max<std::size_t>(1U, terrain.heightData.size() / 16U);
+                                for (std::size_t hIdx = 0U; hIdx < terrain.heightData.size(); hIdx += step) {
+                                    mixHash(static_cast<std::uint64_t>(std::lround(terrain.heightData[hIdx] * 10000.0F)));
+                                }
+                            }
+                            const std::uint64_t key = static_cast<std::uint64_t>(entity.index);
+                            auto& cached = m_impl->terrainCache[key];
+                            cached.lastSeenFrame = m_impl->gpuTimingFrame;
+                            if (cached.vertexBuffer == kInvalidBufferHandle ||
+                                cached.indexBuffer == kInvalidBufferHandle ||
+                                cached.geometryHash != geoHash) {
+                                Math::Matrix4x4 invWorld{};
+                                Math::Vector3 localCam = viewPosition;
+                                Math::Frustum localFrustum = frustum;
+                                if (Math::TryInverse(modelMatrix, invWorld)) {
+                                    localCam = Math::TransformPoint(invWorld, viewPosition);
+                                    localFrustum = Math::Frustum::FromViewProjection(
+                                        frameUniforms.viewProjection * modelMatrix);
+                                }
+                                Asset::MeshAsset cdlodMesh{};
+                                if (!Scene::Terrain3D::GenerateCdlodMesh(
+                                        terrain, localCam, localFrustum, cdlodMesh, 9U, 4U) ||
+                                    cdlodMesh.vertices.empty() || cdlodMesh.indices.empty()) {
+                                    if (!Scene::Terrain3D::GenerateMesh(terrain, 0U, cdlodMesh) ||
+                                        cdlodMesh.vertices.empty() || cdlodMesh.indices.empty()) {
+                                        return;
+                                    }
+                                }
+                                DestroyBufferIfValid(m_impl->renderDevice, cached.vertexBuffer);
+                                DestroyBufferIfValid(m_impl->renderDevice, cached.indexBuffer);
+                                const std::span<const std::byte> vBytes =
+                                    std::as_bytes(std::span<const Asset::MeshVertex>(cdlodMesh.vertices));
+                                const std::span<const std::byte> iBytes =
+                                    std::as_bytes(std::span<const std::uint32_t>(cdlodMesh.indices));
+                                cached.vertexBuffer = m_impl->renderDevice.CreateBuffer(
+                                    BufferDesc{vBytes.size(), BufferUsage::Vertex}, vBytes);
+                                cached.indexBuffer = m_impl->renderDevice.CreateBuffer(
+                                    BufferDesc{iBytes.size(), BufferUsage::Index}, iBytes);
+                                cached.indexCount = static_cast<std::uint32_t>(cdlodMesh.indices.size());
+                                cached.geometryHash = geoHash;
+                                cached.localBounds = cdlodMesh.localBounds;
+                            }
+                            if (cached.vertexBuffer == kInvalidBufferHandle ||
+                                cached.indexBuffer == kInvalidBufferHandle ||
+                                cached.indexCount == 0U) {
+                                return;
+                            }
+                            terrainProg->SetMatrix4x4("uModel", modelMatrix);
+                            terrainProg->SetMatrix3x3("uNormalMatrix",
+                                                      Impl::ComputeNormalMatrix(modelMatrix));
+                            m_impl->ApplyFrameAndMaterialUniforms(
+                                *terrainProg, terrainMaterial, frameUniforms, false);
+                            terrainProg->SetVector3("uAlbedoColor", Math::Vector3{0.42F, 0.56F, 0.34F});
+                            terrainProg->SetInt("uMeshRenderLayers", 1);
+                            terrainProg->SetFloat("uSurfaceOpacity", 1.0F);
+                            terrainProg->ApplyTo(commandBuffer);
+                            m_impl->BindMaterialTextures(terrainMatRes, frameUniforms, commandBuffer);
+                            commandBuffer.BindVertexBuffer(cached.vertexBuffer, 0U);
+                            commandBuffer.BindIndexBuffer(cached.indexBuffer);
+                            commandBuffer.DrawIndexed(cached.indexCount, 1U, 0U);
+                            ++m_impl->lastFrameDiagnostics.terrainDrawCallsRecorded;
+                            if (m_impl->renderDevice.GetBackendName() == "OpenGL") {
+                                ++m_impl->lastFrameDiagnostics.glDrawCallsIssued;
+                            }
+                        });
+                }
+            }
             commandBuffer.EndRenderPass();
         });
+
+    struct WaterDrawEntry final {
+        Math::Matrix4x4 model{};
+        Scene::Water3DComponent water{};
+    };
+    std::vector<WaterDrawEntry> waterDraws;
+    if (!capturingProbe && m_impl->waterProgram != nullptr && m_impl->waterProgram->IsValid()) {
+        entityManager.ForEach<Scene::Water3DComponent, Scene::WorldTransformComponent>(
+            [&](const Scene::Entity entity, const Scene::Water3DComponent& water,
+                const Scene::WorldTransformComponent& world) {
+                if (IsHiddenInHierarchy(entityManager, entity) ||
+                    !Scene::IsWater3DComponentValid(water) ||
+                    !Scene::IsWorldTransformComponentValid(world)) {
+                    return;
+                }
+                const Math::Matrix4x4 modelMatrix = Math::Matrix4x4::ComposeTrs(
+                    world.worldPosition, world.worldRotation, world.worldScale);
+                if (!IsFiniteMatrix(modelMatrix)) {
+                    return;
+                }
+                const Math::Aabb worldBounds =
+                    Scene::Water3D::LocalBounds(water).Transform(modelMatrix);
+                if (!frustumCullingFrozen && !frustum.Intersects(worldBounds)) {
+                    return;
+                }
+                waterDraws.push_back(WaterDrawEntry{modelMatrix, water});
+            });
+    }
+    if (!waterDraws.empty() && m_impl->EnsureWaterGridMesh() &&
+        m_impl->EnsureWaterBackdropTarget()) {
+        const RenderGraphResourceHandle waterBackdropResource =
+            renderGraph.ImportTexture(m_impl->waterBackdropTarget, "WaterBackdrop");
+        const bool canCopyColor =
+            m_impl->taaResolveProgram != nullptr && m_impl->taaResolveProgram->IsValid();
+        if (canCopyColor) {
+            const std::array<RenderGraphResourceUse, 2U> copyResources{
+                RenderGraphResourceUse{colorResource, RenderGraphResourceAccess::Read},
+                RenderGraphResourceUse{waterBackdropResource, RenderGraphResourceAccess::Write}};
+            renderGraph.AddPass(
+                "WaterBackdropCopy", copyResources,
+                [this](ICommandBuffer& commandBuffer) {
+                    RenderPassDesc passDesc;
+                    passDesc.colorAttachment = m_impl->waterBackdropTarget;
+                    passDesc.depthAttachment = kInvalidTextureHandle;
+                    passDesc.colorLoadOp = LoadOp::Clear;
+                    passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+                    commandBuffer.BeginRenderPass(passDesc);
+                    m_impl->taaResolveProgram->SetInt("uCurrentColorTexture", 0);
+                    m_impl->taaResolveProgram->SetInt("uHistoryColorTexture", 1);
+                    m_impl->taaResolveProgram->SetInt("uDepthTexture", 2);
+                    m_impl->taaResolveProgram->SetInt("uHistoryValid", 0);
+                    m_impl->taaResolveProgram->SetFloat("uHistoryWeight", 0.0F);
+                    m_impl->taaResolveProgram->SetVector2(
+                        "uTexelSize",
+                        Math::Vector2{1.0F / static_cast<float>(std::max(m_impl->targetWidth, 1U)),
+                                      1.0F / static_cast<float>(std::max(m_impl->targetHeight, 1U))});
+                    m_impl->taaResolveProgram->ApplyTo(commandBuffer);
+                    commandBuffer.BindTexture(m_impl->colorTarget, 0U);
+                    commandBuffer.BindTexture(m_impl->colorTarget, 1U);
+                    commandBuffer.BindTexture(m_impl->depthTarget, 2U);
+                    if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->clampLinearSampler, 0U);
+                        commandBuffer.BindSampler(m_impl->clampLinearSampler, 1U);
+                    }
+                    if (m_impl->shadowPointSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->shadowPointSampler, 2U);
+                    }
+                    commandBuffer.Draw(3);
+                    commandBuffer.EndRenderPass();
+                });
+        }
+        const std::array<RenderGraphResourceUse, 3U> waterResources{
+            RenderGraphResourceUse{waterBackdropResource, RenderGraphResourceAccess::Read},
+            RenderGraphResourceUse{depthResource, RenderGraphResourceAccess::Read},
+            RenderGraphResourceUse{colorResource, RenderGraphResourceAccess::Write}};
+        const float waterDepthNdcScale =
+            m_impl->renderDevice.UsesZeroToOneDepthBuffer() ? 1.0F : 2.0F;
+        const float waterDepthNdcBias =
+            m_impl->renderDevice.UsesZeroToOneDepthBuffer() ? 0.0F : -1.0F;
+        renderGraph.AddPass(
+            "WaterSurface", waterResources,
+            [this, waterDraws = std::move(waterDraws), effectiveViewProjection, viewPosition,
+             isOrthographic, canCopyColor, waterDepthNdcScale, waterDepthNdcBias](
+                ICommandBuffer& commandBuffer) {
+                RenderPassDesc passDesc;
+                passDesc.colorAttachment = m_impl->colorTarget;
+                passDesc.depthAttachment = m_impl->depthTarget;
+                passDesc.colorLoadOp = LoadOp::Load;
+                passDesc.depthLoadOp = LoadOp::Load;
+                commandBuffer.BeginRenderPass(passDesc);
+                const TextureHandle backdropTex =
+                    canCopyColor ? m_impl->waterBackdropTarget : m_impl->fallbackWhiteTexture;
+                for (const WaterDrawEntry& entry : waterDraws) {
+                    const Math::Matrix3x3 n3 = Impl::ComputeNormalMatrix(entry.model);
+                    Math::Matrix4x4 normalMat4 = Math::Matrix4x4::Identity();
+                    for (std::size_t r = 0U; r < 3U; ++r) {
+                        for (std::size_t c = 0U; c < 3U; ++c) {
+                            normalMat4.m[r][c] = n3.m[r][c];
+                        }
+                    }
+                    m_impl->waterProgram->SetMatrix4x4("uModel", entry.model);
+                    m_impl->waterProgram->SetMatrix4x4("uNormalMatrix", normalMat4);
+                    m_impl->waterProgram->SetMatrix4x4("uViewProjection", effectiveViewProjection);
+                    m_impl->waterProgram->SetFloat("uWaterTime", m_impl->skyTimeSeconds);
+                    m_impl->waterProgram->SetFloat("uWaveAmplitude", entry.water.waveAmplitude);
+                    m_impl->waterProgram->SetFloat("uWaveFrequency", entry.water.waveFrequency);
+                    m_impl->waterProgram->SetFloat("uWaveSpeed", entry.water.waveSpeed);
+                    m_impl->waterProgram->SetVector3("uViewPosition", viewPosition);
+                    m_impl->waterProgram->SetInt("uOrthographic", isOrthographic ? 1 : 0);
+                    m_impl->waterProgram->SetVector3("uCameraForward", m_impl->skyCameraForward);
+                    m_impl->waterProgram->SetVector3("uSunDirection", m_impl->sunDirection);
+                    m_impl->waterProgram->SetVector3("uSunColor", m_impl->sunColor);
+                    m_impl->waterProgram->SetFloat("uSunEnergy", m_impl->sunEnergy);
+                    m_impl->waterProgram->SetVector3("uDeepColor", entry.water.deepColor);
+                    m_impl->waterProgram->SetVector3("uShallowColor", entry.water.shallowColor);
+                    m_impl->waterProgram->SetVector3("uFoamColor", entry.water.foamColor);
+                    m_impl->waterProgram->SetFloat("uClarity", entry.water.clarity);
+                    m_impl->waterProgram->SetFloat("uRefractionStrength",
+                                                   entry.water.refractionStrength);
+                    m_impl->waterProgram->SetFloat("uFoamDepth", entry.water.foamDepth);
+                    m_impl->waterProgram->SetFloat("uCameraNear", m_impl->environmentCameraNear);
+                    m_impl->waterProgram->SetFloat("uCameraFar", m_impl->environmentCameraFar);
+                    m_impl->waterProgram->SetInt("uSceneColorTexture", 0);
+                    m_impl->waterProgram->SetInt("uSceneDepthTexture", 1);
+                    m_impl->waterProgram->SetFloat("uDepthNdcScale", waterDepthNdcScale);
+                    m_impl->waterProgram->SetFloat("uDepthNdcBias", waterDepthNdcBias);
+                    m_impl->waterProgram->ApplyTo(commandBuffer);
+                    commandBuffer.BindTexture(backdropTex, 0U);
+                    commandBuffer.BindTexture(m_impl->depthTarget, 1U);
+                    if (m_impl->clampLinearSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->clampLinearSampler, 0U);
+                    }
+                    if (m_impl->shadowPointSampler != kInvalidSamplerHandle) {
+                        commandBuffer.BindSampler(m_impl->shadowPointSampler, 1U);
+                    }
+                    commandBuffer.BindVertexBuffer(m_impl->waterGridVertexBuffer, 0U);
+                    commandBuffer.BindIndexBuffer(m_impl->waterGridIndexBuffer);
+                    commandBuffer.DrawIndexed(m_impl->waterGridIndexCount, 1U, 0U);
+                    ++m_impl->lastFrameDiagnostics.waterDrawCallsRecorded;
+                    if (m_impl->renderDevice.GetBackendName() == "OpenGL") {
+                        ++m_impl->lastFrameDiagnostics.glDrawCallsIssued;
+                    }
+                }
+                commandBuffer.EndRenderPass();
+            });
+    }
 
     if (wboitActive) {
         if (auto* const wboitSet = m_impl->ActiveTargetSetMutable(); wboitSet != nullptr) {
@@ -8048,7 +8498,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                         [this](const std::string_view texPath, const std::string_view matPath) {
                             return m_impl->ResolveVfxBatchAppearance(texPath, matPath);
                         },
-                        &m_impl->lastFrameDiagnostics.vfxInstancesDrawn);
+                        &m_impl->lastFrameDiagnostics.vfxInstancesDrawn,
+                        &m_impl->lastFrameDiagnostics.vfxRibbonDrawCallsRecorded,
+                        &m_impl->lastFrameDiagnostics.vfxGpuIndirectDrawCallsRecorded);
                 m_impl->lastFrameDiagnostics.vfxDrawCallsRecorded += translucentDraws;
                 if (m_impl->renderDevice.GetBackendName() == "OpenGL") {
                     m_impl->lastFrameDiagnostics.glDrawCallsIssued += translucentDraws;
@@ -9510,6 +9962,82 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         m_impl->lastFrameDiagnostics.gpuTimedPassesCount = m_impl->lastResolvedGpuPassCount;
     }
     if (!capturingProbe && graphExecuted) {
+        constexpr std::uint32_t kHiZWidth = 64U;
+        constexpr std::uint32_t kHiZHeight = 36U;
+        std::vector<float> hiZDepth(static_cast<std::size_t>(kHiZWidth) * kHiZHeight, 1.0F);
+        bool anyOccluderRasterized = false;
+        std::vector<Scene::Occluder3DSnapshot> hiZOccluders;
+        Scene::CollectOccluder3DSnapshots(entityManager, hiZOccluders);
+        for (const Scene::Occluder3DSnapshot& occ : hiZOccluders) {
+            if (!occ.config.enabled) {
+                continue;
+            }
+            const Math::Aabb worldBox{occ.worldPosition - occ.config.halfExtents,
+                                      occ.worldPosition + occ.config.halfExtents};
+            const std::array<Math::Vector3, 8U> corners{{
+                {worldBox.min.x, worldBox.min.y, worldBox.min.z},
+                {worldBox.max.x, worldBox.min.y, worldBox.min.z},
+                {worldBox.min.x, worldBox.max.y, worldBox.min.z},
+                {worldBox.max.x, worldBox.max.y, worldBox.min.z},
+                {worldBox.min.x, worldBox.min.y, worldBox.max.z},
+                {worldBox.max.x, worldBox.min.y, worldBox.max.z},
+                {worldBox.min.x, worldBox.max.y, worldBox.max.z},
+                {worldBox.max.x, worldBox.max.y, worldBox.max.z},
+            }};
+            float minU = 1.0F;
+            float maxU = 0.0F;
+            float minV = 1.0F;
+            float maxV = 0.0F;
+            float farthestFrontDepth = 0.0F;
+            bool crossesNear = false;
+            for (const Math::Vector3& c : corners) {
+                const float cx = effectiveViewProjection.m[0][0] * c.x + effectiveViewProjection.m[0][1] * c.y +
+                                 effectiveViewProjection.m[0][2] * c.z + effectiveViewProjection.m[0][3];
+                const float cy = effectiveViewProjection.m[1][0] * c.x + effectiveViewProjection.m[1][1] * c.y +
+                                 effectiveViewProjection.m[1][2] * c.z + effectiveViewProjection.m[1][3];
+                const float cz = effectiveViewProjection.m[2][0] * c.x + effectiveViewProjection.m[2][1] * c.y +
+                                 effectiveViewProjection.m[2][2] * c.z + effectiveViewProjection.m[2][3];
+                const float cw = effectiveViewProjection.m[3][0] * c.x + effectiveViewProjection.m[3][1] * c.y +
+                                 effectiveViewProjection.m[3][2] * c.z + effectiveViewProjection.m[3][3];
+                if (cw <= 1.0e-5F) {
+                    crossesNear = true;
+                    break;
+                }
+                const float invW = 1.0F / cw;
+                minU = std::min(minU, cx * invW * 0.5F + 0.5F);
+                maxU = std::max(maxU, cx * invW * 0.5F + 0.5F);
+                minV = std::min(minV, cy * invW * 0.5F + 0.5F);
+                maxV = std::max(maxV, cy * invW * 0.5F + 0.5F);
+                farthestFrontDepth = std::max(farthestFrontDepth, std::clamp(cz * invW, 0.0F, 1.0F));
+            }
+            if (crossesNear || maxU <= 0.0F || minU >= 1.0F || maxV <= 0.0F || minV >= 1.0F) {
+                continue;
+            }
+            const std::uint32_t x0 = static_cast<std::uint32_t>(
+                std::clamp(minU, 0.0F, 1.0F) * static_cast<float>(kHiZWidth - 1U));
+            const std::uint32_t x1 = static_cast<std::uint32_t>(
+                std::clamp(maxU, 0.0F, 1.0F) * static_cast<float>(kHiZWidth - 1U));
+            const std::uint32_t y0 = static_cast<std::uint32_t>(
+                std::clamp(minV, 0.0F, 1.0F) * static_cast<float>(kHiZHeight - 1U));
+            const std::uint32_t y1 = static_cast<std::uint32_t>(
+                std::clamp(maxV, 0.0F, 1.0F) * static_cast<float>(kHiZHeight - 1U));
+            for (std::uint32_t py = y0; py <= y1; ++py) {
+                for (std::uint32_t px = x0; px <= x1; ++px) {
+                    float& dst = hiZDepth[static_cast<std::size_t>(py) * kHiZWidth + px];
+                    dst = std::min(dst, farthestFrontDepth);
+                }
+            }
+            anyOccluderRasterized = true;
+        }
+        if (anyOccluderRasterized &&
+            m_impl->hiZPyramid.BuildFromDepthBuffer(hiZDepth, kHiZWidth, kHiZHeight)) {
+            m_impl->previousHiZViewProjection = effectiveViewProjection;
+            m_impl->hiZHistoryValid = true;
+        } else {
+            m_impl->hiZPyramid.Clear();
+            m_impl->hiZHistoryValid = false;
+        }
+
         m_impl->previousMotionBlurViewProjection = viewProjection;
         m_impl->previousMotionBlurCameraEntity = cameraEntity;
         m_impl->previousMotionBlurAspect = aspectRatio;
