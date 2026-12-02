@@ -199,9 +199,11 @@ bool VkFunctions::LoadDevice(const VkDevice device) {
     allResolved &= ResolveDevice(vkQueueWaitIdle, gdpa, device, "vkQueueWaitIdle");
     allResolved &= ResolveDevice(vkCreateShaderModule, gdpa, device, "vkCreateShaderModule");
     allResolved &= ResolveDevice(vkDestroyShaderModule, gdpa, device, "vkDestroyShaderModule");
-    allResolved &= ResolveDevice(vkCreatePipelineCache, gdpa, device, "vkCreatePipelineCache");
-    allResolved &= ResolveDevice(vkDestroyPipelineCache, gdpa, device, "vkDestroyPipelineCache");
-    allResolved &= ResolveDevice(vkGetPipelineCacheData, gdpa, device, "vkGetPipelineCacheData");
+    // Core Vulkan 1.0, but resolved without contributing to allResolved: a device that cannot
+    // provide them still initialises, running with per-launch pipeline compilation as before.
+    (void)ResolveDevice(vkCreatePipelineCache, gdpa, device, "vkCreatePipelineCache");
+    (void)ResolveDevice(vkDestroyPipelineCache, gdpa, device, "vkDestroyPipelineCache");
+    (void)ResolveDevice(vkGetPipelineCacheData, gdpa, device, "vkGetPipelineCacheData");
     allResolved &= ResolveDevice(vkCreatePipelineLayout, gdpa, device, "vkCreatePipelineLayout");
     allResolved &= ResolveDevice(vkDestroyPipelineLayout, gdpa, device, "vkDestroyPipelineLayout");
     allResolved &= ResolveDevice(vkCreateGraphicsPipelines, gdpa, device, "vkCreateGraphicsPipelines");

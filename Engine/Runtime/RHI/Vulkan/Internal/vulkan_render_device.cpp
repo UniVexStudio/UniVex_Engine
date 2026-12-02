@@ -31,19 +31,25 @@
 #include <array>
 #include <bit>
 #include <cstdint>
+#include <cstddef>
 #include <cstring>
 #include <deque>
+#include <filesystem>
+#include <fstream>
 #include <functional>
 #include <optional>
 #include <map>
 #include <mutex>
 #include <span>
 #include <string>
+#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include <vulkan/vulkan_core.h>
+
+#include "vulkan_pipeline_cache_blob.h"
 
 #include "spirv_reflect.h"
 
@@ -314,6 +320,10 @@ struct VulkanRenderDevice::Impl {
     PFN_vkDestroyDebugUtilsMessengerEXT destroyValidationMessenger = nullptr;
     VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
     VkDevice device = VK_NULL_HANDLE;
+    /// Persistent pipeline cache (core Vulkan 1.0). Empty path or a missing driver entry point
+    /// leaves this VK_NULL_HANDLE, and every pipeline is then compiled fresh, as before.
+    VkPipelineCache pipelineCache = VK_NULL_HANDLE;
+    std::filesystem::path pipelineCachePath;
     std::uint32_t queueFamilyIndex = 0;
     VkQueue presentQueue = VK_NULL_HANDLE; // graphics-capable family also used for present
     VkSurfaceKHR surface = VK_NULL_HANDLE;
@@ -2264,6 +2274,23 @@ bool VulkanRenderDevice::Impl::Initialize() {
     }
     vk.vkGetDeviceQueue(device, queueFamilyIndex, 0U, &presentQueue);
 
+    // Pipeline cache (seeded from persisted blob when pipelineCachePath is non-empty, or empty for
+    // intra-session reuse). Any failure here is non-fatal — falls back cleanly.
+    if (vk.vkCreatePipelineCache != nullptr) {
+        const std::vector<std::byte> initialData =
+            !pipelineCachePath.empty() ? ReadVulkanPipelineCacheBlob(pipelineCachePath)
+                                       : std::vector<std::byte>{};
+        VkPipelineCacheCreateInfo cacheInfo{};
+        cacheInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+        cacheInfo.initialDataSize = initialData.size();
+        cacheInfo.pInitialData = initialData.empty() ? nullptr : initialData.data();
+        if (vk.vkCreatePipelineCache(device, &cacheInfo, nullptr, &pipelineCache) != VK_SUCCESS) {
+            pipelineCache = VK_NULL_HANDLE;
+            AE_WARNING("VulkanRenderDevice: pipeline cache creation failed; continuing without "
+                       "pipeline cache reuse");
+        }
+    }
+
     useDynamicRendering = dynamicRenderingSupported && vk.vkCmdBeginRendering != nullptr &&
                           vk.vkCmdEndRendering != nullptr;
     if (dynamicRenderingSupported && !useDynamicRendering) {
@@ -2448,14 +2475,6 @@ bool VulkanRenderDevice::Impl::Initialize() {
             return LogBail("sync primitive creation failed for FrameSyncSlot");
         }
         slot.submitted = false;
-    }
-
-    if (vk.vkCreatePipelineCache != nullptr) {
-        VkPipelineCacheCreateInfo cacheInfo{};
-        cacheInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-        if (vk.vkCreatePipelineCache(device, &cacheInfo, nullptr, &pipelineCache) != VK_SUCCESS) {
-            pipelineCache = VK_NULL_HANDLE;
-        }
     }
 
     // --- frame uniform ring (kFramesInFlight partitions) + shared descriptor pool ------------
@@ -3184,10 +3203,6 @@ void VulkanRenderDevice::Impl::DestroyAllResources() {
         bindlessDescriptorPool = VK_NULL_HANDLE;
         bindlessDescriptorSet = VK_NULL_HANDLE;
     }
-    if (pipelineCache != VK_NULL_HANDLE && vk.vkDestroyPipelineCache != nullptr) {
-        vk.vkDestroyPipelineCache(device, pipelineCache, nullptr);
-        pipelineCache = VK_NULL_HANDLE;
-    }
     if (frameUbo != VK_NULL_HANDLE) {
         if (frameUboMapped != nullptr) {
             vk.vkUnmapMemory(device, frameUboMemory);
@@ -3340,6 +3355,24 @@ VulkanRenderDevice::~VulkanRenderDevice() {
         if (m_impl->renderPass != VK_NULL_HANDLE) {
             m_impl->vk.vkDestroyRenderPass(m_impl->device, m_impl->renderPass, nullptr);
         }
+        // Persist the pipeline cache before the device goes away so the next launch reuses it.
+        if (m_impl->pipelineCache != VK_NULL_HANDLE) {
+            if (!m_impl->pipelineCachePath.empty() && m_impl->vk.vkGetPipelineCacheData != nullptr) {
+                std::size_t cacheSize = 0U;
+                if (m_impl->vk.vkGetPipelineCacheData(m_impl->device, m_impl->pipelineCache, &cacheSize, nullptr) == VK_SUCCESS &&
+                    cacheSize > 0U) {
+                    std::vector<std::byte> cacheData(cacheSize);
+                    if (m_impl->vk.vkGetPipelineCacheData(m_impl->device, m_impl->pipelineCache, &cacheSize, cacheData.data()) == VK_SUCCESS) {
+                        if (!WriteVulkanPipelineCacheBlob(m_impl->pipelineCachePath, cacheData)) {
+                            AE_WARNING("VulkanRenderDevice: could not write pipeline cache to '{}'",
+                                       m_impl->pipelineCachePath.string());
+                        }
+                    }
+                }
+            }
+            m_impl->vk.vkDestroyPipelineCache(m_impl->device, m_impl->pipelineCache, nullptr);
+            m_impl->pipelineCache = VK_NULL_HANDLE;
+        }
         m_impl->vk.vkDestroyDevice(m_impl->device, nullptr);
     }
     if (m_impl->surface != VK_NULL_HANDLE && m_impl->instance != VK_NULL_HANDLE) {
@@ -3357,9 +3390,11 @@ VulkanRenderDevice::~VulkanRenderDevice() {
 }
 
 std::unique_ptr<VulkanRenderDevice> VulkanRenderDevice::Create(
-    Window::IWindowManager& windowManager, const bool enableValidationLayers) {
+    Window::IWindowManager& windowManager, const bool enableValidationLayers,
+    const std::filesystem::path& pipelineCachePath) {
     auto device = std::unique_ptr<VulkanRenderDevice>(
         new VulkanRenderDevice(&windowManager, nullptr, enableValidationLayers));
+    device->m_impl->pipelineCachePath = pipelineCachePath;
     if (!device->m_impl->Initialize()) {
         // Partially-constructed state is torn down by the destructor — every bail in
         // Initialize() has already logged its own reason.
@@ -3434,10 +3469,11 @@ std::unique_ptr<VulkanRenderDevice> VulkanRenderDevice::CreateFromBridge(
 }
 
 std::unique_ptr<VulkanRenderDevice> VulkanRenderDevice::CreateHeadless(
-    const bool enableValidationLayers) {
+    const bool enableValidationLayers, const std::filesystem::path& pipelineCachePath) {
     auto device = std::unique_ptr<VulkanRenderDevice>(
         new VulkanRenderDevice(nullptr, nullptr, enableValidationLayers));
     device->m_impl->headless = true; // Initialize() branches on this at the WSI edges
+    device->m_impl->pipelineCachePath = pipelineCachePath;
     if (!device->m_impl->Initialize()) {
         return nullptr; // partially-initialized state torn down by the destructor
     }

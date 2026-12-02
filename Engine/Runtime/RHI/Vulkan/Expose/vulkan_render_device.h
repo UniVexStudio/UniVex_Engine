@@ -151,6 +151,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -190,8 +191,12 @@ public:
     /// order from its destructor, while windowManager's window is still alive. When requested,
     /// VK_LAYER_KHRONOS_validation is enabled only if installed; missing validation tooling warns
     /// and does not prevent the ordinary backend fallback chain from running.
+    /// `pipelineCachePath`, when non-empty, enables cross-launch Vulkan pipeline-cache
+    /// persistence: the cache is loaded from that file at init and written back on shutdown so
+    /// previously compiled pipelines are reused instead of recompiled on every launch.
     [[nodiscard]] static std::unique_ptr<VulkanRenderDevice> Create(
-        Window::IWindowManager& windowManager, bool enableValidationLayers = false);
+        Window::IWindowManager& windowManager, bool enableValidationLayers = false,
+        const std::filesystem::path& pipelineCachePath = {});
 
     /// Same factory contract as the window-manager overload above (nullptr on any host-level
     /// failure, never throws), but takes the surface capability *directly* — for Vulkan
@@ -216,7 +221,7 @@ public:
     /// and extent reporting differ. Failure policy is unchanged: nullptr on any host-level
     /// failure, never throws.
     [[nodiscard]] static std::unique_ptr<VulkanRenderDevice> CreateHeadless(
-        bool enableValidationLayers = false);
+        bool enableValidationLayers = false, const std::filesystem::path& pipelineCachePath = {});
 
     ~VulkanRenderDevice() override;
     [[nodiscard]] RenderDeviceCapabilities GetCapabilities() const noexcept override;
