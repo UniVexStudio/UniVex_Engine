@@ -26,6 +26,7 @@
 #include "editor_plugins_window.h"
 #include "editor_view_toolbar.h"
 #include "editor_viewport_gizmos.h"
+#include "editor_tooling_services.h"
 
 #include "entity.h"
 
@@ -228,6 +229,10 @@ private:
     std::shared_ptr<prism::Label> m_detailsTitle;
     std::shared_ptr<prism::Label> m_statusLabel;
     std::shared_ptr<prism::Button> m_rendererProfileButton;
+    std::shared_ptr<prism::Button> m_terrainBrushButton;
+    EditorTerrainBrushSettings m_terrainBrushSettings{};
+    bool m_terrainBrushEnabled = false;
+    void ShowTerrainBrushMenu();
     std::shared_ptr<prism::Widget> m_dockArea;
     std::shared_ptr<prism::PanelFrame> m_viewportFrame;
     std::shared_ptr<prism::StackSwitcher> m_dockPages;
