@@ -4391,6 +4391,32 @@ std::vector<Entity> SceneSerializer::Load(IEntityManager& entityManager,
     return restored.value_or(std::vector<Entity>{});
 }
 
+std::optional<std::vector<std::byte>> SceneSerializer::SavePayloadToMemory(
+    IEntityManager& entityManager, const std::vector<Entity>& rootEntities,
+    const SceneAssetType assetType) const {
+    if (!ValidateSceneAssetType(assetType, "save payload")) {
+        return std::nullopt;
+    }
+    if (assetType == SceneAssetType::Prefab && rootEntities.size() != 1U) {
+        AE_ERROR("SceneSerializer: prefab save requires exactly one root entity");
+        return std::nullopt;
+    }
+    return EncodeScenePayload(entityManager, rootEntities, "save payload", /*forSnapshot=*/false);
+}
+
+std::vector<Entity> SceneSerializer::LoadPayloadFromMemory(
+    IEntityManager& entityManager, const std::vector<std::byte>& payload,
+    const SceneAssetType assetType) const {
+    if (!ValidateSceneAssetType(assetType, "save payload")) {
+        return {};
+    }
+    const std::optional<std::vector<Entity>> restored = DecodeScenePayload(
+        entityManager, payload, "save payload",
+        assetType == SceneAssetType::Prefab ? std::optional<std::size_t>{1U} : std::nullopt,
+        /*keepUnrestorable=*/true);
+    return restored.value_or(std::vector<Entity>{});
+}
+
 std::string_view CanonicalSceneComponentName(const std::string_view name) noexcept {
     return CanonicalComponentName(name);
 }

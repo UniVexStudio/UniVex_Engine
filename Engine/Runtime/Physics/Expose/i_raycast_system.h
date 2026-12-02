@@ -3,13 +3,27 @@
 
 #pragma once
 
+#include <algorithm>
+#include <cstddef>
+#include <memory>
 #include <optional>
+#include <span>
 
 #include "raycast_hit.h"
 #include "raycast_query.h"
 #include "i_entity_manager.h"
 
 namespace AE::Physics {
+
+/// Cached world-collider acceleration session created by `IRaycastSystem::CreateQuerySession()`.
+/// Thread-safety: read-only once constructed; concurrent `Raycast()` calls are safe as long as
+/// no mutations occur against the entity set for the session's lifetime.
+class IRaycastQuerySession {
+public:
+    virtual ~IRaycastQuerySession() = default;
+
+    [[nodiscard]] virtual std::optional<RaycastHit> Raycast(const RaycastQuery& query) const = 0;
+};
 
 /// IRaycastSystem is the spec's `RaycastSystem` (Part 7.5). The point query routes known
 /// Box/Sphere/Capsule colliders through exact bounded target geometry: oriented-box slab tests,
@@ -36,6 +50,38 @@ public:
     /// made an explicit contract here rather than an accidental byproduct.
     [[nodiscard]] virtual std::optional<RaycastHit> Raycast(Scene::IEntityManager& entityManager,
                                                                     const RaycastQuery& query) const = 0;
+
+    /// Builds a transient read-only acceleration session over the world's current colliders for
+    /// multi-ray callers (navmesh bake, audio occlusion, perception).
+    [[nodiscard]] virtual std::unique_ptr<IRaycastQuerySession> CreateQuerySession(
+        Scene::IEntityManager& entityManager) const {
+        class ForwardingSession final : public IRaycastQuerySession {
+        public:
+            ForwardingSession(const IRaycastSystem& system,
+                              Scene::IEntityManager& manager) noexcept
+                : m_system(system), m_entityManager(manager) {}
+
+            [[nodiscard]] std::optional<RaycastHit> Raycast(
+                const RaycastQuery& query) const override {
+                return m_system.Raycast(m_entityManager, query);
+            }
+
+        private:
+            const IRaycastSystem& m_system;
+            Scene::IEntityManager& m_entityManager;
+        };
+        return std::make_unique<ForwardingSession>(*this, entityManager);
+    }
+
+    /// Evaluates a span of independent rays against one shared collider snapshot.
+    virtual void RaycastBatch(Scene::IEntityManager& entityManager,
+                              const std::span<const RaycastQuery> queries,
+                              const std::span<std::optional<RaycastHit>> outHits) const {
+        const std::size_t count = std::min(queries.size(), outHits.size());
+        for (std::size_t i = 0U; i < count; ++i) {
+            outHits[i] = Raycast(entityManager, queries[i]);
+        }
+    }
 };
 
 } // namespace AE::Physics

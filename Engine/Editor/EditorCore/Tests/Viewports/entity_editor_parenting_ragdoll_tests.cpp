@@ -323,8 +323,9 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
                     }
                     {
                         const Editor::EntityDocumentScope scope(editor);
-                        const auto modeValue = static_cast<Scene::RagdollMode>(mode);
-                        const auto presetValue = static_cast<Scene::RagdollQualityPreset>(preset);
+                        // The metadata setter reads a std::int64_t, so hand it exactly that, not a 1-byte enum.
+                        const std::int64_t modeValue = mode;
+                        const std::int64_t presetValue = preset;
                         static_cast<void>(EditorAccess::SetSelectedComponentProperty(editor, *entry,
                                                                                       property("mode"), &modeValue));
                         static_cast<void>(EditorAccess::SetSelectedComponentProperty(

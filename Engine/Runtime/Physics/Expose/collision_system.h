@@ -15,6 +15,9 @@ class CollisionSystem final : public ICollisionSystem {
 public:
     [[nodiscard]] std::vector<CollisionPair> DetectCollisions(
         Scene::IEntityManager& entityManager) const override;
+
+    [[nodiscard]] std::vector<ContactManifold> DetectContactManifolds(
+        Scene::IEntityManager& entityManager) const override;
 };
 
 } // namespace AE::Physics

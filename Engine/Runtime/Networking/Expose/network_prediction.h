@@ -142,6 +142,11 @@ struct PredictionConfig final {
     /// and the app word compare exact: a lost jump buffer changes the future.
     float positionEpsilon = 0.001F;
     float velocityEpsilon = 0.01F;
+    /// Anti-cheat axis/rate caps applied to predicted inputs and server tick execution.
+    float maxInputMoveMagnitude = 1.0F;
+    float maxInputRiseMagnitude = 1.0F;
+    float maxServerTickDtSeconds = 0.25F;
+    std::size_t maxServerStepsPerUpdate = 8U;
 
     [[nodiscard]] bool operator==(const PredictionConfig&) const = default;
 };
@@ -318,6 +323,7 @@ private:
     std::map<PredictionPawn, ServerPawnStream> m_serverPawns;
     // The pump's clock, shared the way v1 shared it: every gap wait measures from here.
     std::uint64_t m_lastSeenMs = 0U;
+    std::size_t m_serverStepsThisUpdate = 0U;
 };
 
 struct PredictionRelayStats final {

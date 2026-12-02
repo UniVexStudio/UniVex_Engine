@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include "event_system.h"
+#include "gamepad_input_system.h"
 #include "input_system.h"
 #include "window_events.h"
 #include "monitor_info_validation.h"
@@ -176,6 +177,33 @@ TEST_F(WindowManagerTest, FallbackOpenGLVersion_SucceedsWhenHighVersionRequested
     desc.glVersionMinor = 6;
     WindowManager wm(eventSystem, desc);
     EXPECT_TRUE(wm.IsValid());
+}
+
+TEST_F(WindowManagerTest, AttachGamepadInputSystem_SynchronizesConnectedSlotsAndDetachesCleanly) {
+    Input::GamepadInputSystem gamepadInputSystem{0.15F};
+    gamepadInputSystem.SetConnected(0U, true);
+    gamepadInputSystem.SetButtonState(0U, Input::GamepadButton::South, true);
+    gamepadInputSystem.Update();
+    ASSERT_TRUE(gamepadInputSystem.GetSnapshot(0U).connected);
+
+    windowManager->AttachGamepadInputSystem(&gamepadInputSystem);
+    windowManager->PollEvents();
+    gamepadInputSystem.Update();
+
+    for (std::size_t gamepadIndex = 0U; gamepadIndex < Input::kMaximumGamepadCount;
+         ++gamepadIndex) {
+        const int joystickId = GLFW_JOYSTICK_1 + static_cast<int>(gamepadIndex);
+        const bool expectedConnected =
+            glfwJoystickPresent(joystickId) == GLFW_TRUE &&
+            glfwJoystickIsGamepad(joystickId) == GLFW_TRUE;
+        EXPECT_EQ(gamepadInputSystem.GetSnapshot(gamepadIndex).connected, expectedConnected);
+    }
+
+    windowManager->AttachGamepadInputSystem(nullptr);
+    gamepadInputSystem.SetConnected(0U, true);
+    windowManager->PollEvents();
+    gamepadInputSystem.Update();
+    EXPECT_TRUE(gamepadInputSystem.GetSnapshot(0U).connected);
 }
 
 } // namespace

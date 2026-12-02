@@ -29,7 +29,7 @@ namespace {
 /// True iff `potentialAncestor` appears in `entity`'s parent chain, or the chain is malformed.
 /// The visited set prevents a pre-existing malformed cycle from making this public mutation path
 /// loop forever in a release build.
-bool IsAncestorOrMalformed(IEntityManager& entityManager, Entity potentialAncestor,
+bool IsAncestorOrMalformed(const IEntityManager& entityManager, Entity potentialAncestor,
                               Entity entity) {
     std::unordered_set<Entity> visited;
     Entity current = entity;
@@ -70,6 +70,33 @@ bool ISceneGraph::ResetInterpolationSubtree(IEntityManager& entityManager, const
     return true;
 }
 
+bool SceneGraph::ResetInterpolationSubtree(IEntityManager& entityManager, const Entity root) {
+    if (!entityManager.IsAlive(root)) {
+        return false;
+    }
+    EnsureChildrenCache(entityManager);
+    std::vector<Entity> pending{root};
+    std::unordered_set<Entity> visited;
+    std::vector<Entity> reset;
+    while (!pending.empty()) {
+        const Entity entity = pending.back();
+        pending.pop_back();
+        if (!visited.insert(entity).second || !entityManager.IsAlive(entity)) {
+            continue;
+        }
+        if (entityManager.HasComponent<PhysicsInterpolationComponent>(entity)) {
+            reset.push_back(entity);
+        }
+        for (const Entity child : GetCachedChildren(entityManager, entity)) {
+            pending.push_back(child);
+        }
+    }
+    for (const Entity entity : reset) {
+        entityManager.GetComponent<PhysicsInterpolationComponent>(entity).hasPreviousPose = false;
+    }
+    return true;
+}
+
 bool ISceneGraph::TryTeleportLocalTransform(IEntityManager& entityManager, const Entity entity,
                                                   const TransformComponent& transform) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<TransformComponent>(entity) ||
@@ -95,9 +122,15 @@ void SceneGraph::AttachTransform(IEntityManager& entityManager, Entity entity,
         return;
     }
 
+    const bool wasSynced = IsChildrenCacheSynced(entityManager);
     entityManager.AddComponent<TransformComponent>(entity, localTransform);
     entityManager.AddComponent<WorldTransformComponent>(entity);
     entityManager.AddComponent<HierarchyComponent>(entity);
+    if (wasSynced) {
+        InsertChildSorted(entityManager, kInvalidEntity, entity);
+        m_cachedParent.insert_or_assign(entity, kInvalidEntity);
+        m_childrenCacheVersion = entityManager.GetHierarchyVersion();
+    }
 }
 
 void SceneGraph::SetLocalTransform(IEntityManager& entityManager, Entity entity,
@@ -130,10 +163,25 @@ void SceneGraph::SetParent(IEntityManager& entityManager, Entity child, Entity n
         return;
     }
 
-    HierarchyComponent& hierarchy = entityManager.GetComponent<HierarchyComponent>(child);
-    if (hierarchy.parent != newParent) {
+    const IEntityManager& constManager = entityManager;
+    const Entity oldParent = constManager.GetComponent<HierarchyComponent>(child).parent;
+    if (oldParent != newParent) {
         static_cast<void>(ResetInterpolationSubtree(entityManager, child));
+        HierarchyComponent& hierarchy =
+            entityManager.GetSceneGraphComponent<HierarchyComponent>(child, GetCacheWriteAccess());
         static_cast<void>(AssignParentAndAdvanceSiblingOrder(hierarchy, newParent));
+        if (IsChildrenCacheSynced(entityManager)) {
+            if (const auto oldIt = m_childrenCache.find(oldParent);
+                oldIt != m_childrenCache.end()) {
+                std::erase(oldIt->second, child);
+                if (oldIt->second.empty()) {
+                    m_childrenCache.erase(oldIt);
+                }
+            }
+            InsertChildSorted(entityManager, newParent, child);
+            m_cachedParent.insert_or_assign(child, newParent);
+            m_childrenCacheVersion = entityManager.GetHierarchyVersion();
+        }
     }
     // A pure Object (no transform of its own) moves in the hierarchy only; nothing composes from it.
     if (entityManager.HasComponent<WorldTransformComponent>(child)) {
@@ -371,8 +419,8 @@ void SceneGraph::Update(IEntityManager& entityManager) {
     // modes (Process, Thread Group, Auto Translate, and visibility passing through) must flow down
     // through them; leaving them out would strand every child waiting on a parent answer that never
     // arrives. They carry no transform, so nothing below composes from them: see `spatial`.
-    entityManager.ForEach<HierarchyComponent>(
-        [this, &entityManager](Entity entity, HierarchyComponent& hierarchy) {
+    entityManager.ForEachSceneGraph<HierarchyComponent>(
+        GetCacheWriteAccess(), [this, &entityManager](Entity entity, HierarchyComponent& hierarchy) {
             if (entityManager.HasComponent<WorldTransformComponent>(entity) &&
                 entityManager.HasComponent<TransformComponent>(entity)) {
                 return; // A spatial object, already gathered above.
@@ -545,6 +593,66 @@ void SceneGraph::Update(IEntityManager& entityManager) {
     AE_ASSERT(m_pendingScratch.empty());
 }
 
+bool SceneGraph::IsChildrenCacheSynced(const IEntityManager& entityManager) const noexcept {
+    return m_childrenCacheValid && m_childrenCacheOwner == &entityManager &&
+           m_childrenCacheVersion == entityManager.GetHierarchyVersion();
+}
+
+void SceneGraph::EnsureChildrenCache(IEntityManager& entityManager) {
+    if (IsChildrenCacheSynced(entityManager)) {
+        return;
+    }
+    m_childrenCache.clear();
+    m_cachedParent.clear();
+    // Order first, group second: one vector of (parent, order, entity) sorted globally keeps the
+    // per-parent lists sorted without a sort per parent.
+    std::vector<std::pair<Entity, std::pair<std::int64_t, Entity>>> links;
+    entityManager.ForEachSceneGraph<HierarchyComponent>(
+        GetCacheWriteAccess(), [&links](const Entity entity, HierarchyComponent& hierarchy) {
+            links.emplace_back(hierarchy.parent,
+                               std::make_pair(hierarchy.siblingOrder, entity));
+        });
+    std::sort(links.begin(), links.end(), [](const auto& a, const auto& b) {
+        if (a.first != b.first) {
+            return CompareEntityHandleOrder(a.first, b.first);
+        }
+        return CompareSiblingHierarchyOrder(a.second.first, a.second.second, b.second.first,
+                                            b.second.second);
+    });
+    for (const auto& [parent, ordered] : links) {
+        m_childrenCache[parent].push_back(ordered.second);
+        m_cachedParent.emplace(ordered.second, parent);
+    }
+    m_childrenCacheOwner = &entityManager;
+    m_childrenCacheVersion = entityManager.GetHierarchyVersion();
+    m_childrenCacheValid = true;
+}
+
+void SceneGraph::InsertChildSorted(const IEntityManager& entityManager, const Entity parent,
+                                   const Entity child) {
+    std::vector<Entity>& siblings = m_childrenCache[parent];
+    const auto childOrder = entityManager.GetComponent<HierarchyComponent>(child).siblingOrder;
+    if (siblings.empty()) {
+        siblings.push_back(child);
+        return;
+    }
+    const Entity backEntity = siblings.back();
+    const auto backOrder =
+        entityManager.GetComponent<HierarchyComponent>(backEntity).siblingOrder;
+    if (CompareSiblingHierarchyOrder(backOrder, backEntity, childOrder, child)) {
+        siblings.push_back(child);
+        return;
+    }
+    const auto insertIt = std::lower_bound(
+        siblings.begin(), siblings.end(), child,
+        [&entityManager, childOrder](const Entity existing, const Entity target) {
+            const auto existingOrder =
+                entityManager.GetComponent<HierarchyComponent>(existing).siblingOrder;
+            return CompareSiblingHierarchyOrder(existingOrder, existing, childOrder, target);
+        });
+    siblings.insert(insertIt, child);
+}
+
 void SceneGraph::RebuildChildrenIndex(IEntityManager& entityManager) {
     m_childrenIndex.Rebuild(entityManager);
 }
@@ -553,50 +661,51 @@ std::span<const Entity> SceneGraph::GetIndexedChildren(const Entity parent) cons
     return m_childrenIndex.GetChildren(parent);
 }
 
-std::vector<Entity> SceneGraph::GetChildren(IEntityManager& entityManager, Entity parent) {
-    // Sorted, because the ECS visits entities in storage order, which moves whenever a component
-    // is added or removed: without it, giving an object a script could reorder its siblings.
-    std::vector<std::pair<std::int64_t, Entity>> ordered;
-    entityManager.ForEach<HierarchyComponent>(
-        [&ordered, parent](Entity entity, HierarchyComponent& hierarchy) {
-            if (hierarchy.parent == parent) {
-                ordered.emplace_back(hierarchy.siblingOrder, entity);
-            }
-        });
-    std::sort(ordered.begin(), ordered.end(), [](const auto& a, const auto& b) {
-        return CompareSiblingHierarchyOrder(a.first, a.second, b.first, b.second);
-    });
-    std::vector<Entity> children;
-    children.reserve(ordered.size());
-    for (const auto& [order, entity] : ordered) {
-        children.push_back(entity);
+std::span<const Entity> SceneGraph::GetCachedChildren(IEntityManager& entityManager,
+                                                      const Entity parent) {
+    EnsureChildrenCache(entityManager);
+    const auto found = m_childrenCache.find(parent);
+    if (found == m_childrenCache.end()) {
+        return {};
     }
-    return children;
+    return std::span<const Entity>{found->second};
+}
+
+std::vector<Entity> SceneGraph::GetChildren(IEntityManager& entityManager, Entity parent) {
+    const std::span<const Entity> cached = GetCachedChildren(entityManager, parent);
+    return std::vector<Entity>(cached.begin(), cached.end());
 }
 
 std::optional<std::size_t> SceneGraph::GetSiblingIndex(IEntityManager& entityManager, Entity entity) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<HierarchyComponent>(entity)) {
         return std::nullopt;
     }
-    const std::vector<Entity> siblings =
-        GetChildren(entityManager, entityManager.GetComponent<HierarchyComponent>(entity).parent);
+    const IEntityManager& constManager = entityManager;
+    const Entity parent = constManager.GetComponent<HierarchyComponent>(entity).parent;
+    const std::span<const Entity> siblings = GetCachedChildren(entityManager, parent);
     const auto found = std::find(siblings.begin(), siblings.end(), entity);
-    return found == siblings.end() ? std::nullopt
-                                   : std::optional<std::size_t>{static_cast<std::size_t>(found - siblings.begin())};
+    return found == siblings.end()
+               ? std::nullopt
+               : std::optional<std::size_t>{static_cast<std::size_t>(found - siblings.begin())};
 }
 
 bool SceneGraph::SetSiblingIndex(IEntityManager& entityManager, Entity entity, std::size_t index) {
     if (!entityManager.IsAlive(entity) || !entityManager.HasComponent<HierarchyComponent>(entity)) {
         return false;
     }
-    std::vector<Entity> siblings =
-        GetChildren(entityManager, entityManager.GetComponent<HierarchyComponent>(entity).parent);
+    EnsureChildrenCache(entityManager);
+    const IEntityManager& constManager = entityManager;
+    const Entity parent = constManager.GetComponent<HierarchyComponent>(entity).parent;
+    std::vector<Entity>& siblings = m_childrenCache[parent];
     std::erase(siblings, entity);
-    siblings.insert(siblings.begin() + static_cast<std::ptrdiff_t>(std::min(index, siblings.size())), entity);
+    siblings.insert(
+        siblings.begin() + static_cast<std::ptrdiff_t>(std::min(index, siblings.size())), entity);
     // Fresh orders for the whole run keep them strictly increasing in the new sequence.
     for (const Entity sibling : siblings) {
-        entityManager.GetComponent<HierarchyComponent>(sibling).siblingOrder = NextSiblingOrder();
+        entityManager.GetSceneGraphComponent<HierarchyComponent>(sibling, GetCacheWriteAccess())
+            .siblingOrder = NextSiblingOrder();
     }
+    m_childrenCacheVersion = entityManager.GetHierarchyVersion();
     return true;
 }
 

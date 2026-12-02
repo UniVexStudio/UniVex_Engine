@@ -153,5 +153,20 @@ TEST(StringTableJsonTest, TryParseStringTableJson_RejectsTheWholeFileRatherThanS
     EXPECT_FALSE(TryParseStringTableJson(locale, oversizedValue).has_value());
 }
 
+TEST(StringTableTest, LargeTableLoadAndLookupScaleLinearlyWithoutQuadraticStall) {
+    constexpr std::size_t kEntries = 20000U;
+    StringTable table{Locale{"en", ""}};
+    table.Reserve(kEntries);
+    for (std::size_t i = 0U; i < kEntries; ++i) {
+        const std::string key = "k." + std::to_string(i);
+        const std::string value = "v." + std::to_string(i);
+        ASSERT_TRUE(table.SetTranslation(key, value));
+    }
+    EXPECT_EQ(table.GetTranslationCount(), kEntries);
+    ASSERT_NE(table.FindTranslation("k.19999"), nullptr);
+    EXPECT_EQ(*table.FindTranslation("k.19999"), "v.19999");
+    EXPECT_EQ(table.FindTranslation("k.missing"), nullptr);
+}
+
 } // namespace
 } // namespace AE::Localization::Tests

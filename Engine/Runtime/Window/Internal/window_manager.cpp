@@ -6,7 +6,9 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -123,6 +125,7 @@ struct WindowManager::Impl {
 #endif
     double contentScaleOverride = 0.0;
     Input::IInputSystem* inputSystem = nullptr;
+    Input::IGamepadInputSystem* gamepadInputSystem = nullptr;
     float scrollDelta = 0.0F;
     int windowedX = 0;
     int windowedY = 0;
@@ -210,7 +213,87 @@ struct WindowManager::Impl {
         }
     }
 
+    static float SanitizeStickAxis(const float rawValue) noexcept {
+        return std::isfinite(rawValue) ? std::clamp(rawValue, -1.0F, 1.0F) : 0.0F;
+    }
+
+    static float NormalizeGlfwTriggerAxis(const float rawValue) noexcept {
+        if (!std::isfinite(rawValue)) {
+            return 0.0F;
+        }
+        return std::clamp((rawValue + 1.0F) * 0.5F, 0.0F, 1.0F);
+    }
+
+    void PollGamepads() const {
+        if (gamepadInputSystem == nullptr) {
+            return;
+        }
+        static constexpr std::array<std::pair<int, Input::GamepadButton>, 15U> kButtonMap{{
+            {GLFW_GAMEPAD_BUTTON_A, Input::GamepadButton::South},
+            {GLFW_GAMEPAD_BUTTON_B, Input::GamepadButton::East},
+            {GLFW_GAMEPAD_BUTTON_X, Input::GamepadButton::West},
+            {GLFW_GAMEPAD_BUTTON_Y, Input::GamepadButton::North},
+            {GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, Input::GamepadButton::LeftBumper},
+            {GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER, Input::GamepadButton::RightBumper},
+            {GLFW_GAMEPAD_BUTTON_BACK, Input::GamepadButton::Back},
+            {GLFW_GAMEPAD_BUTTON_START, Input::GamepadButton::Start},
+            {GLFW_GAMEPAD_BUTTON_GUIDE, Input::GamepadButton::Guide},
+            {GLFW_GAMEPAD_BUTTON_LEFT_THUMB, Input::GamepadButton::LeftStick},
+            {GLFW_GAMEPAD_BUTTON_RIGHT_THUMB, Input::GamepadButton::RightStick},
+            {GLFW_GAMEPAD_BUTTON_DPAD_UP, Input::GamepadButton::DPadUp},
+            {GLFW_GAMEPAD_BUTTON_DPAD_DOWN, Input::GamepadButton::DPadDown},
+            {GLFW_GAMEPAD_BUTTON_DPAD_LEFT, Input::GamepadButton::DPadLeft},
+            {GLFW_GAMEPAD_BUTTON_DPAD_RIGHT, Input::GamepadButton::DPadRight},
+        }};
+        for (std::size_t gamepadIndex = 0U; gamepadIndex < Input::kMaximumGamepadCount;
+             ++gamepadIndex) {
+            const int joystickId = GLFW_JOYSTICK_1 + static_cast<int>(gamepadIndex);
+            GLFWgamepadstate state{};
+            if (glfwJoystickPresent(joystickId) == GLFW_TRUE &&
+                glfwJoystickIsGamepad(joystickId) == GLFW_TRUE &&
+                glfwGetGamepadState(joystickId, &state) == GLFW_TRUE) {
+                gamepadInputSystem->SetConnected(gamepadIndex, true);
+                for (const auto& [glfwButton, aeButton] : kButtonMap) {
+                    gamepadInputSystem->SetButtonState(
+                        gamepadIndex, aeButton,
+                        state.buttons[static_cast<std::size_t>(glfwButton)] == GLFW_PRESS);
+                }
+                gamepadInputSystem->SetButtonState(
+                    gamepadIndex, Input::GamepadButton::Miscellaneous, false);
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::LeftX,
+                    SanitizeStickAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_LEFT_X)]));
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::LeftY,
+                    SanitizeStickAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_LEFT_Y)]));
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::RightX,
+                    SanitizeStickAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_RIGHT_X)]));
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::RightY,
+                    SanitizeStickAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_RIGHT_Y)]));
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::LeftTrigger,
+                    NormalizeGlfwTriggerAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER)]));
+                gamepadInputSystem->SetAxisState(
+                    gamepadIndex, Input::GamepadAxis::RightTrigger,
+                    NormalizeGlfwTriggerAxis(
+                        state.axes[static_cast<std::size_t>(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER)]));
+            } else {
+                gamepadInputSystem->SetConnected(gamepadIndex, false);
+            }
+        }
+    }
+
     void PollInput() noexcept {
+        if (gamepadInputSystem != nullptr) {
+            PollGamepads();
+        }
         if (inputSystem == nullptr || window == nullptr) {
             return;
         }
@@ -499,6 +582,11 @@ bool WindowManager::IsValid() const noexcept {
 
 void WindowManager::AttachInputSystem(Input::IInputSystem* inputSystem) noexcept {
     m_impl->inputSystem = inputSystem;
+}
+
+void WindowManager::AttachGamepadInputSystem(
+    Input::IGamepadInputSystem* gamepadInputSystem) noexcept {
+    m_impl->gamepadInputSystem = gamepadInputSystem;
 }
 
 void WindowManager::PollEvents() {

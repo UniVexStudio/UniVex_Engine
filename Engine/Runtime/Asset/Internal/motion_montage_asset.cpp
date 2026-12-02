@@ -373,7 +373,10 @@ bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsse
                                                          s.value("next", std::string{})});
         }
         for (const nlohmann::json& n : payload.value("notifies", nlohmann::json::array())) {
-            MontageNotify notify{n.at("name").get<std::string>(), n.value("time", 0.0), n.value("track", 0U)};
+            MontageNotify notify{};
+            notify.name = n.at("name").get<std::string>();
+            notify.time = n.value("time", 0.0);
+            notify.track = n.value("track", 0U);
             notify.triggerChance = n.value("chance", 1.0F);
             notify.minWeight = n.value("minWeight", 0.0F);
             notify.colour = n.value("colour", 0U);
@@ -385,8 +388,11 @@ bool LoadMotionMontageAsset(const std::filesystem::path& path, MotionMontageAsse
             montage.notifies.push_back(std::move(notify));
         }
         for (const nlohmann::json& n : payload.value("notifyStates", nlohmann::json::array())) {
-            MontageNotifyState state{n.at("name").get<std::string>(), n.value("begin", 0.0), n.value("end", 0.0),
-                                     n.value("track", 0U)};
+            MontageNotifyState state{};
+            state.name = n.at("name").get<std::string>();
+            state.begin = n.value("begin", 0.0);
+            state.end = n.value("end", 0.0);
+            state.track = n.value("track", 0U);
             std::string actionError;
             if (!ReadAction(n, state.action, actionError)) {
                 AE_ERROR("MotionMontageAsset: \"{}\": notify state \"{}\" has an {}", path.string(), state.name, actionError);

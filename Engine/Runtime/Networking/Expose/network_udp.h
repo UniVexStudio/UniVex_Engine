@@ -131,6 +131,8 @@ struct UdpListenerConfig final {
     /// recvfrom calls per pump at most: a flooding stranger cannot pin Update in the
     /// kernel, and the next pump resumes where this one stopped.
     std::size_t maxPumpDatagrams = 1024U;
+    /// Stale unknown senders older than this (ms) are evicted when `maxStrangers` is full; 0 disables TTL eviction.
+    std::uint64_t strangerTtlMs = 5000U;
 
     [[nodiscard]] bool operator==(const UdpListenerConfig&) const noexcept = default;
 };

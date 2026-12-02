@@ -15,6 +15,7 @@
 #include "transform_component.h"
 #include "animation_sequencer.h"
 #include "animation_graph.h"
+#include "animation_pose_bridge.h"
 #include "skeleton_3d.h"
 
 namespace AE::Scene {
@@ -1368,6 +1369,157 @@ TEST(AnimationMorphSamplingTest, SampleMorphWeightTrack_EmptyTrackFailsRatherTha
     // frame's expression because a track turned out to be empty.
     ASSERT_EQ(weights.size(), 1U);
     EXPECT_FLOAT_EQ(weights[0], 7.0F);
+}
+
+TEST(AnimationGraphBridgeTest, ConvertCorePoseGraphToAnimationGraph_ClonesSharedDagAndStepsIdentically) {
+    Core::PoseGraph coreTree;
+    coreTree.clips.push_back(Core::AnimationClip{
+        "slide",
+        1.0,
+        {
+            Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+            Core::PoseSample{1.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+        },
+        {},
+    });
+    // Shared diamond DAG: Clip 1 referenced by both slow (0.5x) and full (1.0x) TimeScale branches.
+    coreTree.nodes = {
+        Core::PoseGraphNode{1U, Core::PoseGraphNodeKind::ClipPlayer, "Shared", "slide", {}, 0U, 0U, 0.5F, 1.0F, true},
+        Core::PoseGraphNode{2U, Core::PoseGraphNodeKind::TimeScale, "Slow", {}, {}, 1U, 0U, 0.5F, 0.5F, true},
+        Core::PoseGraphNode{3U, Core::PoseGraphNodeKind::TimeScale, "Full", {}, {}, 1U, 0U, 0.5F, 1.0F, true},
+        Core::PoseGraphNode{4U, Core::PoseGraphNodeKind::Blend, "Blend", {}, {}, 2U, 3U, 0.5F, 1.0F, true},
+        Core::PoseGraphNode{5U, Core::PoseGraphNodeKind::OutputPose, "Output", {}, {}, 4U, 0U, 0.5F, 1.0F, true},
+    };
+
+    const Asset::AssetGuid slideGuid{42U};
+    AnimationGraphComponent sceneGraph;
+    ASSERT_TRUE(ConvertCorePoseGraphToAnimationGraph(
+        coreTree,
+        [slideGuid](const std::string_view clipId) {
+            return clipId == "slide" ? slideGuid : Asset::kInvalidAssetGuid;
+        },
+        sceneGraph));
+    EXPECT_TRUE(DescribeAnimationGraphProblem(sceneGraph).empty());
+
+    const Asset::AnimationClipAsset sceneSlide = MakeSlideClip(10.0F, 1.0);
+    const AnimationClipResolver clips = [slideGuid, &sceneSlide](const Asset::AssetGuid guid) {
+        return guid == slideGuid ? &sceneSlide : nullptr;
+    };
+    TransformComponent target;
+    ASSERT_TRUE(StepAnimationGraph(sceneGraph, clips, 0.8F, target));
+    // Core result at t=0.8s: 0.5 * (0.4*10) + 0.5 * (0.8*10) = 6.0F.
+    EXPECT_NEAR(target.localPosition.x, 6.0F, 1.0e-4F);
+}
+
+TEST(AnimationGraphBridgeTest, ConvertCoreStateMachineToAnimationGraph_ExecutesTransitionsInOrder) {
+    Core::AnimationStateMachine machine;
+    machine.initialStateId = "idle";
+    machine.clips = {
+        Core::AnimationClip{"idleClip", 1.0, {
+            Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+            Core::PoseSample{1.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+        }, {}},
+        Core::AnimationClip{"runClip", 1.0, {
+            Core::PoseSample{0.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+            Core::PoseSample{1.0, Core::TransformPose{{20.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+        }, {}},
+    };
+    machine.states = {
+        Core::AnimationState{"idle", "idleClip", "locomotion", {}, 1.0F},
+        Core::AnimationState{"run", "runClip", "locomotion", {}, 1.0F},
+    };
+    machine.transitions = {
+        Core::AnimationTransition{"idle_to_run", "idle", "run", 0.0F, 0.5F, 5, Core::AnimationInterruptionPolicy::None},
+    };
+
+    const Asset::AssetGuid idleGuid{101U};
+    const Asset::AssetGuid runGuid{102U};
+    AnimationGraphComponent sceneGraph;
+    ASSERT_TRUE(ConvertCoreStateMachineToAnimationGraph(
+        machine,
+        [idleGuid, runGuid](const std::string_view clipId) {
+            if (clipId == "idleClip") return idleGuid;
+            if (clipId == "runClip") return runGuid;
+            return Asset::kInvalidAssetGuid;
+        },
+        sceneGraph));
+    EXPECT_TRUE(DescribeAnimationGraphProblem(sceneGraph).empty());
+
+    const Asset::AnimationClipAsset idleAsset = MakeSlideClip(0.0F, 1.0);
+    Asset::AnimationClipAsset runAsset = MakeSlideClip(20.0F, 1.0);
+    runAsset.samples[0].pose.position.x = 10.0F;
+    const AnimationClipResolver clips = [&](const Asset::AssetGuid guid) -> const Asset::AnimationClipAsset* {
+        if (guid == idleGuid) return &idleAsset;
+        if (guid == runGuid) return &runAsset;
+        return nullptr;
+    };
+
+    TransformComponent target;
+    ASSERT_TRUE(StepAnimationGraph(sceneGraph, clips, 0.6F, target));
+    // Reaches phase 0.6 >= exitPhase 0.5, triggers transition into "run" at end of step.
+    ASSERT_TRUE(StepAnimationGraph(sceneGraph, clips, 0.1F, target));
+    EXPECT_EQ(sceneGraph.activeStates, "run");
+    EXPECT_GE(target.localPosition.x, 10.0F);
+}
+
+TEST(AnimationGraphBridgeTest, ConvertAnimationGraphToCorePoseGraph_RoundTripsAndEvaluates) {
+    const Asset::AssetGuid clipA{201U};
+    const Asset::AssetGuid clipB{202U};
+    AnimationGraphComponent sceneGraph;
+    sceneGraph.nodes.clear();
+
+    AnimationGraphNode out{};
+    out.id = 1U;
+    out.kind = Kind::Output;
+    out.name = "Output";
+    out.inputs = {2U};
+
+    AnimationGraphNode blend{};
+    blend.id = 2U;
+    blend.kind = Kind::Blend2;
+    blend.name = "Blend";
+    blend.inputs = {3U, 4U};
+    blend.value = 0.25F;
+
+    AnimationGraphNode nodeA{};
+    nodeA.id = 3U;
+    nodeA.kind = Kind::Clip;
+    nodeA.name = "A";
+    nodeA.clip = clipA;
+
+    AnimationGraphNode nodeB{};
+    nodeB.id = 4U;
+    nodeB.kind = Kind::Clip;
+    nodeB.name = "B";
+    nodeB.clip = clipB;
+
+    sceneGraph.nodes = {out, blend, nodeA, nodeB};
+
+    const std::vector<Core::AnimationClip> coreClips{
+        Core::AnimationClip{"clipA", 1.0, {
+            Core::PoseSample{0.0, Core::TransformPose{{0.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+            Core::PoseSample{1.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+        }, {}},
+        Core::AnimationClip{"clipB", 1.0, {
+            Core::PoseSample{0.0, Core::TransformPose{{10.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+            Core::PoseSample{1.0, Core::TransformPose{{20.0F, 0.0F, 0.0F}, {}, {1.0F, 1.0F, 1.0F}}},
+        }, {}},
+    };
+
+    Core::PoseGraph coreGraph;
+    ASSERT_TRUE(ConvertAnimationGraphToCorePoseGraph(
+        sceneGraph,
+        [clipA, clipB](const Asset::AssetGuid guid) -> std::string {
+            if (guid == clipA) return "clipA";
+            if (guid == clipB) return "clipB";
+            return {};
+        },
+        coreClips, coreGraph));
+
+    const Core::PoseGraphEvaluationResult eval = Core::EvaluatePoseGraph(coreGraph, 0.5);
+    ASSERT_TRUE(eval.IsSuccess());
+    // 0.75 * 5.0 + 0.25 * 15.0 = 3.75 + 3.75 = 7.5F
+    EXPECT_NEAR(eval.pose.position.x, 7.5F, 1.0e-4F);
 }
 
 } // namespace

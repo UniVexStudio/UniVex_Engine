@@ -485,6 +485,7 @@ GlRenderDevice::~GlRenderDevice() {
         return;
     }
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     if (m_impl->state.activeOcclusion != 0U)
         m_impl->state.gl.glEndQuery(GL_ANY_SAMPLES_PASSED);
     for (const auto &[id, query] : m_impl->state.queries) {
@@ -1450,6 +1451,7 @@ void GlRenderDevice::Present() {
     ++m_presentEpoch;
     if (IsUsable()) {
         CollectRetiredTextures();
+        CollectRetiredBuffers();
         m_impl->state.windowManager->SwapBuffers();
     }
 }
@@ -1743,7 +1745,10 @@ RenderOperationResult GlRenderDevice::WaitIdle() {
         return RenderOperationResult::DeviceUnavailable;
     glFinish();
     const auto waited = FinishDeviceOperation();
-    if (waited == RenderOperationResult::Success) CollectRetiredTextures();
+    if (waited == RenderOperationResult::Success) {
+        CollectRetiredTextures();
+        CollectRetiredBuffers();
+    }
     return waited;
 }
 RenderOperationResult GlRenderDevice::CreateQuery(RenderQueryKind kind, QueryHandle &output) {

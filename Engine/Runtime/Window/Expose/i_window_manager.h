@@ -7,6 +7,7 @@
 #include <string_view>
 #include <vector>
 
+#include "i_gamepad_input_system.h"
 #include "i_input_system.h"
 #include "application_window_settings.h"
 #include "monitor_info.h"
@@ -38,6 +39,14 @@ public:
     /// Attaches a borrowed desktop input sink. The window backend never owns the sink and may
     /// feed its existing Set*State() injection seam during PollEvents().
     virtual void AttachInputSystem(Input::IInputSystem* inputSystem) noexcept = 0;
+
+    /// Attaches an optional borrowed gamepad input sink. The window backend never owns the sink
+    /// and polls connected gamepads into SetConnected()/SetButtonState()/SetAxisState() during
+    /// PollEvents().
+    virtual void AttachGamepadInputSystem(
+        Input::IGamepadInputSystem* gamepadInputSystem) noexcept {
+        static_cast<void>(gamepadInputSystem);
+    }
 
     /// Pumps OS window/input events (GLFW: glfwPollEvents()). Publishes
     /// WindowCloseRequestedEvent/WindowResizedEvent/WindowFocusChangedEvent for anything

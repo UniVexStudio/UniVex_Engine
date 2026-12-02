@@ -278,7 +278,7 @@ TEST_F(ParticleComputeSimulationGlTest, Simulate_MatchesTheCpuRuntimeBitForBit) 
 
     std::vector<Scene::ParticleState> onGpu = initial;
     ASSERT_TRUE(simulation->Simulate(onGpu, deltaSeconds, acceleration));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     CpuAuthority cpu(initial);
     cpu.Step(deltaSeconds, acceleration);
@@ -321,7 +321,7 @@ TEST_F(ParticleComputeSimulationGlTest, Simulate_SinglePartialWorkgroup_TouchesN
 
     std::vector<Scene::ParticleState> onGpu = initial;
     ASSERT_TRUE(simulation->Simulate(onGpu, deltaSeconds, acceleration));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     CpuAuthority cpu(initial);
     cpu.Step(deltaSeconds, acceleration);

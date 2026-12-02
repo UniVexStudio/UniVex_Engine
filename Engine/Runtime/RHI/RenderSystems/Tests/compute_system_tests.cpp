@@ -537,7 +537,7 @@ TEST_F(ComputeSystemGlTest, ExecuteQueuedDispatches_RealGpuCompute_ByteVerifiedB
     ICommandBuffer& commandBuffer = renderSystem.GetFrameCommandBuffer();
     EXPECT_EQ(computeSystem->ExecuteQueuedDispatches(commandBuffer), 1U);
     renderSystem.EndFrame();
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     // Readback through the indexed binding the GL backend's glBindBufferBase left behind - the
     // exact pattern the M5a RHI-level proof uses.
@@ -547,7 +547,7 @@ TEST_F(ComputeSystemGlTest, ExecuteQueuedDispatches_RealGpuCompute_ByteVerifiedB
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(storageName));
     float readback[4] = {};
     glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(readback), readback);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     EXPECT_FLOAT_EQ(readback[0], 0.25F);
     EXPECT_FLOAT_EQ(readback[1], 0.5F);

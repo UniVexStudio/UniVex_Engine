@@ -550,6 +550,59 @@ TEST_F(AssetManagerTest, FiniteBudgetRefusesUnknownSizerAndThrowingSizer) {
     ASSERT_TRUE(WaitForTerminalState(h)); EXPECT_TRUE(h.HasFailed());
     EXPECT_NE(h.GetFailureReason().find("callback failed"),std::string::npos);
 }
-} // namespace AE::Asset::Tests
+TEST_F(AssetManagerTest, WorkerBudgetEnforcementDefersRetiredPayloadDestructionUntilCollectGarbage) {
+    struct Payload final {
+        std::atomic<bool>* destroyed = nullptr;
+        std::uint8_t value = 0U;
+        ~Payload() {
+            if (destroyed != nullptr) {
+                destroyed->store(true);
+            }
+        }
+    };
+    std::atomic<bool> firstDestroyed{false};
+    std::atomic<bool> secondDestroyed{false};
+    std::atomic<int> version{0};
+    assetManager.RegisterLoader<Payload>(
+        [&](const auto&, Payload& out) {
+            const int v = ++version;
+            out.destroyed = (v == 1) ? &firstDestroyed : &secondDestroyed;
+            out.value = static_cast<std::uint8_t>(v);
+            return true;
+        },
+        [](const Payload&) { return std::size_t{32U}; });
+    assetManager.SetResidentBudget(128U);
+
+    const auto primaryGuid = assetDatabase.Register("retired-primary");
+    const auto secondaryGuid = assetDatabase.Register("retired-secondary");
+    {
+        auto handle = assetManager.Load<Payload>(primaryGuid, assetDatabase);
+        ASSERT_TRUE(WaitForTerminalState(handle));
+        ASSERT_TRUE(handle.IsReady());
+        const Payload* const oldPtr = handle.TryGet();
+        ASSERT_NE(oldPtr, nullptr);
+        EXPECT_EQ(oldPtr->value, 1U);
+
+        assetManager.Reload(primaryGuid, assetDatabase);
+        ASSERT_TRUE(WaitForTerminalState(handle));
+        ASSERT_TRUE(handle.IsReady());
+        EXPECT_FALSE(firstDestroyed.load());
+        EXPECT_EQ(oldPtr->value, 1U);
+
+        // Another worker load under finite budget must NOT free the retired payload prematurely.
+        {
+            auto other = assetManager.Load<Payload>(secondaryGuid, assetDatabase);
+            ASSERT_TRUE(WaitForTerminalState(other));
+            EXPECT_FALSE(firstDestroyed.load());
+            EXPECT_EQ(oldPtr->value, 1U);
+
+            assetManager.CollectGarbage();
+            EXPECT_TRUE(firstDestroyed.load());
+        }
+    }
+    assetManager.CollectGarbage();
+    EXPECT_TRUE(secondDestroyed.load());
+}
 
 } // namespace
+} // namespace AE::Asset::Tests

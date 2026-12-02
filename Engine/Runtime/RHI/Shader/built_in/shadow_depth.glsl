@@ -48,7 +48,7 @@ uniform sampler2D uMetallicRoughnessTexture;
 uniform sampler2D uAOTexture;
 uniform sampler2D uEmissiveTexture;
 uniform vec3 uViewPosition;
-uniform mat3 uNormalMatrix;
+uniform mat4 uNormalMatrix;
 vec3 AeVertexSafeNormalize(vec3 value) {
     float lengthSquared = dot(value, value);
     return lengthSquared > 1.0e-8 ? value * inversesqrt(lengthSquared) : vec3(0.0, 0.0, 1.0);
@@ -77,7 +77,7 @@ void main() {
                                       max(length(model[2].xyz), 1.0e-5));
     AeMaterialSurface shadowSurface = EvaluateMaterialGraph(
         aTexCoord,
-        AeVertexSafeNormalize(uNormalMatrix * aNormal),
+        AeVertexSafeNormalize(mat3(uNormalMatrix) * aNormal),
         AeVertexSafeNormalize(uViewPosition - world.xyz),
         world.xyz,
         uGraphTime);

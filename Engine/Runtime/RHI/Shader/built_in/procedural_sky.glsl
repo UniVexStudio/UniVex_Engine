@@ -19,6 +19,7 @@ uniform vec3 uCameraUp;
 uniform vec3 uCameraForward;
 uniform float uTanHalfFov;
 uniform float uAspect;
+uniform int uFlipClipY;
 uniform vec3 uSkyColor;
 uniform vec3 uHorizonColor;
 uniform vec3 uGroundColor;
@@ -656,6 +657,9 @@ float SkyGroundShadow(vec3 groundPos, float viewDist) {
 
 void main() {
     vec2 ndc = vTexCoord * 2.0 - 1.0;
+    if (uFlipClipY != 0) {
+        ndc.y = -ndc.y;
+    }
     vec3 view = vec3(ndc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), ndc.y * max(uTanHalfFov, 0.0), -1.0);
     vec3 worldDir = normalize(uCameraRight * view.x + uCameraUp * view.y + uCameraForward);
     // Same guard the sky functions use internally: a zero direction has no normalize.

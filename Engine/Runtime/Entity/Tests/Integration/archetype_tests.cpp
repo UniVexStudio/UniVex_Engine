@@ -39,14 +39,18 @@ TEST_F(ArchetypeTest, ReserveEntity_GrowsCountAndReturnsLocations) {
 }
 
 TEST_F(ArchetypeTest, ReserveAndDestroy_ReusesVacatedChunksAndTrimsTrailingEmptyChunks) {
-    std::vector<Archetype::Location> firstWave;
-    firstWave.reserve(kChunkCapacity + 4U);
-    for (std::size_t i = 0U; i < kChunkCapacity + 4U; ++i) {
+    const Archetype::Location firstLoc = archetype.ReserveEntity(Entity{1U, 0U});
+    const std::size_t chunkCapacity = archetype.GetChunk(firstLoc.chunkIndex).GetCapacity();
+    ASSERT_GT(chunkCapacity, 1U);
+
+    for (std::size_t i = 1U; i < chunkCapacity + 4U; ++i) {
         Entity e;
         e.index = static_cast<std::uint32_t>(i + 1U);
-        firstWave.push_back(archetype.ReserveEntity(e));
+        const Archetype::Location loc = archetype.ReserveEntity(e);
+        if (i + 1U == chunkCapacity + 4U) {
+            ASSERT_EQ(loc.chunkIndex, 1U);
+        }
     }
-    ASSERT_EQ(firstWave.back().chunkIndex, 1U);
 
     // Vacate rows in chunk 0; subsequent reservations must reuse chunk 0 instead of allocating chunk 2.
     static_cast<void>(archetype.DestroyEntityAt(Archetype::Location{0U, 0U}));
@@ -60,7 +64,7 @@ TEST_F(ArchetypeTest, ReserveAndDestroy_ReusesVacatedChunksAndTrimsTrailingEmpty
     std::size_t occupiedChunks = 0U;
     archetype.ForEachChunk([&occupiedChunks](ArchetypeChunk&, std::size_t) { ++occupiedChunks; });
     EXPECT_EQ(occupiedChunks, 1U);
-    EXPECT_EQ(archetype.GetEntityCount(), kChunkCapacity);
+    EXPECT_EQ(archetype.GetEntityCount(), chunkCapacity);
 }
 
 #if AE_DEBUG

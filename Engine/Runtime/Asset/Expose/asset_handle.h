@@ -70,7 +70,7 @@ public:
     /// HotReload-triggered successful replacement — callers
     /// that need a stable reference across frames should re-call TryGet() each time.
     [[nodiscard]] T* TryGet() const {
-        return IsReady() ? static_cast<T*>(m_manager->GetRawPointer(m_guid)) : nullptr;
+        return static_cast<T*>(m_manager->GetRawPointer(m_guid));
     }
 
     [[nodiscard]] AssetGuid GetGuid() const noexcept { return m_guid; }

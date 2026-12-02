@@ -39,11 +39,40 @@ constexpr std::size_t kAudioPayloadHeaderBytes =
 
 } // namespace
 
+AudioStreamRingBuffer::AudioStreamRingBuffer(AudioStreamRingBuffer&& other) noexcept
+    : m_samples(std::move(other.m_samples)),
+      m_capacity(other.m_capacity),
+      m_channels(other.m_channels),
+      m_writeIndex(other.m_writeIndex.load(std::memory_order_relaxed)),
+      m_readIndex(other.m_readIndex.load(std::memory_order_relaxed)) {
+    other.m_capacity = 0U;
+    other.m_channels = 0U;
+    other.m_writeIndex.store(0U, std::memory_order_relaxed);
+    other.m_readIndex.store(0U, std::memory_order_relaxed);
+}
+
+AudioStreamRingBuffer& AudioStreamRingBuffer::operator=(AudioStreamRingBuffer&& other) noexcept {
+    if (this != &other) {
+        m_samples = std::move(other.m_samples);
+        m_capacity = other.m_capacity;
+        m_channels = other.m_channels;
+        m_writeIndex.store(other.m_writeIndex.load(std::memory_order_relaxed),
+                           std::memory_order_relaxed);
+        m_readIndex.store(other.m_readIndex.load(std::memory_order_relaxed),
+                          std::memory_order_relaxed);
+        other.m_capacity = 0U;
+        other.m_channels = 0U;
+        other.m_writeIndex.store(0U, std::memory_order_relaxed);
+        other.m_readIndex.store(0U, std::memory_order_relaxed);
+    }
+    return *this;
+}
+
 void AudioStreamRingBuffer::Configure(const std::size_t capacityFrames, const std::uint32_t channels) noexcept {
     m_capacity = 0U;
     m_channels = 0U;
-    m_read = 0U;
-    m_count = 0U;
+    m_writeIndex.store(0U, std::memory_order_relaxed);
+    m_readIndex.store(0U, std::memory_order_relaxed);
     if (capacityFrames == 0U || capacityFrames > kMaximumAudioStreamRingFrames || channels == 0U ||
         channels > kMaximumAudioStreamChannels) {
         m_samples.clear();
@@ -56,23 +85,26 @@ void AudioStreamRingBuffer::Configure(const std::size_t capacityFrames, const st
 }
 
 std::size_t AudioStreamRingBuffer::Write(const float* const interleavedFrames,
-                                               const std::size_t frameCount) noexcept {
+                                         const std::size_t frameCount) noexcept {
     if (!IsConfigured() || interleavedFrames == nullptr || frameCount == 0U) {
         return 0U;
     }
-    const std::size_t frames = std::min(frameCount, GetFreeFrames());
+    const std::size_t written = m_writeIndex.load(std::memory_order_relaxed);
+    const std::size_t read = m_readIndex.load(std::memory_order_acquire);
+    const std::size_t freeFrames = m_capacity - (written - read);
+    const std::size_t frames = std::min(frameCount, freeFrames);
     if (frames == 0U) {
         return 0U;
     }
     const std::size_t channels = static_cast<std::size_t>(m_channels);
-    const std::size_t writeIndex = (m_read + m_count) % m_capacity;
-    const std::size_t firstRun = std::min(frames, m_capacity - writeIndex);
-    std::memcpy(m_samples.data() + writeIndex * channels, interleavedFrames, firstRun * channels * sizeof(float));
+    const std::size_t writePos = written % m_capacity;
+    const std::size_t firstRun = std::min(frames, m_capacity - writePos);
+    std::memcpy(m_samples.data() + writePos * channels, interleavedFrames, firstRun * channels * sizeof(float));
     if (frames > firstRun) {
         std::memcpy(m_samples.data(), interleavedFrames + firstRun * channels,
                     (frames - firstRun) * channels * sizeof(float));
     }
-    m_count += frames;
+    m_writeIndex.store(written + frames, std::memory_order_release);
     return frames;
 }
 
@@ -80,27 +112,37 @@ std::size_t AudioStreamRingBuffer::Read(float* const outInterleavedFrames, const
     if (!IsConfigured() || outInterleavedFrames == nullptr || frameCount == 0U) {
         return 0U;
     }
-    const std::size_t frames = std::min(frameCount, m_count);
+    const std::size_t written = m_writeIndex.load(std::memory_order_acquire);
+    const std::size_t read = m_readIndex.load(std::memory_order_relaxed);
+    const std::size_t buffered = written - read;
+    const std::size_t frames = std::min(frameCount, buffered);
     if (frames == 0U) {
         return 0U;
     }
     const std::size_t channels = static_cast<std::size_t>(m_channels);
-    const std::size_t firstRun = std::min(frames, m_capacity - m_read);
-    std::memcpy(outInterleavedFrames, m_samples.data() + m_read * channels, firstRun * channels * sizeof(float));
+    const std::size_t readPos = read % m_capacity;
+    const std::size_t firstRun = std::min(frames, m_capacity - readPos);
+    std::memcpy(outInterleavedFrames, m_samples.data() + readPos * channels, firstRun * channels * sizeof(float));
     if (frames > firstRun) {
         std::memcpy(outInterleavedFrames + firstRun * channels, m_samples.data(),
                     (frames - firstRun) * channels * sizeof(float));
     }
-    Consume(frames);
+    m_readIndex.store(read + frames, std::memory_order_release);
     return frames;
 }
 
 bool AudioStreamRingBuffer::PeekFrame(const std::size_t offset, float* const outFrame) const noexcept {
-    if (!IsConfigured() || outFrame == nullptr || offset >= m_count) {
+    if (!IsConfigured() || outFrame == nullptr) {
+        return false;
+    }
+    const std::size_t written = m_writeIndex.load(std::memory_order_acquire);
+    const std::size_t read = m_readIndex.load(std::memory_order_relaxed);
+    const std::size_t buffered = written - read;
+    if (offset >= buffered) {
         return false;
     }
     const std::size_t channels = static_cast<std::size_t>(m_channels);
-    const std::size_t index = (m_read + offset) % m_capacity;
+    const std::size_t index = (read + offset) % m_capacity;
     std::memcpy(outFrame, m_samples.data() + index * channels, channels * sizeof(float));
     return true;
 }
@@ -109,14 +151,16 @@ void AudioStreamRingBuffer::Consume(const std::size_t frameCount) noexcept {
     if (!IsConfigured() || frameCount == 0U) {
         return;
     }
-    const std::size_t frames = std::min(frameCount, m_count);
-    m_read = (m_read + frames) % m_capacity;
-    m_count -= frames;
+    const std::size_t written = m_writeIndex.load(std::memory_order_acquire);
+    const std::size_t read = m_readIndex.load(std::memory_order_relaxed);
+    const std::size_t buffered = written - read;
+    const std::size_t frames = std::min(frameCount, buffered);
+    m_readIndex.store(read + frames, std::memory_order_release);
 }
 
 void AudioStreamRingBuffer::Clear() noexcept {
-    m_read = 0U;
-    m_count = 0U;
+    m_readIndex.store(0U, std::memory_order_relaxed);
+    m_writeIndex.store(0U, std::memory_order_relaxed);
 }
 
 struct AudioFileStreamSource::Impl {

@@ -78,6 +78,17 @@ public:
     /// parse error, or an unknown component type — all logged).
     [[nodiscard]] virtual std::vector<Entity> Load(IEntityManager& entityManager,
                                                           const std::filesystem::path& path) = 0;
+
+    /// Optional disk-free payload entry points preserving file-format compatibility (`keepUnrestorable`).
+    [[nodiscard]] virtual bool SupportsMemorySerialization() const noexcept { return false; }
+    [[nodiscard]] virtual std::optional<std::vector<std::byte>> SavePayloadToMemory(
+        IEntityManager&, const std::vector<Entity>&, SceneAssetType) const {
+        return std::nullopt;
+    }
+    [[nodiscard]] virtual std::vector<Entity> LoadPayloadFromMemory(
+        IEntityManager&, const std::vector<std::byte>&, SceneAssetType) const {
+        return {};
+    }
 };
 
 } // namespace AE::Scene

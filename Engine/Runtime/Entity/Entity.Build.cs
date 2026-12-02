@@ -15,6 +15,7 @@ public class EntityModule : ModuleRules
             "Events",
             "Component",
             "Utilities",
+            "Threading",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[] {

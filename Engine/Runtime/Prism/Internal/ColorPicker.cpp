@@ -639,7 +639,6 @@ namespace {
 } // namespace
 
 void showColorPickerWindow(Color initialColor, Callback<Color> onApply, Callback<> onCancel, Callback<Color> onLiveChange) {
-  const Theme& t = theme();
   auto root = make<Border>();
   root->setBackground(&Theme::panel);
   root->setBorder(&Theme::borderStrong, Margin(1));

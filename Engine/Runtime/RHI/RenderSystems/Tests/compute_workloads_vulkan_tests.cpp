@@ -477,5 +477,32 @@ TEST_F(ComputeWorkloadsVulkanTest, MeshSkin_BindPose_ReturnsTheSourceVerticesUnc
     }
 }
 
+TEST_F(ComputeWorkloadsVulkanTest, ComputeFlushes_DoNotAdvancePresentEpoch) {
+    FrustumCullCompute cull(*device, *computeSystem);
+    ParticleComputeSimulation particles(*device, *computeSystem);
+    MeshSkinCompute skin(*device, *computeSystem);
+    std::string infoLog;
+    ASSERT_TRUE(cull.Initialize(&infoLog)) << infoLog;
+    ASSERT_TRUE(particles.Initialize(&infoLog)) << infoLog;
+    ASSERT_TRUE(skin.Initialize(&infoLog)) << infoLog;
+
+    const std::uint64_t epochStart = device->GetPresentEpoch();
+
+    std::vector<bool> visible;
+    ASSERT_TRUE(cull.Cull(MakeBoxSpread(64U), MakeTestFrustum(), visible));
+    EXPECT_EQ(device->GetPresentEpoch(), epochStart);
+
+    std::vector<Scene::ParticleState> simParticles = MakeAwkwardParticles(64U);
+    ASSERT_TRUE(particles.Simulate(simParticles, 1.0F / 60.0F, Math::Vector3{0.0F, -9.81F, 0.0F}));
+    EXPECT_EQ(device->GetPresentEpoch(), epochStart);
+
+    const Asset::MeshAsset mesh = MakeSkinnedMeshForVulkan(64U, 4U);
+    std::vector<Math::Matrix4x4> matrices;
+    ASSERT_TRUE(Asset::TryResolvePose(mesh.joints, MakeAwkwardSkinPose(4U), matrices));
+    std::vector<Asset::MeshVertex> skinned;
+    ASSERT_TRUE(skin.Skin(mesh, matrices, skinned));
+    EXPECT_EQ(device->GetPresentEpoch(), epochStart);
+}
+
 } // namespace
 } // namespace AE::Render::Tests

@@ -82,6 +82,14 @@ public:
         return m_slots[slot];
     }
 
+    [[nodiscard]] std::uint32_t FindSlot(const TextureHandle texture) const noexcept {
+        if (texture == kInvalidTextureHandle) {
+            return kInvalidBindlessTextureIndex;
+        }
+        const auto it = m_textureToSlot.find(texture.value);
+        return it != m_textureToSlot.end() ? it->second : kInvalidBindlessTextureIndex;
+    }
+
     void Clear() noexcept {
         m_slots.clear();
         m_freeSlots.clear();

@@ -327,5 +327,31 @@ TEST_F(ShapeCastSystemTest, SphereCast_RejectsInvalidFiniteInputs) {
     EXPECT_FALSE(ShapeCastSystem::SphereCast(entityManager, emptyMask).has_value());
 }
 
+TEST_F(ShapeCastSystemTest, BoxCast_HitsCylinderAndHeightfieldAtExactSurfaceDistance) {
+    const Scene::Entity cyl = entityManager.CreateEntity();
+    Scene::TransformComponent cylTf{};
+    cylTf.localPosition = {0.0F, 0.0F, 0.0F};
+    sceneGraph.AttachTransform(entityManager, cyl, cylTf);
+    sceneGraph.Update(entityManager);
+    Scene::ColliderComponent col{};
+    col.shapeType = Scene::ColliderShapeType::Cylinder;
+    col.radius = 1.0F;
+    col.height = 2.0F;
+    col.halfExtents = {1.0F, 1.0F, 1.0F};
+    entityManager.AddComponent<Scene::ColliderComponent>(cyl, col);
+
+    BoxCastQuery q{};
+    q.ray = {{-5.0F, 0.0F, 0.0F}, {1.0F, 0.0F, 0.0F}};
+    q.halfExtents = {0.5F, 0.5F, 0.5F};
+    q.maxDistance = 20.0F;
+
+    const auto hit = ShapeCastSystem::BoxCast(entityManager, q);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->entity, cyl);
+    // Box starts at x = -5, halfX = 0.5 => right face at -4.5; cylinder left face at -1.0 -> dist = 3.5!
+    EXPECT_NEAR(hit->distance, 3.5F, 5.0e-3F);
+    EXPECT_NEAR(hit->normal.x, -1.0F, 5.0e-3F);
+}
+
 } // namespace
 } // namespace AE::Physics::Tests

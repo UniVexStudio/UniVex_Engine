@@ -103,6 +103,12 @@ public:
     [[nodiscard]] bool Prepare(std::span<const Math::Aabb> boxes, const Math::Frustum& frustum,
                                   const DrawIndexedIndirectCommand& meshParams);
 
+    /// Records the culling dispatch and memory barrier directly into an existing outside-pass
+    /// command buffer so the caller never splits submissions or calls Present mid-frame.
+    [[nodiscard]] bool RecordPrepare(ICommandBuffer& commandBuffer, std::span<const Math::Aabb> boxes,
+                                     const Math::Frustum& frustum,
+                                     const DrawIndexedIndirectCommand& meshParams);
+
     /// The IndirectStorage buffer holding one DrawIndexedIndirectCommand, ready for
     /// DrawIndexedIndirect. Invalid until Initialize() succeeds.
     [[nodiscard]] BufferHandle GetDrawCommandBuffer() const noexcept;
@@ -114,6 +120,9 @@ public:
     [[nodiscard]] const FrustumCullIndirectDiagnostics& GetDiagnostics() const noexcept;
 
 private:
+    [[nodiscard]] bool PrepareImpl(std::span<const Math::Aabb> boxes, const Math::Frustum& frustum,
+                                   const DrawIndexedIndirectCommand& meshParams,
+                                   ICommandBuffer* externalCommands);
     [[nodiscard]] bool EnsureBufferCapacity(std::size_t boxCount);
 
     IRenderDevice& m_device;

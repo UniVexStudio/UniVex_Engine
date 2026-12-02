@@ -3,6 +3,7 @@
 #include "network_udp.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <deque>
 #include <map>
@@ -76,14 +77,17 @@ inline constexpr std::size_t kUdpReceiveBufferBytes = 65535U;
 
 // True when the socket visibly holds at least one datagram. A zero-length read means an
 // empty datagram waits (UDP has no EOF); any error means nothing provable, so false.
+// On Winsock2, peeking a datagram larger than the 1-byte probe returns WSAEMSGSIZE, which
+// also proves a datagram is waiting.
 bool SocketHasMail(const SocketHandle socket) noexcept {
     char probe = 0;
 #if defined(_WIN32)
     const int probed = ::recv(socket, &probe, 1, MSG_PEEK);
+    return probed >= 0 || ::WSAGetLastError() == WSAEMSGSIZE;
 #else
     const ssize_t probed = ::recv(socket, &probe, 1, MSG_PEEK);
-#endif
     return probed >= 0;
+#endif
 }
 
 } // namespace
@@ -119,8 +123,10 @@ struct UdpListenerState {
     std::size_t maxStrangers = 64U;
     std::size_t maxStrangerDatagrams = 16U;
     std::size_t maxPumpDatagrams = 1024U;
+    std::uint64_t strangerTtlMs = 5000U;
     std::map<UdpEndpointAddress, PeerRecord> peers;
     std::map<UdpEndpointAddress, std::deque<std::vector<std::uint8_t>>> strangers;
+    std::map<UdpEndpointAddress, std::chrono::steady_clock::time_point> strangerLastSeen;
     // Arrival order for oldest-first accept; the map above cannot keep it. Entries are
     // unique and mirror the stranger map exactly - never an address without held mail.
     std::deque<UdpEndpointAddress> strangerOrder;
@@ -480,7 +486,23 @@ void UdpListener::Update() {
             continue;
         }
         auto stranger = m_state->strangers.find(sender);
+        const auto now = std::chrono::steady_clock::now();
         if (stranger == m_state->strangers.end()) {
+            if (m_state->strangers.size() >= m_state->maxStrangers && m_state->strangerTtlMs > 0U) {
+                const auto ttl = std::chrono::milliseconds(m_state->strangerTtlMs);
+                for (auto it = m_state->strangerOrder.begin(); it != m_state->strangerOrder.end();) {
+                    const auto seenIt = m_state->strangerLastSeen.find(*it);
+                    if (seenIt == m_state->strangerLastSeen.end() || now - seenIt->second >= ttl) {
+                        m_state->strangers.erase(*it);
+                        if (seenIt != m_state->strangerLastSeen.end()) {
+                            m_state->strangerLastSeen.erase(seenIt);
+                        }
+                        it = m_state->strangerOrder.erase(it);
+                    } else {
+                        ++it;
+                    }
+                }
+            }
             // No room for the sender - or no room for even one datagram - drops before any
             // entry exists, so the order never names an address without held mail.
             if (m_state->strangers.size() >= m_state->maxStrangers ||
@@ -493,6 +515,7 @@ void UdpListener::Update() {
                            .first;
             m_state->strangerOrder.push_back(sender);
         }
+        m_state->strangerLastSeen[sender] = now;
         if (stranger->second.size() >= m_state->maxStrangerDatagrams) {
             ++m_state->stats.strangersDroppedFull;
             continue;
@@ -540,6 +563,7 @@ std::optional<UdpListenerPeer> UdpListener::AcceptPeer(
     record.maxPendingDatagrams = maxPendingDatagrams;
     m_state->peers.emplace(stranger, std::move(record));
     m_state->strangers.erase(held);
+    m_state->strangerLastSeen.erase(stranger);
     ForgetStrangerOrder(*m_state, stranger);
     return UdpListenerPeer(m_state, stranger);
 }
@@ -553,6 +577,7 @@ bool UdpListener::RefuseStranger(const UdpEndpointAddress stranger) {
         return false;
     }
     m_state->strangers.erase(held);
+    m_state->strangerLastSeen.erase(stranger);
     ForgetStrangerOrder(*m_state, stranger);
     return true;
 }
@@ -624,6 +649,7 @@ std::optional<UdpListener> CreateUdpListener(const UdpListenerConfig& config) {
     state->maxStrangers = config.maxStrangers;
     state->maxStrangerDatagrams = config.maxStrangerDatagrams;
     state->maxPumpDatagrams = config.maxPumpDatagrams;
+    state->strangerTtlMs = config.strangerTtlMs;
     return UdpListener(std::move(state));
 }
 

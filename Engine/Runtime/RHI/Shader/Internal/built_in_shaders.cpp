@@ -148,6 +148,7 @@ uniform float uFogSkyAffect;
 uniform int uSkyCovers;
 uniform int uOrthographic;
 uniform float uOrthoHalfHeight;
+uniform int uFlipClipY;
 uniform float uBrightness;
 uniform float uContrast;
 uniform float uSaturation;
@@ -1011,6 +1012,9 @@ void main() {
     int volumeCount = clamp(uFogVolumeCount, 0, 8);
     if (uFogEnabled != 0 || volumeCount > 0) {
         vec2 ndc = sourceUV * 2.0 - 1.0;
+        if (uFlipClipY != 0) {
+            ndc.y = -ndc.y;
+        }
         vec3 view = vec3(ndc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), ndc.y * max(uTanHalfFov, 0.0), -1.0);
         vec3 viewDir = uOrthographic != 0
                            ? normalize(uCameraForward)
@@ -1118,6 +1122,9 @@ void main() {
     bool sunDiscCovers = false;
     if (uSkyCovers == 0 && uSunEnergy > 0.0 && uSunAngularDiameter > 0.0) {
         vec2 skyNdc = sourceUV * 2.0 - 1.0;
+        if (uFlipClipY != 0) {
+            skyNdc.y = -skyNdc.y;
+        }
         vec3 skyView =
             vec3(skyNdc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), skyNdc.y * max(uTanHalfFov, 0.0), -1.0);
         vec3 skyWorldDir = normalize(uCameraRight * skyView.x + uCameraUp * skyView.y + uCameraForward);
@@ -1249,6 +1256,7 @@ uniform vec3 uCameraUp;
 uniform vec3 uCameraForward;
 uniform float uTanHalfFov;
 uniform float uAspect;
+uniform int uFlipClipY;
 uniform vec3 uSkyColor;
 uniform vec3 uHorizonColor;
 uniform vec3 uGroundColor;
@@ -1886,6 +1894,9 @@ float SkyGroundShadow(vec3 groundPos, float viewDist) {
 
 void main() {
     vec2 ndc = vTexCoord * 2.0 - 1.0;
+    if (uFlipClipY != 0) {
+        ndc.y = -ndc.y;
+    }
     vec3 view = vec3(ndc.x * max(uTanHalfFov, 0.0) * max(uAspect, 0.0001), ndc.y * max(uTanHalfFov, 0.0), -1.0);
     vec3 worldDir = normalize(uCameraRight * view.x + uCameraUp * view.y + uCameraForward);
     // Same guard the sky functions use internally: a zero direction has no normalize.
@@ -1981,7 +1992,7 @@ uniform sampler2D uMetallicRoughnessTexture;
 uniform sampler2D uAOTexture;
 uniform sampler2D uEmissiveTexture;
 uniform vec3 uViewPosition;
-uniform mat3 uNormalMatrix;
+uniform mat4 uNormalMatrix;
 vec3 AeVertexSafeNormalize(vec3 value) {
     float lengthSquared = dot(value, value);
     return lengthSquared > 1.0e-8 ? value * inversesqrt(lengthSquared) : vec3(0.0, 0.0, 1.0);
@@ -2010,7 +2021,7 @@ void main() {
                                       max(length(model[2].xyz), 1.0e-5));
     AeMaterialSurface shadowSurface = EvaluateMaterialGraph(
         aTexCoord,
-        AeVertexSafeNormalize(uNormalMatrix * aNormal),
+        AeVertexSafeNormalize(mat3(uNormalMatrix) * aNormal),
         AeVertexSafeNormalize(uViewPosition - world.xyz),
         world.xyz,
         uGraphTime);
@@ -2275,7 +2286,7 @@ layout(early_fragment_tests) in;
 layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 FragRevealage;
 #else
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 #endif
 
 struct Light {
@@ -6368,8 +6379,8 @@ layout(std430, binding = 1) readonly buffer RtParamsBlock {
     vec4 uSkyColorAndWidthHeight;
 };
 
-layout(binding = 0) uniform sampler2D uDepthTexture;
-layout(rgba16f, binding = 1) uniform writeonly image2D uRtOutputImage;
+layout(binding = 2) uniform sampler2D uDepthTexture;
+layout(rgba16f, binding = 3) uniform writeonly image2D uRtOutputImage;
 
 bool IntersectBox(vec3 origin, vec3 invDir, RtSceneBoxNode box, float tMin, float tMax,
                      out float outT, out vec3 outNormal) {

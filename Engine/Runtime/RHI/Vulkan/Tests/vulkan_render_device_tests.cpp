@@ -138,13 +138,10 @@ protected:
             windowManager->IsValid() && !windowManager->GetRequiredVulkanInstanceExtensions().empty();
         if (windowHasVulkanWsi) {
             device = VulkanRenderDevice::Create(*windowManager);
-        } else {
-            // Real-device path B: displayless host (CI without Xvfb, containers, servers) or a
-            // window whose platform cannot present through Vulkan — the engine's self-contained
-            // headless factory builds the identical device over a VK_EXT_headless_surface instead
-            // of skipping. The window manager is dropped: the device owns no window in this mode,
-            // and every pixel assertion below reads the headless swapchain exactly as it would
-            // the windowed one.
+        }
+        if (device == nullptr) {
+            // Real-device path B: displayless host or Xvfb display lacking DRI3 Vulkan WSI —
+            // fall back cleanly to VK_EXT_headless_surface instead of skipping all tests.
             windowManager.reset();
             device = VulkanRenderDevice::CreateHeadless();
         }
@@ -6779,6 +6776,397 @@ TEST_F(VulkanRenderDeviceTest,
     device->DestroyBuffer(quadBuffer);
     device->DestroyPipeline(ssboPipeline);
     device->DestroyShader(ssboFs);
+    device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, GpuMemoryPool_SubAllocationCoalescesSmallBuffers) {
+    constexpr std::size_t kBufferCount = 32U;
+    constexpr std::uint64_t kBufferBytes = 4096U;
+    std::vector<BufferHandle> handles;
+    handles.reserve(kBufferCount);
+
+    for (std::size_t index = 0U; index < kBufferCount; ++index) {
+        BufferDesc desc{};
+        desc.sizeBytes = kBufferBytes;
+        desc.usage = BufferUsage::Uniform;
+        desc.memory = BufferMemory::Upload;
+        std::array<std::byte, kBufferBytes> seed{};
+        seed[0] = static_cast<std::byte>(index + 1U);
+        const BufferHandle handle = device->CreateBuffer(desc, seed);
+        ASSERT_NE(handle, kInvalidBufferHandle) << "buffer " << index << " must succeed";
+        handles.push_back(handle);
+    }
+
+    EXPECT_LE(device->GetPooledMemorySlabCount(), 2U)
+        << "32 x 4KiB pooled buffers must share slabs rather than issuing 32 vkAllocateMemory calls";
+
+    // Free every even buffer (leaving fragmented ranges) and allocate larger buffers to prove
+    // coalescing and reuse inside the existing slab without growing slab count.
+    for (std::size_t index = 0U; index < kBufferCount; index += 2U) {
+        device->DestroyBuffer(handles[index]);
+        handles[index] = kInvalidBufferHandle;
+    }
+    const std::size_t slabsAfterFree = device->GetPooledMemorySlabCount();
+    for (std::size_t index = 0U; index < kBufferCount; index += 2U) {
+        BufferDesc desc{};
+        desc.sizeBytes = kBufferBytes;
+        desc.usage = BufferUsage::Uniform;
+        desc.memory = BufferMemory::Upload;
+        handles[index] = device->CreateBuffer(desc);
+        ASSERT_NE(handles[index], kInvalidBufferHandle);
+    }
+    EXPECT_EQ(device->GetPooledMemorySlabCount(), slabsAfterFree);
+
+    // Distinct sub-allocations in the same slab retain independent host-mapped contents.
+    for (std::size_t index = 1U; index < kBufferCount; index += 2U) {
+        std::array<std::byte, 4> readBack{};
+        ASSERT_TRUE(device->ReadbackBuffer(handles[index], readBack, 0U));
+        EXPECT_EQ(readBack[0], static_cast<std::byte>(index + 1U));
+    }
+
+    for (const BufferHandle handle : handles) {
+        device->DestroyBuffer(handle);
+    }
+}
+
+TEST_F(VulkanRenderDeviceTest, MultiFrameInFlight_StaggeredPresentAndDeferredDestructionDoesNotCorrupt) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    ASSERT_NE(pipeline, kInvalidPipelineHandle);
+
+    auto makeTriangleVb = [&](const float r, const float g, const float b) {
+        const float verts[18] = {
+            -0.8F, -0.8F, 0.0F, r, g, b,
+             0.8F, -0.8F, 0.0F, r, g, b,
+             0.0F,  0.8F, 0.0F, r, g, b,
+        };
+        BufferDesc desc{};
+        desc.sizeBytes = sizeof(verts);
+        desc.usage = BufferUsage::Vertex;
+        return device->CreateBuffer(
+            desc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(verts), sizeof(verts)));
+    };
+
+    const BufferHandle vbRed = makeTriangleVb(1.0F, 0.0F, 0.0F);
+    const BufferHandle vbGreen = makeTriangleVb(0.0F, 1.0F, 0.0F);
+    ASSERT_NE(vbRed, kInvalidBufferHandle);
+    ASSERT_NE(vbGreen, kInvalidBufferHandle);
+
+    // Frame 0: submit & Present red triangle (leaves slot 0 in flight on return), then destroy vbRed
+    // WITHOUT WaitIdle() before rendering multiple subsequent staggered frames.
+    auto drawTriangle = [&](const BufferHandle vb) {
+        auto cmd = device->CreateCommandBuffer();
+        RenderPassDesc passDesc{};
+        passDesc.colorLoadOp = LoadOp::Clear;
+        passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+        cmd->BeginRenderPass(passDesc);
+        cmd->BindPipeline(pipeline);
+        cmd->BindVertexBuffer(vb);
+        cmd->Draw(3U);
+        cmd->EndRenderPass();
+        device->Submit(std::move(cmd));
+        device->Present();
+    };
+
+    drawTriangle(vbRed);
+    device->DestroyBuffer(vbRed); // must retire cleanly without WaitIdle() stalling or UAF
+
+    for (int frame = 0; frame < 4; ++frame) {
+        drawTriangle(vbGreen);
+        ASSERT_TRUE(device->IsUsable());
+    }
+
+    std::vector<std::byte> pixels;
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    static_cast<void>(device->ReadbackLatestPresentedImage(pixels, width, height));
+    ASSERT_GT(width, 0U);
+    ASSERT_GT(height, 0U);
+    pixels.resize(static_cast<std::size_t>(width) * height * 4U);
+    ASSERT_TRUE(device->ReadbackLatestPresentedImage(pixels, width, height));
+    const auto center = ChannelAtNdc(pixels, width, height, 0.0F, 0.0F);
+    EXPECT_LT(center[0], 40);
+    EXPECT_GT(center[1], 200);
+    EXPECT_LT(center[2], 40);
+
+    device->DestroyBuffer(vbGreen);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, ComputePipeline_SamplesTexturesAndFlushPendingWorkPreservesPresentEpoch) {
+    // Part 1: combined sampler2D in compute shader + FlushPendingWork preserves PresentEpoch.
+    ShaderDesc compDesc{};
+    compDesc.stage = ShaderStage::Compute;
+    compDesc.sourceCode = kSampleTextureComputeSpirv;
+    std::string infoLog;
+    const ShaderHandle compShader = device->CreateShader(compDesc, &infoLog);
+    ASSERT_NE(compShader, kInvalidShaderHandle) << infoLog;
+
+    ComputePipelineDesc compPipeDesc{};
+    compPipeDesc.computeShader = compShader;
+    const PipelineHandle compPipe = device->CreateComputePipeline(compPipeDesc, &infoLog);
+    ASSERT_NE(compPipe, kInvalidPipelineHandle) << infoLog;
+
+    const std::uint8_t texelBytes[4] = {128U, 64U, 32U, 255U};
+    TextureDesc texDesc{};
+    texDesc.width = 1U;
+    texDesc.height = 1U;
+    texDesc.format = TextureFormat::RGBA8Unorm;
+    texDesc.usage = TextureUsage::Sampled;
+    const TextureHandle srcTex = device->CreateTexture(
+        texDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(texelBytes), 4U));
+    ASSERT_NE(srcTex, kInvalidTextureHandle);
+
+    BufferDesc outDesc{};
+    outDesc.sizeBytes = sizeof(float) * 4U;
+    outDesc.usage = BufferUsage::Storage;
+    outDesc.memory = BufferMemory::Upload;
+    const BufferHandle outBuf = device->CreateBuffer(outDesc);
+    ASSERT_NE(outBuf, kInvalidBufferHandle);
+
+    const std::uint64_t epochBefore = device->GetPresentEpoch();
+    {
+        auto cmd = device->CreateCommandBuffer();
+        cmd->BindPipeline(compPipe);
+        cmd->BindTexture(srcTex, 0U);
+        cmd->BindStorageBuffer(outBuf, 0U);
+        cmd->Dispatch(1U, 1U, 1U);
+        device->Submit(std::move(cmd));
+    }
+    ASSERT_EQ(device->FlushPendingWork(), RenderOperationResult::Success);
+    EXPECT_EQ(device->GetPresentEpoch(), epochBefore)
+        << "FlushPendingWork must execute compute queues without advancing swapchain PresentEpoch";
+
+    std::array<std::byte, sizeof(float) * 4U> rawOut{};
+    ASSERT_TRUE(device->ReadbackBuffer(outBuf, rawOut, 0U));
+    float rgba[4]{};
+    std::memcpy(rgba, rawOut.data(), sizeof(rgba));
+    EXPECT_NEAR(rgba[0], 128.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[1], 64.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[2], 32.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[3], 1.0F, 0.02F);
+
+    // Part 2: separate texture2D + sampler binding in compute shader.
+    ShaderDesc sepCompDesc{};
+    sepCompDesc.stage = ShaderStage::Compute;
+    sepCompDesc.sourceCode = kSeparateSampleTextureComputeSpirv;
+    const ShaderHandle sepShader = device->CreateShader(sepCompDesc, &infoLog);
+    ASSERT_NE(sepShader, kInvalidShaderHandle) << infoLog;
+    ComputePipelineDesc sepPipeDesc{};
+    sepPipeDesc.computeShader = sepShader;
+    const PipelineHandle sepPipe = device->CreateComputePipeline(sepPipeDesc, &infoLog);
+    ASSERT_NE(sepPipe, kInvalidPipelineHandle) << infoLog;
+
+    SamplerDesc pointSamplerDesc{};
+    pointSamplerDesc.minFilter = SamplerFilter::Point;
+    pointSamplerDesc.magFilter = SamplerFilter::Point;
+    pointSamplerDesc.mipMode = SamplerMipMode::None;
+    const SamplerHandle pointSampler = device->CreateSampler(pointSamplerDesc);
+    ASSERT_NE(pointSampler, kInvalidSamplerHandle);
+
+    const std::uint8_t cyanBytes[4] = {0U, 255U, 255U, 255U};
+    const TextureHandle cyanTex = device->CreateTexture(
+        texDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(cyanBytes), 4U));
+    ASSERT_NE(cyanTex, kInvalidTextureHandle);
+    {
+        auto cmd = device->CreateCommandBuffer();
+        cmd->BindPipeline(sepPipe);
+        cmd->BindTexture(cyanTex, 0U);
+        cmd->BindSampler(pointSampler, 0U);
+        cmd->BindStorageBuffer(outBuf, 0U);
+        cmd->Dispatch(1U, 1U, 1U);
+        device->Submit(std::move(cmd));
+    }
+    ASSERT_EQ(device->FlushPendingWork(), RenderOperationResult::Success);
+    EXPECT_EQ(device->GetPresentEpoch(), epochBefore);
+
+    ASSERT_TRUE(device->ReadbackBuffer(outBuf, rawOut, 0U));
+    std::memcpy(rgba, rawOut.data(), sizeof(rgba));
+    EXPECT_NEAR(rgba[0], 0.0F, 0.02F);
+    EXPECT_NEAR(rgba[1], 1.0F, 0.02F);
+    EXPECT_NEAR(rgba[2], 1.0F, 0.02F);
+    EXPECT_NEAR(rgba[3], 1.0F, 0.02F);
+
+    device->DestroyTexture(cyanTex);
+    device->DestroySampler(pointSampler);
+    device->DestroyPipeline(sepPipe);
+    device->DestroyShader(sepShader);
+    device->DestroyBuffer(outBuf);
+    device->DestroyTexture(srcTex);
+    device->DestroyPipeline(compPipe);
+    device->DestroyShader(compShader);
+}
+
+TEST_F(VulkanRenderDeviceTest, MultiDrawIndexedIndirect_RendersBothTrianglesInSingleCall) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    ASSERT_NE(pipeline, kInvalidPipelineHandle);
+
+    // Two disjoint screen-space triangles encoded in one shared VB/IB: left = RED, right = BLUE.
+    const float vertices[36] = {
+        -0.9F, -0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+        -0.1F, -0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+        -0.5F,  0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+         0.1F, -0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+         0.9F, -0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+         0.5F,  0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+    };
+    const std::uint32_t indices[6] = {0U, 1U, 2U, 3U, 4U, 5U};
+    const DrawIndexedIndirectCommand cmds[2] = {
+        {3U, 1U, 0U, 0, 0U},
+        {3U, 1U, 3U, 0, 0U},
+    };
+
+    BufferDesc vbDesc{};
+    vbDesc.sizeBytes = sizeof(vertices);
+    vbDesc.usage = BufferUsage::Vertex;
+    const BufferHandle vb = device->CreateBuffer(
+        vbDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(vertices), sizeof(vertices)));
+
+    BufferDesc ibDesc{};
+    ibDesc.sizeBytes = sizeof(indices);
+    ibDesc.usage = BufferUsage::Index;
+    const BufferHandle ib = device->CreateBuffer(
+        ibDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(indices), sizeof(indices)));
+
+    BufferDesc indDesc{};
+    indDesc.sizeBytes = sizeof(cmds);
+    indDesc.usage = BufferUsage::IndirectStorage;
+    const BufferHandle indirectBuf = device->CreateBuffer(
+        indDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(cmds), sizeof(cmds)));
+    ASSERT_NE(vb, kInvalidBufferHandle);
+    ASSERT_NE(ib, kInvalidBufferHandle);
+    ASSERT_NE(indirectBuf, kInvalidBufferHandle);
+
+    {
+        auto cmd = device->CreateCommandBuffer();
+        RenderPassDesc passDesc{};
+        passDesc.colorLoadOp = LoadOp::Clear;
+        passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+        cmd->BeginRenderPass(passDesc);
+        cmd->BindPipeline(pipeline);
+        cmd->BindVertexBuffer(vb);
+        cmd->BindIndexBuffer(ib);
+        cmd->MultiDrawIndexedIndirect(indirectBuf, 0U, 2U, sizeof(DrawIndexedIndirectCommand));
+        cmd->EndRenderPass();
+        device->Submit(std::move(cmd));
+    }
+    device->Present();
+    ASSERT_TRUE(device->IsUsable());
+
+    std::vector<std::byte> pixels;
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    static_cast<void>(device->ReadbackLatestPresentedImage(pixels, width, height));
+    ASSERT_GT(width, 0U);
+    ASSERT_GT(height, 0U);
+    pixels.resize(static_cast<std::size_t>(width) * height * 4U);
+    ASSERT_TRUE(device->ReadbackLatestPresentedImage(pixels, width, height));
+    const auto leftPx = ChannelAtNdc(pixels, width, height, -0.5F, 0.0F);
+    const auto rightPx = ChannelAtNdc(pixels, width, height, 0.5F, 0.0F);
+    EXPECT_GT(leftPx[0], 200);
+    EXPECT_LT(leftPx[2], 40);
+    EXPECT_LT(rightPx[0], 40);
+    EXPECT_GT(rightPx[2], 200);
+
+    device->DestroyBuffer(indirectBuf);
+    device->DestroyBuffer(ib);
+    device->DestroyBuffer(vb);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, FillModeWireframe_CreatesAndDrawsSafely) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    pipeDesc.fillMode = FillMode::Wireframe;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    EXPECT_NE(pipeline, kInvalidPipelineHandle);
+
+    const float verts[18] = {
+        -0.8F, -0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+         0.8F, -0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+         0.0F,  0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+    };
+    BufferDesc vbDesc{};
+    vbDesc.sizeBytes = sizeof(verts);
+    vbDesc.usage = BufferUsage::Vertex;
+    const BufferHandle vb = device->CreateBuffer(
+        vbDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(verts), sizeof(verts)));
+    ASSERT_NE(vb, kInvalidBufferHandle);
+
+    auto cmd = device->CreateCommandBuffer();
+    RenderPassDesc passDesc{};
+    passDesc.colorLoadOp = LoadOp::Clear;
+    passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+    cmd->BeginRenderPass(passDesc);
+    cmd->BindPipeline(pipeline);
+    cmd->BindVertexBuffer(vb);
+    cmd->Draw(3U);
+    cmd->EndRenderPass();
+    device->Submit(std::move(cmd));
+    device->Present();
+    EXPECT_TRUE(device->IsUsable());
+
+    device->DestroyBuffer(vb);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
     device->DestroyShader(vs);
 }
 

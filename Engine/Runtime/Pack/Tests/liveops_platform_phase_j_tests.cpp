@@ -61,13 +61,19 @@ TEST(LiveOpsPhaseJTest, PatchManagerPriorityIntegrityCheckAndRollback) {
 
     std::string p1Hash;
     ASSERT_TRUE(ComputeFileIntegrityHashHex(patch1Dir / "patch.manifest", p1Hash));
+    EXPECT_EQ(p1Hash.size(), 64U);
 
     PatchManager mgr(baseDir);
     EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
               baseDir / "Materials/Hero.aematerial");
 
+    // Traversal attempts must be rejected.
+    std::ofstream(root / "secret.txt") << "SECRET";
+    EXPECT_TRUE(mgr.ResolvePatchedAssetPath("../secret.txt").empty());
+    EXPECT_TRUE(mgr.ResolvePatchedAssetPath("Materials/../../secret.txt").empty());
+
     // Wrong digest rejected.
-    EXPECT_FALSE(mgr.MountPatch({"hotfix-1", "1.0.1", 10, patch1Dir, "0000000000000000"}));
+    EXPECT_FALSE(mgr.MountPatch({"hotfix-1", "1.0.1", 10, patch1Dir, std::string(64U, '0')}));
     // Valid digest accepted.
     ASSERT_TRUE(mgr.MountPatch({"hotfix-1", "1.0.1", 10, patch1Dir, p1Hash}));
     EXPECT_EQ(mgr.ResolvePatchedAssetPath("Materials/Hero.aematerial"),
@@ -114,8 +120,33 @@ TEST(LiveOpsPhaseJTest, StorefrontPackagingAndMockXrRuntimeWork) {
     const std::string iss = GenerateWindowsInstallerScript(winSpec);
     EXPECT_NE(iss.find("AppName=DemoGame"), std::string::npos);
     EXPECT_NE(iss.find("SignTool=signtool"), std::string::npos);
+    EXPECT_NE(iss.find("https://timestamp.digicert.com"), std::string::npos);
     EXPECT_NE(BuildCodeSigningCommand(winSpec, "DemoGame.exe").find("signtool sign"),
               std::string::npos);
+
+    // Command/script injection attempts must be rejected.
+    StorePackageSpec badSpec = winSpec;
+    badSpec.codeSigningIdentity = "Cert\" & calc.exe & \"";
+    EXPECT_TRUE(GenerateWindowsInstallerScript(badSpec).empty());
+    EXPECT_TRUE(BuildCodeSigningCommand(badSpec, "DemoGame.exe").empty());
+    StorePackageSpec badExe = winSpec;
+    badExe.executableName = "../evil;id";
+    EXPECT_TRUE(GenerateLinuxAppImageDesktop(badExe).empty());
+
+    const std::filesystem::path appImageDir =
+        std::filesystem::temp_directory_path() / "ae_test_store_appimage";
+    std::filesystem::remove_all(appImageDir);
+    StorePackageSpec linuxSpec{};
+    linuxSpec.appName = "DemoGame";
+    linuxSpec.appVersion = "1.2.0";
+    linuxSpec.executableName = "ae_runtime";
+    linuxSpec.targetOs = StorePackageTargetOs::Linux;
+    ASSERT_TRUE(EmitStorePackagingManifests(linuxSpec, appImageDir));
+#if !defined(_WIN32)
+    const auto appRunPerms = std::filesystem::status(appImageDir / "AppRun").permissions();
+    EXPECT_NE(appRunPerms & std::filesystem::perms::owner_exec, std::filesystem::perms::none);
+#endif
+    std::filesystem::remove_all(appImageDir);
 
     Platform::MockXrRuntime xr(0.064F);
     ASSERT_TRUE(xr.BeginFrame());

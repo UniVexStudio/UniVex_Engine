@@ -1925,7 +1925,6 @@ void EditorHost::OnCursorPos(Window& w, const double x, const double y) {
 }
 
 void EditorHost::OnMouseButton(Window& w, const int button, const int action, const int mods) {
-    const std::uint32_t bit = (button >= 0 && button < 32) ? (1U << static_cast<unsigned>(button)) : 0U;
     w.mods = ToPrismMods(mods);
     m_app->hostSetModifiers(w.mods);
     const int slot = ToViewButton(button);

@@ -59,9 +59,7 @@ namespace {
 /// CS4 and CS5 saw. Calling Present() is what drains the queue, and it is harmless on GL (a
 /// buffer swap). CS3's readback then supplies the device synchronization on top.
 void FlushComputeSubmission(IRenderDevice& device) {
-    if (device.GetBackendName().starts_with("Vulkan")) {
-        device.Present();
-    }
+    static_cast<void>(device.FlushPendingWork());
 }
 
 } // namespace

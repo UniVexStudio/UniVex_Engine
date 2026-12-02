@@ -68,6 +68,7 @@
 #include "visibility_region_3d.h"
 #include "world_environment_3d.h"
 #include "world_partition_3d.h"
+#include "profiler_diagnostics.h"
 #include "skeleton_3d.h"
 #include "scene_graph.h"
 #include "thread_pool.h"
@@ -5697,8 +5698,35 @@ TEST_F(Renderer3DTest, RenderFrame_MeshSurfaceWithGraphMaterial_DrawsThroughTheG
         << " invalidRefs=" << diagnostics.invalidAssetReferences;
     EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "the mesh's surface graph must be used, not dropped";
     EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+    EXPECT_EQ(diagnostics.meshTrianglesRecorded, 1U);
 
     fs::remove_all(graphDirectory);
+}
+
+TEST_F(Renderer3DTest, RenderFrame_EmitsProfilerSpansAndHandlesUnsupportedGpuTimestampsSafely) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    Core::ProfilerCapture capture;
+    ASSERT_TRUE(capture.Begin("renderer3d-prof", 1U).IsAccepted());
+    Core::ProfilerCapture::SetGlobalCapture(&capture);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Core::DiagnosticCaptureStopResult stopped = capture.End(1000000000000ULL);
+    Core::ProfilerCapture::SetGlobalCapture(nullptr);
+    ASSERT_TRUE(stopped.IsAccepted());
+
+    bool sawRenderFrameSpan = false;
+    for (const Core::DiagnosticSpan& span : stopped.bundle.spans) {
+        if (span.name == "Renderer3D::RenderFrame" && span.category == Core::DiagnosticCategory::Render) {
+            sawRenderFrameSpan = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(sawRenderFrameSpan);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_FLOAT_EQ(diagnostics.lastGpuFrameMs, 0.0F);
+    EXPECT_EQ(diagnostics.gpuTimedPassesCount, 0U);
 }
 
 } // namespace AE::Render::Tests

@@ -347,8 +347,11 @@ void NetworkReplicator::SendProperties(
         constexpr std::size_t kPropertyHeaderBytes = 2U * sizeof(std::uint16_t);
         const std::size_t entryBytes = sizeof(NetworkEntityId) +
                                        sizeof(ReplicationPropertyId) + prop.encoded.size();
-        if (kPropertyHeaderBytes + entries.size() + entryBytes >
-            kSessionMaximumPayloadBytes) {
+        const std::size_t maxPayloadBytes =
+            std::holds_alternative<NetworkSession*>(m_session)
+                ? kSessionMaximumChannelPayloadBytes
+                : kSessionMaximumPayloadBytes;
+        if (kPropertyHeaderBytes + entries.size() + entryBytes > maxPayloadBytes) {
             ++m_stats.propertiesTruncated;
             continue;
         }

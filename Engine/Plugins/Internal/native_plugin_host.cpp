@@ -150,7 +150,8 @@ NativePluginHost::~NativePluginHost() {
 }
 
 NativePluginLoadResult NativePluginHost::Load(const std::filesystem::path& libraryPath,
-                                                       const NativePluginCapabilityPolicy& policy) {
+                                                       const NativePluginCapabilityPolicy& policy,
+                                                       const std::string_view expectedPluginId) {
     std::error_code error;
     const bool exists = std::filesystem::exists(libraryPath, error);
     if (error || !exists) {
@@ -185,6 +186,13 @@ NativePluginLoadResult NativePluginHost::Load(const std::filesystem::path& libra
                 ? NativePluginLoadCode::UnsupportedProtocol
                 : NativePluginLoadCode::InvalidDescriptor;
         return {code, shape.message, {}};
+    }
+    if (!expectedPluginId.empty() && manifest.pluginId != expectedPluginId) {
+        CloseLibrary(handle);
+        return {NativePluginLoadCode::ManifestRejected,
+                "The library declares '" + manifest.pluginId + "', expected '" +
+                    std::string(expectedPluginId) + "'.",
+                {}};
     }
     if (m_loaded.find(manifest.pluginId) != m_loaded.end()) {
         CloseLibrary(handle);

@@ -460,5 +460,152 @@ TEST_F(InputSystemTest, AxisActionGamepadCrossingThreshold_UsesPreviousAxisSnaps
     EXPECT_NEAR(receivedAxisValue, 0.8F, kEpsilon);
 }
 
+TEST_F(InputSystemTest, DisabledContext_SuppressesQueriesConsumptionAndEvents) {
+    inputSystem.RegisterAction(InputAction{
+        "UiConfirm",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::Space)},
+        {},
+        "UI",
+        100,
+        true});
+    inputSystem.RegisterAction(InputAction{
+        "Jump",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::Space)},
+        {},
+        "Gameplay",
+        0,
+        true});
+
+    int uiEvents = 0;
+    int jumpEvents = 0;
+    eventSystem.Subscribe<InputActionTriggeredEvent>([&](const InputActionTriggeredEvent& event) {
+        if (event.actionName == "UiConfirm") {
+            ++uiEvents;
+        } else if (event.actionName == "Jump") {
+            ++jumpEvents;
+        }
+    });
+
+    inputSystem.SetContextEnabled("UI", false);
+    EXPECT_FALSE(inputSystem.IsContextEnabled("UI"));
+    EXPECT_TRUE(inputSystem.IsContextEnabled("Gameplay"));
+
+    inputSystem.SetKeyState(KeyCode::Space, true);
+    inputSystem.Update();
+    eventSystem.DispatchQueued();
+
+    EXPECT_FALSE(inputSystem.IsActionTriggered("UiConfirm"));
+    EXPECT_FALSE(inputSystem.IsActionHeld("UiConfirm"));
+    EXPECT_TRUE(inputSystem.IsActionTriggered("Jump"));
+    EXPECT_TRUE(inputSystem.IsActionHeld("Jump"));
+    EXPECT_EQ(uiEvents, 0);
+    EXPECT_EQ(jumpEvents, 1);
+}
+
+TEST_F(InputSystemTest, HigherPriorityContext_ConsumesSharedBindingOnlyWhenActiveAndFlagged) {
+    inputSystem.RegisterAction(InputAction{
+        "UiConfirm",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::Space)},
+        {},
+        "UI",
+        100,
+        true});
+    inputSystem.RegisterAction(InputAction{
+        "Jump",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::Space), KeyBinding(KeyCode::J)},
+        {},
+        "Gameplay",
+        0,
+        true});
+    inputSystem.RegisterAction(InputAction{
+        "PassthroughAction",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::E)},
+        {},
+        "Overlay",
+        50,
+        false});
+    inputSystem.RegisterAction(InputAction{
+        "Interact",
+        InputActionType::Button,
+        {KeyBinding(KeyCode::E)},
+        {},
+        "Gameplay",
+        0,
+        true});
+
+    int triggeredUi = 0;
+    int triggeredJump = 0;
+    eventSystem.Subscribe<InputActionTriggeredEvent>([&](const InputActionTriggeredEvent& event) {
+        if (event.actionName == "UiConfirm") {
+            ++triggeredUi;
+        } else if (event.actionName == "Jump") {
+            ++triggeredJump;
+        }
+    });
+
+    inputSystem.SetKeyState(KeyCode::Space, true);
+    inputSystem.SetKeyState(KeyCode::E, true);
+    inputSystem.Update();
+    eventSystem.DispatchQueued();
+
+    EXPECT_TRUE(inputSystem.IsActionTriggered("UiConfirm"));
+    EXPECT_FALSE(inputSystem.IsActionTriggered("Jump"));
+    EXPECT_FALSE(inputSystem.IsActionHeld("Jump"));
+    EXPECT_TRUE(inputSystem.IsActionTriggered("PassthroughAction"));
+    EXPECT_TRUE(inputSystem.IsActionTriggered("Interact"));
+    EXPECT_EQ(triggeredUi, 1);
+    EXPECT_EQ(triggeredJump, 0);
+
+    // Releasing Space while UI consumes it must not emit a spurious Jump release edge.
+    inputSystem.SetKeyState(KeyCode::Space, false);
+    inputSystem.Update();
+    EXPECT_TRUE(inputSystem.IsActionReleased("UiConfirm"));
+    EXPECT_FALSE(inputSystem.IsActionReleased("Jump"));
+
+    // Secondary non-conflicting binding on Jump remains usable while UI context is active.
+    inputSystem.SetKeyState(KeyCode::J, true);
+    inputSystem.Update();
+    EXPECT_TRUE(inputSystem.IsActionTriggered("Jump"));
+    EXPECT_TRUE(inputSystem.IsActionHeld("Jump"));
+}
+
+TEST_F(InputSystemTest, HigherPriorityAxisContext_ConsumesSharedGamepadAxisWithoutStoppingIdle) {
+    GamepadInputSystem gamepad{0.15F};
+    InputSystem stackedInputSystem{eventSystem, &gamepad};
+    stackedInputSystem.RegisterAction(InputAction{
+        "MenuHorizontal",
+        InputActionType::Axis1D,
+        {GamepadAxisBinding(0U, GamepadAxis::LeftX, 1.0F)},
+        {},
+        "Menu",
+        10,
+        true});
+    stackedInputSystem.RegisterAction(InputAction{
+        "MoveHorizontal",
+        InputActionType::Axis1D,
+        {GamepadAxisBinding(0U, GamepadAxis::LeftX, 1.0F)},
+        {},
+        "Gameplay",
+        0,
+        true});
+
+    gamepad.SetConnected(0U, true);
+    gamepad.SetAxisState(0U, GamepadAxis::LeftX, 0.75F);
+    gamepad.Update();
+    stackedInputSystem.Update();
+
+    EXPECT_GT(stackedInputSystem.GetAxisValue("MenuHorizontal"), 0.5F);
+    EXPECT_FLOAT_EQ(stackedInputSystem.GetAxisValue("MoveHorizontal"), 0.0F);
+
+    stackedInputSystem.SetContextEnabled("Menu", false);
+    EXPECT_FLOAT_EQ(stackedInputSystem.GetAxisValue("MenuHorizontal"), 0.0F);
+    EXPECT_GT(stackedInputSystem.GetAxisValue("MoveHorizontal"), 0.5F);
+}
+
 } // namespace
 } // namespace AE::Input::Tests

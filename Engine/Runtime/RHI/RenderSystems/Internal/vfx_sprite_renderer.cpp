@@ -354,9 +354,41 @@ void VfxSpriteRenderer::Initialize(IRenderDevice& renderDevice,
             BufferDesc{sizeof(dummyZeros), BufferUsage::Vertex},
             std::as_bytes(std::span<const float>(dummyZeros)));
     }
+
+    if (m_albedoSampler == kInvalidSamplerHandle) {
+        SamplerDesc albedoDesc;
+        albedoDesc.magFilter = SamplerFilter::Linear;
+        albedoDesc.minFilter = SamplerFilter::Linear;
+        albedoDesc.mipMode = SamplerMipMode::None;
+        albedoDesc.wrapU = SamplerWrap::ClampToEdge;
+        albedoDesc.wrapV = SamplerWrap::ClampToEdge;
+        albedoDesc.wrapW = SamplerWrap::ClampToEdge;
+        albedoDesc.maxAnisotropy = 1.0F;
+        m_albedoSampler = renderDevice.CreateSampler(albedoDesc);
+    }
+
+    if (m_depthSampler == kInvalidSamplerHandle) {
+        SamplerDesc depthDesc;
+        depthDesc.magFilter = SamplerFilter::Point;
+        depthDesc.minFilter = SamplerFilter::Point;
+        depthDesc.mipMode = SamplerMipMode::None;
+        depthDesc.wrapU = SamplerWrap::ClampToEdge;
+        depthDesc.wrapV = SamplerWrap::ClampToEdge;
+        depthDesc.wrapW = SamplerWrap::ClampToEdge;
+        m_depthSampler = renderDevice.CreateSampler(depthDesc);
+    }
 }
 
 void VfxSpriteRenderer::Destroy(IRenderDevice& renderDevice) noexcept {
+    if (m_albedoSampler != kInvalidSamplerHandle) {
+        renderDevice.DestroySampler(m_albedoSampler);
+        m_albedoSampler = kInvalidSamplerHandle;
+    }
+    if (m_depthSampler != kInvalidSamplerHandle) {
+        renderDevice.DestroySampler(m_depthSampler);
+        m_depthSampler = kInvalidSamplerHandle;
+    }
+
     if (m_instanceStorageBuffer != kInvalidBufferHandle) {
         renderDevice.DestroyBuffer(m_instanceStorageBuffer);
         m_instanceStorageBuffer = kInvalidBufferHandle;
@@ -684,8 +716,14 @@ std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRa
 
         program->ApplyTo(commandBuffer);
         commandBuffer.BindTexture(appearance.albedoTexture, kVfxAlbedoTextureSlot);
+        if (m_albedoSampler != kInvalidSamplerHandle) {
+            commandBuffer.BindSampler(m_albedoSampler, kVfxAlbedoTextureSlot);
+        }
         if (translucentPass && frameContext.sceneDepthTexture != kInvalidTextureHandle) {
             commandBuffer.BindTexture(frameContext.sceneDepthTexture, kVfxSceneDepthTextureSlot);
+            if (m_depthSampler != kInvalidSamplerHandle) {
+                commandBuffer.BindSampler(m_depthSampler, kVfxSceneDepthTextureSlot);
+            }
         }
 
         if (useSsboPath) {

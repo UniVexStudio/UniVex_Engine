@@ -38,6 +38,8 @@ inline constexpr std::size_t kSessionMaximumPayloadBytes = kTransportMaximumData
 /// Largest channel payload on a multiplexed session: the channel byte eats one framing byte.
 inline constexpr std::size_t kSessionMaximumChannelPayloadBytes =
     kSessionMaximumPayloadBytes - 1U;
+/// Bound on queued inbound datagrams per queue (untagged or per channel) against flood DoS.
+inline constexpr std::size_t kSessionMaximumInboundDatagrams = 256U;
 /// Idle silence before a connecting or established session gives up. Zero disables timeouts.
 inline constexpr std::uint64_t kDefaultSessionTimeoutMs = 5000U;
 /// The token of a client that names none: anonymous, and never resume-matched - two

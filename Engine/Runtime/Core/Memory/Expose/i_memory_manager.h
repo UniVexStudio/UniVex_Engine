@@ -24,6 +24,16 @@ public:
     /// allocator should use this rather than constructing their own untracked HeapAllocator.
     [[nodiscard]] virtual IAllocator& GetDefaultAllocator() = 0;
 
+    /// Returns a fast, double-buffered per-frame transient allocator reset at BeginFrame().
+    /// Defaults to GetDefaultAllocator() in lightweight mocks.
+    [[nodiscard]] virtual IAllocator& GetFrameAllocator() { return GetDefaultAllocator(); }
+
+    /// Advances double-buffered transient frame arenas at the start of a simulation frame.
+    virtual void BeginFrame() noexcept {}
+
+    [[nodiscard]] virtual std::size_t GetFrameArenaAllocatedBytes() const noexcept { return 0U; }
+    [[nodiscard]] virtual std::size_t GetFrameArenaPeakBytes() const noexcept { return 0U; }
+
     /// Number of allocations currently active (recorded but not yet deallocated).
     [[nodiscard]] virtual std::size_t GetActiveAllocationCount() const = 0;
     /// Sum of `sizeBytes` across every currently-active allocation.

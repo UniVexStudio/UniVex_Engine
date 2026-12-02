@@ -1396,6 +1396,63 @@ void GlCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
     m_state->gl.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0U);
 }
 
+void GlCommandBuffer::MultiDrawIndexedIndirect(const BufferHandle buffer,
+                                               const std::uint64_t offsetBytes,
+                                               const std::uint32_t drawCount,
+                                               const std::uint32_t strideBytes) {
+    if (!RequireInsideRenderPass(m_insideRenderPass, "MultiDrawIndexedIndirect")) {
+        return;
+    }
+    if (drawCount == 0U) {
+        return;
+    }
+    const auto* const pipelineRecord = FindCurrentPipeline();
+    if (pipelineRecord == nullptr) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect called without a live pipeline");
+        return;
+    }
+    if (m_boundIndexBuffer == kInvalidBufferHandle) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect called without a bound index buffer");
+        return;
+    }
+    if (m_state->gl.glDrawElementsIndirect == nullptr) {
+        AE_WARNING("GlCommandBuffer: MultiDrawIndexedIndirect needs GL 4.0+ indirect draw; skipped");
+        return;
+    }
+    if (strideBytes < sizeof(DrawIndexedIndirectCommand)) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect strideBytes smaller than command size");
+        return;
+    }
+    const auto indirectIt = m_state->buffers.find(buffer.value);
+    if (indirectIt == m_state->buffers.end()) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect given an unknown buffer handle");
+        return;
+    }
+    if (!IsStorageBindableUsage(indirectIt->second.usage)) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect needs an IndirectStorage buffer");
+        return;
+    }
+    const std::uint64_t spanBytes =
+        static_cast<std::uint64_t>(drawCount - 1U) * strideBytes + sizeof(DrawIndexedIndirectCommand);
+    if (offsetBytes > indirectIt->second.sizeBytes ||
+        indirectIt->second.sizeBytes - offsetBytes < spanBytes) {
+        AE_ERROR("GlCommandBuffer: MultiDrawIndexedIndirect range exceeds buffer size");
+        return;
+    }
+    if (m_state->gl.glMemoryBarrier != nullptr) {
+        m_state->gl.glMemoryBarrier(GL_COMMAND_BARRIER_BIT);
+    }
+    m_state->gl.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, indirectIt->second.glBuffer);
+    const GLenum mode = ToGlDrawMode(pipelineRecord->topology);
+    for (std::uint32_t i = 0U; i < drawCount; ++i) {
+        const std::uint64_t cmdOffset = offsetBytes + static_cast<std::uint64_t>(i) * strideBytes;
+        m_state->gl.glDrawElementsIndirect(
+            mode, GL_UNSIGNED_INT, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(cmdOffset)));
+    }
+    AE_GL_CHECK_ERROR_AE("MultiDrawIndexedIndirect");
+    m_state->gl.glBindBuffer(GL_DRAW_INDIRECT_BUFFER, 0U);
+}
+
 void GlCommandBuffer::Draw(std::uint32_t vertexCount, std::uint32_t instanceCount) {
     DrawRange(vertexCount, instanceCount, 0U);
 }

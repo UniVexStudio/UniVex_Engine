@@ -321,12 +321,14 @@ public:
     /// a minimized (zero-size) framebuffer skips rendering for the frame entirely — a documented
     /// no-op, never an error, mirroring the GL device's minimization contract.
     void Present() override;
+    [[nodiscard]] RenderOperationResult FlushPendingWork() override;
     [[nodiscard]] std::uint64_t GetPresentEpoch() const noexcept override { return m_presentEpoch; }
 
     [[nodiscard]] bool IsUsable() const noexcept override;
     [[nodiscard]] std::string_view GetBackendName() const noexcept override;
     [[nodiscard]] bool IsPresentationSurfaceSrgb() const noexcept override;
     [[nodiscard]] bool UsesZeroToOneDepthBuffer() const noexcept override;
+    [[nodiscard]] std::size_t GetPooledMemorySlabCount() const noexcept;
 
     // --- M1 diagnostics beyond IRenderDevice (Vulkan bootstrap device only) ---
     /// Copies the most recently presented swapchain image's pixel contents into `outRGBA8`,

@@ -125,10 +125,17 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
         m_debug.normalizedTime += 1.0;
     }
 
+    const auto sameSyncGroup = [](const AnimationState* a, const AnimationState* b) noexcept {
+        return a != nullptr && b != nullptr && !a->syncGroupId.empty() && a->syncGroupId == b->syncGroupId;
+    };
+
     const bool transitionWasActiveAtFrameStart = m_debug.transitioning;
     if (!m_debug.transitioning) {
         const AnimationTransition* transition = SelectTransition(*current);
         if (transition != nullptr) {
+            const AnimationState* target = FindState(transition->targetStateId);
+            const bool synced = sameSyncGroup(current, target);
+            m_targetNormalizedTime = synced ? m_debug.normalizedTime : 0.0;
             m_debug.activeTransitionId = transition->transitionId;
             m_debug.targetStateId = transition->targetStateId;
             m_debug.transitionAlpha = transition->durationSeconds <= 0.0F ? 1.0 : 0.0;
@@ -138,7 +145,9 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
                 m_debug.currentStateId = transition->targetStateId;
                 m_debug.targetStateId.clear();
                 m_debug.activeTransitionId.clear();
-                m_debug.normalizedTime = 0.0;
+                if (!synced) {
+                    m_debug.normalizedTime = m_targetNormalizedTime;
+                }
                 current = FindState(m_debug.currentStateId);
             }
         }
@@ -158,6 +167,9 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
         if (transitionWasActiveAtFrameStart) {
             if (const AnimationTransition* interruption = SelectInterruptionTransition(transition);
                 interruption != nullptr) {
+                const AnimationState* nextTarget = FindState(interruption->targetStateId);
+                const bool synced = sameSyncGroup(current, nextTarget);
+                m_targetNormalizedTime = synced ? m_debug.normalizedTime : 0.0;
                 m_debug.activeTransitionId = interruption->transitionId;
                 m_debug.targetStateId = interruption->targetStateId;
                 m_debug.transitionAlpha = interruption->durationSeconds <= 0.0F ? 1.0 : 0.0;
@@ -169,7 +181,9 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
                     m_debug.activeTransitionId.clear();
                     m_debug.transitioning = false;
                     m_debug.transitionAlpha = 0.0;
-                    m_debug.normalizedTime = 0.0;
+                    if (!synced) {
+                        m_debug.normalizedTime = m_targetNormalizedTime;
+                    }
                     current = FindState(m_debug.currentStateId);
                 }
             }
@@ -178,14 +192,34 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
             m_debug.transitionAlpha = std::min(1.0, m_debug.transitionAlpha +
                 (transitionToAdvance->durationSeconds <= 0.0F ? 1.0 :
                  clampedDelta / transitionToAdvance->durationSeconds));
+            if (const AnimationState* target = FindState(m_debug.targetStateId); target != nullptr) {
+                if (sameSyncGroup(current, target)) {
+                    m_targetNormalizedTime = m_debug.normalizedTime;
+                } else {
+                    const AnimationClip* targetClip = FindClip(m_machine, target->clipId);
+                    const double targetDuration =
+                        (targetClip != nullptr && targetClip->durationSeconds > 0.0)
+                            ? targetClip->durationSeconds
+                            : 1.0;
+                    m_targetNormalizedTime += (clampedDelta * static_cast<double>(target->speed)) / targetDuration;
+                    m_targetNormalizedTime = std::fmod(m_targetNormalizedTime, 1.0);
+                    if (m_targetNormalizedTime < 0.0) {
+                        m_targetNormalizedTime += 1.0;
+                    }
+                }
+            }
         }
         if (m_debug.transitioning && m_debug.transitionAlpha >= 1.0) {
+            const AnimationState* target = FindState(m_debug.targetStateId);
+            const bool synced = sameSyncGroup(current, target);
             m_debug.currentStateId = m_debug.targetStateId;
             m_debug.targetStateId.clear();
             m_debug.activeTransitionId.clear();
             m_debug.transitioning = false;
             m_debug.transitionAlpha = 0.0;
-            m_debug.normalizedTime = 0.0;
+            if (!synced) {
+                m_debug.normalizedTime = m_targetNormalizedTime;
+            }
             current = FindState(m_debug.currentStateId);
         }
     }
@@ -200,7 +234,8 @@ AnimationStateMachineEvaluationResult AnimationStateMachineEvaluator::Evaluate(
     if (m_debug.transitioning) {
         const AnimationState* target = FindState(m_debug.targetStateId);
         TransformPose targetPose;
-        if (target == nullptr || !SampleState(*target, m_debug.normalizedTime, targetPose)) {
+        const double targetPhase = sameSyncGroup(current, target) ? m_debug.normalizedTime : m_targetNormalizedTime;
+        if (target == nullptr || !SampleState(*target, targetPhase, targetPose)) {
             result.message = "Animation state-machine target clip sampling failed.";
             result.debug = m_debug;
             return result;

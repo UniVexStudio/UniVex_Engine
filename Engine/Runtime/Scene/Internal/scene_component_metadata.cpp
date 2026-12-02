@@ -1359,7 +1359,13 @@ void DeclarePhysics(std::vector<TypeMetadataEntry>& entries) {
                                "Off this shape is ignored by collision, rays, and areas."),
                 InGroup(DeclareEnum<&ColliderComponent::shapeType>(
                                "shapeType", "Shape",
-                               {{0, "BoxShape3D"}, {1, "SphereShape3D"}, {2, "CapsuleShape3D"}, {3, "CylinderShape3D"}}),
+                               {{0, "BoxShape3D"},
+                                {1, "SphereShape3D"},
+                                {2, "CapsuleShape3D"},
+                                {3, "CylinderShape3D"},
+                                {4, "ConvexHullShape3D"},
+                                {5, "CompoundShape3D"},
+                                {6, "HeightfieldShape3D"}}),
                            "Shape"),
                 InGroup([] {
                                TypeMetadataProperty property = Declare<&ColliderComponent::halfExtents>(
@@ -1377,8 +1383,10 @@ void DeclarePhysics(std::vector<TypeMetadataEntry>& entries) {
                                                                               kPropertyTypeFloat),
                                    0.0, 10000.0, 0.01);
                                property.isVisible = +[](const void* instance) {
-                                   return static_cast<const ColliderComponent*>(instance)->shapeType !=
-                                          ColliderShapeType::Box;
+                                   const auto shape = static_cast<const ColliderComponent*>(instance)->shapeType;
+                                   return shape == ColliderShapeType::Sphere ||
+                                          shape == ColliderShapeType::Capsule ||
+                                          shape == ColliderShapeType::Cylinder;
                                };
                                return property;
                            }(),
@@ -1452,6 +1460,8 @@ void DeclarePhysics(std::vector<TypeMetadataEntry>& entries) {
                 Declare<&Rigid3DComponent::torque>("torque", "Torque", kPropertyTypeVector3),
                 Declare<&Rigid3DComponent::inverseInertia>("inverseInertia", "Inverse Inertia",
                                                                    kPropertyTypeVector3),
+                Declare<&Rigid3DComponent::autoComputeInertia>("autoComputeInertia", "Auto Inertia",
+                                                                       kPropertyTypeBool),
             }));
 
     using A = AreaComponent;

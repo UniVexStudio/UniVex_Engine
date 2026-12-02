@@ -48,7 +48,6 @@ constexpr float kLightGlyphWorld = 0.9F;
 
 #if defined(__ANDROID__)
 EditorViewportGizmos* g_activeTouchController = nullptr;
-#endif
 
 [[nodiscard]] bool RectContainsExpanded(const prism::Rect& rect, const prism::Vec2 p, const float pad) {
     return p.x >= rect.x - pad && p.x <= rect.right() + pad && p.y >= rect.y - pad && p.y <= rect.bottom() + pad;
@@ -62,6 +61,7 @@ EditorViewportGizmos* g_activeTouchController = nullptr;
     const float rescaled = (absVal - deadzone) / std::max(1.0e-3F, 1.0F - deadzone);
     return value < 0.0F ? -std::min(1.0F, rescaled) : std::min(1.0F, rescaled);
 }
+#endif
 
 [[nodiscard]] prism::Vec3 V3(const std::array<float, 3>& v) { return prism::Vec3{v[0], v[1], v[2]}; }
 
@@ -795,7 +795,6 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
     }
     const prism::Rect r = rect();
     c.pushClip(r);
-    const auto& state = m_editor.m_viewportOverlayState;
     const prism::GizmoDepth* const depth = m_depth.valid() ? &m_depth : nullptr;
     // The ground grid, hidden behind the scene.
     if (m_gridVisible) {

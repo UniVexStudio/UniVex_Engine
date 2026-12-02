@@ -121,7 +121,8 @@ public:
     /// failing rolls the earlier ones back - a failed load leaves no handle, no registration and
     /// no half-initialised plugin behind.
     [[nodiscard]] NativePluginLoadResult Load(const std::filesystem::path& libraryPath,
-                                                   const NativePluginCapabilityPolicy& policy = {});
+                                                   const NativePluginCapabilityPolicy& policy = {},
+                                                   std::string_view expectedPluginId = {});
 
     /// Unregisters, shuts down and closes `pluginId`. False when it was never loaded, or when a
     /// registry scope is still open over it (nothing is touched then).

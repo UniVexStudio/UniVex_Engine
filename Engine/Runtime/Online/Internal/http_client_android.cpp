@@ -6,10 +6,14 @@
 
 #include <jni.h>
 
+#include <algorithm>
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <fstream>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace AE::Online {
@@ -19,11 +23,43 @@ namespace {
 inline constexpr int kMaximumRedirects = 5;
 inline constexpr std::chrono::milliseconds kConnectTimeout{15000};
 inline constexpr jsize kReadChunkBytes = 1 << 16;
+inline constexpr std::size_t kMaximumGetBodyBytes = 32U * 1024U * 1024U;
+inline constexpr std::size_t kMaximumErrorBodyBytes = 64U * 1024U;
 inline constexpr std::string_view kHttpsScheme = "https";
 inline constexpr std::string_view kAuthorizationHeader = "Authorization";
 inline constexpr std::string_view kLocationHeader = "Location";
 /// InputStream.read's value at the end of the stream.
 inline constexpr jint kEndOfStream = -1;
+
+[[nodiscard]] bool EqualsIgnoreCaseAscii(const std::string_view a, const std::string_view b) noexcept {
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (std::size_t i = 0U; i < a.size(); ++i) {
+        if (std::tolower(static_cast<unsigned char>(a[i])) !=
+            std::tolower(static_cast<unsigned char>(b[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool IsValidHttpHeader(const HttpHeader& header) noexcept {
+    if (header.name.empty()) {
+        return false;
+    }
+    for (const char ch : header.name) {
+        if (ch == '\r' || ch == '\n' || ch == '\0' || ch == ':') {
+            return false;
+        }
+    }
+    for (const char ch : header.value) {
+        if (ch == '\r' || ch == '\n' || ch == '\0') {
+            return false;
+        }
+    }
+    return true;
+}
 
 std::atomic<JavaVM*> g_javaVm{nullptr};
 
@@ -122,10 +158,20 @@ class AndroidHttpClient final : public IHttpClient {
 public:
     HttpResponse Get(const HttpRequest& request) override {
         std::string body;
-        HttpResponse response = Perform(request, [&body](const char* data, const std::size_t size) {
+        bool overflow = false;
+        HttpResponse response = Perform(request, [&body, &overflow](const char* data, const std::size_t size) {
+            if (size > kMaximumGetBodyBytes - body.size()) {
+                overflow = true;
+                return false;
+            }
             body.append(data, size);
             return true;
         }, nullptr);
+        if (overflow) {
+            response.reached = false;
+            response.error = "HTTPS response body exceeded maximum allowed size.";
+            return response;
+        }
         if (response.IsSuccess()) {
             response.body = std::move(body);
         }
@@ -134,20 +180,52 @@ public:
 
     HttpResponse Download(const HttpRequest& request, const std::filesystem::path& file,
                                 const HttpProgress& progress) override {
-        std::ofstream output(file, std::ios::binary | std::ios::trunc);
-        if (!output.is_open()) {
-            return {false, 0, {}, "Unable to write " + file.string()};
-        }
+        std::filesystem::path tempPath = file;
+        tempPath += ".part";
+        std::error_code ec;
+        std::filesystem::remove(tempPath, ec);
+        std::ofstream output;
+        bool wroteFile = false;
         bool writeFailed = false;
-        HttpResponse response = Perform(request, [&output, &writeFailed](const char* data, const std::size_t size) {
-            output.write(data, static_cast<std::streamsize>(size));
-            writeFailed = !output;
-            return !writeFailed;
-        }, &progress);
-        output.close();
+        HttpResponse response = Perform(
+            request,
+            [&output, &tempPath, &wroteFile, &writeFailed](const char* data, const std::size_t size) {
+                if (!output.is_open()) {
+                    output.open(tempPath, std::ios::binary | std::ios::trunc);
+                    if (!output.is_open()) {
+                        writeFailed = true;
+                        return false;
+                    }
+                    wroteFile = true;
+                }
+                output.write(data, static_cast<std::streamsize>(size));
+                writeFailed = !output;
+                return !writeFailed;
+            },
+            &progress);
+        if (output.is_open()) {
+            output.close();
+            if (!output) {
+                writeFailed = true;
+            }
+        }
         if (writeFailed) {
+            std::filesystem::remove(tempPath, ec);
             response.reached = false;
             response.error = "Unable to write " + file.string();
+        } else if (response.IsSuccess()) {
+            if (!wroteFile) {
+                std::ofstream emptyOut(tempPath, std::ios::binary | std::ios::trunc);
+                emptyOut.close();
+            }
+            std::filesystem::rename(tempPath, file, ec);
+            if (ec) {
+                std::filesystem::remove(tempPath, ec);
+                response.reached = false;
+                response.error = "Unable to write " + file.string();
+            }
+        } else {
+            std::filesystem::remove(tempPath, ec);
         }
         return response;
     }
@@ -158,6 +236,12 @@ private:
     [[nodiscard]] static HttpResponse Perform(const HttpRequest& request, const BodySink& sink,
                                                     const HttpProgress* progress) {
         HttpResponse response;
+        for (const HttpHeader& header : request.headers) {
+            if (!IsValidHttpHeader(header)) {
+                response.error = "Invalid HTTP header.";
+                return response;
+            }
+        }
         const JniThread thread;
         JNIEnv* const env = thread.Env();
         if (env == nullptr) {
@@ -282,8 +366,9 @@ private:
             if (failed()) {
                 return response;
             }
+            const bool sameHost = EqualsIgnoreCaseAscii(host, originalHost);
             for (const HttpHeader& header : request.headers) {
-                if (host != originalHost && header.name == kAuthorizationHeader) {
+                if (!sameHost && EqualsIgnoreCaseAscii(header.name, kAuthorizationHeader)) {
                     continue;
                 }
                 jstring headerKey = env->NewStringUTF(header.name.c_str());
@@ -424,8 +509,10 @@ private:
                             response.error = "Cancelled.";
                             break;
                         }
-                    } else {
-                        response.body.append(chunk.data(), static_cast<std::size_t>(count));
+                    } else if (response.body.size() < kMaximumErrorBodyBytes) {
+                        const std::size_t take = std::min<std::size_t>(
+                            static_cast<std::size_t>(count), kMaximumErrorBodyBytes - response.body.size());
+                        response.body.append(chunk.data(), take);
                     }
                 }
                 env->DeleteLocalRef(buffer);

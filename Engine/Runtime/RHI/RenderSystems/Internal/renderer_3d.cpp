@@ -24,6 +24,7 @@
 #include <vector>
 
 #include "asset_load_completed_event.h"
+#include "profiler_diagnostics.h"
 #include "asset_reloaded_event.h"
 #include "material_asset.h"
 #include "material_graph_asset.h"
@@ -99,6 +100,13 @@ namespace {
         }
     }
     return true;
+}
+
+[[nodiscard]] Math::Matrix4x4 FlipProjectionClipY(Math::Matrix4x4 matrix) noexcept {
+    for (int col = 0; col < 4; ++col) {
+        matrix.m[1][col] = -matrix.m[1][col];
+    }
+    return matrix;
 }
 
 [[nodiscard]] bool IsOrderedFiniteAabb(const Math::Aabb& bounds) noexcept {
@@ -398,12 +406,12 @@ struct MaterialGpuResources {
     /// so an opaque draw rejects hidden fragments before shading them instead of after. Only built
     /// for materials that never cut out (alphaCutoff <= 0), which is what makes dropping the test
     /// correct; every other material keeps `program`.
-    std::shared_ptr<Shader::ShaderProgram> earlyZProgram;
+    std::shared_ptr<Shader::ShaderProgram> earlyZProgram{};
     /// The depth program that builds this material's shadow from the surface its graph actually
     /// draws: World Offset moves the vertex, so the plain shadow program would cast the shadow of
     /// a shape the object no longer has. Null for every material whose graph does not write that
     /// pin, which keeps them on the shared program the pass instances.
-    std::shared_ptr<Shader::ShaderProgram> shadowProgram;
+    std::shared_ptr<Shader::ShaderProgram> shadowProgram{};
     /// A material graph's extra texture slots (not the material's own maps): the lit map unit each one is read
     /// from, its name (a Scene Capture with that slot name supplies the picture) and the texture it falls back to.
     struct GraphSlotBinding final {
@@ -411,7 +419,7 @@ struct MaterialGpuResources {
         std::uint32_t unit = 0U;
         TextureHandle texture = kInvalidTextureHandle;
     };
-    std::vector<GraphSlotBinding> graphSlots;
+    std::vector<GraphSlotBinding> graphSlots{};
     /// The graph the material ASSIGNED (kInvalidAssetGuid when it has none), whether or not it
     /// compiled, and the graph this entry's program was actually built from (invalid on the plain
     /// lit fallback). Both are tracked so a graph reload can drop the materials that named it, and
@@ -1718,6 +1726,52 @@ struct Renderer3D::Impl {
     std::uint64_t occlusionFrame = 0U;
     bool occlusionQueryCreationFailed = false;
 
+    static constexpr std::size_t kGpuTimestampRingFrames = 3U;
+    static constexpr std::size_t kMaximumTimedGpuPasses = 32U;
+    struct GpuPassTimingSlot final {
+        std::string name;
+        QueryHandle beginQuery{};
+        QueryHandle endQuery{};
+        bool active = false;
+    };
+    struct GpuFrameTimingSlot final {
+        QueryHandle frameBeginQuery{};
+        QueryHandle frameEndQuery{};
+        bool frameActive = false;
+        std::uint64_t cpuFrameAnchorNs = 0U;
+        std::uint64_t frameNumber = 0U;
+        std::vector<GpuPassTimingSlot> passes;
+    };
+    std::array<GpuFrameTimingSlot, kGpuTimestampRingFrames> gpuTimingSlots{};
+    std::array<std::uint64_t, kMaximumTimedGpuPasses> activePassCpuBeginNs{};
+    std::uint64_t gpuTimingFrame = 0U;
+    float lastResolvedGpuFrameMs = 0.0F;
+    std::uint32_t lastResolvedGpuPassCount = 0U;
+    bool gpuTimestampCreationFailed = false;
+
+    void DestroyGpuTimestampRing() {
+        for (GpuFrameTimingSlot& slot : gpuTimingSlots) {
+            if (slot.frameBeginQuery != kInvalidQueryHandle) {
+                static_cast<void>(renderDevice.DestroyQuery(slot.frameBeginQuery));
+                slot.frameBeginQuery = kInvalidQueryHandle;
+            }
+            if (slot.frameEndQuery != kInvalidQueryHandle) {
+                static_cast<void>(renderDevice.DestroyQuery(slot.frameEndQuery));
+                slot.frameEndQuery = kInvalidQueryHandle;
+            }
+            for (GpuPassTimingSlot& pass : slot.passes) {
+                if (pass.beginQuery != kInvalidQueryHandle) {
+                    static_cast<void>(renderDevice.DestroyQuery(pass.beginQuery));
+                }
+                if (pass.endQuery != kInvalidQueryHandle) {
+                    static_cast<void>(renderDevice.DestroyQuery(pass.endQuery));
+                }
+            }
+            slot.passes.clear();
+            slot.frameActive = false;
+        }
+    }
+
     /// A 1x1 opaque-white texture, used whenever a material leaves albedoTexture/aoTexture unset
     /// (kInvalidAssetGuid) — sampling it always yields {1,1,1,1}, so
     /// `texture(uAlbedoTexture, uv) * uAlbedoColor == uAlbedoColor` and
@@ -2777,7 +2831,7 @@ struct Renderer3D::Impl {
             return;
         }
         graphFailureReasons[materialGuid.value] = reason;
-        AE_WARNING("Renderer3D: material graph not applied to material %llu: %s (falling back to the lit program)",
+        AE_WARNING("Renderer3D: material graph not applied to material {}: {} (falling back to the lit program)",
                    static_cast<unsigned long long>(materialGuid.value), reason);
     }
 
@@ -4589,7 +4643,8 @@ struct Renderer3D::Impl {
     void PrepareIndirectCullsForBatches(const std::vector<RenderItem>& items,
                                         const RenderBatchSet& batchSet,
                                         const FrameUniforms& frameUniforms,
-                                        std::vector<FrustumCullIndirect*>& outPrepared) {
+                                        std::vector<FrustumCullIndirect*>& outPrepared,
+                                        ICommandBuffer* const externalCommands = nullptr) {
         outPrepared.assign(batchSet.batches.size(), nullptr);
         if (!cullingSettings.frustumCullingEnabled || batchSet.batches.empty() ||
             batchSet.instanceMatrices.size() > activeMaxInstancesPerFrame) {
@@ -4632,7 +4687,11 @@ struct Renderer3D::Impl {
             meshParams.firstIndex = ResolveItemFirstIndex(representative);
             meshParams.vertexOffset = 0;
             meshParams.firstInstance = 0U;
-            if (cullIndirect->Prepare(instanceBoundsScratch, cullFrustum, meshParams)) {
+            const bool ok = externalCommands != nullptr
+                ? cullIndirect->RecordPrepare(*externalCommands, instanceBoundsScratch,
+                                              cullFrustum, meshParams)
+                : cullIndirect->Prepare(instanceBoundsScratch, cullFrustum, meshParams);
+            if (ok) {
                 outPrepared[batchIndex] = cullIndirect;
             }
         }
@@ -4643,7 +4702,8 @@ struct Renderer3D::Impl {
         const RenderBatchSet& batchSet,
         const std::vector<FrustumCullIndirect*>& preparedIndirectCulls,
         const FrameUniforms& frameUniforms,
-        ICommandBuffer& commandBuffer) {
+        ICommandBuffer& commandBuffer,
+        std::size_t* const outTrianglesRecorded = nullptr) {
         if (batchSet.batches.empty()) {
             return 0U;
         }
@@ -4694,7 +4754,8 @@ struct Renderer3D::Impl {
             if (!instancingUsable || !materialResources->supportsInstancing) {
                 // Correct, just not batched. Every item in the run still gets its own uModel.
                 drawCalls += RecordItemRangeUnbatched(items, batch.firstItem, batch.itemCount,
-                                                         frameUniforms, commandBuffer);
+                                                         frameUniforms, commandBuffer,
+                                                         outTrianglesRecorded);
                 continue;
             }
 
@@ -4702,7 +4763,8 @@ struct Renderer3D::Impl {
                 AcquireInstanceBaseBuffer(static_cast<std::int32_t>(batch.firstItem));
             if (baseBuffer == kInvalidBufferHandle) {
                 drawCalls += RecordItemRangeUnbatched(items, batch.firstItem, batch.itemCount,
-                                                         frameUniforms, commandBuffer);
+                                                         frameUniforms, commandBuffer,
+                                                         outTrianglesRecorded);
                 continue;
             }
 
@@ -4716,6 +4778,7 @@ struct Renderer3D::Impl {
             commandBuffer.BindStorageBuffer(baseBuffer, kInstanceBaseSlot);
             commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
             commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
+            const std::uint32_t indexCount = ResolveItemIndexCount(representative, meshResources);
             FrustumCullIndirect* const cullIndirect =
                 batchIndex < preparedIndirectCulls.size() ? preparedIndirectCulls[batchIndex] : nullptr;
             if (cullIndirect != nullptr) {
@@ -4726,13 +4789,19 @@ struct Renderer3D::Impl {
                 instancedDrawCallsThisFrame += 1U;
                 indirectInstancedDrawCallsThisFrame += 1U;
                 instancedObjectsThisFrame += batch.itemCount;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += static_cast<std::size_t>(indexCount / 3U) * batch.itemCount;
+                }
             } else {
-                commandBuffer.DrawIndexed(ResolveItemIndexCount(representative, meshResources),
+                commandBuffer.DrawIndexed(indexCount,
                                              static_cast<std::uint32_t>(batch.itemCount),
                                              ResolveItemFirstIndex(representative));
                 ++drawCalls;
                 instancedDrawCallsThisFrame += 1U;
                 instancedObjectsThisFrame += batch.itemCount;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += static_cast<std::size_t>(indexCount / 3U) * batch.itemCount;
+                }
             }
         }
         return drawCalls;
@@ -4751,7 +4820,8 @@ struct Renderer3D::Impl {
                                                           const std::size_t firstItem,
                                                           const std::size_t itemCount,
                                                           const FrameUniforms& frameUniforms,
-                                                          ICommandBuffer& commandBuffer) {
+                                                          ICommandBuffer& commandBuffer,
+                                                          std::size_t* const outTrianglesRecorded = nullptr) {
         std::size_t drawCalls = 0U;
         const Shader::ShaderProgram* lastProgram = nullptr;
         const Asset::MaterialAsset* lastMaterial = nullptr;
@@ -4830,9 +4900,12 @@ struct Renderer3D::Impl {
                 commandBuffer.BindIndexBuffer(meshResources.indexBuffer);
                 lastIndexBuffer = meshResources.indexBuffer;
             }
-            commandBuffer.DrawIndexed(ResolveItemIndexCount(item, meshResources), 1U,
-                                         ResolveItemFirstIndex(item));
+            const std::uint32_t indexCount = ResolveItemIndexCount(item, meshResources);
+            commandBuffer.DrawIndexed(indexCount, 1U, ResolveItemFirstIndex(item));
             ++drawCalls;
+            if (outTrianglesRecorded != nullptr) {
+                *outTrianglesRecorded += indexCount / 3U;
+            }
         }
         return drawCalls;
     }
@@ -5198,7 +5271,8 @@ struct Renderer3D::Impl {
 
     [[nodiscard]] std::size_t RecordPrimitiveItems(const std::vector<PrimitiveRenderItem>& items,
                                                        const FrameUniforms& frameUniforms,
-                                                       ICommandBuffer& commandBuffer) {
+                                                       ICommandBuffer& commandBuffer,
+                                                       std::size_t* const outTrianglesRecorded = nullptr) {
         std::size_t drawCalls = 0U;
         const Shader::ShaderProgram* lastProgram = nullptr;
         const Asset::MaterialAsset* lastMaterial = nullptr;
@@ -5351,6 +5425,9 @@ struct Renderer3D::Impl {
                 const std::uint32_t first = item.indexCount == 0U ? 0U : item.firstIndex;
                 commandBuffer.DrawIndexed(count, 1U, first);
                 ++drawCalls;
+                if (outTrianglesRecorded != nullptr) {
+                    *outTrianglesRecorded += count / 3U;
+                }
             }
         };
 
@@ -5449,6 +5526,9 @@ struct Renderer3D::Impl {
                 representative.indexCount == 0U ? 0U : representative.firstIndex;
             commandBuffer.DrawIndexed(count, static_cast<std::uint32_t>(batch.itemCount), first);
             ++drawCalls;
+            if (outTrianglesRecorded != nullptr) {
+                *outTrianglesRecorded += static_cast<std::size_t>(count / 3U) * batch.itemCount;
+            }
             // The per-item path caches what it last bound; an instanced draw replaced that state
             // behind its back, so the next range re-applies everything.
             lastProgram = nullptr;
@@ -5462,6 +5542,11 @@ struct Renderer3D::Impl {
             lastAlbedoColor = Math::Vector3{-1.0F, -1.0F, -1.0F};
         }
         return drawCalls;
+    }
+
+    /// True when the active backend uses top-down clip coordinates (`ndc.y = -1` at row 0).
+    [[nodiscard]] bool ClipSpaceYDown() const noexcept {
+        return renderDevice.GetBackendName().find("Vulkan") != std::string_view::npos;
     }
 
     /// Acquires a per-call UI vertex buffer so multiple UI passes/chunks in the same frame do not
@@ -5932,6 +6017,7 @@ Renderer3D::~Renderer3D() {
     m_impl->vfxMaterialHandles.clear();
     m_impl->vfxReferencedTextureGuids.clear();
     m_impl->DestroyOcclusionProbes();
+    m_impl->DestroyGpuTimestampRing();
     for (const auto& [guid, meshResources] : m_impl->meshCache) {
         DestroyBufferIfValid(m_impl->renderDevice, meshResources.vertexBuffer);
         DestroyBufferIfValid(m_impl->renderDevice, meshResources.indexBuffer);
@@ -5999,6 +6085,12 @@ Renderer3D::~Renderer3D() {
         m_impl->DestroyUIViewCapture(capture);
     }
     m_impl->uiViewCaptures.clear();
+    for (auto& [captureKey, capture] : m_impl->sceneCaptures) {
+        static_cast<void>(captureKey);
+        m_impl->DestroyUIViewCapture(capture);
+    }
+    m_impl->sceneCaptures.clear();
+    m_impl->sceneCaptureBySlot.clear();
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackWhiteTexture);
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackWhiteCubeTexture);
     DestroyTextureIfValid(m_impl->renderDevice, m_impl->fallbackNormalTexture);
@@ -6261,6 +6353,10 @@ void Renderer3D::CaptureSceneCaptures(Scene::IEntityManager& entityManager, cons
 }
 
 void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity cameraEntity) {
+    Core::ScopedDiagnosticSpan renderFrameSpan(
+        !m_impl->probeCaptureViewActive ? Core::ProfilerCapture::GetGlobalCapture() : nullptr,
+        Core::DiagnosticCategory::Render, "Renderer3D::RenderFrame", 0U,
+        m_impl->gpuTimingFrame + 1U);
     if (!m_impl->probeCaptureViewActive) {
         const std::uint64_t presentEpoch = m_impl->renderDevice.GetPresentEpoch();
         if (presentEpoch != m_impl->lastPoolResetPresentEpoch) {
@@ -6393,6 +6489,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         m_impl->EvictUnreferencedTextureCacheEntries();
     }
     Math::Matrix4x4 viewProjection{};
+    const bool clipSpaceYDown =
+        m_impl->renderDevice.GetBackendName().find("Vulkan") != std::string_view::npos;
     Math::Vector3 viewPosition{};
     Math::Quaternion viewRotation = normalizedCameraRotation;
     if (capturingProbe) {
@@ -6408,6 +6506,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         viewProjection = Math::Matrix4x4::Perspective(m_impl->probeCaptureFovY, aspectRatio, m_impl->probeCaptureNear,
                                                             m_impl->probeCaptureFar) *
                          Math::Matrix4x4::ViewFromPositionAndRotation(viewPosition, viewRotation);
+        if (clipSpaceYDown) {
+            viewProjection = FlipProjectionClipY(viewProjection);
+        }
         m_impl->skyTanHalfFov = std::tan(m_impl->probeCaptureFovY * 0.5F);
     } else {
         m_impl->humanEyeEnabled = camera.projection == Scene::CameraProjectionMode::HumanEye;
@@ -6416,6 +6517,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         m_impl->environmentCameraNear = camera.nearPlane;
         m_impl->environmentCameraFar = camera.farPlane;
         viewProjection = m_impl->cameraSystem.ComputeViewProjection(entityManager, cameraEntity, aspectRatio);
+        if (clipSpaceYDown) {
+            viewProjection = FlipProjectionClipY(viewProjection);
+        }
         viewPosition = m_impl->cameraSystem.GetWorldPosition(entityManager, cameraEntity);
         m_impl->lastSceneDepth = SceneDepthExport{};
         if (Math::TryInverse(viewProjection, m_impl->lastSceneDepth.inverseViewProjection)) {
@@ -6451,11 +6555,14 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
     // SSAO reconstructs view-space position from depth using only the projection step (see
     // ssao.glsl's doc comment) - a singular projection (never expected in practice for a valid
     // perspective camera) just means SSAO is skipped this frame, not a fatal error.
-    const Math::Matrix4x4 projection =
+    Math::Matrix4x4 projection =
         capturingProbe
             ? Math::Matrix4x4::Perspective(m_impl->probeCaptureFovY, aspectRatio, m_impl->probeCaptureNear,
                                                  m_impl->probeCaptureFar)
             : m_impl->cameraSystem.ComputeProjectionMatrix(entityManager, cameraEntity, aspectRatio);
+    if (clipSpaceYDown) {
+        projection = FlipProjectionClipY(projection);
+    }
     Math::Matrix4x4 inverseProjection{};
     const bool projectionInvertible = Math::TryInverse(projection, inverseProjection);
     // Selected by contribution at the camera, not by whichever four the ECS happened to visit
@@ -7254,12 +7361,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->nextIndirectCullIndex = 0U;
             BuildRenderBatches(queue.opaqueItems, m_impl->opaqueBatches);
             m_impl->PrepareIndirectCullsForBatches(queue.opaqueItems, m_impl->opaqueBatches,
-                                                   frameUniforms, m_impl->opaquePreparedIndirectCulls);
+                                                   frameUniforms, m_impl->opaquePreparedIndirectCulls,
+                                                   &commandBuffer);
             if (!wboitActive) {
                 BuildRenderBatches(queue.transparentItems, m_impl->transparentBatches);
                 m_impl->PrepareIndirectCullsForBatches(
                     queue.transparentItems, m_impl->transparentBatches, frameUniforms,
-                    m_impl->transparentPreparedIndirectCulls);
+                    m_impl->transparentPreparedIndirectCulls, &commandBuffer);
             } else {
                 m_impl->transparentPreparedIndirectCulls.clear();
             }
@@ -7270,11 +7378,13 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->indirectInstancedDrawCallsThisFrame = 0U;
             m_impl->lastFrameDiagnostics.meshDrawCallsRecorded += m_impl->RecordItemsInstanced(
                 queue.opaqueItems, m_impl->opaqueBatches, m_impl->opaquePreparedIndirectCulls,
-                frameUniforms, commandBuffer);
+                frameUniforms, commandBuffer,
+                &m_impl->lastFrameDiagnostics.meshTrianglesRecorded);
             if (!wboitActive) {
                 m_impl->lastFrameDiagnostics.meshDrawCallsRecorded += m_impl->RecordItemsInstanced(
                     queue.transparentItems, m_impl->transparentBatches,
-                    m_impl->transparentPreparedIndirectCulls, frameUniforms, commandBuffer);
+                    m_impl->transparentPreparedIndirectCulls, frameUniforms, commandBuffer,
+                    &m_impl->lastFrameDiagnostics.meshTrianglesRecorded);
             }
             m_impl->lastFrameDiagnostics.instancedDrawCallsRecorded = m_impl->instancedDrawCallsThisFrame;
             m_impl->lastFrameDiagnostics.instancedObjectsRecorded = m_impl->instancedObjectsThisFrame;
@@ -7293,7 +7403,8 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             m_impl->lastFrameDiagnostics.particleDrawCallsRecorded =
                 m_impl->lastFrameDiagnostics.particleDrawCommandsSubmitted > 0U ? 1U : 0U;
             m_impl->lastFrameDiagnostics.primitiveDrawCallsRecorded +=
-                m_impl->RecordPrimitiveItems(m_impl->primitiveItems, frameUniforms, commandBuffer);
+                m_impl->RecordPrimitiveItems(m_impl->primitiveItems, frameUniforms, commandBuffer,
+                                             &m_impl->lastFrameDiagnostics.primitiveTrianglesRecorded);
             if (!m_impl->probeCaptureViewActive &&
                 m_impl->vfxSpriteRenderer.HasOpaqueBatches() &&
                 m_impl->vfxSpriteRenderer.AreOpaqueProgramsReady()) {
@@ -7328,6 +7439,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                 m_impl->proceduralSkyProgram->SetVector3("uCameraForward", m_impl->skyCameraForward);
                 m_impl->proceduralSkyProgram->SetFloat("uTanHalfFov", m_impl->skyTanHalfFov);
                 m_impl->proceduralSkyProgram->SetFloat("uAspect", m_impl->environmentAspect);
+                if (m_impl->ClipSpaceYDown()) {
+                    m_impl->proceduralSkyProgram->SetInt("uFlipClipY", 1);
+                }
                 m_impl->proceduralSkyProgram->SetInt(
                     "uHasEnvironment", m_impl->environmentFrame.hasEnvironment ? 1 : 0);
                 m_impl->proceduralSkyProgram->SetVector3("uSkyColor", m_impl->environmentFrame.skyColor);
@@ -8127,7 +8241,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             const TextureHandle historyWriteTex = taaSet->taaHistoryTargets[writeIdx];
             const bool historyReady = taaSet->taaHistoryValid && motionBlurHistoryReady;
             Math::Matrix4x4 inverseCurrentVp{};
-            const bool vpInvertible = Math::TryInverse(viewProjection, inverseCurrentVp);
+            const bool vpInvertible = Math::TryInverse(effectiveViewProjection, inverseCurrentVp);
             const RenderGraphResourceHandle taaHistoryReadRes =
                 renderGraph.ImportTexture(historyReadTex, "TAAHistoryRead");
             const RenderGraphResourceHandle taaHistoryWriteRes =
@@ -8326,6 +8440,9 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
             toneMappingProgram->SetFloat("uInvProjX", invProjX);
             toneMappingProgram->SetFloat("uInvProjY", invProjY);
             toneMappingProgram->SetInt("uFastReconstruct", fastDepthReconstruct ? 1 : 0);
+            if (m_impl->ClipSpaceYDown()) {
+                toneMappingProgram->SetInt("uFlipClipY", 1);
+            }
             toneMappingProgram->SetInt("uHumanEye", m_impl->humanEyeEnabled ? 1 : 0);
             toneMappingProgram->SetFloat("uHumanEyeCenterScale", m_impl->humanEyeCenterScale);
             toneMappingProgram->SetFloat("uHumanEyeTexelX", m_impl->humanEyeTexelX);
@@ -8618,8 +8735,11 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                             });
                     }
 
-                    const Math::Matrix4x4 uiProjection = Math::Matrix4x4::Orthographic(
+                    Math::Matrix4x4 uiProjection = Math::Matrix4x4::Orthographic(
                         0.0F, static_cast<float>(uiWidth), static_cast<float>(uiHeight), 0.0F, -1.0F, 1.0F);
+                    if (m_impl->ClipSpaceYDown()) {
+                        uiProjection = FlipProjectionClipY(uiProjection);
+                    }
                     static_cast<void>(m_impl->RecordUIOverlayItems(m_impl->uiRuntimeForFrame->GetDrawBatch(),
                                                                        uiProjection, commandBuffer));
                     commandBuffer.EndRenderPass();
@@ -8627,13 +8747,182 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
         }
     }
 
+    const bool gpuTimestampsEnabled =
+        !capturingProbe && m_impl->renderDevice.IsUsable() && !m_impl->gpuTimestampCreationFailed &&
+        m_impl->renderDevice.GetCapabilities().timestampQueries != RenderFeatureSupport::Unsupported;
+    Impl::GpuFrameTimingSlot* activeWriteSlot = nullptr;
+    if (gpuTimestampsEnabled) {
+        const std::size_t harvestIdx =
+            static_cast<std::size_t>((m_impl->gpuTimingFrame + 1U) % Impl::kGpuTimestampRingFrames);
+        Impl::GpuFrameTimingSlot& harvestSlot = m_impl->gpuTimingSlots[harvestIdx];
+        if (harvestSlot.frameActive) {
+            RenderQueryResult beginRes{};
+            RenderQueryResult endRes{};
+            if (m_impl->renderDevice.GetQueryResult(harvestSlot.frameBeginQuery, beginRes, false) ==
+                    RenderOperationResult::Success &&
+                m_impl->renderDevice.GetQueryResult(harvestSlot.frameEndQuery, endRes, false) ==
+                    RenderOperationResult::Success &&
+                endRes.value >= beginRes.value) {
+                m_impl->lastResolvedGpuFrameMs =
+                    static_cast<float>(endRes.value - beginRes.value) / 1.0e6F;
+                std::uint32_t resolvedPasses = 0U;
+                Core::ProfilerCapture* const capture = Core::ProfilerCapture::GetGlobalCapture();
+                for (const Impl::GpuPassTimingSlot& pass : harvestSlot.passes) {
+                    if (!pass.active) {
+                        continue;
+                    }
+                    RenderQueryResult passBegin{};
+                    RenderQueryResult passEnd{};
+                    if (m_impl->renderDevice.GetQueryResult(pass.beginQuery, passBegin, false) ==
+                            RenderOperationResult::Success &&
+                        m_impl->renderDevice.GetQueryResult(pass.endQuery, passEnd, false) ==
+                            RenderOperationResult::Success &&
+                        passEnd.value >= passBegin.value &&
+                        passBegin.value >= beginRes.value) {
+                        ++resolvedPasses;
+                        if (capture != nullptr && capture->IsActive()) {
+                            capture->EmitSpanFast(
+                                Core::DiagnosticCategory::Gpu, pass.name,
+                                harvestSlot.cpuFrameAnchorNs + (passBegin.value - beginRes.value),
+                                harvestSlot.cpuFrameAnchorNs + (passEnd.value - beginRes.value), 0U,
+                                harvestSlot.frameNumber);
+                        }
+                    }
+                }
+                m_impl->lastResolvedGpuPassCount = resolvedPasses;
+            }
+            harvestSlot.frameActive = false;
+            for (Impl::GpuPassTimingSlot& pass : harvestSlot.passes) {
+                pass.active = false;
+            }
+        }
+
+        const std::size_t writeIdx =
+            static_cast<std::size_t>(m_impl->gpuTimingFrame % Impl::kGpuTimestampRingFrames);
+        Impl::GpuFrameTimingSlot& writeSlot = m_impl->gpuTimingSlots[writeIdx];
+        writeSlot.frameActive = false;
+        for (Impl::GpuPassTimingSlot& pass : writeSlot.passes) {
+            pass.active = false;
+        }
+        if (writeSlot.frameBeginQuery == kInvalidQueryHandle) {
+            if (m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp,
+                                                 writeSlot.frameBeginQuery) !=
+                RenderOperationResult::Success) {
+                m_impl->gpuTimestampCreationFailed = true;
+            }
+        }
+        if (!m_impl->gpuTimestampCreationFailed && writeSlot.frameEndQuery == kInvalidQueryHandle) {
+            if (m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp,
+                                                 writeSlot.frameEndQuery) !=
+                RenderOperationResult::Success) {
+                m_impl->gpuTimestampCreationFailed = true;
+            }
+        }
+        if (!m_impl->gpuTimestampCreationFailed &&
+            writeSlot.frameBeginQuery != kInvalidQueryHandle &&
+            writeSlot.frameEndQuery != kInvalidQueryHandle) {
+            activeWriteSlot = &writeSlot;
+            writeSlot.cpuFrameAnchorNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            writeSlot.frameNumber = m_impl->gpuTimingFrame + 1U;
+        }
+    }
+
     m_impl->renderSystem.BeginFrame();
     ICommandBuffer& commandBuffer = m_impl->renderSystem.GetFrameCommandBuffer();
+    if (activeWriteSlot != nullptr) {
+        const RenderOperationResult stamped =
+            commandBuffer.WriteTimestamp(activeWriteSlot->frameBeginQuery);
+        activeWriteSlot->frameActive =
+            (stamped == RenderOperationResult::Success ||
+             stamped == RenderOperationResult::Recorded);
+    }
+
     RenderGraphOptions graphOptions;
     graphOptions.emitBarriers = commandBuffer.GetMemoryBarrierSupport() != RenderFeatureSupport::Unsupported;
+    Core::ProfilerCapture* const activeCapture = Core::ProfilerCapture::GetGlobalCapture();
+    if (!capturingProbe && activeCapture != nullptr && activeCapture->IsActive()) {
+        const std::uint64_t captureFrame = m_impl->gpuTimingFrame + 1U;
+        graphOptions.onPassBegin = [this, activeWriteSlot](ICommandBuffer& commands,
+                                                           const std::size_t passOrderIndex,
+                                                           const std::string_view debugName) {
+            if (passOrderIndex >= Impl::kMaximumTimedGpuPasses) {
+                return;
+            }
+            const std::uint64_t nowNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            m_impl->activePassCpuBeginNs[passOrderIndex] = nowNs;
+            if (activeWriteSlot != nullptr && activeWriteSlot->frameActive &&
+                !m_impl->gpuTimestampCreationFailed) {
+                if (activeWriteSlot->passes.size() <= passOrderIndex) {
+                    activeWriteSlot->passes.resize(passOrderIndex + 1U);
+                }
+                Impl::GpuPassTimingSlot& slot = activeWriteSlot->passes[passOrderIndex];
+                slot.name.assign(debugName);
+                slot.active = false;
+                if (slot.beginQuery == kInvalidQueryHandle &&
+                    m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp, slot.beginQuery) !=
+                        RenderOperationResult::Success) {
+                    m_impl->gpuTimestampCreationFailed = true;
+                    return;
+                }
+                if (slot.endQuery == kInvalidQueryHandle &&
+                    m_impl->renderDevice.CreateQuery(RenderQueryKind::Timestamp, slot.endQuery) !=
+                        RenderOperationResult::Success) {
+                    m_impl->gpuTimestampCreationFailed = true;
+                    return;
+                }
+                const RenderOperationResult stamped = commands.WriteTimestamp(slot.beginQuery);
+                slot.active = (stamped == RenderOperationResult::Success ||
+                               stamped == RenderOperationResult::Recorded);
+            }
+        };
+        graphOptions.onPassEnd = [this, activeCapture, activeWriteSlot, captureFrame](
+                                     ICommandBuffer& commands, const std::size_t passOrderIndex,
+                                     const std::string_view debugName) {
+            if (passOrderIndex >= Impl::kMaximumTimedGpuPasses) {
+                return;
+            }
+            const std::uint64_t endNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            const std::uint64_t beginNs = m_impl->activePassCpuBeginNs[passOrderIndex];
+            activeCapture->EmitSpanFast(Core::DiagnosticCategory::Render, debugName, beginNs,
+                                        endNs >= beginNs ? endNs : beginNs, 0U, captureFrame);
+            if (activeWriteSlot != nullptr && activeWriteSlot->frameActive &&
+                passOrderIndex < activeWriteSlot->passes.size() &&
+                activeWriteSlot->passes[passOrderIndex].active) {
+                const RenderOperationResult stamped =
+                    commands.WriteTimestamp(activeWriteSlot->passes[passOrderIndex].endQuery);
+                if (stamped != RenderOperationResult::Success &&
+                    stamped != RenderOperationResult::Recorded) {
+                    activeWriteSlot->passes[passOrderIndex].active = false;
+                }
+            }
+        };
+    }
+
     const bool graphExecuted = renderGraph.Execute(commandBuffer, graphOptions).IsCompleted();
     AE_ASSERT(graphExecuted && "Renderer3D must build a valid render graph");
+    if (activeWriteSlot != nullptr && activeWriteSlot->frameActive) {
+        const RenderOperationResult stamped =
+            commandBuffer.WriteTimestamp(activeWriteSlot->frameEndQuery);
+        if (stamped != RenderOperationResult::Success &&
+            stamped != RenderOperationResult::Recorded) {
+            activeWriteSlot->frameActive = false;
+        }
+    }
     m_impl->renderSystem.EndFrame();
+    if (!capturingProbe) {
+        ++m_impl->gpuTimingFrame;
+        m_impl->lastFrameDiagnostics.lastGpuFrameMs = m_impl->lastResolvedGpuFrameMs;
+        m_impl->lastFrameDiagnostics.gpuTimedPassesCount = m_impl->lastResolvedGpuPassCount;
+    }
     if (!capturingProbe && graphExecuted) {
         m_impl->previousMotionBlurViewProjection = viewProjection;
         m_impl->previousMotionBlurCameraEntity = cameraEntity;

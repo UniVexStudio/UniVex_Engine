@@ -4,6 +4,7 @@
 #pragma once
 
 #include <cstddef>
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -19,10 +20,8 @@ namespace AE::Memory {
 /// allocator; PoolAllocator/StackAllocator exist for hot-path use. Optionally reports
 /// every allocation/deallocation to an IMemoryTracker (`nullptr` = untracked), so it stays
 /// independently usable/testable without a MemoryManager.
-/// Thread-safety: not thread-safe. `m_allocatedBytes` and the internal outstanding-allocation
-/// bookkeeping are plain (non-atomic/non-mutex-guarded) state — wrap external synchronization
-/// around a shared instance if multiple threads allocate through the same HeapAllocator
-/// concurrently.
+/// Thread-safety: thread-safe. `m_allocatedBytes` and `m_outstandingAllocations` are guarded by
+/// an internal mutex, released before forwarding notifications to `m_tracker`.
 class HeapAllocator final : public IAllocator {
 public:
     /// `tracker`, if non-null, must outlive this HeapAllocator. `allocatorTag` is the tag
@@ -49,6 +48,7 @@ private:
 
     IMemoryTracker* m_tracker;
     std::string m_allocatorTag;
+    mutable std::mutex m_mutex;
     std::size_t m_allocatedBytes = 0;
     std::unordered_map<void*, OutstandingAllocation> m_outstandingAllocations;
 };

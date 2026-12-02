@@ -249,6 +249,7 @@ prism::Icon EditorAssetTable::IconFor(const ItemType type) {
         case ItemType::Texture: return prism::Icon::NodeTexture;
         case ItemType::Shader: return prism::Icon::Shader;
         case ItemType::Material: return prism::Icon::Material;
+        case ItemType::MaterialGraph: return prism::Icon::Material;
         case ItemType::Save: return prism::Icon::Save;
         case ItemType::Animation: return prism::Icon::AnimClip;
         case ItemType::AnimationLibrary: return prism::Icon::AnimLibrary;
@@ -276,6 +277,7 @@ std::pair<std::string, std::string> EditorAssetTable::Describe(const ItemType ty
         case ItemType::Texture: return {"Texture 2D", "T2D"};
         case ItemType::Shader: return {"Shader", "SH"};
         case ItemType::Material: return {"Material", "MAT"};
+        case ItemType::MaterialGraph: return {"Material Graph", "MG"};
         case ItemType::Save: return {"Save", "SAV"};
         case ItemType::Animation: return {"Animation", "ANM"};
         case ItemType::AnimationLibrary: return {"Animation Library", "LIB"};

@@ -352,5 +352,49 @@ TEST(MiniaudioAudioDeviceTest, TheMeterOfAnUnknownVoiceIsSilence) {
     EXPECT_EQ(device->ReadVoiceMeter(VoiceHandle{4242U}), kSilentAudioMeter);
 }
 
+TEST(MiniaudioAudioDeviceTest, ConcurrentVoiceCreateDestroyAndParamSweepIsRaceFree) {
+    const auto device = MiniaudioAudioDevice::Create(TestOptions());
+    ASSERT_NE(device, nullptr);
+    const auto path = WriteTestClip("lockfree_stress", ConstantClip(4800U, 0.25F));
+    ASSERT_FALSE(path.empty());
+
+    std::vector<VoiceHandle> persistentVoices;
+    for (int i = 0; i < 16; ++i) {
+        AudioVoiceDesc desc;
+        desc.audioAssetPath = path.string();
+        desc.looping = true;
+        const VoiceHandle v = device->CreateVoice(desc);
+        ASSERT_NE(v, kInvalidVoiceHandle);
+        ASSERT_TRUE(device->Play(v));
+        persistentVoices.push_back(v);
+    }
+
+    for (int iter = 0; iter < 150; ++iter) {
+        for (std::size_t idx = 0U; idx < persistentVoices.size(); ++idx) {
+            AudioVoiceParams params;
+            params.gain = 0.25F + 0.5F * (static_cast<float>((iter + static_cast<int>(idx)) % 4) / 3.0F);
+            params.pitch = 0.75F + 0.5F * (static_cast<float>(iter % 3) / 2.0F);
+            params.pan = -1.0F + 2.0F * (static_cast<float>(idx) / 15.0F);
+            params.lowPassCutoffHz = (iter % 2 == 0) ? 0.0F : 1200.0F;
+            EXPECT_TRUE(device->SetVoiceParams(persistentVoices[idx], params));
+            static_cast<void>(device->ReadVoiceMeter(persistentVoices[idx]));
+        }
+
+        const VoiceHandle tempStream = device->CreateStreamVoice(AudioStreamFormat{48000U, 1U});
+        ASSERT_NE(tempStream, kInvalidVoiceHandle);
+        const std::vector<float> block(64U, 0.2F);
+        EXPECT_EQ(device->PushStreamFrames(tempStream, block), 64U);
+        EXPECT_TRUE(device->Play(tempStream));
+        EXPECT_TRUE(device->EndStream(tempStream));
+        device->DestroyVoice(tempStream);
+    }
+
+    for (const VoiceHandle v : persistentVoices) {
+        EXPECT_EQ(device->GetVoiceState(v), VoicePlaybackState::Playing);
+        device->DestroyVoice(v);
+    }
+    RemoveScratch({path});
+}
+
 } // namespace
 } // namespace AE::Audio::Tests

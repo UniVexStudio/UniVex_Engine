@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -101,6 +102,29 @@ TEST(HeapAllocatorTest, DeallocateForeignOrDoubleFreedPointer_LogsAndNoOpsInstea
     EXPECT_NO_FATAL_FAILURE(allocator.Deallocate(&foreign));
 }
 #endif
+
+TEST(HeapAllocatorTest, ConcurrentAllocateDeallocate_TracksAccurateBytes) {
+    HeapAllocator allocator;
+    constexpr int kThreads = 6;
+    constexpr int kIterations = 250;
+    std::vector<std::thread> workers;
+    workers.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+        workers.emplace_back([&allocator, t]() {
+            for (int i = 0; i < kIterations; ++i) {
+                const std::size_t bytes = static_cast<std::size_t>((i % 8) + 1) * 16U;
+                const std::size_t align = (t % 2 == 0) ? 16U : 32U;
+                void* const p = allocator.Allocate(bytes, align, __FILE__, __LINE__);
+                ASSERT_NE(p, nullptr);
+                allocator.Deallocate(p);
+            }
+        });
+    }
+    for (std::thread& worker : workers) {
+        worker.join();
+    }
+    EXPECT_EQ(allocator.GetAllocatedBytes(), 0U);
+}
 
 } // namespace
 } // namespace AE::Memory::Tests

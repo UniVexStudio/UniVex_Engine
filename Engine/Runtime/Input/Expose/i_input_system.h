@@ -95,6 +95,18 @@ public:
     [[nodiscard]] virtual bool IsActionReleased(std::string_view actionName) const = 0;
     [[nodiscard]] virtual float GetAxisValue(std::string_view actionName) const = 0;
     [[nodiscard]] virtual bool HasAction(std::string_view actionName) const = 0;
+
+    /// Enables or disables a named input context. Contexts default to enabled until explicitly
+    /// disabled; actions in a disabled context never trigger, evaluate inactive, and do not
+    /// consume bindings from lower-priority contexts.
+    virtual void SetContextEnabled(std::string_view contextName, bool enabled) {
+        static_cast<void>(contextName);
+        static_cast<void>(enabled);
+    }
+    [[nodiscard]] virtual bool IsContextEnabled(std::string_view contextName) const {
+        static_cast<void>(contextName);
+        return true;
+    }
 };
 
 } // namespace AE::Input

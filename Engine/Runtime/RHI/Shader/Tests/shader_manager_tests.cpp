@@ -24,6 +24,7 @@
 #include "event_system.h"
 #include "null_render_device.h"
 #include "built_in_shaders.h"
+#include "shader_cross_compiler.h"
 #include "job_counter.h"
 #include "thread_pool.h"
 
@@ -646,6 +647,73 @@ TEST(MaterialGraphSpliceTest, TheShadowDepthShaderDisplacesTheVertexToo) {
     EXPECT_EQ(CountOccurrences(source,
                                   "#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)"),
               3U);
+}
+
+TEST(ShaderCrossCompilerBuiltInTest, TranspilesComplexBuiltInShadersToVulkanGlsl450) {
+    const ShaderCrossCompileResult litVert =
+        TranspileShaderSourceForDialect(BuiltIn::kLitShadowed3DSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(litVert.ok) << litVert.errorMessage;
+    EXPECT_NE(litVert.source.find("#version 450"), std::string::npos);
+    EXPECT_NE(litVert.source.find("#define AE_VULKAN 1"), std::string::npos);
+    EXPECT_NE(litVert.source.find("#define VERTEX_SHADER 1"), std::string::npos);
+    EXPECT_NE(litVert.source.find("AEStageUniformsVert"), std::string::npos);
+    EXPECT_EQ(litVert.source.find("#ifdef FRAGMENT_SHADER"), std::string::npos);
+    EXPECT_EQ(litVert.source.find("uniform mat4 uModel;"), std::string::npos);
+
+    const ShaderCrossCompileResult litFrag =
+        TranspileShaderSourceForDialect(BuiltIn::kLitShadowed3DSource, ShaderStage::Fragment,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(litFrag.ok) << litFrag.errorMessage;
+    EXPECT_NE(litFrag.source.find("AEStageUniformsFrag"), std::string::npos);
+    EXPECT_NE(litFrag.source.find("set = 1, binding = "), std::string::npos);
+    EXPECT_NE(litFrag.source.find("layout(location = 0) out vec4 FragColor;"), std::string::npos);
+    EXPECT_NE(litFrag.source.find("layout(location = 0) in vec3 vWorldPosition;"), std::string::npos);
+
+    const ShaderCrossCompileResult shadowVert =
+        TranspileShaderSourceForDialect(BuiltIn::kShadowDepthSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(shadowVert.ok) << shadowVert.errorMessage;
+    EXPECT_EQ(shadowVert.source.find("gl_InstanceID"), std::string::npos);
+    EXPECT_NE(shadowVert.source.find("uniform mat4 uModel;") == std::string::npos
+                  ? shadowVert.source.find("uModel")
+                  : std::string::npos,
+              std::string::npos);
+
+    std::string shadowInstancedSrc = "#define AE_INSTANCED 1\n";
+    shadowInstancedSrc += BuiltIn::kShadowDepthSource;
+    const ShaderCrossCompileResult shadowInstancedVert =
+        TranspileShaderSourceForDialect(shadowInstancedSrc, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(shadowInstancedVert.ok) << shadowInstancedVert.errorMessage;
+    EXPECT_EQ(shadowInstancedVert.source.find("instanceModels[uInstanceBaseIndex + gl_InstanceID]"),
+              std::string::npos);
+    EXPECT_NE(shadowInstancedVert.source.find("instanceModels[uInstanceBaseIndex + gl_InstanceIndex]"),
+              std::string::npos);
+
+    const ShaderCrossCompileResult quadVert =
+        TranspileShaderSourceForDialect(BuiltIn::kFullscreenQuadSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(quadVert.ok) << quadVert.errorMessage;
+    EXPECT_EQ(quadVert.source.find("gl_VertexID"), std::string::npos);
+    EXPECT_NE(quadVert.source.find("gl_VertexIndex"), std::string::npos);
+
+    const ShaderCrossCompileResult quadFrag =
+        TranspileShaderSourceForDialect(BuiltIn::kFullscreenQuadSource, ShaderStage::Fragment,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(quadFrag.ok) << quadFrag.errorMessage;
+    EXPECT_NE(quadFrag.source.find("AEStageUniformsFrag"), std::string::npos);
+    EXPECT_NE(quadFrag.source.find("struct FogVolume"), std::string::npos);
+    EXPECT_LT(quadFrag.source.find("struct FogVolume"), quadFrag.source.find("AEStageUniformsFrag"));
+
+    const ShaderCrossCompileResult rtComp =
+        TranspileShaderSourceForDialect(BuiltIn::kRtTraceSource, ShaderStage::Compute,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(rtComp.ok) << rtComp.errorMessage;
+    EXPECT_NE(rtComp.source.find("layout(binding = 2) uniform sampler2D uDepthTexture;"),
+              std::string::npos);
+    EXPECT_NE(rtComp.source.find("layout(rgba16f, binding = 3) uniform writeonly image2D uRtOutputImage;"),
+              std::string::npos);
 }
 
 } // namespace
