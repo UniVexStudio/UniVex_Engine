@@ -2492,9 +2492,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialWithoutTextures_UsesFallbackTexturesF
             }
         }
     }
-    // 2 items x 3 material texture slots (6), SSAO depth (1), SSAOBlurH/V source+depth (4),
-    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 16.
-    ASSERT_EQ(textureBinds.size(), 16U);
+    // 2 items x 3 material texture slots (6), Hi-Z depth (1), SSAO depth (1), SSAOBlurH/V source+depth (4),
+    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 17.
+    ASSERT_EQ(textureBinds.size(), 17U);
 
     // Group by slot: item1's slot-N handle must equal item2's slot-N handle (fallback reuse
     // across two independently-resolved materials), and the albedo/AO slots (both default to the
@@ -3660,7 +3660,7 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidShadowTargetsSkipShadowPassSafely) {
     EXPECT_FALSE(std::any_of(commands.cbegin(), commands.cend(), [](const RecordedCommand& command) {
         return std::holds_alternative<BindTextureCommand>(command) &&
                std::get<BindTextureCommand>(command).slot >= 3U &&
-               std::get<BindTextureCommand>(command).slot < 12U;
+               std::get<BindTextureCommand>(command).slot < 6U;
     }));
 }
 
