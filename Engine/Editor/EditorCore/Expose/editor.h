@@ -410,6 +410,11 @@ struct AnimationLibraryWindowState final {
     /// The last result, one line.
     std::string status;
     bool statusIsError = false;
+    /// Async document-load lifetime. A new generation invalidates stale completions after refresh/switch.
+    EditorLoadSessionId loadSession = 0U;
+    EditorLoadRequestId loadRequest = 0U;
+    std::uint64_t loadGeneration = 0U;
+    bool loading = false;
     /// A request to rename an entry (its index), and the name the popup edits.
     std::optional<std::size_t> renameEntryRequested;
     std::string entryName;
