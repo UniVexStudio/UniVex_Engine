@@ -242,6 +242,10 @@ void Editor::RefreshAnimationLibraryWindow(const std::filesystem::path& libraryA
 std::size_t Editor::AppendClipsToAnimationLibrary(
     const std::filesystem::path& libraryAbsolute,
     const std::vector<std::filesystem::path>& clipAbsolutePaths) {
+    if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->loading &&
+        m_animationLibraryWindow->assetPath.lexically_normal() == libraryAbsolute.lexically_normal()) {
+        return 0U;
+    }
     // Direct synchronous funnel (e.g. single-file drop onto a closed `.aeanimlib` in Content):
     // validates via streaming SAX summary so keyframe curves are never allocated in RAM.
     Asset::AnimationLibraryAsset library;
@@ -279,6 +283,12 @@ std::size_t Editor::AppendClipsToAnimationLibrary(
 
 void Editor::QueueClipsForAnimationLibrary(const std::filesystem::path& libraryAbsolute,
                                            const std::vector<std::filesystem::path>& clipAbsolutePaths) {
+    if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->loading &&
+        m_animationLibraryWindow->assetPath.lexically_normal() == libraryAbsolute.lexically_normal()) {
+        m_animationLibraryWindow->status = "Please wait for the library to finish loading.";
+        m_animationLibraryWindow->statusIsError = false;
+        return;
+    }
     if (clipAbsolutePaths.empty()) {
         if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->assetPath == libraryAbsolute) {
             m_animationLibraryWindow->status = "Nothing new to add: only .aeanim clips not already listed join.";
