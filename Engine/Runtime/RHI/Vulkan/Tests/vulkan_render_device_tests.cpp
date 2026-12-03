@@ -6005,15 +6005,28 @@ TEST_F(VulkanRenderDeviceTest, SubmitWaitBlocksTheQueueUntilHostSignal) {
     commandBuffer->BeginRenderPass(RenderPassDesc{});
     commandBuffer->EndRenderPass();
     ASSERT_EQ(device->SubmitWithSync(std::move(commandBuffer), SubmitDesc{waits, signals}), Result::Success);
-    device->Present();
-    ASSERT_TRUE(device->IsUsable());
-    // The queue is parked on `gate` reaching 5; `done` cannot move until then.
-    EXPECT_EQ(device->WaitSemaphore(done, 1U, 100'000'000ULL), Result::TimedOut)
-        << "the signal must not happen before the wait is satisfied";
+
+    // Keep the host release on another thread: a WSI present call may wait for the queued
+    // render-finished signal, so the test must not depend on Present returning first.
+    Result blockedWaitResult = Result::SystemError;
+    Result counterResult = Result::SystemError;
+    Result hostSignalResult = Result::SystemError;
     std::uint64_t counter = 99U;
-    ASSERT_EQ(device->GetSemaphoreCounter(done, counter), Result::Success);
+    std::thread hostSignaler([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        blockedWaitResult = device->WaitSemaphore(done, 1U, 100'000'000ULL);
+        counterResult = device->GetSemaphoreCounter(done, counter);
+        hostSignalResult = device->SignalSemaphore(gate, 5U);
+    });
+
+    device->Present();
+    hostSignaler.join();
+    ASSERT_TRUE(device->IsUsable());
+    EXPECT_EQ(blockedWaitResult, Result::TimedOut)
+        << "the dependent signal must remain blocked until the host releases the gate";
+    ASSERT_EQ(counterResult, Result::Success);
     EXPECT_EQ(counter, 0U);
-    ASSERT_EQ(device->SignalSemaphore(gate, 5U), Result::Success) << "host signal releases the queue";
+    ASSERT_EQ(hostSignalResult, Result::Success) << "host signal releases the queue";
     EXPECT_EQ(device->WaitSemaphore(done, 1U, 5'000'000'000ULL), Result::Success);
     ASSERT_EQ(device->GetSemaphoreCounter(done, counter), Result::Success);
     EXPECT_EQ(counter, 1U);

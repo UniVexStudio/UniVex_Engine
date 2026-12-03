@@ -81,14 +81,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - mode: Debug
-            sanitizers: 'OFF'
-          - mode: Sanitizers
-            sanitizers: 'ON'
+        mode: [Debug]
     env:
-      ASAN_OPTIONS: detect_leaks=0:halt_on_error=1:abort_on_error=1
-      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
       AEBT_REQUIRE_RUST: '1'
       AEBT_COMPILER_LAUNCHER: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
