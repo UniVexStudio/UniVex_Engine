@@ -2861,10 +2861,10 @@ private:
     [[nodiscard]] ContentFileFacts GetContentFileFacts(const std::filesystem::path& contentRoot,
                                                              const Asset::ProjectFileEntry& entry,
                                                              std::uint64_t refreshGeneration);
-    /// Returns a GL texture id showing relativePath's own decoded image content, loading and
-    /// uploading it on first request and caching the result thereafter. Returns 0 if the file
-    /// cannot be loaded as a texture asset (not a texture, corrupt, or an unsupported pixel
-    /// format) - callers should fall back to the generic per-type icon in that case.
+    /// Returns a GL texture id showing relativePath's own decoded image content. File read/decode
+    /// runs asynchronously; the first request and any request still in flight return 0 so callers
+    /// can show the generic per-type icon until the editor-thread GPU upload completes. Failed
+    /// or unsupported images are cached as 0 rather than retried every frame.
     [[nodiscard]] std::uintptr_t GetTextureThumbnail(const std::filesystem::path& relativePath);
     void ClearTextureThumbnailCache() noexcept;
     /// Returns a GL texture id previewing relativePath's own mesh geometry (fixed camera angle,
