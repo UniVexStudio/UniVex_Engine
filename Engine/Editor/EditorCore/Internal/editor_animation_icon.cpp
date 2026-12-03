@@ -26,13 +26,8 @@
 #include <system_error>
 #include <unordered_map>
 #include <vector>
-#include <unordered_set>
-#include <thread>
-#include <mutex>
 #include <fstream>
 #include <cstdio>
-#include <condition_variable>
-#include <deque>
 
 namespace AE::Editor {
 namespace {
@@ -366,6 +361,7 @@ struct AnimationIconWorker final {
             ++batchPriority;
         }
     }
+};
 
 namespace {
 /// The file a clip's path is kept in: itself, or the model a take lives in.
