@@ -3,6 +3,7 @@
 #include "editor_loading_manager.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cmath>
 #include <exception>
 #include <mutex>
@@ -77,6 +78,13 @@ EditorLoadingManager::~EditorLoadingManager() {
         m_shared->completed.clear();
     }
     m_queued.clear();
+}
+
+EditorLoadSessionId EditorLoadingManager::CreateSession() noexcept {
+    if (m_shuttingDown || m_nextSessionId == 0U) {
+        return 0U;
+    }
+    return m_nextSessionId++;
 }
 
 EditorLoadRequestId EditorLoadingManager::Submit(
