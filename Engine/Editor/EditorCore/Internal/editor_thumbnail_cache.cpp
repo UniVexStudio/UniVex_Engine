@@ -627,7 +627,8 @@ void StoreTextureThumbnailPixels(const std::uint8_t* source, const std::uint32_t
         if (expectedBytes != texture.pixels.size()) {
             return false;
         }
-        StoreTextureThumbnailPixels(texture.pixels.data(), texture.width, texture.height, output);
+        StoreTextureThumbnailPixels(
+            reinterpret_cast<const std::uint8_t*>(texture.pixels.data()), texture.width, texture.height, output);
         return true;
     }
 
