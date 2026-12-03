@@ -43,7 +43,7 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
                 {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|spine"},
                 {"J_Spine4", "C|spine 4"}, {"J_Clavicle_LE", "L|clavicle"},
                 {"J_Shoulder_LE", "L|upperarm"}, {"J_ShoulderTwist_RI", "R|upperarm twist"},
-                {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},
+                {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},\n                {"J_WristTwist_LE", "L|forearm twist"},
                 {"J_Index_LE_1", "L|index 1"}, {"J_Mid_RI_2", "R|middle 2"},
                 {"J_Pinky_LE_3", "L|pinky 3"}, {"TAG_WEAPON_LEFT", "L|prop"},
                 {"TAG_WEAPON_RIGHT", "R|prop"}});
