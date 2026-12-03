@@ -113,7 +113,7 @@ bool Editor::OpenAnimationLibrary(const std::filesystem::path& assetPath) {
     AnimationLibraryWindowState window;
     window.assetPath = assetPath;
     window.loadSession = m_loadingManager->CreateSession();
-    window.loadGeneration = 1U;
+    window.loadGeneration = m_nextAnimationLibraryLoadGeneration++;
     if (m_animLibraryAddQueue.has_value() && m_animLibraryAddQueue->libraryPath == assetPath) {
         window.library = m_animLibraryAddQueue->library;
         window.status = "Loaded.";
@@ -191,7 +191,8 @@ void Editor::RefreshAnimationLibraryWindow(const std::filesystem::path& libraryA
     if (window.loadSession == 0U) {
         window.loadSession = m_loadingManager->CreateSession();
     }
-    const std::uint64_t generation = ++window.loadGeneration;
+    window.loadGeneration = m_nextAnimationLibraryLoadGeneration++;
+    const std::uint64_t generation = window.loadGeneration;
     auto payload = std::make_shared<AnimationLibraryLoadPayload>();
     const std::filesystem::path requestedPath = libraryAbsolute;
     window.loading = true;
