@@ -12,6 +12,14 @@
 namespace AE::Retarget {
 namespace {
 
+using NameCases = std::vector<std::pair<const char*, const char*>>;
+
+void ExpectKeys(const NameCases& cases) {
+    for (const auto& [name, key] : cases) {
+        EXPECT_EQ(MakeBoneKey(name), key) << name;
+    }
+}
+
 TEST(RetargetNamesTest, MakeBoneKey_ReadsTheSameBoneTheSameWayAcrossNamingStyles) {
     const std::vector<std::pair<const char*, const char*>> cases{
         {"upperarm_twist_01_l", "L|upperarm twist 1"},
@@ -43,7 +51,8 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
                 {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|spine"},
                 {"J_Spine4", "C|spine 4"}, {"J_Clavicle_LE", "L|clavicle"},
                 {"J_Shoulder_LE", "L|upperarm"}, {"J_ShoulderTwist_RI", "R|upperarm twist"},
-                {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},\n                {"J_WristTwist_LE", "L|forearm twist"},
+                {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},
+                {"J_WristTwist_LE", "L|forearm twist"},
                 {"J_Index_LE_1", "L|index 1"}, {"J_Mid_RI_2", "R|middle 2"},
                 {"J_Pinky_LE_3", "L|pinky 3"}, {"TAG_WEAPON_LEFT", "L|prop"},
                 {"TAG_WEAPON_RIGHT", "R|prop"}});
@@ -57,14 +66,6 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsAnAutoRiggerSkeleton) {
         {"mixamorig:RightLeg", "R|shin"},          {"mixamorig:LeftToeBase", "L|toe"},
         {"mixamorig:Spine2", "C|spine 2"},         {"mixamorig:HeadTop_End", "C|head top end"},
     };
-    for (const auto& [name, key] : cases) {
-        EXPECT_EQ(MakeBoneKey(name), key) << name;
-    }
-}
-
-using NameCases = std::vector<std::pair<const char*, const char*>>;
-
-void ExpectKeys(const NameCases& cases) {
     for (const auto& [name, key] : cases) {
         EXPECT_EQ(MakeBoneKey(name), key) << name;
     }
