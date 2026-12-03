@@ -571,39 +571,112 @@ namespace {
 } // namespace
 
 
+namespace {
+
+struct TextureThumbnailPixels final {
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    std::vector<std::uint8_t> rgba8;
+    bool decoded = false;
+};
+
+[[nodiscard]] bool DecodeTextureThumbnail(const std::filesystem::path& absolutePath,
+                                           TextureThumbnailPixels& output) {
+    constexpr std::uint32_t kMaximumDimension = 32768U;
+    Asset::TextureAsset texture;
+    if (!IsRawSourceImagePath(absolutePath) && Asset::LoadTextureAsset(absolutePath, texture)) {
+        if (texture.format != Asset::TextureAssetFormat::RGBA8Unorm || texture.width == 0U ||
+            texture.height == 0U || texture.width > kMaximumDimension || texture.height > kMaximumDimension) {
+            return false;
+        }
+        const std::uint64_t expectedBytes =
+            static_cast<std::uint64_t>(texture.width) * static_cast<std::uint64_t>(texture.height) * 4U;
+        if (expectedBytes != texture.pixels.size()) {
+            return false;
+        }
+        output.width = texture.width;
+        output.height = texture.height;
+        output.rgba8.resize(texture.pixels.size());
+        std::memcpy(output.rgba8.data(), texture.pixels.data(), texture.pixels.size());
+        output.decoded = true;
+        return true;
+    }
+
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    std::vector<std::byte> pixels;
+    if (!DecodeRawImageThumbnailPixels(absolutePath, width, height, pixels) || width == 0U || height == 0U ||
+        width > kMaximumDimension || height > kMaximumDimension) {
+        return false;
+    }
+    const std::uint64_t expectedBytes = static_cast<std::uint64_t>(width) * static_cast<std::uint64_t>(height) * 4U;
+    if (expectedBytes != pixels.size()) {
+        return false;
+    }
+    output.width = width;
+    output.height = height;
+    output.rgba8.resize(pixels.size());
+    std::memcpy(output.rgba8.data(), pixels.data(), pixels.size());
+    output.decoded = true;
+    return true;
+}
+
+} // namespace
+
 std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relativePath) {
     const std::string cacheKey = relativePath.generic_string();
     const auto cachedIt = m_textureThumbnailCache.find(cacheKey);
     if (cachedIt != m_textureThumbnailCache.end()) {
         return cachedIt->second;
     }
+    if (m_textureThumbnailRequests.contains(cacheKey)) {
+        return 0U;
+    }
+
     const Asset::ProjectFileSnapshot snapshot = m_services->GetProjectFileIndex().GetSnapshot();
     const std::filesystem::path absolutePath = ResolveThumbnailAssetPath(snapshot.contentRoot, relativePath);
-    std::uintptr_t textureId = 0U;
-    Asset::TextureAsset texture;
-    if (!IsRawSourceImagePath(absolutePath) && Asset::LoadTextureAsset(absolutePath, texture) &&
-        texture.width > 0U && texture.height > 0U &&
-        texture.format == Asset::TextureAssetFormat::RGBA8Unorm) {
-        textureId = EditorUiAssets::UploadDynamicTexture(reinterpret_cast<const std::uint8_t*>(texture.pixels.data()),
-                                                                static_cast<int>(texture.width),
-                                                                static_cast<int>(texture.height));
+    const std::uint64_t generation = m_textureThumbnailGeneration;
+    auto pixels = std::make_shared<TextureThumbnailPixels>();
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_thumbnailLoadingSession,
+        5,
+        [absolutePath, pixels](const EditorLoadCancellation& cancellation,
+                               const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading texture thumbnail");
+            static_cast<void>(DecodeTextureThumbnail(absolutePath, *pixels));
+            if (!cancellation.IsCancellationRequested()) {
+                progress.Report(EditorLoadStage::Finalizing, 1.0F, "Texture pixels ready");
+            }
+        },
+        [this, cacheKey, pixels, generation](const EditorLoadResult& result) {
+            if (generation != m_textureThumbnailGeneration) {
+                return;
+            }
+            m_textureThumbnailRequests.erase(cacheKey);
+            std::uintptr_t textureId = 0U;
+            if (result.succeeded && pixels->decoded && pixels->width > 0U && pixels->height > 0U) {
+                textureId = EditorUiAssets::UploadDynamicTexture(
+                    pixels->rgba8.data(), static_cast<int>(pixels->width), static_cast<int>(pixels->height));
+            }
+            m_textureThumbnailCache.insert_or_assign(cacheKey, textureId);
+        });
+    if (request == 0U) {
+        m_textureThumbnailCache.emplace(cacheKey, 0U);
     } else {
-        // Not a `.aetex` envelope - it may still be a raw, un-imported source image.
-        std::uint32_t rawWidth = 0U;
-        std::uint32_t rawHeight = 0U;
-        std::vector<std::byte> rawPixels;
-        if (DecodeRawImageThumbnailPixels(absolutePath, rawWidth, rawHeight, rawPixels) && rawWidth > 0U &&
-            rawHeight > 0U) {
-            textureId = EditorUiAssets::UploadDynamicTexture(reinterpret_cast<const std::uint8_t*>(rawPixels.data()),
-                                                                    static_cast<int>(rawWidth),
-                                                                    static_cast<int>(rawHeight));
-        }
+        m_textureThumbnailRequests.emplace(cacheKey, request);
     }
-    m_textureThumbnailCache.emplace(cacheKey, textureId);
-    return textureId;
+    return 0U;
 }
 
 void Editor::ClearTextureThumbnailCache() noexcept {
+    ++m_textureThumbnailGeneration;
+    for (const auto& [path, request] : m_textureThumbnailRequests) {
+        m_loadingManager->Cancel(request);
+    }
+    m_textureThumbnailRequests.clear();
     for (auto& [path, textureId] : m_textureThumbnailCache) {
         EditorUiAssets::DeleteDynamicTexture(textureId);
     }
