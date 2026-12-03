@@ -1182,7 +1182,7 @@ void EditorAssetTable::RebuildItems() {
                             std::filesystem::last_write_time(missing[i].second, timeError);
                         if (!timeError) {
                             fileFacts.modified = std::chrono::duration_cast<std::chrono::seconds>(
-                                std::filesystem::file_time_type::clock::to_sys(written).time_since_epoch()).count();
+                                std::filesystem::file_clock::to_sys(written).time_since_epoch()).count();
                         }
                         loadedFacts->emplace_back(missing[i].first, fileFacts);
                         progress.Report(
