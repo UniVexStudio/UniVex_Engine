@@ -580,6 +580,39 @@ struct TextureThumbnailPixels final {
     bool decoded = false;
 };
 
+void StoreTextureThumbnailPixels(const std::uint8_t* source, const std::uint32_t width,
+                                 const std::uint32_t height, TextureThumbnailPixels& output) {
+    constexpr std::uint32_t kMaximumThumbnailDimension = 512U;
+    const std::uint32_t largestDimension = std::max(width, height);
+    const std::uint32_t targetWidth = largestDimension > kMaximumThumbnailDimension
+                                          ? std::max(1U, static_cast<std::uint32_t>(
+                                                (static_cast<std::uint64_t>(width) * kMaximumThumbnailDimension) /
+                                                largestDimension))
+                                          : width;
+    const std::uint32_t targetHeight = largestDimension > kMaximumThumbnailDimension
+                                           ? std::max(1U, static_cast<std::uint32_t>(
+                                                 (static_cast<std::uint64_t>(height) * kMaximumThumbnailDimension) /
+                                                 largestDimension))
+                                           : height;
+    output.width = targetWidth;
+    output.height = targetHeight;
+    output.rgba8.resize(static_cast<std::size_t>(targetWidth) * targetHeight * 4U);
+    for (std::uint32_t y = 0U; y < targetHeight; ++y) {
+        const std::uint32_t sourceY = static_cast<std::uint32_t>(
+            (static_cast<std::uint64_t>(y) * height) / targetHeight);
+        for (std::uint32_t x = 0U; x < targetWidth; ++x) {
+            const std::uint32_t sourceX = static_cast<std::uint32_t>(
+                (static_cast<std::uint64_t>(x) * width) / targetWidth);
+            const std::size_t sourceOffset =
+                (static_cast<std::size_t>(sourceY) * width + sourceX) * 4U;
+            const std::size_t targetOffset =
+                (static_cast<std::size_t>(y) * targetWidth + x) * 4U;
+            std::copy_n(source + sourceOffset, 4U, output.rgba8.data() + targetOffset);
+        }
+    }
+    output.decoded = true;
+}
+
 [[nodiscard]] bool DecodeTextureThumbnail(const std::filesystem::path& absolutePath,
                                            TextureThumbnailPixels& output) {
     constexpr std::uint32_t kMaximumDimension = 4096U;
@@ -594,11 +627,7 @@ struct TextureThumbnailPixels final {
         if (expectedBytes != texture.pixels.size()) {
             return false;
         }
-        output.width = texture.width;
-        output.height = texture.height;
-        output.rgba8.resize(texture.pixels.size());
-        std::memcpy(output.rgba8.data(), texture.pixels.data(), texture.pixels.size());
-        output.decoded = true;
+        StoreTextureThumbnailPixels(texture.pixels.data(), texture.width, texture.height, output);
         return true;
     }
 
@@ -613,11 +642,7 @@ struct TextureThumbnailPixels final {
     if (expectedBytes != pixels.size()) {
         return false;
     }
-    output.width = width;
-    output.height = height;
-    output.rgba8.resize(pixels.size());
-    std::memcpy(output.rgba8.data(), pixels.data(), pixels.size());
-    output.decoded = true;
+    StoreTextureThumbnailPixels(reinterpret_cast<const std::uint8_t*>(pixels.data()), width, height, output);
     return true;
 }
 
@@ -629,7 +654,7 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
     if (cachedIt != m_textureThumbnailCache.end()) {
         return cachedIt->second;
     }
-    if (m_textureThumbnailRequests.contains(cacheKey) || m_textureThumbnailRequests.size() >= 16U) {
+    if (m_textureThumbnailRequests.contains(cacheKey) || m_textureThumbnailRequests.size() >= 4U) {
         return 0U;
     }
 
