@@ -114,9 +114,11 @@ Editor::Editor(Core::EngineServices& services, std::filesystem::path activeScene
                      const std::size_t historyCapacity, Core::ISimulationControl* const simulationControl)
     : m_services(&services),
       m_levelServices(&services),
+      m_loadingManager(std::make_unique<EditorLoadingManager>(services.GetThreadPool())),
       m_simulationControl(simulationControl),
       m_activeScenePath(std::move(activeScenePath)),
       m_historyCapacity(std::max<std::size_t>(std::size_t{1U}, historyCapacity)) {
+    m_thumbnailLoadingSession = m_loadingManager->CreateSession();
     if (!RegisterEditorSettings(m_settingsRegistry)) {
         throw std::logic_error("Failed to register the editor settings.");
     }
@@ -241,6 +243,7 @@ void Editor::Tick() {
         return;
     }
 
+    static_cast<void>(m_loadingManager->Update());
     TickExternalContentWatcher();
 
     const Asset::ProjectChangeSnapshot changeSnapshot = m_services->GetProjectChangeWatcher().GetSnapshot();
@@ -1365,6 +1368,9 @@ bool Editor::OpenSceneAsset(const std::filesystem::path& path) {
 
 void Editor::Shutdown() {
     StopBackgroundModelImportWorker();
+    if (m_loadingManager != nullptr) {
+        m_loadingManager->CancelAll();
+    }
     if (m_state == EditorState::Shutdown || m_state == EditorState::Uninitialized) {
         return;
     }

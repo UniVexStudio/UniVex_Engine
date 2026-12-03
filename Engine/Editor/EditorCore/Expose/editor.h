@@ -36,6 +36,7 @@
 #include "i_project_file_index.h"
 #include "i_project_change_watcher.h"
 #include "engine_services.h"
+#include "editor_loading_manager.h"
 #include "document_scene.h"
 #include "i_simulation_control.h"
 #include "settings_observer.h"
@@ -409,6 +410,11 @@ struct AnimationLibraryWindowState final {
     /// The last result, one line.
     std::string status;
     bool statusIsError = false;
+    /// Async document-load lifetime. A new generation invalidates stale completions after refresh/switch.
+    EditorLoadSessionId loadSession = 0U;
+    EditorLoadRequestId loadRequest = 0U;
+    std::uint64_t loadGeneration = 0U;
+    bool loading = false;
     /// A request to rename an entry (its index), and the name the popup edits.
     std::optional<std::size_t> renameEntryRequested;
     std::string entryName;
@@ -585,6 +591,10 @@ public:
     /// Validates a possibly deleted selection, cancels an invalid gizmo drag, and performs
     /// non-rendering per-frame maintenance.
     void Tick();
+
+    /// Shared asynchronous loading service for all editor windows and asset tools.
+    [[nodiscard]] EditorLoadingManager& GetLoadingManager() noexcept { return *m_loadingManager; }
+    [[nodiscard]] const EditorLoadingManager& GetLoadingManager() const noexcept { return *m_loadingManager; }
 
     /// Captures the complete editable document into an in-memory scene envelope and enters the
     /// transient Play sandbox. Returns false without document mutation when capture or Core control fails.
@@ -1175,9 +1185,9 @@ public:
     void OpenRetargetWindowForFolder(const std::filesystem::path& relativeFolder);
     [[nodiscard]] bool IsRetargetWindowOpen() const noexcept { return m_retargetWindow.has_value(); }
     void CloseRetargetWindow();
-    /// Opens `assetPath` (absolute `.aeanimlib`) in the Animation Library window. Opening another
-    /// library switches to it; a file that does not read as a library returns false and leaves
-    /// whatever is open alone.
+    /// Opens `assetPath` (absolute `.aeanimlib`) in the Animation Library window. File I/O and
+    /// parsing run asynchronously; true means the request was accepted, while a later window
+    /// status reports load failure. Opening another library cancels the previous window session.
     bool OpenAnimationLibrary(const std::filesystem::path& assetPath);
     [[nodiscard]] bool IsAnimationLibraryWindowOpen() const noexcept { return m_animationLibraryWindow.has_value(); }
     void CloseAnimationLibraryWindow();
@@ -2851,10 +2861,10 @@ private:
     [[nodiscard]] ContentFileFacts GetContentFileFacts(const std::filesystem::path& contentRoot,
                                                              const Asset::ProjectFileEntry& entry,
                                                              std::uint64_t refreshGeneration);
-    /// Returns a GL texture id showing relativePath's own decoded image content, loading and
-    /// uploading it on first request and caching the result thereafter. Returns 0 if the file
-    /// cannot be loaded as a texture asset (not a texture, corrupt, or an unsupported pixel
-    /// format) - callers should fall back to the generic per-type icon in that case.
+    /// Returns a GL texture id showing relativePath's own decoded image content. File read/decode
+    /// runs asynchronously; the first request and any request still in flight return 0 so callers
+    /// can show the generic per-type icon until the editor-thread GPU upload completes. Failed
+    /// or unsupported images are cached as 0 rather than retried every frame.
     [[nodiscard]] std::uintptr_t GetTextureThumbnail(const std::filesystem::path& relativePath);
     void ClearTextureThumbnailCache() noexcept;
     /// Returns a GL texture id previewing relativePath's own mesh geometry (fixed camera angle,
@@ -2961,6 +2971,7 @@ private:
     Core::EngineServices* m_services = nullptr;
     /// Level-document services (never swapped by EntityDocumentScope); safe for the background import worker.
     Core::EngineServices* const m_levelServices = nullptr;
+    std::unique_ptr<EditorLoadingManager> m_loadingManager;
     /// The editor's own settings, declared by RegisterEditorSettings; read and written in the
     /// services' settings store.
     Config::SettingsRegistry m_settingsRegistry;
@@ -3052,6 +3063,8 @@ private:
         bool databaseTouched = false;
     };
     std::optional<AnimationLibraryWindowState> m_animationLibraryWindow;
+    /// Monotonic token prevents a cancelled prior open from publishing into a later window.
+    std::uint64_t m_nextAnimationLibraryLoadGeneration = 1U;
     std::optional<AnimationLibraryAddQueueState> m_animLibraryAddQueue;
     std::optional<FilePickerState> m_filePicker;
     std::optional<EntityClassPickerState> m_entityClassPicker;
@@ -3179,12 +3192,14 @@ private:
     /// content-relative path; read from disk once each and forgotten when the project is rescanned.
     std::unordered_map<std::string, ContentFileFacts> m_contentFileFacts;
     std::uint64_t m_contentFileFactsGeneration = 0U;
-    /// Content-derived thumbnail textures for Asset Table entries (currently texture assets
-    /// only), keyed by project-relative generic path. A cached 0 means a prior load attempt
-    /// failed (not a texture, corrupt, or unsupported format) and callers should fall back to the
-    /// generic per-type icon rather than retrying every frame. Cleared whenever the project file
-    /// index is successfully refreshed, since on-disk content may have changed.
+    std::filesystem::path m_contentFileFactsRoot;
+    /// Texture thumbnail requests share the editor loading scheduler. Workers only read/decode
+    /// CPU pixels; the completion callback uploads the resulting texture on the editor/render thread.
+    /// A cached 0 means the decode failed and callers should use the generic asset icon.
     std::map<std::string, std::uintptr_t> m_textureThumbnailCache;
+    std::map<std::string, EditorLoadRequestId> m_textureThumbnailRequests;
+    EditorLoadSessionId m_thumbnailLoadingSession = 0U;
+    std::uint64_t m_textureThumbnailGeneration = 0U;
     /// Content-derived thumbnail textures for Asset Table mesh entries, rendered on demand by
     /// m_meshThumbnailRenderer. Kept up to date on its own: the files it was drawn from (the mesh
     /// and its materials) are looked at again now and then, and a change draws it again; a

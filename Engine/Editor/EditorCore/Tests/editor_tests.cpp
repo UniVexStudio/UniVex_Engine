@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <typeindex>
+#include <thread>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -38,6 +39,8 @@
 #include "engine_project_settings.h"
 #include "editor_settings.h"
 #include "editor.h"
+#include "editor_loading_manager.h"
+#include "thread_pool.h"
 #include "camera_component.h"
 #include "character_controller_component.h"
 #include "collider_component.h"
@@ -901,7 +904,13 @@ TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupp
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "corrupt.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "unsupported.aetex"), 0U);
-        // All three attempts are cached (as failures) rather than retried every call.
+        // Requests are asynchronous: pump editor-thread completions until all three failures
+        // have been cached, without blocking the UI thread on image decoding.
+        for (std::size_t attempt = 0U; attempt < 1000U &&
+             EditorAccess::GetTextureThumbnailCacheSize(editor) < 3U; ++attempt) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+            editor.Tick();
+        }
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
@@ -6695,6 +6704,73 @@ TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
     }
     engine.Shutdown();
     std::filesystem::remove_all(scratch, ec);
+}
+
+
+TEST(EditorLoadingManagerTest, DispatchesWorkAndPublishesCompletionOnEditorThread) {
+    Threading::ThreadPool threadPool(1U);
+    EditorLoadingManager loadingManager(threadPool, 1U);
+    const EditorLoadSessionId session = loadingManager.CreateSession();
+    std::atomic_bool workRan{false};
+    std::atomic_bool completionRan{false};
+    std::atomic_bool completionSucceeded{false};
+
+    const EditorLoadRequestId request = loadingManager.Submit(
+        session,
+        10,
+        [&workRan](const EditorLoadCancellation& cancellation,
+                   const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Processing, 0.5F, "Processing test payload");
+            workRan.store(true, std::memory_order_release);
+        },
+        [&completionRan, &completionSucceeded](const EditorLoadResult& result) {
+            completionSucceeded.store(result.succeeded, std::memory_order_release);
+            completionRan.store(true, std::memory_order_release);
+        });
+
+    ASSERT_NE(request, 0U);
+    for (std::size_t attempt = 0U; attempt < 1000U &&
+         !completionRan.load(std::memory_order_acquire); ++attempt) {
+        static_cast<void>(loadingManager.Update());
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+
+    EXPECT_TRUE(workRan.load(std::memory_order_acquire));
+    EXPECT_TRUE(completionRan.load(std::memory_order_acquire));
+    EXPECT_TRUE(completionSucceeded.load(std::memory_order_acquire));
+    EXPECT_EQ(loadingManager.GetPendingRequestCount(), 0U);
+}
+
+TEST(EditorLoadingManagerTest, CancellingSessionPreventsQueuedWorkAndPublishesCancellation) {
+    Threading::ThreadPool threadPool(1U);
+    EditorLoadingManager loadingManager(threadPool, 1U);
+    const EditorLoadSessionId session = loadingManager.CreateSession();
+    bool workRan = false;
+    bool completionRan = false;
+    bool completionCancelled = false;
+
+    const EditorLoadRequestId request = loadingManager.Submit(
+        session,
+        0,
+        [&workRan](const EditorLoadCancellation&, const EditorLoadProgressReporter&) {
+            workRan = true;
+        },
+        [&completionRan, &completionCancelled](const EditorLoadResult& result) {
+            completionRan = true;
+            completionCancelled = result.cancelled;
+        });
+
+    ASSERT_NE(request, 0U);
+    loadingManager.CancelSession(session);
+    static_cast<void>(loadingManager.Update());
+
+    EXPECT_FALSE(workRan);
+    EXPECT_TRUE(completionRan);
+    EXPECT_TRUE(completionCancelled);
+    EXPECT_EQ(loadingManager.GetPendingRequestCount(), 0U);
 }
 
 } // namespace AE::Editor::Tests

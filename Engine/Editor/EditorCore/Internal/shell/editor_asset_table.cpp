@@ -554,9 +554,16 @@ private:
     EditorAssetTable& m_owner;
 };
 
-EditorAssetTable::EditorAssetTable(Editor& editor) : m_editor(editor) {}
+EditorAssetTable::EditorAssetTable(Editor& editor)
+    : m_editor(editor),
+      m_loadingSession(editor.GetLoadingManager().CreateSession()) {}
 
-EditorAssetTable::~EditorAssetTable() = default;
+EditorAssetTable::~EditorAssetTable() {
+    m_lifetime.reset();
+    if (m_loadingSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadingSession);
+    }
+}
 
 prism::Ref<prism::Widget> EditorAssetTable::SectionHeader(const std::string& title, const bool open,
                                                                       std::shared_ptr<prism::Widget> body,
@@ -1054,6 +1061,9 @@ void EditorAssetTable::RebuildItems() {
             m_pickSignature = pick;
             UpdatePick(index.GetSnapshot());
         }
+        if (m_status && m_factsRequest != 0U && m_editor.m_contentStatusMessage.empty()) {
+            m_status->setText("Inspecting asset details...");
+        }
         return;
     }
     const Asset::ProjectFileSnapshot snapshot = index.GetSnapshot();
@@ -1107,7 +1117,17 @@ void EditorAssetTable::RebuildItems() {
             candidates.push_back(i);
         }
     }
-    // The engine's facts and sort (folders stay ahead of files).
+    // File size and modification-time queries can block on slow or network-backed content
+    // folders. Keep the cache editor-owned, but collect missing facts on the shared worker pool.
+    if (m_editor.m_contentFileFactsGeneration != snapshot.refreshGeneration ||
+        m_editor.m_contentFileFactsRoot != snapshot.contentRoot) {
+        m_editor.m_contentFileFacts.clear();
+        m_editor.m_contentFileFactsGeneration = snapshot.refreshGeneration;
+        m_editor.m_contentFileFactsRoot = snapshot.contentRoot;
+        m_factsCompletedSignature = 0U;
+    }
+
+    std::vector<std::pair<std::string, std::filesystem::path>> missingFacts;
     std::vector<ContentItemFacts> facts;
     facts.reserve(candidates.size());
     for (const std::size_t i : candidates) {
@@ -1118,12 +1138,91 @@ void EditorAssetTable::RebuildItems() {
         f.folder = entry.relativePath.parent_path().generic_string();
         f.isFolder = entry.kind == Asset::ProjectFileEntryKind::Directory;
         if (!f.isFolder) {
-            const ContentFileFacts disk =
-                m_editor.GetContentFileFacts(snapshot.contentRoot, entry, snapshot.refreshGeneration);
-            f.size = disk.size;
-            f.modified = disk.modified;
+            const std::string key = entry.relativePath.generic_string();
+            const auto cached = m_editor.m_contentFileFacts.find(key);
+            if (cached != m_editor.m_contentFileFacts.end()) {
+                f.size = cached->second.size;
+                f.modified = cached->second.modified;
+            } else {
+                missingFacts.emplace_back(key, snapshot.contentRoot / entry.relativePath);
+            }
         }
         facts.push_back(std::move(f));
+    }
+
+    if (m_factsRequest != 0U && m_factsRequestSignature != h) {
+        m_editor.GetLoadingManager().Cancel(m_factsRequest);
+        m_factsRequest = 0U;
+    }
+    if (!missingFacts.empty() && m_factsCompletedSignature != h) {
+        if (m_factsRequest == 0U) {
+            const std::uint64_t requestSignature = h;
+            const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
+            const std::filesystem::path contentRoot = snapshot.contentRoot;
+            auto loadedFacts = std::make_shared<std::vector<std::pair<std::string, ContentFileFacts>>>();
+            m_factsRequestSignature = requestSignature;
+            const std::weak_ptr<int> lifetime = m_lifetime;
+            m_factsRequest = m_editor.GetLoadingManager().Submit(
+                m_loadingSession,
+                10,
+                [missing = std::move(missingFacts), loadedFacts](
+                    const EditorLoadCancellation& cancellation,
+                    const EditorLoadProgressReporter& progress) {
+                    loadedFacts->reserve(missing.size());
+                    for (std::size_t i = 0U; i < missing.size(); ++i) {
+                        if (cancellation.IsCancellationRequested()) {
+                            return;
+                        }
+                        ContentFileFacts fileFacts;
+                        std::error_code sizeError;
+                        const std::uintmax_t size = std::filesystem::file_size(missing[i].second, sizeError);
+                        fileFacts.size = sizeError ? 0U : size;
+                        std::error_code timeError;
+                        const std::filesystem::file_time_type written =
+                            std::filesystem::last_write_time(missing[i].second, timeError);
+                        if (!timeError) {
+                            fileFacts.modified = std::chrono::duration_cast<std::chrono::seconds>(
+                                std::chrono::file_clock::to_sys(written).time_since_epoch()).count();
+                        }
+                        loadedFacts->emplace_back(missing[i].first, fileFacts);
+                        progress.Report(
+                            EditorLoadStage::Processing,
+                            static_cast<float>(i + 1U) / static_cast<float>(missing.size()),
+                            "Inspecting asset metadata");
+                    }
+                },
+                [this, lifetime, loadedFacts, requestSignature, refreshGeneration, contentRoot](
+                    const EditorLoadResult& result) {
+                    if (lifetime.expired() || m_factsRequestSignature != requestSignature) {
+                        return;
+                    }
+                    m_factsRequest = 0U;
+                    if (result.succeeded &&
+                        m_editor.m_services != nullptr &&
+                        m_editor.m_services->GetProjectFileIndex().GetRefreshGeneration() == refreshGeneration &&
+                        m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot == contentRoot) {
+                        if (m_editor.m_contentFileFactsGeneration != refreshGeneration ||
+                            m_editor.m_contentFileFactsRoot != contentRoot) {
+                            m_editor.m_contentFileFacts.clear();
+                            m_editor.m_contentFileFactsGeneration = refreshGeneration;
+                            m_editor.m_contentFileFactsRoot = contentRoot;
+                        }
+                        for (const auto& [path, fileFacts] : *loadedFacts) {
+                            m_editor.m_contentFileFacts.insert_or_assign(path, fileFacts);
+                        }
+                        m_factsCompletedSignature = requestSignature;
+                        m_tileSignature = 0U;
+                    } else if (!result.cancelled) {
+                        m_factsCompletedSignature = requestSignature;
+                        if (m_status && m_editor.m_contentStatusMessage.empty()) {
+                            m_status->setText("Some asset details could not be inspected.");
+                        }
+                    }
+                });
+            if (m_factsRequest == 0U) {
+                m_factsCompletedSignature = requestSignature;
+            }
+        }
     }
     std::vector<std::size_t> order(candidates.size());
     for (std::size_t i = 0; i < order.size(); ++i) {
@@ -1163,9 +1262,11 @@ void EditorAssetTable::RebuildItems() {
         m_path->setText(where + "   -   " + kModeNames[static_cast<std::size_t>(mode)]);
     }
     if (m_status && m_editor.m_contentStatusMessage.empty()) {
-        m_status->setText(m_shown.empty() ? (snapshot.contentRootExists ? "Nothing here. Right-click to create something."
-                                                                         : "No Content folder in this project.")
-                                          : std::to_string(m_shown.size()) + " items");
+        m_status->setText(m_factsRequest != 0U
+                              ? "Inspecting asset details..."
+                              : (m_shown.empty() ? (snapshot.contentRootExists ? "Nothing here. Right-click to create something."
+                                                                                 : "No Content folder in this project.")
+                                                 : std::to_string(m_shown.size()) + " items"));
     }
 }
 

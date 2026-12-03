@@ -558,6 +558,11 @@ void EditorAnimationLibraryWindow::Refresh() {
 
 bool EditorAnimationLibraryWindow::Save(const std::string& done) {
     AnimationLibraryWindowState& state = *m_editor.m_animationLibraryWindow;
+    if (state.loading) {
+        state.status = "Please wait for the library to finish loading before editing.";
+        state.statusIsError = false;
+        return false;
+    }
     if (Asset::SaveAnimationLibraryAsset(state.library, state.assetPath)) {
         if (m_editor.m_animLibraryAddQueue.has_value() &&
             m_editor.m_animLibraryAddQueue->libraryPath.lexically_normal() == state.assetPath.lexically_normal()) {
