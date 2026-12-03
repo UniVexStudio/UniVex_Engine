@@ -206,7 +206,9 @@ prism::Vec2 AssetThumbnail::measure(prism::Vec2) {
 void AssetThumbnail::paint(prism::Canvas& c) {
     // Texture thumbnails finish asynchronously. Poll the cache while the retained tile is painted
     // so the decoded image is picked up without rebuilding the Asset Table widget tree.
-    refresh();
+    if (m_kind == Kind::Texture) {
+        refresh();
+    }
     const prism::Theme& t = prism::theme();
     const float side = std::min(rect().w, rect().h);
     const prism::Rect r{rect().x, rect().y, side, side};
