@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -126,6 +127,22 @@ public:
                 }
                 return false;
             },
+            std::move(completion));
+    }
+
+    /// Registers a path in the project AssetDatabase, starts/reuses its typed AssetManager
+    /// load, then tracks that handle through the shared editor completion lifecycle.
+    template <typename T>
+    [[nodiscard]] EditorLoadRequestId LoadAsset(
+        EditorLoadSessionId session,
+        const std::filesystem::path& path,
+        Asset::IAssetManager& assetManager,
+        Asset::IAssetDatabase& assetDatabase,
+        Completion completion = {}) {
+        const Asset::AssetGuid guid = assetDatabase.Register(path);
+        return WatchAsset<T>(
+            session,
+            assetManager.Load<T>(guid, assetDatabase),
             std::move(completion));
     }
 
