@@ -3063,6 +3063,8 @@ private:
         bool databaseTouched = false;
     };
     std::optional<AnimationLibraryWindowState> m_animationLibraryWindow;
+    /// Monotonic token prevents a cancelled prior open from publishing into a later window.
+    std::uint64_t m_nextAnimationLibraryLoadGeneration = 1U;
     std::optional<AnimationLibraryAddQueueState> m_animLibraryAddQueue;
     std::optional<FilePickerState> m_filePicker;
     std::optional<EntityClassPickerState> m_entityClassPicker;
