@@ -1153,6 +1153,7 @@ void EditorAssetTable::RebuildItems() {
         if (m_factsRequest == 0U) {
             const std::uint64_t requestSignature = h;
             const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
+            const std::filesystem::path contentRoot = snapshot.contentRoot;
             auto loadedFacts = std::make_shared<std::vector<std::pair<std::string, ContentFileFacts>>>();
             const std::size_t factCount = missingFacts.size();
             m_factsRequestSignature = requestSignature;
@@ -1186,7 +1187,7 @@ void EditorAssetTable::RebuildItems() {
                             "Inspecting asset metadata");
                     }
                 },
-                [this, lifetime, loadedFacts, requestSignature, refreshGeneration](
+                [this, lifetime, loadedFacts, requestSignature, refreshGeneration, contentRoot](
                     const EditorLoadResult& result) {
                     if (lifetime.expired() || m_factsRequestSignature != requestSignature) {
                         return;
@@ -1194,7 +1195,8 @@ void EditorAssetTable::RebuildItems() {
                     m_factsRequest = 0U;
                     if (result.succeeded &&
                         m_editor.m_services != nullptr &&
-                        m_editor.m_services->GetProjectFileIndex().GetRefreshGeneration() == refreshGeneration) {
+                        m_editor.m_services->GetProjectFileIndex().GetRefreshGeneration() == refreshGeneration &&
+                        m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot == contentRoot) {
                         if (m_editor.m_contentFileFactsGeneration != refreshGeneration) {
                             m_editor.m_contentFileFacts.clear();
                             m_editor.m_contentFileFactsGeneration = refreshGeneration;
