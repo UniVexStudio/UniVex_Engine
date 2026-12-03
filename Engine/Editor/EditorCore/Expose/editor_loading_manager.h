@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 
+#include "asset_handle.h"
 #include "i_thread_pool.h"
 
 namespace AE::Editor {
@@ -101,6 +102,33 @@ public:
         Work work,
         Completion completion = {});
 
+    /// Tracks an AssetManager-owned asynchronous load without occupying another worker.
+    /// The handle is retained until the editor-thread completion callback is published.
+    template <typename T>
+    [[nodiscard]] EditorLoadRequestId WatchAsset(
+        EditorLoadSessionId session,
+        Asset::AssetHandle<T> handle,
+        Completion completion = {}) {
+        auto retainedHandle = std::make_shared<Asset::AssetHandle<T>>(std::move(handle));
+        return WatchAssetErased(
+            session,
+            [retainedHandle](EditorLoadResult& result) {
+                if (retainedHandle->IsReady()) {
+                    result.succeeded = true;
+                    return true;
+                }
+                if (retainedHandle->HasFailed()) {
+                    result.error = retainedHandle->GetFailureReason();
+                    if (result.error.empty()) {
+                        result.error = "AssetManager failed to load the requested asset.";
+                    }
+                    return true;
+                }
+                return false;
+            },
+            std::move(completion));
+    }
+
     void Cancel(EditorLoadRequestId request);
     void CancelSession(EditorLoadSessionId session);
     void CancelAll();
@@ -122,6 +150,11 @@ private:
     void PublishCompletion(
         const std::shared_ptr<RequestState>& request,
         const EditorLoadResult& result);
+
+    [[nodiscard]] EditorLoadRequestId WatchAssetErased(
+        EditorLoadSessionId session,
+        std::function<bool(EditorLoadResult&)> poll,
+        Completion completion);
 
     Threading::IThreadPool& m_threadPool;
     std::shared_ptr<SharedState> m_shared;
