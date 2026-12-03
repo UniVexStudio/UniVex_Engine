@@ -36,6 +36,7 @@
 #include "i_project_file_index.h"
 #include "i_project_change_watcher.h"
 #include "engine_services.h"
+#include "editor_loading_manager.h"
 #include "document_scene.h"
 #include "i_simulation_control.h"
 #include "settings_observer.h"
@@ -585,6 +586,10 @@ public:
     /// Validates a possibly deleted selection, cancels an invalid gizmo drag, and performs
     /// non-rendering per-frame maintenance.
     void Tick();
+
+    /// Shared asynchronous loading service for all editor windows and asset tools.
+    [[nodiscard]] EditorLoadingManager& GetLoadingManager() noexcept { return *m_loadingManager; }
+    [[nodiscard]] const EditorLoadingManager& GetLoadingManager() const noexcept { return *m_loadingManager; }
 
     /// Captures the complete editable document into an in-memory scene envelope and enters the
     /// transient Play sandbox. Returns false without document mutation when capture or Core control fails.
@@ -2961,6 +2966,7 @@ private:
     Core::EngineServices* m_services = nullptr;
     /// Level-document services (never swapped by EntityDocumentScope); safe for the background import worker.
     Core::EngineServices* const m_levelServices = nullptr;
+    std::unique_ptr<EditorLoadingManager> m_loadingManager;
     /// The editor's own settings, declared by RegisterEditorSettings; read and written in the
     /// services' settings store.
     Config::SettingsRegistry m_settingsRegistry;
