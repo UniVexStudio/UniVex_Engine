@@ -303,16 +303,20 @@ std::size_t EditorLoadingManager::Update(const std::size_t maxCompletions) {
         }
     }
 
-    // A cancellation of a queued request should not wait for a worker slot.
+    // Remove cancelled queued work before invoking callbacks: callbacks may submit new requests
+    // and reallocate m_queued.
+    std::vector<std::shared_ptr<RequestState>> cancelledQueued;
     for (auto queued = m_queued.begin(); queued != m_queued.end();) {
         if ((*queued)->cancelled->load(std::memory_order_acquire)) {
-            const auto request = *queued;
+            cancelledQueued.push_back(*queued);
             queued = m_queued.erase(queued);
-            PublishCompletion(request, EditorLoadResult{false, true, {}});
-            ++published;
         } else {
             ++queued;
         }
+    }
+    for (const auto& request : cancelledQueued) {
+        PublishCompletion(request, EditorLoadResult{false, true, {}});
+        ++published;
     }
 
     return published;
