@@ -82,6 +82,7 @@ jobs:
       fail-fast: false
       matrix:
         mode: [Debug]
+    env:
       AEBT_REQUIRE_RUST: '1'
       AEBT_COMPILER_LAUNCHER: ccache
       CCACHE_DIR: ${{ github.workspace }}/.ccache
