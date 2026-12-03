@@ -91,6 +91,9 @@ public:
     EditorLoadingManager(EditorLoadingManager&&) = delete;
     EditorLoadingManager& operator=(EditorLoadingManager&&) = delete;
 
+    /// Allocates a distinct lifetime token for one editor window or document session.
+    [[nodiscard]] EditorLoadSessionId CreateSession() noexcept;
+
     [[nodiscard]] EditorLoadRequestId Submit(
         EditorLoadSessionId session,
         int priority,
@@ -123,6 +126,7 @@ private:
     std::shared_ptr<SharedState> m_shared;
     std::vector<std::shared_ptr<RequestState>> m_queued;
     std::uint64_t m_nextRequestId = 1U;
+    EditorLoadSessionId m_nextSessionId = 1U;
     std::uint64_t m_nextSequence = 1U;
     std::size_t m_activeJobs = 0U;
     std::uint32_t m_maxConcurrentJobs = 1U;
