@@ -559,6 +559,7 @@ EditorAssetTable::EditorAssetTable(Editor& editor)
       m_loadingSession(editor.GetLoadingManager().CreateSession()) {}
 
 EditorAssetTable::~EditorAssetTable() {
+    m_lifetime.reset();
     if (m_loadingSession != 0U) {
         m_editor.GetLoadingManager().CancelSession(m_loadingSession);
     }
@@ -1155,6 +1156,7 @@ void EditorAssetTable::RebuildItems() {
             auto loadedFacts = std::make_shared<std::vector<std::pair<std::string, ContentFileFacts>>>();
             const std::size_t factCount = missingFacts.size();
             m_factsRequestSignature = requestSignature;
+            const std::weak_ptr<int> lifetime = m_lifetime;
             m_factsRequest = m_editor.GetLoadingManager().Submit(
                 m_loadingSession,
                 10,
@@ -1184,9 +1186,9 @@ void EditorAssetTable::RebuildItems() {
                             "Inspecting asset metadata");
                     }
                 },
-                [this, loadedFacts, requestSignature, refreshGeneration](
+                [this, lifetime, loadedFacts, requestSignature, refreshGeneration](
                     const EditorLoadResult& result) {
-                    if (m_factsRequestSignature != requestSignature) {
+                    if (lifetime.expired() || m_factsRequestSignature != requestSignature) {
                         return;
                     }
                     m_factsRequest = 0U;
