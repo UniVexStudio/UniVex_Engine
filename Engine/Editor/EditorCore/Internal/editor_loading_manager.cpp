@@ -7,6 +7,7 @@
 #include <exception>
 #include <mutex>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace AE::Editor {
