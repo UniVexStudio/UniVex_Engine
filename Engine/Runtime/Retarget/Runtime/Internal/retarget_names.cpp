@@ -213,16 +213,17 @@ std::string MakeBoneKey(const std::string_view rawName) {
         }
     }
     if (codJoint) {
-        if ((merged.size() == 1U && merged[0] == "mainroot") ||\n            (merged.size() == 2U && merged[0] == "main" && merged[1] == "root")) merged = {"root"};
+        if ((merged.size() == 1U && merged[0] == "mainroot") ||
+            (merged.size() == 2U && merged[0] == "main" && merged[1] == "root")) merged = {"root"};
         if (merged.size() == 2U && merged[0] == "spine" && (merged[1] == "lower" || merged[1] == "upper")) merged.resize(1U);
-        if (merged.size() == 1U) {
-            const std::string& word = merged.front();
-            if (word == "hip") merged[0] = "thigh";
-            else if (word == "knee") merged[0] = "shin";
-            else if (word == "ankle") merged[0] = "foot";
-            else if (word == "shoulder") merged[0] = "upperarm";
-            else if (word == "elbow") merged[0] = "forearm";
-            else if (word == "wrist") merged[0] = "hand";
+        if (!merged.empty()) {
+            std::string& word = merged.front();
+            if (word == "hip") word = "thigh";
+            else if (word == "knee") word = "shin";
+            else if (word == "ankle") word = "foot";
+            else if (word == "shoulder") word = "upperarm";
+            else if (word == "elbow") word = "forearm";
+            else if (word == "wrist") word = "hand";
         }
     }
     char side = 'C';
