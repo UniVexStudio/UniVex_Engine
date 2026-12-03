@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <stdexcept>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -21,6 +22,11 @@
 
 namespace AE::Editor {
 namespace {
+
+struct AnimationLibraryLoadPayload final {
+    Asset::AnimationLibraryAsset library;
+    bool loaded = false;
+};
 
 [[nodiscard]] std::string Utf8String(const std::filesystem::path& p) {
     const std::u8string u8 = p.u8string();
@@ -98,17 +104,67 @@ bool Editor::IsAnimationLibraryAddQueueActive() const noexcept {
 }
 
 bool Editor::OpenAnimationLibrary(const std::filesystem::path& assetPath) {
-    // One window: opening another library switches to it, like Retarget. A file that does not
-    // read as a library leaves whatever is open alone.
-    Asset::AnimationLibraryAsset library;
-    if (m_animLibraryAddQueue.has_value() && m_animLibraryAddQueue->libraryPath == assetPath) {
-        library = m_animLibraryAddQueue->library;
-    } else if (!Asset::LoadAnimationLibraryAsset(assetPath, library)) {
-        return false;
+    // One window: opening another library switches to it. File I/O and JSON parsing happen on
+    // the shared loading worker; only the completion callback mutates editor/window state.
+    if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->loadSession != 0U) {
+        m_loadingManager->CancelSession(m_animationLibraryWindow->loadSession);
     }
+
     AnimationLibraryWindowState window;
     window.assetPath = assetPath;
-    window.library = std::move(library);
+    window.loadSession = m_loadingManager->CreateSession();
+    window.loadGeneration = 1U;
+    if (m_animLibraryAddQueue.has_value() && m_animLibraryAddQueue->libraryPath == assetPath) {
+        window.library = m_animLibraryAddQueue->library;
+        window.status = "Loaded.";
+        m_animationLibraryWindow = std::move(window);
+        return true;
+    }
+
+    auto payload = std::make_shared<AnimationLibraryLoadPayload>();
+    const std::filesystem::path requestedPath = assetPath;
+    const std::uint64_t generation = window.loadGeneration;
+    window.loading = true;
+    window.status = "Loading animation library...";
+    window.loadRequest = m_loadingManager->Submit(
+        window.loadSession,
+        50,
+        [payload, requestedPath](const EditorLoadCancellation& cancellation,
+                                 const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation library");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing animation library");
+            payload->loaded = Asset::LoadAnimationLibraryAsset(requestedPath, payload->library);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing animation library");
+            if (!payload->loaded) {
+                throw std::runtime_error("The file does not contain a valid animation library.");
+            }
+        },
+        [this, payload, requestedPath, generation](const EditorLoadResult& result) {
+            if (!m_animationLibraryWindow.has_value() ||
+                m_animationLibraryWindow->assetPath != requestedPath ||
+                m_animationLibraryWindow->loadGeneration != generation) {
+                return;
+            }
+            AnimationLibraryWindowState& current = *m_animationLibraryWindow;
+            current.loading = false;
+            current.loadRequest = 0U;
+            if (!result.succeeded || !payload->loaded) {
+                current.status = result.error.empty()
+                    ? "The file does not contain a valid animation library."
+                    : result.error;
+                current.statusIsError = true;
+                return;
+            }
+            current.library = std::move(payload->library);
+            current.status = "Loaded.";
+            current.statusIsError = false;
+        });
     m_animationLibraryWindow = std::move(window);
     return true;
 }
@@ -118,6 +174,9 @@ void Editor::CloseAnimationLibraryWindow() {
         m_animLibraryAddQueue->libraryPath == m_animationLibraryWindow->assetPath) {
         m_animLibraryAddQueue->library = m_animationLibraryWindow->library;
     }
+    if (m_animationLibraryWindow.has_value() && m_animationLibraryWindow->loadSession != 0U) {
+        m_loadingManager->CancelSession(m_animationLibraryWindow->loadSession);
+    }
     m_animationLibraryWindow.reset();
 }
 
@@ -126,15 +185,57 @@ void Editor::RefreshAnimationLibraryWindow(const std::filesystem::path& libraryA
         return;
     }
     AnimationLibraryWindowState& window = *m_animationLibraryWindow;
-    Asset::AnimationLibraryAsset fresh;
-    if (!Asset::LoadAnimationLibraryAsset(libraryAbsolute, fresh)) {
-        window.status = "The file changed outside this window and no longer reads as a library.";
-        window.statusIsError = true;
-        return;
+    if (window.loadRequest != 0U) {
+        m_loadingManager->Cancel(window.loadRequest);
     }
-    window.library = std::move(fresh);
-    window.status = "Added from Content.";
+    if (window.loadSession == 0U) {
+        window.loadSession = m_loadingManager->CreateSession();
+    }
+    const std::uint64_t generation = ++window.loadGeneration;
+    auto payload = std::make_shared<AnimationLibraryLoadPayload>();
+    const std::filesystem::path requestedPath = libraryAbsolute;
+    window.loading = true;
+    window.status = "Refreshing animation library...";
     window.statusIsError = false;
+    window.loadRequest = m_loadingManager->Submit(
+        window.loadSession,
+        50,
+        [payload, requestedPath](const EditorLoadCancellation& cancellation,
+                                 const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation library");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing animation library");
+            payload->loaded = Asset::LoadAnimationLibraryAsset(requestedPath, payload->library);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing animation library");
+            if (!payload->loaded) {
+                throw std::runtime_error("The file changed outside this window and no longer reads as a library.");
+            }
+        },
+        [this, payload, requestedPath, generation](const EditorLoadResult& result) {
+            if (!m_animationLibraryWindow.has_value() ||
+                m_animationLibraryWindow->assetPath != requestedPath ||
+                m_animationLibraryWindow->loadGeneration != generation) {
+                return;
+            }
+            AnimationLibraryWindowState& current = *m_animationLibraryWindow;
+            current.loading = false;
+            current.loadRequest = 0U;
+            if (!result.succeeded || !payload->loaded) {
+                current.status = result.error.empty()
+                    ? "The file changed outside this window and no longer reads as a library."
+                    : result.error;
+                current.statusIsError = true;
+                return;
+            }
+            current.library = std::move(payload->library);
+            current.status = "Added from Content.";
+            current.statusIsError = false;
+        });
 }
 
 std::size_t Editor::AppendClipsToAnimationLibrary(
