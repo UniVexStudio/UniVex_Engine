@@ -1148,11 +1148,11 @@ void EditorAssetTable::RebuildItems() {
         facts.push_back(std::move(f));
     }
 
+    if (m_factsRequest != 0U && m_factsRequestSignature != h) {
+        m_editor.GetLoadingManager().Cancel(m_factsRequest);
+        m_factsRequest = 0U;
+    }
     if (!missingFacts.empty() && m_factsCompletedSignature != h) {
-        if (m_factsRequest != 0U && m_factsRequestSignature != h) {
-            m_editor.GetLoadingManager().Cancel(m_factsRequest);
-            m_factsRequest = 0U;
-        }
         if (m_factsRequest == 0U) {
             const std::uint64_t requestSignature = h;
             const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
