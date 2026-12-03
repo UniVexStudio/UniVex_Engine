@@ -1158,7 +1158,6 @@ void EditorAssetTable::RebuildItems() {
             const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
             const std::filesystem::path contentRoot = snapshot.contentRoot;
             auto loadedFacts = std::make_shared<std::vector<std::pair<std::string, ContentFileFacts>>>();
-            const std::size_t factCount = missingFacts.size();
             m_factsRequestSignature = requestSignature;
             const std::weak_ptr<int> lifetime = m_lifetime;
             m_factsRequest = m_editor.GetLoadingManager().Submit(
