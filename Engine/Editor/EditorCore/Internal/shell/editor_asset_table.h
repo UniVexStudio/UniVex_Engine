@@ -134,6 +134,7 @@ private:
     EditorLoadRequestId m_factsRequest = 0U;
     std::uint64_t m_factsRequestSignature = 0U;
     std::uint64_t m_factsCompletedSignature = 0U;
+    std::shared_ptr<int> m_lifetime = std::make_shared<int>(0);
 
     // Sidebar.
     std::shared_ptr<prism::Widget> m_sidebar;
