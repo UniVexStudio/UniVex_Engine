@@ -213,7 +213,7 @@ std::string MakeBoneKey(const std::string_view rawName) {
         }
     }
     if (codJoint) {
-        if (merged.size() == 1U && merged[0] == "mainroot") merged[0] = "root";
+        if ((merged.size() == 1U && merged[0] == "mainroot") ||\n            (merged.size() == 2U && merged[0] == "main" && merged[1] == "root")) merged = {"root"};
         if (merged.size() == 2U && merged[0] == "spine" && (merged[1] == "lower" || merged[1] == "upper")) merged.resize(1U);
         if (merged.size() == 1U) {
             const std::string& word = merged.front();
