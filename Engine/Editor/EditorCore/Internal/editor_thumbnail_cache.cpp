@@ -582,7 +582,7 @@ struct TextureThumbnailPixels final {
 
 [[nodiscard]] bool DecodeTextureThumbnail(const std::filesystem::path& absolutePath,
                                            TextureThumbnailPixels& output) {
-    constexpr std::uint32_t kMaximumDimension = 32768U;
+    constexpr std::uint32_t kMaximumDimension = 4096U;
     Asset::TextureAsset texture;
     if (!IsRawSourceImagePath(absolutePath) && Asset::LoadTextureAsset(absolutePath, texture)) {
         if (texture.format != Asset::TextureAssetFormat::RGBA8Unorm || texture.width == 0U ||
@@ -629,33 +629,39 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
     if (cachedIt != m_textureThumbnailCache.end()) {
         return cachedIt->second;
     }
-    if (m_textureThumbnailRequests.contains(cacheKey)) {
+    if (m_textureThumbnailRequests.contains(cacheKey) || m_textureThumbnailRequests.size() >= 16U) {
         return 0U;
     }
 
     const Asset::ProjectFileSnapshot snapshot = m_services->GetProjectFileIndex().GetSnapshot();
-    const std::filesystem::path absolutePath = ResolveThumbnailAssetPath(snapshot.contentRoot, relativePath);
+    const std::filesystem::path contentRoot = snapshot.contentRoot;
+    const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
     const std::uint64_t generation = m_textureThumbnailGeneration;
     auto pixels = std::make_shared<TextureThumbnailPixels>();
     const EditorLoadRequestId request = m_loadingManager->Submit(
         m_thumbnailLoadingSession,
         5,
-        [absolutePath, pixels](const EditorLoadCancellation& cancellation,
-                               const EditorLoadProgressReporter& progress) {
+        [contentRoot, relativePath, pixels](const EditorLoadCancellation& cancellation,
+                                             const EditorLoadProgressReporter& progress) {
             if (cancellation.IsCancellationRequested()) {
                 return;
             }
             progress.Report(EditorLoadStage::Reading, 0.1F, "Reading texture thumbnail");
+            const std::filesystem::path absolutePath = ResolveThumbnailAssetPath(contentRoot, relativePath);
             static_cast<void>(DecodeTextureThumbnail(absolutePath, *pixels));
             if (!cancellation.IsCancellationRequested()) {
                 progress.Report(EditorLoadStage::Finalizing, 1.0F, "Texture pixels ready");
             }
         },
-        [this, cacheKey, pixels, generation](const EditorLoadResult& result) {
+        [this, cacheKey, pixels, generation, refreshGeneration, contentRoot](const EditorLoadResult& result) {
             if (generation != m_textureThumbnailGeneration) {
                 return;
             }
             m_textureThumbnailRequests.erase(cacheKey);
+            const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
+            if (current.refreshGeneration != refreshGeneration || current.contentRoot != contentRoot) {
+                return;
+            }
             std::uintptr_t textureId = 0U;
             if (result.succeeded && pixels->decoded && pixels->width > 0U && pixels->height > 0U) {
                 textureId = EditorUiAssets::UploadDynamicTexture(
