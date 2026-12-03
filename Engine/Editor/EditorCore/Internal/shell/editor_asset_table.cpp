@@ -1061,6 +1061,9 @@ void EditorAssetTable::RebuildItems() {
             m_pickSignature = pick;
             UpdatePick(index.GetSnapshot());
         }
+        if (m_status && m_factsRequest != 0U && m_editor.m_contentStatusMessage.empty()) {
+            m_status->setText("Inspecting asset details...");
+        }
         return;
     }
     const Asset::ProjectFileSnapshot snapshot = index.GetSnapshot();
@@ -1215,8 +1218,6 @@ void EditorAssetTable::RebuildItems() {
                 });
             if (m_factsRequest == 0U) {
                 m_factsCompletedSignature = requestSignature;
-            } else if (m_status && m_editor.m_contentStatusMessage.empty()) {
-                m_status->setText("Inspecting " + std::to_string(factCount) + " assets...");
             }
         }
     }
@@ -1258,9 +1259,11 @@ void EditorAssetTable::RebuildItems() {
         m_path->setText(where + "   -   " + kModeNames[static_cast<std::size_t>(mode)]);
     }
     if (m_status && m_editor.m_contentStatusMessage.empty()) {
-        m_status->setText(m_shown.empty() ? (snapshot.contentRootExists ? "Nothing here. Right-click to create something."
-                                                                         : "No Content folder in this project.")
-                                          : std::to_string(m_shown.size()) + " items");
+        m_status->setText(m_factsRequest != 0U
+                              ? "Inspecting asset details..."
+                              : (m_shown.empty() ? (snapshot.contentRootExists ? "Nothing here. Right-click to create something."
+                                                                                 : "No Content folder in this project.")
+                                                 : std::to_string(m_shown.size()) + " items"));
     }
 }
 
