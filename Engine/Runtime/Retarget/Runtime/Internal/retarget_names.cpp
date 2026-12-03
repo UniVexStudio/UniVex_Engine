@@ -61,6 +61,7 @@ namespace {
 /// Words that name one thing several ways, folded to one.
 [[nodiscard]] std::string CanonicalWord(const std::string& word) {
     static constexpr std::pair<const char*, const char*> kSynonyms[]{
+        {"le", "l"}, {"ri", "r"}, {"mid", "middle"},
         {"pelvis", "hips"},     {"hip", "hips"},          {"lowerarm", "forearm"}, {"arm", "upperarm"},
         {"calf", "shin"},       {"leg", "shin"},          {"lowerleg", "shin"},    {"upleg", "thigh"},
         {"upperleg", "thigh"},  {"ball", "toe"},          {"toebase", "toe"},      {"toes", "toe"},
@@ -85,7 +86,7 @@ namespace {
 
 /// Names a rig adds around the bone's own name: namespaces, "def_" and "jnt_" prefixes.
 [[nodiscard]] bool IsFiller(const std::string& word) {
-    static const std::array<const char*, 7> kFiller{"mixamorig", "def", "jnt", "joint", "bip", "bone", "bend"};
+    static const std::array<const char*, 8> kFiller{"mixamorig", "def", "jnt", "joint", "bip", "bone", "bend", "j"};
     return std::ranges::find(kFiller, word) != kFiller.end();
 }
 
@@ -144,6 +145,11 @@ std::string MakeBoneKey(const std::string_view rawName) {
         name = name.substr(cut + 1U);
     }
     const std::string lowered = Lower(name);
+    // COD XMODEL_EXPORT rigs use J_* joints and LE/RI side suffixes.
+    if (lowered == "tag_origin") return "C|root";
+    if (lowered == "tag_weapon_left") return "L|prop";
+    if (lowered == "tag_weapon_right") return "R|prop";
+    const bool codJoint = lowered.starts_with("j_");
     // Xsens names its spine after the vertebra it sits at; "L5" is not a left "5".
     if (lowered == "l5" || lowered == "l3" || lowered == "t12" || lowered == "t8") {
         return "C|spine";
@@ -204,6 +210,19 @@ std::string MakeBoneKey(const std::string_view rawName) {
             // "HandIndex1": the finger, not the hand.
         } else {
             merged.push_back(word);
+        }
+    }
+    if (codJoint) {
+        if (merged.size() == 1U && merged[0] == "mainroot") merged[0] = "root";
+        if (merged.size() == 2U && merged[0] == "spine" && (merged[1] == "lower" || merged[1] == "upper")) merged.resize(1U);
+        if (merged.size() == 1U) {
+            const std::string& word = merged.front();
+            if (word == "hip") merged[0] = "thigh";
+            else if (word == "knee") merged[0] = "shin";
+            else if (word == "ankle") merged[0] = "foot";
+            else if (word == "shoulder") merged[0] = "upperarm";
+            else if (word == "elbow") merged[0] = "forearm";
+            else if (word == "wrist") merged[0] = "hand";
         }
     }
     char side = 'C';
