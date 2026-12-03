@@ -1185,9 +1185,9 @@ public:
     void OpenRetargetWindowForFolder(const std::filesystem::path& relativeFolder);
     [[nodiscard]] bool IsRetargetWindowOpen() const noexcept { return m_retargetWindow.has_value(); }
     void CloseRetargetWindow();
-    /// Opens `assetPath` (absolute `.aeanimlib`) in the Animation Library window. Opening another
-    /// library switches to it; a file that does not read as a library returns false and leaves
-    /// whatever is open alone.
+    /// Opens `assetPath` (absolute `.aeanimlib`) in the Animation Library window. File I/O and
+    /// parsing run asynchronously; true means the request was accepted, while a later window
+    /// status reports load failure. Opening another library cancels the previous window session.
     bool OpenAnimationLibrary(const std::filesystem::path& assetPath);
     [[nodiscard]] bool IsAnimationLibraryWindowOpen() const noexcept { return m_animationLibraryWindow.has_value(); }
     void CloseAnimationLibraryWindow();
