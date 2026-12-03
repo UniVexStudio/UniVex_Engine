@@ -904,7 +904,13 @@ TEST(EditorTest, TextureThumbnail_GracefullyReturnsZeroForMissingCorruptOrUnsupp
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "corrupt.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "unsupported.aetex"), 0U);
-        // All three attempts are cached (as failures) rather than retried every call.
+        // Requests are asynchronous: pump editor-thread completions until all three failures
+        // have been cached, without blocking the UI thread on image decoding.
+        for (std::size_t attempt = 0U; attempt < 1000U &&
+             EditorAccess::GetTextureThumbnailCacheSize(editor) < 3U; ++attempt) {
+            std::this_thread::sleep_for(std::chrono::milliseconds{1});
+            editor.Tick();
+        }
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnail(editor, "missing.aetex"), 0U);
         EXPECT_EQ(EditorAccess::GetTextureThumbnailCacheSize(editor), 3U);
