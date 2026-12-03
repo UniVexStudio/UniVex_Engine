@@ -138,6 +138,8 @@ struct FogVolume {
 };
 uniform FogVolume uFogVolumes[8];
 uniform int uVolumetricShadowsEnabled;
+uniform int uFroxelFogEnabled;
+uniform sampler2D uFroxelFogTexture;
 uniform mat4 uLightSpaceMatrices[3];
 uniform float uShadowCascadeSplits[3];
 #endif
@@ -152,6 +154,24 @@ const int kFogModeLinear = 0; // WorldEnvironmentFogMode::Linear
 const int kFogModeHeight = 2; // Exponential is 1; Height is 2.
 const int kFogVolumeRaySamples = 12;
 const float kFogVolumeScaleEpsilon = 1.0e-6;
+
+vec4 SampleFroxelFogLut(vec2 screenUv, float viewDistance, float safeNear, float safeFar, bool isOrtho) {
+    float clampedDist = clamp(viewDistance, safeNear, safeFar);
+    float sliceF = isOrtho
+                       ? clamp((clampedDist - safeNear) / max(safeFar - safeNear, 1.0e-4), 0.0, 1.0) * 23.0
+                       : clamp(log(clampedDist / max(safeNear, 0.05)) /
+                                   max(log(max(safeFar, safeNear + 1.0) / max(safeNear, 0.05)), 1.0e-4),
+                               0.0, 1.0) *
+                             23.0;
+    float z0 = floor(sliceF);
+    float z1 = min(z0 + 1.0, 23.0);
+    float zFrac = fract(sliceF);
+    float tileX = clamp(screenUv.x, 0.5 / 16.0, 15.5 / 16.0);
+    float v = clamp(screenUv.y, 0.5 / 9.0, 8.5 / 9.0);
+    vec2 uv0 = vec2((z0 + tileX) / 24.0, v);
+    vec2 uv1 = vec2((z1 + tileX) / 24.0, v);
+    return mix(texture(uFroxelFogTexture, uv0), texture(uFroxelFogTexture, uv1), zFrac);
+}
 #endif
 
 // Filled concentric Vogel-disc taps covering inner, middle, and outer bokeh rings cleanly.
@@ -994,52 +1014,57 @@ void main() {
         vec3 sunRadiance = max(uSunColor, vec3(0.0)) * max(uSunEnergy, 0.0) * max(uLightVolumetricFogEnergy, 0.0);
         float ignJitter = InterleavedGradientNoise(gl_FragCoord.xy);
 
-        float localTau = 0.0;
-        vec3 localColorMass = vec3(0.0);
-        float localWeightMass = 0.0;
-        for (int i = 0; i < volumeCount; ++i) {
-            FogVolumeIntegrate(uFogVolumes[i], rayOrigin, viewDir, max(viewDistance, 0.0),
-                                  sunRadiance, day, ignJitter, localTau, localColorMass, localWeightMass);
-        }
-
-        float combinedTau = globalTau + localTau;
-        float fogFactor = clamp(1.0 - exp(-max(combinedTau, 0.0)), 0.0, 1.0);
-        vec3 globalInscatter = max(uFogColor, vec3(0.0));
-        globalInscatter = mix(globalInscatter, sunRadiance, clamp(uFogSunScatter, 0.0, 1.0) * towardSun * day);
-        vec3 volumeColor = localWeightMass > 1.0e-5 ? (localColorMass / localWeightMass) : (globalInscatter + localColorMass);
-        float posGlobal = max(globalTau, 0.0);
-        float posLocal = max(localTau, 0.0);
-        float weight = posGlobal + posLocal;
-        vec3 inscatter = weight > 0.0 ? (globalInscatter * posGlobal + volumeColor * posLocal) / weight : globalInscatter;
-
-        vec3 volumetricSunInscatter = vec3(0.0);
-        if (uFogEnabled != 0 && uVolumetricShadowsEnabled != 0 &&
-            uLightVolumetricFogEnergy > 0.0 && uFogDensity > 0.0 && length(uSunDirection) > 1.0e-5) {
-            float marchEnd = min(viewDistance, max(uShadowCascadeSplits[2], 10.0));
-            float marchStart = max(uCameraNear, 0.1);
-            if (marchEnd > marchStart) {
-                const int kGodRaySamples = 16;
-                float stepDist = (marchEnd - marchStart) / float(kGodRaySamples);
-                float phase = mix(0.15, 1.0, towardSun) * day;
-                float accumLight = 0.0;
-                for (int s = 0; s < kGodRaySamples; ++s) {
-                    float sampleDist = marchStart + stepDist * (float(s) + ignJitter);
-                    vec3 samplePos = rayOrigin + viewDir * sampleDist;
-                    float shadow = VolumetricShadowFactor(samplePos, sampleDist);
-                    if (shadow > 0.0) {
-                        float density = uFogDensity;
-                        if (uFogMode == kFogModeHeight) {
-                            float h = exp(-max(samplePos.y - uFogHeight, 0.0) / max(uFogHeightFalloff, 0.01));
-                            density *= mix(1.0, h, 0.85);
-                        }
-                        accumLight += shadow * density;
-                    }
-                }
-                float nearFogFade = smoothstep(safeNear, max(safeNear * 3.0, 0.35), viewDistance);
-                volumetricSunInscatter = sunRadiance * (accumLight * stepDist * 0.05 * phase * nearFogFade);
+        if (uFroxelFogEnabled != 0 && uVolumetricShadowsEnabled == 0 && depth < 0.999999) {
+            vec4 froxel = SampleFroxelFogLut(sourceUV, viewDistance, safeNear, safeFar, uOrthographic != 0);
+            hdrColor = hdrColor * clamp(froxel.a, 0.0, 1.0) + max(froxel.rgb, vec3(0.0));
+        } else {
+            float localTau = 0.0;
+            vec3 localColorMass = vec3(0.0);
+            float localWeightMass = 0.0;
+            for (int i = 0; i < volumeCount; ++i) {
+                FogVolumeIntegrate(uFogVolumes[i], rayOrigin, viewDir, max(viewDistance, 0.0),
+                                      sunRadiance, day, ignJitter, localTau, localColorMass, localWeightMass);
             }
+
+            float combinedTau = globalTau + localTau;
+            float fogFactor = clamp(1.0 - exp(-max(combinedTau, 0.0)), 0.0, 1.0);
+            vec3 globalInscatter = max(uFogColor, vec3(0.0));
+            globalInscatter = mix(globalInscatter, sunRadiance, clamp(uFogSunScatter, 0.0, 1.0) * towardSun * day);
+            vec3 volumeColor = localWeightMass > 1.0e-5 ? (localColorMass / localWeightMass) : (globalInscatter + localColorMass);
+            float posGlobal = max(globalTau, 0.0);
+            float posLocal = max(localTau, 0.0);
+            float weight = posGlobal + posLocal;
+            vec3 inscatter = weight > 0.0 ? (globalInscatter * posGlobal + volumeColor * posLocal) / weight : globalInscatter;
+
+            vec3 volumetricSunInscatter = vec3(0.0);
+            if (uFogEnabled != 0 && uVolumetricShadowsEnabled != 0 &&
+                uLightVolumetricFogEnergy > 0.0 && uFogDensity > 0.0 && length(uSunDirection) > 1.0e-5) {
+                float marchEnd = min(viewDistance, max(uShadowCascadeSplits[2], 10.0));
+                float marchStart = max(uCameraNear, 0.1);
+                if (marchEnd > marchStart) {
+                    const int kGodRaySamples = 16;
+                    float stepDist = (marchEnd - marchStart) / float(kGodRaySamples);
+                    float phase = mix(0.15, 1.0, towardSun) * day;
+                    float accumLight = 0.0;
+                    for (int s = 0; s < kGodRaySamples; ++s) {
+                        float sampleDist = marchStart + stepDist * (float(s) + ignJitter);
+                        vec3 samplePos = rayOrigin + viewDir * sampleDist;
+                        float shadow = VolumetricShadowFactor(samplePos, sampleDist);
+                        if (shadow > 0.0) {
+                            float density = uFogDensity;
+                            if (uFogMode == kFogModeHeight) {
+                                float h = exp(-max(samplePos.y - uFogHeight, 0.0) / max(uFogHeightFalloff, 0.01));
+                                density *= mix(1.0, h, 0.85);
+                            }
+                            accumLight += shadow * density;
+                        }
+                    }
+                    float nearFogFade = smoothstep(safeNear, max(safeNear * 3.0, 0.35), viewDistance);
+                    volumetricSunInscatter = sunRadiance * (accumLight * stepDist * 0.05 * phase * nearFogFade);
+                }
+            }
+            hdrColor = mix(hdrColor, inscatter, fogFactor) + volumetricSunInscatter;
         }
-        hdrColor = mix(hdrColor, inscatter, fogFactor) + volumetricSunInscatter;
     }
 #endif
 

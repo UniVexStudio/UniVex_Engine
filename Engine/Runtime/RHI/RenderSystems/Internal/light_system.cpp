@@ -75,6 +75,11 @@ namespace {
     outLight.intensity = light.intensity;
     outLight.range = light.range;
     outLight.spotAngleDegrees = light.spotAngleDegrees;
+    outLight.areaWidth = light.areaWidth;
+    outLight.areaHeight = light.areaHeight;
+    outLight.areaRadius = light.areaRadius;
+    outLight.axisX = Math::RotateVector(normalizedRotation, Math::Vector3{1.0F, 0.0F, 0.0F});
+    outLight.axisY = Math::RotateVector(normalizedRotation, Math::Vector3{0.0F, 1.0F, 0.0F});
     return true;
 }
 

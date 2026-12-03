@@ -93,11 +93,16 @@ std::vector<LightData> ExtractClusteredLightsForView(Scene::IEntityManager& enti
             if (Math::TryNormalize(worldTransform.worldRotation, normRot)) {
                 data.rotation = normRot;
                 data.direction = Math::RotateVector(normRot, Math::Vector3{0.0F, 0.0F, -1.0F});
+                data.axisX = Math::RotateVector(normRot, Math::Vector3{1.0F, 0.0F, 0.0F});
+                data.axisY = Math::RotateVector(normRot, Math::Vector3{0.0F, 1.0F, 0.0F});
             }
             data.color = lightComponent.color;
             data.intensity = lightComponent.intensity;
             data.range = lightComponent.range;
             data.spotAngleDegrees = lightComponent.spotAngleDegrees;
+            data.areaWidth = lightComponent.areaWidth;
+            data.areaHeight = lightComponent.areaHeight;
+            data.areaRadius = lightComponent.areaRadius;
             data.isEditorInternal =
                 entityManager.HasComponent<Scene::EditorInternalEntityComponent>(entity);
 
@@ -201,6 +206,9 @@ void BuildLightClusterGrid(const std::span<const LightData> lights, const LightS
             src.specular,
             static_cast<float>(encodedShadowSlot),
         };
+        dst.areaSizeAndRadius = {src.areaWidth, src.areaHeight, src.areaRadius, 0.0F};
+        dst.areaAxisX = {src.axisX.x, src.axisX.y, src.axisX.z, 0.0F};
+        dst.areaAxisY = {src.axisY.x, src.axisY.y, src.axisY.z, 0.0F};
 
         if (src.intensity <= 0.0F) {
             continue;
@@ -212,7 +220,12 @@ void BuildLightClusterGrid(const std::span<const LightData> lights, const LightS
             continue;
         }
 
-        const float radius = src.range > 0.0F ? src.range : 100.0F;
+        const float areaHalfExtent =
+            (src.type == Scene::LightType::AreaRect || src.type == Scene::LightType::AreaTube)
+                ? (0.5F * std::sqrt(src.areaWidth * src.areaWidth + src.areaHeight * src.areaHeight) +
+                   src.areaRadius)
+                : 0.0F;
+        const float radius = (src.range > 0.0F ? src.range : 100.0F) + areaHalfExtent;
         const Math::Vector3 viewPos = TransformPointMatrix(viewMatrix, src.position);
         // Right-handed view space looks down -Z, so positive depth is -viewPos.z.
         const float centerDepth = -viewPos.z;

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <optional>
 #include <string_view>
 
 namespace AE::Render::Shader::BuiltIn {
@@ -99,6 +100,9 @@ extern const std::string_view kSsaoSource;
 inline constexpr std::string_view kUIOverlayVirtualPath = "shaders/ui_overlay.glsl";
 extern const std::string_view kUIOverlaySource;
 
+inline constexpr std::string_view kPrismUiVirtualPath = "shaders/prism_ui.glsl";
+extern const std::string_view kPrismUiSource;
+
 inline constexpr std::string_view kContactShadowVirtualPath = "shaders/contact_shadow.glsl";
 extern const std::string_view kContactShadowSource;
 
@@ -125,5 +129,16 @@ extern const std::string_view kRtTraceSource;
 
 inline constexpr std::string_view kHiZDownsampleVirtualPath = "shaders/hiz_downsample.glsl";
 extern const std::string_view kHiZDownsampleSource;
+
+inline constexpr std::string_view kGBufferMotionVirtualPath = "shaders/gbuffer_motion.glsl";
+extern const std::string_view kGBufferMotionSource;
+
+inline constexpr std::string_view kSsrComputeVirtualPath = "shaders/ssr_compute.glsl";
+extern const std::string_view kSsrComputeSource;
+
+inline constexpr std::string_view kFroxelFogVirtualPath = "shaders/froxel_fog.glsl";
+extern const std::string_view kFroxelFogSource;
+
+[[nodiscard]] std::optional<std::string_view> LookupBuiltInComputeSpirv(std::string_view fileName) noexcept;
 
 } // namespace AE::Render::Shader::BuiltIn

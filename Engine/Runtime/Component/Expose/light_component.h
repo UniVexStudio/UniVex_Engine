@@ -14,13 +14,13 @@ namespace AE::Scene {
 /// `range`/`spotAngleDegrees` are only meaningful for Point/Spot respectively — ignored
 /// otherwise, following the same "always a full record, never branch on which fields are
 /// meaningful" philosophy Render::LightData uses on the extraction side.
-enum class LightType : std::uint8_t { Directional = 0, Point = 1, Spot = 2 };
+enum class LightType : std::uint8_t { Directional = 0, Point = 1, Spot = 2, AreaRect = 3, AreaTube = 4 };
 
 /// One of the master spec's named built-in components (Part 7.3). Originally a deliberately
 /// minimal placeholder (Increment 5) — only color/intensity. Extended in Increment 25 with
 /// `type`/`range`/`spotAngleDegrees` to support Point and Spot lights alongside Directional,
-/// per Render::LightSystem (Part 7.2). A light's *position*/*direction* are still not stored
-/// here — they're derived from the entity's WorldTransformComponent
+/// per Render::LightSystem (Part 7.2), and extended with AreaRect/AreaTube emitters. A light's
+/// *position*/*direction* are derived from the entity's WorldTransformComponent
 /// (`worldPosition`/`worldRotation`), exactly as Increment 23 established for direction.
 struct LightComponent final {
     // color/intensity stay first (their original Increment-5 position) so every existing 2-arg
@@ -33,13 +33,22 @@ struct LightComponent final {
 
     LightType type = LightType::Directional;
 
-    /// Point/Spot only: the distance at which this light's contribution falls to (effectively)
+    /// Point/Spot/Area only: the distance at which this light's contribution falls to (effectively)
     /// zero. Ignored for Directional (infinitely far away, no falloff).
     float range = 10.0F;
 
     /// Spot only: the cone's half-angle, in degrees, measured from the light's forward direction.
-    /// Ignored for Directional/Point.
+    /// Ignored for Directional/Point/Area.
     float spotAngleDegrees = 45.0F;
+
+    /// AreaRect width (along light's local +X) and AreaTube half/full length.
+    float areaWidth = 1.0F;
+
+    /// AreaRect height (along light's local +Y).
+    float areaHeight = 1.0F;
+
+    /// AreaTube cylinder radius (or soft cap radius for AreaRect corners).
+    float areaRadius = 0.25F;
 };
 
 [[nodiscard]] bool IsLightTypeValid(const LightType type) noexcept;

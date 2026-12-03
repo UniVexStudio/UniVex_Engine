@@ -350,7 +350,7 @@ public:
     /// rides the same transient-command-buffer transfer path as the blit; returns false with a
     /// logged reason on any validation or Vulkan failure.
     [[nodiscard]] bool ReadbackTextureRGBA8(TextureHandle texture, std::uint32_t mipLevel,
-                                               std::uint32_t layer, std::span<std::byte> outRGBA8);
+                                               std::uint32_t layer, std::span<std::byte> outRGBA8) override;
 
 private:
     /// Creates the 1x1 white fallback texture after device initialisation (M2c sampler

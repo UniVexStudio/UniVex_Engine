@@ -97,6 +97,11 @@ struct LightData {
     float distanceFadeBegin = 40.0F;
     float distanceFadeShadow = 50.0F;
     float distanceFadeLength = 10.0F;
+    float areaWidth = 1.0F;
+    float areaHeight = 1.0F;
+    float areaRadius = 0.25F;
+    Math::Vector3 axisX{1.0F, 0.0F, 0.0F};
+    Math::Vector3 axisY{0.0F, 1.0F, 0.0F};
 };
 
 /// This frame's active lights — see kMaxLights. A `FixedArray`, not a `std::array`: only

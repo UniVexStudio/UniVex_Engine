@@ -212,6 +212,12 @@ public:
     /// Destroys `texture`.  A handle already destroyed (or never valid) is a safe no-op (logged).
     virtual void DestroyTexture(TextureHandle texture) = 0;
 
+    /// Optional cold-path 2D RGBA8 texture readback (implemented on VulkanRenderDevice).
+    [[nodiscard]] virtual bool ReadbackTextureRGBA8(TextureHandle, std::uint32_t,
+                                                      std::uint32_t, std::span<std::byte>) {
+        return false;
+    }
+
     /// True when this backend exposes a bindless / descriptor-indexed texture table.
     [[nodiscard]] virtual bool SupportsBindlessTextures() const noexcept {
         return GetCapabilities().bindlessTextures != RenderFeatureSupport::Unsupported;

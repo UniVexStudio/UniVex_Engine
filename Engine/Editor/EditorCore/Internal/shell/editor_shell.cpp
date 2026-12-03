@@ -19,6 +19,7 @@
 #include "engine_core.h"
 #include "scene_object_registry.h"
 #include "scene_object_type.h"
+#include "terrain_3d.h"
 
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -678,6 +679,11 @@ prism::Ref<prism::Widget> EditorShell::BuildToolbarRow() {
         }
     };
     row->add(blueprint, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+
+    m_terrainBrushButton = prism::make<prism::Button>("Terrain", prism::Icon::Globe, prism::ButtonStyle::Toolbar);
+    m_terrainBrushButton->setTooltip("Terrain Brush settings (Raise / Lower / Flatten / Smooth / Paint Splat)");
+    m_terrainBrushButton->onClick = [this] { ShowTerrainBrushMenu(); };
+    row->add(m_terrainBrushButton, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
     row->add(HSeparator());
 
     row->add(prism::make<prism::Spacer>(), prism::Slot{1.0F});
@@ -751,6 +757,114 @@ prism::Ref<prism::Widget> EditorShell::BuildToolbarRow() {
     border->setBackground(prism::ThemeColor(&prism::Theme::header));
     border->setChild(sized);
     return border;
+}
+
+void EditorShell::ShowTerrainBrushMenu() {
+    if (!m_terrainBrushButton) {
+        return;
+    }
+    const auto syncPreview = [this] {
+        if (m_gizmos) {
+            m_gizmos->SetTerrainBrushPreview(m_terrainBrushEnabled, m_terrainBrushSettings);
+        }
+    };
+    std::vector<prism::MenuItem> items;
+    items.push_back(prism::MenuItem::Check("Terrain Brush Active", m_terrainBrushEnabled, [this, syncPreview] {
+        m_terrainBrushEnabled = !m_terrainBrushEnabled;
+        syncPreview();
+    }));
+    items.push_back(prism::MenuItem::Sep());
+
+    {
+        std::vector<prism::MenuItem> modes;
+        const auto addMode = [&](const char* label, const EditorTerrainBrushMode mode) {
+            modes.push_back(prism::MenuItem::Check(label, m_terrainBrushSettings.mode == mode, [this, mode, syncPreview] {
+                m_terrainBrushSettings.mode = mode;
+                m_terrainBrushEnabled = true;
+                syncPreview();
+            }));
+        };
+        addMode("Raise", EditorTerrainBrushMode::Raise);
+        addMode("Lower", EditorTerrainBrushMode::Lower);
+        addMode("Flatten", EditorTerrainBrushMode::Flatten);
+        addMode("Smooth", EditorTerrainBrushMode::Smooth);
+        addMode("Paint Splat", EditorTerrainBrushMode::PaintSplat);
+        items.push_back(prism::MenuItem::Sub("Brush Mode", std::move(modes), prism::Icon::Globe));
+    }
+
+    {
+        std::vector<prism::MenuItem> radii;
+        for (const float r : {2.0F, 5.0F, 10.0F, 25.0F, 50.0F}) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "%.0f m", static_cast<double>(r));
+            radii.push_back(prism::MenuItem::Check(buf, std::abs(m_terrainBrushSettings.radiusMetres - r) < 0.01F,
+                                                   [this, r, syncPreview] {
+                                                       m_terrainBrushSettings.radiusMetres = r;
+                                                       m_terrainBrushEnabled = true;
+                                                       syncPreview();
+                                                   }));
+        }
+        items.push_back(prism::MenuItem::Sub("Brush Radius", std::move(radii), prism::Icon::Sphere));
+    }
+
+    {
+        std::vector<prism::MenuItem> strengths;
+        for (const float s : {0.25F, 0.5F, 1.0F, 2.0F, 5.0F}) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(s));
+            strengths.push_back(
+                prism::MenuItem::Check(buf, std::abs(m_terrainBrushSettings.strength - s) < 0.001F,
+                                       [this, s] { m_terrainBrushSettings.strength = s; }));
+        }
+        items.push_back(prism::MenuItem::Sub("Brush Strength", std::move(strengths), prism::Icon::ParamFloat));
+    }
+
+    {
+        std::vector<prism::MenuItem> heights;
+        for (const float h : {0.0F, 0.25F, 0.5F, 0.75F, 1.0F}) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "%.2f", static_cast<double>(h));
+            heights.push_back(
+                prism::MenuItem::Check(buf, std::abs(m_terrainBrushSettings.flattenTargetHeight - h) < 0.001F,
+                                       [this, h] { m_terrainBrushSettings.flattenTargetHeight = h; }));
+        }
+        items.push_back(prism::MenuItem::Sub("Flatten Target Height", std::move(heights), prism::Icon::Grid));
+    }
+
+    {
+        std::vector<prism::MenuItem> layers;
+        for (std::uint32_t layer = 0U; layer < 4U; ++layer) {
+            char buf[32];
+            std::snprintf(buf, sizeof(buf), "Layer %u", layer);
+            layers.push_back(prism::MenuItem::Check(buf, m_terrainBrushSettings.splatLayerIndex == layer,
+                                                    [this, layer] {
+                                                        m_terrainBrushSettings.splatLayerIndex = layer;
+                                                    }));
+        }
+        items.push_back(prism::MenuItem::Sub("Splat Layer", std::move(layers), prism::Icon::Layers));
+    }
+
+    items.push_back(prism::MenuItem::Sep());
+    items.push_back(prism::MenuItem::Item("Apply Stroke at Selected Terrain Center", [this] {
+        const Scene::Entity selected = m_editor.GetSelectedEntity();
+        Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
+        if (!em.IsAlive(selected) || !em.HasComponent<Scene::Terrain3DComponent>(selected)) {
+            if (prism::Application::exists()) {
+                prism::Application::get().notify("Select an entity with Terrain3DComponent first",
+                                                 prism::ToastLevel::Warning);
+            }
+            return;
+        }
+        auto& terrain = em.GetComponent<Scene::Terrain3DComponent>(selected);
+        Scene::Terrain3D::InitializeHeightData(terrain);
+        ApplyEditorTerrainBrushStroke(terrain, 0.0F, 0.0F, m_terrainBrushSettings, 0.25F);
+        m_editor.m_sceneDirty = true;
+        if (prism::Application::exists()) {
+            prism::Application::get().notify("Applied Terrain Brush stroke", prism::ToastLevel::Info);
+        }
+    }));
+
+    prism::showMenu(std::move(items), m_terrainBrushButton->rect(), prism::PopupPlacement::Below);
 }
 
 

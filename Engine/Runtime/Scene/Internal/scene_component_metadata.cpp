@@ -359,6 +359,23 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                                                                                   kPropertyTypeFloat),
                                         0.002, 100000.0, 1.0),
                            "Lens"),
+                InGroup(Declare<&CameraComponent::physicalExposureEnabled>(
+                               "physicalExposureEnabled", "Physical Exposure", kPropertyTypeBool),
+                           "Exposure"),
+                InGroup(WhenOn<&CameraComponent::physicalExposureEnabled>(
+                               WithRange(Declare<&CameraComponent::apertureFStop>(
+                                             "apertureFStop", "Aperture (f-stop)", kPropertyTypeFloat),
+                                         0.7, 64.0, 0.1)),
+                           "Exposure"),
+                InGroup(WhenOn<&CameraComponent::physicalExposureEnabled>(
+                               WithRange(Declare<&CameraComponent::shutterSpeedSeconds>(
+                                             "shutterSpeedSeconds", "Shutter (s)", kPropertyTypeFloat),
+                                         0.0001, 30.0, 0.001)),
+                           "Exposure"),
+                InGroup(WhenOn<&CameraComponent::physicalExposureEnabled>(
+                               WithRange(Declare<&CameraComponent::iso>("iso", "ISO", kPropertyTypeFloat),
+                                         10.0, 25600.0, 50.0)),
+                           "Exposure"),
             }));
 
     AddValidated<LightComponent, &IsLightComponentValid>(
@@ -366,7 +383,11 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
         MakeEntry("component.light", "LightComponent", "Light", kSectionOrderTypeSpecific,
             {
                 DeclareEnum<&LightComponent::type>("type", "Type",
-                                                         {{0, "Directional"}, {1, "Point"}, {2, "Spot"}}),
+                                                         {{0, "Directional"},
+                                                          {1, "Point"},
+                                                          {2, "Spot"},
+                                                          {3, "Area Rect"},
+                                                          {4, "Area Tube"}}),
                 Declare<&LightComponent::color>("color", "Color", kPropertyTypeLinearColor),
                 WithRange(Declare<&LightComponent::intensity>("intensity", "Intensity",
                                                                        kPropertyTypeFloat),
@@ -390,6 +411,35 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                                      0.0, 89.0, 0.5);
                     property.isVisible = +[](const void* instance) {
                         return static_cast<const LightComponent*>(instance)->type == LightType::Spot;
+                    };
+                    return property;
+                }(),
+                [] {
+                    TypeMetadataProperty property = WithRange(
+                        Declare<&LightComponent::areaWidth>("areaWidth", "Area Width", kPropertyTypeFloat),
+                        0.01, 100.0, 0.05);
+                    property.isVisible = +[](const void* instance) {
+                        const LightType type = static_cast<const LightComponent*>(instance)->type;
+                        return type == LightType::AreaRect || type == LightType::AreaTube;
+                    };
+                    return property;
+                }(),
+                [] {
+                    TypeMetadataProperty property = WithRange(
+                        Declare<&LightComponent::areaHeight>("areaHeight", "Area Height", kPropertyTypeFloat),
+                        0.01, 100.0, 0.05);
+                    property.isVisible = +[](const void* instance) {
+                        return static_cast<const LightComponent*>(instance)->type == LightType::AreaRect;
+                    };
+                    return property;
+                }(),
+                [] {
+                    TypeMetadataProperty property = WithRange(
+                        Declare<&LightComponent::areaRadius>("areaRadius", "Area Radius", kPropertyTypeFloat),
+                        0.01, 25.0, 0.01);
+                    property.isVisible = +[](const void* instance) {
+                        const LightType type = static_cast<const LightComponent*>(instance)->type;
+                        return type == LightType::AreaRect || type == LightType::AreaTube;
                     };
                     return property;
                 }(),

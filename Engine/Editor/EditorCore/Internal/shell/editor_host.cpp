@@ -5,8 +5,10 @@
 
 #include "prism/Canvas.h"
 #include "prism/GlBackend.h"
+#include "prism/GpuDevice.h"
 #include "prism/Icons.h"
 #include "prism/Theme.h"
+#include "rhi_prism_gpu_device.h"
 #include "logging_macros.h"
 #include "png_metadata.h"
 
@@ -1073,10 +1075,78 @@ void EditorHost::Shutdown() {
         m_app->setRoot(nullptr);
     }
     m_backend.reset();
+    m_rhiBackend.reset();
+    m_rhiDevice.reset();
     m_app.reset();
     m_platform.reset();
     m_main.reset();
     m_ready = false;
+}
+
+Render::TextureHandle EditorHost::GetRhiUiColorTarget() const noexcept {
+    return m_rhiDevice != nullptr ? m_rhiDevice->GetColorTarget() : Render::kInvalidTextureHandle;
+}
+
+bool EditorHost::InitializeRhi(GLFWwindow* const window, const std::filesystem::path& assetDir,
+                               Render::IRenderDevice& renderDevice,
+                               Render::Shader::ShaderManager& shaderManager,
+                               const Render::TextureHandle externalColorTarget) {
+    if (m_ready || window == nullptr || g_activeHost != nullptr) {
+        return false;
+    }
+    m_main = std::make_unique<Window>();
+    m_main->host = this;
+    m_main->id = kMainWindow;
+    m_main->window = window;
+    m_singleSurface = kSingleSurface;
+    glfwGetFramebufferSize(window, &m_main->fbWidth, &m_main->fbHeight);
+    m_main->fbWidth = std::max(1, m_main->fbWidth);
+    m_main->fbHeight = std::max(1, m_main->fbHeight);
+    m_main->uiScale = ComputeUiScale(window, m_main->fbWidth, m_main->fbHeight, m_singleSurface);
+    m_main->uiWidth = std::max(1, static_cast<int>(std::lround(static_cast<float>(m_main->fbWidth) / m_main->uiScale)));
+    m_main->uiHeight = std::max(1, static_cast<int>(std::lround(static_cast<float>(m_main->fbHeight) / m_main->uiScale)));
+
+    m_platform = std::make_shared<Platform>(*this, window);
+    m_app = std::make_unique<prism::Application>();
+    prism::HostDesc desc{};
+    desc.width = m_main->uiWidth;
+    desc.height = m_main->uiHeight;
+    desc.assetDir = assetDir.string();
+    if (!m_app->initHosted(desc, m_platform)) {
+        m_app.reset();
+        m_main.reset();
+        return false;
+    }
+
+    LoadBrandMark(assetDir / kBrandMarkFile);
+    UpdatePointerKind();
+
+    m_rhiDevice = std::make_shared<Render::RhiPrismGpuDevice>(renderDevice, shaderManager,
+                                                              externalColorTarget);
+    m_rhiBackend = std::make_shared<prism::DeviceBackend>(m_rhiDevice);
+    m_rhiBackend->resize(m_main->fbWidth, m_main->fbHeight);
+    m_app->setRenderBackend(m_rhiBackend);
+
+    g_activeHost = this;
+    m_chain = std::make_unique<Chain>();
+    m_chain->cursorPos = glfwSetCursorPosCallback(window, &Chain::CursorPos);
+    m_chain->mouseButton = glfwSetMouseButtonCallback(window, &Chain::MouseButton);
+    m_chain->scroll = glfwSetScrollCallback(window, &Chain::Scroll);
+    m_chain->key = glfwSetKeyCallback(window, &Chain::Key);
+    m_chain->character = glfwSetCharCallback(window, &Chain::Char);
+    m_chain->cursorEnter = glfwSetCursorEnterCallback(window, &Chain::CursorEnter);
+#if !defined(__ANDROID__)
+    m_chain->drop = glfwSetDropCallback(window, &Chain::Drop);
+#endif
+
+    double x = 0.0;
+    double y = 0.0;
+    glfwGetCursorPos(window, &x, &y);
+    m_main->mouse = ToUi(*m_main, x, y);
+    m_main->frameStartMouse = m_main->mouse;
+    m_main->lastFrameTime = glfwGetTime();
+    m_ready = true;
+    return true;
 }
 
 void EditorHost::SetRoot(prism::Ref<prism::Widget> root) {
@@ -1435,6 +1505,8 @@ void EditorHost::SyncSize(Window& w) {
             if (m_backend != nullptr) {
                 m_backend->setPixelScale(scale);
                 m_backend->resize(width, height);
+            } else if (m_rhiBackend != nullptr) {
+                m_rhiBackend->resize(width, height);
             }
         } else if (w.backend != nullptr) {
             w.backend->setPixelScale(scale);
@@ -1651,7 +1723,9 @@ void EditorHost::Render(const std::span<const ViewImage> views) {
         m_mainPaintedGen = m_app->paintGeneration();
         m_mainPaintedAt = now;
     }
-    Composite(*m_main, m_backend->colorTexture(), m_compositor->vao, views);
+    if (m_backend != nullptr && m_compositor != nullptr) {
+        Composite(*m_main, m_backend->colorTexture(), m_compositor->vao, views);
+    }
     EndInputFrame(*m_main);
 }
 

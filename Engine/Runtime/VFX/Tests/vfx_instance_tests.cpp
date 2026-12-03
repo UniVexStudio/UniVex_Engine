@@ -348,5 +348,96 @@ TEST(VfxInstanceTest, EachTemplateCompilesAndRunsTenSeconds) {
     }
 }
 
+TEST(VfxInstanceTest, EventOnDeathSpawnsTargetEmitterParticles) {
+    ParticleSystemAsset sys = MakeTestSystem(2.0F, true);
+    sys.emitters[0].name = "Parent";
+    auto parentRate = MakeDefaultParticleModule(1U, ParticleModuleType::SpawnRate);
+    parentRate.floats["Rate"] = ConstFloat(120.0F);
+    sys.emitters[0].emitterUpdate.push_back(std::move(parentRate));
+    auto parentLife = MakeDefaultParticleModule(2U, ParticleModuleType::InitialLifetime);
+    parentLife.floats["Lifetime"] = ConstFloat(0.05F);
+    sys.emitters[0].particleSpawn.push_back(std::move(parentLife));
+
+    auto ev = MakeDefaultParticleModule(3U, ParticleModuleType::EventOnDeath);
+    ev.strings["TargetEmitter"] = "Child";
+    ev.ints["Count"] = 3;
+    sys.emitters[0].particleUpdate.push_back(std::move(ev));
+
+    ParticleEmitterAsset child;
+    child.name = "Child";
+    child.maxParticles = 64U;
+    auto spawn = MakeDefaultParticleModule(101U, ParticleModuleType::SpawnRate);
+    spawn.floats["Rate"] = ConstFloat(0.0F);
+    child.emitterUpdate.push_back(std::move(spawn));
+    auto life = MakeDefaultParticleModule(102U, ParticleModuleType::InitialLifetime);
+    life.floats["Lifetime"] = ConstFloat(2.0F);
+    child.particleSpawn.push_back(std::move(life));
+    child.render.push_back(MakeDefaultParticleModule(103U, ParticleModuleType::SpriteRenderer));
+    sys.emitters.push_back(std::move(child));
+
+    VfxInstance instance;
+    const VfxOwner owner{};
+    std::vector<ParticleCompileMessage> messages;
+    ASSERT_TRUE(instance.Initialize(sys, owner, 1U, VfxCompileContext{}, &messages));
+    for (int i = 0; i < 12; ++i) {
+        instance.Tick(1.0F / 60.0F, owner);
+    }
+    ASSERT_GE(instance.GetEmitterCount(), 2U);
+    EXPECT_GT(instance.GetEmitterState(1U).liveCount, 0U);
+}
+
+TEST(VfxInstanceTest, EventOnCollisionSpawnsTargetEmitterParticles) {
+    ParticleSystemAsset sys = MakeTestSystem(2.0F, true);
+    sys.emitters[0].name = "Parent";
+    auto parentRate = MakeDefaultParticleModule(1U, ParticleModuleType::SpawnRate);
+    parentRate.floats["Rate"] = ConstFloat(120.0F);
+    sys.emitters[0].emitterUpdate.push_back(std::move(parentRate));
+    auto parentLife = MakeDefaultParticleModule(2U, ParticleModuleType::InitialLifetime);
+    parentLife.floats["Lifetime"] = ConstFloat(2.0F);
+    sys.emitters[0].particleSpawn.push_back(std::move(parentLife));
+
+    auto vel = MakeDefaultParticleModule(3U, ParticleModuleType::InitialVelocity);
+    ParticleVectorInput downVel;
+    downVel.kind = ParticleValueKind::Constant;
+    downVel.constant = Math::Vector3{0.0F, -10.0F, 0.0F};
+    vel.vectors["Velocity"] = downVel;
+    sys.emitters[0].particleSpawn.push_back(std::move(vel));
+
+    auto col = MakeDefaultParticleModule(4U, ParticleModuleType::CollisionPlane);
+    ParticleVectorInput planePoint;
+    planePoint.kind = ParticleValueKind::Constant;
+    planePoint.constant = Math::Vector3{0.0F, -0.05F, 0.0F};
+    col.vectors["Point"] = planePoint;
+    col.floats["Bounce"] = ConstFloat(0.5F);
+    sys.emitters[0].particleUpdate.push_back(std::move(col));
+
+    auto ev = MakeDefaultParticleModule(5U, ParticleModuleType::EventOnCollision);
+    ev.strings["TargetEmitter"] = "Splash";
+    ev.ints["Count"] = 2;
+    sys.emitters[0].particleUpdate.push_back(std::move(ev));
+
+    ParticleEmitterAsset child;
+    child.name = "Splash";
+    child.maxParticles = 64U;
+    auto spawn = MakeDefaultParticleModule(201U, ParticleModuleType::SpawnRate);
+    spawn.floats["Rate"] = ConstFloat(0.0F);
+    child.emitterUpdate.push_back(std::move(spawn));
+    auto life = MakeDefaultParticleModule(202U, ParticleModuleType::InitialLifetime);
+    life.floats["Lifetime"] = ConstFloat(2.0F);
+    child.particleSpawn.push_back(std::move(life));
+    child.render.push_back(MakeDefaultParticleModule(203U, ParticleModuleType::SpriteRenderer));
+    sys.emitters.push_back(std::move(child));
+
+    VfxInstance instance;
+    const VfxOwner owner{};
+    std::vector<ParticleCompileMessage> messages;
+    ASSERT_TRUE(instance.Initialize(sys, owner, 1U, VfxCompileContext{}, &messages));
+    for (int i = 0; i < 12; ++i) {
+        instance.Tick(1.0F / 60.0F, owner);
+    }
+    ASSERT_GE(instance.GetEmitterCount(), 2U);
+    EXPECT_GT(instance.GetEmitterState(1U).liveCount, 0U);
+}
+
 } // namespace
 } // namespace AE::VFX::Tests

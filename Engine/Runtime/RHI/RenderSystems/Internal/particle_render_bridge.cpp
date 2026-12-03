@@ -117,6 +117,119 @@ void ParticleRenderBridge::ExtractVfx(
             const bool isLocalSpace = program.space == Asset::ParticleSimSpace::Local;
 
             for (const VFX::VfxRendererDesc& rendererDesc : program.renderers) {
+                if (rendererDesc.type == Asset::ParticleModuleType::RibbonRenderer) {
+                    if (state.liveCount < 2U || !hasPos) {
+                        continue;
+                    }
+                    const float ribbonWidth = std::max(
+                        0.01F, VFX::EvaluateCompiledFloatInput(
+                                   rendererDesc.width, emitterNormAge, nullptr, program.curveTables, parameters));
+                    const float tileLen = std::max(
+                        0.05F, VFX::EvaluateCompiledFloatInput(
+                                   rendererDesc.tileLength, emitterNormAge, nullptr, program.curveTables, parameters));
+                    const std::size_t maxTrail =
+                        static_cast<std::size_t>(std::max(rendererDesc.trailLength, 2));
+                    std::vector<std::size_t> order(state.liveCount);
+                    for (std::size_t k = 0U; k < state.liveCount; ++k) {
+                        order[k] = k;
+                    }
+                    std::sort(order.begin(), order.end(), [&](const std::size_t a, const std::size_t b) {
+                        return state.id[a] < state.id[b];
+                    });
+                    if (order.size() > maxTrail) {
+                        order.erase(order.begin(),
+                                    order.begin() + static_cast<std::ptrdiff_t>(order.size() - maxTrail));
+                    }
+
+                    VfxRibbonBatch ribbon;
+                    ribbon.blend = std::clamp(rendererDesc.blend, 0, 2);
+                    ribbon.alphaCutoff = std::clamp(
+                        VFX::EvaluateCompiledFloatInput(
+                            rendererDesc.alphaCutoff, emitterNormAge, nullptr, program.curveTables, parameters),
+                        0.0F, 1.0F);
+                    ribbon.softDistance = std::max(
+                        0.0F, VFX::EvaluateCompiledFloatInput(
+                                  rendererDesc.softDistance, emitterNormAge, nullptr, program.curveTables, parameters));
+                    ribbon.cameraFadeNear = std::max(
+                        0.0F, VFX::EvaluateCompiledFloatInput(
+                                  rendererDesc.cameraFadeNear, emitterNormAge, nullptr, program.curveTables, parameters));
+                    ribbon.cameraFadeFar = std::max(
+                        0.0F, VFX::EvaluateCompiledFloatInput(
+                                  rendererDesc.cameraFadeFar, emitterNormAge, nullptr, program.curveTables, parameters));
+                    ribbon.emissive = std::max(
+                        0.0F, VFX::EvaluateCompiledFloatInput(
+                                  rendererDesc.emissive, emitterNormAge, nullptr, program.curveTables, parameters));
+                    ribbon.texturePath = rendererDesc.texturePath;
+                    ribbon.materialPath = rendererDesc.materialPath;
+                    ribbon.attachEntityKey = activeRef.attachEntityKey;
+
+                    const auto worldPosOf = [&](const std::size_t idx) {
+                        Math::Vector3 p{state.posX[idx], state.posY[idx], state.posZ[idx]};
+                        if (isLocalSpace) {
+                            p = ownerPosition + Math::RotateVector(ownerRotation, p);
+                        }
+                        return p;
+                    };
+                    float accumDist = 0.0F;
+                    for (std::size_t k = 0U; k + 1U < order.size(); ++k) {
+                        const std::size_t i0 = order[k];
+                        const std::size_t i1 = order[k + 1U];
+                        const Math::Vector3 p0 = worldPosOf(i0);
+                        const Math::Vector3 p1 = worldPosOf(i1);
+                        if (!Math::IsFinite(p0) || !Math::IsFinite(p1)) {
+                            continue;
+                        }
+                        const Math::Vector3 seg = p1 - p0;
+                        const float segLen = Math::Length(seg);
+                        if (segLen <= 1.0e-5F) {
+                            continue;
+                        }
+                        const Math::Vector3 tangent = seg * (1.0F / segLen);
+                        const Math::Vector3 toCam = safeCameraPos - ((p0 + p1) * 0.5F);
+                        const Math::Vector3 viewDir =
+                            Math::LengthSquared(toCam) > 1.0e-6F ? Math::Normalize(toCam) : -safeForward;
+                        Math::Vector3 side = Math::Cross(tangent, viewDir);
+                        side = Math::LengthSquared(side) > 1.0e-6F
+                                   ? Math::Normalize(side)
+                                   : Math::Vector3{1.0F, 0.0F, 0.0F};
+                        const float halfW0 = (hasSize ? std::max(0.01F, state.sizeX[i0]) : 1.0F) *
+                                             ribbonWidth * 0.5F;
+                        const float halfW1 = (hasSize ? std::max(0.01F, state.sizeX[i1]) : 1.0F) *
+                                             ribbonWidth * 0.5F;
+                        const float u0 = accumDist / tileLen;
+                        accumDist += segLen;
+                        const float u1 = accumDist / tileLen;
+
+                        const auto makeVtx = [&](const Math::Vector3& pos, const float u, const float v,
+                                                 const std::size_t srcIdx) {
+                            VfxSpriteFallbackVertex vtx{};
+                            vtx.position = pos;
+                            vtx.uv = Math::Vector2{u, v};
+                            vtx.red = hasCol ? state.colR[srcIdx] : 1.0F;
+                            vtx.green = hasCol ? state.colG[srcIdx] : 1.0F;
+                            vtx.blue = hasCol ? state.colB[srcIdx] : 1.0F;
+                            vtx.alpha = hasCol ? state.colA[srcIdx] : 1.0F;
+                            vtx.frame = hasFrame ? state.frame[srcIdx] : 0.0F;
+                            return vtx;
+                        };
+                        const VfxSpriteFallbackVertex a = makeVtx(p0 - side * halfW0, u0, 0.0F, i0);
+                        const VfxSpriteFallbackVertex b = makeVtx(p0 + side * halfW0, u0, 1.0F, i0);
+                        const VfxSpriteFallbackVertex c = makeVtx(p1 + side * halfW1, u1, 1.0F, i1);
+                        const VfxSpriteFallbackVertex d = makeVtx(p1 - side * halfW1, u1, 0.0F, i1);
+                        ribbon.vertices.push_back(a);
+                        ribbon.vertices.push_back(b);
+                        ribbon.vertices.push_back(c);
+                        ribbon.vertices.push_back(a);
+                        ribbon.vertices.push_back(c);
+                        ribbon.vertices.push_back(d);
+                    }
+                    if (!ribbon.vertices.empty()) {
+                        outDrawList.stats.ribbonVerticesExtracted += ribbon.vertices.size();
+                        ++outDrawList.stats.ribbonBatchesExtracted;
+                        outDrawList.ribbonBatches.push_back(std::move(ribbon));
+                    }
+                    continue;
+                }
                 if (rendererDesc.type != Asset::ParticleModuleType::SpriteRenderer) {
                     continue;
                 }

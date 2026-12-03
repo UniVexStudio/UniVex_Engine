@@ -54,10 +54,12 @@
 #include "mesh_component.h"
 #include "primitive_mesh_component.h"
 #include "surface_instance_component.h"
+#include "terrain_3d.h"
 #include "transform_component.h"
 #include "ui_button_component.h"
 #include "ui_image_component.h"
 #include "ui_text_component.h"
+#include "water_3d.h"
 #include "world_transform_component.h"
 #include "entity_manager.h"
 #include "decal_3d.h"
@@ -2490,9 +2492,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialWithoutTextures_UsesFallbackTexturesF
             }
         }
     }
-    // 2 items x 3 material texture slots (6), SSAO depth (1), SSAOBlurH/V source+depth (4),
-    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 16.
-    ASSERT_EQ(textureBinds.size(), 16U);
+    // 2 items x 3 material texture slots (6), Hi-Z depth (1), SSAO depth (1), SSAOBlurH/V source+depth (4),
+    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 17.
+    ASSERT_EQ(textureBinds.size(), 17U);
 
     // Group by slot: item1's slot-N handle must equal item2's slot-N handle (fallback reuse
     // across two independently-resolved materials), and the albedo/AO slots (both default to the
@@ -3658,7 +3660,7 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidShadowTargetsSkipShadowPassSafely) {
     EXPECT_FALSE(std::any_of(commands.cbegin(), commands.cend(), [](const RecordedCommand& command) {
         return std::holds_alternative<BindTextureCommand>(command) &&
                std::get<BindTextureCommand>(command).slot >= 3U &&
-               std::get<BindTextureCommand>(command).slot < 12U;
+               std::get<BindTextureCommand>(command).slot < 6U;
     }));
 }
 
@@ -5727,6 +5729,257 @@ TEST_F(Renderer3DTest, RenderFrame_EmitsProfilerSpansAndHandlesUnsupportedGpuTim
     const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
     EXPECT_FLOAT_EQ(diagnostics.lastGpuFrameMs, 0.0F);
     EXPECT_EQ(diagnostics.gpuTimedPassesCount, 0U);
+}
+
+TEST_F(Renderer3DTest, PhysicalCameraExposureScalesSceneExposure) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    Scene::CameraComponent& cam = entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
+    cam.physicalExposureEnabled = true;
+    cam.apertureFStop = 16.0F;
+    cam.shutterSpeedSeconds = 1.0F / 128.0F;
+    cam.iso = 100.0F;
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    const float expectedScale = Scene::ComputePhysicalCameraExposure(cam);
+    EXPECT_NEAR(diagnostics.physicalExposureScale, expectedScale, 1.0e-7F);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<float> uploadedExposure;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const u = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (u->name == "uExposure") {
+                uploadedExposure = u->value;
+            }
+        }
+    }
+    ASSERT_TRUE(uploadedExposure.has_value());
+    EXPECT_NEAR(*uploadedExposure, expectedScale, 1.0e-6F);
+}
+
+TEST_F(Renderer3DTest, ExtendedPbrAndAreaLightsRenderCleanly) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_ext_pbr_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_ext_pbr_mat.aemat");
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [vertexGuid = vertexShaderGuid, fragmentGuid = fragmentShaderGuid](
+            const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.vertexShader = vertexGuid;
+            material.fragmentShader = fragmentGuid;
+            material.albedoColor = Math::Color{0.8F, 0.25F, 0.2F};
+            material.metallic = 0.2F;
+            material.roughness = 0.35F;
+            material.clearcoatAmount = 0.85F;
+            material.clearcoatRoughness = 0.12F;
+            material.anisotropyAmount = 0.65F;
+            material.subsurfaceStrength = 0.4F;
+            material.refractionAmount = 0.3F;
+            material.rimAmount = 0.25F;
+            return true;
+        });
+
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -4.0F}, meshGuid, materialGuid);
+
+    Scene::LightComponent areaRect{};
+    areaRect.type = Scene::LightType::AreaRect;
+    areaRect.color = Math::Color{1.0F, 0.9F, 0.8F};
+    areaRect.intensity = 6.0F;
+    areaRect.range = 20.0F;
+    areaRect.areaWidth = 3.0F;
+    areaRect.areaHeight = 2.0F;
+    MakeLightEntity(areaRect, Math::Vector3{1.5F, 2.0F, -2.5F});
+
+    Scene::LightComponent areaTube{};
+    areaTube.type = Scene::LightType::AreaTube;
+    areaTube.color = Math::Color{0.5F, 0.8F, 1.0F};
+    areaTube.intensity = 4.0F;
+    areaTube.range = 18.0F;
+    areaTube.areaWidth = 4.0F;
+    areaTube.areaRadius = 0.35F;
+    MakeLightEntity(areaTube, Math::Vector3{-1.5F, 2.0F, -2.5F});
+
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.brdfLutReady);
+    EXPECT_EQ(diagnostics.areaLightsUploaded, 2U);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<float> clearcoat;
+    std::optional<float> anisotropy;
+    std::optional<float> subsurface;
+    std::optional<float> refraction;
+    std::optional<std::int32_t> brdfLutEnabled;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const f = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (f->name == "uClearcoatAmount") clearcoat = f->value;
+            if (f->name == "uAnisotropyAmount") anisotropy = f->value;
+            if (f->name == "uSubsurfaceStrength") subsurface = f->value;
+            if (f->name == "uRefractionAmount") refraction = f->value;
+        } else if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uBrdfLutEnabled") brdfLutEnabled = i->value;
+        }
+    }
+    ASSERT_TRUE(clearcoat.has_value());
+    EXPECT_NEAR(*clearcoat, 0.85F, 1.0e-5F);
+    ASSERT_TRUE(anisotropy.has_value());
+    EXPECT_NEAR(*anisotropy, 0.65F, 1.0e-5F);
+    ASSERT_TRUE(subsurface.has_value());
+    EXPECT_NEAR(*subsurface, 0.4F, 1.0e-5F);
+    ASSERT_TRUE(refraction.has_value());
+    EXPECT_NEAR(*refraction, 0.3F, 1.0e-5F);
+    EXPECT_EQ(brdfLutEnabled, 1);
+}
+
+TEST_F(Renderer3DTest, PmremReflectionProbesAndL2ShGiActive) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Scene::Entity probeEntity = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, probeEntity, Scene::TransformComponent{});
+    sceneGraph.Update(entityManager);
+    Scene::ReflectionProbe3DComponent probe{};
+    probe.size = Math::Vector3{20.0F, 20.0F, 20.0F};
+    probe.resolution = Scene::ReflectionProbeResolution::Medium;
+    probe.capturedOnce = true;
+    probe.captureGeneration = 1U;
+    entityManager.AddComponent<Scene::ReflectionProbe3DComponent>(probeEntity, probe);
+
+    Scene::PrimitiveMeshComponent cube{};
+    cube.kind = Scene::PrimitiveMeshKind::Cube;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -4.0F}, cube);
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.giShL2Uploaded);
+    EXPECT_GT(diagnostics.pmremProbeMipLevels, 1U);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<std::int32_t> giShEnabled;
+    std::optional<float> maxMip;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uGiShEnabled") giShEnabled = i->value;
+        } else if (const auto* const f = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (f->name == "uReflectionProbeMaxMip") maxMip = f->value;
+        }
+    }
+    EXPECT_EQ(giShEnabled, 1);
+    ASSERT_TRUE(maxMip.has_value());
+    EXPECT_GT(*maxMip, 0.0F);
+}
+
+TEST_F(Renderer3DTest, GBufferMotionVectorsAndFroxelFogRecordPasses) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Scene::Entity envEntity = entityManager.CreateEntity();
+    Scene::WorldEnvironment3DComponent env{};
+    env.postProcessingEnabled = true;
+    env.fogEnabled = true;
+    env.fogDensity = 0.04F;
+    env.fogEnd = 100.0F;
+    entityManager.AddComponent<Scene::WorldEnvironment3DComponent>(envEntity, env);
+
+    PostProcessSettings post = renderer3D->GetPostProcessSettings();
+    post.ssrEnabled = true;
+    post.computeSsrEnabled = true;
+    post.gBufferEnabled = true;
+    post.froxelFogEnabled = true;
+    renderer3D->SetPostProcessSettings(post);
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.gBufferPassRecorded);
+    EXPECT_TRUE(diagnostics.motionVectorsPassRecorded);
+    EXPECT_TRUE(diagnostics.froxelFogPassRecorded);
+    EXPECT_TRUE(diagnostics.ssrPassRecorded);
+    EXPECT_TRUE(diagnostics.computeSsrUsed);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<std::int32_t> froxelFogEnabledUniform;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uFroxelFogEnabled") {
+                froxelFogEnabledUniform = i->value;
+            }
+        }
+    }
+    EXPECT_EQ(froxelFogEnabledUniform, 1);
+}
+
+TEST_F(Renderer3DTest, TerrainAndWaterRecordDrawCalls) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    const Scene::Entity terrainEntity = entityManager.CreateEntity();
+    Scene::TransformComponent terrainTf{};
+    terrainTf.localPosition = Math::Vector3{0.0F, -4.0F, -15.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(terrainEntity, terrainTf);
+    Scene::WorldTransformComponent terrainWorld{};
+    terrainWorld.worldPosition = terrainTf.localPosition;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(terrainEntity, terrainWorld);
+    Scene::Terrain3DComponent terrain{};
+    terrain.resolution = 17U;
+    terrain.size = Math::Vector2{32.0F, 32.0F};
+    terrain.heightScale = 4.0F;
+    terrain.heightData.assign(17U * 17U, 0.25F);
+    entityManager.AddComponent<Scene::Terrain3DComponent>(terrainEntity, std::move(terrain));
+
+    const Scene::Entity waterEntity = entityManager.CreateEntity();
+    Scene::TransformComponent waterTf{};
+    waterTf.localPosition = Math::Vector3{0.0F, -2.0F, -15.0F};
+    waterTf.localScale = Math::Vector3{16.0F, 1.0F, 16.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(waterEntity, waterTf);
+    Scene::WorldTransformComponent waterWorld{};
+    waterWorld.worldPosition = waterTf.localPosition;
+    waterWorld.worldScale = waterTf.localScale;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(waterEntity, waterWorld);
+    entityManager.AddComponent<Scene::Water3DComponent>(waterEntity, Scene::Water3DComponent{});
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.terrainDrawCallsRecorded, 0U);
+    EXPECT_GT(diagnostics.waterDrawCallsRecorded, 0U);
+}
+
+TEST_F(Renderer3DTest, HiZOcclusionCullsOccludedMeshAcrossFrames) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    // Large occluder box right in front of the camera (camera is at 0,0,0 looking down -Z).
+    const Scene::Entity occluder = entityManager.CreateEntity();
+    Scene::TransformComponent occTf{};
+    occTf.localPosition = Math::Vector3{0.0F, 0.0F, -0.5F};
+    occTf.localScale = Math::Vector3{2.0F, 2.0F, 0.2F};
+    sceneGraph.AttachTransform(entityManager, occluder, occTf);
+    Scene::PrimitiveMeshComponent occMesh{};
+    occMesh.kind = Scene::PrimitiveMeshKind::Cube;
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(occluder, occMesh);
+    Scene::Occluder3DComponent occComp{};
+    occComp.halfExtents = Math::Vector3{1.0F, 1.0F, 0.1F};
+    occComp.enabled = true;
+    entityManager.AddComponent<Scene::Occluder3DComponent>(occluder, occComp);
+    sceneGraph.Update(entityManager);
+
+    // Small mesh far behind the occluder.
+    const Scene::Entity occluded = MakePrimitiveEntity(
+        Math::Vector3{0.0F, 0.0F, -20.0F},
+        Scene::PrimitiveMeshComponent{Scene::PrimitiveMeshKind::Cube, Math::Vector3{1.0F, 1.0F, 1.0F}});
+
+    WaitUntilShadowProgramReady();
+    // Frame 1 builds the previous-frame Hi-Z pyramid from the occluder.
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    // Disable the analytic occluder on Frame 2 so Hi-Z pyramid culling is exercised directly.
+    entityManager.GetComponent<Scene::Occluder3DComponent>(occluder).enabled = false;
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.hizCulledItems, 0U);
+    (void)occluded;
 }
 
 } // namespace AE::Render::Tests

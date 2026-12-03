@@ -19,6 +19,7 @@ public class RenderSystemsModule : ModuleRules
             "RHI",
             "RHIShader",
             "UI",
+            "Prism",
             "ObjectsCore",
             "VFX"
         });

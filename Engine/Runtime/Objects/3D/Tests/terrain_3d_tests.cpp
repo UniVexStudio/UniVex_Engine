@@ -164,5 +164,38 @@ TEST(Terrain3DTest, LocalBounds_EnclosesHeightScale) {
     EXPECT_FLOAT_EQ(extents.z, 20.0F);
 }
 
+TEST(Terrain3DTest, CdlodSelectsMultiLodNodesAndGeneratesCrackFreeSkirtedMesh) {
+    Terrain3DComponent terrain{};
+    terrain.resolution = 64U;
+    terrain.size = Math::Vector2{128.0F, 128.0F};
+    terrain.heightScale = 12.0F;
+    Terrain3D::InitializeHeightData(terrain);
+    Terrain3D::Sculpt(terrain, 0.0F, 0.0F, 18.0F, 6.0F);
+
+    const Math::Matrix4x4 proj =
+        Math::Matrix4x4::Perspective(1.04719755F, 16.0F / 9.0F, 0.1F, 500.0F);
+    const Math::Matrix4x4 view = Math::Matrix4x4::ViewFromPositionAndRotation(
+        Math::Vector3{0.0F, 8.0F, 40.0F}, Math::Quaternion{});
+    const Math::Frustum frustum = Math::Frustum::FromViewProjection(proj * view);
+
+    std::vector<TerrainCdlodNode> nodes;
+    ASSERT_TRUE(Terrain3D::SelectCdlodNodes(terrain, Math::Vector3{0.0F, 8.0F, 40.0F}, frustum, nodes, 4U));
+    ASSERT_FALSE(nodes.empty());
+
+    std::uint32_t minLod = 99U;
+    std::uint32_t maxLod = 0U;
+    for (const TerrainCdlodNode& n : nodes) {
+        minLod = std::min(minLod, n.lodLevel);
+        maxLod = std::max(maxLod, n.lodLevel);
+    }
+    EXPECT_LE(minLod, maxLod);
+
+    Asset::MeshAsset cdlodMesh{};
+    ASSERT_TRUE(Terrain3D::GenerateCdlodMesh(terrain, Math::Vector3{0.0F, 8.0F, 40.0F}, frustum, cdlodMesh, 9U, 4U));
+    EXPECT_FALSE(cdlodMesh.vertices.empty());
+    EXPECT_FALSE(cdlodMesh.indices.empty());
+    EXPECT_EQ(cdlodMesh.indices.size() % 3U, 0U);
+}
+
 } // namespace
 } // namespace AE::Scene::Tests

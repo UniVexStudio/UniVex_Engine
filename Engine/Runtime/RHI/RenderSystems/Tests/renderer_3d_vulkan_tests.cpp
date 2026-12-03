@@ -728,5 +728,185 @@ TEST_F(Renderer3DVulkanTest, Renderer3D_RenderFrameToTargetOnVulkan_DrawsLitScen
     device->DestroyTexture(colorTarget);
 }
 
+TEST_F(Renderer3DVulkanTest, Renderer3D_Phase4CPart2FeaturesOnVulkan_RenderAndComputeCleanly) {
+    if (device->GetCapabilities().memoryBarriers != RenderFeatureSupport::Native) {
+        GTEST_SKIP() << "Renderer3D Phase 4C Vulkan compute test requires dynamic rendering";
+    }
+
+    constexpr std::uint32_t kWidth = 64U;
+    constexpr std::uint32_t kHeight = 64U;
+    const std::filesystem::path cacheDir =
+        std::filesystem::temp_directory_path() / "ae_vulkan_phase4c_part2_cache";
+    std::error_code ec;
+    std::filesystem::create_directories(cacheDir, ec);
+
+    Memory::MemoryManager memoryManager;
+    Threading::ThreadPool threadPool{2};
+    Asset::AssetBundle assetBundle;
+    Asset::FileSystem fileSystem{assetBundle};
+    Asset::AssetDatabase assetDatabase;
+    Asset::AssetManager assetManager{threadPool, eventSystem};
+    assetManager.RegisterLoader<Asset::ShaderAsset>(
+        [](const std::filesystem::path&, Asset::ShaderAsset& shader) {
+            shader.sourceCode = "void main() {}";
+            return true;
+        });
+    assetManager.RegisterLoader<Asset::TextureAsset>(
+        [](const std::filesystem::path&, Asset::TextureAsset& texture) {
+            texture.width = 2;
+            texture.height = 2;
+            texture.format = Asset::TextureAssetFormat::RGBA8Unorm;
+            texture.pixels.assign(16U, std::byte{255});
+            return true;
+        });
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.albedoColor = Math::Color{0.8F, 0.4F, 0.2F};
+            material.roughness = 0.25F;
+            material.clearcoatAmount = 0.8F;
+            return true;
+        });
+    assetManager.RegisterLoader<Asset::MeshAsset>(
+        [](const std::filesystem::path&, Asset::MeshAsset&) { return true; });
+
+    Shader::ShaderManagerConfig shaderConfig;
+    shaderConfig.compileSynchronously = true;
+    shaderConfig.hotReloadEnabled = false;
+    shaderConfig.cachePath = cacheDir / "shaders";
+    Shader::ShaderManager shaderManager{threadPool, eventSystem, *device, fileSystem, shaderConfig};
+    RenderSystem renderSystem{*device};
+    CameraSystem cameraSystem;
+    MeshRenderer meshRenderer;
+    LightSystem lightSystem;
+    Scene::EntityManager entityManager{memoryManager.GetDefaultAllocator(), eventSystem};
+    Scene::SceneGraph sceneGraph;
+
+    Renderer3D renderer{
+        *device, renderSystem, meshRenderer, cameraSystem, lightSystem,
+        shaderManager, assetManager, assetDatabase, eventSystem,
+        kWidth, kHeight, Math::Vector3{0.2F, 0.22F, 0.28F},
+        256U, 20.0F, 0.1F, 100.0F, 1.0F, 0.5F, 0.1F, 1U};
+    renderer.SetSceneClearColor({0.0F, 0.0F, 0.0F, 1.0F});
+
+    PostProcessSettings post = renderer.GetPostProcessSettings();
+    post.ssrEnabled = true;
+    post.computeSsrEnabled = true;
+    post.gBufferEnabled = true;
+    post.froxelFogEnabled = true;
+    renderer.SetPostProcessSettings(post);
+
+    const Scene::Entity camera = entityManager.CreateEntity();
+    Scene::TransformComponent camTransform{};
+    camTransform.localPosition = Math::Vector3{0.0F, 0.0F, 3.0F};
+    sceneGraph.AttachTransform(entityManager, camera, camTransform);
+    Scene::CameraComponent camComponent{};
+    camComponent.physicalExposureEnabled = true;
+    camComponent.apertureFStop = 2.0F;
+    camComponent.shutterSpeedSeconds = 1.0F / 60.0F;
+    camComponent.iso = 200.0F;
+    entityManager.AddComponent<Scene::CameraComponent>(camera, camComponent);
+
+    const Scene::Entity sun = entityManager.CreateEntity();
+    Scene::TransformComponent sunTransform{};
+    sunTransform.localPosition = Math::Vector3{0.0F, 4.0F, 4.0F};
+    sceneGraph.AttachTransform(entityManager, sun, sunTransform);
+    Scene::DirectionalLight3DObjectDefinition lightDef{};
+    lightDef.emitter.color = Math::Color{1.0F, 0.96F, 0.9F};
+    lightDef.emitter.energy = 12.0F;
+    lightDef.emitter.shadowEnabled = true;
+    Scene::ApplyDirectionalLight3DObjectDefinition(entityManager, sun, lightDef);
+
+    const Scene::Entity areaLight = entityManager.CreateEntity();
+    Scene::TransformComponent areaTransform{};
+    areaTransform.localPosition = Math::Vector3{1.5F, 1.5F, 1.0F};
+    sceneGraph.AttachTransform(entityManager, areaLight, areaTransform);
+    Scene::LightComponent areaComp{};
+    areaComp.type = Scene::LightType::AreaRect;
+    areaComp.color = Math::Color{0.9F, 0.85F, 1.0F};
+    areaComp.intensity = 10.0F;
+    areaComp.range = 20.0F;
+    areaComp.areaWidth = 2.5F;
+    areaComp.areaHeight = 1.5F;
+    entityManager.AddComponent<Scene::LightComponent>(areaLight, areaComp);
+
+    const Scene::Entity probeEntity = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, probeEntity, Scene::TransformComponent{});
+    Scene::ReflectionProbe3DComponent probe{};
+    probe.size = Math::Vector3{20.0F, 20.0F, 20.0F};
+    probe.resolution = Scene::ReflectionProbeResolution::Medium;
+    probe.capturedOnce = true;
+    probe.captureGeneration = 1U;
+    entityManager.AddComponent<Scene::ReflectionProbe3DComponent>(probeEntity, probe);
+
+    const Scene::Entity envEntity = entityManager.CreateEntity();
+    Scene::WorldEnvironment3DComponent env{};
+    env.postProcessingEnabled = true;
+    env.fogEnabled = true;
+    env.fogDensity = 0.025F;
+    env.fogEnd = 100.0F;
+    entityManager.AddComponent<Scene::WorldEnvironment3DComponent>(envEntity, env);
+
+    const Scene::Entity box = entityManager.CreateEntity();
+    Scene::TransformComponent boxTransform{};
+    boxTransform.localPosition = Math::Vector3{0.0F, 0.0F, 0.0F};
+    sceneGraph.AttachTransform(entityManager, box, boxTransform);
+    Scene::PrimitiveMeshComponent primitive{Scene::PrimitiveMeshKind::Cube,
+                                            Math::Vector3{0.85F, 0.35F, 0.25F}};
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(box, primitive);
+
+    sceneGraph.Update(entityManager);
+
+    TextureDesc colorDesc{};
+    colorDesc.width = kWidth;
+    colorDesc.height = kHeight;
+    colorDesc.format = TextureFormat::RGBA8Unorm;
+    const TextureHandle colorTarget = device->CreateTexture(colorDesc);
+    ASSERT_NE(colorTarget, kInvalidTextureHandle);
+
+    TextureDesc depthDesc{};
+    depthDesc.width = kWidth;
+    depthDesc.height = kHeight;
+    depthDesc.format = TextureFormat::Depth32Float;
+    const TextureHandle depthTarget = device->CreateTexture(depthDesc);
+    ASSERT_NE(depthTarget, kInvalidTextureHandle);
+
+    ASSERT_TRUE(DrainShaderManager(shaderManager));
+    renderer.RenderFrameToTarget(entityManager, camera, colorTarget, depthTarget, kWidth, kHeight);
+    ASSERT_TRUE(DrainShaderManager(shaderManager));
+    renderer.RenderFrameToTarget(entityManager, camera, colorTarget, depthTarget, kWidth, kHeight);
+    device->Present();
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer.GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.mainPassRecorded);
+    EXPECT_TRUE(diagnostics.toneMappingPassRecorded);
+    EXPECT_TRUE(diagnostics.gBufferPassRecorded);
+    EXPECT_TRUE(diagnostics.motionVectorsPassRecorded);
+    EXPECT_TRUE(diagnostics.froxelFogPassRecorded);
+    EXPECT_TRUE(diagnostics.ssrPassRecorded);
+    EXPECT_TRUE(diagnostics.computeSsrUsed);
+    EXPECT_TRUE(diagnostics.brdfLutReady);
+    EXPECT_TRUE(diagnostics.giShL2Uploaded);
+    EXPECT_GT(diagnostics.pmremProbeMipLevels, 1U);
+    EXPECT_EQ(diagnostics.areaLightsUploaded, 1U);
+    EXPECT_NEAR(diagnostics.physicalExposureScale,
+                Scene::ComputePhysicalCameraExposure(camComponent), 1.0e-6F);
+
+    std::vector<std::byte> pixels(static_cast<std::size_t>(kWidth) * kHeight * 4U);
+    ASSERT_TRUE(device->ReadbackTextureRGBA8(colorTarget, 0U, 0U, pixels));
+    std::size_t nonBlackPixels = 0U;
+    for (std::size_t idx = 0U; idx < static_cast<std::size_t>(kWidth) * kHeight; ++idx) {
+        if (std::to_integer<std::uint8_t>(pixels[idx * 4U + 0U]) > 2U ||
+            std::to_integer<std::uint8_t>(pixels[idx * 4U + 1U]) > 2U ||
+            std::to_integer<std::uint8_t>(pixels[idx * 4U + 2U]) > 2U) {
+            ++nonBlackPixels;
+        }
+    }
+    EXPECT_GT(nonBlackPixels, 0U);
+
+    device->DestroyTexture(depthTarget);
+    device->DestroyTexture(colorTarget);
+    std::filesystem::remove_all(cacheDir, ec);
+}
+
 } // namespace
 } // namespace AE::Render::Tests

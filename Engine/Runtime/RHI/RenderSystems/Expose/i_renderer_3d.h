@@ -118,6 +118,9 @@ struct PostProcessSettings final {
     std::uint32_t toneMappingMethod = 2U;
     float sharpeningAmount = 0.0F;
     bool ditheringEnabled = true;
+    bool froxelFogEnabled = true;
+    bool computeSsrEnabled = true;
+    bool gBufferEnabled = true;
 };
 
 /// Culling controls for the main colour view.
@@ -369,6 +372,22 @@ struct Renderer3DFrameDiagnostics final {
     std::size_t primitiveTrianglesRecorded = 0U;
     float lastGpuFrameMs = 0.0F;
     std::uint32_t gpuTimedPassesCount = 0U;
+    float physicalExposureScale = 1.0F;
+    bool gBufferPassRecorded = false;
+    bool motionVectorsPassRecorded = false;
+    bool froxelFogPassRecorded = false;
+    bool computeSsrUsed = false;
+    bool brdfLutReady = false;
+    bool giShL2Uploaded = false;
+    std::uint32_t pmremProbeMipLevels = 0U;
+    std::size_t areaLightsUploaded = 0U;
+    std::size_t terrainDrawCallsRecorded = 0U;
+    std::size_t waterDrawCallsRecorded = 0U;
+    std::size_t hizCulledItems = 0U;
+    std::size_t residencyMipUpdates = 0U;
+    std::size_t gpuSkinnedMeshes = 0U;
+    std::size_t vfxRibbonDrawCallsRecorded = 0U;
+    std::size_t vfxGpuIndirectDrawCallsRecorded = 0U;
 };
 
 /// IRenderer3D is the engine's final per-frame render orchestrator (the spec's `Renderer3D`,

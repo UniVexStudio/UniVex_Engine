@@ -580,6 +580,24 @@ class EngineBuilder:
         if embed_icons_script.exists() and icons_dir.is_dir() and needs_regen(editor_icons_inc, [embed_icons_script, *icons_dir.glob("*")]):
             subprocess.run([sys.executable, str(embed_icons_script), str(editor_icons_inc), str(icons_dir)], check=True)
 
+        # 4. Baked built-in SPIR-V (.spv -> .inc uint32 word arrays)
+        baked_spv_dir = self.repo_root / "Engine" / "Runtime" / "RHI" / "Shader" / "Internal" / "BakedSpirv"
+        baked_spv_gen = gen_dir / "BakedSpirv"
+        if baked_spv_dir.is_dir():
+            import struct
+            baked_spv_gen.mkdir(parents=True, exist_ok=True)
+            for spv_path in sorted(baked_spv_dir.glob("*.spv")):
+                inc_path = baked_spv_gen / f"{spv_path.stem}.inc"
+                if needs_regen(inc_path, [spv_path]):
+                    data = spv_path.read_bytes()
+                    words = [w[0] for w in struct.iter_unpack("<I", data)]
+                    lines = [f"constexpr std::uint32_t {spv_path.stem}[] = {{"]
+                    for offset in range(0, len(words), 12):
+                        chunk = ",".join(f"0x{w:08x}U" for w in words[offset:offset + 12])
+                        lines.append(f"    {chunk},")
+                    lines.append("};")
+                    inc_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
         # 5. Viewport Shaders
         vp_render_gen = gen_dir / "ae" / "render"
         vp_render_gen.mkdir(parents=True, exist_ok=True)

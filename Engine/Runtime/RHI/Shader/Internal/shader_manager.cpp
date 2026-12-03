@@ -240,6 +240,10 @@ struct BuiltInSourceEntry {
         {BuiltIn::kWboitCompositeVirtualPath, "wboit_composite.glsl", BuiltIn::kWboitCompositeSource},
         {BuiltIn::kRtTraceVirtualPath, "rt_trace.glsl", BuiltIn::kRtTraceSource},
         {BuiltIn::kHiZDownsampleVirtualPath, "hiz_downsample.glsl", BuiltIn::kHiZDownsampleSource},
+        {BuiltIn::kGBufferMotionVirtualPath, "gbuffer_motion.glsl", BuiltIn::kGBufferMotionSource},
+        {BuiltIn::kSsrComputeVirtualPath, "ssr_compute.glsl", BuiltIn::kSsrComputeSource},
+        {BuiltIn::kFroxelFogVirtualPath, "froxel_fog.glsl", BuiltIn::kFroxelFogSource},
+        {BuiltIn::kPrismUiVirtualPath, "prism_ui.glsl", BuiltIn::kPrismUiSource},
     };
     if (!virtualPath.empty()) {
         for (const BuiltInSourceEntry& entry : kBuiltIns) {
@@ -1120,5 +1124,13 @@ std::size_t ShaderManager::GetPendingJobCount() const noexcept {
 bool ShaderManager::GetLastCompileUsedCache() const noexcept {
     return m_impl->lastCompileUsedCache;
 }
+
+namespace BuiltIn {
+
+std::optional<std::string_view> LookupBuiltInComputeSpirv(const std::string_view fileName) noexcept {
+    return Detail::BakedSpirv::Find(fileName, ShaderStage::Compute, 0U);
+}
+
+} // namespace BuiltIn
 
 } // namespace AE::Render::Shader

@@ -38,9 +38,15 @@ struct alignas(16) ClusteredGpuLight final {
     /// x = spotAngleDegrees, y = float(cullMask bits via intBitsToFloat), z = specular,
     /// w = encoded shadow slot (shadowSlot + 1 if shadowed, -1 otherwise).
     std::array<float, 4> spotMaskSpecShadow{30.0F, 0.0F, 1.0F, -1.0F};
+    /// x = areaWidth, y = areaHeight, z = areaRadius, w = reserved.
+    std::array<float, 4> areaSizeAndRadius{1.0F, 1.0F, 0.25F, 0.0F};
+    /// xyz = world-space emitter +X axis (width / tube axis), w = reserved.
+    std::array<float, 4> areaAxisX{1.0F, 0.0F, 0.0F, 0.0F};
+    /// xyz = world-space emitter +Y axis (height), w = reserved.
+    std::array<float, 4> areaAxisY{0.0F, 1.0F, 0.0F, 0.0F};
 };
 
-static_assert(sizeof(ClusteredGpuLight) == 64U, "ClusteredGpuLight must match std430 64-byte stride");
+static_assert(sizeof(ClusteredGpuLight) == 112U, "ClusteredGpuLight must match std430 112-byte stride");
 
 /// 8-byte std430-aligned cluster header indexing into `lightIndices`.
 struct alignas(8) LightClusterCell final {

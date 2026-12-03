@@ -97,9 +97,16 @@ struct VfxEmitterState final {
     std::vector<float> accY;
     std::vector<float> accZ;
     std::vector<float> normalizedAge;
+    std::vector<std::uint8_t> collidedThisStep;
 
     Math::Aabb liveBounds{};
     bool hasLiveBounds = false;
+};
+
+struct VfxSubEmitEvent final {
+    std::uint32_t targetEmitterIndex = 0U;
+    std::uint32_t count = 0U;
+    Math::Vector3 worldPosition{};
 };
 
 /// CPU simulator instance for a single playing particle system.
@@ -172,7 +179,8 @@ private:
                         const Math::Vector3& prevOwnerPos,
                         const VfxOwner& owner,
                         float externalSpawnScale,
-                        std::span<const VfxColliderVolume> sceneColliders);
+                        std::span<const VfxColliderVolume> sceneColliders,
+                        std::vector<VfxSubEmitEvent>& outSubEmits);
 
     bool m_initialized = false;
     bool m_stopped = false;

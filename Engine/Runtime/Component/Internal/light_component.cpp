@@ -11,7 +11,8 @@
 namespace AE::Scene {
 
 [[nodiscard]] bool IsLightTypeValid(const LightType type) noexcept {
-    return type == LightType::Directional || type == LightType::Point || type == LightType::Spot;
+    return type == LightType::Directional || type == LightType::Point || type == LightType::Spot ||
+           type == LightType::AreaRect || type == LightType::AreaTube;
 }
 
 [[nodiscard]] bool IsLightComponentValid(const LightComponent& light) noexcept {
@@ -19,7 +20,10 @@ namespace AE::Scene {
            light.color.r >= 0.0F && light.color.g >= 0.0F && light.color.b >= 0.0F &&
            std::isfinite(light.intensity) && light.intensity >= 0.0F && IsLightTypeValid(light.type) &&
            std::isfinite(light.range) && light.range > 0.0F && std::isfinite(light.spotAngleDegrees) &&
-           light.spotAngleDegrees > 0.0F && light.spotAngleDegrees < 180.0F;
+           light.spotAngleDegrees > 0.0F && light.spotAngleDegrees < 180.0F &&
+           std::isfinite(light.areaWidth) && light.areaWidth > 0.0F &&
+           std::isfinite(light.areaHeight) && light.areaHeight > 0.0F &&
+           std::isfinite(light.areaRadius) && light.areaRadius > 0.0F;
 }
 
 LightComponent SanitizeLightComponent(const LightComponent& light) noexcept {
@@ -38,6 +42,15 @@ LightComponent SanitizeLightComponent(const LightComponent& light) noexcept {
     out.spotAngleDegrees = std::isfinite(out.spotAngleDegrees)
                                ? std::clamp(out.spotAngleDegrees, 1.0F, 179.0F)
                                : 45.0F;
+    out.areaWidth = (std::isfinite(out.areaWidth) && out.areaWidth > 0.0F)
+                        ? std::clamp(out.areaWidth, 0.01F, 100.0F)
+                        : 1.0F;
+    out.areaHeight = (std::isfinite(out.areaHeight) && out.areaHeight > 0.0F)
+                         ? std::clamp(out.areaHeight, 0.01F, 100.0F)
+                         : 1.0F;
+    out.areaRadius = (std::isfinite(out.areaRadius) && out.areaRadius > 0.0F)
+                         ? std::clamp(out.areaRadius, 0.01F, 25.0F)
+                         : 0.25F;
     return out;
 }
 

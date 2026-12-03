@@ -3,6 +3,7 @@
 
 #include "editor.h"
 #include "editor_icons.h"
+#include "editor_tooling_services.h"
 
 #include "prism/Gizmo.h"
 #include "prism/Widget.h"
@@ -51,6 +52,8 @@ public:
     [[nodiscard]] std::optional<std::array<float, 3>> WorldPointUnder(prism::Vec2 p) const;
     /// Marks where dragged content would land (or clears it with nullopt); drawn as a small marker.
     void SetDropPreview(std::optional<std::array<float, 3>> worldPoint);
+    /// Shows or hides the 3D terrain brush radius ring and updates active brush settings.
+    void SetTerrainBrushPreview(bool active, const EditorTerrainBrushSettings& settings) noexcept;
 
     void paint(prism::Canvas& c) override;
     bool onMouseDown(const prism::MouseEvent& e) override;
@@ -61,7 +64,7 @@ public:
     bool focusable() const override { return true; }
 
 private:
-    enum class Drag : std::uint8_t { None, Transform, Nav };
+    enum class Drag : std::uint8_t { None, Transform, Nav, TerrainBrush };
     /// The PRISM glyph an object is drawn with, from its own components.
     enum class Glyph : std::uint8_t { Icon, Camera, DirectionalLight, SpotLight };
     struct Billboard final {
@@ -117,9 +120,12 @@ private:
     bool m_navMoved = false;
     int m_navPressedBall = -1;
     std::array<float, 2> m_orbitRequest{0.0F, 0.0F};
+    [[nodiscard]] bool ApplyTerrainBrushAt(prism::Vec2 p, float deltaSeconds);
     // Scene depth (occlusion), the ground grid and the selection outline band for this view.
     prism::GizmoDepth m_depth;
     std::optional<std::array<float, 3>> m_dropPreview;
+    bool m_terrainBrushPreviewActive = false;
+    EditorTerrainBrushSettings m_terrainBrushSettings{};
     std::vector<float> m_depthCopy;
     std::vector<Editor::ViewportOverlayState::GizmoLine> m_lines;
     std::vector<Editor::ViewportOverlayState::GizmoTriangle> m_triangles;

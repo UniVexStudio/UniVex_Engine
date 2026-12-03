@@ -193,5 +193,29 @@ TEST(VfxSpriteRendererTest, ExtractVfx_ExtractsLiveParticlesFromWorldIntoBatches
     EXPECT_TRUE(drawList.HasTranslucentBatches());
 }
 
+TEST(VfxSpriteRendererTest, ExtractVfx_ExtractsRibbonBatchesOrderedByParticleId) {
+    Asset::ParticleSystemAsset sys = VFX::CreateParticleTemplate(VFX::ParticleTemplateKind::Sparks);
+    ASSERT_FALSE(sys.emitters.empty());
+    sys.emitters[0].render.clear();
+    auto ribbon = Asset::MakeDefaultParticleModule(301U, Asset::ParticleModuleType::RibbonRenderer);
+    ribbon.ints["TrailLength"] = 16;
+    sys.emitters[0].render.push_back(std::move(ribbon));
+
+    VFX::VfxWorld world;
+    const VFX::VfxHandle handle = world.SpawnFromAsset("ribbon", sys, VFX::VfxOwner{});
+    ASSERT_TRUE(handle.IsValid());
+    for (int i = 0; i < 4; ++i) {
+        world.Tick(1.0F / 60.0F);
+    }
+
+    VfxDrawList drawList;
+    ParticleRenderBridge::ExtractVfx(
+        world, drawList, Math::Vector3{0.0F, 0.0F, 5.0F}, Math::Vector3{0.0F, 0.0F, -1.0F});
+
+    EXPECT_FALSE(drawList.ribbonBatches.empty());
+    EXPECT_GE(drawList.ribbonBatches[0].vertices.size(), 6U);
+    EXPECT_TRUE(drawList.HasTranslucentBatches());
+}
+
 } // namespace
 } // namespace AE::Render
