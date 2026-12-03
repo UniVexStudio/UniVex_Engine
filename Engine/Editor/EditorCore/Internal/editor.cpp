@@ -118,6 +118,7 @@ Editor::Editor(Core::EngineServices& services, std::filesystem::path activeScene
       m_simulationControl(simulationControl),
       m_activeScenePath(std::move(activeScenePath)),
       m_historyCapacity(std::max<std::size_t>(std::size_t{1U}, historyCapacity)) {
+    m_thumbnailLoadingSession = m_loadingManager->CreateSession();
     if (!RegisterEditorSettings(m_settingsRegistry)) {
         throw std::logic_error("Failed to register the editor settings.");
     }
