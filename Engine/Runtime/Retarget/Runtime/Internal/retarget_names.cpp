@@ -219,6 +219,7 @@ std::string MakeBoneKey(const std::string_view rawName) {
         if (!merged.empty()) {
             std::string& word = merged.front();
             if (word == "hip") word = "thigh";
+            else if (word == "wrist" && merged.size() > 1U && merged[1] == "twist") word = "forearm";
             else if (word == "knee") word = "shin";
             else if (word == "ankle") word = "foot";
             else if (word == "shoulder") word = "upperarm";
