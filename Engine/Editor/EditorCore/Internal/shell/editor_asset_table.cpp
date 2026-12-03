@@ -1119,9 +1119,11 @@ void EditorAssetTable::RebuildItems() {
     }
     // File size and modification-time queries can block on slow or network-backed content
     // folders. Keep the cache editor-owned, but collect missing facts on the shared worker pool.
-    if (m_editor.m_contentFileFactsGeneration != snapshot.refreshGeneration) {
+    if (m_editor.m_contentFileFactsGeneration != snapshot.refreshGeneration ||
+        m_editor.m_contentFileFactsRoot != snapshot.contentRoot) {
         m_editor.m_contentFileFacts.clear();
         m_editor.m_contentFileFactsGeneration = snapshot.refreshGeneration;
+        m_editor.m_contentFileFactsRoot = snapshot.contentRoot;
         m_factsCompletedSignature = 0U;
     }
 
@@ -1199,9 +1201,11 @@ void EditorAssetTable::RebuildItems() {
                         m_editor.m_services != nullptr &&
                         m_editor.m_services->GetProjectFileIndex().GetRefreshGeneration() == refreshGeneration &&
                         m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot == contentRoot) {
-                        if (m_editor.m_contentFileFactsGeneration != refreshGeneration) {
+                        if (m_editor.m_contentFileFactsGeneration != refreshGeneration ||
+                            m_editor.m_contentFileFactsRoot != contentRoot) {
                             m_editor.m_contentFileFacts.clear();
                             m_editor.m_contentFileFactsGeneration = refreshGeneration;
+                            m_editor.m_contentFileFactsRoot = contentRoot;
                         }
                         for (const auto& [path, fileFacts] : *loadedFacts) {
                             m_editor.m_contentFileFacts.insert_or_assign(path, fileFacts);
