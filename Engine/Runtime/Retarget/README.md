@@ -86,6 +86,16 @@ twist, `DEF-palm.01.L` the index metacarpal), 3ds Max Biped (`Bip01 L Calf`), Hu
 (`Character1_LeftUpLeg`), Xsens (`L5`, `T8`) and DAZ (`lShldrBend`). A name nothing here reads
 stays unmatched, is kept as it is, and shows grey in the report.
 
+Call of Duty XMODEL joint names are also read: the `J_` prefix is treated as joint metadata,
+`LE`/`RI` as left/right, and COD joint labels map to the corresponding humanoid segments
+(`J_Hip_LE` to the left thigh, `J_Knee_RI` to the right shin, `J_Elbow_LE` to the left
+forearm, and `J_Wrist_RI` to the right hand). The matcher also reads the `J_MainRoot`,
+`J_SpineLower`/`J_SpineUpper`, finger chains and weapon tags used by documented COD2/COD4/
+World at War-era XMODEL exports and related IW3/IW5 naming tables. Facial, clothing and
+game-specific attachment helpers with no humanoid equivalent remain as extra bones; they are
+not incorrectly forced onto body joints. This is a naming profile, not a claim that every COD
+title ships one identical skeleton.
+
 The rig's rest pose can be anything (T-pose, A-pose, in between): directions are measured from
 its actual bones. Which way it stands is measured too: a rig authored Z-up, or facing -Z or +X,
 is stood up +Y and turned to face +Z first (`ConformedRig::orientation`), and its clips are
