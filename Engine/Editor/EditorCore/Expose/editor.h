@@ -3192,6 +3192,7 @@ private:
     /// content-relative path; read from disk once each and forgotten when the project is rescanned.
     std::unordered_map<std::string, ContentFileFacts> m_contentFileFacts;
     std::uint64_t m_contentFileFactsGeneration = 0U;
+    std::filesystem::path m_contentFileFactsRoot;
     /// Content-derived thumbnail textures for Asset Table entries (currently texture assets
     /// only), keyed by project-relative generic path. A cached 0 means a prior load attempt
     /// failed (not a texture, corrupt, or unsupported format) and callers should fall back to the
