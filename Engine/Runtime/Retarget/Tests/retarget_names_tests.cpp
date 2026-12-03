@@ -35,6 +35,20 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsTheSameBoneTheSameWayAcrossNamingStyles
     }
 }
 
+TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
+    ExpectKeys({{"TAG_ORIGIN", "C|root"}, {"J_MainRoot", "C|root"},
+                {"J_Hip_LE", "L|thigh"}, {"J_Hip_RI", "R|thigh"},
+                {"J_HipTwist_LE", "L|thigh twist"}, {"J_Knee_LE", "L|shin"},
+                {"J_Ankle_RI", "R|foot"}, {"J_Ball_LE", "L|toe"},
+                {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|spine"},
+                {"J_Spine4", "C|spine 4"}, {"J_Clavicle_LE", "L|clavicle"},
+                {"J_Shoulder_LE", "L|upperarm"}, {"J_ShoulderTwist_RI", "R|upperarm twist"},
+                {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},
+                {"J_Index_LE_1", "L|index 1"}, {"J_Mid_RI_2", "R|middle 2"},
+                {"J_Pinky_LE_3", "L|pinky 3"}, {"TAG_WEAPON_LEFT", "L|prop"},
+                {"TAG_WEAPON_RIGHT", "R|prop"}});
+}
+
 TEST(RetargetNamesTest, MakeBoneKey_ReadsAnAutoRiggerSkeleton) {
     const std::vector<std::pair<const char*, const char*>> cases{
         {"mixamorig:LeftShoulder", "L|clavicle"},  {"mixamorig:LeftArm", "L|upperarm"},
