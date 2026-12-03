@@ -23,6 +23,8 @@ struct EditorLoadingManager::RequestState final {
     EditorLoadProgress progress;
     Work work;
     Completion completion;
+    std::function<bool(EditorLoadResult&)> externalPoll;
+    bool externalCompletionQueued = false;
     bool dispatched = false;
 };
 
@@ -115,6 +117,33 @@ EditorLoadRequestId EditorLoadingManager::Submit(
     return m_queued.back()->id;
 }
 
+EditorLoadRequestId EditorLoadingManager::WatchAssetErased(
+    const EditorLoadSessionId session,
+    std::function<bool(EditorLoadResult&)> poll,
+    Completion completion) {
+    if (m_shuttingDown || !poll) {
+        return 0U;
+    }
+
+    auto request = std::make_shared<RequestState>();
+    request->id = m_nextRequestId++;
+    request->session = session;
+    request->sequence = m_nextSequence++;
+    request->externalPoll = std::move(poll);
+    request->completion = std::move(completion);
+    request->progress.stage = EditorLoadStage::Finalizing;
+    request->progress.message = "Waiting for AssetManager";
+
+    {
+        std::lock_guard lock(m_shared->mutex);
+        if (m_shared->shuttingDown) {
+            return 0U;
+        }
+        m_shared->requests.emplace(request->id, request);
+    }
+    return request->id;
+}
+
 void EditorLoadingManager::Cancel(const EditorLoadRequestId request) {
     std::shared_ptr<RequestState> state;
     {
@@ -192,6 +221,47 @@ void EditorLoadingManager::PublishCompletion(
 std::size_t EditorLoadingManager::Update(const std::size_t maxCompletions) {
     if (m_shuttingDown) {
         return 0U;
+    }
+
+    // Poll AssetManager handles on the editor thread. This never consumes a worker and
+    // never blocks while the underlying AssetManager job is running.
+    std::vector<std::shared_ptr<RequestState>> assetWatches;
+    {
+        std::lock_guard lock(m_shared->mutex);
+        assetWatches.reserve(m_shared->requests.size());
+        for (const auto& [id, request] : m_shared->requests) {
+            static_cast<void>(id);
+            if (request->externalPoll && !request->externalCompletionQueued) {
+                assetWatches.push_back(request);
+            }
+        }
+    }
+    for (const auto& request : assetWatches) {
+        EditorLoadResult result;
+        bool finished = request->cancelled->load(std::memory_order_acquire);
+        if (finished) {
+            result.cancelled = true;
+        } else {
+            try {
+                finished = request->externalPoll(result);
+            } catch (const std::exception& exception) {
+                finished = true;
+                result.error = exception.what();
+            } catch (...) {
+                finished = true;
+                result.error = "Unknown exception while observing an AssetManager load.";
+            }
+        }
+        if (finished) {
+            std::lock_guard lock(m_shared->mutex);
+            const auto found = m_shared->requests.find(request->id);
+            if (found != m_shared->requests.end() &&
+                found->second == request &&
+                !request->externalCompletionQueued) {
+                request->externalCompletionQueued = true;
+                m_shared->completed.push_back(CompletionRecord{request, std::move(result)});
+            }
+        }
     }
 
     std::vector<CompletionRecord> completed;
