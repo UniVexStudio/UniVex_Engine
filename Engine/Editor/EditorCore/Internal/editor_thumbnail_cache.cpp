@@ -409,9 +409,10 @@ void Editor::ReloadSharedShelvesIfChanged() {
 ContentFileFacts Editor::GetContentFileFacts(const std::filesystem::path& contentRoot,
                                                                  const Asset::ProjectFileEntry& entry,
                                                                  const std::uint64_t refreshGeneration) {
-    if (refreshGeneration != m_contentFileFactsGeneration) {
+    if (refreshGeneration != m_contentFileFactsGeneration || contentRoot != m_contentFileFactsRoot) {
         m_contentFileFacts.clear();
         m_contentFileFactsGeneration = refreshGeneration;
+        m_contentFileFactsRoot = contentRoot;
     }
     const std::string key = entry.relativePath.generic_string();
     if (const auto it = m_contentFileFacts.find(key); it != m_contentFileFacts.end()) {
