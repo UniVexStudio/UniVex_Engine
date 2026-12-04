@@ -3372,6 +3372,7 @@ private:
             EditorLoadRequestId loadRequest = 0U;
             std::uint64_t generation = 0U;
             bool loading = false;
+            bool loaded = false;
             bool loadFailed = false;
         };
         std::vector<MorphTargetNames> morphTargetNames;

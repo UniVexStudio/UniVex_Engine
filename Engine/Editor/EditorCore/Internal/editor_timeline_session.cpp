@@ -107,7 +107,7 @@ std::span<const std::string> Editor::TimelineMorphTargetNames(const Scene::Entit
     }
     for (AnimationTimelineState::MorphTargetNames& cached : m_timeline.morphTargetNames) {
         if (cached.entity == entity && cached.meshGuid == meshGuid) {
-            if (!cached.loading && !cached.loadFailed && cached.loadRequest == 0U) {
+            if (!cached.loading && !cached.loadFailed && !cached.loaded) {
                 // A previous clip switch may have cancelled the request while keeping the cache entry.
                 const std::filesystem::path retryPath = m_services->GetAssetDatabase().Resolve(meshGuid);
                 if (!retryPath.empty()) {
@@ -150,8 +150,9 @@ std::span<const std::string> Editor::TimelineMorphTargetNames(const Scene::Entit
                             }
                             current->loading = false;
                             current->loadRequest = 0U;
-                            current->loadFailed = !result.succeeded || !payload->loaded;
-                            if (!current->loadFailed) {
+                            current->loaded = result.succeeded && payload->loaded;
+                            current->loadFailed = !current->loaded;
+                            if (current->loaded) {
                                 current->names = std::move(payload->names);
                             }
                         });
@@ -215,8 +216,9 @@ std::span<const std::string> Editor::TimelineMorphTargetNames(const Scene::Entit
                 }
                 current->loading = false;
                 current->loadRequest = 0U;
-                current->loadFailed = !result.succeeded || !payload->loaded;
-                if (!current->loadFailed) {
+                current->loaded = result.succeeded && payload->loaded;
+                current->loadFailed = !current->loaded;
+                if (current->loaded) {
                     current->names = std::move(payload->names);
                 }
             });
