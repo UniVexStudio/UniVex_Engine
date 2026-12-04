@@ -1228,7 +1228,8 @@ public:
     /// Brings every copy of the entity `guid` placed in the level up to its saved file (each keeps
     /// where it stands and its name). Level scope only. Returns how many were updated.
     std::size_t RefreshLevelCopies(Asset::AssetGuid guid, const std::filesystem::path& assetPath);
-    /// Throws away the edits and loads the file again.
+    /// Requests an asynchronous, transactional revert. The live document remains available until
+    /// a fully restored replacement scene is ready; true means the request was accepted.
     bool RevertEntityEditor();
     /// Closes the Entity Editor, saving first when `save`, and brings the scene back. After a save,
     /// clean instances of the entity in the scene are refreshed from the file.
