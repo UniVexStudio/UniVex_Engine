@@ -236,6 +236,11 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
         }
     };
 
+    std::vector<std::filesystem::path> selectedFolders;
+    std::unordered_set<std::string> selectedFiles;
+    std::unordered_set<std::string> processedFiles;
+    selectedFolders.reserve(relativePaths.size());
+    selectedFiles.reserve(relativePaths.size());
     for (const std::filesystem::path& rawRel : relativePaths) {
         const std::filesystem::path rel = rawRel.lexically_normal();
         const std::filesystem::path cleanRel = (rel == ".") ? std::filesystem::path{} : rel;
@@ -243,17 +248,44 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
         const bool isDir = cleanRel.empty() || directoryEntries.contains(cleanRel.generic_string()) ||
                            std::filesystem::is_directory(project.contentRoot / cleanRel, ec);
         if (isDir) {
-            for (const Asset::ProjectFileEntry& entry : project.entries) {
-                if (entry.kind == Asset::ProjectFileEntryKind::Directory) {
-                    continue;
-                }
-                if (IsRelativePathUnderFolder(entry.relativePath, cleanRel)) {
-                    processFile(entry.relativePath);
-                }
+            const std::string key = cleanRel.generic_string();
+            const bool alreadyCovered = std::ranges::any_of(
+                selectedFolders, [&](const std::filesystem::path& folder) {
+                    return IsRelativePathUnderFolder(cleanRel, folder);
+                });
+            if (!alreadyCovered) {
+                std::erase_if(selectedFolders, [&](const std::filesystem::path& folder) {
+                    return IsRelativePathUnderFolder(folder, cleanRel);
+                });
+                selectedFolders.push_back(cleanRel);
             }
-        } else {
-            processFile(cleanRel);
+        } else if (!cleanRel.empty()) {
+            selectedFiles.insert(cleanRel.generic_string());
         }
+    }
+
+    // Walk the project snapshot once, even when the picker supplied overlapping folders and files.
+    // This prevents repeated model-animation decoding for the same asset in multi-selection batches.
+    for (const Asset::ProjectFileEntry& entry : project.entries) {
+        if (entry.kind == Asset::ProjectFileEntryKind::Directory) {
+            continue;
+        }
+        const std::string key = entry.relativePath.generic_string();
+        const bool selectedByFolder = std::ranges::any_of(
+            selectedFolders, [&](const std::filesystem::path& folder) {
+                return IsRelativePathUnderFolder(entry.relativePath, folder);
+            });
+        if ((selectedByFolder || selectedFiles.contains(key)) && processedFiles.insert(key).second) {
+            processFile(entry.relativePath);
+        }
+    }
+
+    // Explicit files can be outside the current project index snapshot (for example, staged imports).
+    for (const std::string& key : selectedFiles) {
+        if (processedFiles.contains(key)) {
+            continue;
+        }
+        processFile(std::filesystem::path{key});
     }
 
     std::ranges::sort(animations);
