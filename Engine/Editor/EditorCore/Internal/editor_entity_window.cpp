@@ -78,6 +78,21 @@ struct Editor::PendingEntityOpen final {
     std::atomic_bool finished{false};
 };
 
+/// Worker-owned preparation state for a transactional Entity Revert. The staging scene is
+/// deliberately owned by Editor, never by this worker-shared object, so DocumentScene destruction
+/// remains on the editor thread.
+struct Editor::PendingEntityRevert final {
+    std::filesystem::path path;
+    Asset::AssetGuid guid = Asset::kInvalidAssetGuid;
+    std::mutex mutex;
+    std::optional<Scene::PreparedSceneDocument> document;
+    std::uint64_t sourceRevision = 0U;
+    std::string error;
+    bool succeeded = false;
+    bool cancelled = false;
+    std::atomic_bool finished{false};
+};
+
 /// The Entity Editor's Simulate: each scripted object's compiled Blueprint, and the entity as it
 /// was when Play was pressed.
 struct EntitySimulation final {
@@ -342,7 +357,7 @@ bool Editor::OpenEntityEditor(const std::filesystem::path& assetPath) {
 }
 
 bool Editor::IsEntityEditorLoading() const noexcept {
-    return m_pendingEntityOpen != nullptr;
+    return m_pendingEntityOpen != nullptr || m_pendingEntityRevert != nullptr;
 }
 
 void Editor::CompletePendingEntityOpen() {
@@ -482,36 +497,246 @@ bool Editor::SaveEntityEditor() {
 }
 
 bool Editor::RevertEntityEditor() {
-    if (!m_entityEditSession.has_value() || IsEntityEditorLoading()) {
+    if (!m_entityEditSession.has_value() || IsEntityEditorLoading() ||
+        m_entityDocumentActive || !m_documentSceneFactory) {
         return false;
     }
     if (m_saveOpenBlueprint) {
         m_saveOpenBlueprint();   // Revert is the entity's, not the Blueprint's edits
     }
+
+    // Build the replacement in a separate scene. The live document, its selection, history,
+    // simulation and preview state remain untouched until restoration has fully succeeded.
+    m_entityRevertStagingScene = m_documentSceneFactory();
+    if (m_entityRevertStagingScene == nullptr) {
+        m_contentStatusMessage = "Could not create a staging scene to revert this entity.";
+        return false;
+    }
+
+    std::filesystem::path resolvedPath;
+    try {
+        resolvedPath = m_services->GetAssetDatabase().Resolve(m_entityEditSession->guid);
+    } catch (const std::exception& exception) {
+        m_contentStatusMessage = "Could not resolve " + m_entityEditSession->assetPath.filename().string() +
+            " for revert: " + exception.what();
+    } catch (...) {
+        m_contentStatusMessage = "Could not resolve the entity asset for revert.";
+    }
+    if (resolvedPath.empty()) {
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityRevertStagingScene->GetServices());
+        }
+        m_entityRevertStagingScene.reset();
+        return false;
+    }
+
+    auto pending = std::make_shared<PendingEntityRevert>();
+    pending->path = m_entityEditSession->assetPath;
+    pending->guid = m_entityEditSession->guid;
+    m_entityLoadSession = GetLoadingManager().CreateSession();
+    if (m_entityLoadSession == 0U) {
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityRevertStagingScene->GetServices());
+        }
+        m_entityRevertStagingScene.reset();
+        m_contentStatusMessage = "The editor loading service is shutting down.";
+        return false;
+    }
+
+    const std::weak_ptr<PendingEntityRevert> weakPending = pending;
+    const EditorLoadRequestId request = GetLoadingManager().Submit(
+        m_entityLoadSession, 140,
+        [pending, resolvedPath](const EditorLoadCancellation& cancellation,
+                                const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading entity for revert");
+            const std::optional<std::uint64_t> revisionBefore =
+                Scene::ComputePrefabSourceRevision(resolvedPath);
+            if (!revisionBefore.has_value() || cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "Could not read the entity asset or compute its source revision.";
+                return;
+            }
+
+            Scene::SceneSerializer serializer;
+            std::optional<Scene::PreparedSceneDocument> document = serializer.Prepare(resolvedPath);
+            if (!document.has_value() || cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "The entity file is invalid or could not be prepared.";
+                return;
+            }
+
+            progress.Report(EditorLoadStage::Processing, 0.75F, "Preparing replacement entity");
+            const std::optional<std::uint64_t> revisionAfter =
+                Scene::ComputePrefabSourceRevision(resolvedPath);
+            if (!revisionAfter.has_value() || *revisionAfter != *revisionBefore ||
+                cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "The entity file changed while it was being prepared. Please retry.";
+                return;
+            }
+
+            {
+                std::lock_guard lock(pending->mutex);
+                pending->document = std::move(document);
+                pending->sourceRevision = *revisionAfter;
+                pending->succeeded = true;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Waiting to publish reverted entity");
+        },
+        [weakPending](const EditorLoadResult& result) {
+            if (const std::shared_ptr<PendingEntityRevert> state = weakPending.lock()) {
+                {
+                    std::lock_guard lock(state->mutex);
+                    state->cancelled = result.cancelled;
+                    if (!result.succeeded && !result.cancelled && state->error.empty()) {
+                        state->error = result.error;
+                    }
+                }
+                state->finished.store(true, std::memory_order_release);
+            }
+        });
+
+    if (request == 0U) {
+        GetLoadingManager().CancelSession(m_entityLoadSession);
+        m_entityLoadSession = 0U;
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityRevertStagingScene->GetServices());
+        }
+        m_entityRevertStagingScene.reset();
+        m_contentStatusMessage = "The editor loading service rejected the revert request.";
+        return false;
+    }
+
+    m_pendingEntityRevert = std::move(pending);
+    m_contentStatusMessage = "Preparing revert for " + m_entityEditSession->assetPath.filename().string() + "...";
+    return true;
+}
+
+void Editor::CompletePendingEntityRevert() {
+    if (!m_pendingEntityRevert ||
+        !m_pendingEntityRevert->finished.load(std::memory_order_acquire)) {
+        return;
+    }
+
+    const std::shared_ptr<PendingEntityRevert> pending = m_pendingEntityRevert;
+    std::optional<Scene::PreparedSceneDocument> document;
+    std::uint64_t revision = 0U;
+    std::string error;
+    bool succeeded = false;
+    bool cancelled = false;
+    {
+        std::lock_guard lock(pending->mutex);
+        document = std::move(pending->document);
+        revision = pending->sourceRevision;
+        error = pending->error;
+        succeeded = pending->succeeded;
+        cancelled = pending->cancelled;
+    }
+    m_pendingEntityRevert.reset();
+    m_entityLoadSession = 0U;
+
+    const auto discardStagingScene = [this] {
+        if (m_entityRevertStagingScene != nullptr) {
+            if (m_documentSceneClosing) {
+                m_documentSceneClosing(m_entityRevertStagingScene->GetServices());
+            }
+            m_entityRevertStagingScene.reset();
+        }
+    };
+
+    if (!m_entityEditSession.has_value() || m_entityEditSession->guid != pending->guid ||
+        m_entityEditSession->assetPath != pending->path || cancelled) {
+        discardStagingScene();
+        return;
+    }
+    if (!succeeded || !document.has_value() || revision == 0U ||
+        m_entityRevertStagingScene == nullptr) {
+        discardStagingScene();
+        m_contentStatusMessage = error.empty()
+            ? "Could not prepare " + pending->path.filename().string() + " for revert."
+            : "Could not revert " + pending->path.filename().string() + ": " + error;
+        return;
+    }
+
+    Scene::Entity loadedRoot = Scene::kInvalidEntity;
+    try {
+        Core::EngineServices& stagingServices = m_entityRevertStagingScene->GetServices();
+        Scene::IEntityManager& entityManager = stagingServices.GetEntityManager();
+        loadedRoot = stagingServices.GetPrefabSystem().InstantiatePrepared(
+            entityManager, stagingServices.GetSceneGraph(), stagingServices.GetAssetDatabase(),
+            pending->guid, Scene::kInvalidEntity, revision, *document);
+        if (loadedRoot != Scene::kInvalidEntity) {
+            // An Entity Editor edits the source asset itself, not an instance of that asset.
+            if (entityManager.HasComponent<Scene::PrefabInstanceComponent>(loadedRoot)) {
+                entityManager.RemoveComponent<Scene::PrefabInstanceComponent>(loadedRoot);
+            }
+            const std::string assetStem = pending->path.stem().string();
+            if (!assetStem.empty()) {
+                if (entityManager.HasComponent<Scene::NameComponent>(loadedRoot)) {
+                    entityManager.GetComponent<Scene::NameComponent>(loadedRoot).name = assetStem;
+                } else {
+                    entityManager.AddComponent<Scene::NameComponent>(
+                        loadedRoot, Scene::NameComponent{assetStem});
+                }
+            }
+        }
+    } catch (const std::exception& exception) {
+        error = exception.what();
+        loadedRoot = Scene::kInvalidEntity;
+    } catch (...) {
+        error = "Unknown error while restoring the staged entity document.";
+        loadedRoot = Scene::kInvalidEntity;
+    }
+
+    if (loadedRoot == Scene::kInvalidEntity) {
+        discardStagingScene();
+        m_contentStatusMessage = error.empty()
+            ? "Could not restore " + pending->path.filename().string() + "; the current document was kept."
+            : "Could not restore " + pending->path.filename().string() + ": " + error +
+                " The current document was kept.";
+        return;
+    }
+
+    // Only now, after a complete replacement exists, stop previews and retire simulation state
+    // tied to the old scene. A failed read/parse/restore never reaches this point.
+    {
+        const EntityDocumentScope oldDocument(*this);
+        StopAnimationTimelinePreview();
+    }
     if (m_entityEditSession->simulation != nullptr) {
         m_entityEditSession->simulation->scripts.clear();
         m_entityEditSession->simulation.reset();
     }
-    const EntityDocumentScope scope(*this);
-    StopAnimationTimelinePreview();
+
+    std::unique_ptr<Core::DocumentScene> oldScene = std::move(m_entityScene);
+    m_entityScene = std::move(m_entityRevertStagingScene);
+    // The replacement is a fresh document: no selection, undo history, dirty state or transient
+    // component preview from the discarded scene may refer to its entity handles.
+    m_otherDocument = DocumentState{};
+    m_otherDocument.services = &m_entityScene->GetServices();
     m_timeline = AnimationTimelineState{};
+    m_timelineOwnsKeys = false;
     m_componentPropertyPreview.reset();
-    ClearDocumentScene();
-    const Scene::Entity loadedRoot = LoadEntityIntoDocument(m_entityEditSession->guid);
-    if (loadedRoot == Scene::kInvalidEntity) {
-        m_contentStatusMessage = "Could not read " + m_entityEditSession->assetPath.filename().string() + " again.";
-        return false;
+
+    {
+        const EntityDocumentScope replacementDocument(*this);
+        SelectEntity(loadedRoot);
+        m_sceneDirty = false;
     }
     m_entityEditSession->rootEntity = loadedRoot;
     m_entityEditSession->focusPending = true;
-    ClearHistory();
-    m_sceneDirty = false;
-    // Object handles are new; the script text goes back to what is on disk.
     m_entityEditSession->problems.clear();
     m_entityEditSession->compiled = false;
-    return true;
-}
 
+    if (m_documentSceneClosing && oldScene != nullptr) {
+        m_documentSceneClosing(oldScene->GetServices());
+    }
+    oldScene.reset();
+    m_contentStatusMessage = "Reverted " + pending->path.filename().string() + ".";
+}
 bool Editor::CloseEntityEditor(const bool save) {
     if (!m_entityEditSession.has_value()) {
         return false;
@@ -539,6 +764,13 @@ void Editor::FinishEntityEditorClose() {
         m_entityLoadSession = 0U;
     }
     m_pendingEntityOpen.reset();
+    m_pendingEntityRevert.reset();
+    if (m_entityRevertStagingScene != nullptr) {
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityRevertStagingScene->GetServices());
+        }
+        m_entityRevertStagingScene.reset();
+    }
     {
         const EntityDocumentScope scope(*this);
         StopAnimationTimelinePreview();

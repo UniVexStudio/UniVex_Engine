@@ -245,6 +245,7 @@ void Editor::Tick() {
 
     static_cast<void>(m_loadingManager->Update());
     CompletePendingEntityOpen();
+    CompletePendingEntityRevert();
     TickExternalContentWatcher();
 
     const Asset::ProjectChangeSnapshot changeSnapshot = m_services->GetProjectChangeWatcher().GetSnapshot();

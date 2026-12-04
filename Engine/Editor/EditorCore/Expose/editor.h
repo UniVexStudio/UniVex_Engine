@@ -2120,6 +2120,7 @@ private:
     [[nodiscard]] Scene::Entity LoadPreparedEntityIntoDocument(
         Asset::AssetGuid guid, const Scene::PreparedSceneDocument& document, std::uint64_t sourceRevision);
     void CompletePendingEntityOpen();
+    void CompletePendingEntityRevert();
     /// An animation clip's icon (152 x 128, ARGB, the shape of a tile's picture): its skeleton half-way through, from the front, or an
     /// object's path; drawn again when the file changes. Null when the file is not a clip.
 public:
@@ -3833,9 +3834,13 @@ private:
     DocumentSceneClosing m_documentSceneClosing;
     FilePickerHost m_filePickerHost;
     struct PendingEntityOpen;
+    struct PendingEntityRevert;
     std::shared_ptr<PendingEntityOpen> m_pendingEntityOpen;
+    std::shared_ptr<PendingEntityRevert> m_pendingEntityRevert;
     EditorLoadSessionId m_entityLoadSession = 0U;
     std::unique_ptr<Core::DocumentScene> m_entityScene;
+    // Owned and destroyed on the editor thread; worker jobs only prepare file data.
+    std::unique_ptr<Core::DocumentScene> m_entityRevertStagingScene;
     std::optional<MontageEditSession> m_montageEdit;
     /// The material graph the next frame should open (see OpenMaterialGraphEditor).
     std::optional<std::filesystem::path> m_materialGraphOpenRequest;
