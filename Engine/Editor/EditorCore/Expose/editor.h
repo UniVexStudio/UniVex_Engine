@@ -387,6 +387,9 @@ struct RetargetWindowState final {
     std::deque<std::filesystem::path> pendingFolderImports;
     std::size_t pendingImportTotal = 0U;
     std::size_t pendingImportDone = 0U;
+    /// One model's take extraction at a time; completion is published on the editor thread.
+    EditorLoadRequestId importRequest = 0U;
+    std::uint64_t importGeneration = 0U;
     /// Background plan scan; the shared loading manager owns worker lifetime and cancellation.
     EditorLoadSessionId planSession = 0U;
     EditorLoadRequestId planRequest = 0U;
@@ -1251,6 +1254,11 @@ public:
     /// "<file>_<take>.aeanim". A clip newer than the FBX is left alone, so this is cheap to call on
     /// every refresh. Returns the paths written.
     std::vector<std::filesystem::path> ImportModelAnimations(const std::filesystem::path& absoluteSource);
+    /// Extracts model animation takes on the shared loading workers and registers their assets on
+    /// the editor thread. The supplied session owns cancellation and completion lifetime.
+    [[nodiscard]] EditorLoadRequestId RequestImportModelAnimations(
+        const std::filesystem::path& absoluteSource, EditorLoadSessionId session,
+        std::function<void(const EditorLoadResult&, std::vector<std::filesystem::path>)> completion);
 
     /// The Entity Editor's middle area.
     enum class EntityEditorTab : std::uint8_t { Viewport, Scripting, Events };
