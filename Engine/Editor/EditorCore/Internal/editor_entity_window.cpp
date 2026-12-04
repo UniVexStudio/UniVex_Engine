@@ -722,6 +722,7 @@ void Editor::CompletePendingEntityRevert() {
 
     {
         const EntityDocumentScope replacementDocument(*this);
+        InvalidateHierarchyFilterCache();
         SelectEntity(loadedRoot);
         m_sceneDirty = false;
     }
