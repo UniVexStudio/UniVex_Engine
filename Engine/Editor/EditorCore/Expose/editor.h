@@ -3340,6 +3340,11 @@ private:
         std::string linkedLibraryName;
         std::vector<Asset::AssetGuid> linkedLibraryClips;
         bool linkedLibraryBroken = false;
+        EditorLoadSessionId linkedLibraryLoadSession = 0U;
+        EditorLoadRequestId linkedLibraryLoadRequest = 0U;
+        std::uint64_t linkedLibraryLoadGeneration = 0U;
+        Scene::Entity linkedLibraryPlayer = Scene::kInvalidEntity;
+        bool linkedLibraryLoading = false;
         /// Curves view instead of the dope sheet, and which channel it draws (-1: all that move).
         bool curves = false;
         int curveChannel = -1;
