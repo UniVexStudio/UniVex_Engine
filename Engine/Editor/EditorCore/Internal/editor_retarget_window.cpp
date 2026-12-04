@@ -196,6 +196,7 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
                 current.discoveryRequest = 0U;
                 if (!result.succeeded) {
                     if (!result.cancelled) {
+                        current.discoveryFailed = true;
                         current.status = result.error.empty() ? "Retarget animation discovery failed." : result.error;
                         current.statusIsError = true;
                     }
@@ -228,6 +229,7 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
                 current.statusIsError = false;
             });
         if (current.discoveryRequest == 0U) {
+            current.discoveryFailed = true;
             current.status = "Could not queue Retarget animation discovery.";
             current.statusIsError = true;
         }
@@ -446,6 +448,7 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
                 current.discoveryRequest = 0U;
                 if (!result.succeeded) {
                     if (!result.cancelled) {
+                        current.discoveryFailed = true;
                         current.status = result.error.empty() ? "Retarget animation discovery failed." : result.error;
                         current.statusIsError = true;
                     }
@@ -478,6 +481,7 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
                 current.statusIsError = false;
             });
         if (current.discoveryRequest == 0U) {
+            current.discoveryFailed = true;
             current.status = "Could not queue Retarget animation discovery.";
             current.statusIsError = true;
         }
@@ -712,7 +716,8 @@ void Editor::TickRetargetWindow() {
         FinishRetargetJob(window, window.job.get());
     }
     // Embedded take metadata must finish on the worker before planning or importing begins.
-    if (window.discoveryRequest != 0U) {
+    // A failed discovery is fail-closed: do not build a partial plan from incomplete take data.
+    if (window.discoveryRequest != 0U || window.discoveryFailed) {
         return;
     }
     // Drain un-imported folder animation sources incrementally within a per-frame budget so
