@@ -248,7 +248,6 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
         const bool isDir = cleanRel.empty() || directoryEntries.contains(cleanRel.generic_string()) ||
                            std::filesystem::is_directory(project.contentRoot / cleanRel, ec);
         if (isDir) {
-            const std::string key = cleanRel.generic_string();
             const bool alreadyCovered = std::ranges::any_of(
                 selectedFolders, [&](const std::filesystem::path& folder) {
                     return IsRelativePathUnderFolder(cleanRel, folder);
