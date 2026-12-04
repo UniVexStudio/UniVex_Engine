@@ -733,7 +733,7 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
                     pixels->rgba8.data(), static_cast<int>(pixels->width), static_cast<int>(pixels->height));
                 m_textureThumbnailCache.insert_or_assign(cacheKey, textureId);
             });
-        }        });
+        });
     if (request == 0U) {
         m_textureThumbnailCache.emplace(cacheKey, 0U);
     } else {
@@ -1064,7 +1064,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
                 ++m_meshThumbnailGeneration;
                 EditorUiAssets::DeleteDynamicTexture(oldTexture);
             });
-        }        });
+        });
     if (request == 0U) {
         const auto existing = m_meshThumbnailCache.find(cacheKey);
         if (existing != m_meshThumbnailCache.end()) {
@@ -1187,7 +1187,7 @@ std::uintptr_t Editor::GetMaterialThumbnail(const std::filesystem::path& relativ
                     m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
                 }
             });
-        }        });
+        });
     if (request == 0U) {
         m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
         return 0U;
