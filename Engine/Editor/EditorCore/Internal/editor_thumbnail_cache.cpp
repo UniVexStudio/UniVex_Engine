@@ -722,11 +722,13 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
                 m_textureThumbnailCache.insert_or_assign(cacheKey, 0U);
                 return;
             }
-            m_thumbnailGpuWorkQueue.emplace_back([this, cacheKey, pixels, generation, requestToken] {
+            m_thumbnailGpuWorkQueue.emplace_back([this, cacheKey, pixels, generation, refreshGeneration, contentRoot, requestToken] {
                 if (generation != m_textureThumbnailGeneration) return;
                 const auto queued = m_textureThumbnailRequests.find(cacheKey);
                 if (queued == m_textureThumbnailRequests.end() || queued->second != *requestToken) return;
                 m_textureThumbnailRequests.erase(queued);
+                const Asset::ProjectFileSnapshot latest = m_services->GetProjectFileIndex().GetSnapshot();
+                if (latest.refreshGeneration != refreshGeneration || latest.contentRoot != contentRoot) return;
                 const std::uintptr_t textureId = EditorUiAssets::UploadDynamicTexture(
                     pixels->rgba8.data(), static_cast<int>(pixels->width), static_cast<int>(pixels->height));
                 m_textureThumbnailCache.insert_or_assign(cacheKey, textureId);
