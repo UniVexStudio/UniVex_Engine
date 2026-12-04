@@ -212,23 +212,40 @@ Entity PrefabSystem::InstantiatePrepared(
 
     const std::vector<Entity> roots = m_sceneSerializer.RestorePrepared(entityManager, document);
     if (roots.size() != 1U) {
+        // RestorePrepared normally rolls back a failed decode. Still clean up every published
+        // root here: this API promises one prefab root and must not leak a partial result if a
+        // serializer implementation returns an unexpected root set.
+        for (const Entity restoredRoot : roots) {
+            DestroySubtree(entityManager, sceneGraph, restoredRoot);
+        }
         AE_ERROR("PrefabSystem: prepared prefab \"{}\" did not restore exactly one root", path.string());
         return kInvalidEntity;
     }
+
     const Entity root = roots.front();
-    if (entityManager.HasComponent<PrefabInstanceComponent>(root)) {
-        entityManager.RemoveComponent<PrefabInstanceComponent>(root);
-    }
-    entityManager.AddComponent<PrefabInstanceComponent>(
-        root, PrefabInstanceComponent{prefabGuid, {}, sourceRevision, sourceRevision});
-    if (parent != kInvalidEntity) {
-        const bool hasTransform = entityManager.HasComponent<TransformComponent>(root);
-        const bool hasWorldTransform = entityManager.HasComponent<WorldTransformComponent>(root);
-        const bool hasHierarchy = entityManager.HasComponent<HierarchyComponent>(root);
-        if (!hasTransform && !hasWorldTransform && !hasHierarchy) {
-            sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+    try {
+        if (entityManager.HasComponent<PrefabInstanceComponent>(root)) {
+            entityManager.RemoveComponent<PrefabInstanceComponent>(root);
         }
-        sceneGraph.SetParent(entityManager, root, parent);
+        entityManager.AddComponent<PrefabInstanceComponent>(
+            root, PrefabInstanceComponent{prefabGuid, {}, sourceRevision, sourceRevision});
+        if (parent != kInvalidEntity) {
+            const bool hasTransform = entityManager.HasComponent<TransformComponent>(root);
+            const bool hasWorldTransform = entityManager.HasComponent<WorldTransformComponent>(root);
+            const bool hasHierarchy = entityManager.HasComponent<HierarchyComponent>(root);
+            if (!hasTransform && !hasWorldTransform && !hasHierarchy) {
+                sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+            }
+            sceneGraph.SetParent(entityManager, root, parent);
+        }
+    } catch (const std::exception& exception) {
+        AE_ERROR("PrefabSystem: failed to finalize prepared prefab \"{}\": {}", path.string(), exception.what());
+        DestroySubtree(entityManager, sceneGraph, root);
+        return kInvalidEntity;
+    } catch (...) {
+        AE_ERROR("PrefabSystem: failed to finalize prepared prefab \"{}\" due to an unknown exception", path.string());
+        DestroySubtree(entityManager, sceneGraph, root);
+        return kInvalidEntity;
     }
     return root;
 }
