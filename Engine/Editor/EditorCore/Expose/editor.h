@@ -396,6 +396,9 @@ struct RetargetWindowState final {
     /// True when an empty target should auto-pick the first project character; false for explicit
     /// animation-only multi-select or folder batches.
     bool autoSelectDefaultCandidate = true;
+    /// Candidate discovery is only needed for the empty, auto-selecting window; cache it instead of rescanning every frame.
+    std::vector<std::filesystem::path> candidateCache;
+    bool candidateCacheReady = false;
     /// Characters conformed or restored while the window was open: the scene put aside by the
     /// preview still holds their old bones until it is back.
     std::vector<std::filesystem::path> changedModels;
