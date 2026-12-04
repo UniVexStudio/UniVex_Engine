@@ -6870,6 +6870,57 @@ TEST(EditorBlueprintPanelTest, CancellingReplacementKeepsCurrentDocumentOpen) {
     std::filesystem::remove_all(scratch, ec);
 }
 
+TEST(EditorBlueprintPanelTest, RapidDocumentSwitchPublishesOnlyNewestRequest) {
+    const std::filesystem::path scratch =
+        std::filesystem::temp_directory_path() / "ae_blueprint_panel_rapid_switch_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+
+    Asset::BlueprintAsset blueprint;
+    blueprint.parentKind = "Object3D";
+    const std::filesystem::path supersededFile = content / "BP_Superseded.aebp";
+    const std::filesystem::path latestFile = content / "BP_Latest.aebp";
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, supersededFile));
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, latestFile));
+    // Keep the first worker occupied in file reading/parsing long enough for the second
+    // request to supersede it. JSON permits trailing whitespace after the serialized object.
+    {
+        std::ofstream output(supersededFile, std::ios::binary | std::ios::app);
+        ASSERT_TRUE(output.good());
+        constexpr std::size_t kPaddingBytes = 8U * 1024U * 1024U;
+        const std::string padding(kPaddingBytes, ' ');
+        output.write(padding.data(), static_cast<std::streamsize>(padding.size()));
+        ASSERT_TRUE(output.good());
+    }
+
+    Core::EngineConfig config = MakeEditorTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
+        editor.Init();
+        EditorBlueprintPanel panel(editor);
+        const Scene::Entity target = editor.GetDocumentSceneRoot();
+
+        ASSERT_TRUE(panel.Open(supersededFile.string(), target));
+        ASSERT_TRUE(panel.Open(latestFile.string(), target));
+        WaitForBlueprintPanelIdle(editor, panel);
+
+        EXPECT_TRUE(panel.IsOpen());
+        EXPECT_EQ(panel.Path(), latestFile.string())
+            << "a superseded worker completion must not replace the latest document";
+
+        panel.Close();
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::filesystem::remove_all(scratch, ec);
+}
+
 TEST(EditorLoadingManagerTest, DispatchesWorkAndPublishesCompletionOnEditorThread) {
     Threading::ThreadPool threadPool(1U);
     EditorLoadingManager loadingManager(threadPool, 1U);
