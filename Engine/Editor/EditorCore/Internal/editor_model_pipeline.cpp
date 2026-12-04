@@ -614,6 +614,61 @@ std::vector<std::filesystem::path> Editor::ImportModelAnimations(const std::file
                                                extracted.embeddedTakes, extracted.writtenLooseFiles, true);
 }
 
+EditorLoadRequestId Editor::RequestImportModelAnimations(
+    const std::filesystem::path& absoluteSource, const EditorLoadSessionId session,
+    std::function<void(const EditorLoadResult&, std::vector<std::filesystem::path>)> completion) {
+    if (session == 0U || absoluteSource.empty()) {
+        return 0U;
+    }
+
+    const Asset::ProjectFileSnapshot projectSnapshot = m_services->GetProjectFileIndex().GetSnapshot();
+    std::error_code relativeError;
+    std::filesystem::path relativeSource =
+        std::filesystem::relative(absoluteSource, projectSnapshot.contentRoot, relativeError);
+    if (relativeError) {
+        relativeSource.clear();
+    }
+    const bool keepInModel =
+        !relativeSource.empty() && !ReadModelSourceInfoForSource(relativeSource).animationOnly;
+    const std::filesystem::path importedModel =
+        keepInModel ? GetImportedModelPath(relativeSource) : std::filesystem::path{};
+    const bool retargetedCurrent = keepInModel && IsRetargetedModelCurrent(relativeSource);
+
+    struct ImportPayload final {
+        ExtractedModelAnimations extracted;
+    };
+    const auto payload = std::make_shared<ImportPayload>();
+    return m_loadingManager->Submit(
+        session, 35,
+        [payload, absoluteSource, contentRoot = projectSnapshot.contentRoot, importedModel,
+         keepInModel, retargetedCurrent](const EditorLoadCancellation& cancellation,
+                                        const EditorLoadProgressReporter& reporter) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            reporter.Report(EditorLoadStage::Reading, 0.1F, "Reading animation source");
+            payload->extracted = ExtractModelAnimationsOffThread(
+                absoluteSource, contentRoot, importedModel, keepInModel, retargetedCurrent);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            reporter.Report(EditorLoadStage::Finalizing, 0.95F, "Preparing imported animation assets");
+        },
+        [this, payload, completion = std::move(completion)](const EditorLoadResult& result) mutable {
+            std::vector<std::filesystem::path> imported;
+            if (result.succeeded) {
+                const ExtractedModelAnimations& extracted = payload->extracted;
+                imported = RegisterExtractedModelAnimations(
+                    m_services->GetAssetDatabase(), extracted.absoluteSource, extracted.contentRoot,
+                    extracted.importedModel, extracted.keepInModel, extracted.embeddedTakes,
+                    extracted.writtenLooseFiles, true);
+            }
+            if (completion) {
+                completion(result, std::move(imported));
+            }
+        });
+}
+
 EditorModelSourceInfo Editor::ReadModelSourceInfoForSource(const std::filesystem::path& relativeSource) {
     const std::string key = relativeSource.generic_string();
     if (const auto found = m_modelSources.find(key); found != m_modelSources.end()) {
