@@ -443,7 +443,7 @@ void EditorRetargetWindow::Refresh() {
     RetargetWindowState& window = *m_editor.m_retargetWindow;
     const RetargetPlan& plan = window.plan;
     const bool running = window.job.valid();
-    const bool importing = !window.pendingFolderImports.empty();
+    const bool importing = !window.pendingFolderImports.empty() || window.importRequest != 0U;
     const bool discovering = window.discoveryRequest != 0U;
     const bool scanning = window.planRequest != 0U;
     const bool busy = running || importing || discovering || scanning;
