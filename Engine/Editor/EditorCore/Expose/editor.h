@@ -36,6 +36,7 @@
 #include "i_project_file_index.h"
 #include "i_project_change_watcher.h"
 #include "engine_services.h"
+#include "i_scene_serializer.h"
 #include "editor_loading_manager.h"
 #include "document_scene.h"
 #include "i_simulation_control.h"

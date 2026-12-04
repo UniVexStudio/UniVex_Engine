@@ -2300,7 +2300,8 @@ bool Editor::IsLifecycleCommandAllowed() const noexcept {
 
 bool Editor::IsAuthoringCommandAllowed() const noexcept {
     // The Retarget preview has a world of its own: the level stays authorable beside it.
-    return m_state == EditorState::Running && m_playModeState == EditorPlayModeState::Edit && !m_retargetSceneActive;
+    return m_state == EditorState::Running && m_playModeState == EditorPlayModeState::Edit &&
+           !m_retargetSceneActive && !(m_entityDocumentActive && IsEntityEditorLoading());
 }
 
 
