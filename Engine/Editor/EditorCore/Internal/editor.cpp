@@ -246,6 +246,13 @@ void Editor::Tick() {
     }
 
     static_cast<void>(m_loadingManager->Update());
+    // Texture uploads and off-screen thumbnail renders can each stall the frame. Drain at most
+    // one completed thumbnail GPU task per tick; CPU decoding and asset reads remain parallel.
+    if (!m_thumbnailGpuWorkQueue.empty()) {
+        std::function<void()> work = std::move(m_thumbnailGpuWorkQueue.front());
+        m_thumbnailGpuWorkQueue.pop_front();
+        if (work) work();
+    }
     CompletePendingEntityOpen();
     CompletePendingEntityRevert();
     TickExternalContentWatcher();
@@ -1409,6 +1416,7 @@ void Editor::Shutdown() {
         }
     }
     if (m_uiInitialized) {
+        m_thumbnailGpuWorkQueue.clear();
         ClearTextureThumbnailCache();
         ClearMeshThumbnailCache();
         ClearMaterialThumbnailCache();
