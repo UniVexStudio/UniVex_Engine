@@ -3552,8 +3552,10 @@ private:
         Scene::AnimationGraphComponent inlineBefore;
         /// Clip file names by guid, for labels.
         std::unordered_map<std::uint64_t, std::string> clipNames;
-        /// Clips the preview has read, by guid; null for one that could not be read.
+        /// Clips requested by the preview, by guid. A null value is pending or failed; workers
+        /// publish the completed CPU asset only through the editor-thread callback.
         std::unordered_map<std::uint64_t, std::shared_ptr<const Asset::AnimationClipAsset>> clips;
+        EditorLoadSessionId loadSession = 0U;
         /// Assigned or active AnimationSequencer in Outliner whose library feeds this graph.
         Scene::Entity sequencer = Scene::kInvalidEntity;
         /// Modal picker open trigger

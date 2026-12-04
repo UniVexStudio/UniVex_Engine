@@ -264,7 +264,9 @@ Editor::AnimationGraphPanelView Editor::SyncAnimationGraphView() {
         const bool paused = view.previewPaused;
         const float rate = view.previewRate;
         auto clips = std::move(view.clips);
+        const EditorLoadSessionId loadSession = view.loadSession;
         view = AnimationGraphViewState{};
+        view.loadSession = loadSession;
         view.tree = tree;
         if (isTree(tree)) {
             view.sequencer = entityManager.GetComponent<Scene::AnimationGraphComponent>(tree).sequencer;
@@ -321,13 +323,60 @@ const Asset::AnimationClipAsset* Editor::AnimationGraphPreviewClip(const Asset::
         return nullptr;
     }
     auto found = m_animGraph.clips.find(guid.value);
-    if (found == m_animGraph.clips.end()) {
-        auto loaded = std::make_shared<Asset::AnimationClipAsset>();
-        const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(guid);
-        found = m_animGraph.clips.emplace(guid.value, !path.empty() && Asset::LoadAnimationClipAsset(path, *loaded) ? std::move(loaded) : nullptr)
-                    .first;
+    if (found != m_animGraph.clips.end()) {
+        return found->second.get();
     }
-    return found->second.get();
+
+    // Insert the placeholder before submitting so repeated preview steps cannot queue duplicates.
+    const auto [entry, inserted] = m_animGraph.clips.emplace(guid.value, nullptr);
+    if (!inserted) {
+        return entry->second.get();
+    }
+    const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(guid);
+    if (path.empty()) {
+        m_animGraph.status = "Could not locate an animation clip used by this graph.";
+        return nullptr;
+    }
+
+    const auto payload = std::make_shared<TimelineClipLoadPayload>();
+    const std::uint64_t clipKey = guid.value;
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_animGraph.loadSession,
+        55,
+        [payload, path](const EditorLoadCancellation& cancellation,
+                        const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading Animation Graph clip");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing Animation Graph clip");
+            payload->loaded = Asset::LoadAnimationClipAsset(path, payload->clip);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            if (!payload->loaded) {
+                throw std::runtime_error("The Animation Graph clip could not be read.");
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing Animation Graph clip");
+        },
+        [this, payload, clipKey](const EditorLoadResult& result) {
+            const auto current = m_animGraph.clips.find(clipKey);
+            if (current == m_animGraph.clips.end()) {
+                return;
+            }
+            if (!result.succeeded || !payload->loaded) {
+                m_animGraph.status = result.error.empty()
+                    ? "An Animation Graph clip could not be loaded."
+                    : result.error;
+                return;
+            }
+            current->second = std::make_shared<Asset::AnimationClipAsset>(std::move(payload->clip));
+            m_animGraph.status.clear();
+        });
+    if (request == 0U) {
+        m_animGraph.status = "Could not queue an Animation Graph clip load.";
+    }
+    return nullptr;
 }
 
 void Editor::StepAnimationGraphPreview(const double deltaSeconds) {
