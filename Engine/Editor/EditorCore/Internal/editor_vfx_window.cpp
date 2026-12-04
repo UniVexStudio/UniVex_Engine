@@ -383,7 +383,7 @@ bool Editor::RequestOpenVfxEditor(const std::filesystem::path& absolutePath) {
             m_vfxEdit = std::move(session);
             m_vfxEdit->previewWorld.SetProjectRoot(
                 m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path());
-            static_cast<void>(CompileVfxEditor());
+            static_cast<void>(RequestCompileVfxEditor());
             m_contentStatusMessage = "Opened " + absolutePath.filename().string() +
                 " in the Particle System Editor.";
         });
@@ -414,6 +414,9 @@ bool Editor::SaveVfxEditor() {
 }
 
 void Editor::CloseVfxEditor() {
+    if (m_vfxEdit != nullptr && m_vfxEdit->compileSession != 0U) {
+        m_loadingManager->CancelSession(m_vfxEdit->compileSession);
+    }
     ++m_vfxOpenGeneration;
     if (m_vfxOpenRequest != 0U) {
         m_loadingManager->Cancel(m_vfxOpenRequest);
@@ -457,7 +460,7 @@ bool Editor::EditVfxSystem(const std::function<void(Asset::ParticleSystemAsset&)
     if (session.soloEmitter.has_value() && *session.soloEmitter >= session.system.emitters.size()) {
         session.soloEmitter.reset();
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -472,7 +475,7 @@ bool Editor::UndoVfxEdit() {
     if (session.selectedEmitter >= session.system.emitters.size() && !session.system.emitters.empty()) {
         session.selectedEmitter = session.system.emitters.size() - 1U;
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -487,7 +490,7 @@ bool Editor::RedoVfxEdit() {
     if (session.selectedEmitter >= session.system.emitters.size() && !session.system.emitters.empty()) {
         session.selectedEmitter = session.system.emitters.size() - 1U;
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -511,6 +514,87 @@ bool Editor::CompileVfxEditor() {
                                                                 : " compile errors - preview keeps the last good version.");
     }
     return ok;
+}
+
+bool Editor::RequestCompileVfxEditor() {
+    if (m_vfxEdit == nullptr) {
+        return false;
+    }
+    VfxEditSession& session = *m_vfxEdit;
+    if (session.compileRequest != 0U) {
+        m_loadingManager->Cancel(session.compileRequest);
+        session.compileRequest = 0U;
+    }
+    if (session.compileSession == 0U) {
+        session.compileSession = m_loadingManager->CreateSession();
+    }
+    if (session.compileSession == 0U) {
+        session.status = "Could not create a VFX compilation session.";
+        return false;
+    }
+
+    struct CompilePayload final {
+        Asset::ParticleSystemAsset system;
+        std::vector<VFX::ParticleCompileMessage> messages;
+        bool compiled = false;
+    };
+    const auto payload = std::make_shared<CompilePayload>();
+    payload->system = session.system;
+    const std::optional<std::size_t> solo = session.soloEmitter;
+    const std::filesystem::path projectRoot = session.previewWorld.GetProjectRoot();
+    const std::filesystem::path documentPath = session.path;
+    const std::uint64_t generation = ++session.compileGeneration;
+    session.status = "Compiling particle system...";
+    session.compileRequest = m_loadingManager->Submit(
+        session.compileSession, 60,
+        [payload, solo, projectRoot](const EditorLoadCancellation& cancellation,
+                                     const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Processing, 0.2F, "Compiling particle emitters");
+            payload->compiled = CompileSystem(payload->system, solo, projectRoot, payload->messages);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing particle programs");
+        },
+        [this, payload, documentPath, generation](const EditorLoadResult& result) {
+            if (m_vfxEdit == nullptr || m_vfxEdit->path != documentPath ||
+                m_vfxEdit->compileGeneration != generation) {
+                return;
+            }
+            VfxEditSession& current = *m_vfxEdit;
+            current.compileRequest = 0U;
+            if (!result.succeeded) {
+                if (!result.cancelled) {
+                    current.status = result.error.empty()
+                        ? "Particle compilation failed."
+                        : result.error;
+                }
+                return;
+            }
+            current.compileMessages = std::move(payload->messages);
+            if (payload->compiled) {
+                current.lastGoodSystem = std::move(payload->system);
+                current.hasGoodSystem = true;
+                current.status = "Compiled.";
+                RestartVfxPreview();
+                return;
+            }
+            const auto errors = std::ranges::count_if(
+                current.compileMessages, [](const VFX::ParticleCompileMessage& message) {
+                    return message.severity == VFX::ParticleCompileMessage::Severity::Error;
+                });
+            current.status = std::to_string(errors) +
+                (errors == 1 ? " compile error - preview keeps the last good version."
+                             : " compile errors - preview keeps the last good version.");
+        });
+    if (session.compileRequest == 0U) {
+        session.status = "Could not queue particle compilation.";
+        return false;
+    }
+    return true;
 }
 
 void Editor::PlayVfxPreview() {

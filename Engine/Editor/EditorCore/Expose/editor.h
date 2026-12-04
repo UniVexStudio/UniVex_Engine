@@ -1747,6 +1747,9 @@ public:
         std::uint32_t restartCounter = 0U;
         std::vector<float> lastEmitterCpuMs;
         std::size_t lastInstancesDrawn = 0U;
+        EditorLoadSessionId compileSession = 0U;
+        EditorLoadRequestId compileRequest = 0U;
+        std::uint64_t compileGeneration = 0U;
     };
 
     /// Computes the elevated world-space origin above the y = 0 studio floor for a VFX system's fixed bounds.
@@ -1770,6 +1773,8 @@ public:
     /// Compiles every enabled emitter (only the solo emitter while one is soloed). Returns true
     /// when there are no errors; only then does the preview switch to the new system.
     [[nodiscard]] bool CompileVfxEditor();
+    /// Compiles an owned system snapshot on a worker and publishes results on the editor thread.
+    [[nodiscard]] bool RequestCompileVfxEditor();
     void PlayVfxPreview();
     void PauseVfxPreview() noexcept;
     /// Stops preview playback and resets the simulation cleanly back to `t = 0`.

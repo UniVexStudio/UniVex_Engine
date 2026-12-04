@@ -3,6 +3,8 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <array>
 #include <memory>
 #include <cmath>
@@ -201,6 +203,18 @@ protected:
         return m_editor->CreateParticleSystemAsset(m_dir, "VFX_Sparks", ParticleTemplateKind::Sparks);
     }
 
+    void WaitForVfxCompile() {
+        for (int attempt = 0; attempt < 2000; ++attempt) {
+            m_editor->Tick();
+            const Editor::VfxEditSession* const session = m_editor->VfxEditSessionPtr();
+            if (session == nullptr || session->compileRequest == 0U) {
+                return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        FAIL() << "VFX compilation did not complete within the test timeout.";
+    }
+
     std::unique_ptr<Core::EngineCore> m_engine;
     std::unique_ptr<Editor> m_editor;
     std::filesystem::path m_dir;
@@ -323,6 +337,7 @@ TEST_F(VfxEditorSessionTest, CompileError_ReportsOnRenderStageAndPreviewKeepsLas
             return m.type == ParticleModuleType::SpriteRenderer;
         });
     }));
+    WaitForVfxCompile();
 
     const bool hasError = std::any_of(session->compileMessages.begin(), session->compileMessages.end(), [](const auto& m) {
         return m.severity == VFX::ParticleCompileMessage::Severity::Error;
@@ -341,6 +356,7 @@ TEST_F(VfxEditorSessionTest, CompileError_ReportsOnRenderStageAndPreviewKeepsLas
 
     // Undo repairs it: no errors, a fresh preview.
     ASSERT_TRUE(m_editor->UndoVfxEdit());
+    WaitForVfxCompile();
     EXPECT_TRUE(std::none_of(session->compileMessages.begin(), session->compileMessages.end(), [](const auto& m) {
         return m.severity == VFX::ParticleCompileMessage::Severity::Error;
     }));
