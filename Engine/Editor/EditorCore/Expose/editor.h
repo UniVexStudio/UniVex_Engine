@@ -3369,8 +3369,13 @@ private:
             Scene::Entity entity = Scene::kInvalidEntity;
             Asset::AssetGuid meshGuid{};
             std::vector<std::string> names;
+            EditorLoadRequestId loadRequest = 0U;
+            std::uint64_t generation = 0U;
+            bool loading = false;
+            bool loadFailed = false;
         };
         std::vector<MorphTargetNames> morphTargetNames;
+        std::uint64_t morphNamesGeneration = 0U;
         /// Blend-shape tracks the last preview could not play - no object with that name, an object
         /// with no shapes, or a key count that does not match its mesh - shown in the bottom bar.
         std::size_t morphTracksNotPlaying = 0U;

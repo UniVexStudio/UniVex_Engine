@@ -48,6 +48,11 @@ struct TimelineClipLoadPayload final {
     bool loaded = false;
 };
 
+struct TimelineMorphNamesPayload final {
+    std::vector<std::string> names;
+    bool loaded = false;
+};
+
 } // namespace
 
 void Editor::StopAnimationTimelinePreview() {
@@ -100,26 +105,132 @@ std::span<const std::string> Editor::TimelineMorphTargetNames(const Scene::Entit
     if (meshGuid == Asset::AssetGuid{} || meshGuid == Asset::kInvalidAssetGuid) {
         return {};
     }
-    for (const AnimationTimelineState::MorphTargetNames& cached : m_timeline.morphTargetNames) {
+    for (AnimationTimelineState::MorphTargetNames& cached : m_timeline.morphTargetNames) {
         if (cached.entity == entity && cached.meshGuid == meshGuid) {
+            if (!cached.loading && !cached.loadFailed && cached.loadRequest == 0U) {
+                // A previous clip switch may have cancelled the request while keeping the cache entry.
+                const std::filesystem::path retryPath = m_services->GetAssetDatabase().Resolve(meshGuid);
+                if (!retryPath.empty()) {
+                    const auto payload = std::make_shared<TimelineMorphNamesPayload>();
+                    const std::uint64_t generation = ++m_timeline.morphNamesGeneration;
+                    cached.generation = generation;
+                    cached.loading = true;
+                    cached.loadRequest = m_loadingManager->Submit(
+                        m_timeline.loadSession,
+                        35,
+                        [payload, retryPath](const EditorLoadCancellation& cancellation,
+                                             const EditorLoadProgressReporter& progress) {
+                            if (cancellation.IsCancellationRequested()) {
+                                return;
+                            }
+                            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading mesh morph targets");
+                            Asset::MeshAsset mesh;
+                            payload->loaded = Asset::LoadMeshAsset(retryPath, mesh);
+                            if (cancellation.IsCancellationRequested()) {
+                                return;
+                            }
+                            if (!payload->loaded) {
+                                throw std::runtime_error("Could not read the mesh morph targets.");
+                            }
+                            payload->names.reserve(mesh.morphTargets.size());
+                            for (const Asset::MeshMorphTarget& target : mesh.morphTargets) {
+                                payload->names.push_back(target.name);
+                            }
+                            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing morph targets");
+                        },
+                        [this, payload, entity, meshGuid, generation](const EditorLoadResult& result) {
+                            const auto current = std::ranges::find_if(
+                                m_timeline.morphTargetNames,
+                                [entity, meshGuid, generation](const AnimationTimelineState::MorphTargetNames& item) {
+                                    return item.entity == entity && item.meshGuid == meshGuid &&
+                                           item.generation == generation;
+                                });
+                            if (current == m_timeline.morphTargetNames.end()) {
+                                return;
+                            }
+                            current->loading = false;
+                            current->loadRequest = 0U;
+                            current->loadFailed = !result.succeeded || !payload->loaded;
+                            if (!current->loadFailed) {
+                                current->names = std::move(payload->names);
+                            }
+                        });
+                    if (cached.loadRequest == 0U) {
+                        cached.loading = false;
+                        cached.loadFailed = true;
+                    }
+                } else {
+                    cached.loadFailed = true;
+                }
+            }
             return cached.names;
         }
     }
 
-    // A .aemodel is read once per object per mesh, never per frame: the target NAMES are all this
-    // needs, and a face mesh carries as many deltas as it does vertices.
+    // Only CPU-side morph names are needed here. Read and parse the model on a worker; the
+    // editor-thread completion publishes the compact name list into this bounded cache.
     AnimationTimelineState::MorphTargetNames entry;
     entry.entity = entity;
     entry.meshGuid = meshGuid;
-    Asset::MeshAsset mesh;
     const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(meshGuid);
-    if (!path.empty() && Asset::LoadMeshAsset(path, mesh)) {
-        entry.names.reserve(mesh.morphTargets.size());
-        for (const Asset::MeshMorphTarget& target : mesh.morphTargets) {
-            entry.names.push_back(target.name);
+    if (path.empty()) {
+        entry.loadFailed = true;
+    } else {
+        const auto payload = std::make_shared<TimelineMorphNamesPayload>();
+        const std::uint64_t generation = ++m_timeline.morphNamesGeneration;
+        entry.generation = generation;
+        entry.loading = true;
+        entry.loadRequest = m_loadingManager->Submit(
+            m_timeline.loadSession,
+            35,
+            [payload, path](const EditorLoadCancellation& cancellation,
+                            const EditorLoadProgressReporter& progress) {
+                if (cancellation.IsCancellationRequested()) {
+                    return;
+                }
+                progress.Report(EditorLoadStage::Reading, 0.15F, "Reading mesh morph targets");
+                Asset::MeshAsset mesh;
+                payload->loaded = Asset::LoadMeshAsset(path, mesh);
+                if (cancellation.IsCancellationRequested()) {
+                    return;
+                }
+                if (!payload->loaded) {
+                    throw std::runtime_error("Could not read the mesh morph targets.");
+                }
+                payload->names.reserve(mesh.morphTargets.size());
+                for (const Asset::MeshMorphTarget& target : mesh.morphTargets) {
+                    payload->names.push_back(target.name);
+                }
+                progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing morph targets");
+            },
+            [this, payload, entity, meshGuid, generation](const EditorLoadResult& result) {
+                const auto current = std::ranges::find_if(
+                    m_timeline.morphTargetNames,
+                    [entity, meshGuid, generation](const AnimationTimelineState::MorphTargetNames& item) {
+                        return item.entity == entity && item.meshGuid == meshGuid &&
+                               item.generation == generation;
+                    });
+                if (current == m_timeline.morphTargetNames.end()) {
+                    return;
+                }
+                current->loading = false;
+                current->loadRequest = 0U;
+                current->loadFailed = !result.succeeded || !payload->loaded;
+                if (!current->loadFailed) {
+                    current->names = std::move(payload->names);
+                }
+            });
+        if (entry.loadRequest == 0U) {
+            entry.loading = false;
+            entry.loadFailed = true;
         }
     }
+
     if (m_timeline.morphTargetNames.size() >= kMorphNameCacheSize) {
+        const AnimationTimelineState::MorphTargetNames& oldest = m_timeline.morphTargetNames.front();
+        if (oldest.loadRequest != 0U) {
+            m_loadingManager->Cancel(oldest.loadRequest);
+        }
         m_timeline.morphTargetNames.erase(m_timeline.morphTargetNames.begin());
     }
     m_timeline.morphTargetNames.push_back(std::move(entry));
@@ -194,7 +305,11 @@ void Editor::PreviewAnimationTimelineMorphs(const Asset::AnimationClipAsset& cli
             m_timeline.morphPreview.push_back(std::move(target));
         }
     }
-    m_timeline.morphTracksNotPlaying = preview.unresolvedTracks;
+    const bool morphNamesLoading = std::ranges::any_of(
+        m_timeline.morphTargetNames,
+        [](const AnimationTimelineState::MorphTargetNames& item) { return item.loading; });
+    // While mesh names are still being read, an empty cache entry is not evidence of a broken track.
+    m_timeline.morphTracksNotPlaying = morphNamesLoading ? 0U : preview.unresolvedTracks;
 
     for (const TimelineMorphWrite& write : preview.writes) {
         if (!entityManager.IsAlive(write.entity) ||
@@ -266,6 +381,13 @@ Editor::AnimationTimelineView Editor::SyncAnimationTimeline() {
         // worker may still finish its file read, but its completion can no longer publish here.
         if (m_timeline.loadSession != 0U) {
             m_loadingManager->CancelSession(m_timeline.loadSession);
+        }
+        for (AnimationTimelineState::MorphTargetNames& morph : m_timeline.morphTargetNames) {
+            if (morph.loading) {
+                morph.loading = false;
+                morph.loadRequest = 0U;
+                ++morph.generation;
+            }
         }
         m_timeline.loadSession = m_loadingManager->CreateSession();
         m_timeline.loadRequest = 0U;

@@ -727,11 +727,13 @@ void Editor::CompletePendingEntityRevert() {
     m_otherDocument = DocumentState{};
     m_otherDocument.services = &m_entityScene->GetServices();
     const std::uint64_t nextTimelineLoadGeneration = m_timeline.loadGeneration + 1U;
+    const std::uint64_t nextMorphNamesGeneration = m_timeline.morphNamesGeneration + 1U;
     if (m_timeline.loadSession != 0U) {
         GetLoadingManager().CancelSession(m_timeline.loadSession);
     }
     m_timeline = AnimationTimelineState{};
     m_timeline.loadGeneration = nextTimelineLoadGeneration;
+    m_timeline.morphNamesGeneration = nextMorphNamesGeneration;
     m_timeline.loadSession = GetLoadingManager().CreateSession();
     m_timelineOwnsKeys = false;
 
@@ -791,11 +793,13 @@ void Editor::FinishEntityEditorClose() {
         StopAnimationTimelinePreview();
     }
     const std::uint64_t nextTimelineLoadGeneration = m_timeline.loadGeneration + 1U;
+    const std::uint64_t nextMorphNamesGeneration = m_timeline.morphNamesGeneration + 1U;
     if (m_timeline.loadSession != 0U) {
         GetLoadingManager().CancelSession(m_timeline.loadSession);
     }
     m_timeline = AnimationTimelineState{};
     m_timeline.loadGeneration = nextTimelineLoadGeneration;
+    m_timeline.morphNamesGeneration = nextMorphNamesGeneration;
     m_timeline.loadSession = GetLoadingManager().CreateSession();
     m_timelineOwnsKeys = false;
     m_componentPropertyPreview.reset();
