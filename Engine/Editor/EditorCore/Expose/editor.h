@@ -392,6 +392,9 @@ struct RetargetWindowState final {
     EditorLoadRequestId planRequest = 0U;
     std::uint64_t planGeneration = 0U;
     std::shared_ptr<Progress> planProgress = std::make_shared<Progress>();
+    /// Embedded animation metadata is read off-thread before Retarget planning can begin.
+    EditorLoadRequestId discoveryRequest = 0U;
+    std::uint64_t discoveryGeneration = 0U;
     std::filesystem::path planModelFile;
     /// True when an empty target should auto-pick the first project character; false for explicit
     /// animation-only multi-select or folder batches.
