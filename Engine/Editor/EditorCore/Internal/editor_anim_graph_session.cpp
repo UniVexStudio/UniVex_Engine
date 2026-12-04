@@ -17,6 +17,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -39,6 +40,11 @@ using Kind = Scene::AnimationGraphNodeKind;
 using Scene::AnimationGraphNode;
 using Scene::AnimationParameterType;
 using Scene::AnimationParameter;
+
+struct AnimationGraphClipLoadPayload final {
+    Asset::AnimationClipAsset clip;
+    bool loaded = false;
+};
 
 } // namespace
 
@@ -338,7 +344,7 @@ const Asset::AnimationClipAsset* Editor::AnimationGraphPreviewClip(const Asset::
         return nullptr;
     }
 
-    const auto payload = std::make_shared<TimelineClipLoadPayload>();
+    const auto payload = std::make_shared<AnimationGraphClipLoadPayload>();
     const std::uint64_t clipKey = guid.value;
     const EditorLoadRequestId request = m_loadingManager->Submit(
         m_animGraph.loadSession,
