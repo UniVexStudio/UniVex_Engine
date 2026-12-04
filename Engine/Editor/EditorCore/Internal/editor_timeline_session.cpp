@@ -244,9 +244,17 @@ Editor::AnimationTimelineView Editor::SyncAnimationTimeline() {
         // Switching away keeps the work: edits not yet saved are written to their clip first.
         if (m_timeline.dirty && m_timeline.clip != nullptr) {
             const std::filesystem::path previous = m_services->GetAssetDatabase().Resolve(m_timeline.clipGuid);
-            if (!previous.empty() && Asset::SaveAnimationClipAsset(*m_timeline.clip, previous)) {
-                m_timeline.status = "Saved your edits to " + utf8Filename(previous);
+            if (previous.empty() || !Asset::SaveAnimationClipAsset(*m_timeline.clip, previous)) {
+                // Do not switch clips or clear the edit history when the outgoing document cannot
+                // be saved. Keep the in-memory document dirty so the user can retry the save.
+                m_timeline.status = previous.empty()
+                    ? "Could not locate the current animation clip; your edits are still unsaved."
+                    : "Could not save " + utf8Filename(previous) + "; your edits are still unsaved.";
+                StopAnimationTimelinePreview();
+                view.player = Scene::kInvalidEntity;
+                return view;
             }
+            m_timeline.status = "Saved your edits to " + utf8Filename(previous);
         }
         const Scene::Entity keep = m_timeline.player;
         StopAnimationTimelinePreview();
