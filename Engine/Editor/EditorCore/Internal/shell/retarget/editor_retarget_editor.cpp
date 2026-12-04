@@ -449,7 +449,7 @@ void EditorRetargetWindow::Refresh() {
     const bool busy = running || importing || discovering || scanning;
 
     // The character picker follows the project's rigged characters.
-    const std::vector<std::filesystem::path> candidates = m_editor.RetargetCandidates();
+    const std::vector<std::filesystem::path>& candidates = window.candidateCache;
     if (candidates != m_candidates && m_character) {
         m_candidates = candidates;
         std::vector<std::string> items{"Animation skeleton only (no mesh)"};
