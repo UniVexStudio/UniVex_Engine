@@ -2101,6 +2101,9 @@ private:
         std::string highlightBone;
         /// How tall the character stands (metres), for framing it.
         float figureHeight = 1.8F;
+        EditorLoadSessionId loadSession = 0U;
+        EditorLoadRequestId loadRequest = 0U;
+        std::uint64_t loadGeneration = 0U;
     };
     /// Makes the preview's own world. False when the editor cannot make one.
     [[nodiscard]] bool BeginRetargetPreview();
@@ -2116,7 +2119,8 @@ private:
     bool m_retargetSceneActive = false;
     /// Builds the world: a sun and the character alone, in the middle (the studio view draws the rest).
     void RebuildRetargetPreview(const RetargetPlan& plan, const std::filesystem::path& modelFile);
-    void BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::filesystem::path& modelFile);
+    void BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::filesystem::path& modelFile,
+                                   const std::shared_ptr<void>& preparedAssets);
     /// The Retarget window's work, called every frame while it is open: a finished job's result,
     /// a fresh plan (and preview) when the character or the files changed.
     void TickRetargetWindow();

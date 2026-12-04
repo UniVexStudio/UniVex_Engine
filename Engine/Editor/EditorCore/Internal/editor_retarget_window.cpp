@@ -541,6 +541,12 @@ void Editor::TickRetargetWindow() {
         window.planStale = true;
     }
     if (window.planStale && !window.job.valid()) {
+        // A new target/plan invalidates any preview preparation still reading the previous files.
+        if (m_retargetPreview.has_value() && m_retargetPreview->loadRequest != 0U) {
+            ++m_retargetPreview->loadGeneration;
+            m_loadingManager->Cancel(m_retargetPreview->loadRequest);
+            m_retargetPreview->loadRequest = 0U;
+        }
         if (window.planRequest != 0U) {
             ++window.planGeneration;
             m_loadingManager->Cancel(window.planRequest);
