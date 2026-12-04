@@ -19,6 +19,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -41,6 +42,11 @@ namespace {
 /// How many previewed objects' blend-shape name lists are kept: an editor session previews the
 /// faces around one character, and a bound stops a long session from holding every mesh it saw.
 constexpr std::size_t kMorphNameCacheSize = 64U;
+
+struct TimelineClipLoadPayload final {
+    Asset::AnimationClipAsset clip;
+    bool loaded = false;
+};
 
 } // namespace
 
@@ -256,6 +262,16 @@ Editor::AnimationTimelineView Editor::SyncAnimationTimeline() {
             }
             m_timeline.status = "Saved your edits to " + utf8Filename(previous);
         }
+        // Invalidate the previous request before changing the document identity. A cancelled
+        // worker may still finish its file read, but its completion can no longer publish here.
+        if (m_timeline.loadSession != 0U) {
+            m_loadingManager->CancelSession(m_timeline.loadSession);
+        }
+        m_timeline.loadSession = m_loadingManager->CreateSession();
+        m_timeline.loadRequest = 0U;
+        m_timeline.loading = false;
+        ++m_timeline.loadGeneration;
+
         const Scene::Entity keep = m_timeline.player;
         StopAnimationTimelinePreview();
         m_timeline.player = keep;
@@ -285,13 +301,57 @@ Editor::AnimationTimelineView Editor::SyncAnimationTimeline() {
         player.currentTimeSeconds = 0.0F;
         player.hasStartPose = false;
         if (player.clip != Asset::AssetGuid{}) {
-            auto loaded = std::make_shared<Asset::AnimationClipAsset>();
             const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(player.clip);
-            if (!path.empty() && Asset::LoadAnimationClipAsset(path, *loaded)) {
-                m_timeline.clip = std::move(loaded);
+            if (path.empty()) {
+                m_timeline.loadError = "Could not locate animation clip.";
+                m_timeline.status = m_timeline.loadError;
             } else {
-                m_timeline.loadError = path.empty() ? std::string{"Could not locate animation clip."}
-                                                    : "Could not read " + utf8Filename(path) + ".";
+                const auto payload = std::make_shared<TimelineClipLoadPayload>();
+                const Asset::AssetGuid requestedClip = player.clip;
+                const std::uint64_t generation = m_timeline.loadGeneration;
+                m_timeline.loading = true;
+                m_timeline.status = "Loading animation clip...";
+                m_timeline.loadRequest = m_loadingManager->Submit(
+                    m_timeline.loadSession,
+                    60,
+                    [payload, path](const EditorLoadCancellation& cancellation,
+                                    const EditorLoadProgressReporter& progress) {
+                        if (cancellation.IsCancellationRequested()) {
+                            return;
+                        }
+                        progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation clip");
+                        progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing animation clip");
+                        payload->loaded = Asset::LoadAnimationClipAsset(path, payload->clip);
+                        if (cancellation.IsCancellationRequested()) {
+                            return;
+                        }
+                        if (!payload->loaded) {
+                            throw std::runtime_error("The file does not contain a valid animation clip.");
+                        }
+                        progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing animation clip");
+                    },
+                    [this, payload, requestedClip, generation](const EditorLoadResult& result) {
+                        if (m_timeline.loadGeneration != generation || m_timeline.clipGuid != requestedClip) {
+                            return;
+                        }
+                        m_timeline.loadRequest = 0U;
+                        m_timeline.loading = false;
+                        if (!result.succeeded || !payload->loaded) {
+                            m_timeline.loadError = result.error.empty()
+                                ? "Could not read the requested animation clip."
+                                : result.error;
+                            m_timeline.status = m_timeline.loadError;
+                            return;
+                        }
+                        m_timeline.clip = std::make_shared<Asset::AnimationClipAsset>(std::move(payload->clip));
+                        m_timeline.loadError.clear();
+                        m_timeline.status = "Animation clip loaded.";
+                    });
+                if (m_timeline.loadRequest == 0U) {
+                    m_timeline.loading = false;
+                    m_timeline.loadError = "Could not queue animation clip loading.";
+                    m_timeline.status = m_timeline.loadError;
+                }
             }
         }
     }

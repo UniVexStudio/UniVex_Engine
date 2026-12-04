@@ -3249,6 +3249,11 @@ private:
     struct AnimationTimelineState final {
         Scene::Entity player = Scene::kInvalidEntity;
         Asset::AssetGuid clipGuid{};
+        /// The active asynchronous clip read. A fresh session and generation isolate every switch.
+        EditorLoadSessionId loadSession = 0U;
+        EditorLoadRequestId loadRequest = 0U;
+        std::uint64_t loadGeneration = 0U;
+        bool loading = false;
         std::shared_ptr<const Asset::AnimationClipAsset> clip;
         /// The clip `clip` replaced this frame, kept alive until the next one: the frame's drawing
         /// still reads it through a plain pointer.
