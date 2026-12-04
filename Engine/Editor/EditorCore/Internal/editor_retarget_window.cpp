@@ -530,10 +530,17 @@ void Editor::TickRetargetWindow() {
         }
         return;
     }
-    const std::vector<std::filesystem::path> candidates = RetargetCandidates();
-    if (window.autoSelectDefaultCandidate && window.target.empty() && !candidates.empty() && window.animations.empty()) {
-        window.target = candidates.front();
-        window.planStale = true;
+    // Candidate discovery is only relevant to a blank, auto-selecting window. Build it once
+    // rather than walking the model-source map and project snapshot on every editor frame.
+    if (window.autoSelectDefaultCandidate && window.target.empty() && window.animations.empty()) {
+        if (!window.candidateCacheReady) {
+            window.candidateCache = RetargetCandidates();
+            window.candidateCacheReady = true;
+        }
+        if (!window.candidateCache.empty()) {
+            window.target = window.candidateCache.front();
+            window.planStale = true;
+        }
     }
     // The Rig Brain finished training: plan again with it.
     if (!window.plan.usedBrain && window.plan.modelReadable && Retarget::IsDefaultRigBrainReady() &&
