@@ -513,6 +513,38 @@ TEST_F(PrefabSystemTest, InstantiateWithRevision_StampsRevisionAndRejectsZero) {
     std::filesystem::remove(prefabPath);
 }
 
+TEST_F(PrefabSystemTest, InstantiatePrepared_PreservesRevisionAndPrefabInstanceMetadata) {
+    const Entity source = entityManager.CreateEntity();
+    entityManager.AddComponent<MeshComponent>(source, MeshComponent{Asset::AssetGuid{31}, Asset::AssetGuid{32}});
+    const std::filesystem::path prefabPath = "ae_prefab_tests_prepared.aeprefab";
+    std::filesystem::remove(prefabPath);
+    const Asset::AssetGuid guid = prefabSystem.SavePrefab(entityManager, assetDatabase, source, prefabPath);
+    ASSERT_NE(guid, Asset::kInvalidAssetGuid);
+
+    SceneSerializer serializer;
+    const auto prepared = serializer.Prepare(prefabPath);
+    ASSERT_TRUE(prepared.has_value());
+    const std::optional<std::uint64_t> revision = ComputePrefabSourceRevision(prefabPath);
+    ASSERT_TRUE(revision.has_value());
+
+    const Entity instance = prefabSystem.InstantiatePrepared(
+        entityManager, sceneGraph, assetDatabase, guid, kInvalidEntity, *revision, *prepared);
+    ASSERT_NE(instance, kInvalidEntity);
+    EXPECT_EQ(entityManager.GetComponent<MeshComponent>(instance).meshGuid, Asset::AssetGuid{31});
+    ASSERT_TRUE(entityManager.HasComponent<PrefabInstanceComponent>(instance));
+    const PrefabInstanceComponent& metadata = entityManager.GetComponent<PrefabInstanceComponent>(instance);
+    EXPECT_EQ(metadata.sourcePrefabGuid, guid);
+    EXPECT_EQ(metadata.sourceRevision, *revision);
+    EXPECT_EQ(metadata.instanceRevision, *revision);
+
+    const std::size_t beforeInvalid = entityManager.GetEntityCount();
+    EXPECT_EQ(prefabSystem.InstantiatePrepared(
+                  entityManager, sceneGraph, assetDatabase, guid, kInvalidEntity, 0U, *prepared),
+              kInvalidEntity);
+    EXPECT_EQ(entityManager.GetEntityCount(), beforeInvalid);
+    std::filesystem::remove(prefabPath);
+}
+
 TEST_F(PrefabSystemTest, InstantiateTwice_ProducesIndependentEntities) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<Rigid3DComponent>(source, Rigid3DComponent{1.0F, false});

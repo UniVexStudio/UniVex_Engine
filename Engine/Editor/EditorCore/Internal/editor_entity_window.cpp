@@ -241,7 +241,14 @@ bool Editor::OpenEntityEditor(const std::filesystem::path& assetPath) {
     auto pending = std::make_shared<PendingEntityOpen>();
     pending->path = assetPath;
     pending->guid = guid;
-    const std::filesystem::path resolvedPath = m_services->GetAssetDatabase().Resolve(guid);
+    std::filesystem::path resolvedPath;
+    try {
+        resolvedPath = m_services->GetAssetDatabase().Resolve(guid);
+    } catch (const std::exception& exception) {
+        m_contentStatusMessage = "Could not resolve " + assetPath.filename().string() + ": " + exception.what();
+    } catch (...) {
+        m_contentStatusMessage = "Could not resolve " + assetPath.filename().string() + ".";
+    }
     if (resolvedPath.empty()) {
         m_entityEditSession.reset();
         m_otherDocument = DocumentState{};

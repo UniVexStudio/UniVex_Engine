@@ -70,6 +70,18 @@
 
 namespace AE::Editor::Tests {
 
+namespace {
+void WaitForEntityEditorReady(Editor& editor) {
+    for (int attempt = 0; attempt < 5000 && editor.IsEntityEditorLoading(); ++attempt) {
+        editor.Tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    editor.Tick();
+    EXPECT_FALSE(editor.IsEntityEditorLoading()) << "Entity Editor document did not finish loading";
+}
+} // namespace
+
+
 struct EditorAccess final {
     // The folder new level objects go to (the Outliner allows objects only inside folders).
     [[nodiscard]] static Scene::Entity GetObjectFolder(Editor& editor) { return editor.ResolveObjectFolder(); }
@@ -4576,6 +4588,7 @@ TEST(EditorTest, PlayModeSandbox_InstantiatesDefaultPlayerAndUsesItsCamera) {
         // the author's to add. The test builds the same body an author would: a camera under the
         // player, authored in the Entity Editor and saved into the asset.
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity playerBody = editor.GetEntityEditorRoot();
         ASSERT_NE(playerBody, Scene::kInvalidEntity);
         const Scene::Entity view =
