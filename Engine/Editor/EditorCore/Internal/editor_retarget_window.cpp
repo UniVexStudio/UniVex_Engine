@@ -515,9 +515,8 @@ void Editor::TickRetargetWindow() {
                 }
             }
             ++window.pendingImportDone;
-            if (m_prismUiRequested &&
-                std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >=
-                    kFolderImportFrameBudgetSeconds) {
+            if (std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >=
+                kFolderImportFrameBudgetSeconds) {
                 break;
             }
         }
