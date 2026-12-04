@@ -172,6 +172,58 @@ Entity PrefabSystem::InstantiateWithRevision(
     return root;
 }
 
+Entity PrefabSystem::InstantiatePrepared(
+    IEntityManager& entityManager, ISceneGraph& sceneGraph,
+    Asset::IAssetDatabase& assetDatabase, const Asset::AssetGuid prefabGuid,
+    const Entity parent, const std::uint64_t sourceRevision,
+    const PreparedSceneDocument& document) {
+    if (sourceRevision == 0U || !document.IsValid()) {
+        AE_ERROR("PrefabSystem: prepared prefab requires a nonzero revision and valid document");
+        return kInvalidEntity;
+    }
+    if (parent != kInvalidEntity && !entityManager.IsAlive(parent)) {
+        AE_ERROR("PrefabSystem: cannot instantiate prepared prefab GUID {} under an invalid parent", prefabGuid.value);
+        return kInvalidEntity;
+    }
+    std::filesystem::path path;
+    try {
+        path = assetDatabase.Resolve(prefabGuid);
+    } catch (const std::exception& exception) {
+        AE_ERROR("PrefabSystem: asset database threw while resolving prepared prefab GUID {}: {}",
+                 prefabGuid.value, exception.what());
+        return kInvalidEntity;
+    } catch (...) {
+        AE_ERROR("PrefabSystem: asset database threw while resolving prepared prefab GUID {}", prefabGuid.value);
+        return kInvalidEntity;
+    }
+    if (path.empty()) {
+        AE_ERROR("PrefabSystem: unknown prepared prefab GUID {}", prefabGuid.value);
+        return kInvalidEntity;
+    }
+
+    const std::vector<Entity> roots = m_sceneSerializer.RestorePrepared(entityManager, document);
+    if (roots.size() != 1U) {
+        AE_ERROR("PrefabSystem: prepared prefab \"{}\" did not restore exactly one root", path.string());
+        return kInvalidEntity;
+    }
+    const Entity root = roots.front();
+    if (entityManager.HasComponent<PrefabInstanceComponent>(root)) {
+        entityManager.RemoveComponent<PrefabInstanceComponent>(root);
+    }
+    entityManager.AddComponent<PrefabInstanceComponent>(
+        root, PrefabInstanceComponent{prefabGuid, {}, sourceRevision, sourceRevision});
+    if (parent != kInvalidEntity) {
+        const bool hasTransform = entityManager.HasComponent<TransformComponent>(root);
+        const bool hasWorldTransform = entityManager.HasComponent<WorldTransformComponent>(root);
+        const bool hasHierarchy = entityManager.HasComponent<HierarchyComponent>(root);
+        if (!hasTransform && !hasWorldTransform && !hasHierarchy) {
+            sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+        }
+        sceneGraph.SetParent(entityManager, root, parent);
+    }
+    return root;
+}
+
 PrefabRefreshResult PrefabSystem::RefreshInstance(
     IEntityManager& entityManager, ISceneGraph& sceneGraph,
     Asset::IAssetDatabase& assetDatabase, const Entity instanceRoot, const bool forceRefresh) {

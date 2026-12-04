@@ -26,6 +26,10 @@ public:
         IEntityManager& entityManager, ISceneGraph& sceneGraph,
         Asset::IAssetDatabase& assetDatabase, Asset::AssetGuid prefabGuid, Entity parent,
         std::uint64_t sourceRevision) override;
+    [[nodiscard]] Entity InstantiatePrepared(
+        IEntityManager& entityManager, ISceneGraph& sceneGraph,
+        Asset::IAssetDatabase& assetDatabase, Asset::AssetGuid prefabGuid, Entity parent,
+        std::uint64_t sourceRevision, const PreparedSceneDocument& document) override;
     [[nodiscard]] PrefabRefreshResult RefreshInstance(
         IEntityManager& entityManager, ISceneGraph& sceneGraph,
         Asset::IAssetDatabase& assetDatabase, Entity instanceRoot,

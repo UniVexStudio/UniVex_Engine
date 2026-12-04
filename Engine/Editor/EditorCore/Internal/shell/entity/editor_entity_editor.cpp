@@ -3295,6 +3295,18 @@ void EditorEntityEditor::Refresh() {
     if (m_window == 0 || !m_editor.IsEntityDocumentActive()) {
         return;
     }
+    if (m_editor.IsEntityEditorLoading()) {
+        m_host.App().runInWindow(m_window, [this] {
+            RefreshToolbar();
+            if (m_statusLabel) {
+                const std::string text = "Loading entity document...";
+                if (m_statusLabel->text() != text) {
+                    m_statusLabel->setText(text);
+                }
+            }
+        });
+        return;
+    }
     // A running simulation advances by the time since the last frame (paused, it keeps the clock).
     const auto now = std::chrono::steady_clock::now();
     const double dt = m_lastTick.time_since_epoch().count() == 0

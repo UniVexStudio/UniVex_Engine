@@ -17,11 +17,13 @@
 #include "scene_object_type.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cfloat>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <system_error>
@@ -43,6 +45,8 @@
 #include "blueprint_instance.h"
 #include "blueprint_parser.h"
 #include "ae_file_envelope.h"
+#include "scene_serializer.h"
+#include "prefab_system.h"
 
 #include <nlohmann/json.hpp>
 
@@ -61,6 +65,18 @@ namespace {
 
 
 } // namespace
+
+struct Editor::PendingEntityOpen final {
+    std::filesystem::path path;
+    Asset::AssetGuid guid = Asset::kInvalidAssetGuid;
+    std::mutex mutex;
+    std::optional<Scene::PreparedSceneDocument> document;
+    std::uint64_t sourceRevision = 0U;
+    std::string error;
+    bool succeeded = false;
+    bool cancelled = false;
+    std::atomic_bool finished{false};
+};
 
 /// The Entity Editor's Simulate: each scripted object's compiled Blueprint, and the entity as it
 /// was when Play was pressed.
@@ -89,6 +105,34 @@ Scene::Entity Editor::LoadEntityIntoDocument(const Asset::AssetGuid guid) {
         entityManager.RemoveComponent<Scene::PrefabInstanceComponent>(root);
     }
     // Synchronize root entity name with the open asset filename stem
+    if (m_entityEditSession.has_value() && !m_entityEditSession->assetPath.empty()) {
+        const std::string assetStem = m_entityEditSession->assetPath.stem().string();
+        if (!assetStem.empty()) {
+            if (entityManager.HasComponent<Scene::NameComponent>(root)) {
+                entityManager.GetComponent<Scene::NameComponent>(root).name = assetStem;
+            } else {
+                entityManager.AddComponent<Scene::NameComponent>(root, Scene::NameComponent{assetStem});
+            }
+        }
+    }
+    InvalidateHierarchyFilterCache();
+    SelectEntity(root);
+    return root;
+}
+
+Scene::Entity Editor::LoadPreparedEntityIntoDocument(
+    const Asset::AssetGuid guid, const Scene::PreparedSceneDocument& document,
+    const std::uint64_t sourceRevision) {
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    const Scene::Entity root = m_services->GetPrefabSystem().InstantiatePrepared(
+        entityManager, m_services->GetSceneGraph(), m_services->GetAssetDatabase(),
+        guid, Scene::kInvalidEntity, sourceRevision, document);
+    if (root == Scene::kInvalidEntity) {
+        return root;
+    }
+    if (entityManager.HasComponent<Scene::PrefabInstanceComponent>(root)) {
+        entityManager.RemoveComponent<Scene::PrefabInstanceComponent>(root);
+    }
     if (m_entityEditSession.has_value() && !m_entityEditSession->assetPath.empty()) {
         const std::string assetStem = m_entityEditSession->assetPath.stem().string();
         if (!assetStem.empty()) {
@@ -194,26 +238,153 @@ bool Editor::OpenEntityEditor(const std::filesystem::path& assetPath) {
     session.guid = guid;
     m_entityEditSession = std::move(session);
 
-    Scene::Entity loadedRoot = Scene::kInvalidEntity;
-    {
-        const EntityDocumentScope scope(*this);
-        loadedRoot = LoadEntityIntoDocument(guid);
-        m_sceneDirty = false;
-    }
-    if (loadedRoot == Scene::kInvalidEntity) {
+    auto pending = std::make_shared<PendingEntityOpen>();
+    pending->path = assetPath;
+    pending->guid = guid;
+    const std::filesystem::path resolvedPath = m_services->GetAssetDatabase().Resolve(guid);
+    if (resolvedPath.empty()) {
         m_entityEditSession.reset();
         m_otherDocument = DocumentState{};
         if (m_documentSceneClosing) {
             m_documentSceneClosing(m_entityScene->GetServices());
         }
         m_entityScene.reset();
-        m_contentStatusMessage = "Could not read " + assetPath.filename().string() + ".";
+        m_contentStatusMessage = "Could not resolve " + assetPath.filename().string() + ".";
         return false;
+    }
+
+    m_entityLoadSession = GetLoadingManager().CreateSession();
+    if (m_entityLoadSession == 0U) {
+        m_entityEditSession.reset();
+        m_otherDocument = DocumentState{};
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityScene->GetServices());
+        }
+        m_entityScene.reset();
+        m_contentStatusMessage = "The editor loading service is shutting down.";
+        return false;
+    }
+    const std::weak_ptr<PendingEntityOpen> weakPending = pending;
+    const EditorLoadRequestId request = GetLoadingManager().Submit(
+        m_entityLoadSession, 120,
+        [pending, resolvedPath](const EditorLoadCancellation& cancellation,
+                                const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading entity document");
+            const std::optional<std::uint64_t> revisionBefore =
+                Scene::ComputePrefabSourceRevision(resolvedPath);
+            if (!revisionBefore.has_value() || cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "Could not read the entity asset or compute its source revision.";
+                return;
+            }
+            Scene::SceneSerializer serializer;
+            std::optional<Scene::PreparedSceneDocument> document = serializer.Prepare(resolvedPath);
+            if (!document.has_value() || cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "The entity file is invalid or could not be prepared.";
+                return;
+            }
+            progress.Report(EditorLoadStage::Processing, 0.75F, "Preparing entity components");
+            const std::optional<std::uint64_t> revisionAfter =
+                Scene::ComputePrefabSourceRevision(resolvedPath);
+            if (!revisionAfter.has_value() || *revisionAfter != *revisionBefore ||
+                cancellation.IsCancellationRequested()) {
+                std::lock_guard lock(pending->mutex);
+                pending->error = "The entity file changed while it was loading. Please retry.";
+                return;
+            }
+            {
+                std::lock_guard lock(pending->mutex);
+                pending->document = std::move(document);
+                pending->sourceRevision = *revisionAfter;
+                pending->succeeded = true;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Waiting to restore entity components");
+        },
+        [weakPending](const EditorLoadResult& result) {
+            if (const auto state = weakPending.lock()) {
+                {
+                    std::lock_guard lock(state->mutex);
+                    state->cancelled = result.cancelled;
+                    if (!result.succeeded && !result.cancelled && state->error.empty()) {
+                        state->error = result.error;
+                    }
+                }
+                state->finished.store(true, std::memory_order_release);
+            }
+        });
+    if (request == 0U) {
+        GetLoadingManager().CancelSession(m_entityLoadSession);
+        m_entityLoadSession = 0U;
+        m_entityEditSession.reset();
+        m_otherDocument = DocumentState{};
+        if (m_documentSceneClosing) {
+            m_documentSceneClosing(m_entityScene->GetServices());
+        }
+        m_entityScene.reset();
+        m_contentStatusMessage = "The editor loading service rejected the entity request.";
+        return false;
+    }
+    m_pendingEntityOpen = std::move(pending);
+    m_contentStatusMessage = "Loading " + assetPath.filename().string() + "...";
+    // The dedicated document window can open immediately; ECS restoration happens on a later editor tick.
+    return true;
+}
+
+bool Editor::IsEntityEditorLoading() const noexcept {
+    return m_pendingEntityOpen != nullptr;
+}
+
+void Editor::CompletePendingEntityOpen() {
+    if (!m_pendingEntityOpen || !m_pendingEntityOpen->finished.load(std::memory_order_acquire)) {
+        return;
+    }
+    const std::shared_ptr<PendingEntityOpen> pending = m_pendingEntityOpen;
+    std::optional<Scene::PreparedSceneDocument> document;
+    std::uint64_t revision = 0U;
+    std::string error;
+    bool succeeded = false;
+    bool cancelled = false;
+    {
+        std::lock_guard lock(pending->mutex);
+        document = std::move(pending->document);
+        revision = pending->sourceRevision;
+        error = pending->error;
+        succeeded = pending->succeeded;
+        cancelled = pending->cancelled;
+    }
+    m_pendingEntityOpen.reset();
+    m_entityLoadSession = 0U;
+    if (!m_entityEditSession.has_value() || m_entityEditSession->guid != pending->guid ||
+        m_entityEditSession->assetPath != pending->path || cancelled) {
+        return;
+    }
+    Scene::Entity loadedRoot = Scene::kInvalidEntity;
+    if (succeeded && document.has_value() && revision != 0U) {
+        const EntityDocumentScope scope(*this);
+        loadedRoot = LoadPreparedEntityIntoDocument(pending->guid, *document, revision);
+        if (loadedRoot != Scene::kInvalidEntity) {
+            m_sceneDirty = false;
+        }
+    }
+    if (loadedRoot == Scene::kInvalidEntity) {
+        m_entityEditSession.reset();
+        m_otherDocument = DocumentState{};
+        if (m_documentSceneClosing && m_entityScene != nullptr) {
+            m_documentSceneClosing(m_entityScene->GetServices());
+        }
+        m_entityScene.reset();
+        m_contentStatusMessage = error.empty()
+            ? "Could not restore " + pending->path.filename().string() + "."
+            : "Could not open " + pending->path.filename().string() + ": " + error;
+        return;
     }
     m_entityEditSession->rootEntity = loadedRoot;
     m_entityEditSession->focusPending = true;
-    // The script editor worked on scene objects; the entity brings its own.
-    return true;
+    m_contentStatusMessage.clear();
 }
 
 bool Editor::IsEntityEditorOpen() const noexcept {
@@ -304,7 +475,7 @@ bool Editor::SaveEntityEditor() {
 }
 
 bool Editor::RevertEntityEditor() {
-    if (!m_entityEditSession.has_value()) {
+    if (!m_entityEditSession.has_value() || IsEntityEditorLoading()) {
         return false;
     }
     if (m_saveOpenBlueprint) {
@@ -356,6 +527,11 @@ void Editor::FinishEntityEditorClose() {
     if (!m_entityEditSession.has_value() || m_entityDocumentActive) {
         return;
     }
+    if (m_entityLoadSession != 0U) {
+        GetLoadingManager().CancelSession(m_entityLoadSession);
+        m_entityLoadSession = 0U;
+    }
+    m_pendingEntityOpen.reset();
     {
         const EntityDocumentScope scope(*this);
         StopAnimationTimelinePreview();

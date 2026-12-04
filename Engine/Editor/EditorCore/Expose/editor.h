@@ -1174,6 +1174,7 @@ public:
         return m_montageEdit.has_value() ? &*m_montageEdit : nullptr;
     }
     [[nodiscard]] bool IsEntityEditorOpen() const noexcept;
+    [[nodiscard]] bool IsEntityEditorLoading() const noexcept;
 
     /// Opens the Retarget window for `animations` (absolute `.aeanim` paths). `target` is the
     /// character's content-relative model source or `.aemodel`, or empty to choose in the window.
@@ -2115,6 +2116,9 @@ private:
     [[nodiscard]] std::vector<Scene::Entity> CollectEntityEditorObjects();
     /// Instantiates the entity asset as the document's only content (below the scene root).
     [[nodiscard]] Scene::Entity LoadEntityIntoDocument(Asset::AssetGuid guid);
+    [[nodiscard]] Scene::Entity LoadPreparedEntityIntoDocument(
+        Asset::AssetGuid guid, const Scene::PreparedSceneDocument& document, std::uint64_t sourceRevision);
+    void CompletePendingEntityOpen();
     /// An animation clip's icon (152 x 128, ARGB, the shape of a tile's picture): its skeleton half-way through, from the front, or an
     /// object's path; drawn again when the file changes. Null when the file is not a clip.
 public:
@@ -3827,6 +3831,9 @@ private:
     DocumentSceneFactory m_documentSceneFactory;
     DocumentSceneClosing m_documentSceneClosing;
     FilePickerHost m_filePickerHost;
+    struct PendingEntityOpen;
+    std::shared_ptr<PendingEntityOpen> m_pendingEntityOpen;
+    EditorLoadSessionId m_entityLoadSession = 0U;
     std::unique_ptr<Core::DocumentScene> m_entityScene;
     std::optional<MontageEditSession> m_montageEdit;
     /// The material graph the next frame should open (see OpenMaterialGraphEditor).
