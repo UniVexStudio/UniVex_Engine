@@ -176,8 +176,6 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
                         if (takes.empty() && source.queueImportWhenEmpty && !source.importSource.empty()) {
                             payload->pendingImports.push_back(source.importSource);
                         }
-                    } else if (source.queueImportWhenEmpty && !source.importSource.empty()) {
-                        payload->pendingImports.push_back(source.importSource);
                     }
                     reporter.Report(EditorLoadStage::Processing,
                                     static_cast<float>(index + 1U) / static_cast<float>(total),
