@@ -26,13 +26,8 @@
 #include <system_error>
 #include <unordered_map>
 #include <vector>
-#include <unordered_set>
-#include <thread>
-#include <mutex>
 #include <fstream>
 #include <cstdio>
-#include <condition_variable>
-#include <deque>
 
 namespace AE::Editor {
 namespace {
@@ -354,93 +349,16 @@ void WriteCache(const std::filesystem::path& file, const Editor::AnimationIcon& 
 
 } // namespace
 
-/// One thread that reads and draws clips the views asked for, newest first, so the folder on
-/// screen fills before one scrolled past; each icon also goes to the disk cache.
+/// Tracks animation-icon requests submitted to the editor-wide loading scheduler.
+/// Completion callbacks are published on the editor thread; CPU drawing and disk cache I/O stay
+/// on the shared worker pool.
 struct AnimationIconWorker final {
-    struct Job final {
-        std::string key;
-        std::filesystem::path path;
-        std::filesystem::file_time_type written{};
-        std::filesystem::path cacheFile;
-    };
-    std::mutex mutex;
-    std::condition_variable wake;
-    /// In the order they are drawn: a view's batch goes in ahead of what was asked before it, in the
-    /// view's own order, so the folder on screen fills top-down first.
-    std::deque<Job> jobs;
-    std::size_t insertAt = 0U;
-    std::unordered_set<std::string> pending;
-    std::vector<std::pair<std::string, Editor::AnimationIcon>> done;
-    bool stopping = false;
-    std::thread thread;
+    std::unordered_map<std::string, EditorLoadRequestId> requests;
+    int batchPriority = 20;
 
-    AnimationIconWorker() {
-        thread = std::thread([this] { Run(); });
-    }
-    ~AnimationIconWorker() {
-        {
-            const std::scoped_lock lock(mutex);
-            stopping = true;
-        }
-        wake.notify_all();
-        if (thread.joinable()) {
-            thread.join();
-        }
-    }
-    AnimationIconWorker(const AnimationIconWorker&) = delete;
-    AnimationIconWorker& operator=(const AnimationIconWorker&) = delete;
-
-    void BeginBatch() {
-        const std::scoped_lock lock(mutex);
-        insertAt = 0U;
-    }
-
-    void Ask(Job job) {
-        {
-            const std::scoped_lock lock(mutex);
-            if (!pending.insert(job.key).second) {
-                // Asked again: moved up to this batch's place.
-                const auto found = std::find_if(jobs.begin(), jobs.end(), [&job](const Job& j) { return j.key == job.key; });
-                if (found != jobs.end()) {
-                    const auto index = static_cast<std::size_t>(found - jobs.begin());
-                    if (index > insertAt) {
-                        Job moved = std::move(*found);
-                        jobs.erase(found);
-                        jobs.insert(jobs.begin() + static_cast<std::ptrdiff_t>(std::min(insertAt, jobs.size())), std::move(moved));
-                    }
-                    insertAt = std::min(insertAt + 1U, jobs.size());
-                }
-                return;
-            }
-            jobs.insert(jobs.begin() + static_cast<std::ptrdiff_t>(std::min(insertAt, jobs.size())), std::move(job));
-            insertAt = std::min(insertAt + 1U, jobs.size());
-        }
-        wake.notify_one();
-    }
-
-    void Run() {
-        for (;;) {
-            Job job;
-            {
-                std::unique_lock lock(mutex);
-                wake.wait(lock, [this] { return stopping || !jobs.empty(); });
-                if (stopping) {
-                    return;
-                }
-                job = std::move(jobs.front());
-                jobs.pop_front();
-                insertAt = insertAt > 0U ? insertAt - 1U : 0U;
-            }
-            Editor::AnimationIcon icon;
-            try {
-                icon = MakeIcon(job.path, job.written);
-                WriteCache(job.cacheFile, icon);
-            } catch (...) {
-                icon = Editor::AnimationIcon{};
-            }
-            const std::scoped_lock lock(mutex);
-            pending.erase(job.key);
-            done.emplace_back(job.key, std::move(icon));
+    void BeginBatch() noexcept {
+        if (batchPriority < 1000000) {
+            ++batchPriority;
         }
     }
 };
@@ -474,7 +392,8 @@ void Editor::TouchAnimationIconLru(const std::string& key) {
 
 const Editor::AnimationIcon* Editor::GetAnimationIcon(const std::filesystem::path& absolutePath) {
     std::error_code error;
-    const std::filesystem::file_time_type written = std::filesystem::last_write_time(StoredIn(absolutePath), error);
+    const std::filesystem::file_time_type written =
+        std::filesystem::last_write_time(StoredIn(absolutePath), error);
     if (error) {
         return nullptr;
     }
@@ -482,46 +401,91 @@ const Editor::AnimationIcon* Editor::GetAnimationIcon(const std::filesystem::pat
         m_animationIconWorker = std::make_shared<AnimationIconWorker>();
     }
     if (m_animationIconCacheDir.empty()) {
-        m_animationIconCacheDir = m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() / ".aecache" / "animicons";
+        m_animationIconCacheDir =
+            m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path() /
+            ".aecache" / "animicons";
     }
-    // What the worker finished since last asked.
-    {
-        std::vector<std::pair<std::string, AnimationIcon>> finished;
-        {
-            const std::scoped_lock lock(m_animationIconWorker->mutex);
-            finished.swap(m_animationIconWorker->done);
-        }
-        for (auto& [doneKey, icon] : finished) {
-            AnimationIcon& stored = m_animationIcons[doneKey];
-            const std::uint64_t serial = stored.serial + 1U;
-            stored = std::move(icon);
-            stored.serial = serial;
-            TouchAnimationIconLru(doneKey);
-        }
-        if (!finished.empty()) {
-            ++m_animationIconGeneration;
-        }
-    }
+
     const std::string key = Utf8GenericKey(absolutePath);
     const auto found = m_animationIcons.find(key);
     if (found != m_animationIcons.end() && found->second.written == written) {
         TouchAnimationIconLru(key);
         const auto refreshed = m_animationIcons.find(key);
-        return refreshed != m_animationIcons.end() && !refreshed->second.pixels.empty() ? &refreshed->second : nullptr;
+        return refreshed != m_animationIcons.end() && !refreshed->second.pixels.empty()
+                   ? &refreshed->second
+                   : nullptr;
     }
-    // From the disk cache, at once.
-    const std::filesystem::path cacheFile = CacheFile(m_animationIconCacheDir, key);
-    AnimationIcon cached;
-    if (ReadCache(cacheFile, written, cached)) {
-        AnimationIcon& stored = m_animationIcons[key];
-        const std::uint64_t serial = stored.serial + 1U;
-        stored = std::move(cached);
-        stored.serial = serial;
-        TouchAnimationIconLru(key);
-        const auto refreshed = m_animationIcons.find(key);
-        return refreshed != m_animationIcons.end() ? &refreshed->second : nullptr;
+
+    // A pending request is shared by every visible tile that asks for this clip. A changed file
+    // is allowed to finish its existing request; its completion is discarded by the timestamp
+    // check below, and the next draw queues the new revision.
+    if (!m_animationIconWorker->requests.contains(key)) {
+        const std::filesystem::path cacheFile = CacheFile(m_animationIconCacheDir, key);
+        const auto payload = std::make_shared<AnimationIcon>();
+        const auto requestId = std::make_shared<EditorLoadRequestId>(0U);
+        const std::filesystem::path sourcePath = absolutePath;
+        const int priority = m_animationIconWorker->batchPriority;
+
+        const EditorLoadRequestId submitted = m_loadingManager->Submit(
+            m_thumbnailLoadingSession,
+            priority,
+            [sourcePath, written, cacheFile, payload](
+                const EditorLoadCancellation& cancellation,
+                const EditorLoadProgressReporter& progress) {
+                if (cancellation.IsCancellationRequested()) {
+                    return;
+                }
+                progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation icon cache");
+                if (!ReadCache(cacheFile, written, *payload)) {
+                    if (cancellation.IsCancellationRequested()) {
+                        return;
+                    }
+                    progress.Report(EditorLoadStage::Decoding, 0.4F, "Decoding animation clip");
+                    *payload = MakeIcon(sourcePath, written);
+                    if (cancellation.IsCancellationRequested()) {
+                        return;
+                    }
+                    if (!payload->pixels.empty()) {
+                        progress.Report(EditorLoadStage::Processing, 0.85F, "Drawing animation icon");
+                        WriteCache(cacheFile, *payload);
+                    }
+                }
+                if (!cancellation.IsCancellationRequested()) {
+                    progress.Report(EditorLoadStage::Finalizing, 1.0F, "Animation icon ready");
+                }
+            },
+            [this, key, sourcePath, written, payload, requestId](const EditorLoadResult& result) {
+                if (m_animationIconWorker) {
+                    const auto pending = m_animationIconWorker->requests.find(key);
+                    if (pending != m_animationIconWorker->requests.end() &&
+                        pending->second == *requestId) {
+                        m_animationIconWorker->requests.erase(pending);
+                    }
+                }
+                if (!result.succeeded) {
+                    return;
+                }
+
+                std::error_code timestampError;
+                const std::filesystem::file_time_type current =
+                    std::filesystem::last_write_time(StoredIn(sourcePath), timestampError);
+                if (timestampError || current != written) {
+                    return;
+                }
+
+                AnimationIcon& stored = m_animationIcons[key];
+                const std::uint64_t serial = stored.serial + 1U;
+                stored = std::move(*payload);
+                stored.serial = serial;
+                TouchAnimationIconLru(key);
+                ++m_animationIconGeneration;
+            });
+        *requestId = submitted;
+        if (submitted != 0U) {
+            m_animationIconWorker->requests.emplace(key, submitted);
+        }
     }
-    m_animationIconWorker->Ask(AnimationIconWorker::Job{key, absolutePath, written, cacheFile});
+
     // A changed file keeps its last picture until the new one is ready.
     if (found != m_animationIcons.end() && !found->second.pixels.empty()) {
         TouchAnimationIconLru(key);
@@ -565,11 +529,7 @@ const Editor::AnimationIcon* Editor::GetAnimationIconNow(const std::filesystem::
 namespace AE::Editor {
 
 std::size_t Editor::PendingAnimationIconCount() const {
-    if (m_animationIconWorker == nullptr) {
-        return 0U;
-    }
-    const std::scoped_lock lock(m_animationIconWorker->mutex);
-    return m_animationIconWorker->pending.size();
+    return m_animationIconWorker == nullptr ? 0U : m_animationIconWorker->requests.size();
 }
 
 } // namespace AE::Editor
