@@ -3706,7 +3706,7 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_RoundTripsThroughCaptureRestore
     ASSERT_TRUE(IsMorphTargetComponentValid(component));
     entityManager.AddComponent<MorphTargetComponent>(source, component);
 
-    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
+    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Prefab));
     const std::vector<Entity> restored = serializer.Load(entityManager, path);
     ASSERT_FALSE(restored.empty());
     ASSERT_TRUE(entityManager.HasComponent<MorphTargetComponent>(restored.front()));
@@ -4093,7 +4093,7 @@ TEST_F(SceneSerializerTest, Prepare_InvalidDocument_ReturnsNoPreparedStateWithou
         std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aeentity";
     const std::string malformed = "{not-json";
     const auto* bytes = reinterpret_cast<const std::byte*>(malformed.data());
-    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Entity,
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab,
                                    std::vector<std::byte>{bytes, bytes + malformed.size()}));
     const std::size_t before = entityManager.GetEntityCount();
     EXPECT_FALSE(serializer.Prepare(path).has_value());
