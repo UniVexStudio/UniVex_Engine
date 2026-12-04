@@ -1126,8 +1126,8 @@ public:
         std::string lastEvent;
         bool focusPending = true;
     };
-    /// Opens `path` in the Motion Montage Editor (replacing a montage already open, which must be saved or
-    /// discarded first: false while it has unsaved changes).
+    /// Queues `path` for background parsing and opens it on the editor thread when ready.
+    /// A dirty montage is never replaced; false means the request was refused.
     bool OpenMontageEditor(const std::filesystem::path& path);
     /// Opens `path` (a `.aematgraph`) in the Material Graph Editor, which takes the request on its next frame.
     /// A graph already open with unsaved changes stays open; the status line says so.
@@ -2792,9 +2792,6 @@ private:
     /// loads its bones; an empty path clears both. One undo step. False, with the reason in
     /// m_skeletonSourceStatus, when the file has no readable skeleton.
     bool BindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
-    /// Queues skeleton parsing off-thread and publishes the result only if the selected entity
-    /// and request generation still match. Empty paths clear synchronously.
-    bool RequestBindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
     /// The world-space bones of every enabled Skeleton3D in the document, for the viewport.
     void BuildSkeletonOverlay(std::vector<ViewportBone>& outBones) const;
     /// The world-space wireframe of every collider in the document, for the viewport's "Show
@@ -3247,9 +3244,6 @@ private:
     std::vector<std::uintptr_t> m_retiredMaterialThumbnailTextures;
     /// Why the last Skeleton3D source bind failed; shown under the Source row until the next bind.
     std::string m_skeletonSourceStatus;
-    EditorLoadSessionId m_skeletonLoadSession = 0U;
-    EditorLoadRequestId m_skeletonLoadRequest = 0U;
-    std::uint64_t m_skeletonLoadGeneration = 0U;
     /// The bone whose rest pose the Skeleton3D Inspector shows, by name.
     std::string m_selectedSkeletonBone;
     /// The bone currently selected in the Ragdoll3D Inspector for capsule/limit editing.
@@ -3875,11 +3869,18 @@ private:
     // Owned and destroyed on the editor thread; worker jobs only prepare file data.
     std::unique_ptr<Core::DocumentScene> m_entityRevertStagingScene;
     std::optional<MontageEditSession> m_montageEdit;
+    EditorLoadSessionId m_montageOpenSession = 0U;
+    EditorLoadRequestId m_montageOpenRequest = 0U;
+    std::uint64_t m_montageOpenGeneration = 0U;
+    std::optional<std::filesystem::path> m_montageOpenPath;
     /// The material graph the next frame should open (see OpenMaterialGraphEditor).
     std::optional<std::filesystem::path> m_materialGraphOpenRequest;
     /// The Motion Montage Editor's preview scene (its character), beside the level and the entity.
     std::unique_ptr<Core::DocumentScene> m_montageScene;
+    EditorLoadSessionId m_montageClipSession = 0U;
+    std::uint64_t m_montageClipGeneration = 0U;
     std::map<std::uint64_t, std::optional<Asset::AnimationClipAsset>> m_montageClips;
+    std::map<std::uint64_t, EditorLoadRequestId> m_montageClipRequests;
     /// The Widget Editor's 3D View preview: its world, the Stage and the asset standing in it.
     struct WidgetPreview final {
         std::unique_ptr<Core::DocumentScene> scene;
