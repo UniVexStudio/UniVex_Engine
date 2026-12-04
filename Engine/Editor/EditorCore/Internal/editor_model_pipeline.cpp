@@ -325,11 +325,14 @@ struct ExtractedModelAnimations final {
     std::vector<std::filesystem::path> writtenLooseFiles;
 };
 
-/// Pure filesystem & FBX extraction step: safe to run on the serialized background import worker
-/// (never touches Editor state or IAssetDatabase).
+/// Pure filesystem & FBX extraction step: safe to run on a background worker
+/// (never touches Editor state or IAssetDatabase). Serialize it across the legacy import worker and
+/// shared editor-loading requests so two paths cannot write the same take files concurrently.
 [[nodiscard]] ExtractedModelAnimations ExtractModelAnimationsOffThread(
     const std::filesystem::path& absoluteSource, const std::filesystem::path& contentRoot,
     const std::filesystem::path& importedModel, const bool keepInModel, const bool retargetedCurrent) {
+    static std::mutex s_animationExtractionMutex;
+    const std::lock_guard extractionLock(s_animationExtractionMutex);
     ExtractedModelAnimations result;
     result.absoluteSource = absoluteSource;
     result.contentRoot = contentRoot;
