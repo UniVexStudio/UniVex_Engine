@@ -3211,6 +3211,7 @@ private:
         std::chrono::steady_clock::time_point checkedAt{};
     };
     std::map<std::string, MeshThumbnailEntry> m_meshThumbnailCache;
+    std::map<std::string, EditorLoadRequestId> m_meshThumbnailRequests;
     /// The last animation pose shown on a model in the Entity Editor, by bone name, keyed by the
     /// model's file name. Entity and character thumbnails stand in it instead of the rest pose.
     std::map<std::string, std::unordered_map<std::string, Scene::SkeletonBonePose>> m_thumbnailPoses;
@@ -3221,6 +3222,8 @@ private:
     /// by m_materialThumbnailRenderer. Same caching contract as m_textureThumbnailCache, plus
     /// targeted invalidation when the Inspector saves a material (InvalidateMaterialThumbnailCache).
     std::map<std::string, std::uintptr_t> m_materialThumbnailCache;
+    std::map<std::string, EditorLoadRequestId> m_materialThumbnailRequests;
+    std::map<std::string, std::chrono::steady_clock::time_point> m_materialThumbnailLastRequest;
     /// Bumped whenever a material thumbnail is invalidated or cleared so tiles re-read updated pixels.
     std::uint64_t m_materialThumbnailGeneration = 0U;
     /// Material thumbnails invalidated during this frame. The Inspector saves a material on every
