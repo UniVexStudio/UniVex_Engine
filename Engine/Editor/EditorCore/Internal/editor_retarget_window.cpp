@@ -49,8 +49,6 @@ struct RetargetEmbeddedAnimationResult final {
     std::vector<std::filesystem::path> pendingImports;
 };
 
-constexpr double kFolderImportFrameBudgetSeconds = 0.012;
-
 [[nodiscard]] std::string Lower(std::string text) {
     std::ranges::transform(text, text.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return text;
