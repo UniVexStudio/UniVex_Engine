@@ -38,7 +38,6 @@
 namespace AE::Editor {
 namespace {
 
-constexpr std::size_t kAsyncPlanThreshold = 8U;
 constexpr double kFolderImportFrameBudgetSeconds = 0.012;
 
 [[nodiscard]] std::string Lower(std::string text) {

@@ -80,6 +80,15 @@ TEST(RetargetPlanTest, EachAnimationSaysWhetherItWillBeConformedAndWhyNot) {
     EXPECT_TRUE(plan.CanGenerate());
 }
 
+TEST(RetargetPlanTest, CancellationStopsTheScanBeforePublishingPartialRows) {
+    const PlanFixture fixture;
+    const RetargetPlan plan = PlanRetarget(
+        {}, fixture.animations, {}, [] { return true; });
+    EXPECT_TRUE(plan.animations.empty());
+    EXPECT_FALSE(plan.modelReadable);
+    EXPECT_FALSE(plan.CanGenerate());
+}
+
 TEST(RetargetPlanTest, ACharacterThatCannotBeReadCannotBeGenerated) {
     const PlanFixture fixture;
     const RetargetPlan missing = PlanRetarget(fixture.dir / "nobody.aemodel", fixture.animations);
