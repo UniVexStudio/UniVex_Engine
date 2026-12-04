@@ -119,6 +119,8 @@ Editor::Editor(Core::EngineServices& services, std::filesystem::path activeScene
       m_activeScenePath(std::move(activeScenePath)),
       m_historyCapacity(std::max<std::size_t>(std::size_t{1U}, historyCapacity)) {
     m_thumbnailLoadingSession = m_loadingManager->CreateSession();
+    m_timeline.loadSession = m_loadingManager->CreateSession();
+    m_animGraph.loadSession = m_loadingManager->CreateSession();
     if (!RegisterEditorSettings(m_settingsRegistry)) {
         throw std::logic_error("Failed to register the editor settings.");
     }
@@ -244,6 +246,8 @@ void Editor::Tick() {
     }
 
     static_cast<void>(m_loadingManager->Update());
+    CompletePendingEntityOpen();
+    CompletePendingEntityRevert();
     TickExternalContentWatcher();
 
     const Asset::ProjectChangeSnapshot changeSnapshot = m_services->GetProjectChangeWatcher().GetSnapshot();

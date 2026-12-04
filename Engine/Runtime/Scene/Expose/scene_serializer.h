@@ -28,6 +28,10 @@ public:
                                 SceneAssetType assetType) override;
     [[nodiscard]] std::vector<Entity> Load(IEntityManager& entityManager,
                                                   const std::filesystem::path& path) override;
+    [[nodiscard]] std::optional<PreparedSceneDocument> Prepare(
+        const std::filesystem::path& path) const override;
+    [[nodiscard]] std::vector<Entity> RestorePrepared(
+        IEntityManager& entityManager, const PreparedSceneDocument& document) const override;
 
     [[nodiscard]] bool SupportsMemorySerialization() const noexcept override { return true; }
     [[nodiscard]] std::optional<std::vector<std::byte>> SavePayloadToMemory(

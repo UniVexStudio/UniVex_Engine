@@ -43,6 +43,7 @@
 #include <functional>
 #include <limits>
 #include <map>
+#include <memory>
 #include <numbers>
 #include <optional>
 #include <string>
@@ -518,37 +519,67 @@ namespace {
     if (absolutePath.empty() || !std::filesystem::is_regular_file(absolutePath, error)) {
         return false;
     }
-    // Every supported format's decoder refuses images far smaller than this; the cap exists only so
-    // the int narrowing below is provably safe.
-    constexpr std::uint32_t kMaximumPreviewImageDimension = 32768U;
+    constexpr std::uint32_t kMaximumSourceDimension = 4096U;
+    constexpr std::uint32_t kMaximumThumbnailDimension = 512U;
+    const auto store = [&outImage](const std::uint8_t* source, const std::uint32_t width,
+                                   const std::uint32_t height, const bool srgb) {
+        const std::uint32_t largest = std::max(width, height);
+        const std::uint32_t targetWidth = largest > kMaximumThumbnailDimension
+            ? std::max(1U, static_cast<std::uint32_t>(
+                  (static_cast<std::uint64_t>(width) * kMaximumThumbnailDimension) / largest))
+            : width;
+        const std::uint32_t targetHeight = largest > kMaximumThumbnailDimension
+            ? std::max(1U, static_cast<std::uint32_t>(
+                  (static_cast<std::uint64_t>(height) * kMaximumThumbnailDimension) / largest))
+            : height;
+        outImage.width = static_cast<int>(targetWidth);
+        outImage.height = static_cast<int>(targetHeight);
+        outImage.srgb = srgb;
+        outImage.rgba8.resize(static_cast<std::size_t>(targetWidth) * targetHeight * 4U);
+        for (std::uint32_t y = 0U; y < targetHeight; ++y) {
+            const std::uint32_t sy = static_cast<std::uint32_t>(
+                (static_cast<std::uint64_t>(y) * height) / targetHeight);
+            for (std::uint32_t x = 0U; x < targetWidth; ++x) {
+                const std::uint32_t sx = static_cast<std::uint32_t>(
+                    (static_cast<std::uint64_t>(x) * width) / targetWidth);
+                const std::size_t sourceOffset =
+                    (static_cast<std::size_t>(sy) * width + sx) * 4U;
+                const std::size_t targetOffset =
+                    (static_cast<std::size_t>(y) * targetWidth + x) * 4U;
+                std::copy_n(source + sourceOffset, 4U, outImage.rgba8.data() + targetOffset);
+            }
+        }
+        return outImage.IsValid();
+    };
     Asset::TextureAsset texture;
     if (!IsRawSourceImagePath(absolutePath) && Asset::LoadTextureAsset(absolutePath, texture)) {
         if (texture.format != Asset::TextureAssetFormat::RGBA8Unorm || texture.width == 0U ||
-            texture.height == 0U || texture.width > kMaximumPreviewImageDimension ||
-            texture.height > kMaximumPreviewImageDimension || texture.pixels.empty()) {
+            texture.height == 0U || texture.width > kMaximumSourceDimension ||
+            texture.height > kMaximumSourceDimension) {
             return false;
         }
-        outImage.width = static_cast<int>(texture.width);
-        outImage.height = static_cast<int>(texture.height);
-        outImage.rgba8.resize(texture.pixels.size());
-        std::memcpy(outImage.rgba8.data(), texture.pixels.data(), texture.pixels.size());
-        outImage.srgb = texture.colorSpace == Asset::TextureAssetColorSpace::Srgb;
-        return outImage.IsValid();
+        const std::uint64_t expectedBytes =
+            static_cast<std::uint64_t>(texture.width) * static_cast<std::uint64_t>(texture.height) * 4U;
+        if (expectedBytes != texture.pixels.size()) {
+            return false;
+        }
+        return store(reinterpret_cast<const std::uint8_t*>(texture.pixels.data()), texture.width,
+                     texture.height, texture.colorSpace == Asset::TextureAssetColorSpace::Srgb);
     }
     std::uint32_t rawWidth = 0U;
     std::uint32_t rawHeight = 0U;
     std::vector<std::byte> rawPixels;
-    if (!DecodeRawImageThumbnailPixels(absolutePath, rawWidth, rawHeight, rawPixels) || rawWidth == 0U ||
-        rawHeight == 0U || rawWidth > kMaximumPreviewImageDimension ||
-        rawHeight > kMaximumPreviewImageDimension || rawPixels.empty()) {
+    if (!DecodeRawImageThumbnailPixels(absolutePath, rawWidth, rawHeight, rawPixels) ||
+        rawWidth == 0U || rawHeight == 0U || rawWidth > kMaximumSourceDimension ||
+        rawHeight > kMaximumSourceDimension) {
         return false;
     }
-    outImage.width = static_cast<int>(rawWidth);
-    outImage.height = static_cast<int>(rawHeight);
-    outImage.rgba8.resize(rawPixels.size());
-    std::memcpy(outImage.rgba8.data(), rawPixels.data(), rawPixels.size());
-    outImage.srgb = rawImageSrgb;
-    return outImage.IsValid();
+    const std::uint64_t expectedBytes =
+        static_cast<std::uint64_t>(rawWidth) * static_cast<std::uint64_t>(rawHeight) * 4U;
+    if (expectedBytes != rawPixels.size()) {
+        return false;
+    }
+    return store(reinterpret_cast<const std::uint8_t*>(rawPixels.data()), rawWidth, rawHeight, rawImageSrgb);
 }
 
 [[nodiscard]] std::filesystem::path ResolveThumbnailAssetPath(const std::filesystem::path& contentRoot,
@@ -818,17 +849,24 @@ void PoseMeshForThumbnail(Asset::MeshAsset& mesh, const std::filesystem::path& s
 } // namespace
 
 std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePath) {
+    struct MeshThumbnailLoadPayload final {
+        Asset::MeshAsset mesh;
+        std::vector<MeshThumbnailLook> looks;
+        std::vector<MeshThumbnailBone> bones;
+        std::vector<std::unique_ptr<MaterialThumbnailImage>> images;
+        std::vector<std::pair<std::filesystem::path, std::filesystem::file_time_type>> sources;
+        std::optional<Math::Vector3> viewDirection;
+        bool entity = false;
+        bool ready = false;
+    };
     const std::string cacheKey = relativePath.generic_string();
     const auto now = std::chrono::steady_clock::now();
-    std::uintptr_t oldTexture = 0U;
-    if (const auto cachedIt = m_meshThumbnailCache.find(cacheKey); cachedIt != m_meshThumbnailCache.end()) {
+    auto cachedIt = m_meshThumbnailCache.find(cacheKey);
+    if (cachedIt != m_meshThumbnailCache.end()) {
         MeshThumbnailEntry& entry = cachedIt->second;
-        // Looked at again at most twice a second: drawn again when a file it came from changed,
-        // and tried again when there was nothing to draw yet.
         if (now - entry.checkedAt < std::chrono::milliseconds{500}) {
             return entry.texture;
         }
-        entry.checkedAt = now;
         bool stale = entry.texture == 0U;
         for (const auto& [file, written] : entry.sources) {
             std::error_code error;
@@ -836,222 +874,314 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
             stale = stale || error || current != written;
         }
         if (!stale) {
+            entry.checkedAt = now;
             return entry.texture;
         }
-        // Freed only after the new picture is made, so it gets a new texture id and every view
-        // that copied the old picture by its id copies the new one.
-        oldTexture = entry.texture;
-        m_meshThumbnailCache.erase(cachedIt);
+        // Keep the previous picture visible until the replacement has been rendered.
+        entry.checkedAt = now;
+    }
+    if (m_meshThumbnailRequests.contains(cacheKey) || m_meshThumbnailRequests.size() >= 2U) {
+        return cachedIt != m_meshThumbnailCache.end() ? cachedIt->second.texture : 0U;
     }
     const Asset::ProjectFileSnapshot snapshot = m_services->GetProjectFileIndex().GetSnapshot();
-    // A model source previews its imported mesh; until that exists there is nothing to render yet.
+    const std::filesystem::path contentRoot = snapshot.contentRoot;
+    const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
     const std::filesystem::path absolutePath =
         IsModelSourcePath(relativePath) ? GetImportedModelPath(relativePath)
-                                           : ResolveThumbnailAssetPath(snapshot.contentRoot, relativePath);
-    MeshThumbnailEntry entry;
-    entry.checkedAt = now;
-    const auto remember = [&entry](const std::filesystem::path& file) {
-        std::error_code error;
-        const std::filesystem::file_time_type written = std::filesystem::last_write_time(file, error);
-        if (!error) {
-            entry.sources.emplace_back(file, written);
-        }
-    };
-    remember(absolutePath);
-    Asset::MeshAsset mesh;
-    std::string extension = relativePath.extension().string();
-    std::ranges::transform(extension, extension.begin(), [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const auto buildLook = [&](const Asset::AssetGuid materialGuid, Asset::IAssetDatabase& assetDatabase,
-                               std::vector<std::unique_ptr<MaterialThumbnailImage>>& images,
-                               const bool markSeeThroughSkip) -> MeshThumbnailLook {
-        MeshThumbnailLook look;
-        if (materialGuid == Asset::kInvalidAssetGuid) {
-            return look;
-        }
-        const std::filesystem::path materialPath = assetDatabase.Resolve(materialGuid);
-        Asset::MaterialAsset material;
-        if (materialPath.empty() || !Asset::LoadMaterialAsset(materialPath, material)) {
-            return look;
-        }
-        remember(materialPath);
-        look.colour = {material.albedoColor.r, material.albedoColor.g, material.albedoColor.b};
-        look.metallic = material.metallic;
-        look.roughness = material.roughness;
-        look.dielectricSpecular = material.dielectricSpecular;
-        look.normalScale = material.normalScale;
-        look.flipGreen = material.normalFlipGreen;
-        look.occlusionStrength = material.occlusionStrength;
-        look.emissiveColor = {material.emissiveColor.r, material.emissiveColor.g, material.emissiveColor.b};
-        look.emissiveEnergy = material.emissiveEnergy;
-        look.uvScale = {material.uvScale.x, material.uvScale.y};
-        look.uvOffset = {material.uvOffset.x, material.uvOffset.y};
-        look.unshaded = material.unshaded;
-        if (markSeeThroughSkip) {
-            look.skip = material.isTransparent || material.alphaCutoff > 0.0F;
-        }
-        const auto loadMap = [&](const Asset::AssetGuid texGuid, const bool srgb,
-                                 const MaterialThumbnailImage*& slotPtr) {
-            if (texGuid == Asset::kInvalidAssetGuid) {
+                                        : ResolveThumbnailAssetPath(contentRoot, relativePath);
+    const auto poseSnapshot = m_thumbnailPoses;
+    // AssetDatabase is engine-owned (not editor-session-owned); its interface explicitly allows
+    // concurrent access from worker threads.
+    Asset::IAssetDatabase* const database = &m_services->GetAssetDatabase();
+    auto payload = std::make_shared<MeshThumbnailLoadPayload>();
+    auto sourceKeys = std::make_shared<std::unordered_set<std::string>>();
+    auto requestToken = std::make_shared<EditorLoadRequestId>(0U);
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_thumbnailLoadingSession, 2,
+        [absolutePath, relativePath, contentRoot, database, poseSnapshot, payload, sourceKeys](
+            const EditorLoadCancellation& cancellation, const EditorLoadProgressReporter& progress) {
+            const auto remember = [payload, sourceKeys, &cancellation](const std::filesystem::path& file) {
+                if (file.empty() || cancellation.IsCancellationRequested()) return;
+                const std::string key = file.lexically_normal().generic_string();
+                if (!sourceKeys->insert(key).second) return;
+                std::error_code error;
+                const auto written = std::filesystem::last_write_time(file, error);
+                if (!error) payload->sources.emplace_back(file, written);
+            };
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading mesh thumbnail source");
+            const auto buildLook = [database, contentRoot, payload, remember, &cancellation](
+                const Asset::AssetGuid materialGuid, const bool markSeeThroughSkip) {
+                MeshThumbnailLook look;
+                if (materialGuid == Asset::kInvalidAssetGuid || cancellation.IsCancellationRequested()) return look;
+                const std::filesystem::path materialPath =
+                    ResolveThumbnailAssetPath(contentRoot, database->Resolve(materialGuid));
+                Asset::MaterialAsset material;
+                if (materialPath.empty() || !Asset::LoadMaterialAsset(materialPath, material)) return look;
+                remember(materialPath);
+                look.colour = {material.albedoColor.r, material.albedoColor.g, material.albedoColor.b};
+                look.metallic = material.metallic;
+                look.roughness = material.roughness;
+                look.dielectricSpecular = material.dielectricSpecular;
+                look.normalScale = material.normalScale;
+                look.flipGreen = material.normalFlipGreen;
+                look.occlusionStrength = material.occlusionStrength;
+                look.emissiveColor = {material.emissiveColor.r, material.emissiveColor.g, material.emissiveColor.b};
+                look.emissiveEnergy = material.emissiveEnergy;
+                look.uvScale = {material.uvScale.x, material.uvScale.y};
+                look.uvOffset = {material.uvOffset.x, material.uvOffset.y};
+                look.unshaded = material.unshaded;
+                if (markSeeThroughSkip) look.skip = material.isTransparent || material.alphaCutoff > 0.0F;
+                const auto loadMap = [&](const Asset::AssetGuid textureGuid, const bool srgb,
+                                         const MaterialThumbnailImage*& destination) {
+                    if (textureGuid == Asset::kInvalidAssetGuid || cancellation.IsCancellationRequested()) return;
+                    const std::filesystem::path texturePath =
+                        ResolveThumbnailAssetPath(contentRoot, database->Resolve(textureGuid));
+                    auto image = std::make_unique<MaterialThumbnailImage>();
+                    if (!texturePath.empty() && LoadMaterialPreviewImage(texturePath, srgb, *image)) {
+                        remember(texturePath);
+                        destination = image.get();
+                        payload->images.push_back(std::move(image));
+                    }
+                };
+                loadMap(material.albedoTexture, true, look.albedo);
+                loadMap(material.normalTexture, false, look.normal);
+                loadMap(material.metallicRoughnessTexture, false, look.metallicRoughness);
+                loadMap(material.aoTexture, false, look.ao);
+                loadMap(material.emissiveTexture, true, look.emissive);
+                return look;
+            };
+            std::string extension = relativePath.extension().string();
+            std::ranges::transform(extension, extension.begin(), [](const unsigned char c) {
+                return static_cast<char>(std::tolower(c));
+            });
+            if (extension == ".aeentity" || extension == ".aeprefab") {
+                if (cancellation.IsCancellationRequested()) return;
+                payload->entity = true;
+                const auto lookOf = [buildLook](const Asset::AssetGuid guid) { return buildLook(guid, true); };
+                const auto pose = [poseSnapshot, remember](
+                    Asset::MeshAsset& model, const std::filesystem::path& file) {
+                    std::filesystem::path skeletonFile = file;
+                    skeletonFile.replace_extension(".aeskel");
+                    std::vector<MeshThumbnailBone> unused;
+                    const auto shown = poseSnapshot.find(file.filename().generic_string());
+                    PoseMeshForThumbnail(model, skeletonFile, unused,
+                                         shown != poseSnapshot.end() ? &shown->second : nullptr);
+                    remember(skeletonFile);
+                };
+                EntityThumbnailScene scene;
+                if (!BuildEntityThumbnailScene(absolutePath, *database, lookOf, pose, scene) ||
+                    cancellation.IsCancellationRequested()) return;
+                for (const auto& source : scene.sources) remember(source);
+                payload->mesh = std::move(scene.mesh);
+                payload->looks = std::move(scene.looks);
+                payload->viewDirection = scene.viewDirection;
+                payload->ready = !payload->mesh.vertices.empty() && !payload->mesh.indices.empty();
+            } else {
+                Asset::MeshAsset mesh;
+                if (!Asset::LoadMeshAsset(absolutePath, mesh) || cancellation.IsCancellationRequested()) return;
+                std::filesystem::path skeletonFile = absolutePath;
+                skeletonFile.replace_extension(".aeskel");
+                PoseMeshForThumbnail(mesh, skeletonFile, payload->bones);
+                remember(absolutePath);
+                remember(skeletonFile);
+                payload->looks.resize(mesh.materialGuids.size());
+                for (std::size_t slot = 0U; slot < mesh.materialGuids.size(); ++slot) {
+                    if (cancellation.IsCancellationRequested()) return;
+                    payload->looks[slot] = buildLook(mesh.materialGuids[slot], true);
+                }
+                if (!payload->looks.empty() &&
+                    std::ranges::all_of(payload->looks, [](const MeshThumbnailLook& look) { return look.skip; })) {
+                    for (MeshThumbnailLook& look : payload->looks) look.skip = false;
+                }
+                payload->mesh = std::move(mesh);
+                payload->ready = !payload->mesh.vertices.empty() && !payload->mesh.indices.empty();
+            }
+            if (!cancellation.IsCancellationRequested()) {
+                progress.Report(EditorLoadStage::Finalizing, 1.0F, "Mesh thumbnail data ready");
+            }
+        },
+        [this, cacheKey, contentRoot, refreshGeneration, payload, requestToken](const EditorLoadResult& result) {
+            const auto pending = m_meshThumbnailRequests.find(cacheKey);
+            if (pending == m_meshThumbnailRequests.end() || pending->second != *requestToken) return;
+            m_meshThumbnailRequests.erase(pending);
+            const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
+            if (current.contentRoot != contentRoot || current.refreshGeneration != refreshGeneration) return;
+            const auto retryLater = [this, &cacheKey]() {
+                const auto found = m_meshThumbnailCache.find(cacheKey);
+                if (found != m_meshThumbnailCache.end()) {
+                    found->second.checkedAt = std::chrono::steady_clock::now();
+                } else {
+                    MeshThumbnailEntry failed;
+                    failed.checkedAt = std::chrono::steady_clock::now();
+                    m_meshThumbnailCache.emplace(cacheKey, std::move(failed));
+                }
+            };
+            if (!result.succeeded || !payload->ready) {
+                retryLater();
                 return;
             }
-            const std::filesystem::path texturePath = assetDatabase.Resolve(texGuid);
-            auto image = std::make_unique<MaterialThumbnailImage>();
-            if (!texturePath.empty() && LoadMaterialPreviewImage(texturePath, srgb, *image)) {
-                remember(texturePath);
-                slotPtr = image.get();
-                images.push_back(std::move(image));
+            std::uintptr_t texture = 0U;
+            if (payload->entity) {
+                const float direction[3] = {
+                    payload->viewDirection ? payload->viewDirection->x : 0.0F,
+                    payload->viewDirection ? payload->viewDirection->y : 0.0F,
+                    payload->viewDirection ? payload->viewDirection->z : 0.0F};
+                texture = m_meshThumbnailRenderer.RenderThumbnail(
+                    payload->mesh, kMeshThumbnailSize, kMeshThumbnailSize, payload->looks, {},
+                    payload->viewDirection ? direction : nullptr);
+            } else {
+                texture = m_meshThumbnailRenderer.RenderThumbnail(
+                    payload->mesh, kMeshThumbnailSize, kMeshThumbnailSize, payload->looks, payload->bones);
             }
-        };
-        loadMap(material.albedoTexture, true, look.albedo);
-        loadMap(material.normalTexture, false, look.normal);
-        loadMap(material.metallicRoughnessTexture, false, look.metallicRoughness);
-        loadMap(material.aoTexture, false, look.ao);
-        loadMap(material.emissiveTexture, true, look.emissive);
-        return look;
-    };
-
-    if (extension == ".aeentity" || extension == ".aeprefab") {
-        // An entity: its meshes and primitives where it puts them, seen by the thumbnail's own
-        // camera (its "Thumbnail Camera" when it has one) - never the viewport's.
-        Asset::IAssetDatabase& assetDatabase = m_services->GetAssetDatabase();
-        std::vector<std::unique_ptr<MaterialThumbnailImage>> images;
-        const auto lookOf = [&](const Asset::AssetGuid materialGuid) {
-            return buildLook(materialGuid, assetDatabase, images, true);
-        };
-        const auto pose = [&](Asset::MeshAsset& model, const std::filesystem::path& file) {
-            std::filesystem::path skeletonFile = file;
-            skeletonFile.replace_extension(".aeskel");
-            std::vector<MeshThumbnailBone> unused;
-            const auto shown = m_thumbnailPoses.find(file.filename().generic_string());
-            PoseMeshForThumbnail(model, skeletonFile, unused, shown != m_thumbnailPoses.end() ? &shown->second : nullptr);
-            remember(skeletonFile);
-        };
-        EntityThumbnailScene scene;
-        if (BuildEntityThumbnailScene(absolutePath, assetDatabase, lookOf, pose, scene)) {
-            for (const std::filesystem::path& file : scene.sources) {
-                remember(file);
+            if (texture == 0U) {
+                retryLater();
+                return;
             }
-            const float direction[3] = {scene.viewDirection ? scene.viewDirection->x : 0.0F, scene.viewDirection ? scene.viewDirection->y : 0.0F,
-                                        scene.viewDirection ? scene.viewDirection->z : 0.0F};
-            entry.texture = m_meshThumbnailRenderer.RenderThumbnail(scene.mesh, kMeshThumbnailSize, kMeshThumbnailSize, scene.looks, {},
-                                                                        scene.viewDirection ? direction : nullptr);
-        }
-    } else if (Asset::LoadMeshAsset(absolutePath, mesh)) {
-        // In its skeleton's rest pose (the A-pose once retargeted), with its bones drawn over it.
-        std::filesystem::path skeletonFile = absolutePath;
-        skeletonFile.replace_extension(".aeskel");
-        std::vector<MeshThumbnailBone> bones;
-        PoseMeshForThumbnail(mesh, skeletonFile, bones);
-        remember(skeletonFile);
-        // Each material slot with full PBR maps/scalars. A see-through slot (eyelashes, hair cards)
-        // is left out; a slot whose material cannot be read stays neutral grey.
-        Asset::IAssetDatabase& assetDatabase = m_services->GetAssetDatabase();
-        std::vector<MeshThumbnailLook> looks(mesh.materialGuids.size());
-        std::vector<std::unique_ptr<MaterialThumbnailImage>> images;
-        for (std::size_t slot = 0U; slot < mesh.materialGuids.size(); ++slot) {
-            looks[slot] = buildLook(mesh.materialGuids[slot], assetDatabase, images, true);
-        }
-        // Never draw nothing: when every slot is see-through, draw them all.
-        if (!looks.empty() && std::ranges::all_of(looks, [](const MeshThumbnailLook& look) { return look.skip; })) {
-            for (MeshThumbnailLook& look : looks) {
-                look.skip = false;
+            std::uintptr_t oldTexture = 0U;
+            if (const auto old = m_meshThumbnailCache.find(cacheKey); old != m_meshThumbnailCache.end()) {
+                oldTexture = old->second.texture;
             }
+            MeshThumbnailEntry ready;
+            ready.texture = texture;
+            ready.sources = std::move(payload->sources);
+            ready.checkedAt = std::chrono::steady_clock::now();
+            m_meshThumbnailCache.insert_or_assign(cacheKey, std::move(ready));
+            ++m_meshThumbnailGeneration;
+            EditorUiAssets::DeleteDynamicTexture(oldTexture);
+        });
+    if (request == 0U) {
+        const auto existing = m_meshThumbnailCache.find(cacheKey);
+        if (existing != m_meshThumbnailCache.end()) {
+            existing->second.checkedAt = std::chrono::steady_clock::now();
+            return existing->second.texture;
         }
-        entry.texture = m_meshThumbnailRenderer.RenderThumbnail(mesh, kMeshThumbnailSize, kMeshThumbnailSize, looks, bones);
+        MeshThumbnailEntry failed;
+        failed.checkedAt = std::chrono::steady_clock::now();
+        m_meshThumbnailCache.emplace(cacheKey, std::move(failed));
+        return 0U;
     }
-    const std::uintptr_t texture = entry.texture;
-    m_meshThumbnailCache.emplace(cacheKey, std::move(entry));
-    if (oldTexture != 0U) {
-        ++m_meshThumbnailGeneration;
-    }
-    EditorUiAssets::DeleteDynamicTexture(oldTexture);
-    return texture;
+    *requestToken = request;
+    m_meshThumbnailRequests.insert_or_assign(cacheKey, request);
+    const auto current = m_meshThumbnailCache.find(cacheKey);
+    return current != m_meshThumbnailCache.end() ? current->second.texture : 0U;
 }
 
 void Editor::ClearMeshThumbnailCache() noexcept {
-    for (auto& [path, entry] : m_meshThumbnailCache) {
-        EditorUiAssets::DeleteDynamicTexture(entry.texture);
-    }
+    for (const auto& [path, request] : m_meshThumbnailRequests) m_loadingManager->Cancel(request);
+    m_meshThumbnailRequests.clear();
+    for (auto& [path, entry] : m_meshThumbnailCache) EditorUiAssets::DeleteDynamicTexture(entry.texture);
     m_meshThumbnailCache.clear();
     ++m_meshThumbnailGeneration;
 }
 
 std::uintptr_t Editor::GetMaterialThumbnail(const std::filesystem::path& relativePath) {
+    struct MaterialThumbnailLoadPayload final {
+        Asset::MaterialAsset material;
+        MaterialThumbnailTextures textures;
+        std::string graphSnippet;
+        float graphMaskCutoff = 0.0F;
+        bool graphUnlit = false;
+        bool ready = false;
+    };
     const std::string cacheKey = relativePath.generic_string();
-    const auto cachedIt = m_materialThumbnailCache.find(cacheKey);
-    if (cachedIt != m_materialThumbnailCache.end()) {
-        return cachedIt->second;
+    if (const auto cached = m_materialThumbnailCache.find(cacheKey); cached != m_materialThumbnailCache.end()) {
+        return cached->second;
     }
+    if (m_materialThumbnailRequests.contains(cacheKey) || m_materialThumbnailRequests.size() >= 2U) return 0U;
+    const auto now = std::chrono::steady_clock::now();
+    if (const auto failed = m_materialThumbnailLastRequest.find(cacheKey);
+        failed != m_materialThumbnailLastRequest.end() &&
+        now - failed->second < std::chrono::milliseconds{500}) return 0U;
+
     const Asset::ProjectFileSnapshot snapshot = m_services->GetProjectFileIndex().GetSnapshot();
-    const std::filesystem::path materialFile = ResolveThumbnailAssetPath(snapshot.contentRoot, relativePath);
-    Asset::MaterialAsset material;
-    std::uintptr_t textureId = 0U;
-    if (!Asset::LoadMaterialAsset(materialFile, material)) {
-        AE_WARNING("Editor: failed to load material thumbnail source \"{}\"", materialFile.string());
-        m_materialThumbnailCache.emplace(cacheKey, 0U);
+    const std::filesystem::path contentRoot = snapshot.contentRoot;
+    const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
+    const std::filesystem::path materialFile = ResolveThumbnailAssetPath(contentRoot, relativePath);
+    // AssetDatabase is engine-owned (not editor-session-owned); its interface explicitly allows
+    // concurrent access from worker threads.
+    Asset::IAssetDatabase* const database = &m_services->GetAssetDatabase();
+    auto payload = std::make_shared<MaterialThumbnailLoadPayload>();
+    auto requestToken = std::make_shared<EditorLoadRequestId>(0U);
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_thumbnailLoadingSession, 3,
+        [materialFile, contentRoot, database, payload](
+            const EditorLoadCancellation& cancellation, const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading material thumbnail");
+            if (!Asset::LoadMaterialAsset(materialFile, payload->material) || cancellation.IsCancellationRequested()) return;
+            const auto loadSlot = [database, contentRoot, &cancellation](
+                const Asset::AssetGuid guid, const bool srgb, MaterialThumbnailImage& image) {
+                if (guid == Asset::kInvalidAssetGuid || cancellation.IsCancellationRequested()) return;
+                const std::filesystem::path resolved =
+                    ResolveThumbnailAssetPath(contentRoot, database->Resolve(guid));
+                static_cast<void>(LoadMaterialPreviewImage(resolved, srgb, image));
+            };
+            progress.Report(EditorLoadStage::Decoding, 0.45F, "Decoding material texture maps");
+            loadSlot(payload->material.albedoTexture, true, payload->textures.albedo);
+            loadSlot(payload->material.normalTexture, false, payload->textures.normal);
+            loadSlot(payload->material.metallicRoughnessTexture, false, payload->textures.metallicRoughness);
+            loadSlot(payload->material.aoTexture, false, payload->textures.ao);
+            loadSlot(payload->material.emissiveTexture, true, payload->textures.emissive);
+            if (cancellation.IsCancellationRequested()) return;
+            if (payload->material.shaderGraph != Asset::kInvalidAssetGuid) {
+                const std::filesystem::path graphPath =
+                    ResolveThumbnailAssetPath(contentRoot, database->Resolve(payload->material.shaderGraph));
+                Asset::MaterialGraphAsset graph;
+                if (!graphPath.empty() && Asset::LoadMaterialGraphAsset(graphPath, graph) &&
+                    !cancellation.IsCancellationRequested()) {
+                    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+                    if (compiled.ok) {
+                        payload->graphSnippet = compiled.snippet;
+                        payload->graphMaskCutoff =
+                            graph.settings.blend == Asset::MaterialGraphBlend::Masked
+                                ? std::max(0.001F, graph.settings.alphaCutoff) : 0.0F;
+                        payload->graphUnlit = graph.settings.unlit;
+                    }
+                }
+            }
+            payload->ready = !cancellation.IsCancellationRequested();
+            if (payload->ready) progress.Report(EditorLoadStage::Finalizing, 1.0F, "Material preview data ready");
+        },
+        [this, cacheKey, contentRoot, refreshGeneration, payload, requestToken](const EditorLoadResult& result) {
+            const auto pending = m_materialThumbnailRequests.find(cacheKey);
+            if (pending == m_materialThumbnailRequests.end() || pending->second != *requestToken) return;
+            m_materialThumbnailRequests.erase(pending);
+            const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
+            if (current.contentRoot != contentRoot || current.refreshGeneration != refreshGeneration ||
+                !result.succeeded || !payload->ready) {
+                m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
+                return;
+            }
+            static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(
+                payload->graphSnippet, payload->graphMaskCutoff, payload->graphUnlit));
+            const std::uintptr_t texture = m_materialThumbnailRenderer.RenderThumbnail(
+                payload->material, payload->textures, kMaterialThumbnailSize, kMaterialThumbnailSize);
+            static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(std::string()));
+            if (texture != 0U) {
+                m_materialThumbnailCache.insert_or_assign(cacheKey, texture);
+                m_materialThumbnailLastRequest.erase(cacheKey);
+                ++m_materialThumbnailGeneration;
+            } else {
+                m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
+            }
+        });
+    if (request == 0U) {
+        m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
         return 0U;
     }
-    // Only GUIDs resolve here: the material stores references, never paths, so a texture that
-    // is in the project but not in the asset database (e.g. never imported and never picked
-    // through the inspector) previews as its flat value rather than blocking the material.
-    Asset::IAssetDatabase& assetDatabase = m_services->GetAssetDatabase();
-    MaterialThumbnailTextures textures;
-    const auto loadSlot = [&assetDatabase, &snapshot](const Asset::AssetGuid guid, const bool rawImageSrgb,
-                                                      MaterialThumbnailImage& image) {
-        if (guid == Asset::kInvalidAssetGuid) {
-            return;
-        }
-        const std::filesystem::path resolved = assetDatabase.Resolve(guid);
-        static_cast<void>(LoadMaterialPreviewImage(ResolveThumbnailAssetPath(snapshot.contentRoot, resolved),
-                                                      rawImageSrgb, image));
-    };
-    loadSlot(material.albedoTexture, true, textures.albedo);
-    loadSlot(material.normalTexture, false, textures.normal);
-    // The runtime renderer only samples the packed metallic-roughness map; the separate
-    // metallicTexture/roughnessTexture slots are not consumed by it either, so the preview
-    // follows the renderer rather than promising a result the game will not show.
-    loadSlot(material.metallicRoughnessTexture, false, textures.metallicRoughness);
-    loadSlot(material.aoTexture, false, textures.ao);
-    loadSlot(material.emissiveTexture, true, textures.emissive);
-    // The material's preview shows its assigned graph: the scene draws it, so a preview that
-    // ignored the graph would show a surface the game never draws. The snippet is cleared after so
-    // a material without a graph, or a mesh thumbnail, never inherits this material's graph.
-    std::string graphSnippet;
-    float graphMaskCutoff = 0.0F;
-    bool graphUnlit = false;
-    if (material.shaderGraph != Asset::kInvalidAssetGuid) {
-        const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
-        Asset::MaterialGraphAsset graph;
-        if (!graphPath.empty() && Asset::LoadMaterialGraphAsset(graphPath, graph)) {
-            const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
-            if (compiled.ok) {
-                graphSnippet = compiled.snippet;
-                graphMaskCutoff = graph.settings.blend == Asset::MaterialGraphBlend::Masked
-                                      ? std::max(0.001F, graph.settings.alphaCutoff)
-                                      : 0.0F;
-                graphUnlit = graph.settings.unlit;
-            }
-        }
-    }
-    static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(graphSnippet, graphMaskCutoff, graphUnlit));
-    textureId = m_materialThumbnailRenderer.RenderThumbnail(material, textures, kMaterialThumbnailSize,
-                                                               kMaterialThumbnailSize);
-    static_cast<void>(m_materialThumbnailRenderer.SetGraphSnippet(std::string()));
-    // Only cache successful GPU renders so a transient GL state issue never locks an asset onto its SVG fallback.
-    if (textureId != 0U) {
-        m_materialThumbnailCache.emplace(cacheKey, textureId);
-    }
-    return textureId;
+    *requestToken = request;
+    m_materialThumbnailRequests.insert_or_assign(cacheKey, request);
+    return 0U;
 }
 
 void Editor::ClearMaterialThumbnailCache() noexcept {
-    for (auto& [path, textureId] : m_materialThumbnailCache) {
-        EditorUiAssets::DeleteDynamicTexture(textureId);
-    }
+    for (const auto& [path, request] : m_materialThumbnailRequests) m_loadingManager->Cancel(request);
+    m_materialThumbnailRequests.clear();
+    m_materialThumbnailLastRequest.clear();
+    for (auto& [path, textureId] : m_materialThumbnailCache) EditorUiAssets::DeleteDynamicTexture(textureId);
     m_materialThumbnailCache.clear();
-    for (std::uintptr_t& textureId : m_retiredMaterialThumbnailTextures) {
-        EditorUiAssets::DeleteDynamicTexture(textureId);
-    }
+    for (std::uintptr_t& textureId : m_retiredMaterialThumbnailTextures) EditorUiAssets::DeleteDynamicTexture(textureId);
     m_retiredMaterialThumbnailTextures.clear();
     ++m_materialThumbnailGeneration;
 }
@@ -1059,9 +1189,10 @@ void Editor::ClearMaterialThumbnailCache() noexcept {
 void Editor::RetireAllMaterialThumbnails() noexcept {
     // Retired, not deleted: a save can happen on a window whose GL context does not own these
     // textures, and this is the same deferred-free path InvalidateMaterialThumbnailCache uses.
-    for (auto& [path, textureId] : m_materialThumbnailCache) {
-        m_retiredMaterialThumbnailTextures.push_back(textureId);
-    }
+    for (const auto& [path, request] : m_materialThumbnailRequests) m_loadingManager->Cancel(request);
+    m_materialThumbnailRequests.clear();
+    m_materialThumbnailLastRequest.clear();
+    for (auto& [path, textureId] : m_materialThumbnailCache) m_retiredMaterialThumbnailTextures.push_back(textureId);
     m_materialThumbnailCache.clear();
     ++m_materialThumbnailGeneration;
 }
@@ -1080,6 +1211,16 @@ void Editor::InvalidateMaterialThumbnailCache(const std::filesystem::path& absol
     if (cachePath.empty() || cachePath == "." || *cachePath.begin() == "..") {
         cachePath = absolutePath.lexically_normal();
     }
+    const auto cancelPending = [this](const std::string& key) {
+        const auto pending = m_materialThumbnailRequests.find(key);
+        if (pending != m_materialThumbnailRequests.end()) {
+            m_loadingManager->Cancel(pending->second);
+            m_materialThumbnailRequests.erase(pending);
+        }
+        m_materialThumbnailLastRequest.erase(key);
+    };
+    cancelPending(cachePath.generic_string());
+    cancelPending(absolutePath.lexically_normal().generic_string());
     auto cachedIt = m_materialThumbnailCache.find(cachePath.generic_string());
     if (cachedIt == m_materialThumbnailCache.end()) {
         cachedIt = m_materialThumbnailCache.find(absolutePath.lexically_normal().generic_string());

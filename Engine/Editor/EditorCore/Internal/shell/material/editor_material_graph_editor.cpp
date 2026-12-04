@@ -29,6 +29,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <optional>
 #include <cmath>
@@ -40,6 +41,7 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <mutex>
 #include <string>
 #include <system_error>
 #include <utility>
@@ -1156,9 +1158,24 @@ struct EditorMaterialGraphEditor::Impl final {
 
 // -------------------------------------------------------------------------------------- the window
 
+struct EditorMaterialGraphEditor::PendingOpen final {
+    std::filesystem::path path;
+    std::mutex mutex;
+    Asset::MaterialGraphAsset graph;
+    bool succeeded = false;
+    bool cancelled = false;
+    std::string error;
+    std::atomic_bool finished{false};
+};
+
 EditorMaterialGraphEditor::EditorMaterialGraphEditor(Editor& editor, EditorHost& host) : m_editor(editor), m_host(host) {}
 
 EditorMaterialGraphEditor::~EditorMaterialGraphEditor() {
+    if (m_loadSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadSession);
+        m_loadSession = 0U;
+    }
+    m_pendingOpen.reset();
     if (m_window != 0 && m_host.IsReady()) {
         m_host.CloseWindow(m_window);
     }
@@ -1180,36 +1197,135 @@ void EditorMaterialGraphEditor::Frame() {
     if (!m_host.IsReady()) {
         return;
     }
+    // Publish a completed background read on the editor thread. The currently open document
+    // remains intact until the replacement has loaded and its window has been created successfully.
+    if (m_pendingOpen && m_pendingOpen->finished.load(std::memory_order_acquire)) {
+        const std::shared_ptr<PendingOpen> completed = m_pendingOpen;
+        Asset::MaterialGraphAsset loaded;
+        bool succeeded = false;
+        bool cancelled = false;
+        std::string error;
+        {
+            std::lock_guard lock(completed->mutex);
+            loaded = std::move(completed->graph);
+            succeeded = completed->succeeded;
+            cancelled = completed->cancelled;
+            error = completed->error;
+        }
+        m_pendingOpen.reset();
+        m_loadSession = 0U;
+
+        if (succeeded) {
+            if (m_impl != nullptr && m_impl->Dirty()) {
+                m_editor.m_contentStatusMessage =
+                    "The Material Graph finished loading, but the current document has unsaved changes. Save or close it before switching.";
+            } else {
+                auto nextImpl = std::make_unique<Impl>(m_editor, m_host, *this);
+                nextImpl->path = completed->path;
+                nextImpl->graph = loaded;
+                nextImpl->saved = std::move(loaded);
+                const int nextWindow = m_host.OpenWindow(
+                    nextImpl->Build(),
+                    "Material Graph - " + completed->path.filename().string(),
+                    kWindowWidth,
+                    kWindowHeight);
+                if (nextWindow == 0) {
+                    m_editor.m_contentStatusMessage =
+                        "Could not open a window for " + completed->path.filename().string() + ".";
+                } else {
+                    if (m_window != 0) {
+                        m_host.CloseWindow(m_window);
+                    }
+                    m_impl = std::move(nextImpl);
+                    m_window = nextWindow;
+                    m_host.FocusWindow(m_window);
+                }
+            }
+        } else if (!cancelled) {
+            m_editor.m_contentStatusMessage = error.empty()
+                ? "Could not read " + completed->path.filename().string() + " as a material graph."
+                : "Could not read " + completed->path.filename().string() + ": " + error;
+        }
+    }
+
     if (m_editor.m_materialGraphOpenRequest.has_value()) {
         const std::filesystem::path wanted = *m_editor.m_materialGraphOpenRequest;
         m_editor.m_materialGraphOpenRequest.reset();
         if (m_impl != nullptr && m_impl->path == wanted) {
+            if (m_loadSession != 0U) {
+                m_editor.GetLoadingManager().CancelSession(m_loadSession);
+                m_loadSession = 0U;
+                m_pendingOpen.reset();
+            }
             m_host.FocusWindow(m_window);
         } else if (m_impl != nullptr && m_impl->Dirty()) {
             m_editor.m_contentStatusMessage = "Save or close " + m_impl->path.filename().string() + " first.";
+        } else if (m_pendingOpen && m_pendingOpen->path == wanted) {
+            // The same document is already being read; do not enqueue duplicate work.
         } else {
-            if (m_window != 0) {
-                m_host.CloseWindow(m_window);
-                m_window = 0;
+            if (m_loadSession != 0U) {
+                m_editor.GetLoadingManager().CancelSession(m_loadSession);
+                m_loadSession = 0U;
             }
-            m_impl.reset();
-            auto impl = std::make_unique<Impl>(m_editor, m_host, *this);
-            Asset::MaterialGraphAsset loaded;
-            if (!Asset::LoadMaterialGraphAsset(wanted, loaded)) {
-                m_editor.m_contentStatusMessage = "Could not read " + wanted.filename().string() + " as a material graph.";
+            m_pendingOpen.reset();
+
+            auto pending = std::make_shared<PendingOpen>();
+            pending->path = wanted;
+            const EditorLoadSessionId session = m_editor.GetLoadingManager().CreateSession();
+            if (session == 0U) {
+                pending->error = "The editor loading service is shutting down.";
+                pending->finished.store(true, std::memory_order_release);
             } else {
-                impl->path = wanted;
-                impl->graph = loaded;
-                impl->saved = std::move(loaded);
-                m_impl = std::move(impl);
-                m_window = m_host.OpenWindow(m_impl->Build(), "Material Graph - " + wanted.filename().string(), kWindowWidth, kWindowHeight);
-                if (m_window == 0) {
-                    m_impl.reset();
-                    m_editor.m_contentStatusMessage = "Could not open a window for " + wanted.filename().string() + ".";
+                const std::weak_ptr<PendingOpen> weakPending = pending;
+                const EditorLoadRequestId request = m_editor.GetLoadingManager().Submit(
+                    session,
+                    100,
+                    [pending, wanted](
+                        const EditorLoadCancellation& cancellation,
+                        const EditorLoadProgressReporter& progress) {
+                        if (cancellation.IsCancellationRequested()) {
+                            return;
+                        }
+                        progress.Report(EditorLoadStage::Reading, 0.05F, "Reading material graph");
+                        Asset::MaterialGraphAsset loaded;
+                        const bool loadedOk = Asset::LoadMaterialGraphAsset(wanted, loaded);
+                        if (cancellation.IsCancellationRequested()) {
+                            return;
+                        }
+                        {
+                            std::lock_guard lock(pending->mutex);
+                            pending->succeeded = loadedOk;
+                            if (loadedOk) {
+                                pending->graph = std::move(loaded);
+                            } else {
+                                pending->error = "The file is missing, invalid, or unsupported.";
+                            }
+                        }
+                        progress.Report(
+                            EditorLoadStage::Processing,
+                            0.9F,
+                            loadedOk ? "Preparing material graph document" : "Material graph read failed");
+                    },
+                    [weakPending](const EditorLoadResult& result) {
+                        if (const std::shared_ptr<PendingOpen> state = weakPending.lock()) {
+                            {
+                                std::lock_guard lock(state->mutex);
+                                state->cancelled = result.cancelled;
+                                if (!result.succeeded && !result.cancelled && state->error.empty()) {
+                                    state->error = result.error;
+                                }
+                            }
+                            state->finished.store(true, std::memory_order_release);
+                        }
+                    });
+                if (request == 0U) {
+                    pending->error = "The editor loading service rejected the request.";
+                    pending->finished.store(true, std::memory_order_release);
                 } else {
-                    m_host.FocusWindow(m_window);
+                    m_loadSession = session;
                 }
             }
+            m_pendingOpen = std::move(pending);
         }
     }
     if (m_impl == nullptr || m_window == 0) {
@@ -1220,6 +1336,11 @@ void EditorMaterialGraphEditor::Frame() {
         m_impl->RequestClose();
     }
     if (m_impl->closeNow) {
+        if (m_loadSession != 0U) {
+            m_editor.GetLoadingManager().CancelSession(m_loadSession);
+            m_loadSession = 0U;
+        }
+        m_pendingOpen.reset();
         m_host.CloseWindow(m_window);
         m_window = 0;
         m_impl.reset();

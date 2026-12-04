@@ -634,7 +634,7 @@ void EditorSequencerPanel::ShowClipMenu() {
         const std::filesystem::path absolute = project.contentRoot / entry.relativePath;
         libraryMenu.push_back(prism::MenuItem::Item(Utf8Of(entry.relativePath.stem()), [this, alive, player, absolute] {
             if (!alive.expired()) {
-                static_cast<void>(m_editor.ImportAnimationLibraryIntoSequencer(player, absolute));
+                static_cast<void>(m_editor.RequestImportAnimationLibraryIntoSequencer(player, absolute));
             }
         }, folder.empty() ? "Content" : folder));
     }
@@ -672,7 +672,7 @@ void EditorSequencerPanel::ShowClipMenu() {
             const std::filesystem::path absolute = snapshot.contentRoot / entry.relativePath;
             addMenu.push_back(prism::MenuItem::Item(Utf8Of(entry.relativePath.stem()), [this, alive, player, absolute] {
                 if (!alive.expired()) {
-                    static_cast<void>(m_editor.AddClipToAnimationSequencer(player, absolute));
+                    static_cast<void>(m_editor.RequestAddClipToAnimationSequencer(player, absolute));
                 }
             }, folder.empty() ? "Content" : folder));
         }
@@ -690,7 +690,7 @@ void EditorSequencerPanel::ShowClipMenu() {
             const std::filesystem::path absolute = record.path;
             addMenu.push_back(prism::MenuItem::Item(Asset::AssetDisplayName(absolute), [this, alive, player, absolute] {
                 if (!alive.expired()) {
-                    static_cast<void>(m_editor.AddClipToAnimationSequencer(player, absolute));
+                    static_cast<void>(m_editor.RequestAddClipToAnimationSequencer(player, absolute));
                 }
             }, "Models"));
         }
@@ -807,9 +807,11 @@ bool EditorSequencerPanel::AcceptDropped(const std::string& contentRelative) {
     }
     const std::filesystem::path absolute = m_editor.m_services->GetProjectFileIndex().GetSnapshot().contentRoot / contentRelative;
     if (absolute.extension() == ".aeanimlib") {
-        return m_editor.ImportAnimationLibraryIntoSequencer(view.player, absolute);
+        m_editor.RequestImportAnimationLibraryIntoSequencer(view.player, absolute);
+        return true;
     }
-    return m_editor.AddClipToAnimationSequencer(view.player, absolute);
+    m_editor.RequestAddClipToAnimationSequencer(view.player, absolute);
+    return true;
 }
 
 } // namespace AE::Editor

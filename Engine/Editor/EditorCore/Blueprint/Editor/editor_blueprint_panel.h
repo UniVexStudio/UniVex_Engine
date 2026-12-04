@@ -39,6 +39,7 @@ namespace AE::Editor {
 class EditorBlueprintPanel final {
 public:
     explicit EditorBlueprintPanel(Editor& editor);
+    ~EditorBlueprintPanel();
 
     [[nodiscard]] prism::Ref<prism::Widget> Build();
     /// The Details tab: class settings and variables.
@@ -47,6 +48,8 @@ public:
     /// Opens `path` (project-relative, as a Script slot stores it) for `target`.
     bool Open(const std::string& path, Scene::Entity target);
     void Close();
+    /// Cancels a queued document switch without closing the currently open graph.
+    bool CancelPendingOpen(const std::string& path);
     bool Save();
     void Compile();
     /// Keeps the Details tab current; closes when the target object is gone.
@@ -98,6 +101,10 @@ private:
     Scene::Entity m_target = Scene::kInvalidEntity;
     bool m_dirty = false;
     bool m_loading = false;
+    struct PendingOpen;
+    std::shared_ptr<PendingOpen> m_pendingOpen;
+    std::optional<Asset::BlueprintAsset> m_loadedDocument;
+    EditorLoadSessionId m_loadSession = 0U;
     /// Variables shown in Details as an object's export (the standard Instance Editable).
     std::set<std::string> m_exposed;
     /// Array variables' item types, by name (the graph itself only says "Array").

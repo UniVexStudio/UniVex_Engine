@@ -26,9 +26,11 @@
 #include "prism/Views.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <mutex>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -204,7 +206,26 @@ using Role = Asset::BlueprintNodeRole;
 
 } // namespace
 
+struct EditorBlueprintPanel::PendingOpen final {
+    std::string path;
+    Scene::Entity target = Scene::kInvalidEntity;
+    std::mutex mutex;
+    Asset::BlueprintAsset blueprint;
+    bool succeeded = false;
+    bool cancelled = false;
+    std::string error;
+    std::atomic_bool finished{false};
+};
+
 EditorBlueprintPanel::EditorBlueprintPanel(Editor& editor) : m_editor(editor) {}
+
+EditorBlueprintPanel::~EditorBlueprintPanel() {
+    if (m_loadSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadSession);
+        m_loadSession = 0U;
+    }
+    m_pendingOpen.reset();
+}
 
 std::string EditorBlueprintPanel::NodeKey(const prism::BlueprintNode& node) {
     static const std::map<std::string, std::string> byTitle = [] {
@@ -244,19 +265,8 @@ prism::Ref<prism::Widget> EditorBlueprintPanel::Build() {
     if (IsOpen()) {
         if (m_graph) {
             keep = FromGraph();
-        } else {
-            Asset::BlueprintAsset fromFile;
-            std::filesystem::path real = m_editor.m_services->GetFileSystem().ResolveRealPath(m_path);
-            if (real.empty()) {
-                real = m_path;
-            }
-            if (Asset::IsWidgetBlueprintPath(m_path)) {
-                if (std::optional<Asset::BlueprintAsset> graph = Asset::LoadWidgetBlueprintGraph(real)) {
-                    keep = std::move(*graph);
-                }
-            } else if (Asset::LoadBlueprintAsset(real, fromFile)) {
-                keep = std::move(fromFile);
-            }
+        } else if (m_loadedDocument.has_value()) {
+            keep = *m_loadedDocument;
         }
     }
     const bool keepDirty = m_dirty;
@@ -469,6 +479,7 @@ void EditorBlueprintPanel::LoadIntoGraph(const Asset::BlueprintAsset& blueprint)
     if (!m_graph) {
         return;
     }
+    m_loadedDocument.reset();
     m_loading = true;
     m_graph->clear();
     m_exposed.clear();
@@ -549,37 +560,137 @@ std::string EditorBlueprintPanel::ProjectPath(const std::filesystem::path& absol
 }
 
 bool EditorBlueprintPanel::Open(const std::string& path, const Scene::Entity target) {
+    if (path.empty()) {
+        return false;
+    }
+    if (m_pendingOpen && m_pendingOpen->path == path && m_pendingOpen->target == target) {
+        return true;
+    }
+    if (IsOpen() && m_path == path) {
+        if (m_pendingOpen) {
+            if (m_loadSession != 0U) {
+                m_editor.GetLoadingManager().CancelSession(m_loadSession);
+                m_loadSession = 0U;
+            }
+            m_pendingOpen.reset();
+        }
+        m_target = target;
+        m_sideDirty = true;
+        return true;
+    }
+    if (m_dirty && IsOpen() && m_path != path) {
+        m_editor.m_contentStatusMessage = "Save the current Blueprint before switching documents.";
+        return false;
+    }
+
+    if (m_loadSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadSession);
+        m_loadSession = 0U;
+    }
+    m_pendingOpen.reset();
+
     std::filesystem::path real = m_editor.m_services->GetFileSystem().ResolveRealPath(path);
     if (real.empty()) {
         real = path;
     }
-    Asset::BlueprintAsset blueprint;
-    // A Widget Blueprint keeps its graph beside its widgets, in the same file.
-    if (Asset::IsWidgetBlueprintPath(path)) {
-        if (std::optional<Asset::BlueprintAsset> graph = Asset::LoadWidgetBlueprintGraph(real)) {
-            blueprint = std::move(*graph);
-        } else {
-            m_editor.m_contentStatusMessage = "Could not open the Widget Blueprint " + path + ".";
-            return false;
-        }
-    } else if (!Asset::LoadBlueprintAsset(real, blueprint)) {
-        m_editor.m_contentStatusMessage = "Could not open the Blueprint " + path + ".";
+
+    auto pending = std::make_shared<PendingOpen>();
+    pending->path = path;
+    pending->target = target;
+    const EditorLoadSessionId session = m_editor.GetLoadingManager().CreateSession();
+    if (session == 0U) {
+        m_editor.m_contentStatusMessage = "The editor loading service is shutting down.";
         return false;
     }
-    m_path = path;
-    m_target = target;
-    if (m_graph) {
-        if (Asset::IsWidgetBlueprintPath(path)) {
-            m_graph->setWatermark("Widget Blueprint", "UI graph", prism::Icon::BlueprintClass);
-        } else {
-            m_graph->setWatermark("Blueprint Class", "Gameplay graph", prism::Icon::BlueprintClass);
-        }
+
+    const std::weak_ptr<PendingOpen> weakPending = pending;
+    const EditorLoadRequestId request = m_editor.GetLoadingManager().Submit(
+        session,
+        100,
+        [pending, real, path](const EditorLoadCancellation& cancellation,
+                              const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading Blueprint document");
+
+            Asset::BlueprintAsset loaded;
+            bool loadedOk = false;
+            if (Asset::IsWidgetBlueprintPath(path)) {
+                if (std::optional<Asset::BlueprintAsset> graph = Asset::LoadWidgetBlueprintGraph(real)) {
+                    loaded = std::move(*graph);
+                    loadedOk = true;
+                }
+            } else {
+                loadedOk = Asset::LoadBlueprintAsset(real, loaded);
+            }
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+
+            {
+                std::lock_guard lock(pending->mutex);
+                pending->succeeded = loadedOk;
+                if (loadedOk) {
+                    pending->blueprint = std::move(loaded);
+                } else {
+                    pending->error = Asset::IsWidgetBlueprintPath(path)
+                        ? "The Widget Blueprint file is missing, invalid, or unsupported."
+                        : "The Blueprint file is missing, invalid, or unsupported.";
+                }
+            }
+            progress.Report(EditorLoadStage::Processing, 0.9F,
+                            loadedOk ? "Preparing Blueprint graph" : "Blueprint document read failed");
+        },
+        [weakPending](const EditorLoadResult& result) {
+            if (const std::shared_ptr<PendingOpen> state = weakPending.lock()) {
+                {
+                    std::lock_guard lock(state->mutex);
+                    state->cancelled = result.cancelled;
+                    if (!result.succeeded && !result.cancelled && state->error.empty()) {
+                        state->error = result.error;
+                    }
+                }
+                state->finished.store(true, std::memory_order_release);
+            }
+        });
+
+    if (request == 0U) {
+        m_editor.GetLoadingManager().CancelSession(session);
+        m_editor.m_contentStatusMessage = "The editor loading service rejected the Blueprint request.";
+        return false;
     }
-    LoadIntoGraph(blueprint);
+
+    m_loadSession = session;
+    m_pendingOpen = std::move(pending);
+    m_editor.m_contentStatusMessage = "Loading " + std::filesystem::path(path).filename().string() + "...";
+    return true;
+}
+
+bool EditorBlueprintPanel::CancelPendingOpen(const std::string& path) {
+    if (!m_pendingOpen || m_pendingOpen->path != path) {
+        return false;
+    }
+    if (m_loadSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadSession);
+        m_loadSession = 0U;
+    }
+    const std::string loadingMessage =
+        "Loading " + std::filesystem::path(path).filename().string() + "...";
+    if (m_editor.m_contentStatusMessage == loadingMessage) {
+        m_editor.m_contentStatusMessage.clear();
+    }
+    m_pendingOpen.reset();
     return true;
 }
 
 void EditorBlueprintPanel::Close() {
+    if (m_loadSession != 0U) {
+        m_editor.GetLoadingManager().CancelSession(m_loadSession);
+        m_loadSession = 0U;
+    }
+    m_pendingOpen.reset();
+    m_loadedDocument.reset();
     m_path.clear();
     m_target = Scene::kInvalidEntity;
     m_dirty = false;
@@ -676,6 +787,52 @@ void EditorBlueprintPanel::SelectNode(const std::uint32_t node) {
 }
 
 void EditorBlueprintPanel::Refresh() {
+    // The scheduler publishes completion callbacks on the editor thread. Consume the owned
+    // document here so graph/UI mutation never occurs on a worker.
+    if (m_pendingOpen && m_pendingOpen->finished.load(std::memory_order_acquire)) {
+        const std::shared_ptr<PendingOpen> completed = m_pendingOpen;
+        Asset::BlueprintAsset loaded;
+        bool succeeded = false;
+        bool cancelled = false;
+        std::string error;
+        {
+            std::lock_guard lock(completed->mutex);
+            loaded = std::move(completed->blueprint);
+            succeeded = completed->succeeded;
+            cancelled = completed->cancelled;
+            error = completed->error;
+        }
+        m_pendingOpen.reset();
+        m_loadSession = 0U;
+
+        if (succeeded) {
+            if (m_dirty && IsOpen() && m_path != completed->path) {
+                m_editor.m_contentStatusMessage =
+                    "The Blueprint finished loading, but the current document has unsaved changes. Save it before switching.";
+            } else {
+                m_path = completed->path;
+                m_target = completed->target;
+                if (m_graph) {
+                    if (Asset::IsWidgetBlueprintPath(m_path)) {
+                        m_graph->setWatermark("Widget Blueprint", "UI graph", prism::Icon::BlueprintClass);
+                    } else {
+                        m_graph->setWatermark("Blueprint Class", "Gameplay graph", prism::Icon::BlueprintClass);
+                    }
+                    LoadIntoGraph(loaded);
+                } else {
+                    m_loadedDocument = std::move(loaded);
+                    m_dirty = false;
+                    m_sideDirty = true;
+                }
+                m_editor.m_contentStatusMessage.clear();
+            }
+        } else if (!cancelled) {
+            m_editor.m_contentStatusMessage = error.empty()
+                ? "Could not open " + completed->path + " as a Blueprint."
+                : "Could not open " + completed->path + ": " + error;
+        }
+    }
+
     if (IsOpen()) {
         const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();
         if (!em.IsAlive(m_target)) {

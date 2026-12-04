@@ -3706,7 +3706,7 @@ TEST_F(SceneSerializerTest, MorphTargetComponent_RoundTripsThroughCaptureRestore
     ASSERT_TRUE(IsMorphTargetComponentValid(component));
     entityManager.AddComponent<MorphTargetComponent>(source, component);
 
-    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
+    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Prefab));
     const std::vector<Entity> restored = serializer.Load(entityManager, path);
     ASSERT_FALSE(restored.empty());
     ASSERT_TRUE(entityManager.HasComponent<MorphTargetComponent>(restored.front()));
@@ -4054,6 +4054,52 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_AutomaticReactionsRoundTripAndOld
     EXPECT_FALSE(defaults.automaticReactions);
     EXPECT_FLOAT_EQ(defaults.staggerImpulseThreshold, Ragdoll3DComponent{}.staggerImpulseThreshold);
     EXPECT_FLOAT_EQ(defaults.fallImpulseThreshold, Ragdoll3DComponent{}.fallImpulseThreshold);
+}
+
+TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntityManager) {
+    const Entity source = entityManager.CreateEntity();
+    entityManager.AddComponent<NameComponent>(source, NameComponent{"Prepared document"});
+    AnimationGraphComponent graph;
+    graph.parameters = {AnimationParameter{"preparedSpeed", AnimationParameterType::Float, 0.5F}};
+    ASSERT_TRUE(IsAnimationGraphComponentValid(graph)) << DescribeAnimationGraphProblem(graph);
+    entityManager.AddComponent<AnimationGraphComponent>(source, graph);
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
+    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
+
+    EntityManager restoredManager{memoryManager.GetDefaultAllocator(), eventSystem};
+    const std::size_t beforePrepare = restoredManager.GetEntityCount();
+    const auto prepared = serializer.Prepare(path);
+    ASSERT_TRUE(prepared.has_value());
+    EXPECT_TRUE(prepared->IsValid());
+    EXPECT_EQ(restoredManager.GetEntityCount(), beforePrepare);
+
+    const std::vector<Entity> roots = serializer.RestorePrepared(restoredManager, *prepared);
+    ASSERT_EQ(roots.size(), 1U);
+    ASSERT_TRUE(restoredManager.HasComponent<NameComponent>(roots.front()));
+    EXPECT_EQ(restoredManager.GetComponent<NameComponent>(roots.front()).name, "Prepared document");
+    ASSERT_TRUE(restoredManager.HasComponent<AnimationGraphComponent>(roots.front()));
+    const AnimationGraphComponent& restoredGraph =
+        restoredManager.GetComponent<AnimationGraphComponent>(roots.front());
+    EXPECT_TRUE(restoredGraph.HasSameSettings(graph))
+        << "Animation Graph settings must survive the worker-prepare/editor-restore path";
+
+    std::error_code error;
+    std::filesystem::remove(path, error);
+}
+
+TEST_F(SceneSerializerTest, Prepare_InvalidDocument_ReturnsNoPreparedStateWithoutMutation) {
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aeentity";
+    const std::string malformed = "{not-json";
+    const auto* bytes = reinterpret_cast<const std::byte*>(malformed.data());
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab,
+                                   std::vector<std::byte>{bytes, bytes + malformed.size()}));
+    const std::size_t before = entityManager.GetEntityCount();
+    EXPECT_FALSE(serializer.Prepare(path).has_value());
+    EXPECT_EQ(entityManager.GetEntityCount(), before);
+    std::error_code error;
+    std::filesystem::remove(path, error);
 }
 
 } // namespace AE::Scene::Tests

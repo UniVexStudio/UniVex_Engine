@@ -20,6 +20,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <stdexcept>
 #include <system_error>
 #include <unordered_map>
 #include <utility>
@@ -130,6 +131,17 @@ namespace {
     return candidate;
 }
 
+struct TimelineLibraryLoadPayload final {
+    Asset::AnimationLibraryAsset library;
+    bool loaded = false;
+};
+
+struct TimelinePickerLoadPayload final {
+    Asset::AnimationClipAsset clip;
+    Asset::AnimationLibraryAsset library;
+    bool loaded = false;
+};
+
 } // namespace
 
 bool Editor::EditAnimationSequencer(const Scene::Entity player,
@@ -165,6 +177,181 @@ bool Editor::EditAnimationSequencer(const Scene::Entity player,
     RecordHistory(ComponentPropertyHistoryEntry{player, entry, std::move(before), std::move(after), selection,
                                                       selection, dirtyBefore, true});
     return true;
+}
+
+void Editor::RequestAddClipToAnimationSequencer(const Scene::Entity player,
+                                                   const std::filesystem::path& absoluteClip) {
+    if (!IsAuthoringCommandAllowed()) {
+        m_timeline.status = "Stop the game to change the player's animations.";
+        return;
+    }
+    Scene::IEntityManager& entities = m_services->GetEntityManager();
+    if (!entities.IsAlive(player) || !entities.HasComponent<Scene::AnimationSequencerComponent>(player)) {
+        return;
+    }
+    if (m_timeline.libraryActionSession != 0U) {
+        m_loadingManager->CancelSession(m_timeline.libraryActionSession);
+    }
+    m_timeline.libraryActionSession = m_loadingManager->CreateSession();
+    const std::uint64_t generation = ++m_timeline.libraryActionGeneration;
+    m_timeline.libraryActionPlayer = player;
+    auto payload = std::make_shared<TimelinePickerLoadPayload>();
+    m_timeline.status = "Loading animation clip...";
+    m_timeline.libraryActionRequest = m_loadingManager->Submit(
+        m_timeline.libraryActionSession, 50,
+        [payload, absoluteClip](const EditorLoadCancellation& cancellation,
+                                const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation clip");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing animation clip");
+            payload->loaded = Asset::LoadAnimationClipAsset(absoluteClip, payload->clip);
+            if (cancellation.IsCancellationRequested()) return;
+            if (!payload->loaded) throw std::runtime_error("The selected file is not a valid animation clip.");
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing animation clip");
+        },
+        [this, payload, player, absoluteClip, generation](const EditorLoadResult& result) {
+            if (m_timeline.libraryActionGeneration != generation ||
+                m_timeline.libraryActionPlayer != player) return;
+            m_timeline.libraryActionRequest = 0U;
+            if (!result.succeeded || !payload->loaded) {
+                m_timeline.status = result.error.empty() ? "Not an animation: " + absoluteClip.filename().string()
+                                                          : result.error;
+                return;
+            }
+            Scene::IEntityManager& current = m_services->GetEntityManager();
+            if (!IsAuthoringCommandAllowed() || !current.IsAlive(player) ||
+                !current.HasComponent<Scene::AnimationSequencerComponent>(player)) return;
+            const Asset::AssetGuid guid = m_services->GetAssetDatabase().Register(absoluteClip);
+            const bool changed = EditAnimationSequencer(player, [guid](Scene::AnimationSequencerComponent& component) {
+                if (std::ranges::find(component.library, guid) == component.library.end()) component.library.push_back(guid);
+                component.clip = guid;
+                component.isPlaying = false;
+                component.currentTimeSeconds = 0.0F;
+                component.hasStartPose = false;
+            });
+            if (changed) {
+                m_timeline.playing = false;
+                m_timeline.timeSeconds = 0.0;
+                m_timeline.status = "Added " + payload->clip.clipId;
+                m_timeline.clipCards.erase(guid.value);
+            } else {
+                m_timeline.status = "The animation is already selected or could not be added.";
+            }
+        });
+    if (m_timeline.libraryActionRequest == 0U) m_timeline.status = "Could not queue animation clip loading.";
+}
+
+void Editor::RequestImportAnimationLibraryIntoSequencer(const Scene::Entity player,
+                                                          const std::filesystem::path& absoluteLibrary) {
+    if (!IsAuthoringCommandAllowed()) {
+        m_timeline.status = "Stop the game to change the player's animations.";
+        return;
+    }
+    Scene::IEntityManager& entities = m_services->GetEntityManager();
+    if (!entities.IsAlive(player) || !entities.HasComponent<Scene::AnimationSequencerComponent>(player)) return;
+    if (m_timeline.libraryActionSession != 0U) m_loadingManager->CancelSession(m_timeline.libraryActionSession);
+    m_timeline.libraryActionSession = m_loadingManager->CreateSession();
+    const std::uint64_t generation = ++m_timeline.libraryActionGeneration;
+    m_timeline.libraryActionPlayer = player;
+    auto payload = std::make_shared<TimelinePickerLoadPayload>();
+    m_timeline.status = "Loading animation library...";
+    m_timeline.libraryActionRequest = m_loadingManager->Submit(
+        m_timeline.libraryActionSession, 50,
+        [payload, absoluteLibrary](const EditorLoadCancellation& cancellation,
+                                   const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation library");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing animation library");
+            payload->loaded = Asset::LoadAnimationLibraryAsset(absoluteLibrary, payload->library);
+            if (cancellation.IsCancellationRequested()) return;
+            if (!payload->loaded) throw std::runtime_error("The selected file is not a valid animation library.");
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing animation library");
+        },
+        [this, payload, player, absoluteLibrary, generation](const EditorLoadResult& result) {
+            if (m_timeline.libraryActionGeneration != generation || m_timeline.libraryActionPlayer != player) return;
+            m_timeline.libraryActionRequest = 0U;
+            if (!result.succeeded || !payload->loaded) {
+                m_timeline.status = result.error.empty() ? "Not a library: " + absoluteLibrary.filename().string()
+                                                          : result.error;
+                return;
+            }
+            Scene::IEntityManager& current = m_services->GetEntityManager();
+            if (!IsAuthoringCommandAllowed() || !current.IsAlive(player) ||
+                !current.HasComponent<Scene::AnimationSequencerComponent>(player)) return;
+            const auto& before = current.GetComponent<Scene::AnimationSequencerComponent>(player);
+            std::vector<Asset::AssetGuid> fresh;
+            for (const Asset::AnimationLibraryEntry& entry : payload->library.entries) {
+                if (entry.clip != Asset::AssetGuid{} &&
+                    std::ranges::find(before.library, entry.clip) == before.library.end() &&
+                    std::ranges::find(fresh, entry.clip) == fresh.end()) fresh.push_back(entry.clip);
+            }
+            if (fresh.empty()) {
+                m_timeline.status = absoluteLibrary.stem().string() + " adds nothing new to this player.";
+                return;
+            }
+            const bool changed = EditAnimationSequencer(player, [&fresh](Scene::AnimationSequencerComponent& component) {
+                for (const Asset::AssetGuid guid : fresh) component.library.push_back(guid);
+                if (component.clip == Asset::AssetGuid{}) component.clip = fresh.front();
+            });
+            if (changed) {
+                for (const Asset::AssetGuid guid : fresh) m_timeline.clipCards.erase(guid.value);
+                m_timeline.status = "Imported " + std::to_string(fresh.size()) + " from " + absoluteLibrary.stem().string();
+            }
+        });
+    if (m_timeline.libraryActionRequest == 0U) m_timeline.status = "Could not queue animation library loading.";
+}
+
+void Editor::RequestLinkAnimationLibraryToSequencer(const Scene::Entity player,
+                                                     const std::filesystem::path& absoluteLibrary) {
+    if (!IsAuthoringCommandAllowed()) {
+        m_timeline.status = "Stop the game to change the player's animations.";
+        return;
+    }
+    Scene::IEntityManager& entities = m_services->GetEntityManager();
+    if (!entities.IsAlive(player) || !entities.HasComponent<Scene::AnimationSequencerComponent>(player)) return;
+    if (m_timeline.libraryActionSession != 0U) m_loadingManager->CancelSession(m_timeline.libraryActionSession);
+    m_timeline.libraryActionSession = m_loadingManager->CreateSession();
+    const std::uint64_t generation = ++m_timeline.libraryActionGeneration;
+    m_timeline.libraryActionPlayer = player;
+    auto payload = std::make_shared<TimelinePickerLoadPayload>();
+    m_timeline.status = "Validating animation library...";
+    m_timeline.libraryActionRequest = m_loadingManager->Submit(
+        m_timeline.libraryActionSession, 50,
+        [payload, absoluteLibrary](const EditorLoadCancellation& cancellation,
+                                   const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading animation library");
+            payload->loaded = Asset::LoadAnimationLibraryAsset(absoluteLibrary, payload->library);
+            if (cancellation.IsCancellationRequested()) return;
+            if (!payload->loaded) throw std::runtime_error("The selected file is not a valid animation library.");
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Validating animation library");
+        },
+        [this, payload, player, absoluteLibrary, generation](const EditorLoadResult& result) {
+            if (m_timeline.libraryActionGeneration != generation || m_timeline.libraryActionPlayer != player) return;
+            m_timeline.libraryActionRequest = 0U;
+            if (!result.succeeded || !payload->loaded) {
+                m_timeline.status = result.error.empty() ? "Not a library: " + absoluteLibrary.filename().string()
+                                                          : result.error;
+                return;
+            }
+            Scene::IEntityManager& current = m_services->GetEntityManager();
+            if (!IsAuthoringCommandAllowed() || !current.IsAlive(player) ||
+                !current.HasComponent<Scene::AnimationSequencerComponent>(player)) return;
+            const Asset::AssetGuid guid = m_services->GetAssetDatabase().Register(absoluteLibrary);
+            if (guid == Asset::AssetGuid{}) {
+                m_timeline.status = "Could not use " + absoluteLibrary.filename().string() + " as a library.";
+                return;
+            }
+            const bool changed = EditAnimationSequencer(
+                player, [guid](Scene::AnimationSequencerComponent& component) { component.libraryRef = guid; });
+            if (!changed) {
+                m_timeline.status = absoluteLibrary.stem().string() + " is already this player's library.";
+                return;
+            }
+            RefreshSequencerLinkedClips(player);
+            m_timeline.status = "Linked " + absoluteLibrary.stem().string() + "; loading linked clips...";
+        });
+    if (m_timeline.libraryActionRequest == 0U) m_timeline.status = "Could not queue library validation.";
 }
 
 bool Editor::AddClipToAnimationSequencer(const Scene::Entity player, const std::filesystem::path& absoluteClip) {
@@ -309,10 +496,21 @@ std::vector<Asset::AssetGuid> Editor::MergeSequencerClipLists(const std::vector<
 }
 
 void Editor::RefreshSequencerLinkedClips(const Scene::Entity player) {
+    // A refresh supersedes the previous read. Its completion is also guarded by both the player
+    // and the linked GUID, so a late worker can never publish into a different player's picker.
+    if (m_timeline.linkedLibraryLoadSession != 0U) {
+        m_loadingManager->CancelSession(m_timeline.linkedLibraryLoadSession);
+    }
+    m_timeline.linkedLibraryLoadSession = m_loadingManager->CreateSession();
+    m_timeline.linkedLibraryLoadRequest = 0U;
+    const std::uint64_t generation = ++m_timeline.linkedLibraryLoadGeneration;
+    m_timeline.linkedLibraryLoading = false;
+    m_timeline.linkedLibraryPlayer = player;
     m_timeline.linkedLibraryRef = Asset::AssetGuid{};
     m_timeline.linkedLibraryName.clear();
     m_timeline.linkedLibraryClips.clear();
     m_timeline.linkedLibraryBroken = false;
+
     Scene::IEntityManager& entityManager = m_services->GetEntityManager();
     if (!entityManager.IsAlive(player) ||
         !entityManager.HasComponent<Scene::AnimationSequencerComponent>(player)) {
@@ -324,8 +522,72 @@ void Editor::RefreshSequencerLinkedClips(const Scene::Entity player) {
         return;
     }
     m_timeline.linkedLibraryRef = libraryRef;
-    m_timeline.linkedLibraryClips = LinkedSequencerClips(m_services->GetAssetDatabase(), libraryRef,
-                                                            m_timeline.linkedLibraryName, m_timeline.linkedLibraryBroken);
+    const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(libraryRef);
+    if (path.empty()) {
+        m_timeline.linkedLibraryName = "(missing library)";
+        m_timeline.linkedLibraryBroken = true;
+        return;
+    }
+
+    const auto payload = std::make_shared<TimelineLibraryLoadPayload>();
+    m_timeline.linkedLibraryLoading = true;
+    m_timeline.linkedLibraryName = path.stem().string();
+    m_timeline.status = "Loading linked animation library...";
+    m_timeline.linkedLibraryLoadRequest = m_loadingManager->Submit(
+        m_timeline.linkedLibraryLoadSession,
+        45,
+        [payload, path](const EditorLoadCancellation& cancellation,
+                        const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading linked animation library");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing linked animation library");
+            payload->loaded = Asset::LoadAnimationLibraryAsset(path, payload->library);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            if (!payload->loaded) {
+                throw std::runtime_error("The linked animation library could not be read.");
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing linked animation library");
+        },
+        [this, payload, player, libraryRef, generation, path](const EditorLoadResult& result) {
+            if (m_timeline.linkedLibraryLoadGeneration != generation ||
+                m_timeline.linkedLibraryPlayer != player ||
+                m_timeline.linkedLibraryRef != libraryRef) {
+                return;
+            }
+            Scene::IEntityManager& currentEntities = m_services->GetEntityManager();
+            if (!currentEntities.IsAlive(player) ||
+                !currentEntities.HasComponent<Scene::AnimationSequencerComponent>(player) ||
+                currentEntities.GetComponent<Scene::AnimationSequencerComponent>(player).libraryRef != libraryRef) {
+                return;
+            }
+            m_timeline.linkedLibraryLoadRequest = 0U;
+            m_timeline.linkedLibraryLoading = false;
+            if (!result.succeeded || !payload->loaded) {
+                m_timeline.linkedLibraryBroken = true;
+                m_timeline.status = result.error.empty()
+                    ? "The linked animation library could not be read."
+                    : result.error;
+                return;
+            }
+            m_timeline.linkedLibraryClips.clear();
+            m_timeline.linkedLibraryClips.reserve(payload->library.entries.size());
+            for (const Asset::AnimationLibraryEntry& entry : payload->library.entries) {
+                m_timeline.linkedLibraryClips.push_back(entry.clip);
+            }
+            m_timeline.linkedLibraryName = path.stem().string();
+            m_timeline.linkedLibraryBroken = false;
+            m_timeline.status = "Linked library loaded: " +
+                                std::to_string(m_timeline.linkedLibraryClips.size()) + " clips.";
+        });
+    if (m_timeline.linkedLibraryLoadRequest == 0U) {
+        m_timeline.linkedLibraryLoading = false;
+        m_timeline.linkedLibraryBroken = true;
+        m_timeline.status = "Could not queue the linked animation library load.";
+    }
 }
 
 bool Editor::LinkAnimationLibraryToSequencer(const Scene::Entity player,
@@ -628,21 +890,21 @@ void Editor::BrowseAnimationTimeline(const Scene::Entity player, const Animation
             request.title = "Add Animation";
             request.extensions = {".aeanim"};
             request.onPick = [this, player](const std::filesystem::path& path) {
-                static_cast<void>(AddClipToAnimationSequencer(player, path));
+                RequestAddClipToAnimationSequencer(player, path);
             };
             break;
         case AnimationTimelineBrowse::ImportLibrary:
             request.title = "Import Library";
             request.extensions = {".aeanimlib"};
             request.onPick = [this, player](const std::filesystem::path& path) {
-                static_cast<void>(ImportAnimationLibraryIntoSequencer(player, path));
+                RequestImportAnimationLibraryIntoSequencer(player, path);
             };
             break;
         case AnimationTimelineBrowse::LinkLibrary:
             request.title = "Link Library";
             request.extensions = {".aeanimlib"};
             request.onPick = [this, player](const std::filesystem::path& path) {
-                static_cast<void>(LinkAnimationLibraryToSequencer(player, path));
+                RequestLinkAnimationLibraryToSequencer(player, path);
             };
             break;
         case AnimationTimelineBrowse::ExportLibrary: {

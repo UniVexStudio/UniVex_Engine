@@ -40,6 +40,7 @@
 #include "editor_settings.h"
 #include "editor.h"
 #include "editor_loading_manager.h"
+#include "editor_blueprint_panel.h"
 #include "thread_pool.h"
 #include "camera_component.h"
 #include "character_controller_component.h"
@@ -69,6 +70,18 @@
 #include "scene_component_metadata.h"
 
 namespace AE::Editor::Tests {
+
+namespace {
+void WaitForEntityEditorReady(Editor& editor) {
+    for (int attempt = 0; attempt < 5000 && editor.IsEntityEditorLoading(); ++attempt) {
+        editor.Tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    editor.Tick();
+    EXPECT_FALSE(editor.IsEntityEditorLoading()) << "Entity Editor document did not finish loading";
+}
+} // namespace
+
 
 struct EditorAccess final {
     // The folder new level objects go to (the Outliner allows objects only inside folders).
@@ -4576,6 +4589,7 @@ TEST(EditorTest, PlayModeSandbox_InstantiatesDefaultPlayerAndUsesItsCamera) {
         // the author's to add. The test builds the same body an author would: a camera under the
         // player, authored in the Entity Editor and saved into the asset.
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity playerBody = editor.GetEntityEditorRoot();
         ASSERT_NE(playerBody, Scene::kInvalidEntity);
         const Scene::Entity view =
@@ -6706,6 +6720,205 @@ TEST(EditorTest, BackgroundImportCancel_ClearsPendingQueuesSafely) {
     std::filesystem::remove_all(scratch, ec);
 }
 
+
+namespace {
+void WaitForBlueprintPanelIdle(Editor& editor, EditorBlueprintPanel& panel) {
+    for (int attempt = 0; attempt < 5000 &&
+         editor.GetLoadingManager().GetPendingRequestCount() != 0U; ++attempt) {
+        editor.Tick();
+        panel.Refresh();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    editor.Tick();
+    panel.Refresh();
+    EXPECT_EQ(editor.GetLoadingManager().GetPendingRequestCount(), 0U)
+        << "Blueprint document request did not finish";
+}
+} // namespace
+
+TEST(EditorBlueprintPanelTest, ClosingDuringOpenCancelsPendingDocumentPublication) {
+    const std::filesystem::path scratch =
+        std::filesystem::temp_directory_path() / "ae_blueprint_panel_close_loading_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+
+    Asset::BlueprintAsset blueprint;
+    blueprint.parentKind = "Object3D";
+    const std::filesystem::path file = content / "BP_Close.aebp";
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, file));
+
+    Core::EngineConfig config = MakeEditorTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
+        editor.Init();
+        EditorBlueprintPanel panel(editor);
+
+        ASSERT_TRUE(panel.Open(file.string(), editor.GetDocumentSceneRoot()));
+        panel.Close();
+        WaitForBlueprintPanelIdle(editor, panel);
+
+        EXPECT_FALSE(panel.IsOpen());
+        EXPECT_TRUE(panel.Path().empty());
+        EXPECT_FALSE(panel.CancelPendingOpen(file.string()));
+
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::filesystem::remove_all(scratch, ec);
+}
+
+TEST(EditorBlueprintPanelTest, FailedReplacementPreservesPreviouslyOpenedDocument) {
+    const std::filesystem::path scratch =
+        std::filesystem::temp_directory_path() / "ae_blueprint_panel_failed_replacement_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+
+    Asset::BlueprintAsset blueprint;
+    blueprint.parentKind = "Object3D";
+    const std::filesystem::path validFile = content / "BP_Valid.aebp";
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, validFile));
+    const std::filesystem::path invalidFile = content / "BP_Invalid.aebp";
+    {
+        std::ofstream output(invalidFile, std::ios::binary);
+        ASSERT_TRUE(output.good());
+        output << "not a valid Afterlight Blueprint asset";
+        ASSERT_TRUE(output.good());
+    }
+
+    Core::EngineConfig config = MakeEditorTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
+        editor.Init();
+        EditorBlueprintPanel panel(editor);
+        const Scene::Entity target = editor.GetDocumentSceneRoot();
+
+        ASSERT_TRUE(panel.Open(validFile.string(), target));
+        WaitForBlueprintPanelIdle(editor, panel);
+        ASSERT_TRUE(panel.IsOpen());
+        ASSERT_EQ(panel.Path(), validFile.string());
+
+        ASSERT_TRUE(panel.Open(invalidFile.string(), target));
+        WaitForBlueprintPanelIdle(editor, panel);
+
+        EXPECT_TRUE(panel.IsOpen());
+        EXPECT_EQ(panel.Path(), validFile.string())
+            << "a failed replacement must not discard the current document";
+        EXPECT_NE(EditorAccess::GetContentStatusMessage(editor).find("Could not open"),
+                  std::string::npos);
+
+        panel.Close();
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::filesystem::remove_all(scratch, ec);
+}
+
+TEST(EditorBlueprintPanelTest, CancellingReplacementKeepsCurrentDocumentOpen) {
+    const std::filesystem::path scratch =
+        std::filesystem::temp_directory_path() / "ae_blueprint_panel_cancel_replacement_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+
+    Asset::BlueprintAsset blueprint;
+    blueprint.parentKind = "Object3D";
+    const std::filesystem::path firstFile = content / "BP_First.aebp";
+    const std::filesystem::path secondFile = content / "BP_Second.aebp";
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, firstFile));
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, secondFile));
+
+    Core::EngineConfig config = MakeEditorTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
+        editor.Init();
+        EditorBlueprintPanel panel(editor);
+        const Scene::Entity target = editor.GetDocumentSceneRoot();
+
+        ASSERT_TRUE(panel.Open(firstFile.string(), target));
+        WaitForBlueprintPanelIdle(editor, panel);
+        ASSERT_TRUE(panel.IsOpen());
+        ASSERT_EQ(panel.Path(), firstFile.string());
+
+        ASSERT_TRUE(panel.Open(secondFile.string(), target));
+        EXPECT_TRUE(panel.CancelPendingOpen(secondFile.string()));
+        WaitForBlueprintPanelIdle(editor, panel);
+
+        EXPECT_TRUE(panel.IsOpen());
+        EXPECT_EQ(panel.Path(), firstFile.string());
+
+        panel.Close();
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::filesystem::remove_all(scratch, ec);
+}
+
+TEST(EditorBlueprintPanelTest, RapidDocumentSwitchPublishesOnlyNewestRequest) {
+    const std::filesystem::path scratch =
+        std::filesystem::temp_directory_path() / "ae_blueprint_panel_rapid_switch_test";
+    std::error_code ec;
+    std::filesystem::remove_all(scratch, ec);
+    const std::filesystem::path content = scratch / "Content";
+    ASSERT_TRUE(std::filesystem::create_directories(content));
+
+    Asset::BlueprintAsset supersededBlueprint;
+    supersededBlueprint.parentKind = "Object3D";
+    Asset::BlueprintVariable paddingVariable;
+    paddingVariable.name = "loadPadding";
+    paddingVariable.type = Asset::BlueprintPinType::String;
+    constexpr std::size_t kPaddingBytes = 8U * 1024U * 1024U;
+    paddingVariable.defaultText.assign(kPaddingBytes, 'x');
+    supersededBlueprint.variables.push_back(std::move(paddingVariable));
+
+    Asset::BlueprintAsset latestBlueprint;
+    latestBlueprint.parentKind = "Object3D";
+    const std::filesystem::path supersededFile = content / "BP_Superseded.aebp";
+    const std::filesystem::path latestFile = content / "BP_Latest.aebp";
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(supersededBlueprint, supersededFile));
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(latestBlueprint, latestFile));
+
+    Core::EngineConfig config = MakeEditorTestConfig();
+    config.projectContentRoot = content;
+    Core::EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), scratch / "main.aescene", 16U, &engine);
+        editor.Init();
+        EditorBlueprintPanel panel(editor);
+        const Scene::Entity target = editor.GetDocumentSceneRoot();
+
+        ASSERT_TRUE(panel.Open(supersededFile.string(), target));
+        ASSERT_TRUE(panel.Open(latestFile.string(), target));
+        WaitForBlueprintPanelIdle(editor, panel);
+
+        EXPECT_TRUE(panel.IsOpen());
+        EXPECT_EQ(panel.Path(), latestFile.string())
+            << "a superseded worker completion must not replace the latest document";
+
+        panel.Close();
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+    std::filesystem::remove_all(scratch, ec);
+}
 
 TEST(EditorLoadingManagerTest, DispatchesWorkAndPublishesCompletionOnEditorThread) {
     Threading::ThreadPool threadPool(1U);

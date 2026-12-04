@@ -172,6 +172,84 @@ Entity PrefabSystem::InstantiateWithRevision(
     return root;
 }
 
+Entity PrefabSystem::InstantiatePrepared(
+    IEntityManager& entityManager, ISceneGraph& sceneGraph,
+    Asset::IAssetDatabase& assetDatabase, const Asset::AssetGuid prefabGuid,
+    const Entity parent, const std::uint64_t sourceRevision,
+    const PreparedSceneDocument& document) {
+    if (sourceRevision == 0U || !document.IsValid()) {
+        AE_ERROR("PrefabSystem: prepared prefab requires a nonzero revision and valid document");
+        return kInvalidEntity;
+    }
+    if (parent != kInvalidEntity && !entityManager.IsAlive(parent)) {
+        AE_ERROR("PrefabSystem: cannot instantiate prepared prefab GUID {} under an invalid parent", prefabGuid.value);
+        return kInvalidEntity;
+    }
+    std::filesystem::path path;
+    try {
+        path = assetDatabase.Resolve(prefabGuid);
+    } catch (const std::exception& exception) {
+        AE_ERROR("PrefabSystem: asset database threw while resolving prepared prefab GUID {}: {}",
+                 prefabGuid.value, exception.what());
+        return kInvalidEntity;
+    } catch (...) {
+        AE_ERROR("PrefabSystem: asset database threw while resolving prepared prefab GUID {}", prefabGuid.value);
+        return kInvalidEntity;
+    }
+    if (path.empty()) {
+        AE_ERROR("PrefabSystem: unknown prepared prefab GUID {}", prefabGuid.value);
+        return kInvalidEntity;
+    }
+    // The worker's revision check and this editor-thread restore are separated by at least
+    // one frame. Recheck immediately before mutating ECS so a file replaced in that interval
+    // cannot publish a stale prepared document under a newer source revision.
+    const std::optional<std::uint64_t> currentRevision = ComputePrefabSourceRevision(path);
+    if (!currentRevision.has_value() || *currentRevision != sourceRevision) {
+        AE_WARNING("PrefabSystem: prepared prefab GUID {} changed before its document could be restored",
+                   prefabGuid.value);
+        return kInvalidEntity;
+    }
+
+    const std::vector<Entity> roots = m_sceneSerializer.RestorePrepared(entityManager, document);
+    if (roots.size() != 1U) {
+        // RestorePrepared normally rolls back a failed decode. Still clean up every published
+        // root here: this API promises one prefab root and must not leak a partial result if a
+        // serializer implementation returns an unexpected root set.
+        for (const Entity restoredRoot : roots) {
+            DestroySubtree(entityManager, sceneGraph, restoredRoot);
+        }
+        AE_ERROR("PrefabSystem: prepared prefab \"{}\" did not restore exactly one root", path.string());
+        return kInvalidEntity;
+    }
+
+    const Entity root = roots.front();
+    try {
+        if (entityManager.HasComponent<PrefabInstanceComponent>(root)) {
+            entityManager.RemoveComponent<PrefabInstanceComponent>(root);
+        }
+        entityManager.AddComponent<PrefabInstanceComponent>(
+            root, PrefabInstanceComponent{prefabGuid, {}, sourceRevision, sourceRevision});
+        if (parent != kInvalidEntity) {
+            const bool hasTransform = entityManager.HasComponent<TransformComponent>(root);
+            const bool hasWorldTransform = entityManager.HasComponent<WorldTransformComponent>(root);
+            const bool hasHierarchy = entityManager.HasComponent<HierarchyComponent>(root);
+            if (!hasTransform && !hasWorldTransform && !hasHierarchy) {
+                sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+            }
+            sceneGraph.SetParent(entityManager, root, parent);
+        }
+    } catch (const std::exception& exception) {
+        AE_ERROR("PrefabSystem: failed to finalize prepared prefab \"{}\": {}", path.string(), exception.what());
+        DestroySubtree(entityManager, sceneGraph, root);
+        return kInvalidEntity;
+    } catch (...) {
+        AE_ERROR("PrefabSystem: failed to finalize prepared prefab \"{}\" due to an unknown exception", path.string());
+        DestroySubtree(entityManager, sceneGraph, root);
+        return kInvalidEntity;
+    }
+    return root;
+}
+
 PrefabRefreshResult PrefabSystem::RefreshInstance(
     IEntityManager& entityManager, ISceneGraph& sceneGraph,
     Asset::IAssetDatabase& assetDatabase, const Entity instanceRoot, const bool forceRefresh) {

@@ -36,6 +36,7 @@
 #include "i_project_file_index.h"
 #include "i_project_change_watcher.h"
 #include "engine_services.h"
+#include "i_scene_serializer.h"
 #include "editor_loading_manager.h"
 #include "document_scene.h"
 #include "i_simulation_control.h"
@@ -1033,6 +1034,10 @@ public:
                                 const std::function<void(Scene::AnimationSequencerComponent&)>& change);
     /// Adds a project clip to the player's list and makes it the one playing.
     bool AddClipToAnimationSequencer(Scene::Entity player, const std::filesystem::path& absoluteClip);
+    /// Interactive picker variants: validate and parse on the shared worker, then commit on the editor thread.
+    void RequestAddClipToAnimationSequencer(Scene::Entity player, const std::filesystem::path& absoluteClip);
+    void RequestImportAnimationLibraryIntoSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
+    void RequestLinkAnimationLibraryToSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
     /// Imports every clip in the `.aeanimlib` file into the player's list as one undo step,
     /// skipping clips already there. The current clip only changes when the player has none.
     bool ImportAnimationLibraryIntoSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
@@ -1174,6 +1179,7 @@ public:
         return m_montageEdit.has_value() ? &*m_montageEdit : nullptr;
     }
     [[nodiscard]] bool IsEntityEditorOpen() const noexcept;
+    [[nodiscard]] bool IsEntityEditorLoading() const noexcept;
 
     /// Opens the Retarget window for `animations` (absolute `.aeanim` paths). `target` is the
     /// character's content-relative model source or `.aemodel`, or empty to choose in the window.
@@ -1226,7 +1232,8 @@ public:
     /// Brings every copy of the entity `guid` placed in the level up to its saved file (each keeps
     /// where it stands and its name). Level scope only. Returns how many were updated.
     std::size_t RefreshLevelCopies(Asset::AssetGuid guid, const std::filesystem::path& assetPath);
-    /// Throws away the edits and loads the file again.
+    /// Requests an asynchronous, transactional revert. The live document remains available until
+    /// a fully restored replacement scene is ready; true means the request was accepted.
     bool RevertEntityEditor();
     /// Closes the Entity Editor, saving first when `save`, and brings the scene back. After a save,
     /// clean instances of the entity in the scene are refreshed from the file.
@@ -2115,6 +2122,10 @@ private:
     [[nodiscard]] std::vector<Scene::Entity> CollectEntityEditorObjects();
     /// Instantiates the entity asset as the document's only content (below the scene root).
     [[nodiscard]] Scene::Entity LoadEntityIntoDocument(Asset::AssetGuid guid);
+    [[nodiscard]] Scene::Entity LoadPreparedEntityIntoDocument(
+        Asset::AssetGuid guid, const Scene::PreparedSceneDocument& document, std::uint64_t sourceRevision);
+    void CompletePendingEntityOpen();
+    void CompletePendingEntityRevert();
     /// An animation clip's icon (152 x 128, ARGB, the shape of a tile's picture): its skeleton half-way through, from the front, or an
     /// object's path; drawn again when the file changes. Null when the file is not a clip.
 public:
@@ -3211,6 +3222,7 @@ private:
         std::chrono::steady_clock::time_point checkedAt{};
     };
     std::map<std::string, MeshThumbnailEntry> m_meshThumbnailCache;
+    std::map<std::string, EditorLoadRequestId> m_meshThumbnailRequests;
     /// The last animation pose shown on a model in the Entity Editor, by bone name, keyed by the
     /// model's file name. Entity and character thumbnails stand in it instead of the rest pose.
     std::map<std::string, std::unordered_map<std::string, Scene::SkeletonBonePose>> m_thumbnailPoses;
@@ -3221,6 +3233,8 @@ private:
     /// by m_materialThumbnailRenderer. Same caching contract as m_textureThumbnailCache, plus
     /// targeted invalidation when the Inspector saves a material (InvalidateMaterialThumbnailCache).
     std::map<std::string, std::uintptr_t> m_materialThumbnailCache;
+    std::map<std::string, EditorLoadRequestId> m_materialThumbnailRequests;
+    std::map<std::string, std::chrono::steady_clock::time_point> m_materialThumbnailLastRequest;
     /// Bumped whenever a material thumbnail is invalidated or cleared so tiles re-read updated pixels.
     std::uint64_t m_materialThumbnailGeneration = 0U;
     /// Material thumbnails invalidated during this frame. The Inspector saves a material on every
@@ -3239,6 +3253,11 @@ private:
     struct AnimationTimelineState final {
         Scene::Entity player = Scene::kInvalidEntity;
         Asset::AssetGuid clipGuid{};
+        /// The active asynchronous clip read. A fresh session and generation isolate every switch.
+        EditorLoadSessionId loadSession = 0U;
+        EditorLoadRequestId loadRequest = 0U;
+        std::uint64_t loadGeneration = 0U;
+        bool loading = false;
         std::shared_ptr<const Asset::AnimationClipAsset> clip;
         /// The clip `clip` replaced this frame, kept alive until the next one: the frame's drawing
         /// still reads it through a plain pointer.
@@ -3325,6 +3344,15 @@ private:
         std::string linkedLibraryName;
         std::vector<Asset::AssetGuid> linkedLibraryClips;
         bool linkedLibraryBroken = false;
+        EditorLoadSessionId linkedLibraryLoadSession = 0U;
+        EditorLoadRequestId linkedLibraryLoadRequest = 0U;
+        std::uint64_t linkedLibraryLoadGeneration = 0U;
+        Scene::Entity linkedLibraryPlayer = Scene::kInvalidEntity;
+        bool linkedLibraryLoading = false;
+        EditorLoadSessionId libraryActionSession = 0U;
+        EditorLoadRequestId libraryActionRequest = 0U;
+        std::uint64_t libraryActionGeneration = 0U;
+        Scene::Entity libraryActionPlayer = Scene::kInvalidEntity;
         /// Curves view instead of the dope sheet, and which channel it draws (-1: all that move).
         bool curves = false;
         int curveChannel = -1;
@@ -3354,8 +3382,14 @@ private:
             Scene::Entity entity = Scene::kInvalidEntity;
             Asset::AssetGuid meshGuid{};
             std::vector<std::string> names;
+            EditorLoadRequestId loadRequest = 0U;
+            std::uint64_t generation = 0U;
+            bool loading = false;
+            bool loaded = false;
+            bool loadFailed = false;
         };
         std::vector<MorphTargetNames> morphTargetNames;
+        std::uint64_t morphNamesGeneration = 0U;
         /// Blend-shape tracks the last preview could not play - no object with that name, an object
         /// with no shapes, or a key count that does not match its mesh - shown in the bottom bar.
         std::size_t morphTracksNotPlaying = 0U;
@@ -3531,8 +3565,10 @@ private:
         Scene::AnimationGraphComponent inlineBefore;
         /// Clip file names by guid, for labels.
         std::unordered_map<std::uint64_t, std::string> clipNames;
-        /// Clips the preview has read, by guid; null for one that could not be read.
+        /// Clips requested by the preview, by guid. A null value is pending or failed; workers
+        /// publish the completed CPU asset only through the editor-thread callback.
         std::unordered_map<std::uint64_t, std::shared_ptr<const Asset::AnimationClipAsset>> clips;
+        EditorLoadSessionId loadSession = 0U;
         /// Assigned or active AnimationSequencer in Outliner whose library feeds this graph.
         Scene::Entity sequencer = Scene::kInvalidEntity;
         /// Modal picker open trigger
@@ -3824,7 +3860,14 @@ private:
     DocumentSceneFactory m_documentSceneFactory;
     DocumentSceneClosing m_documentSceneClosing;
     FilePickerHost m_filePickerHost;
+    struct PendingEntityOpen;
+    struct PendingEntityRevert;
+    std::shared_ptr<PendingEntityOpen> m_pendingEntityOpen;
+    std::shared_ptr<PendingEntityRevert> m_pendingEntityRevert;
+    EditorLoadSessionId m_entityLoadSession = 0U;
     std::unique_ptr<Core::DocumentScene> m_entityScene;
+    // Owned and destroyed on the editor thread; worker jobs only prepare file data.
+    std::unique_ptr<Core::DocumentScene> m_entityRevertStagingScene;
     std::optional<MontageEditSession> m_montageEdit;
     /// The material graph the next frame should open (see OpenMaterialGraphEditor).
     std::optional<std::filesystem::path> m_materialGraphOpenRequest;
