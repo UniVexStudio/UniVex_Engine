@@ -415,6 +415,35 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FLOAT_EQ(positionY(editor.GetEntityEditorRoot()), 2.0F);
         EXPECT_FALSE(editor.Undo());
 
+        // A malformed replacement must not destroy the currently edited document.
+        const Scene::Entity preservedRoot = editor.GetEntityEditorRoot();
+        std::ifstream originalAsset(*created, std::ios::binary);
+        ASSERT_TRUE(originalAsset.is_open());
+        const std::string originalAssetBytes(
+            std::istreambuf_iterator<char>(originalAsset), std::istreambuf_iterator<char>());
+        ASSERT_FALSE(originalAssetBytes.empty());
+        {
+            std::ofstream malformedAsset(*created, std::ios::binary | std::ios::trunc);
+            ASSERT_TRUE(malformedAsset.is_open());
+            malformedAsset << "{ invalid entity envelope";
+        }
+        ASSERT_TRUE(editor.RevertEntityEditor());
+        WaitForEntityEditorReady(editor);
+        EXPECT_EQ(editor.GetEntityEditorRoot(), preservedRoot)
+            << "a failed staged revert must retain the live root handle";
+        {
+            const Editor::EntityDocumentScope scope(editor);
+            EXPECT_TRUE(editor.GetActiveServices().GetEntityManager().IsAlive(preservedRoot))
+                << "a failed staged revert must leave the active document alive";
+        }
+        {
+            std::ofstream restoredAsset(*created, std::ios::binary | std::ios::trunc);
+            ASSERT_TRUE(restoredAsset.is_open());
+            restoredAsset.write(originalAssetBytes.data(),
+                                static_cast<std::streamsize>(originalAssetBytes.size()));
+            ASSERT_TRUE(static_cast<bool>(restoredAsset));
+        }
+
         // One root only: an object beside the root is refused on save.
         const Scene::Entity sceneRoot = editor.GetDocumentSceneRoot();
         const Scene::Entity stray = entityManager.CreateEntity();
