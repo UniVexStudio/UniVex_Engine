@@ -497,6 +497,11 @@ void Editor::CloseRetargetWindow() {
         RetargetWindowState& window = *m_retargetWindow;
         ++window.planGeneration;
         ++window.discoveryGeneration;
+        ++window.importGeneration;
+        if (window.importRequest != 0U) {
+            m_loadingManager->Cancel(window.importRequest);
+            window.importRequest = 0U;
+        }
         if (window.discoveryRequest != 0U) {
             m_loadingManager->Cancel(window.discoveryRequest);
             window.discoveryRequest = 0U;
@@ -715,44 +720,67 @@ void Editor::TickRetargetWindow() {
     if (window.job.valid() && window.job.wait_for(std::chrono::seconds{0}) == std::future_status::ready) {
         FinishRetargetJob(window, window.job.get());
     }
-    // Embedded take metadata must finish on the worker before planning or importing begins.
-    // A failed discovery is fail-closed: do not build a partial plan from incomplete take data.
-    if (window.discoveryRequest != 0U || window.discoveryFailed) {
+    // Embedded take discovery and animation extraction must finish before planning. Fail
+    // closed rather than publishing a partial plan from incomplete source metadata.
+    if (window.discoveryRequest != 0U || window.discoveryFailed || window.importRequest != 0U) {
         return;
     }
-    // Drain un-imported folder animation sources incrementally within a per-frame budget so
-    // right-clicking a 1,000-FBX folder never stalls the UI thread.
+    // Extract one model at a time on the shared loading workers. AssetDatabase registration and
+    // Retarget window mutation happen only in the editor-thread completion callback.
     if (!window.pendingFolderImports.empty() && !window.job.valid()) {
-        const auto began = std::chrono::steady_clock::now();
-        std::unordered_set<std::string> seen;
-        seen.reserve(window.animations.size() + 16U);
-        for (const std::filesystem::path& existing : window.animations) {
-            seen.insert(NormalizedAnimationKey(existing));
+        if (window.planSession == 0U) {
+            window.planSession = m_loadingManager->CreateSession();
         }
-        bool addedAny = false;
-        while (!window.pendingFolderImports.empty()) {
-            const std::filesystem::path absSource = std::move(window.pendingFolderImports.front());
-            window.pendingFolderImports.pop_front();
-            const std::vector<std::filesystem::path> imported = ImportModelAnimations(absSource);
-            for (const std::filesystem::path& clipPath : imported) {
-                if (seen.insert(NormalizedAnimationKey(clipPath)).second) {
-                    window.animations.push_back(clipPath);
-                    addedAny = true;
+        if (window.planSession == 0U) {
+            window.discoveryFailed = true;
+            window.status = "Could not create the Retarget animation import session.";
+            window.statusIsError = true;
+            return;
+        }
+        const std::filesystem::path absoluteSource = std::move(window.pendingFolderImports.front());
+        window.pendingFolderImports.pop_front();
+        const std::uint64_t generation = ++window.importGeneration;
+        window.importRequest = RequestImportModelAnimations(
+            absoluteSource, window.planSession,
+            [this, generation](const EditorLoadResult& result, std::vector<std::filesystem::path> imported) {
+                if (!m_retargetWindow.has_value()) {
+                    return;
                 }
-            }
-            ++window.pendingImportDone;
-            if (std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count() >=
-                kFolderImportFrameBudgetSeconds) {
-                break;
-            }
-        }
-        if (window.pendingFolderImports.empty()) {
-            if (addedAny) {
-                std::ranges::sort(window.animations);
-            }
-            window.pendingImportTotal = 0U;
-            window.pendingImportDone = 0U;
-            window.planStale = true;
+                RetargetWindowState& current = *m_retargetWindow;
+                if (current.importGeneration != generation) {
+                    return;
+                }
+                current.importRequest = 0U;
+                if (!result.succeeded) {
+                    if (!result.cancelled) {
+                        current.discoveryFailed = true;
+                        current.status = result.error.empty() ? "Retarget animation import failed." : result.error;
+                        current.statusIsError = true;
+                    }
+                    return;
+                }
+                std::unordered_set<std::string> seen;
+                seen.reserve(current.animations.size() + imported.size());
+                for (const std::filesystem::path& existing : current.animations) {
+                    seen.insert(NormalizedAnimationKey(existing));
+                }
+                for (const std::filesystem::path& clipPath : imported) {
+                    if (seen.insert(NormalizedAnimationKey(clipPath)).second) {
+                        current.animations.push_back(clipPath);
+                    }
+                }
+                ++current.pendingImportDone;
+                if (current.pendingFolderImports.empty()) {
+                    std::ranges::sort(current.animations);
+                    current.pendingImportTotal = 0U;
+                    current.pendingImportDone = 0U;
+                    current.planStale = true;
+                }
+            });
+        if (window.importRequest == 0U) {
+            window.discoveryFailed = true;
+            window.status = "Could not queue Retarget animation import.";
+            window.statusIsError = true;
         }
         return;
     }
@@ -887,7 +915,7 @@ bool Editor::StartRetarget() {
     RetargetWindowState& window = *m_retargetWindow;
     const RetargetPlan& plan = window.plan;
     if (window.job.valid() || window.planRequest != 0U || window.discoveryRequest != 0U ||
-        !window.pendingFolderImports.empty() ||
+        window.importRequest != 0U || !window.pendingFolderImports.empty() ||
         !plan.CanGenerate() || !IsAuthoringCommandAllowed()) {
         return false;
     }
@@ -937,7 +965,8 @@ bool Editor::UndoLastRetarget() {
         return false;
     }
     RetargetWindowState& window = *m_retargetWindow;
-    if (window.lastBackup.empty() || window.job.valid() || window.planRequest != 0U || window.discoveryRequest != 0U) {
+    if (window.lastBackup.empty() || window.job.valid() || window.planRequest != 0U ||
+        window.discoveryRequest != 0U || window.importRequest != 0U || !window.pendingFolderImports.empty()) {
         return false;
     }
     std::string error;
