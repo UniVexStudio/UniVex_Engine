@@ -628,35 +628,43 @@ EditorLoadRequestId Editor::RequestImportModelAnimations(
     if (relativeError) {
         relativeSource.clear();
     }
-    const bool keepInModel =
-        !relativeSource.empty() && !ReadModelSourceInfoForSource(relativeSource).animationOnly;
     const std::filesystem::path importedModel =
-        keepInModel ? GetImportedModelPath(relativeSource) : std::filesystem::path{};
-    const bool retargetedCurrent = keepInModel && IsRetargetedModelCurrent(relativeSource);
+        relativeSource.empty() ? std::filesystem::path{} : GetImportedModelPath(relativeSource);
+    const bool retargetedCurrent = !relativeSource.empty() && IsRetargetedModelCurrent(relativeSource);
 
     struct ImportPayload final {
         ExtractedModelAnimations extracted;
+        EditorModelSourceInfo sourceInfo;
     };
     const auto payload = std::make_shared<ImportPayload>();
     return m_loadingManager->Submit(
         session, 35,
-        [payload, absoluteSource, contentRoot = projectSnapshot.contentRoot, importedModel,
-         keepInModel, retargetedCurrent](const EditorLoadCancellation& cancellation,
-                                        const EditorLoadProgressReporter& reporter) {
+        [payload, absoluteSource, relativeSource, contentRoot = projectSnapshot.contentRoot, importedModel,
+         retargetedCurrent](const EditorLoadCancellation& cancellation,
+                            const EditorLoadProgressReporter& reporter) {
             if (cancellation.IsCancellationRequested()) {
                 return;
             }
-            reporter.Report(EditorLoadStage::Reading, 0.1F, "Reading animation source");
+            reporter.Report(EditorLoadStage::Reading, 0.1F, "Reading animation source metadata");
+            payload->sourceInfo = ReadModelSourceInfo(absoluteSource);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            const bool keepInModel = !relativeSource.empty() && !payload->sourceInfo.animationOnly;
             payload->extracted = ExtractModelAnimationsOffThread(
-                absoluteSource, contentRoot, importedModel, keepInModel, retargetedCurrent);
+                absoluteSource, contentRoot, keepInModel ? importedModel : std::filesystem::path{},
+                keepInModel, retargetedCurrent);
             if (cancellation.IsCancellationRequested()) {
                 return;
             }
             reporter.Report(EditorLoadStage::Finalizing, 0.95F, "Preparing imported animation assets");
         },
-        [this, payload, completion = std::move(completion)](const EditorLoadResult& result) mutable {
+        [this, payload, relativeSource, completion = std::move(completion)](const EditorLoadResult& result) mutable {
             std::vector<std::filesystem::path> imported;
             if (result.succeeded) {
+                if (!relativeSource.empty()) {
+                    m_modelSources.insert_or_assign(relativeSource.generic_string(), payload->sourceInfo);
+                }
                 const ExtractedModelAnimations& extracted = payload->extracted;
                 imported = RegisterExtractedModelAnimations(
                     m_services->GetAssetDatabase(), extracted.absoluteSource, extracted.contentRoot,
