@@ -1373,7 +1373,8 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildBlueprintView() {
 }
 
 void EditorEntityEditor::CloseBlueprint(const std::string& path) {
-    if (m_blueprintPanel.Path() == path) {
+    const bool cancelledPending = m_blueprintPanel.CancelPendingOpen(path);
+    if (!cancelledPending && m_blueprintPanel.Path() == path) {
         if (m_blueprintPanel.Dirty()) {
             static_cast<void>(m_blueprintPanel.Save());   // closing keeps its edits
         }
