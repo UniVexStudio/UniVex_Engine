@@ -712,13 +712,9 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
             }
         },
         [this, cacheKey, pixels, generation, refreshGeneration, contentRoot, requestToken](const EditorLoadResult& result) {
-            if (generation != m_textureThumbnailGeneration) {
-                return;
-            }
+            if (generation != m_textureThumbnailGeneration) return;
             const auto pending = m_textureThumbnailRequests.find(cacheKey);
-            if (pending == m_textureThumbnailRequests.end() || pending->second != *requestToken) {
-                return;
-            }
+            if (pending == m_textureThumbnailRequests.end() || pending->second != *requestToken) return;
             const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
             if (current.refreshGeneration != refreshGeneration || current.contentRoot != contentRoot ||
                 !result.succeeded || !pixels->decoded || pixels->width == 0U || pixels->height == 0U) {
@@ -727,19 +723,15 @@ std::uintptr_t Editor::GetTextureThumbnail(const std::filesystem::path& relative
                 return;
             }
             m_thumbnailGpuWorkQueue.emplace_back([this, cacheKey, pixels, generation, requestToken] {
-                if (generation != m_textureThumbnailGeneration) {
-                    return;
-                }
+                if (generation != m_textureThumbnailGeneration) return;
                 const auto queued = m_textureThumbnailRequests.find(cacheKey);
-                if (queued == m_textureThumbnailRequests.end() || queued->second != *requestToken) {
-                    return;
-                }
+                if (queued == m_textureThumbnailRequests.end() || queued->second != *requestToken) return;
                 m_textureThumbnailRequests.erase(queued);
                 const std::uintptr_t textureId = EditorUiAssets::UploadDynamicTexture(
                     pixels->rgba8.data(), static_cast<int>(pixels->width), static_cast<int>(pixels->height));
                 m_textureThumbnailCache.insert_or_assign(cacheKey, textureId);
             });
-        };
+        }        });
     if (request == 0U) {
         m_textureThumbnailCache.emplace(cacheKey, 0U);
     } else {
@@ -1017,6 +1009,154 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
             }
         },
         [this, cacheKey, contentRoot, refreshGeneration, payload, requestToken](const EditorLoadResult& result) {
+            const auto pending = m_meshThumbnailRequests.find(cacheKey);
+            if (pending == m_meshThumbnailRequests.end() || pending->second != *requestToken) return;
+            const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
+            if (current.contentRoot != contentRoot || current.refreshGeneration != refreshGeneration ||
+                !result.succeeded || !payload->ready) {
+                m_meshThumbnailRequests.erase(pending);
+                const auto found = m_meshThumbnailCache.find(cacheKey);
+                if (found != m_meshThumbnailCache.end()) {
+                    found->second.checkedAt = std::chrono::steady_clock::now();
+                } else {
+                    MeshThumbnailEntry failed;
+                    failed.checkedAt = std::chrono::steady_clock::now();
+                    m_meshThumbnailCache.emplace(cacheKey, std::move(failed));
+                }
+                return;
+            }
+            m_thumbnailGpuWorkQueue.emplace_back([this, cacheKey, contentRoot, refreshGeneration, payload, requestToken] {
+                const auto queued = m_meshThumbnailRequests.find(cacheKey);
+                if (queued == m_meshThumbnailRequests.end() || queued->second != *requestToken) return;
+                m_meshThumbnailRequests.erase(queued);
+                const Asset::ProjectFileSnapshot latest = m_services->GetProjectFileIndex().GetSnapshot();
+                if (latest.contentRoot != contentRoot || latest.refreshGeneration != refreshGeneration) return;
+                std::uintptr_t texture = 0U;
+                if (payload->entity) {
+                    const float direction[3] = {
+                        payload->viewDirection ? payload->viewDirection->x : 0.0F,
+                        payload->viewDirection ? payload->viewDirection->y : 0.0F,
+                        payload->viewDirection ? payload->viewDirection->z : 0.0F};
+                    texture = m_meshThumbnailRenderer.RenderThumbnail(
+                        payload->mesh, kMeshThumbnailSize, kMeshThumbnailSize, payload->looks, {},
+                        payload->viewDirection ? direction : nullptr);
+                } else {
+                    texture = m_meshThumbnailRenderer.RenderThumbnail(
+                        payload->mesh, kMeshThumbnailSize, kMeshThumbnailSize, payload->looks, payload->bones);
+                }
+                if (texture == 0U) {
+                    MeshThumbnailEntry failed;
+                    failed.checkedAt = std::chrono::steady_clock::now();
+                    m_meshThumbnailCache.insert_or_assign(cacheKey, std::move(failed));
+                    return;
+                }
+                std::uintptr_t oldTexture = 0U;
+                if (const auto old = m_meshThumbnailCache.find(cacheKey); old != m_meshThumbnailCache.end()) {
+                    oldTexture = old->second.texture;
+                }
+                MeshThumbnailEntry ready;
+                ready.texture = texture;
+                ready.sources = std::move(payload->sources);
+                ready.checkedAt = std::chrono::steady_clock::now();
+                m_meshThumbnailCache.insert_or_assign(cacheKey, std::move(ready));
+                ++m_meshThumbnailGeneration;
+                EditorUiAssets::DeleteDynamicTexture(oldTexture);
+            });
+        }        });
+    if (request == 0U) {
+        const auto existing = m_meshThumbnailCache.find(cacheKey);
+        if (existing != m_meshThumbnailCache.end()) {
+            existing->second.checkedAt = std::chrono::steady_clock::now();
+            return existing->second.texture;
+        }
+        MeshThumbnailEntry failed;
+        failed.checkedAt = std::chrono::steady_clock::now();
+        m_meshThumbnailCache.emplace(cacheKey, std::move(failed));
+        return 0U;
+    }
+    *requestToken = request;
+    m_meshThumbnailRequests.insert_or_assign(cacheKey, request);
+    const auto current = m_meshThumbnailCache.find(cacheKey);
+    return current != m_meshThumbnailCache.end() ? current->second.texture : 0U;
+}
+
+void Editor::ClearMeshThumbnailCache() noexcept {
+    for (const auto& [path, request] : m_meshThumbnailRequests) m_loadingManager->Cancel(request);
+    m_meshThumbnailRequests.clear();
+    for (auto& [path, entry] : m_meshThumbnailCache) EditorUiAssets::DeleteDynamicTexture(entry.texture);
+    m_meshThumbnailCache.clear();
+    ++m_meshThumbnailGeneration;
+}
+
+std::uintptr_t Editor::GetMaterialThumbnail(const std::filesystem::path& relativePath) {
+    struct MaterialThumbnailLoadPayload final {
+        Asset::MaterialAsset material;
+        MaterialThumbnailTextures textures;
+        std::string graphSnippet;
+        float graphMaskCutoff = 0.0F;
+        bool graphUnlit = false;
+        bool ready = false;
+    };
+    const std::string cacheKey = relativePath.generic_string();
+    if (const auto cached = m_materialThumbnailCache.find(cacheKey); cached != m_materialThumbnailCache.end()) {
+        return cached->second;
+    }
+    if (m_materialThumbnailRequests.contains(cacheKey) || m_materialThumbnailRequests.size() >= 2U) return 0U;
+    const auto now = std::chrono::steady_clock::now();
+    if (const auto failed = m_materialThumbnailLastRequest.find(cacheKey);
+        failed != m_materialThumbnailLastRequest.end() &&
+        now - failed->second < std::chrono::milliseconds{500}) return 0U;
+
+    const Asset::ProjectFileSnapshot snapshot = m_services->GetProjectFileIndex().GetSnapshot();
+    const std::filesystem::path contentRoot = snapshot.contentRoot;
+    const std::uint64_t refreshGeneration = snapshot.refreshGeneration;
+    const std::filesystem::path materialFile = ResolveThumbnailAssetPath(contentRoot, relativePath);
+    // AssetDatabase is engine-owned (not editor-session-owned); its interface explicitly allows
+    // concurrent access from worker threads.
+    Asset::IAssetDatabase* const database = &m_services->GetAssetDatabase();
+    auto payload = std::make_shared<MaterialThumbnailLoadPayload>();
+    auto requestToken = std::make_shared<EditorLoadRequestId>(0U);
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_thumbnailLoadingSession, 3,
+        [materialFile, contentRoot, database, payload](
+            const EditorLoadCancellation& cancellation, const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.1F, "Reading material thumbnail");
+            if (!Asset::LoadMaterialAsset(materialFile, payload->material) || cancellation.IsCancellationRequested()) return;
+            const auto loadSlot = [database, contentRoot, &cancellation](
+                const Asset::AssetGuid guid, const bool srgb, MaterialThumbnailImage& image) {
+                if (guid == Asset::kInvalidAssetGuid || cancellation.IsCancellationRequested()) return;
+                const std::filesystem::path resolved =
+                    ResolveThumbnailAssetPath(contentRoot, database->Resolve(guid));
+                static_cast<void>(LoadMaterialPreviewImage(resolved, srgb, image));
+            };
+            progress.Report(EditorLoadStage::Decoding, 0.45F, "Decoding material texture maps");
+            loadSlot(payload->material.albedoTexture, true, payload->textures.albedo);
+            loadSlot(payload->material.normalTexture, false, payload->textures.normal);
+            loadSlot(payload->material.metallicRoughnessTexture, false, payload->textures.metallicRoughness);
+            loadSlot(payload->material.aoTexture, false, payload->textures.ao);
+            loadSlot(payload->material.emissiveTexture, true, payload->textures.emissive);
+            if (cancellation.IsCancellationRequested()) return;
+            if (payload->material.shaderGraph != Asset::kInvalidAssetGuid) {
+                const std::filesystem::path graphPath =
+                    ResolveThumbnailAssetPath(contentRoot, database->Resolve(payload->material.shaderGraph));
+                Asset::MaterialGraphAsset graph;
+                if (!graphPath.empty() && Asset::LoadMaterialGraphAsset(graphPath, graph) &&
+                    !cancellation.IsCancellationRequested()) {
+                    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+                    if (compiled.ok) {
+                        payload->graphSnippet = compiled.snippet;
+                        payload->graphMaskCutoff =
+                            graph.settings.blend == Asset::MaterialGraphBlend::Masked
+                                ? std::max(0.001F, graph.settings.alphaCutoff) : 0.0F;
+                        payload->graphUnlit = graph.settings.unlit;
+                    }
+                }
+            }
+            payload->ready = !cancellation.IsCancellationRequested();
+            if (payload->ready) progress.Report(EditorLoadStage::Finalizing, 1.0F, "Material preview data ready");
+        },
+        [this, cacheKey, contentRoot, refreshGeneration, payload, requestToken](const EditorLoadResult& result) {
             const auto pending = m_materialThumbnailRequests.find(cacheKey);
             if (pending == m_materialThumbnailRequests.end() || pending->second != *requestToken) return;
             const Asset::ProjectFileSnapshot current = m_services->GetProjectFileIndex().GetSnapshot();
@@ -1045,7 +1185,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
                     m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
                 }
             });
-        };
+        }        });
     if (request == 0U) {
         m_materialThumbnailLastRequest[cacheKey] = std::chrono::steady_clock::now();
         return 0U;
