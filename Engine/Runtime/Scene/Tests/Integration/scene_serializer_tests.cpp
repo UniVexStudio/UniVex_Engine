@@ -4056,4 +4056,41 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_AutomaticReactionsRoundTripAndOld
     EXPECT_FLOAT_EQ(defaults.fallImpulseThreshold, Ragdoll3DComponent{}.fallImpulseThreshold);
 }
 
+TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntityManager) {
+    const Entity source = entityManager.CreateEntity();
+    entityManager.AddComponent<NameComponent>(source, NameComponent{"Prepared document"});
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
+    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Entity));
+
+    EntityManager restoredManager{memoryManager.GetDefaultAllocator(), eventSystem};
+    const std::size_t beforePrepare = restoredManager.GetEntityCount();
+    const auto prepared = serializer.Prepare(path);
+    ASSERT_TRUE(prepared.has_value());
+    EXPECT_TRUE(prepared->IsValid());
+    EXPECT_EQ(restoredManager.GetEntityCount(), beforePrepare);
+
+    const std::vector<Entity> roots = serializer.RestorePrepared(restoredManager, *prepared);
+    ASSERT_EQ(roots.size(), 1U);
+    ASSERT_TRUE(restoredManager.HasComponent<NameComponent>(roots.front()));
+    EXPECT_EQ(restoredManager.GetComponent<NameComponent>(roots.front()).name, "Prepared document");
+
+    std::error_code error;
+    std::filesystem::remove(path, error);
+}
+
+TEST_F(SceneSerializerTest, Prepare_InvalidDocument_ReturnsNoPreparedStateWithoutMutation) {
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aeentity";
+    const std::string malformed = "{not-json";
+    const auto* bytes = reinterpret_cast<const std::byte*>(malformed.data());
+    ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Entity,
+                                   std::vector<std::byte>{bytes, bytes + malformed.size()}));
+    const std::size_t before = entityManager.GetEntityCount();
+    EXPECT_FALSE(serializer.Prepare(path).has_value());
+    EXPECT_EQ(entityManager.GetEntityCount(), before);
+    std::error_code error;
+    std::filesystem::remove(path, error);
+}
+
 } // namespace AE::Scene::Tests
