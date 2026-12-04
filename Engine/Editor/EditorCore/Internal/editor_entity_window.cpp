@@ -719,7 +719,6 @@ void Editor::CompletePendingEntityRevert() {
     m_otherDocument.services = &m_entityScene->GetServices();
     m_timeline = AnimationTimelineState{};
     m_timelineOwnsKeys = false;
-    m_componentPropertyPreview.reset();
 
     {
         const EntityDocumentScope replacementDocument(*this);
