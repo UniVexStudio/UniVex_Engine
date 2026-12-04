@@ -84,6 +84,7 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
         CloseRetargetWindow();
     }
     std::deque<std::filesystem::path> pendingImports;
+    std::vector<RetargetEmbeddedAnimationSource> embeddedSources;
     const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
     std::unordered_set<std::string> seen;
     seen.reserve(animations.size() + 16U);
@@ -126,11 +127,8 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
             target.clear();
         } else if (info != nullptr && info->animationCount > 0U && !IsRetargetedModelCurrent(target)) {
             const std::filesystem::path importedModel = GetImportedModelPath(target);
-            std::error_code existsErr;
-            if (std::filesystem::is_regular_file(importedModel, existsErr) &&
-                Asset::ListModelAnimations(importedModel).empty()) {
-                pendingImports.push_back(absSource);
-            }
+            embeddedSources.push_back(RetargetEmbeddedAnimationSource{
+                importedModel, absSource, true});
         }
     }
 
@@ -144,6 +142,98 @@ void Editor::OpenRetargetWindow(std::vector<std::filesystem::path> animations, s
     // The window's own world (the level is not touched), and the Rig Brain trained meanwhile.
     static_cast<void>(BeginRetargetPreview());
     Retarget::WarmDefaultRigBrain();
+
+    if (!embeddedSources.empty()) {
+        RetargetWindowState& current = *m_retargetWindow;
+        if (current.planSession == 0U) {
+            current.planSession = m_loadingManager->CreateSession();
+        }
+        if (current.planSession == 0U) {
+            current.status = "Could not create the Retarget discovery session.";
+            current.statusIsError = true;
+            return;
+        }
+        const auto payload = std::make_shared<RetargetEmbeddedAnimationResult>();
+        const std::uint64_t generation = ++current.discoveryGeneration;
+        current.status = "Reading embedded animation takes…";
+        current.statusIsError = false;
+        current.discoveryRequest = m_loadingManager->Submit(
+            current.planSession, 55,
+            [payload, sources = std::move(embeddedSources)](
+                const EditorLoadCancellation& cancellation, const EditorLoadProgressReporter& reporter) {
+                const std::size_t total = std::max<std::size_t>(1U, sources.size());
+                for (std::size_t index = 0U; index < sources.size(); ++index) {
+                    if (cancellation.IsCancellationRequested()) {
+                        return;
+                    }
+                    const RetargetEmbeddedAnimationSource& source = sources[index];
+                    std::error_code error;
+                    if (std::filesystem::is_regular_file(source.modelFile, error)) {
+                        const std::vector<Asset::ModelAnimationEntry> takes = Asset::ListModelAnimations(source.modelFile);
+                        for (const Asset::ModelAnimationEntry& take : takes) {
+                            payload->animations.push_back(Asset::MakeEmbeddedClipPath(source.modelFile, take.name));
+                        }
+                        if (takes.empty() && source.queueImportWhenEmpty && !source.importSource.empty()) {
+                            payload->pendingImports.push_back(source.importSource);
+                        }
+                    } else if (source.queueImportWhenEmpty && !source.importSource.empty()) {
+                        payload->pendingImports.push_back(source.importSource);
+                    }
+                    reporter.Report(EditorLoadStage::Processing,
+                                    static_cast<float>(index + 1U) / static_cast<float>(total),
+                                    "Reading embedded animation takes");
+                }
+                if (!cancellation.IsCancellationRequested()) {
+                    reporter.Report(EditorLoadStage::Finalizing, 0.98F, "Publishing Retarget animation discovery");
+                }
+            },
+            [this, payload, generation](const EditorLoadResult& result) {
+                if (!m_retargetWindow.has_value()) {
+                    return;
+                }
+                RetargetWindowState& current = *m_retargetWindow;
+                if (current.discoveryGeneration != generation) {
+                    return;
+                }
+                current.discoveryRequest = 0U;
+                if (!result.succeeded) {
+                    if (!result.cancelled) {
+                        current.status = result.error.empty() ? "Retarget animation discovery failed." : result.error;
+                        current.statusIsError = true;
+                    }
+                    return;
+                }
+                std::unordered_set<std::string> seenAnimations;
+                seenAnimations.reserve(current.animations.size() + payload->animations.size());
+                for (const std::filesystem::path& animation : current.animations) {
+                    seenAnimations.insert(NormalizedAnimationKey(animation));
+                }
+                for (const std::filesystem::path& animation : payload->animations) {
+                    if (seenAnimations.insert(NormalizedAnimationKey(animation)).second) {
+                        current.animations.push_back(animation);
+                    }
+                }
+                std::unordered_set<std::string> seenImports;
+                seenImports.reserve(current.pendingFolderImports.size() + payload->pendingImports.size());
+                for (const std::filesystem::path& source : current.pendingFolderImports) {
+                    seenImports.insert(source.lexically_normal().generic_string());
+                }
+                for (const std::filesystem::path& source : payload->pendingImports) {
+                    if (seenImports.insert(source.lexically_normal().generic_string()).second) {
+                        current.pendingFolderImports.push_back(source);
+                    }
+                }
+                std::ranges::sort(current.animations);
+                current.pendingImportTotal = current.pendingFolderImports.size();
+                current.planStale = true;
+                current.status.clear();
+                current.statusIsError = false;
+            });
+        if (current.discoveryRequest == 0U) {
+            current.status = "Could not queue Retarget animation discovery.";
+            current.statusIsError = true;
+        }
+    }
 }
 
 void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>& relativePaths) {
