@@ -238,6 +238,7 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
 
     std::vector<std::filesystem::path> selectedFolders;
     std::unordered_set<std::string> selectedFiles;
+    std::vector<std::filesystem::path> selectedFilePaths;
     std::unordered_set<std::string> processedFiles;
     selectedFolders.reserve(relativePaths.size());
     selectedFiles.reserve(relativePaths.size());
@@ -258,8 +259,8 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
                 });
                 selectedFolders.push_back(cleanRel);
             }
-        } else if (!cleanRel.empty()) {
-            selectedFiles.insert(cleanRel.generic_string());
+        } else if (!cleanRel.empty() && selectedFiles.insert(cleanRel.generic_string()).second) {
+            selectedFilePaths.push_back(cleanRel);
         }
     }
 
@@ -280,11 +281,10 @@ void Editor::OpenRetargetWindowForPaths(const std::vector<std::filesystem::path>
     }
 
     // Explicit files can be outside the current project index snapshot (for example, staged imports).
-    for (const std::string& key : selectedFiles) {
-        if (processedFiles.contains(key)) {
-            continue;
+    for (const std::filesystem::path& selectedFile : selectedFilePaths) {
+        if (!processedFiles.contains(selectedFile.generic_string())) {
+            processFile(selectedFile);
         }
-        processFile(std::filesystem::path{key});
     }
 
     std::ranges::sort(animations);
