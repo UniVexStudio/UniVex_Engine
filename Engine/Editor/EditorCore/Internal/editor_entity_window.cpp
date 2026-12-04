@@ -507,7 +507,16 @@ bool Editor::RevertEntityEditor() {
 
     // Build the replacement in a separate scene. The live document, its selection, history,
     // simulation and preview state remain untouched until restoration has fully succeeded.
-    m_entityRevertStagingScene = m_documentSceneFactory();
+    try {
+        m_entityRevertStagingScene = m_documentSceneFactory();
+    } catch (const std::exception& exception) {
+        m_contentStatusMessage = "Could not create a staging scene to revert this entity: " +
+            std::string(exception.what());
+        return false;
+    } catch (...) {
+        m_contentStatusMessage = "Could not create a staging scene to revert this entity.";
+        return false;
+    }
     if (m_entityRevertStagingScene == nullptr) {
         m_contentStatusMessage = "Could not create a staging scene to revert this entity.";
         return false;
