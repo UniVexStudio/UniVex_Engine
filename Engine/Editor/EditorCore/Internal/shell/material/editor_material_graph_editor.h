@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 
@@ -34,10 +35,13 @@ public:
 
 private:
     struct Impl;
+    struct PendingOpen;
     Editor& m_editor;
     EditorHost& m_host;
     int m_window = 0;
     std::unique_ptr<Impl> m_impl;
+    std::shared_ptr<PendingOpen> m_pendingOpen;
+    std::uint64_t m_loadSession = 0U;
 };
 
 } // namespace AE::Editor
