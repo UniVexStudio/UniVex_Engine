@@ -444,8 +444,9 @@ void EditorRetargetWindow::Refresh() {
     const RetargetPlan& plan = window.plan;
     const bool running = window.job.valid();
     const bool importing = !window.pendingFolderImports.empty();
+    const bool discovering = window.discoveryRequest != 0U;
     const bool scanning = window.planRequest != 0U;
-    const bool busy = running || importing || scanning;
+    const bool busy = running || importing || discovering || scanning;
 
     // The character picker follows the project's rigged characters.
     const std::vector<std::filesystem::path> candidates = m_editor.RetargetCandidates();
@@ -467,7 +468,7 @@ void EditorRetargetWindow::Refresh() {
         if (m_character->selected() != selected) {
             m_character->setSelected(selected);
         }
-        m_character->setEnabled(!running && !importing);
+        m_character->setEnabled(!busy);
     }
 
     const bool filterChanged = (m_filter && m_filter->text() != m_shownFilter) ||
@@ -541,6 +542,10 @@ void EditorRetargetWindow::Refresh() {
             char line[160];
             std::snprintf(line, sizeof(line), "Preparing folder animations %zu / %zu ...", done, total);
             m_status->setText(line);
+        } else if (discovering) {
+            m_progress->setVisible(true);
+            m_progress->setValue(0.0F);
+            m_status->setText("Reading embedded animation takes...");
         } else if (scanning) {
             const std::size_t done = window.planProgress->done;
             const std::size_t total = std::max<std::size_t>(1U, window.planProgress->total);
