@@ -341,6 +341,44 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
     engine.Shutdown();
 }
 
+TEST(ContentCatalogueEditorTest, ClosingDuringEntityRevertCancelsPendingReplacementSafely) {
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_revert_cancel");
+    const std::filesystem::path content = root / "Content";
+    std::filesystem::create_directories(content);
+
+    Core::EngineCore engine(MakeCatalogueEditorConfig(root));
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
+        editor.Init();
+        const auto created = editor.CreateContentCatalogueItem("character", content);
+        ASSERT_TRUE(created.has_value());
+        ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
+        ASSERT_TRUE(editor.IsEntityEditorOpen());
+
+        // Closing immediately after accepting Revert must cancel the request and discard only
+        // the staging scene. The active document scene must not be touched by the worker.
+        ASSERT_TRUE(editor.RevertEntityEditor());
+        ASSERT_TRUE(editor.CloseEntityEditor(false));
+        EXPECT_FALSE(editor.IsEntityEditorOpen());
+        for (int attempt = 0; attempt < 8; ++attempt) {
+            editor.Tick();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        EXPECT_FALSE(editor.IsEntityEditorLoading());
+
+        // A subsequent open proves that the cancelled request did not leave stale session state.
+        ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
+        EXPECT_TRUE(editor.IsEntityEditorOpen());
+        EXPECT_NE(editor.GetEntityEditorRoot(), Scene::kInvalidEntity);
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+}
+
 TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneBack) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_editor");
     const std::filesystem::path content = root / "Content";
