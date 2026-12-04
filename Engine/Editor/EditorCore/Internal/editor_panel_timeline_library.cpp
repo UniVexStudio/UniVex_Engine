@@ -890,14 +890,14 @@ void Editor::BrowseAnimationTimeline(const Scene::Entity player, const Animation
             request.title = "Add Animation";
             request.extensions = {".aeanim"};
             request.onPick = [this, player](const std::filesystem::path& path) {
-                static_cast<void>(AddClipToAnimationSequencer(player, path));
+                RequestAddClipToAnimationSequencer(player, path);
             };
             break;
         case AnimationTimelineBrowse::ImportLibrary:
             request.title = "Import Library";
             request.extensions = {".aeanimlib"};
             request.onPick = [this, player](const std::filesystem::path& path) {
-                static_cast<void>(ImportAnimationLibraryIntoSequencer(player, path));
+                RequestImportAnimationLibraryIntoSequencer(player, path);
             };
             break;
         case AnimationTimelineBrowse::LinkLibrary:
