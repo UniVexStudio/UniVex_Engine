@@ -1754,6 +1754,8 @@ public:
 
     /// Opens the `.aefx` at `absolutePath` in the VFX Editor (replacing any open document).
     [[nodiscard]] bool OpenVfxEditor(const std::filesystem::path& absolutePath);
+    /// Background-loads a particle-system document, then publishes it on the editor thread.
+    [[nodiscard]] bool RequestOpenVfxEditor(const std::filesystem::path& absolutePath);
     [[nodiscard]] bool IsVfxEditorOpen() const noexcept { return m_vfxEdit != nullptr; }
     [[nodiscard]] bool IsVfxEditorDirty() const noexcept;
     /// Writes the document (only when it is a valid particle system) and marks it clean.
@@ -3961,9 +3963,17 @@ private:
     EditorViewports m_viewports;
     /// The VFX Editor's open document, its preview world's scene, and the thumbnail cache.
     std::unique_ptr<VfxEditSession> m_vfxEdit;
+    EditorLoadSessionId m_vfxOpenSession = 0U;
+    EditorLoadRequestId m_vfxOpenRequest = 0U;
+    std::uint64_t m_vfxOpenGeneration = 0U;
+    std::optional<std::filesystem::path> m_vfxOpenPath;
     std::unique_ptr<Core::DocumentScene> m_vfxScene;
     ViewportOverlayState m_vfxViewportOverlayState;
     std::map<std::string, std::uintptr_t> m_vfxThumbnailCache;
+    EditorLoadSessionId m_vfxThumbnailSession = 0U;
+    std::uint64_t m_vfxThumbnailGeneration = 0U;
+    std::map<std::string, EditorLoadRequestId> m_vfxThumbnailRequests;
+    std::map<std::string, std::vector<std::uint8_t>> m_vfxThumbnailPixels;
     bool m_prismUiRequested = false;
     std::filesystem::path m_prismAssetDir;
     std::filesystem::path m_projectFilePath;

@@ -2249,7 +2249,7 @@ void EditorAssetTable::CreateParticleSystem() {
         m_editor.RefreshProjectFileIndex();
         m_folderSignature = 0;
         Changed();
-        static_cast<void>(m_editor.OpenVfxEditor(path));
+        static_cast<void>(m_editor.RequestOpenVfxEditor(path));
     };
     name->onCommit = [create](const std::string&) {
         create();
@@ -2894,7 +2894,7 @@ void EditorAssetTable::OpenEntry(const std::size_t entryIndex) {
             ShowMontageLibrary(full);
             break;
         case ItemType::ParticleSystem:
-            if (!m_editor.OpenVfxEditor(full)) {
+            if (!m_editor.RequestOpenVfxEditor(full)) {
                 m_editor.m_contentStatusMessage = "Could not open " + name + " in the Particle System Editor.";
             }
             break;
