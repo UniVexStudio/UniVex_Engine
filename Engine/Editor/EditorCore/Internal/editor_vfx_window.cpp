@@ -417,6 +417,7 @@ void Editor::CloseVfxEditor() {
     if (m_vfxEdit != nullptr && m_vfxEdit->compileSession != 0U) {
         m_loadingManager->CancelSession(m_vfxEdit->compileSession);
     }
+    ++m_vfxCompileGeneration;
     ++m_vfxOpenGeneration;
     if (m_vfxOpenRequest != 0U) {
         m_loadingManager->Cancel(m_vfxOpenRequest);
@@ -499,6 +500,11 @@ bool Editor::CompileVfxEditor() {
         return false;
     }
     VfxEditSession& session = *m_vfxEdit;
+    if (session.compileRequest != 0U) {
+        m_loadingManager->Cancel(session.compileRequest);
+        session.compileRequest = 0U;
+    }
+    session.compileGeneration = ++m_vfxCompileGeneration;
     const std::filesystem::path projectRoot = session.previewWorld.GetProjectRoot();
     const bool ok = CompileSystem(session.system, session.soloEmitter, projectRoot, session.compileMessages);
     if (ok) {
@@ -543,7 +549,8 @@ bool Editor::RequestCompileVfxEditor() {
     const std::optional<std::size_t> solo = session.soloEmitter;
     const std::filesystem::path projectRoot = session.previewWorld.GetProjectRoot();
     const std::filesystem::path documentPath = session.path;
-    const std::uint64_t generation = ++session.compileGeneration;
+    const std::uint64_t generation = ++m_vfxCompileGeneration;
+    session.compileGeneration = generation;
     session.status = "Compiling particle system...";
     session.compileRequest = m_loadingManager->Submit(
         session.compileSession, 60,
@@ -863,7 +870,9 @@ std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath
             if (texture != 0U) {
                 cached->second = texture;
             }
-            m_vfxThumbnailPixels.erase(pixels);
+            if (texture != 0U) {
+                m_vfxThumbnailPixels.erase(pixels);
+            }
             return texture;
         }
         return 0U;
@@ -887,6 +896,7 @@ std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath
     };
     const auto payload = std::make_shared<ThumbnailPayload>();
     const std::uint64_t generation = m_vfxThumbnailGeneration;
+    const auto requestToken = std::make_shared<EditorLoadRequestId>(0U);
     const EditorLoadRequestId request = m_loadingManager->Submit(
         m_vfxThumbnailSession, 15,
         [payload, absolute](const EditorLoadCancellation& cancellation,
@@ -896,8 +906,12 @@ std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath
                 payload->pixels.clear();
             }
         },
-        [this, payload, cacheKey, generation](const EditorLoadResult& result) {
-            m_vfxThumbnailRequests.erase(cacheKey);
+        [this, payload, cacheKey, generation, requestToken](const EditorLoadResult& result) {
+            const auto pending = m_vfxThumbnailRequests.find(cacheKey);
+            if (pending == m_vfxThumbnailRequests.end() || pending->second != *requestToken) {
+                return;
+            }
+            m_vfxThumbnailRequests.erase(pending);
             if (generation != m_vfxThumbnailGeneration ||
                 !result.succeeded || payload->pixels.empty()) {
                 return;
@@ -907,6 +921,7 @@ std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath
             }
         });
     if (request != 0U) {
+        *requestToken = request;
         m_vfxThumbnailRequests.emplace(cacheKey, request);
     } else {
         m_vfxThumbnailCache.erase(cacheKey);

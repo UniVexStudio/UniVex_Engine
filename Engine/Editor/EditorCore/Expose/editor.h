@@ -3971,6 +3971,7 @@ private:
     EditorLoadSessionId m_vfxOpenSession = 0U;
     EditorLoadRequestId m_vfxOpenRequest = 0U;
     std::uint64_t m_vfxOpenGeneration = 0U;
+    std::uint64_t m_vfxCompileGeneration = 0U;
     std::optional<std::filesystem::path> m_vfxOpenPath;
     std::unique_ptr<Core::DocumentScene> m_vfxScene;
     ViewportOverlayState m_vfxViewportOverlayState;
