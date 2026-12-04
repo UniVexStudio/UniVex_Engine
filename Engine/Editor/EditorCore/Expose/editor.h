@@ -387,9 +387,10 @@ struct RetargetWindowState final {
     std::deque<std::filesystem::path> pendingFolderImports;
     std::size_t pendingImportTotal = 0U;
     std::size_t pendingImportDone = 0U;
-    /// Background plan scan for large animation batches so opening a 1,000-clip folder never stalls UI.
-    std::future<RetargetPlan> planJob;
-    std::shared_ptr<std::atomic<bool>> planCancel = std::make_shared<std::atomic<bool>>(false);
+    /// Background plan scan; the shared loading manager owns worker lifetime and cancellation.
+    EditorLoadSessionId planSession = 0U;
+    EditorLoadRequestId planRequest = 0U;
+    std::uint64_t planGeneration = 0U;
     std::shared_ptr<Progress> planProgress = std::make_shared<Progress>();
     std::filesystem::path planModelFile;
     /// True when an empty target should auto-pick the first project character; false for explicit

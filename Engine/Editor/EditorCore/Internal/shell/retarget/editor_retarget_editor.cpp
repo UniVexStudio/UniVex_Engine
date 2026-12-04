@@ -444,7 +444,7 @@ void EditorRetargetWindow::Refresh() {
     const RetargetPlan& plan = window.plan;
     const bool running = window.job.valid();
     const bool importing = !window.pendingFolderImports.empty();
-    const bool scanning = window.planJob.valid();
+    const bool scanning = window.planRequest != 0U;
     const bool busy = running || importing || scanning;
 
     // The character picker follows the project's rigged characters.

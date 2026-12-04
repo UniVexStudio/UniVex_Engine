@@ -57,12 +57,12 @@ std::array<float, 3> GetRetargetStatusColour(const Retarget::JointStatus status)
 RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
                                 const std::span<const std::filesystem::path> animations,
                                 const RetargetPlanProgress& progress,
-                                const std::atomic<bool>* const cancel) {
+                                const std::function<bool()>& cancellationRequested) {
     RetargetPlan plan;
     plan.model = modelFile;
     const Retarget::HumanoidReference& reference = Retarget::GetHumanoidReference();
-    const auto cancelled = [cancel]() noexcept {
-        return cancel != nullptr && cancel->load(std::memory_order_relaxed);
+    const auto cancelled = [&cancellationRequested]() noexcept {
+        return cancellationRequested && cancellationRequested();
     };
 
     // Single-read metadata cache per backing .aemodel so planning 50+ embedded takes reads disk once.
