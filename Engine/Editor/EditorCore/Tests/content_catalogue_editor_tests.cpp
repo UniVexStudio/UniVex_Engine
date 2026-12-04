@@ -401,7 +401,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.DeleteSelectedEntity());
         EXPECT_EQ(editor.DuplicateSelectedEntity(), Scene::kInvalidEntity);
         ASSERT_TRUE(editor.RevertEntityEditor());
-            WaitForEntityEditorReady(editor);
+        WaitForEntityEditorReady(editor);
         const Scene::Entity root2 = editor.GetEntityEditorRoot(); // Revert makes fresh entities
 
         // Save (Ctrl+S saves the entity while it is open), then change it again and revert.
@@ -411,7 +411,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.IsSceneDirty());
         ASSERT_TRUE(moveTo(root2, 5.0F));
         ASSERT_TRUE(editor.RevertEntityEditor());
-            WaitForEntityEditorReady(editor);
+        WaitForEntityEditorReady(editor);
         EXPECT_FLOAT_EQ(positionY(editor.GetEntityEditorRoot()), 2.0F);
         EXPECT_FALSE(editor.Undo());
 
@@ -424,7 +424,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_EQ(editor.GetEntityEditorRoot(), Scene::kInvalidEntity);
         EXPECT_FALSE(editor.SaveEntityEditor());
         ASSERT_TRUE(editor.RevertEntityEditor());
-            WaitForEntityEditorReady(editor);
+        WaitForEntityEditorReady(editor);
 
         // An unsaved change closed without saving is not written.
         ASSERT_TRUE(moveTo(editor.GetEntityEditorRoot(), 9.0F));
