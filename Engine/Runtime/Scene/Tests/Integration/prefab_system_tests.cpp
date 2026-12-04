@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -537,11 +538,23 @@ TEST_F(PrefabSystemTest, InstantiatePrepared_PreservesRevisionAndPrefabInstanceM
     EXPECT_EQ(metadata.sourceRevision, *revision);
     EXPECT_EQ(metadata.instanceRevision, *revision);
 
-    const std::size_t beforeInvalid = entityManager.GetEntityCount();
+    // A prepared payload must not be restored after its source file has changed.
+    {
+        std::ofstream changedFile(prefabPath, std::ios::binary | std::ios::app);
+        ASSERT_TRUE(changedFile.is_open());
+        changedFile.put('x');
+        ASSERT_TRUE(changedFile.good());
+    }
+    const std::size_t beforeStale = entityManager.GetEntityCount();
+    EXPECT_EQ(prefabSystem.InstantiatePrepared(
+                  entityManager, sceneGraph, assetDatabase, guid, kInvalidEntity, *revision, *prepared),
+              kInvalidEntity);
+    EXPECT_EQ(entityManager.GetEntityCount(), beforeStale);
+
     EXPECT_EQ(prefabSystem.InstantiatePrepared(
                   entityManager, sceneGraph, assetDatabase, guid, kInvalidEntity, 0U, *prepared),
               kInvalidEntity);
-    EXPECT_EQ(entityManager.GetEntityCount(), beforeInvalid);
+    EXPECT_EQ(entityManager.GetEntityCount(), beforeStale);
     std::filesystem::remove(prefabPath);
 }
 

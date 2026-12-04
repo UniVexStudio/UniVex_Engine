@@ -200,6 +200,15 @@ Entity PrefabSystem::InstantiatePrepared(
         AE_ERROR("PrefabSystem: unknown prepared prefab GUID {}", prefabGuid.value);
         return kInvalidEntity;
     }
+    // The worker's revision check and this editor-thread restore are separated by at least
+    // one frame. Recheck immediately before mutating ECS so a file replaced in that interval
+    // cannot publish a stale prepared document under a newer source revision.
+    const std::optional<std::uint64_t> currentRevision = ComputePrefabSourceRevision(path);
+    if (!currentRevision.has_value() || *currentRevision != sourceRevision) {
+        AE_WARNING("PrefabSystem: prepared prefab GUID {} changed before its document could be restored",
+                   prefabGuid.value);
+        return kInvalidEntity;
+    }
 
     const std::vector<Entity> roots = m_sceneSerializer.RestorePrepared(entityManager, document);
     if (roots.size() != 1U) {
