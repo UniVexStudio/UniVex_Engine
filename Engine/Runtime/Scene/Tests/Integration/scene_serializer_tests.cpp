@@ -4059,6 +4059,10 @@ TEST_F(SceneSerializerTest, Ragdoll3DComponent_AutomaticReactionsRoundTripAndOld
 TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntityManager) {
     const Entity source = entityManager.CreateEntity();
     entityManager.AddComponent<NameComponent>(source, NameComponent{"Prepared document"});
+    AnimationGraphComponent graph;
+    graph.parameters = {AnimationParameter{"preparedSpeed", AnimationParameterType::Float, 0.5F}};
+    ASSERT_TRUE(IsAnimationGraphComponentValid(graph)) << DescribeAnimationGraphProblem(graph);
+    entityManager.AddComponent<AnimationGraphComponent>(source, graph);
     const std::filesystem::path path =
         std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
     ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
@@ -4074,6 +4078,11 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
     ASSERT_EQ(roots.size(), 1U);
     ASSERT_TRUE(restoredManager.HasComponent<NameComponent>(roots.front()));
     EXPECT_EQ(restoredManager.GetComponent<NameComponent>(roots.front()).name, "Prepared document");
+    ASSERT_TRUE(restoredManager.HasComponent<AnimationGraphComponent>(roots.front()));
+    const AnimationGraphComponent& restoredGraph =
+        restoredManager.GetComponent<AnimationGraphComponent>(roots.front());
+    EXPECT_TRUE(restoredGraph.HasSameSettings(graph))
+        << "Animation Graph settings must survive the worker-prepare/editor-restore path";
 
     std::error_code error;
     std::filesystem::remove(path, error);
