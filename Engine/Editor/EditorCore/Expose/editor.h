@@ -3240,6 +3240,8 @@ private:
     std::map<std::string, std::uintptr_t> m_textureThumbnailCache;
     std::map<std::string, EditorLoadRequestId> m_textureThumbnailRequests;
     EditorLoadSessionId m_thumbnailLoadingSession = 0U;
+    /// GPU uploads and thumbnail renders are drained on the editor thread under a strict per-frame budget.
+    std::deque<std::function<void()>> m_thumbnailGpuWorkQueue;
     std::uint64_t m_textureThumbnailGeneration = 0U;
     /// Content-derived thumbnail textures for Asset Table mesh entries, rendered on demand by
     /// m_meshThumbnailRenderer. Kept up to date on its own: the files it was drawn from (the mesh
