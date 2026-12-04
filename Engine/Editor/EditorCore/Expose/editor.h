@@ -2792,6 +2792,9 @@ private:
     /// loads its bones; an empty path clears both. One undo step. False, with the reason in
     /// m_skeletonSourceStatus, when the file has no readable skeleton.
     bool BindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
+    /// Queues skeleton parsing off-thread and publishes the result only if the selected entity
+    /// and request generation still match. Empty paths clear synchronously.
+    bool RequestBindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
     /// The world-space bones of every enabled Skeleton3D in the document, for the viewport.
     void BuildSkeletonOverlay(std::vector<ViewportBone>& outBones) const;
     /// The world-space wireframe of every collider in the document, for the viewport's "Show
@@ -3244,6 +3247,9 @@ private:
     std::vector<std::uintptr_t> m_retiredMaterialThumbnailTextures;
     /// Why the last Skeleton3D source bind failed; shown under the Source row until the next bind.
     std::string m_skeletonSourceStatus;
+    EditorLoadSessionId m_skeletonLoadSession = 0U;
+    EditorLoadRequestId m_skeletonLoadRequest = 0U;
+    std::uint64_t m_skeletonLoadGeneration = 0U;
     /// The bone whose rest pose the Skeleton3D Inspector shows, by name.
     std::string m_selectedSkeletonBone;
     /// The bone currently selected in the Ragdoll3D Inspector for capsule/limit editing.
