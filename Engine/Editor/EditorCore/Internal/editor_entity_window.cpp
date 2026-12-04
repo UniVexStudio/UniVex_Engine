@@ -726,10 +726,12 @@ void Editor::CompletePendingEntityRevert() {
     // component preview from the discarded scene may refer to its entity handles.
     m_otherDocument = DocumentState{};
     m_otherDocument.services = &m_entityScene->GetServices();
+    const std::uint64_t nextTimelineLoadGeneration = m_timeline.loadGeneration + 1U;
     if (m_timeline.loadSession != 0U) {
         GetLoadingManager().CancelSession(m_timeline.loadSession);
     }
     m_timeline = AnimationTimelineState{};
+    m_timeline.loadGeneration = nextTimelineLoadGeneration;
     m_timeline.loadSession = GetLoadingManager().CreateSession();
     m_timelineOwnsKeys = false;
 
@@ -788,10 +790,12 @@ void Editor::FinishEntityEditorClose() {
         const EntityDocumentScope scope(*this);
         StopAnimationTimelinePreview();
     }
+    const std::uint64_t nextTimelineLoadGeneration = m_timeline.loadGeneration + 1U;
     if (m_timeline.loadSession != 0U) {
         GetLoadingManager().CancelSession(m_timeline.loadSession);
     }
     m_timeline = AnimationTimelineState{};
+    m_timeline.loadGeneration = nextTimelineLoadGeneration;
     m_timeline.loadSession = GetLoadingManager().CreateSession();
     m_timelineOwnsKeys = false;
     m_componentPropertyPreview.reset();
