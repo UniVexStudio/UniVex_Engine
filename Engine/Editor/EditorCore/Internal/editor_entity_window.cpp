@@ -418,7 +418,7 @@ Scene::Entity Editor::GetEntityEditorRoot() {
 }
 
 bool Editor::SaveEntityEditor() {
-    if (!m_entityEditSession.has_value()) {
+    if (!m_entityEditSession.has_value() || IsEntityEditorLoading()) {
         return false;
     }
     // Remember the pose being shown: the entity's thumbnail stands in it once saved.
@@ -988,7 +988,7 @@ std::vector<Editor::EntitySignalRow> Editor::GetEntityEditorSignals() {
 
 
 bool Editor::PlayEntitySimulation() {
-    if (!m_entityEditSession.has_value()) {
+    if (!m_entityEditSession.has_value() || IsEntityEditorLoading()) {
         return false;
     }
     if (m_entityEditSession->simulation == nullptr && m_saveOpenBlueprint) {
