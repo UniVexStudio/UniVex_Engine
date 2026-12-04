@@ -4061,7 +4061,7 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
     entityManager.AddComponent<NameComponent>(source, NameComponent{"Prepared document"});
     const std::filesystem::path path =
         std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
-    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Entity));
+    ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
 
     EntityManager restoredManager{memoryManager.GetDefaultAllocator(), eventSystem};
     const std::size_t beforePrepare = restoredManager.GetEntityCount();
