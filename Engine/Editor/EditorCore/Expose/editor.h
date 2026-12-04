@@ -1034,6 +1034,10 @@ public:
                                 const std::function<void(Scene::AnimationSequencerComponent&)>& change);
     /// Adds a project clip to the player's list and makes it the one playing.
     bool AddClipToAnimationSequencer(Scene::Entity player, const std::filesystem::path& absoluteClip);
+    /// Interactive picker variants: validate and parse on the shared worker, then commit on the editor thread.
+    void RequestAddClipToAnimationSequencer(Scene::Entity player, const std::filesystem::path& absoluteClip);
+    void RequestImportAnimationLibraryIntoSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
+    void RequestLinkAnimationLibraryToSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
     /// Imports every clip in the `.aeanimlib` file into the player's list as one undo step,
     /// skipping clips already there. The current clip only changes when the player has none.
     bool ImportAnimationLibraryIntoSequencer(Scene::Entity player, const std::filesystem::path& absoluteLibrary);
@@ -3345,6 +3349,10 @@ private:
         std::uint64_t linkedLibraryLoadGeneration = 0U;
         Scene::Entity linkedLibraryPlayer = Scene::kInvalidEntity;
         bool linkedLibraryLoading = false;
+        EditorLoadSessionId libraryActionSession = 0U;
+        EditorLoadRequestId libraryActionRequest = 0U;
+        std::uint64_t libraryActionGeneration = 0U;
+        Scene::Entity libraryActionPlayer = Scene::kInvalidEntity;
         /// Curves view instead of the dope sheet, and which channel it draws (-1: all that move).
         bool curves = false;
         int curveChannel = -1;
