@@ -6878,22 +6878,21 @@ TEST(EditorBlueprintPanelTest, RapidDocumentSwitchPublishesOnlyNewestRequest) {
     const std::filesystem::path content = scratch / "Content";
     ASSERT_TRUE(std::filesystem::create_directories(content));
 
-    Asset::BlueprintAsset blueprint;
-    blueprint.parentKind = "Object3D";
+    Asset::BlueprintAsset supersededBlueprint;
+    supersededBlueprint.parentKind = "Object3D";
+    Asset::BlueprintVariable paddingVariable;
+    paddingVariable.name = "loadPadding";
+    paddingVariable.type = Asset::BlueprintPinType::String;
+    constexpr std::size_t kPaddingBytes = 8U * 1024U * 1024U;
+    paddingVariable.defaultText.assign(kPaddingBytes, 'x');
+    supersededBlueprint.variables.push_back(std::move(paddingVariable));
+
+    Asset::BlueprintAsset latestBlueprint;
+    latestBlueprint.parentKind = "Object3D";
     const std::filesystem::path supersededFile = content / "BP_Superseded.aebp";
     const std::filesystem::path latestFile = content / "BP_Latest.aebp";
-    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, supersededFile));
-    ASSERT_TRUE(Asset::SaveBlueprintAsset(blueprint, latestFile));
-    // Keep the first worker occupied in file reading/parsing long enough for the second
-    // request to supersede it. JSON permits trailing whitespace after the serialized object.
-    {
-        std::ofstream output(supersededFile, std::ios::binary | std::ios::app);
-        ASSERT_TRUE(output.good());
-        constexpr std::size_t kPaddingBytes = 8U * 1024U * 1024U;
-        const std::string padding(kPaddingBytes, ' ');
-        output.write(padding.data(), static_cast<std::streamsize>(padding.size()));
-        ASSERT_TRUE(output.good());
-    }
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(supersededBlueprint, supersededFile));
+    ASSERT_TRUE(Asset::SaveBlueprintAsset(latestBlueprint, latestFile));
 
     Core::EngineConfig config = MakeEditorTestConfig();
     config.projectContentRoot = content;
