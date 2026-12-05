@@ -160,7 +160,8 @@ private:
     /// Blueprint mode: the graph takes the whole centre (no viewport, no dock); Components and
     /// Details stay on the left.
     std::shared_ptr<prism::StackSwitcher> m_centreStack;
-    std::shared_ptr<prism::Widget> m_leftColumn;   // Components + Details
+    std::shared_ptr<prism::Widget> m_leftColumn;    // Components
+    std::shared_ptr<prism::Widget> m_rightColumn;   // Inspector
     bool m_centreFocus = false;                    // the Designer / Graph alone, full width
     void SetCentreFocus(bool on);
     std::shared_ptr<prism::Widget> m_dockBar;

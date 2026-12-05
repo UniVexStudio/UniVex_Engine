@@ -404,11 +404,9 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
         return names;
     };
 
-    // Left: Components over Details (a split, like the level's Outliner and Details stacked);
-    // centre: the view over the dock pages; the dock bar runs along the bottom, as in the level.
-    auto left = prism::make<prism::Splitter>(prism::Orientation::Vertical);
-    m_componentsTabs = prism::make<prism::TabView>();
-    m_componentsTabs->addTab("Components", prism::Icon::Layers, Panel(BuildComponents()));
+    // The level editor's own places: Components on the left (as the Outliner is), the view in the middle over the dock
+    // pages, the Inspector on the right; the dock bar runs along the bottom. Every panel can be dragged out of its place.
+    m_componentsTabs = std::dynamic_pointer_cast<prism::TabView>(BuildComponents());   // already a tab area of its own
     m_componentsPanel = m_componentsTabs;
     auto detailsTabs = prism::make<prism::TabView>();
     detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details.Build()));
@@ -420,14 +418,12 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     m_detailsPanel = detailsTabs;
     m_detailsTabs = detailsTabs;
     m_graphDetailsShown = false;
-    left->add(m_componentsPanel, prism::Splitter::Pane{260.0F, 120.0F, 1e9F, false});
-    left->add(m_detailsPanel, prism::Splitter::Pane{400.0F, 160.0F, 1e9F, true});
     auto& layoutStore = EditorLayoutStore::Instance();
-    layoutStore.BindSplitter(m_widgetMode ? "widget.left" : "entity.left", *left);
 
     auto columns = prism::make<prism::Splitter>(prism::Orientation::Horizontal);
-    columns->add(left, prism::Splitter::Pane{340.0F, 240.0F, 900.0F, false});
-    m_leftColumn = left;
+    columns->add(m_componentsPanel, prism::Splitter::Pane{300.0F, 200.0F, 800.0F, false});
+    m_leftColumn = m_componentsPanel;
+    m_rightColumn = m_detailsPanel;
     // The panels are dockable, as the level editor's are: drag a tab to split an area, share a tab strip or float it.
     m_dockSpace = std::make_unique<prism::DockSpace>(m_widgetMode ? "widget-editor" : "entity-editor");
     m_dockSpace->attach(*m_componentsTabs);
@@ -443,7 +439,8 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     m_centreStack->setActiveIndex(0);
     m_blueprintMode = false;
     columns->add(m_centreStack, prism::Splitter::Pane{860.0F, 320.0F, 1e9F, true});
-    layoutStore.BindSplitter(m_widgetMode ? "widget.columns" : "entity.columns", *columns);
+    columns->add(m_detailsPanel, prism::Splitter::Pane{360.0F, 240.0F, 900.0F, false});
+    layoutStore.BindSplitter(m_widgetMode ? "widget.columns3" : "entity.columns3", *columns);
     window->add(columns, prism::Slot{1.0F});
     m_dockBar = BuildDockBar();
     window->add(m_dockBar);
@@ -1084,6 +1081,9 @@ void EditorEntityEditor::SetCentreFocus(const bool on) {
     m_centreFocus = on;
     if (m_leftColumn) {
         m_leftColumn->setVisible(!on);
+    }
+    if (m_rightColumn) {
+        m_rightColumn->setVisible(!on);
     }
     if (prism::Application::exists()) {
         prism::Application::get().invalidateLayout();
