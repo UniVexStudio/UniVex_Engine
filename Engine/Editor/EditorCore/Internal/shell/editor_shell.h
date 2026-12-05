@@ -196,6 +196,8 @@ private:
     bool m_uploadBudgetSet = false;
     std::vector<std::string> m_renderLoadNames;
     EditorHost::ViewImage m_lastView{};
+    /// When the level viewport's picture was last made at a new size (steady clock, seconds).
+    double m_lastViewRemakeSeconds = 0.0;
 
     // Widgets the frame updates.
     std::shared_ptr<prism::Border> m_safeFrame;

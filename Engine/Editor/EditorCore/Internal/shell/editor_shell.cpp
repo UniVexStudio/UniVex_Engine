@@ -23,6 +23,7 @@
 
 #include "prism/Containers.h"
 #include "prism/Controls.h"
+#include "editor_viewport_resize.h"
 #include "prism/EngineView.h"
 #include "prism/Menu.h"
 #include "prism/SearchMenu.h"
@@ -1800,14 +1801,17 @@ void EditorShell::Frame() {
                                           ? std::clamp(state.resolvedRenderScale, 0.5F, 1.0F)
                                           : (compactSurface ? 0.80F : 1.0F);
             const float effectiveScale = dpiScale * renderScale;
-            float renderW = std::max(1.0F, std::floor(rect.w * effectiveScale));
-            float renderH = std::max(1.0F, std::floor(rect.h * effectiveScale));
-            if (prism::Splitter::anyDragging() && m_lastView.usedWidth >= 1.0F && m_lastView.usedHeight >= 1.0F) {
-                // Hold FBO dimensions steady while a panel splitter is being dragged so resizing stays
-                // smooth with zero framebuffer reallocation mid-drag; snaps cleanly on release.
-                renderW = m_lastView.usedWidth;
-                renderH = m_lastView.usedHeight;
+            const double nowSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            // Exactly the rect's size (as the Entity Editor's viewport always is); while a divider is dragged the
+            // framebuffer is remade at most every few frames and the picture is never stretched in between.
+            const ViewportResizePlan resizePlan = PlanViewportResize(ViewportResizeInput{
+                rect.w, rect.h, effectiveScale, prism::Splitter::anyDragging(), m_lastView.usedWidth, m_lastView.usedHeight,
+                nowSeconds, m_lastViewRemakeSeconds});
+            if (resizePlan.remake) {
+                m_lastViewRemakeSeconds = nowSeconds;
             }
+            const float renderW = resizePlan.renderWidth;
+            const float renderH = resizePlan.renderHeight;
             if (renderScale < 0.999F) {
                 state.input.imageOrigin = Math::Vector2{state.input.imageOrigin.x * renderScale,
                                                            state.input.imageOrigin.y * renderScale};
@@ -1833,7 +1837,7 @@ void EditorShell::Frame() {
             }
             if (texture != 0U && used.x > 0.0F && used.y > 0.0F) {
                 EditorHost::ViewImage view{};
-                view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), std::floor(rect.w), std::floor(rect.h)};
+                view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), std::floor(resizePlan.shownWidth), std::floor(resizePlan.shownHeight)};
                 view.texture = static_cast<std::uint32_t>(texture);
                 view.usedWidth = used.x;
                 view.usedHeight = used.y;
