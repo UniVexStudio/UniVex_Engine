@@ -3603,6 +3603,8 @@ private:
         /// The Blend Space editor's tool (0 select and move, 1 add a point, 2 remove a point), its
         /// snapping, and the point whose animation is being picked (-1: none).
         int spaceTool = 1;
+        /// The State Machine view's tool (0 select and move, 1 add a state, 2 make a transition, 3 delete, 4 open a state).
+        int stateTool = 0;
         bool snap = true;
         float snapStep = 0.1F;
         int pickClipForSlot = -1;

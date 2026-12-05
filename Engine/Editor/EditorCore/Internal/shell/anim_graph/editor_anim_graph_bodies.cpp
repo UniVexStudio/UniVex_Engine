@@ -45,7 +45,7 @@ constexpr float kRow = 25.0F;
     switch (kind) {
         case Kind::Output: return 0U;
         case Kind::Slot: return 2U;
-        case Kind::StateMachine: return 2U;
+        case Kind::StateMachine: return 3U;
         case Kind::BlendSpace1D: return 3U;
         case Kind::Clip:
         case Kind::OneShot: return 3U;
@@ -563,7 +563,15 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
             auto entry = prism::make<prism::ComboBox>(states, static_cast<int>(std::min<std::size_t>(node.entryState, states.size() - 1U)));
             entry->onChange = [this, id](const int i) { EditNode(id, [i](Node& n) { n.entryState = static_cast<std::uint32_t>(std::max(0, i)); }); };
             body->add(Row("Entry", entry));
-            body->add(Row("", open("Open States")));
+            auto addState = prism::make<prism::Button>("Add State", prism::Icon::Plus, prism::ButtonStyle::Default);
+            addState->setTooltip("A new state that plays a Clip, placed in the free spot after the others");
+            addState->onClick = [this, id] {
+                Edit([id](Graph& g) {
+                    const auto machine = std::ranges::find(g.nodes, id, &Node::id);
+                    static_cast<void>(AddAnimationState(g.nodes, id, Math::Vector2{machine != g.nodes.end() ? static_cast<float>(machine->inputs.size()) * 220.0F : 0.0F, 0.0F}));
+                });
+            };
+            body->add(Row("", pair(open("Open States"), addState)));
             break;
         }
         case Kind::BlendByBool: {

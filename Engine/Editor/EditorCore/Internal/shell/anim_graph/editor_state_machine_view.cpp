@@ -388,12 +388,45 @@ void StateMachineView::paint(prism::Canvas& c) {
         }
     }
     // How to use it, along the bottom.
-    const char* hint = m_drag == Drag::Link ? "Release (or click) on a state to make the transition - Esc cancels"
-                                               : "Drag from a state's edge to another state: a transition   |   Double-click a state: its graph   |   "
-                                                 "Right-click: add, rename, remove";
+    PaintTools(c);
+    const int tool = v.stateTool;
+    const char* hint = m_drag == Drag::Link ? "Tap (or release on) the state it goes to - Esc cancels"
+                       : tool == 1 ? "Tap empty space to add a state there"
+                       : tool == 2 ? "Tap the state it starts from, then the state it goes to (Entry: where the machine starts)"
+                       : tool == 3 ? "Tap a state or an arrow to delete it"
+                       : tool == 4 ? "Tap a state to open the graph it plays"
+                                   : "Drag a state to move it   |   Drag from its edge to another state: a transition   |   Double-click: open it";
     c.fillRect(prism::Rect{m_rect.x, m_rect.bottom() - 24.0F, m_rect.w, 24.0F}, prism::Color(18, 20, 24, 210));
     c.textIn(*t.small, prism::Rect{m_rect.x + 10.0F, m_rect.bottom() - 24.0F, m_rect.w - 20.0F, 24.0F}, hint, prism::Color(160, 168, 184));
     c.popClip();
+}
+
+prism::Rect StateMachineView::ToolRect(const int tool) const noexcept {
+    return prism::Rect{m_rect.x + 10.0F + static_cast<float>(tool) * 80.0F, m_rect.y + 6.0F, 76.0F, 24.0F};
+}
+
+int StateMachineView::ToolAt(const prism::Vec2 screen) const noexcept {
+    for (int tool = 0; tool < kToolCount; ++tool) {
+        if (ToolRect(tool).contains(screen)) {
+            return tool;
+        }
+    }
+    return -1;
+}
+
+void StateMachineView::PaintTools(prism::Canvas& c) {
+    const prism::Theme& t = prism::theme();
+    static constexpr const char* kNames[kToolCount] = {"Select", "State", "Link", "Delete", "Open"};
+    static constexpr prism::Icon kIcons[kToolCount] = {prism::Icon::Select, prism::Icon::Plus, prism::Icon::ChevronRight, prism::Icon::Trash,
+                                                       prism::Icon::Open};
+    const int current = m_panel.m_editor.m_animGraph.stateTool;
+    for (int tool = 0; tool < kToolCount; ++tool) {
+        const prism::Rect r = ToolRect(tool);
+        const bool on = tool == current;
+        c.fillRoundRect(r, 4.0F, on ? t.highlight : (m_toolHover == tool ? t.controlHover : t.control));
+        prism::drawIcon(c, kIcons[tool], prism::Rect{r.x + 6.0F, r.y + 4.0F, 16.0F, 16.0F}, on ? t.textBright : t.text);
+        c.textIn(*t.small, prism::Rect{r.x + 26.0F, r.y, r.w - 28.0F, r.h}, kNames[tool], on ? t.textBright : t.text);
+    }
 }
 
 // ---------------------------------------------------------------------------------------- input
@@ -433,6 +466,42 @@ bool StateMachineView::onMouseDown(const prism::MouseEvent& e) {
     if (e.button != prism::MouseButton::Left) {
         return false;
     }
+    if (const int tapped = ToolAt(e.pos); tapped >= 0) {
+        v.stateTool = tapped;
+        invalidate();
+        return true;
+    }
+    switch (v.stateTool) {
+        case 1:   // add a state where the tap lands
+            if (box == kNone && transition < 0) {
+                AddState(ToWorld(e.pos), Asset::AssetGuid{});
+                return true;
+            }
+            break;
+        case 2:   // a transition: the state it starts from now, the one it goes to on the next tap
+            if (box != kNone) {
+                BeginTransition(box);
+                return true;
+            }
+            break;
+        case 3:   // delete what was tapped
+            if (box >= 0 || transition >= 0) {
+                v.pickedState = box >= 0 ? box : -1;
+                v.pickedTransition = transition;
+                DeletePicked();
+                m_panel.m_sideDirty = true;
+                invalidate();
+                return true;
+            }
+            break;
+        case 4:   // open the state's graph
+            if (box >= 0) {
+                OpenState(static_cast<std::size_t>(box));
+                return true;
+            }
+            break;
+        default: break;
+    }
     if (e.clicks >= 2) {
         if (box >= 0) {
             OpenState(static_cast<std::size_t>(box));
@@ -464,6 +533,10 @@ bool StateMachineView::onMouseMove(const prism::MouseEvent& e) {
         CancelDrag();
         return true;
     }
+    if (const int hover = m_drag == Drag::None ? ToolAt(e.pos) : -1; hover != m_toolHover) {
+        m_toolHover = hover;
+        invalidate();
+    }
     if (const Node* machine = Machine(); machine != nullptr && m_drag == Drag::None) {
         const int box = BoxAt(*machine, e.pos);
         const bool edge = box != kNone && OnEdge(*machine, box, e.pos);
@@ -491,6 +564,9 @@ bool StateMachineView::onMouseUp(const prism::MouseEvent& e) {
         return true;
     }
     m_mouse = e.pos;
+    if (m_linkPending) {
+        return true;   // started by a tap: it ends on the next one
+    }
     const Node* machine = Machine();
     if (machine != nullptr && m_drag == Drag::Move && (std::abs(e.pos.x - m_dragFrom.x) > 2.0F || std::abs(e.pos.y - m_dragFrom.y) > 2.0F)) {
         const prism::Rect moved = Box(*machine, m_dragBox);
