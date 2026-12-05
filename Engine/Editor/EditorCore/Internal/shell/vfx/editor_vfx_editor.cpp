@@ -520,6 +520,20 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildLeftColumn() {
         }
     };
     previewHeaderRow->add(resetCamBtn, CentreSlot());
+    // Zoom buttons: what a wheel or a pinch does, for a screen with neither (and for one finger).
+    const auto zoomButton = [this](const prism::Icon icon, const char* tip, const float notches) {
+        auto button = prism::make<prism::Button>("", icon, prism::ButtonStyle::Flat);
+        button->setTooltip(tip);
+        button->onClick = [this, notches] {
+            if (Editor::VfxEditSession* const s = m_editor.VfxEditSessionPtr()) {
+                s->previewZoomNotches = notches;
+                ++s->previewZoomSerial;
+            }
+        };
+        return button;
+    };
+    previewHeaderRow->add(zoomButton(prism::Icon::Minus, "Zoom the preview out", -1.0F), CentreSlot());
+    previewHeaderRow->add(zoomButton(prism::Icon::Plus, "Zoom the preview in", 1.0F), CentreSlot());
 
     m_viewport = prism::make<prism::EngineView>();
     m_viewport->mode = prism::EngineView::Mode::Hole;

@@ -45,6 +45,7 @@ private:
     ViewportSurface m_surface;
     ViewportStudioCamera m_studioCamera;
     std::uint32_t m_appliedFramingSerial = 0U;
+    std::uint32_t m_appliedZoomSerial = 0U;
     bool m_orbitDragging = false;
     bool m_panDragging = false;
     bool m_dollyDragging = false;

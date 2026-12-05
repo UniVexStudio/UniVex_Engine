@@ -794,6 +794,9 @@ public:
         std::array<float, 3> studioTarget{0.0F, 1.0F, 0.0F};
         float studioRadius = 1.5F;
         std::uint32_t studioFramingSerial = 0U;
+        /// A zoom the host asked for (a button, not the wheel or a pinch): dolly by `studioZoomNotches` once per serial.
+        std::uint32_t studioZoomSerial = 0U;
+        float studioZoomNotches = 0.0F;
         int shadingMode = 0;
         bool physicsPaused = false;
         bool previewSun = true;
@@ -1757,6 +1760,9 @@ public:
         bool showBounds = false;
         bool focusPending = true;
         bool previewCameraResetPending = true;
+        /// The preview's zoom buttons: each press adds to `previewZoomNotches` and raises the serial, the viewport takes it once.
+        std::uint32_t previewZoomSerial = 0U;
+        float previewZoomNotches = 0.0F;
         bool confirmClose = false;
         double speed = 1.0;
         double playhead = 0.0;
