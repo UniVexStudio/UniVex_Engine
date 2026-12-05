@@ -32,6 +32,7 @@ enum class AssetImportSourceKind {
     MontageLibraryEnvelope,
     BlueprintEnvelope,
     ParticleSystemEnvelope,
+    PoseDatabaseEnvelope,
     DataTableEnvelope,
     AudioEnvelope,
     RawModel,

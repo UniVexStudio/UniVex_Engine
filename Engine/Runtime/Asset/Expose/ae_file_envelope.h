@@ -62,6 +62,8 @@ enum class AssetKind : std::uint32_t {
     Blueprint = 18,
     /// `.aefx`: a Particle System asset defining emitters, module graphs, curves and renderers.
     ParticleSystem = 19,
+    /// `.aeposedb`: a Pose Database definition (the animation library it is built from, its schema and per-clip rules).
+    PoseDatabase = 20,
 };
 
 /// The fixed-size portion of a `.ae*` file's header, returned by ReadAeFile() alongside the

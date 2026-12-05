@@ -17,6 +17,7 @@
 #include "font_asset.h"
 #include "skeleton_asset.h"
 #include "animation_library_asset.h"
+#include "pose_database_asset.h"
 #include "blueprint_asset.h"
 #include "montage_library_asset.h"
 #include "data_table_asset.h"
@@ -164,6 +165,13 @@ bool Validate(const std::filesystem::path& path, Asset::AssetDatabase& db, const
         Asset::AnimationLibraryAsset v;
         if (!Asset::LoadAnimationLibraryAsset(path,v)) return false;
         for (const auto& entry : v.entries) CheckGuid(entry.clip,db);
+        return true;
+    }
+    case Asset::AssetKind::PoseDatabase: {
+        Asset::PoseDatabaseAsset v;
+        if (!Asset::LoadPoseDatabaseAsset(path,v)) return false;
+        if (v.animationLibrary != Asset::kInvalidAssetGuid) CheckGuid(v.animationLibrary,db);
+        for (const auto& rule : v.clipRules) CheckGuid(rule.clip,db);
         return true;
     }
     case Asset::AssetKind::ParticleSystem: {

@@ -171,4 +171,17 @@ The Pose Database editor and its entry points. Specified from the user's referen
 
 **Exit criteria**: open, edit, build and preview a database from both entry points; tab open/close/overflow/switch behaviour covered by editor tests; no regression.
 
-Open questions to settle when 3b starts: where the animation library lives as an asset type, and how the entity's database slot is stored and serialized (to be audited against the entity editor's current inspector code before any change). Nothing is implemented yet.
+**Audit of the editor (done at the start of 3b)**
+- Every asset editor already follows one pattern: a window class (`EditorAnimationLibraryWindow`, Retarget, Montage, VFX) with the shared chrome (`BuildEditorHeader`: logo box, menus, `DocumentTab`, drag strips). The entity editor is the same with a viewport (`EditorViewports::entity`), a Components tree and Details. `DocumentTab` is a single tab per window today, so the multi-tab row is new.
+- The Asset Table's types (`ItemType`, its icon, label and tint switches, the Add menu, `OpenEntry`) and the content catalogue are closed engine code: a plugin cannot add an asset type or an editor yet. That is the seam S3 (see section 3): a general editor extension registry that lets a plugin register an asset type (extension, label, icon, "Add" entry, open handler) and a window, without EditorCore knowing PoseDrive.
+- The asset type registry is a static table, so `.aeposedb` is a new engine `AssetKind::PoseDatabase` (like `.aefx` was).
+
+**Slices** (each commits with tests; the exit criteria above close at 3b.6)
+1. 3b.1 Asset: `.aeposedb` (`PoseDatabaseAsset`: animation library GUID, schema text, per-clip rules, quantization, index) with registry, cooker dependency check and tests. *Done.*
+2. 3b.2 S3: editor extension registry in EditorCore (asset type, Add entry, open handler, window host) with tests; the Asset Table, Add menu and double click use it.
+3. 3b.3 PoseDrive editor module: the window and panels (clips + tags, schema/channels, build with progress and cancel, search/debug, animation-library slot).
+4. 3b.4 Preview viewport with the ground mesh floor, preview character, clip playback and the query/match overlay.
+5. 3b.5 Multi-tab document row (X, `<` `>` overflow, switch swaps the workspace) and the entity editor's database slot beside the entity name; opening it adds the tab.
+6. 3b.6 Screenshots of both entry points and the Add menu entry beside Animation; regression run.
+
+Open questions to settle as the slices land: how the entity's database slot is stored and serialized (audited against the entity editor's inspector code in 3b.5). Only 3b.1 is implemented so far.
