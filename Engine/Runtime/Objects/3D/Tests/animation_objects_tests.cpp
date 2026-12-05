@@ -1214,6 +1214,30 @@ TEST(AnimationGraphTest, BlendSpace2DMixesInsideItsTriangleAndNeedsOne) {
     EXPECT_NEAR(tree.nodeStates[1].pointWeights[1], 0.25F, 1e-5F);
 }
 
+// The marker on a dot plays that dot's animation and nothing else, on every dot of a locomotion-style layout
+// (a centre and four points around it, all on one circle) - whichever dot it is put on.
+TEST(AnimationGraphTest, BlendSpace2DMarkerOnADotPlaysThatDotsAnimationAlone) {
+    const std::array<Math::Vector2, 5> dots{{{0.0F, 0.0F}, {0.0F, 1.0F}, {1.0F, 0.0F}, {0.0F, -1.0F}, {-1.0F, 0.0F}}};
+    for (std::size_t target = 0U; target < dots.size(); ++target) {
+        GraphFixture fixture;
+        AnimationGraphComponent tree;
+        tree.parameters = {AnimationParameter{"X", AnimationParameterType::Float, dots[target].x},
+                           AnimationParameter{"Y", AnimationParameterType::Float, dots[target].y}};
+        AnimationGraphNode space = GraphFixture::Node(2U, Kind::BlendSpace2D);
+        for (std::size_t i = 0U; i < dots.size(); ++i) {
+            space.blendPoints.push_back(AnimationBlendPoint{dots[i], fixture.AddClip(10.0F * static_cast<float>(i + 1U))});
+        }
+        space.parameter = "X";
+        space.parameterY = "Y";
+        tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), space};
+        // Half a second into the clip of 10 * (target + 1) metres.
+        EXPECT_NEAR(fixture.Step(tree, 0.5F), 5.0F * static_cast<float>(target + 1U), 1e-3F) << "dot " << target;
+        for (std::size_t i = 0U; i < dots.size(); ++i) {
+            EXPECT_NEAR(tree.nodeStates[1].pointWeights[i], i == target ? 1.0F : 0.0F, 1e-5F) << "dot " << target << " weight " << i;
+        }
+    }
+}
+
 TEST(AnimationGraphTest, BlendSpace2DTakesItsPositionFromOneVector3Parameter) {
     GraphFixture fixture;
     AnimationGraphComponent tree;
