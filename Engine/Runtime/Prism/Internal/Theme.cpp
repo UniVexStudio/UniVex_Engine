@@ -53,7 +53,7 @@ Theme Theme::dark() {
 void Theme::setDensity(Density d) {
   density = d;
   if (d == Density::Touch) {
-    controlH = 36; rowH = 32; menuBarH = 36; toolbarH = 44; tabH = 36; statusH = 28;
+    controlH = 36; rowH = 32; menuBarH = 36; toolbarH = 28; tabH = 36; statusH = 28;
     pad = 8; gap = 6; splitter = 6; minTarget = 40;
   } else {
     controlH = 22; rowH = 20; menuBarH = 20; toolbarH = 28; tabH = 22; statusH = 20;

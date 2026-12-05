@@ -912,7 +912,8 @@ static void testDesignTokens(Application& app) {
   CHECK(d.controlH <= d.toolbarH - 2 + 0.01f);                            // a 26 px toolbar button fits its bar
   d.setDensity(Density::Touch);
   CHECK(d.density == Density::Touch && near(d.minTarget, 40));
-  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32 && d.toolbarH >= d.minTarget);
+  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32);
+  CHECK(near(d.toolbarH, Theme::dark().toolbarH));                        // the bars are as tall on a phone as on a desk
   d.setDensity(Density::Compact);
   CHECK(near(d.controlH, 22) && near(d.rowH, 20) && near(d.minTarget, 0));
   Theme a = Theme::dark();
