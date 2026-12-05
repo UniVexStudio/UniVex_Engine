@@ -299,6 +299,20 @@ bool LoadMaterialAsset(const std::filesystem::path& path, MaterialAsset& outMate
         if (payload.contains("shaderGraph")) {
             material.shaderGraph = AssetGuid{payload.at("shaderGraph").get<std::uint64_t>()};
         }
+        if (payload.contains("graphParameters") && payload.at("graphParameters").is_object()) {
+            for (const auto& [name, value] : payload.at("graphParameters").items()) {
+                if (value.is_array() && value.size() == 4U && material.graphParameters.size() < kMaximumMaterialGraphValues) {
+                    material.graphParameters[name] = {value[0].get<float>(), value[1].get<float>(), value[2].get<float>(), value[3].get<float>()};
+                }
+            }
+        }
+        if (payload.contains("graphTextures") && payload.at("graphTextures").is_object()) {
+            for (const auto& [name, value] : payload.at("graphTextures").items()) {
+                if (value.is_number_unsigned() && material.graphTextures.size() < kMaximumMaterialGraphValues) {
+                    material.graphTextures[name] = AssetGuid{value.get<std::uint64_t>()};
+                }
+            }
+        }
         if (payload.contains("customShader")) {
             material.customShader = AssetGuid{payload.at("customShader").get<std::uint64_t>()};
         }
@@ -502,6 +516,20 @@ bool SaveMaterialAsset(const MaterialAsset& material, const std::filesystem::pat
     }
     if (material.shaderGraph != kInvalidAssetGuid) {
         payload["shaderGraph"] = material.shaderGraph.value;
+    }
+    if (!material.graphParameters.empty()) {
+        nlohmann::json values = nlohmann::json::object();
+        for (const auto& [name, value] : material.graphParameters) {
+            values[name] = nlohmann::json::array({value[0], value[1], value[2], value[3]});
+        }
+        payload["graphParameters"] = std::move(values);
+    }
+    if (!material.graphTextures.empty()) {
+        nlohmann::json values = nlohmann::json::object();
+        for (const auto& [name, guid] : material.graphTextures) {
+            values[name] = guid.value;
+        }
+        payload["graphTextures"] = std::move(values);
     }
     if (material.textureTint.r != defaults.textureTint.r || material.textureTint.g != defaults.textureTint.g ||
         material.textureTint.b != defaults.textureTint.b) {

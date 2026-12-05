@@ -127,7 +127,7 @@ Editor::AssetTableItemType Editor::ClassifyAssetTableEntry(
     if (extension == ".aeprefab") {
         return AssetTableItemType::Prefab;
     }
-    if (extension == ".aeentity") {
+    if (extension == ".aentity") {
         return AssetTableItemType::Entity;
     }
     if (extension == ".aebundle") {
@@ -964,7 +964,7 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
             std::ranges::transform(extension, extension.begin(), [](const unsigned char c) {
                 return static_cast<char>(std::tolower(c));
             });
-            if (extension == ".aeentity" || extension == ".aeprefab") {
+            if (extension == ".aentity" || extension == ".aeprefab") {
                 if (cancellation.IsCancellationRequested()) return;
                 payload->entity = true;
                 const auto lookOf = [buildLook](const Asset::AssetGuid guid) { return buildLook(guid, true); };

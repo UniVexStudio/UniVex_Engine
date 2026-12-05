@@ -45,7 +45,7 @@ constexpr float kRow = 25.0F;
     switch (kind) {
         case Kind::Output: return 0U;
         case Kind::Slot: return 2U;
-        case Kind::StateMachine: return 2U;
+        case Kind::StateMachine: return 3U;
         case Kind::BlendSpace1D: return 3U;
         case Kind::Clip:
         case Kind::OneShot: return 3U;
@@ -57,8 +57,10 @@ constexpr float kRow = 25.0F;
         case Kind::Select: return 4U;
         case Kind::BlendSpace2D: return 6U;
         case Kind::BlendByBool: return 2U;
+        case Kind::SavePose:
+        case Kind::UsePose: return 1U;
+        case Kind::TwoBoneIK: return 7U;
         case Kind::LookAt:
-        case Kind::TwoBoneIK:
         case Kind::ModifyBone: return 6U;
     }
     return 0U;
@@ -126,6 +128,8 @@ std::string EditorAnimGraphPanel::Summary(const Node& node) {
         case Kind::ModifyBone:
         case Kind::LookAt: return node.bones.empty() ? std::string{} : node.bones.front();
         case Kind::BlendByBool: return node.parameter.empty() ? std::string{} : "by " + node.parameter;
+        case Kind::SavePose:
+        case Kind::UsePose: return node.poseName;
         case Kind::Output: return {};
     }
     return {};
@@ -238,6 +242,76 @@ std::vector<std::string> EditorAnimGraphPanel::MontagesOnSlot(const std::string&
         }
     }
     return names;
+}
+
+namespace {
+
+/// The parameter that moves an axis of a Blend Space and which component of it: a Vector3 drives both axes (x, y),
+/// a Float drives its own axis. Empty name: the node's own value.
+struct AxisBinding final {
+    std::string parameter;
+    int component = -1;
+};
+
+[[nodiscard]] AxisBinding BindingOf(const Scene::AnimationGraphComponent& graph, const Scene::AnimationGraphNode& node, const bool y) {
+    const bool vector = node.kind == Scene::AnimationGraphNodeKind::BlendSpace2D &&
+                        std::ranges::any_of(graph.parameters, [&node](const Scene::AnimationParameter& p) {
+                            return p.name == node.parameter && p.type == Scene::AnimationParameterType::Vector3;
+                        });
+    if (vector) {
+        return {node.parameter, y ? 1 : 0};
+    }
+    return {y ? node.parameterY : node.parameter, -1};
+}
+
+} // namespace
+
+float EditorAnimGraphPanel::AxisValue(const Graph& graph, const Node& node, const bool y) const {
+    const AxisBinding binding = BindingOf(graph, node, y);
+    if (!binding.parameter.empty()) {
+        for (const Scene::AnimationParameter& p : graph.parameters) {
+            if (p.name == binding.parameter) {
+                if (p.type == Scene::AnimationParameterType::Vector3) {
+                    return binding.component == 1 ? p.vector.y : p.vector.x;
+                }
+                return p.value;
+            }
+        }
+    }
+    return y ? node.valueY : node.value;
+}
+
+prism::Ref<prism::NumberField> EditorAnimGraphPanel::AxisField(const Node& node, const bool y, const bool side) {
+    const Graph* graph = GraphPtr();
+    const std::uint32_t id = node.id;
+    const float lo = y ? node.areaMin.y : node.areaMin.x;
+    const float hi = y ? node.areaMax.y : node.areaMax.x;
+    const float low = std::min(lo, hi);
+    const float high = std::max(lo, hi);
+    const AxisBinding binding = graph != nullptr ? BindingOf(*graph, node, y) : AxisBinding{};
+    std::optional<std::size_t> bound;
+    if (graph != nullptr && !binding.parameter.empty()) {
+        for (std::size_t i = 0U; i < graph->parameters.size(); ++i) {
+            if (graph->parameters[i].name == binding.parameter) {
+                bound = i;
+            }
+        }
+    }
+    auto field = prism::make<prism::NumberField>(graph != nullptr ? AxisValue(*graph, node, y) : 0.0F, std::max(0.001F, (high - low) / 200.0F), 2);
+    field->setRange(low, high);
+    field->setTooltip(bound.has_value() ? "Drives the parameter " + binding.parameter + " (a script sets it in game); the red cross follows"
+                                        : "Where the red cross is; type a number or drag");
+    const int component = binding.component;
+    field->onChange = [this, id, bound, y, component](const float v) {
+        if (bound.has_value()) {
+            LiveParameter(*bound, v, component);
+        } else {
+            LiveNode(id, [v, y](Node& n) { (y ? n.valueY : n.value) = v; });
+        }
+    };
+    field->onCommit = [this](float) { CommitLive(); };
+    m_axisLive.push_back(AxisLive{id, y, side, field});
+    return field;
 }
 
 prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
@@ -402,15 +476,14 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
         case Kind::LayeredBlend: {
             body->add(Row(node.kind == Kind::Additive ? "Amount" : "Weight", valueSlider(0.0F, 1.0F, node.value, node.parameter, false)));
             auto by = parameterCombo(node.parameter, {ParamType::Float}, false);
-            if (node.kind == Kind::Blend2) {
-                body->add(Row("By", pair(by, check("Sync", node.sync, [](Node& n, const bool v) { n.sync = v; }))));
-            } else {
-                body->add(Row("By", by));
-            }
+            // Every kind that mixes two poses can keep them in step (the heaviest leads).
+            auto sync = check("Sync", node.sync, [](Node& n, const bool v) { n.sync = v; });
+            sync->setTooltip("Keep the two in step: the heavier one leads, the other plays at its phase");
+            body->add(Row("By", pair(by, sync)));
             break;
         }
         case Kind::BlendSpace1D:
-            body->add(Row("X", valueSlider(node.areaMin.x, node.areaMax.x, node.value, node.parameter, false)));
+            body->add(Row("X", AxisField(node, false, false)));
             body->add(Row("By", parameterCombo(node.parameter, {ParamType::Float}, false)));
             body->add(Row("", open("Open Blend Space")));
             break;
@@ -419,8 +492,8 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
             const bool vector = graph != nullptr && std::ranges::any_of(graph->parameters, [&node](const Scene::AnimationParameter& p) {
                 return p.name == node.parameter && p.type == ParamType::Vector3;
             });
-            body->add(Row("X", valueSlider(node.areaMin.x, node.areaMax.x, node.value, node.parameter, false)));
-            body->add(Row("Y", valueSlider(node.areaMin.y, node.areaMax.y, node.valueY, vector ? node.parameter : node.parameterY, true)));
+            body->add(Row("X", AxisField(node, false, false)));
+            body->add(Row("Y", AxisField(node, true, false)));
             body->add(Row(vector ? "By" : "X by", parameterCombo(node.parameter, {ParamType::Vector3, ParamType::Float}, false)));
             if (vector) {
                 auto same = prism::make<prism::Label>("", prism::FontRole::Small);
@@ -493,7 +566,60 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
             auto entry = prism::make<prism::ComboBox>(states, static_cast<int>(std::min<std::size_t>(node.entryState, states.size() - 1U)));
             entry->onChange = [this, id](const int i) { EditNode(id, [i](Node& n) { n.entryState = static_cast<std::uint32_t>(std::max(0, i)); }); };
             body->add(Row("Entry", entry));
-            body->add(Row("", open("Open States")));
+            auto addState = prism::make<prism::Button>("Add State", prism::Icon::Plus, prism::ButtonStyle::Default);
+            addState->setTooltip("A new state that plays a Clip, placed in the free spot after the others");
+            addState->onClick = [this, id] {
+                Edit([id](Graph& g) {
+                    const auto machine = std::ranges::find(g.nodes, id, &Node::id);
+                    static_cast<void>(AddAnimationState(g.nodes, id, Math::Vector2{machine != g.nodes.end() ? static_cast<float>(machine->inputs.size()) * 220.0F : 0.0F, 0.0F}));
+                });
+            };
+            body->add(Row("", pair(open("Open States"), addState)));
+            break;
+        }
+        case Kind::SavePose: {
+            auto name = prism::make<prism::TextInput>(node.poseName, "Pose name");
+            name->setTooltip("Use Pose nodes find this pose by this name; no two Save Pose nodes may share one");
+            name->onCommit = [this, id](const std::string& to) {
+                const Scene::AnimationGraphComponent* const graph = GraphPtr();
+                const bool taken = graph != nullptr && std::ranges::any_of(graph->nodes, [&](const Node& other) {
+                    return other.id != id && other.kind == Kind::SavePose && other.poseName == to;
+                });
+                if (!to.empty() && !taken) {
+                    EditNode(id, [&to](Node& n) { n.poseName = to; });
+                }
+            };
+            body->add(Row("Name", name));
+            break;
+        }
+        case Kind::UsePose: {
+            std::vector<std::string> names;
+            if (const Scene::AnimationGraphComponent* const graph = GraphPtr(); graph != nullptr) {
+                for (const Node& other : graph->nodes) {
+                    if (other.kind == Kind::SavePose) {
+                        names.push_back(other.poseName);
+                    }
+                }
+            }
+            int picked = -1;
+            for (std::size_t i = 0U; i < names.size(); ++i) {
+                if (names[i] == node.poseName) {
+                    picked = static_cast<int>(i);
+                }
+            }
+            if (picked < 0) {
+                names.push_back(node.poseName + " (missing)");
+                picked = static_cast<int>(names.size()) - 1;
+            }
+            auto pose = prism::make<prism::ComboBox>(names, picked);
+            const std::vector<std::string> listed = names;
+            pose->onChange = [this, id, listed](const int i) {
+                if (i >= 0 && static_cast<std::size_t>(i) < listed.size() && listed[static_cast<std::size_t>(i)].find(" (missing)") == std::string::npos) {
+                    const std::string chosen = listed[static_cast<std::size_t>(i)];
+                    EditNode(id, [chosen](Node& n) { n.poseName = chosen; });
+                }
+            };
+            body->add(Row("Pose", pose));
             break;
         }
         case Kind::BlendByBool: {
@@ -610,6 +736,7 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
                 body->add(Row("Middle", bonePicker(boneAt(1U), boneSlot(1U))));
                 body->add(Row("Tip", bonePicker(boneAt(2U), boneSlot(2U))));
                 targetRows();
+                body->add(Row("Bend to", triple(node.pole, 0.1F, [](Node& n) -> Math::Vector3& { return n.pole; })));
                 alphaRow();
             } else if (node.kind == Kind::LookAt) {
                 body->add(Row("Bone", bonePicker(boneAt(0U), boneSlot(0U))));

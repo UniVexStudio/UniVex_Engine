@@ -29,7 +29,7 @@ struct ContentCatalogueObject final {
 enum class ContentCatalogueAction : std::uint8_t {
     /// A real directory in the current Content folder.
     Folder = 0,
-    /// A `.aeentity` asset holding `objects`.
+    /// A `.aentity` asset holding `objects`.
     EntityAsset,
     /// A `.aescene` asset with a complete scene root and nodes beneath its Viewport.
     SceneAsset,

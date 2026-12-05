@@ -377,7 +377,7 @@ void ViewportSceneInteraction::UpdateInteraction(const Editor::Editor::ViewportO
 
     const VpInput& input = overlayState.input;
     constexpr bool kPointerTaken = false;
-    UpdateSelectionFromMouse(overlayState, width, height, kPointerTaken);
+    UpdateSelectionFromMouse(overlayState, width, height, m_editor.IsPrimaryPointerToolActive());
     UpdateEntityContextToolbarFromMouse(input, width, height, kPointerTaken);
 
     if (!m_previewing && !skipAuthoringNavigation) {

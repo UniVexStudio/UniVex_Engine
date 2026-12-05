@@ -16,7 +16,7 @@ namespace AE::App::Viewports {
 
 /// Entity Editor 3D authoring viewport (`entity_viewport`).
 ///
-/// Composes `ViewportSurface` and `ViewportSceneInteraction` for isolated `.aeentity` and
+/// Composes `ViewportSurface` and `ViewportSceneInteraction` for isolated `.aentity` and
 /// Widget 3D Stage authoring, completely decoupled from Play-in-Editor hooks and Game HUD passes.
 class EntityViewport final {
 public:

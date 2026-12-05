@@ -2199,6 +2199,16 @@ std::string Editor::GetOutlinerTypeTag(const Scene::Entity entity) const {
                 return "CapsuleMesh";
             case Scene::PrimitiveMeshKind::Cylinder:
                 return "CylinderMesh";
+            case Scene::PrimitiveMeshKind::Quad:
+                return "QuadMesh";
+            case Scene::PrimitiveMeshKind::Prism:
+                return "PrismMesh";
+            case Scene::PrimitiveMeshKind::Pyramid:
+                return "PyramidMesh";
+            case Scene::PrimitiveMeshKind::Cone:
+                return "ConeMesh";
+            case Scene::PrimitiveMeshKind::Torus:
+                return "TorusMesh";
         }
     }
     if (entityManager.HasComponent<Scene::CameraComponent>(entity)) {

@@ -27,7 +27,7 @@ inline constexpr float kMaximumUIView3DSizePixels = 4096.0F;
 /// Thread-safety: value type; trivially safe to copy/move.
 struct UIView3DComponent final {
     Math::Rect rect{Math::Vector2{0.0F, 0.0F}, Math::Vector2{360.0F, 480.0F}};
-    /// An entity asset (`.aeentity` or `.aeprefab`, as the project reads it) stood on the Stage's
+    /// An entity asset (`.aentity` or `.aeprefab`, as the project reads it) stood on the Stage's
     /// ModelSpot: a character, a weapon, a car ... Empty: the Stage alone.
     std::string assetPath;
     /// How the asset on the ModelSpot is turned, and how fast it keeps turning (0: still).

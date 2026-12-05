@@ -1372,7 +1372,7 @@ bool RegisterEngineProjectSettings(Config::SettingsRegistry& registry) {
     allRegistered = registry.Register(Config::MakeFilePathSetting(
                         std::string(EngineProjectSettingId::kDefaultPlayerEntity), "",
                         kMaximumContentPathBytes, "Default Player", "Game/Player",
-                        "The entity asset (.aeentity, relative to Content) the player is spawned from. Set it "
+                        "The entity asset (.aentity, relative to Content) the player is spawned from. Set it "
                         "from the Content panel: right-click an entity, Set as Default Player.")) &&
                     allRegistered;
     // Layer names, 1 to 32 as a person counts them; bit 0 is layer 1.

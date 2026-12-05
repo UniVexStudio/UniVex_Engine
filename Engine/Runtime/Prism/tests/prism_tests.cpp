@@ -912,7 +912,8 @@ static void testDesignTokens(Application& app) {
   CHECK(d.controlH <= d.toolbarH - 2 + 0.01f);                            // a 26 px toolbar button fits its bar
   d.setDensity(Density::Touch);
   CHECK(d.density == Density::Touch && near(d.minTarget, 40));
-  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32 && d.toolbarH >= d.minTarget);
+  CHECK(d.controlH >= d.minTarget - 4 && d.rowH >= 32);
+  CHECK(near(d.toolbarH, Theme::dark().toolbarH));                        // the bars are as tall on a phone as on a desk
   d.setDensity(Density::Compact);
   CHECK(near(d.controlH, 22) && near(d.rowH, 20) && near(d.minTarget, 0));
   Theme a = Theme::dark();
@@ -1698,6 +1699,70 @@ static void testRuntimeProfile() {
   escKey.key = Key::Escape;
   CHECK(hud.onKeyDown(escKey));
   CHECK(exited);
+}
+
+// Zooming with the wheel keeps the point under the cursor where it is: the graph (world) point there
+// before the zoom is the graph point there after, at any zoom level, any cursor place and any rect the
+// canvas is arranged in (a panel that is not at the window's corner, a canvas that was resized).
+static void testBlueprintGraphZoomAnchor() {
+  SECTION("blueprint_graph_zoom_anchor");
+  const Rect rects[] = {{0, 0, 900, 600}, {130, 70, 800, 500}, {420, 36, 333, 777}};
+  const Vec2 cursors[] = {{0.5f, 0.5f}, {0.1f, 0.9f}, {0.8f, 0.2f}, {0.99f, 0.99f}};
+  for (const Rect& r : rects) {
+    BlueprintGraph graph;
+    graph.arrange(r);
+    graph.setView({35.f, -20.f}, 1.f);
+    for (const Vec2& c : cursors) {
+      const Vec2 cursor{r.x + r.w * c.x, r.y + 60.f + (r.h - 60.f) * c.y};
+      for (float wheel : {1.f, 1.f, -1.f, -1.f, -1.f, 2.f, -3.f}) {
+        const Vec2 before = graph.screenToWorld(cursor);
+        const float zoomBefore = graph.zoom();
+        MouseEvent e;
+        e.pos = cursor;
+        e.wheel = {0.f, wheel};
+        graph.onMouseWheel(e);
+        const Vec2 after = graph.screenToWorld(cursor);
+        if (graph.zoom() != zoomBefore) {   // at the limit nothing changes, and nothing has to stay
+          CHECK(near(before.x, after.x, 0.01f) && near(before.y, after.y, 0.01f));
+        }
+        CHECK((wheel > 0.f) == (graph.zoom() >= zoomBefore));   // the wheel up zooms in, down zooms out
+      }
+    }
+  }
+}
+
+// Two fingers on a touch screen pan (a middle-button drag) and pinch (wheel steps at the fingers' middle) at the same
+// time. The point of the graph under the fingers' middle stays under them: the zoom anchors there, and the pan that
+// goes on after it carries that point along instead of putting the old pan back.
+static void testBlueprintGraphPinchWhilePanning() {
+  SECTION("blueprint_graph_pinch_while_panning");
+  BlueprintGraph graph;
+  graph.arrange({130, 70, 800, 500});
+  graph.setView({40.f, 25.f}, 1.f);
+  const Vec2 start{400.f, 300.f};
+  MouseEvent down;
+  down.pos = start;
+  down.button = MouseButton::Middle;
+  graph.onMouseDown(down);
+  Vec2 at = start;
+  Vec2 world = graph.screenToWorld(at);
+  for (int step = 0; step < 12; ++step) {
+    at = {at.x + 7.f, at.y - 3.f};
+    MouseEvent move;
+    move.pos = at;
+    graph.onMouseMove(move);                       // the fingers' middle moves ...
+    CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
+    MouseEvent wheel;
+    wheel.pos = at;
+    wheel.wheel = {0.f, step % 3 == 0 ? -0.4f : 0.5f};
+    graph.onMouseWheel(wheel);                     // ... and the fingers spread or close there
+    CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
+  }
+  MouseEvent up;
+  up.pos = at;
+  up.button = MouseButton::Middle;
+  graph.onMouseUp(up);
+  CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
 }
 
 static void testBlueprintGraph() {
@@ -3773,6 +3838,100 @@ static void testNarrowButtonClipping() {
   CHECK(!leakedOutside);
 }
 
+// The wheel and a touch drag scroll the way every scroller does: the wheel up (and a finger dragged down) shows
+// what is above, the wheel down (and a finger dragged up) shows what is below. An inspector, which is a ScrollView
+// of rows, is no exception.
+// On a touch screen a thumb dragged sideways over a number (the Transform rows of an Inspector) changes the number, and
+// the list around it does not scroll; a thumb dragged up or down scrolls the list and leaves the number alone.
+static void testTouchScrubDoesNotScroll(Application& app, TestPlatform& plat) {
+  SECTION("touch_scrub_does_not_scroll");
+  plat.single = true;
+  app.hostResize(320, 140);
+  auto list = vbox(4.0f);
+  std::vector<Ref<NumberField>> fields;
+  for (int i = 0; i < 14; ++i) {
+    auto f = make<NumberField>(10.0f, 0.1f, 2);
+    f->setFixedHeight(30.0f);
+    fields.push_back(f);
+    list->add(f);
+  }
+  auto scroll = make<ScrollView>();
+  scroll->setContent(list);
+  app.setRoot(scroll);
+  app.tick();
+  app.render();
+
+  // 1. Sideways, with a thumb's wobble up and down: the number follows the thumb, the list stays.
+  const Vec2 start = fields[0]->rect().center();
+  app.hostMouseMove(start);
+  app.hostMouseButton(start, MouseButton::Left, true);
+  Vec2 at = start;
+  for (int step = 0; step < 10; ++step) {
+    at = {at.x + 6.0f, start.y + ((step % 2) ? 9.0f : -7.0f)};   // 60 px sideways in all, 9 px of wobble
+    app.hostMouseMove(at);
+  }
+  app.hostMouseButton(at, MouseButton::Left, false);
+  CHECK(fields[0]->value() > 10.0f);
+  CHECK(scroll->scroll() == 0.0f);
+
+  // 2. Up and down, starting on a number: the list scrolls, the number keeps its value.
+  const Vec2 down = fields[2]->rect().center();
+  const float before = fields[2]->value();
+  app.hostMouseMove(down);
+  app.hostMouseButton(down, MouseButton::Left, true);
+  app.hostMouseMove({down.x + 2.0f, down.y - 20.0f});
+  app.hostMouseMove({down.x + 3.0f, down.y - 60.0f});
+  app.hostMouseButton({down.x + 3.0f, down.y - 60.0f}, MouseButton::Left, false);
+  CHECK(scroll->scroll() > 25.0f);
+  CHECK(fields[2]->value() == before);
+
+  plat.single = false;
+  app.hostResize(600, 400);
+}
+
+static void testScrollDirection(Application& app, TestPlatform& plat) {
+  SECTION("scroll_direction");
+  plat.single = false;
+  app.hostResize(320, 200);
+  auto list = vbox(4.0f);
+  for (int i = 0; i < 20; ++i) {
+    auto row = make<Button>("Row " + std::to_string(i));
+    row->setFixedHeight(32.0f);
+    list->add(row);
+  }
+  auto scroll = make<ScrollView>();
+  scroll->setContent(list);
+  app.setRoot(scroll);
+  app.tick();
+  app.render();
+  const Vec2 over{100.0f, 100.0f};
+  app.hostMouseMove(over);
+  CHECK(scroll->scroll() == 0.0f);
+  app.hostMouseWheel(over, {0.0f, -2.0f});    // the wheel down: further into the list
+  CHECK(scroll->scroll() > 0.0f);
+  const float down = scroll->scroll();
+  app.hostMouseWheel(over, {0.0f, 1.0f});     // the wheel up: back towards the top
+  CHECK(scroll->scroll() < down);
+  app.hostMouseWheel(over, {0.0f, 50.0f});
+  CHECK(scroll->scroll() == 0.0f);            // and never past the top
+  // A ScrollBox (the other scroller) agrees.
+  ScrollBox box;
+  box.setContent(make<Spacer>(300, 800));
+  box.measure({200.0f, 400.0f});
+  box.arrange(Rect(0, 0, 200, 400));
+  MouseEvent wheelDown;
+  wheelDown.pos = {50.0f, 50.0f};
+  wheelDown.wheel = {0.0f, -3.0f};
+  box.onMouseWheel(wheelDown);
+  CHECK(box.scrollOffset().y > 0.0f);
+  const float boxDown = box.scrollOffset().y;
+  MouseEvent wheelUp = wheelDown;
+  wheelUp.wheel = {0.0f, 1.0f};
+  box.onMouseWheel(wheelUp);
+  CHECK(box.scrollOffset().y < boxDown);
+  app.hostResize(600, 400);
+}
+
 static void testTouchScrollViewDragAndButtonCancel(Application& app, TestPlatform& plat) {
   SECTION("touch_scroll_drag_and_button_cancel");
   plat.single = true;
@@ -4108,6 +4267,8 @@ int main(int argc, char** argv) {
   testTypedNumberField(app);
   testNarrowButtonClipping();
   testTouchScrollViewDragAndButtonCancel(app, *plat);
+  testScrollDirection(app, *plat);
+  testTouchScrubDoesNotScroll(app, *plat);
   testRetinaGpuBatchAndFlingScroll(app, *plat);
   testGhostTouchAndSmoothSplitterResize(app, *plat);
   testDocking(app);
@@ -4137,6 +4298,8 @@ int main(int argc, char** argv) {
   testStyleSheet();
   testRuntimeProfile();
   testBlueprintGraph();
+  testBlueprintGraphZoomAnchor();
+  testBlueprintGraphPinchWhilePanning();
   testBlueprintEditing();
   testBlueprintPinValues(app);
   testBlueprintInteraction(app);

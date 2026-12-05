@@ -47,6 +47,11 @@ public:
 
 private:
     void CancelDrag();
+    /// The Select / State / Link / Delete / Open buttons across the top: every action a tap, no double-click or Shift.
+    static constexpr int kToolCount = 7;
+    [[nodiscard]] prism::Rect ToolRect(int tool) const noexcept;
+    [[nodiscard]] int ToolAt(prism::Vec2 screen) const noexcept;
+    void PaintTools(prism::Canvas& c);
     static constexpr int kEntry = -1;
     static constexpr int kAny = -2;
     static constexpr int kNone = -3;
@@ -70,6 +75,7 @@ private:
     /// Near a state's border (where a drag makes a transition) rather than inside it.
     [[nodiscard]] bool OnEdge(const Scene::AnimationGraphNode& machine, int box, prism::Vec2 screen) const;
     void AddState(Math::Vector2 world, Asset::AssetGuid clip);
+    void AddConduit(Math::Vector2 world, bool alias);
     void DeletePicked();
     void OpenState(std::size_t slot);
 
@@ -82,6 +88,7 @@ private:
     bool m_hoverEdge = false;
     /// A transition started from the menu: it follows the mouse until the next click.
     bool m_linkPending = false;
+    int m_toolHover = -1;
 };
 
 } // namespace AE::Editor

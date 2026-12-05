@@ -141,7 +141,7 @@ private:
   bool m_toEnd = false;
   bool m_touchArmed = false;
   bool m_touchDragging = false;
-  float m_touchStartY = 0.0f;
+  float m_touchStartY = 0.0f; float m_touchStartX = 0.0f;
   float m_touchLastY = 0.0f;
   float m_touchVelocity = 0.0f;
   uint64_t m_touchLastMs = 0;

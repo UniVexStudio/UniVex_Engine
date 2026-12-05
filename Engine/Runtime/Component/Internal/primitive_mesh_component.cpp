@@ -16,6 +16,11 @@ namespace AE::Scene {
         case PrimitiveMeshKind::Plane:
         case PrimitiveMeshKind::Capsule:
         case PrimitiveMeshKind::Cylinder:
+        case PrimitiveMeshKind::Quad:
+        case PrimitiveMeshKind::Prism:
+        case PrimitiveMeshKind::Pyramid:
+        case PrimitiveMeshKind::Cone:
+        case PrimitiveMeshKind::Torus:
             return true;
     }
     return false;
@@ -76,6 +81,16 @@ namespace AE::Scene {
             return "Capsule";
         case PrimitiveMeshKind::Cylinder:
             return "Cylinder";
+        case PrimitiveMeshKind::Quad:
+            return "Quad";
+        case PrimitiveMeshKind::Prism:
+            return "Prism";
+        case PrimitiveMeshKind::Pyramid:
+            return "Pyramid";
+        case PrimitiveMeshKind::Cone:
+            return "Cone";
+        case PrimitiveMeshKind::Torus:
+            return "Torus";
     }
     return "Cube";
 }
@@ -91,6 +106,14 @@ namespace AE::Scene {
         case PrimitiveMeshKind::Capsule:
         case PrimitiveMeshKind::Cylinder:
             return Math::Vector3{0.5F, 1.0F, 0.5F};
+        case PrimitiveMeshKind::Quad:
+            return Math::Vector3{0.5F, 0.5F, 0.01F};
+        case PrimitiveMeshKind::Prism:
+        case PrimitiveMeshKind::Pyramid:
+        case PrimitiveMeshKind::Cone:
+            return Math::Vector3{0.5F, 0.5F, 0.5F};
+        case PrimitiveMeshKind::Torus:
+            return Math::Vector3{0.5F, 0.15F, 0.5F};
     }
     return Math::Vector3{0.5F, 0.5F, 0.5F};
 }

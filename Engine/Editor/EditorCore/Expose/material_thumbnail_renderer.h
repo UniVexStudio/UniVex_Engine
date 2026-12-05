@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,6 +40,13 @@ struct MaterialThumbnailImage final {
 
 /// The shape the preview draws the material on.
 enum class MaterialPreviewShape : std::uint8_t { Sphere = 0, Box = 1, Plane = 2 };
+
+/// One named value of a material graph for the preview (a Float or a Color/Vector: the first three numbers).
+struct MaterialThumbnailGraphValue final {
+    std::string uniform;
+    bool isFloat = true;
+    std::array<float, 4> value{};
+};
 
 /// The decoded texture set for one material. An invalid (default) image means that slot has no
 /// texture and the material's flat value applies, exactly like `kInvalidAssetGuid` in the asset.
@@ -101,6 +109,9 @@ public:
 
     /// The shape the next renders draw (the sphere by default).
     void SetPreviewShape(MaterialPreviewShape shape) noexcept;
+
+    /// The values the graph's named parameters have in the preview (what the nodes hold, or what the material sets).
+    void SetGraphParameters(const std::vector<MaterialThumbnailGraphValue>& values);
 
     /// The seconds a graph's Time node reads (`uGraphTime`) on the next render.
     void SetGraphTime(float seconds) noexcept;

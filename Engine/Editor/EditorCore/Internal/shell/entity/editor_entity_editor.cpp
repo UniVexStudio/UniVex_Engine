@@ -22,6 +22,7 @@
 #include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
+#include "prism/Docking.h"
 #include "prism/Controls.h"
 #include "prism/EngineView.h"
 #include "prism/Layouts.h"
@@ -153,6 +154,38 @@ EditorEntityEditor::EditorEntityEditor(Editor& editor, EditorHost& host)
       m_sequencer(editor),
       m_animGraphPanel(editor),
       m_blueprintPanel(editor) {}
+
+void EditorEntityEditor::ResetPanelLayout() {
+    // Every split-off or floating panel back into the Inspector's area, then each panel to its own area, and the
+    // dividers to their first places.
+    if (!m_dockSpace || !m_componentsTabs || !m_detailsTabs) {
+        return;
+    }
+    m_dockSpace->dissolve(*m_detailsTabs);
+    const auto moveTo = [](prism::TabView& from, prism::TabView& to, const std::string& title) {
+        const int index = from.indexOf(title);
+        if (index >= 0) {
+            to.insertTab(to.count(), from.takeTab(index));
+        }
+    };
+    moveTo(*m_detailsTabs, *m_componentsTabs, "Components");
+    moveTo(*m_componentsTabs, *m_detailsTabs, "Inspector");
+    if (m_widgetMode) {
+        moveTo(*m_componentsTabs, *m_detailsTabs, "Palette");
+    }
+    m_componentsTabs->setCurrent(0);
+    m_detailsTabs->setCurrent(0);
+    if (m_componentsPanel) {
+        m_componentsPanel->setVisible(true);
+    }
+    if (m_detailsPanel) {
+        m_detailsPanel->setVisible(true);
+    }
+    EditorLayoutStore::Instance().ResetAll();
+    if (prism::Application::exists()) {
+        prism::Application::get().invalidateLayout();
+    }
+}
 
 EditorEntityEditor::~EditorEntityEditor() {
     m_editor.m_openBlueprintProvider = nullptr;
@@ -371,10 +404,10 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
         return names;
     };
 
-    // Left: Components over Details (a split, like the level's Outliner and Details stacked);
-    // centre: the view over the dock pages; the dock bar runs along the bottom, as in the level.
-    auto left = prism::make<prism::Splitter>(prism::Orientation::Vertical);
-    m_componentsPanel = BuildComponents();
+    // The level editor's own places: Components on the left (as the Outliner is), the view in the middle over the dock
+    // pages, the Inspector on the right; the dock bar runs along the bottom. Every panel can be dragged out of its place.
+    m_componentsTabs = std::dynamic_pointer_cast<prism::TabView>(BuildComponents());   // already a tab area of its own
+    m_componentsPanel = m_componentsTabs;
     auto detailsTabs = prism::make<prism::TabView>();
     detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details.Build()));
     if (m_widgetMode) {
@@ -385,21 +418,29 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     m_detailsPanel = detailsTabs;
     m_detailsTabs = detailsTabs;
     m_graphDetailsShown = false;
-    left->add(m_componentsPanel, prism::Splitter::Pane{260.0F, 120.0F, 1e9F, false});
-    left->add(m_detailsPanel, prism::Splitter::Pane{400.0F, 160.0F, 1e9F, true});
     auto& layoutStore = EditorLayoutStore::Instance();
-    layoutStore.BindSplitter(m_widgetMode ? "widget.left" : "entity.left", *left);
 
     auto columns = prism::make<prism::Splitter>(prism::Orientation::Horizontal);
-    columns->add(left, prism::Splitter::Pane{340.0F, 240.0F, 900.0F, false});
-    m_leftColumn = left;
+    columns->add(m_componentsPanel, prism::Splitter::Pane{300.0F, 200.0F, 800.0F, false});
+    m_leftColumn = m_componentsPanel;
+    m_rightColumn = m_detailsPanel;
+    // The panels are dockable, as the level editor's are: drag a tab to split an area, share a tab strip or float it.
+    m_dockSpace = std::make_unique<prism::DockSpace>(m_widgetMode ? "widget-editor" : "entity-editor");
+    m_dockSpace->attach(*m_componentsTabs);
+    m_dockSpace->attach(*detailsTabs);
+    m_dockSpace->onChanged = [] {
+        if (prism::Application::exists()) {
+            prism::Application::get().invalidateLayout();
+        }
+    };
     m_centreStack = prism::make<prism::StackSwitcher>();
     m_centreStack->addPage(BuildCentre());
     m_centreStack->addPage(BuildBlueprintView());
     m_centreStack->setActiveIndex(0);
     m_blueprintMode = false;
     columns->add(m_centreStack, prism::Splitter::Pane{860.0F, 320.0F, 1e9F, true});
-    layoutStore.BindSplitter(m_widgetMode ? "widget.columns" : "entity.columns", *columns);
+    columns->add(m_detailsPanel, prism::Splitter::Pane{360.0F, 240.0F, 900.0F, false});
+    layoutStore.BindSplitter(m_widgetMode ? "widget.columns3" : "entity.columns3", *columns);
     window->add(columns, prism::Slot{1.0F});
     m_dockBar = BuildDockBar();
     window->add(m_dockBar);
@@ -480,6 +521,8 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildTitleBar() {
     }});
     desc.menus.push_back({"Window", [this] {
         std::vector<prism::MenuItem> items;
+        items.push_back(prism::MenuItem::Item("Reset Panel Layout", [this] { ResetPanelLayout(); }, "", prism::Icon::Refresh));
+        items.push_back(prism::MenuItem::Sep());
         items.push_back(prism::MenuItem::Check("Components", m_componentsPanel && m_componentsPanel->visible(), [this] {
             if (m_componentsPanel) {
                 m_componentsPanel->setVisible(!m_componentsPanel->visible());
@@ -1038,6 +1081,9 @@ void EditorEntityEditor::SetCentreFocus(const bool on) {
     m_centreFocus = on;
     if (m_leftColumn) {
         m_leftColumn->setVisible(!on);
+    }
+    if (m_rightColumn) {
+        m_rightColumn->setVisible(!on);
     }
     if (prism::Application::exists()) {
         prism::Application::get().invalidateLayout();
@@ -3098,7 +3144,7 @@ void EditorEntityEditor::ShowClassSettings(const prism::Rect anchor) {
     grid->addRow(entity, "Objects", text(std::to_string(m_editor.CollectEntityEditorObjects().size())));
 
     const int project = grid->addCategory("Project", true);
-    if (!error && m_openPath.extension() == ".aeentity") {
+    if (!error && m_openPath.extension() == ".aentity") {
         const bool isDefault = m_editor.GetDefaultPlayerEntity() == relative.generic_string();
         auto player = prism::make<prism::CheckBox>("", isDefault);
         player->setTooltip("Play spawns this entity as the player");

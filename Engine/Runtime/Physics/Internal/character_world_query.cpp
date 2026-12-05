@@ -31,7 +31,7 @@ constexpr float kMinimumSweepLength = 1.0e-6F;
     return Math::IsFinite(value);
 }
 
-[[nodiscard]] bool IsUsableAeEntityTransform(const Scene::WorldTransformComponent& world) noexcept {
+[[nodiscard]] bool IsUsableAEntityTransform(const Scene::WorldTransformComponent& world) noexcept {
     return IsUsable(world.worldPosition);
 }
 
@@ -73,7 +73,7 @@ CharacterWorldQuery::CharacterWorldQuery(Scene::IEntityManager& entityManager,
     }
     const Scene::WorldTransformComponent& world =
         entityManager.GetComponent<Scene::WorldTransformComponent>(entity);
-    if (!IsUsableAeEntityTransform(world)) {
+    if (!IsUsableAEntityTransform(world)) {
         return;
     }
     // The shape's numbers AND the shape's place. Everything about the body - size, layer and mask -
@@ -92,7 +92,7 @@ CharacterWorldQuery::CharacterWorldQuery(Scene::IEntityManager& entityManager,
         const Scene::WorldTransformComponent& shapeWorld =
             entityManager.GetComponent<Scene::WorldTransformComponent>(shape);
         shapeScale = shapeWorld.worldScale;
-        if (IsUsableAeEntityTransform(shapeWorld)) {
+        if (IsUsableAEntityTransform(shapeWorld)) {
             m_center = shapeWorld.worldPosition;
         }
     }

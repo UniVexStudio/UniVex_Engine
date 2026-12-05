@@ -18,8 +18,8 @@ class EditorAnimGraphPanel;
 /// (each an animation, sized by how much it plays now), the triangles the 2D space blends across
 /// with the lit one, and the position cross the parameters move.
 ///
-/// The tool (side panel) decides what a click does: Select moves a point (or the cross, on empty
-/// space), Add puts a point and asks for its animation, Remove takes one away. Snapping follows the
+/// The tool (the buttons across the top) decides what a tap does: Move drags a point (or the cross, on empty
+/// space), Add puts a point where it lands and asks for its animation, Delete takes one away. Snapping follows the
 /// step set beside it (Shift turns it off for one drag). Right-click a point for its animation and
 /// Remove; Esc goes back to the tree.
 class BlendSpaceView final : public prism::Widget {
@@ -57,11 +57,10 @@ private:
     void AskClip(prism::Vec2 at, Math::Vector2 position);
     void ShowEmptyMenu(prism::Vec2 at, Math::Vector2 position);
     void AddPoint(Math::Vector2 position, Asset::AssetGuid clip);
-    /// The animations list along the right: its area, a row's area, and the row under a point.
-    [[nodiscard]] prism::Rect Strip() const noexcept;
-    [[nodiscard]] prism::Rect StripRow(std::size_t row) const noexcept;
-    [[nodiscard]] int StripRowAt(prism::Vec2 screen) const;
-    void PaintStrip(prism::Canvas& c);
+    /// The Move / Add / Delete buttons across the top: one's area, the one under a point, and their painting.
+    [[nodiscard]] prism::Rect ToolRect(int tool) const noexcept;
+    [[nodiscard]] int ToolAt(prism::Vec2 screen) const noexcept;
+    void PaintTools(prism::Canvas& c);
     /// The grid step of an axis (the area over its divisions).
     [[nodiscard]] float GridStep(const Scene::AnimationGraphNode& space, bool y) const;
 
@@ -70,9 +69,7 @@ private:
     int m_dragPoint = -1;
     bool m_snap = true;
     prism::Vec2 m_mouse{};
-    std::vector<Asset::AssetGuid> m_clips;
-    float m_stripScroll = 0.0F;
-    int m_stripHover = -1;
+    int m_toolHover = -1;
     Asset::AssetGuid m_dragClip{};
     bool m_dropHot = false;
     mutable std::string m_tip;

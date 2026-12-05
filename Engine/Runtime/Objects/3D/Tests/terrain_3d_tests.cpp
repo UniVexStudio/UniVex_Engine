@@ -197,5 +197,18 @@ TEST(Terrain3DTest, CdlodSelectsMultiLodNodesAndGeneratesCrackFreeSkirtedMesh) {
     EXPECT_EQ(cdlodMesh.indices.size() % 3U, 0U);
 }
 
+TEST(Terrain3DTest, EverySculptAndPaintStrokeBumpsTheEditRevision) {
+    Terrain3DComponent terrain{};
+    terrain.resolution = 64U;
+    Terrain3D::InitializeHeightData(terrain);
+    const std::uint64_t start = terrain.editRevision;
+    // A tiny brush that touches only a few vertices (the renderer used to sample 16 heights to notice edits).
+    Terrain3D::Sculpt(terrain, 3.3F, -7.1F, 1.2F, 0.5F, false, 0.0F);
+    EXPECT_GT(terrain.editRevision, start);
+    const std::uint64_t afterSculpt = terrain.editRevision;
+    Terrain3D::PaintSplat(terrain, 3.3F, -7.1F, 1.2F, 1U, 0.5F);
+    EXPECT_GT(terrain.editRevision, afterSculpt);
+}
+
 } // namespace
 } // namespace AE::Scene::Tests

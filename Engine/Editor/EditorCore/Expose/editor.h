@@ -488,7 +488,7 @@ struct FilePickerState final {
 /// The Entity Class picker's state: where the body goes, what is picked, and the last line it said.
 /// The list itself is the catalogue's.
 struct EntityClassPickerState final {
-    /// Absolute: where the body's `.aeentity` will be written.
+    /// Absolute: where the body's `.aentity` will be written.
     std::filesystem::path directory;
     std::string search;
     /// The catalogue id of the picked body; empty picks nothing.
@@ -794,6 +794,9 @@ public:
         std::array<float, 3> studioTarget{0.0F, 1.0F, 0.0F};
         float studioRadius = 1.5F;
         std::uint32_t studioFramingSerial = 0U;
+        /// A zoom the host asked for (a button, not the wheel or a pinch): dolly by `studioZoomNotches` once per serial.
+        std::uint32_t studioZoomSerial = 0U;
+        float studioZoomNotches = 0.0F;
         int shadingMode = 0;
         bool physicsPaused = false;
         bool previewSun = true;
@@ -1022,7 +1025,7 @@ public:
     [[nodiscard]] bool SaveSelectedPrefab(const std::filesystem::path& path);
 
     /// Makes what the Content catalogue item `itemId` stands for inside `directory`: a folder, a
-    /// `.aeentity` holding the item's object tree, or a `.aescene` with a SceneRoot and a Viewport -
+    /// `.aentity` holding the item's object tree, or a `.aescene` with a SceneRoot and a Viewport -
     /// 2D or 3D, as the item asks, and recorded in the file. Names never collide ("Character",
     /// "Character 2", ...). The document is not touched and no undo step is recorded. Returns the new
     /// path, or nothing in Play, for an unknown item or a failed write.
@@ -1035,7 +1038,7 @@ public:
     [[nodiscard]] std::optional<std::filesystem::path> CreateWidgetBlueprintAsset(const std::filesystem::path& directory,
                                                                                     std::string_view stem = "WBP_NewWidget");
 
-    /// Brings the entity asset (`.aeentity` or `.aeprefab`) at `path` into the scene under
+    /// Brings the entity asset (`.aentity` or `.aeprefab`) at `path` into the scene under
     /// `parent` - or, when that is invalid, where a new object would go - selects it and records one
     /// undo step. Returns the new root, or kInvalidEntity.
     [[nodiscard]] Scene::Entity PlaceEntityAsset(const std::filesystem::path& path,
@@ -1168,7 +1171,7 @@ public:
     /// What the Widget Editor's Designer shows in a 3D View (UIView3DComponent's look): the widget's
     /// Stage, with the asset on its ModelSpot.
     struct WidgetPreviewRequest final {
-        /// The entity asset on the ModelSpot, as the project reads it ("assets/Hero.aeentity"), or
+        /// The entity asset on the ModelSpot, as the project reads it ("assets/Hero.aentity"), or
         /// empty: the Stage alone.
         std::string assetPath;
         float yawDegrees = 0.0F;
@@ -1349,7 +1352,7 @@ public:
     /// Unsaved edits anywhere in the Entity Editor: the tree or the open Blueprint.
     [[nodiscard]] bool HasEntityEditorUnsavedChanges() const noexcept;
 
-    /// Stores `contentRelativePath` (a `.aeentity`) as the project's Default Player and saves the
+    /// Stores `contentRelativePath` (a `.aentity`) as the project's Default Player and saves the
     /// project settings. An empty path clears it.
     [[nodiscard]] bool SetDefaultPlayerEntity(const std::filesystem::path& contentRelativePath);
     [[nodiscard]] std::string GetDefaultPlayerEntity() const;
@@ -1369,7 +1372,7 @@ public:
     [[nodiscard]] static std::optional<std::filesystem::path> RenameContentFile(const std::filesystem::path& file,
                                                                                    std::string_view newStem);
 
-    /// Copies `file` next to itself under the first free name ("Hero 2.aeentity"). Folders are
+    /// Copies `file` next to itself under the first free name ("Hero 2.aentity"). Folders are
     /// copied whole. Returns the copy's path.
     [[nodiscard]] static std::optional<std::filesystem::path> DuplicateContentFile(const std::filesystem::path& file);
 
@@ -1757,6 +1760,9 @@ public:
         bool showBounds = false;
         bool focusPending = true;
         bool previewCameraResetPending = true;
+        /// The preview's zoom buttons: each press adds to `previewZoomNotches` and raises the serial, the viewport takes it once.
+        std::uint32_t previewZoomSerial = 0U;
+        float previewZoomNotches = 0.0F;
         bool confirmClose = false;
         double speed = 1.0;
         double playhead = 0.0;
@@ -1961,6 +1967,11 @@ public:
     void SetViewportOrthographic(bool orthographic) noexcept;
     void RequestViewportView(ViewportView view) noexcept;
     void NotifyViewportOrbited() noexcept;
+
+    /// While a viewport tool owns the primary pointer (the terrain brush), the viewport's click and
+    /// marquee selection stand down: left click / one finger goes to the tool and no blue box appears.
+    void SetPrimaryPointerToolActive(bool active) noexcept { m_primaryPointerToolActive = active; }
+    [[nodiscard]] bool IsPrimaryPointerToolActive() const noexcept { return m_primaryPointerToolActive; }
     [[nodiscard]] bool IsViewportOrthographic() const noexcept { return m_viewportOverlayState.orthographic; }
     [[nodiscard]] ViewportView GetViewportView() const noexcept { return m_viewportOverlayState.view; }
     [[nodiscard]] std::uint32_t GetViewportViewRequestSerial() const noexcept {
@@ -2295,7 +2306,7 @@ private:
         Folder,
         Scene,
         Prefab,
-        /// A `.aeentity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
+        /// A `.aentity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
         /// a tree (Open Tree) rather than as a plain prefab.
         Entity,
         Bundle,
@@ -3591,7 +3602,9 @@ private:
         Scene::AnimationGraphComponent stateBefore;
         /// The Blend Space editor's tool (0 select and move, 1 add a point, 2 remove a point), its
         /// snapping, and the point whose animation is being picked (-1: none).
-        int spaceTool = 0;
+        int spaceTool = 1;
+        /// The State Machine view's tool (0 select and move, 1 add a state, 2 make a transition, 3 delete, 4 open a state).
+        int stateTool = 0;
         bool snap = true;
         float snapStep = 0.1F;
         int pickClipForSlot = -1;
@@ -4014,6 +4027,7 @@ private:
     ViewportOverlayState m_retargetViewportOverlayState;
     Scene::Entity m_previewCamera = Scene::kInvalidEntity;
     bool m_sceneDirty = false;
+    bool m_primaryPointerToolActive = false;
     bool m_uiInitialized = false;
     EditorUiAssets m_uiAssets;
 };

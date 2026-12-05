@@ -30,7 +30,7 @@ struct SceneContentUpgradeReport final {
 /// replacements. Names already current come back unchanged.
 [[nodiscard]] std::string_view CanonicalSceneComponentName(std::string_view name) noexcept;
 
-/// Brings every `.aescene`, `.aeprefab` and `.aeentity` under `contentRoot` to the current document
+/// Brings every `.aescene`, `.aeprefab` and `.aentity` under `contentRoot` to the current document
 /// form, so assets authored with an older engine keep working after an engine update:
 ///   * component keys written under a retired name are renamed to the current name.
 /// The document is otherwise left exactly as it was - unknown components are not dropped - so the

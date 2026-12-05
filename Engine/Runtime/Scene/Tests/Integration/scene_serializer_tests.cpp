@@ -1358,7 +1358,7 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     machine.kind = AnimationGraphNodeKind::StateMachine;
     machine.name = "Locomotion";
     machine.position = Math::Vector2{12.0F, -4.0F};
-    machine.inputs = {2U, 0U};
+    machine.inputs = {2U, 0U, 0U};
     AnimationGraphTransition transition;
     transition.fromState = kAnyAnimationState;
     transition.toState = 1U;
@@ -1370,9 +1370,21 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     transition.interruptible = false;
     transition.enabled = false;
     transition.fadeSeconds = 0.05F;
-    machine.transitions = {transition};
+    AnimationGraphTransition shared;
+    shared.fromState = 0U;
+    shared.toState = 1U;
+    shared.rule = 1U;
+    machine.transitions = {transition, shared};
+    machine.transitionRules = {AnimationTransitionRule{
+        "Quick", {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "jump", 0.0F}}, 0.4F,
+        AnimationTransitionStart::Continue, 0.07F, AnimationTransitionCurve::EaseOut, false}};
     machine.statePositions = {Math::Vector2{40.0F, -20.0F}};
     machine.stateNames = {"Idle", "Jump"};
+    machine.stateSettings = {AnimationStateSettings{AnimationStateKind::State, 1.5F,
+                                                    {AnimationStateEvent{AnimationStateEventWhen::OnExit,
+                                                                         AnimationStateEventAction::Fire, "jump", 1.0F}}},
+                             AnimationStateSettings{AnimationStateKind::Conduit, 1.0F, {}},
+                             AnimationStateSettings{AnimationStateKind::Alias, 1.0F, {}, {0U}}};
     machine.entryPosition = Math::Vector2{-300.0F, 10.0F};
     machine.anyPosition = Math::Vector2{-300.0F, 90.0F};
     blend.nodes[0].inputs = {3U};
@@ -1381,6 +1393,12 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     blend.nodes[1].sync = true; // round-trips even where it has no effect
     blend.nodes.push_back(machine);
     // The later kinds' own fields, on loose objects (a graph half-built is still saved).
+    AnimationGraphNode savedPose;
+    savedPose.id = 9U;
+    savedPose.kind = AnimationGraphNodeKind::SavePose;
+    savedPose.inputs = {0U};
+    savedPose.poseName = "kept pose";
+    blend.nodes.push_back(savedPose);
     AnimationGraphNode space;
     space.id = 4U;
     space.kind = AnimationGraphNodeKind::BlendSpace2D;
@@ -3958,9 +3976,9 @@ TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPaths
         R"("AudioSourceComponent":{"audioAssetPath":"Sounds/hit.wav"},)"
         R"("FutureThingComponent":{"keep":true}}}]})";
     const auto* raw = reinterpret_cast<const std::byte*>(payload.data());
-    const std::filesystem::path file = content / "Props" / "Crate.aeentity";
+    const std::filesystem::path file = content / "Props" / "Crate.aentity";
     ASSERT_TRUE(Asset::WriteAeFile(file, SceneAssetType::Prefab, std::vector<std::byte>{raw, raw + payload.size()}));
-    const std::filesystem::path current = content / "Props" / "Fresh.aeentity";
+    const std::filesystem::path current = content / "Props" / "Fresh.aentity";
     const std::string currentPayload = R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Fresh"}}}]})";
     const auto* currentRaw = reinterpret_cast<const std::byte*>(currentPayload.data());
     ASSERT_TRUE(Asset::WriteAeFile(current, SceneAssetType::Prefab,
@@ -3970,8 +3988,8 @@ TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPaths
     EXPECT_EQ(report.scanned, 2U);
     EXPECT_EQ(report.upgraded, 1U);
     EXPECT_EQ(report.failed, 0U);
-    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.aeentity"));
-    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.aeentity")) << "unchanged files are not touched";
+    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.aentity"));
+    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.aentity")) << "unchanged files are not touched";
 
     const auto decoded = Asset::ReadAeFile(file);
     ASSERT_TRUE(decoded.has_value());
@@ -4064,7 +4082,7 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
     ASSERT_TRUE(IsAnimationGraphComponentValid(graph)) << DescribeAnimationGraphProblem(graph);
     entityManager.AddComponent<AnimationGraphComponent>(source, graph);
     const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aentity";
     ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
 
     EntityManager restoredManager{memoryManager.GetDefaultAllocator(), eventSystem};
@@ -4090,7 +4108,7 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
 
 TEST_F(SceneSerializerTest, Prepare_InvalidDocument_ReturnsNoPreparedStateWithoutMutation) {
     const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aeentity";
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aentity";
     const std::string malformed = "{not-json";
     const auto* bytes = reinterpret_cast<const std::byte*>(malformed.data());
     ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab,

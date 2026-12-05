@@ -711,6 +711,13 @@ void BlueprintGraph::zoomAt(Vec2 p, float factor) {
   Vec2 w = screenToWorld(p);
   m_zoom = std::clamp(m_zoom * factor, 0.3f, 2.0f);
   m_pan = {p.x - m_graphRect.x - w.x * m_zoom, p.y - m_graphRect.y - w.y * m_zoom};
+  // A pan in progress (two fingers pinching AND moving: a touch screen sends the pan and the zoom together)
+  // holds the pan as "where it started + how far the pointer has gone". The zoom has just moved the pan, so the
+  // start is moved with it, or the next pointer move would put the old pan back and the canvas would jump
+  // instead of staying anchored under the fingers.
+  if (m_drag == Drag::Pan) {
+    m_panStart = m_pan - (m_dragCurrent - m_dragStartScreen);
+  }
   invalidate();
 }
 

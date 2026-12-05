@@ -46,6 +46,14 @@ inline constexpr float kMinimumLocalScale = 0.001F;
         case Scene::PrimitiveMeshKind::Capsule:
         case Scene::PrimitiveMeshKind::Cylinder:
             return Math::Vector3{0.5F, 1.0F, 0.5F};
+        case Scene::PrimitiveMeshKind::Quad:
+            return Math::Vector3{0.5F, 0.5F, 0.01F};
+        case Scene::PrimitiveMeshKind::Prism:
+        case Scene::PrimitiveMeshKind::Pyramid:
+        case Scene::PrimitiveMeshKind::Cone:
+            return Math::Vector3{0.5F, 0.5F, 0.5F};
+        case Scene::PrimitiveMeshKind::Torus:
+            return Math::Vector3{0.5F, 0.15F, 0.5F};
     }
     return Scene::BoxMesh3D::DefaultColliderHalfExtents();
 }

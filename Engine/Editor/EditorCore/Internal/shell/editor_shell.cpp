@@ -23,6 +23,7 @@
 
 #include "prism/Containers.h"
 #include "prism/Controls.h"
+#include "editor_viewport_resize.h"
 #include "prism/EngineView.h"
 #include "prism/Menu.h"
 #include "prism/SearchMenu.h"
@@ -1083,7 +1084,7 @@ namespace {
 bool EditorShell::CanPlaceDroppedContent(const std::string& relativePath) const {
     const std::filesystem::path relative(relativePath);
     const std::string extension = LowerExtension(relative);
-    return extension == ".aeentity" || extension == ".aeprefab" || extension == ".aemodel" ||
+    return extension == ".aentity" || extension == ".aeprefab" || extension == ".aemodel" ||
            extension == ".aeanim" || Editor::IsModelSourcePath(relative);
 }
 
@@ -1097,7 +1098,7 @@ bool EditorShell::PlaceDroppedContent(const std::string& relativePath, const Sce
         extension == ".aeanim" ? m_editor.FindAnimationClipSource(relative) : std::filesystem::path{};
     m_editor.m_contentStatusMessage.clear();
     Scene::Entity placed = Scene::kInvalidEntity;
-    if (extension == ".aeentity" || extension == ".aeprefab") {
+    if (extension == ".aentity" || extension == ".aeprefab") {
         placed = m_editor.PlaceEntityAsset(snapshot.contentRoot / relative, parent);
     } else if (Editor::IsModelSourcePath(relative) || extension == ".aemodel") {
         placed = m_editor.PlaceModelSource(relative, parent);
@@ -1332,7 +1333,7 @@ void EditorShell::ShowAddMenu(const Scene::Entity explicitParent) {
     {
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".aeentity") {
+            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".aentity") {
                 continue;
             }
             const std::filesystem::path absolute = snapshot.contentRoot / entry.relativePath;
@@ -1800,14 +1801,12 @@ void EditorShell::Frame() {
                                           ? std::clamp(state.resolvedRenderScale, 0.5F, 1.0F)
                                           : (compactSurface ? 0.80F : 1.0F);
             const float effectiveScale = dpiScale * renderScale;
-            float renderW = std::max(1.0F, std::floor(rect.w * effectiveScale));
-            float renderH = std::max(1.0F, std::floor(rect.h * effectiveScale));
-            if (prism::Splitter::anyDragging() && m_lastView.usedWidth >= 1.0F && m_lastView.usedHeight >= 1.0F) {
-                // Hold FBO dimensions steady while a panel splitter is being dragged so resizing stays
-                // smooth with zero framebuffer reallocation mid-drag; snaps cleanly on release.
-                renderW = m_lastView.usedWidth;
-                renderH = m_lastView.usedHeight;
-            }
+            // Exactly the rect's size, every frame, as the Entity Editor's viewport is (never a picture of an older size
+            // stretched or cropped into a new rect).
+            const ViewportResizePlan resizePlan = PlanViewportResize(ViewportResizeInput{
+                rect.w, rect.h, effectiveScale, m_lastView.usedWidth, m_lastView.usedHeight});
+            const float renderW = resizePlan.renderWidth;
+            const float renderH = resizePlan.renderHeight;
             if (renderScale < 0.999F) {
                 state.input.imageOrigin = Math::Vector2{state.input.imageOrigin.x * renderScale,
                                                            state.input.imageOrigin.y * renderScale};
@@ -1833,7 +1832,7 @@ void EditorShell::Frame() {
             }
             if (texture != 0U && used.x > 0.0F && used.y > 0.0F) {
                 EditorHost::ViewImage view{};
-                view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), std::floor(rect.w), std::floor(rect.h)};
+                view.rect = prism::Rect{std::floor(rect.x), std::floor(rect.y), std::floor(resizePlan.shownWidth), std::floor(resizePlan.shownHeight)};
                 view.texture = static_cast<std::uint32_t>(texture);
                 view.usedWidth = used.x;
                 view.usedHeight = used.y;

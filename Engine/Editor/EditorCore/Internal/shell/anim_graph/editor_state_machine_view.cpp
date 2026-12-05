@@ -5,6 +5,10 @@
 #include "editor_anim_graph_panel.h"
 
 #include "animation_graph_editing.h"
+#include "state_machine_alias.h"
+#include "state_machine_events.h"
+#include "state_machine_conduit.h"
+#include "state_machine_transition_rule.h"
 
 #include "prism/Application.h"
 #include "prism/Canvas.h"
@@ -219,7 +223,17 @@ std::string StateMachineView::StateName(const Node& machine, const std::size_t s
 
 std::string StateMachineView::StateDetail(const Node& machine, const std::size_t slot) const {
     const Scene::AnimationGraphComponent* graph = m_panel.GraphPtr();
-    if (graph == nullptr || slot >= machine.inputs.size() || machine.inputs[slot] == 0U) {
+    if (graph == nullptr || slot >= machine.inputs.size()) {
+        return {};
+    }
+    if (Scene::IsAnimationConduit(machine, static_cast<std::uint32_t>(slot))) {
+        return "Conduit";
+    }
+    if (Scene::IsAnimationAlias(machine, static_cast<std::uint32_t>(slot))) {
+        const std::size_t count = Scene::AnimationStateSettingsOf(machine, static_cast<std::uint32_t>(slot)).aliasOf.size();
+        return count == 1U ? "Alias of 1 state" : "Alias of " + std::to_string(count) + " states";
+    }
+    if (machine.inputs[slot] == 0U) {
         return {};
     }
     const auto child = std::ranges::find(graph->nodes, machine.inputs[slot], &Node::id);
@@ -321,10 +335,12 @@ void StateMachineView::paint(prism::Canvas& c) {
         Arrow(c, a, b, color, picked || taken ? 2.6F : 1.7F, !tr.enabled);
         // Its conditions at the middle: a dot with how many.
         const prism::Vec2 mid{(a.x + b.x) * 0.5F, (a.y + b.y) * 0.5F};
-        if (!tr.conditions.empty() && v.stateZoom > 0.55F) {
+        std::optional<Scene::AnimationGraphTransition> sharedStorage;
+        const std::size_t conditionCount = Scene::ResolveAnimationTransition(*machine, tr, sharedStorage).conditions.size();
+        if (conditionCount > 0U && v.stateZoom > 0.55F) {
             c.fillCircle(mid, 7.0F, prism::Color(30, 32, 38));
             c.strokeCircle(mid, 7.0F, color, 1.2F);
-            c.textIn(*t.small, prism::Rect{mid.x - 7.0F, mid.y - 7.0F, 14.0F, 14.0F}, std::to_string(tr.conditions.size()), color,
+            c.textIn(*t.small, prism::Rect{mid.x - 7.0F, mid.y - 7.0F, 14.0F, 14.0F}, std::to_string(conditionCount), color,
                      prism::HAlign::Center, false);
         }
     }
@@ -359,8 +375,12 @@ void StateMachineView::paint(prism::Canvas& c) {
         const bool picked = v.pickedState == static_cast<int>(slot);
         const float radius = 6.0F * v.stateZoom;
         c.shadow(r, radius, 6, prism::Color(0, 0, 0, 90));
-        c.fillRoundRect(r, radius, active ? prism::Color(48, 86, 138) : kStateColor);
-        c.fillRoundRect(prism::Rect{r.x, r.y, 5.0F * v.stateZoom, r.h}, radius, active ? kActiveColor : prism::Color(110, 120, 180));
+        const bool conduit = Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot)) ||
+                             Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(slot));
+        c.fillRoundRect(r, conduit ? r.h * 0.5F : radius, active ? prism::Color(48, 86, 138) : (conduit ? t.control : kStateColor));
+        if (!conduit) {
+            c.fillRoundRect(prism::Rect{r.x, r.y, 5.0F * v.stateZoom, r.h}, radius, active ? kActiveColor : prism::Color(110, 120, 180));
+        }
         if (active || leaving) {
             c.strokeRoundRect(r, radius, active ? kActiveColor : prism::Color(120, 150, 200, 140), 2);
         }
@@ -388,12 +408,51 @@ void StateMachineView::paint(prism::Canvas& c) {
         }
     }
     // How to use it, along the bottom.
-    const char* hint = m_drag == Drag::Link ? "Release (or click) on a state to make the transition - Esc cancels"
-                                               : "Drag from a state's edge to another state: a transition   |   Double-click a state: its graph   |   "
-                                                 "Right-click: add, rename, remove";
+    PaintTools(c);
+    const int tool = v.stateTool;
+    const char* hint = m_drag == Drag::Link ? "Tap (or release on) the state it goes to - Esc cancels"
+                       : tool == 1 ? "Tap empty space to add a state there"
+                       : tool == 2 ? "Tap the state it starts from, then the state it goes to (Entry: where the machine starts)"
+                       : tool == 3 ? "Tap a state or an arrow to delete it"
+                       : tool == 4 ? "Tap a state to open the graph it plays"
+                       : tool == 5 ? "Tap empty space to add a conduit: a stop on the way, so many moves can share one set of conditions"
+                       : tool == 6 ? "Tap empty space to add an alias: one box that stands for several states, so one arrow leaves them all"
+                                   : "Drag a state to move it   |   Drag from its edge to another state: a transition   |   Double-click: open it";
     c.fillRect(prism::Rect{m_rect.x, m_rect.bottom() - 24.0F, m_rect.w, 24.0F}, prism::Color(18, 20, 24, 210));
     c.textIn(*t.small, prism::Rect{m_rect.x + 10.0F, m_rect.bottom() - 24.0F, m_rect.w - 20.0F, 24.0F}, hint, prism::Color(160, 168, 184));
     c.popClip();
+}
+
+prism::Rect StateMachineView::ToolRect(const int tool) const noexcept {
+    // Eight to a row where there is room, otherwise as many as fit, wrapping onto the next row.
+    const int perRow = std::clamp(static_cast<int>((m_rect.w - 20.0F) / 80.0F), 1, kToolCount);
+    const int row = tool / perRow;
+    const int column = tool % perRow;
+    return prism::Rect{m_rect.x + 10.0F + static_cast<float>(column) * 80.0F, m_rect.y + 6.0F + static_cast<float>(row) * 30.0F, 76.0F, 24.0F};
+}
+
+int StateMachineView::ToolAt(const prism::Vec2 screen) const noexcept {
+    for (int tool = 0; tool < kToolCount; ++tool) {
+        if (ToolRect(tool).contains(screen)) {
+            return tool;
+        }
+    }
+    return -1;
+}
+
+void StateMachineView::PaintTools(prism::Canvas& c) {
+    const prism::Theme& t = prism::theme();
+    static constexpr const char* kNames[kToolCount] = {"Select", "State", "Link", "Delete", "Open", "Conduit", "Alias"};
+    static constexpr prism::Icon kIcons[kToolCount] = {prism::Icon::Select, prism::Icon::Plus, prism::Icon::ChevronRight, prism::Icon::Trash,
+                                                       prism::Icon::Open, prism::Icon::NodeTransition, prism::Icon::NodeTransition};
+    const int current = m_panel.m_editor.m_animGraph.stateTool;
+    for (int tool = 0; tool < kToolCount; ++tool) {
+        const prism::Rect r = ToolRect(tool);
+        const bool on = tool == current;
+        c.fillRoundRect(r, 4.0F, on ? t.highlight : (m_toolHover == tool ? t.controlHover : t.control));
+        prism::drawIcon(c, kIcons[tool], prism::Rect{r.x + 6.0F, r.y + 4.0F, 16.0F, 16.0F}, on ? t.textBright : t.text);
+        c.textIn(*t.small, prism::Rect{r.x + 26.0F, r.y, r.w - 28.0F, r.h}, kNames[tool], on ? t.textBright : t.text);
+    }
 }
 
 // ---------------------------------------------------------------------------------------- input
@@ -433,6 +492,54 @@ bool StateMachineView::onMouseDown(const prism::MouseEvent& e) {
     if (e.button != prism::MouseButton::Left) {
         return false;
     }
+    if (const int tapped = ToolAt(e.pos); tapped >= 0) {
+        v.stateTool = tapped;
+        invalidate();
+        return true;
+    }
+    switch (v.stateTool) {
+        case 1:   // add a state where the tap lands
+            if (box == kNone && transition < 0) {
+                AddState(ToWorld(e.pos), Asset::AssetGuid{});
+                return true;
+            }
+            break;
+        case 2:   // a transition: the state it starts from now, the one it goes to on the next tap
+            if (box != kNone) {
+                BeginTransition(box);
+                return true;
+            }
+            break;
+        case 3:   // delete what was tapped
+            if (box >= 0 || transition >= 0) {
+                v.pickedState = box >= 0 ? box : -1;
+                v.pickedTransition = transition;
+                DeletePicked();
+                m_panel.m_sideDirty = true;
+                invalidate();
+                return true;
+            }
+            break;
+        case 5:   // add a conduit where the tap lands
+            if (box == kNone && transition < 0) {
+                AddConduit(ToWorld(e.pos), false);
+                return true;
+            }
+            break;
+        case 6:   // add an alias where the tap lands
+            if (box == kNone && transition < 0) {
+                AddConduit(ToWorld(e.pos), true);
+                return true;
+            }
+            break;
+        case 4:   // open the state's graph
+            if (box >= 0) {
+                OpenState(static_cast<std::size_t>(box));
+                return true;
+            }
+            break;
+        default: break;
+    }
     if (e.clicks >= 2) {
         if (box >= 0) {
             OpenState(static_cast<std::size_t>(box));
@@ -464,6 +571,10 @@ bool StateMachineView::onMouseMove(const prism::MouseEvent& e) {
         CancelDrag();
         return true;
     }
+    if (const int hover = m_drag == Drag::None ? ToolAt(e.pos) : -1; hover != m_toolHover) {
+        m_toolHover = hover;
+        invalidate();
+    }
     if (const Node* machine = Machine(); machine != nullptr && m_drag == Drag::None) {
         const int box = BoxAt(*machine, e.pos);
         const bool edge = box != kNone && OnEdge(*machine, box, e.pos);
@@ -491,6 +602,9 @@ bool StateMachineView::onMouseUp(const prism::MouseEvent& e) {
         return true;
     }
     m_mouse = e.pos;
+    if (m_linkPending) {
+        return true;   // started by a tap: it ends on the next one
+    }
     const Node* machine = Machine();
     if (machine != nullptr && m_drag == Drag::Move && (std::abs(e.pos.x - m_dragFrom.x) > 2.0F || std::abs(e.pos.y - m_dragFrom.y) > 2.0F)) {
         const prism::Rect moved = Box(*machine, m_dragBox);
@@ -596,7 +710,34 @@ void StateMachineView::OpenState(const std::size_t slot) {
     if (machine == nullptr || slot >= machine->inputs.size()) {
         return;
     }
+    if (Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot)) ||
+        Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(slot))) {
+        // A conduit and an alias play nothing: there is no graph to open, so show its settings.
+        m_panel.m_editor.m_animGraph.pickedState = static_cast<int>(slot);
+        m_panel.m_editor.m_animGraph.pickedTransition = -1;
+        m_panel.m_sideDirty = true;
+        invalidate();
+        return;
+    }
     m_panel.OpenStateGraph(machine->id, static_cast<std::uint32_t>(slot));
+}
+
+void StateMachineView::AddConduit(const Math::Vector2 at, const bool alias) {
+    const Node* machine = Machine();
+    if (machine == nullptr) {
+        return;
+    }
+    const std::uint32_t id = machine->id;
+    std::optional<std::size_t> added;
+    m_panel.Edit([&](Scene::AnimationGraphComponent& g) {
+        const Math::Vector2 corner{at.x - kStateW * 0.5F, at.y - kStateH * 0.5F};
+        added = alias ? AddAnimationAlias(g.nodes, id, corner) : AddAnimationConduit(g.nodes, id, corner);
+    });
+    Editor::AnimationGraphViewState& v = m_panel.m_editor.m_animGraph;
+    v.pickedState = added.has_value() ? static_cast<int>(*added) : -1;
+    v.pickedTransition = -1;
+    m_panel.m_sideDirty = true;
+    invalidate();
 }
 
 bool StateMachineView::OnEdge(const Node& machine, const int box, const prism::Vec2 screen) const {
@@ -711,7 +852,7 @@ void StateMachineView::ShowMenu(const prism::Vec2 at, const int box, const int t
         items.push_back(prism::MenuItem::Item("Add Transition...", [this, box] { BeginTransition(box); }, "Drag from edge", prism::Icon::NodeTransition));
         std::vector<prism::MenuItem> targets;
         for (std::size_t other = 0U; other < machine->inputs.size(); ++other) {
-            if (other == slot) {
+            if (other == slot || Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(other))) {
                 continue;
             }
             targets.push_back(prism::MenuItem::Item(StateName(*machine, other), [this, id, slot, other] {

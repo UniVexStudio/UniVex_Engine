@@ -22,7 +22,7 @@ LITERAL = re.compile(r"prism::Color\(|prism::Color\{|\bColor\(\s*[0-9]")
 
 BASELINE = {
     "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_anim_graph_panel.cpp": 1,
-    "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_blend_space_view.cpp": 20,
+    "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_blend_space_view.cpp": 16,
     "Engine/Editor/EditorCore/Internal/shell/anim_graph/editor_state_machine_view.cpp": 16,
     "Engine/Editor/EditorCore/Internal/shell/anim_library/editor_animation_library_editor.cpp": 5,
     "Engine/Editor/EditorCore/Internal/shell/editor_asset_table.cpp": 18,
@@ -34,7 +34,7 @@ BASELINE = {
     "Engine/Editor/EditorCore/Internal/shell/editor_settings_window.cpp": 1,
     "Engine/Editor/EditorCore/Internal/shell/editor_timeline_draw.cpp": 13,
     "Engine/Editor/EditorCore/Internal/shell/editor_view_toolbar.cpp": 1,
-    "Engine/Editor/EditorCore/Internal/shell/editor_viewport_gizmos.cpp": 29,
+    "Engine/Editor/EditorCore/Internal/shell/editor_viewport_gizmos.cpp": 28,
     "Engine/Editor/EditorCore/Internal/shell/entity/editor_entity_editor.cpp": 1,
     "Engine/Editor/EditorCore/Internal/shell/montage/editor_montage_timeline.cpp": 17,
     "Engine/Editor/EditorCore/Internal/shell/retarget/editor_retarget_diagram.cpp": 12,

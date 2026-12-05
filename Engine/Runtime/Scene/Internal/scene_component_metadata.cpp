@@ -506,7 +506,8 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                          // file, never offered, so a box cannot be turned into a sphere here.
                          Hidden(DeclareEnum<&PrimitiveMeshComponent::kind>(
                              "kind", "Shape",
-                             {{0, "Cube"}, {1, "UV Sphere"}, {2, "Plane"}, {3, "Capsule"}, {4, "Cylinder"}})),
+                             {{0, "Cube"}, {1, "UV Sphere"}, {2, "Plane"}, {3, "Capsule"}, {4, "Cylinder"}, {5, "Quad"},
+                              {6, "Prism"}, {7, "Pyramid"}, {8, "Cone"}, {9, "Torus"}})),
                          // Kept in the file, never offered: scenes saved while a primitive had its
                          // own tint still carry the value, and the renderer still honours it, but
                          // the Inspector no longer sets one. A surface has one colour - the
@@ -534,6 +535,16 @@ void DeclareRendering(std::vector<TypeMetadataEntry>& entries) {
                 return "CapsuleMesh3D";
             case PrimitiveMeshKind::Cylinder:
                 return "CylinderMesh3D";
+            case PrimitiveMeshKind::Quad:
+                return "QuadMesh3D";
+            case PrimitiveMeshKind::Prism:
+                return "PrismMesh3D";
+            case PrimitiveMeshKind::Pyramid:
+                return "PyramidMesh3D";
+            case PrimitiveMeshKind::Cone:
+                return "ConeMesh3D";
+            case PrimitiveMeshKind::Torus:
+                return "TorusMesh3D";
             case PrimitiveMeshKind::Cube:
                 break;
         }
@@ -2682,7 +2693,7 @@ void DeclareMediaAndUI(std::vector<TypeMetadataEntry>& entries) {
                          Declare<&UIView3DComponent::rect>("rect", "Rect", kPropertyTypeRect),
                          WithTooltip(WithCustomDrawer(Declare<&UIView3DComponent::assetPath>(
                                                                 "assetPath", "Model", kPropertyTypeString),
-                                                            "file:aeentity,aeprefab"),
+                                                            "file:aentity,aeprefab"),
                                         "The entity asset stood on the Stage's ModelSpot: a character, a weapon, a car ... Empty shows the Stage alone"),
                          InGroup(Declare<&UIView3DComponent::yawDegrees>("yawDegrees", "Turn", kPropertyTypeFloat),
                                     "Motion"),

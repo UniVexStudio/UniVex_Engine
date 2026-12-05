@@ -538,7 +538,38 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                                    {"fadeSeconds", transition.fadeSeconds},
                                    {"curve", static_cast<std::uint8_t>(transition.curve)},
                                    {"interruptible", transition.interruptible},
-                                   {"enabled", transition.enabled}});
+                                   {"enabled", transition.enabled},
+                                   {"rule", transition.rule}});
+        }
+        nlohmann::json transitionRules = nlohmann::json::array();
+        for (const AnimationTransitionRule& rule : object.transitionRules) {
+            nlohmann::json conditions = nlohmann::json::array();
+            for (const AnimationTransitionCondition& test : rule.conditions) {
+                conditions.push_back({{"condition", static_cast<std::uint8_t>(test.condition)},
+                                      {"parameter", test.parameter},
+                                      {"threshold", test.threshold}});
+            }
+            transitionRules.push_back({{"name", rule.name},
+                                       {"conditions", std::move(conditions)},
+                                       {"exitPhase", rule.exitPhase},
+                                       {"start", static_cast<std::uint8_t>(rule.start)},
+                                       {"fadeSeconds", rule.fadeSeconds},
+                                       {"curve", static_cast<std::uint8_t>(rule.curve)},
+                                       {"interruptible", rule.interruptible}});
+        }
+        nlohmann::json stateSettings = nlohmann::json::array();
+        for (const AnimationStateSettings& settings : object.stateSettings) {
+            nlohmann::json events = nlohmann::json::array();
+            for (const AnimationStateEvent& event : settings.events) {
+                events.push_back({{"when", static_cast<std::uint8_t>(event.when)},
+                                  {"action", static_cast<std::uint8_t>(event.action)},
+                                  {"parameter", event.parameter},
+                                  {"value", event.value}});
+            }
+            stateSettings.push_back({{"kind", static_cast<std::uint8_t>(settings.kind)},
+                                     {"speed", settings.speed},
+                                     {"events", std::move(events)},
+                                     {"aliasOf", settings.aliasOf}});
         }
         nlohmann::json blendPoints = nlohmann::json::array();
         for (const AnimationBlendPoint& point : object.blendPoints) {
@@ -570,10 +601,12 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"areaMax", {object.areaMax.x, object.areaMax.y}},
                          {"entryState", object.entryState},
                          {"transitions", std::move(transitions)},
+                         {"transitionRules", std::move(transitionRules)},
                          {"statePositions", std::move(statePositions)},
                          {"entryPosition", {object.entryPosition.x, object.entryPosition.y}},
                          {"anyPosition", {object.anyPosition.x, object.anyPosition.y}},
                          {"stateNames", object.stateNames},
+                         {"stateSettings", std::move(stateSettings)},
                          {"owner", object.owner},
                          {"ownerState", object.ownerState},
                          {"gridX", object.gridX},
@@ -591,6 +624,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"space", static_cast<std::uint8_t>(object.space)},
                          {"clampDegrees", object.clampDegrees},
                          {"alphaParameter", object.alphaParameter},
+                         {"poseName", object.poseName},
                          {"fadeBackSeconds", object.fadeBackSeconds},
                          {"startSeconds", object.startSeconds},
                          {"fadeOutSeconds", object.fadeOutSeconds},
@@ -767,7 +801,25 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                 transition.interruptible = transitionJson.value("interruptible", true);
                 transition.enabled = transitionJson.value("enabled", true);
                 transition.fadeSeconds = transitionJson.value("fadeSeconds", 0.2F);
+                transition.rule = transitionJson.value("rule", std::uint32_t{0});
                 object.transitions.push_back(std::move(transition));
+            }
+            for (const nlohmann::json& ruleJson : item.value("transitionRules", nlohmann::json::array())) {
+                AnimationTransitionRule rule;
+                rule.name = ruleJson.value("name", std::string{});
+                for (const nlohmann::json& testJson : ruleJson.value("conditions", nlohmann::json::array())) {
+                    AnimationTransitionCondition test;
+                    test.condition = static_cast<AnimationCondition>(testJson.value("condition", std::uint8_t{4}));
+                    test.parameter = testJson.value("parameter", std::string{});
+                    test.threshold = testJson.value("threshold", 0.0F);
+                    rule.conditions.push_back(std::move(test));
+                }
+                rule.exitPhase = ruleJson.value("exitPhase", -1.0F);
+                rule.start = static_cast<AnimationTransitionStart>(ruleJson.value("start", std::uint8_t{0}));
+                rule.fadeSeconds = ruleJson.value("fadeSeconds", 0.2F);
+                rule.curve = static_cast<AnimationTransitionCurve>(ruleJson.value("curve", std::uint8_t{0}));
+                rule.interruptible = ruleJson.value("interruptible", true);
+                object.transitionRules.push_back(std::move(rule));
             }
             for (const nlohmann::json& at : item.value("statePositions", nlohmann::json::array())) {
                 if (at.is_array() && at.size() == 2U) {
@@ -791,6 +843,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             object.space = static_cast<AnimationBoneSpace>(item.value("space", std::uint8_t{0}));
             object.clampDegrees = item.value("clampDegrees", 180.0F);
             object.alphaParameter = item.value("alphaParameter", std::string{});
+            object.poseName = item.value("poseName", std::string{});
             object.fadeBackSeconds = item.value("fadeBackSeconds", 0.2F);
             object.startSeconds = item.value("startSeconds", 0.0F);
             object.fadeOutSeconds = item.value("fadeOutSeconds", -1.0F);
@@ -799,6 +852,31 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             if (const auto names = item.find("stateNames"); names != item.end() && names->is_array()) {
                 for (const nlohmann::json& name : *names) {
                     object.stateNames.push_back(name.is_string() ? name.get<std::string>() : std::string{});
+                }
+            }
+            if (const auto settingsList = item.find("stateSettings"); settingsList != item.end() && settingsList->is_array()) {
+                for (const nlohmann::json& entry : *settingsList) {
+                    AnimationStateSettings settings;
+                    settings.kind = static_cast<AnimationStateKind>(entry.value("kind", std::uint8_t{0}));
+                    settings.speed = entry.value("speed", 1.0F);
+                    if (const auto members = entry.find("aliasOf"); members != entry.end() && members->is_array()) {
+                        for (const nlohmann::json& member : *members) {
+                            if (member.is_number_unsigned()) {
+                                settings.aliasOf.push_back(member.get<std::uint32_t>());
+                            }
+                        }
+                    }
+                    if (const auto events = entry.find("events"); events != entry.end() && events->is_array()) {
+                        for (const nlohmann::json& saved : *events) {
+                            AnimationStateEvent event;
+                            event.when = static_cast<AnimationStateEventWhen>(saved.value("when", std::uint8_t{0}));
+                            event.action = static_cast<AnimationStateEventAction>(saved.value("action", std::uint8_t{0}));
+                            event.parameter = saved.value("parameter", std::string{});
+                            event.value = saved.value("value", 0.0F);
+                            settings.events.push_back(std::move(event));
+                        }
+                    }
+                    object.stateSettings.push_back(std::move(settings));
                 }
             }
             object.owner = item.value("owner", std::uint32_t{0});
@@ -4494,7 +4572,7 @@ bool CanonicalizeComponentKeys(nlohmann::json& components) {
     std::string extension = path.extension().string();
     std::ranges::transform(extension, extension.begin(),
                            [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return extension == ".aescene" || extension == ".aeprefab" || extension == ".aeentity";
+    return extension == ".aescene" || extension == ".aeprefab" || extension == ".aentity";
 }
 
 } // namespace

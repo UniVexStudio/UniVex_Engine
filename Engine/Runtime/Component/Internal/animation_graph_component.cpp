@@ -42,10 +42,12 @@ struct InputRule final {
             return {1U, true};
         case Kind::BlendSpace1D:
         case Kind::BlendSpace2D:
+        case Kind::UsePose:
             return {0U, false};
         case Kind::LayeredBlend:
             return {2U, false};
         case Kind::TimeSeek:
+        case Kind::SavePose:
         case Kind::Slot:
         case Kind::TwoBoneIK:
         case Kind::ModifyBone:
@@ -76,6 +78,8 @@ struct InputRule final {
         case Kind::ModifyBone: return "ModifyBone";
         case Kind::LookAt: return "LookAt";
         case Kind::BlendByBool: return "BlendByBool";
+        case Kind::SavePose: return "SavePose";
+        case Kind::UsePose: return "UsePose";
     }
     return "?";
 }
@@ -122,13 +126,28 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
         if (node.id == 0U || !indexById.emplace(node.id, index).second) {
             return "node ids must be unique and non-zero";
         }
-        if (node.kind > Kind::BlendByBool || !IsNameValid(node.name)) {
+        if (node.kind > Kind::UsePose || !IsNameValid(node.name)) {
             return "a node has an invalid kind or name";
         }
         outputs += node.kind == Kind::Output ? 1U : 0U;
     }
     if (outputs != 1U) {
         return "a graph needs exactly one Output node";
+    }
+
+    std::unordered_set<std::string> savedPoses;
+    for (const AnimationGraphNode& node : nodes) {
+        const bool saves = node.kind == Kind::SavePose;
+        if (!IsNameValid(node.poseName) ||
+            (!saves && node.kind != Kind::UsePose && !node.poseName.empty())) {
+            return "a node's pose name is invalid";
+        }
+        if ((saves || node.kind == Kind::UsePose) && node.poseName.empty()) {
+            return std::string{saves ? "Save Pose" : "Use Pose"} + ": a pose name is needed";
+        }
+        if (saves && !savedPoses.insert(node.poseName).second) {
+            return "two Save Pose nodes keep the pose name \"" + node.poseName + "\"";
+        }
     }
 
     std::unordered_set<std::uint32_t> used;
@@ -205,22 +224,40 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
             if (node.entryState >= node.inputs.size() || node.transitions.size() > kMaximumAnimationTransitions) {
                 return label + ": invalid entry state";
             }
+            const auto settingsValid = [](const float exitPhase, const AnimationTransitionStart start,
+                                          const float fadeSeconds, const AnimationTransitionCurve curve,
+                                          const std::vector<AnimationTransitionCondition>& conditions) {
+                return std::isfinite(exitPhase) && exitPhase <= 1.0F && IsFiniteNonNegative(fadeSeconds) &&
+                       start <= AnimationTransitionStart::Continue && curve <= AnimationTransitionCurve::EaseInOut &&
+                       conditions.size() <= kMaximumAnimationTransitionConditions;
+            };
+            const auto conditionsValid = [](const std::vector<AnimationTransitionCondition>& conditions) {
+                return std::ranges::all_of(conditions, [](const AnimationTransitionCondition& test) {
+                    return test.condition <= AnimationCondition::Triggered && std::isfinite(test.threshold) &&
+                           IsNameValid(test.parameter);
+                });
+            };
+            if (node.transitionRules.size() > kMaximumAnimationTransitionRules) {
+                return label + ": too many shared transition rules";
+            }
+            for (const AnimationTransitionRule& rule : node.transitionRules) {
+                if (!IsNameValid(rule.name) || !settingsValid(rule.exitPhase, rule.start, rule.fadeSeconds, rule.curve, rule.conditions)) {
+                    return label + ": a shared transition rule is incomplete";
+                }
+                if (!conditionsValid(rule.conditions)) {
+                    return label + ": a shared rule's condition is incomplete";
+                }
+            }
             for (const AnimationGraphTransition& transition : node.transitions) {
                 const bool fromValid =
                     transition.fromState == kAnyAnimationState || transition.fromState < node.inputs.size();
-                const bool exitValid = std::isfinite(transition.exitPhase) && transition.exitPhase <= 1.0F;
-                if (!fromValid || transition.toState >= node.inputs.size() || !exitValid ||
-                    !IsFiniteNonNegative(transition.fadeSeconds) ||
-                    transition.start > AnimationTransitionStart::Continue ||
-                    transition.curve > AnimationTransitionCurve::EaseInOut ||
-                    transition.conditions.size() > kMaximumAnimationTransitionConditions) {
+                if (!fromValid || transition.toState >= node.inputs.size() || transition.rule > node.transitionRules.size() ||
+                    !settingsValid(transition.exitPhase, transition.start, transition.fadeSeconds, transition.curve,
+                                   transition.conditions)) {
                     return label + ": a transition is incomplete";
                 }
-                for (const AnimationTransitionCondition& test : transition.conditions) {
-                    if (test.condition > AnimationCondition::Triggered || !std::isfinite(test.threshold) ||
-                        !IsNameValid(test.parameter)) {
-                        return label + ": a transition's condition is incomplete";
-                    }
+                if (!conditionsValid(transition.conditions)) {
+                    return label + ": a transition's condition is incomplete";
                 }
             }
             if (node.statePositions.size() > node.inputs.size() ||
@@ -235,7 +272,44 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
                 std::ranges::any_of(node.stateNames, [](const std::string& name) { return !IsNameValid(name); })) {
                 return label + ": a state's name is invalid";
             }
-        } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty()) {
+            if (node.stateSettings.size() > node.inputs.size()) {
+                return label + ": more state settings than states";
+            }
+            for (const AnimationStateSettings& settings : node.stateSettings) {
+                if (settings.kind > AnimationStateKind::Alias || !IsFiniteNonNegative(settings.speed) ||
+                    settings.speed > kMaximumAnimationStateSpeed ||
+                    settings.events.size() > kMaximumAnimationStateEvents) {
+                    return label + ": a state's settings are invalid";
+                }
+                if (settings.kind != AnimationStateKind::Alias && !settings.aliasOf.empty()) {
+                    return label + ": only an alias stands for other states";
+                }
+                for (const std::uint32_t member : settings.aliasOf) {
+                    const bool plain = member < node.inputs.size() &&
+                                       (member >= node.stateSettings.size() || node.stateSettings[member].kind == AnimationStateKind::State);
+                    if (!plain || settings.aliasOf.size() > node.inputs.size()) {
+                        return label + ": an alias stands for a state that is missing, or is not a plain state";
+                    }
+                }
+                for (const AnimationStateEvent& event : settings.events) {
+                    if (event.when > AnimationStateEventWhen::OnUpdate || event.action > AnimationStateEventAction::Fire ||
+                        event.parameter.empty() || !IsNameValid(event.parameter) || !std::isfinite(event.value)) {
+                        return label + ": a state's event is incomplete";
+                    }
+                }
+            }
+            if (node.entryState < node.stateSettings.size() &&
+                node.stateSettings[node.entryState].kind != AnimationStateKind::State) {
+                return label + ": the entry state must be a plain state";
+            }
+            for (const AnimationGraphTransition& transition : node.transitions) {
+                if (transition.toState < node.stateSettings.size() &&
+                    node.stateSettings[transition.toState].kind == AnimationStateKind::Alias) {
+                    return label + ": nothing can move into an alias";
+                }
+            }
+        } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty() ||
+                   !node.stateSettings.empty() || !node.transitionRules.empty()) {
             return label + ": only a StateMachine has transitions";
         }
         if (node.gridX < 1U || node.gridX > 64U || node.gridY < 1U || node.gridY > 64U || !IsNameValid(node.axisNameX) ||

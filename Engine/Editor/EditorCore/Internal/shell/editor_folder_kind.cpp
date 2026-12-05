@@ -91,7 +91,7 @@ FolderKind FolderKindForExtension(const std::string_view extension) noexcept {
         {".glsl", FolderKind::Shaders},       {".vert", FolderKind::Shaders},
         {".frag", FolderKind::Shaders},       {".ttf", FolderKind::Fonts},
         {".otf", FolderKind::Fonts},          {".aeplugin", FolderKind::Plugins},
-        {".aeprefab", FolderKind::Plain},     {".aeentity", FolderKind::Plain},
+        {".aeprefab", FolderKind::Plain},     {".aentity", FolderKind::Plain},
     }};
     for (const Entry& entry : kExtensions) {
         if (ext == entry.extension) {

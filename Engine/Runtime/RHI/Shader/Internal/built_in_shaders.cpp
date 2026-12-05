@@ -3564,6 +3564,17 @@ void main() {
     roughness = clamp(aeGraph.roughness, 0.06, 1.0);
     ambientOcclusion = aeGraph.ambientOcclusion;
     surfaceOpacity *= aeGraph.opacity;
+#if AE_GRAPH_BLEND_MODE == 1
+    // Masked: the graph cuts its own holes (a lens' round edge, a leaf, a grating).
+    if (aeGraph.opacity < AE_GRAPH_ALPHA_CUTOFF) {
+        discard;
+    }
+#endif
+#if AE_GRAPH_UNLIT
+    // Unlit: the graph's colour and glow as they are, with no light on them (a lens showing a picture).
+    FragColor = ComposeOutput(albedo + aeGraph.emissive, surfaceOpacity, 0.0);
+    return;
+#endif
 #if defined(AE_GRAPH_WRITES_NORMAL)
     normal = AeGraphNormal(geometricNormal, aeGraph.normal);
     if (!gl_FrontFacing) {
@@ -3713,6 +3724,17 @@ void main() {
     metallic = aeGraph.metallic;
     ambientOcclusion = aeGraph.ambientOcclusion;
     surfaceOpacity *= aeGraph.opacity;
+#if AE_GRAPH_BLEND_MODE == 1
+    // Masked: the graph cuts its own holes (a lens' round edge, a leaf, a grating).
+    if (aeGraph.opacity < AE_GRAPH_ALPHA_CUTOFF) {
+        discard;
+    }
+#endif
+#if AE_GRAPH_UNLIT
+    // Unlit: the graph's colour and glow as they are, with no light on them (a lens showing a picture).
+    FragColor = ComposeOutput(albedo + aeGraph.emissive, surfaceOpacity, 0.0);
+    return;
+#endif
     roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
 #if defined(AE_GRAPH_WRITES_NORMAL)
     normal = AeGraphNormal(geometricNormal, aeGraph.normal);

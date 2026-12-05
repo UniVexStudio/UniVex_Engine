@@ -22,7 +22,7 @@ struct EntityDiffRow final {
     std::string after;   ///< the current value (Changed / Added)
 };
 
-/// Compares two scene payloads (the JSON inside a `.aeentity` / `.aeprefab` envelope, as the scene
+/// Compares two scene payloads (the JSON inside a `.aentity` / `.aeprefab` envelope, as the scene
 /// serializer writes it: {"entities": [{"localId", "components": {...}}]}) object by object.
 /// Objects are matched by their tree path, components by type, properties by name; component type
 /// names lose the engine's "Component" suffix. The root's name is not compared (the editor names

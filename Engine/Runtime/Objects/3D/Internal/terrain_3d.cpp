@@ -425,6 +425,7 @@ void Terrain3D::Sculpt(Terrain3DComponent& terrain, const float localCenterX, co
         return;
     }
 
+    ++terrain.editRevision;
     const float normDelta = (terrain.heightScale > 0.0F) ? (deltaHeight / terrain.heightScale) : deltaHeight;
     const float normTarget = (terrain.heightScale > 0.0F) ? (targetHeight / terrain.heightScale) : targetHeight;
 
@@ -463,6 +464,7 @@ void Terrain3D::PaintSplat(Terrain3DComponent& terrain, const float localCenterX
         return;
     }
 
+    ++terrain.editRevision;
     for (std::uint32_t z = 0U; z < terrain.resolution; ++z) {
         const float v = static_cast<float>(z) / static_cast<float>(terrain.resolution - 1U);
         const float posZ = (v - 0.5F) * terrain.size.y;

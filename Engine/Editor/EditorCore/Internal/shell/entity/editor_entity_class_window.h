@@ -29,7 +29,7 @@ class EditorHost;
 ///   [ (icon) Player 3D      | Player 3D                       ]
 ///   [        the summary    | the summary                     ]
 ///   [ (icon) Character 3D   | what it is for, what to add     ]
-///   [ ...                   | Makes: Player.aeentity in <dir> ]
+///   [ ...                   | Makes: Player.aentity in <dir> ]
 ///   [ status                              [Create] [Cancel]   ]
 ///
 /// The list is the content catalogue's entity classes; Create is Editor::CreateEntityClass.
@@ -51,7 +51,7 @@ public:
     void Cancel();
     [[nodiscard]] int PickedIndex() const noexcept;
     [[nodiscard]] const std::vector<std::string>& Shown() const noexcept { return m_shown; }
-    /// "Player.aeentity   in Characters": the file Create would write for `itemId`.
+    /// "Player.aentity   in Characters": the file Create would write for `itemId`.
     [[nodiscard]] std::string MakesText(std::string_view itemId) const;
     [[nodiscard]] EditorIcons& Icons() noexcept { return m_icons; }
 

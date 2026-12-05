@@ -83,6 +83,9 @@ inline constexpr std::string_view kCornerRadiusPx = "editor.interface.cornerRadi
 inline constexpr std::string_view kSpacingDensity = "editor.interface.spacingDensity";
 inline constexpr std::string_view kUiAnimationSpeed = "editor.interface.animationSpeed";
 inline constexpr std::string_view kReduceMotion = "editor.interface.reduceMotion";
+// Material / shader previews
+inline constexpr std::string_view kPreviewBackgroundMode = "editor.preview.backgroundMode";
+inline constexpr std::string_view kPreviewBackgroundColor = "editor.preview.backgroundColor";
 inline constexpr std::string_view kTooltipDelaySeconds = "editor.interface.tooltipDelaySeconds";
 inline constexpr std::string_view kEditorLanguage = "editor.interface.language";
 inline constexpr std::string_view kTouchFriendlyTargets = "editor.interface.touchFriendlyTargets";
@@ -217,6 +220,8 @@ struct EditorExtendedPreferences final {
     std::int64_t spacingDensity = 1; // 0=Compact, 1=Comfortable
     double uiAnimationSpeed = 1.0;
     bool reduceMotion = false;
+    std::int64_t previewBackgroundMode = 0; // 0=Studio Light, 1=Neutral Grey, 2=Dark, 3=Follow Theme, 4=Custom
+    Config::SettingColor previewBackgroundColor{0.85F, 0.86F, 0.88F, 1.0F};
     double tooltipDelaySeconds = 0.35;
     std::string editorLanguage = "en";
     bool touchFriendlyTargets = false;

@@ -6,6 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
+
 #include "retarget_humanoid.h"
 #include "retarget_names.h"
 
@@ -44,18 +47,101 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsTheSameBoneTheSameWayAcrossNamingStyles
 }
 
 TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
-    ExpectKeys({{"TAG_ORIGIN", "C|root"}, {"J_MainRoot", "C|root"},
+    ExpectKeys({{"TAG_ORIGIN", "C|root"}, {"J_MainRoot", "C|hips"},
                 {"J_Hip_LE", "L|thigh"}, {"J_Hip_RI", "R|thigh"},
                 {"J_HipTwist_LE", "L|thigh twist"}, {"J_Knee_LE", "L|shin"},
                 {"J_Ankle_RI", "R|foot"}, {"J_Ball_LE", "L|toe"},
-                {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|spine"},
-                {"J_Spine4", "C|spine 4"}, {"J_Clavicle_LE", "L|clavicle"},
+                {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|chest"},
+                {"J_Spine4", "C|upper chest"}, {"J_Neck", "C|neck"}, {"J_Head", "C|head"}, {"J_Clavicle_LE", "L|clavicle"},
                 {"J_Shoulder_LE", "L|upperarm"}, {"J_ShoulderTwist_RI", "R|upperarm twist"},
                 {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},
                 {"J_WristTwist_LE", "L|forearm twist"},
                 {"J_Index_LE_1", "L|index 1"}, {"J_Mid_RI_2", "R|middle 2"},
                 {"J_Pinky_LE_3", "L|pinky 3"}, {"TAG_WEAPON_LEFT", "L|prop"},
                 {"TAG_WEAPON_RIGHT", "R|prop"}});
+}
+
+// Every joint of a full Call of Duty character that stands for a humanoid bone (read from its skeleton: the joint and
+// the humanoid slot it fills) is recognised as exactly that bone, on the right side.
+TEST(RetargetNamesTest, MakeBoneKey_EveryCodHumanoidJointIsItsHumanoidSlot) {
+    static const char* const kRows[] = {
+        "tag_origin,Root",
+        "j_mainroot,Hips",
+        "j_hip_le,LeftUpperLeg",
+        "j_hip_ri,RightUpperLeg",
+        "j_spinelower,Spine",
+        "j_knee_le,LeftLowerLeg",
+        "j_knee_ri,RightLowerLeg",
+        "j_ankle_le,LeftFoot",
+        "j_ankle_ri,RightFoot",
+        "j_spineupper,Chest",
+        "j_ball_le,LeftToes",
+        "j_ball_ri,RightToes",
+        "j_spine4,UpperChest",
+        "j_clavicle_le,LeftShoulder",
+        "j_clavicle_ri,RightShoulder",
+        "j_neck,Neck",
+        "j_shoulder_le,LeftUpperArm",
+        "j_shoulder_ri,RightUpperArm",
+        "j_elbow_le,LeftLowerArm",
+        "j_elbow_ri,RightLowerArm",
+        "j_head,Head",
+        "j_wrist_le,LeftHand",
+        "j_wrist_ri,RightHand",
+        "j_eyeball_le,LeftEye",
+        "j_eyeball_ri,RightEye",
+        "j_jaw,Jaw",
+        "j_thumb_le_1,LeftThumbProximal",
+        "j_thumb_ri_1,RightThumbProximal",
+        "j_index_le_1,LeftIndexProximal",
+        "j_index_ri_1,RightIndexProximal",
+        "j_mid_le_1,LeftMiddleProximal",
+        "j_mid_ri_1,RightMiddleProximal",
+        "j_pinky_le_1,LeftLittleProximal",
+        "j_pinky_ri_1,RightLittleProximal",
+        "j_ring_le_1,LeftRingProximal",
+        "j_ring_ri_1,RightRingProximal",
+        "j_thumb_le_2,LeftThumbIntermediate",
+        "j_thumb_ri_2,RightThumbIntermediate",
+        "j_index_le_2,LeftIndexIntermediate",
+        "j_index_ri_2,RightIndexIntermediate",
+        "j_mid_le_2,LeftMiddleIntermediate",
+        "j_mid_ri_2,RightMiddleIntermediate",
+        "j_pinky_le_2,LeftLittleIntermediate",
+        "j_pinky_ri_2,RightLittleIntermediate",
+        "j_ring_le_2,LeftRingIntermediate",
+        "j_ring_ri_2,RightRingIntermediate",
+        "j_thumb_le_3,LeftThumbDistal",
+        "j_thumb_ri_3,RightThumbDistal",
+        "j_index_le_3,LeftIndexDistal",
+        "j_index_ri_3,RightIndexDistal",
+        "j_mid_le_3,LeftMiddleDistal",
+        "j_mid_ri_3,RightMiddleDistal",
+        "j_pinky_le_3,LeftLittleDistal",
+        "j_pinky_ri_3,RightLittleDistal",
+        "j_ring_le_3,LeftRingDistal",
+        "j_ring_ri_3,RightRingDistal",
+    };
+    int rows = 0;
+    for (const char* const entry : kRows) {
+        const std::string line = entry;
+        const auto comma = line.find(',');
+        ASSERT_NE(comma, std::string::npos) << line;
+        const std::string joint = line.substr(0U, comma);
+        const std::string slot = line.substr(comma + 1U);
+        EXPECT_EQ(MakeBoneKey(joint), MakeBoneKey(slot)) << joint << " should be " << slot;
+        if (joint.ends_with("_le")) {
+            EXPECT_EQ(MakeBoneKey(joint).front(), 'L') << joint;
+        } else if (joint.ends_with("_ri")) {
+            EXPECT_EQ(MakeBoneKey(joint).front(), 'R') << joint;
+        }
+        ++rows;
+    }
+    EXPECT_EQ(rows, 56);
+    // The four joints that used to be folded into each other are four different bones.
+    EXPECT_NE(MakeBoneKey("j_mainroot"), MakeBoneKey("tag_origin"));
+    EXPECT_NE(MakeBoneKey("j_spinelower"), MakeBoneKey("j_spineupper"));
+    EXPECT_NE(MakeBoneKey("j_spineupper"), MakeBoneKey("j_spine4"));
 }
 
 TEST(RetargetNamesTest, MakeBoneKey_ReadsAnAutoRiggerSkeleton) {

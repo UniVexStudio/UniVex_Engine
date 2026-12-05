@@ -147,16 +147,17 @@ bool EditorViewportGizmos::TouchControllerVisible() const {
 EditorViewportGizmos::TouchControllerLayout EditorViewportGizmos::ComputeTouchLayout() const {
     TouchControllerLayout layout{};
     const prism::Rect r = rect();
-    const float padRadius = std::clamp(std::min(r.w, r.h) * 0.14F, 30.0F, 44.0F);
-    constexpr float kMargin = 12.0F;
+    // Big enough for a thumb: a stick is a fifth of the view's short side, never under 46 or over 78 units.
+    const float padRadius = std::clamp(std::min(r.w, r.h) * 0.22F, 46.0F, 78.0F);
+    constexpr float kMargin = 16.0F;
     layout.padRadius = padRadius;
     layout.thumbRadius = padRadius * 0.40F;
     layout.leftCenter = prism::Vec2{r.x + kMargin + padRadius, r.bottom() - kMargin - padRadius};
     layout.rightCenter = prism::Vec2{r.right() - kMargin - padRadius, r.bottom() - kMargin - padRadius};
 
-    constexpr float kBtnW = 28.0F;
-    constexpr float kBtnH = 24.0F;
-    constexpr float kBtnGap = 4.0F;
+    constexpr float kBtnW = 42.0F;
+    constexpr float kBtnH = 38.0F;
+    constexpr float kBtnGap = 6.0F;
     const float clusterRight = layout.rightCenter.x - padRadius - 10.0F;
     const float clusterBottom = r.bottom() - kMargin;
     const float col0X = clusterRight - (kBtnW * 2.0F + kBtnGap);
@@ -167,7 +168,7 @@ EditorViewportGizmos::TouchControllerLayout EditorViewportGizmos::ComputeTouchLa
     layout.downBtn = prism::Rect{col0X, row1Y, kBtnW, kBtnH};
     layout.zoomInBtn = prism::Rect{col1X, row0Y, kBtnW, kBtnH};
     layout.zoomOutBtn = prism::Rect{col1X, row1Y, kBtnW, kBtnH};
-    layout.toggleBtn = prism::Rect{r.x + 8.0F, r.y + 8.0F, 30.0F, 20.0F};
+    layout.toggleBtn = prism::Rect{r.x + 8.0F, r.y + 8.0F, 40.0F, 30.0F};
     return layout;
 }
 
@@ -812,6 +813,7 @@ void EditorViewportGizmos::SetDropPreview(std::optional<std::array<float, 3>> wo
 void EditorViewportGizmos::SetTerrainBrushPreview(const bool active,
                                                   const EditorTerrainBrushSettings& settings) noexcept {
     m_terrainBrushSettings = settings;
+    m_editor.SetPrimaryPointerToolActive(active);
     if (m_terrainBrushPreviewActive != active ||
         m_terrainBrushSettings.radiusMetres != settings.radiusMetres) {
         m_terrainBrushPreviewActive = active;
@@ -1011,7 +1013,6 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
     // Android-only Godot-style floating dual-thumb viewport controller (auto-hidden when mouse/KB active).
     if (m_touchControllerVisible) {
         const TouchControllerLayout layout = ComputeTouchLayout();
-        const prism::Theme& t = prism::theme();
 
         // Compact top-left toggle pill to show/hide the on-screen controller.
         const prism::Color toggleBg = m_touchControllerEnabled ? prism::Color(16, 20, 28, 175)
@@ -1020,13 +1021,16 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
                                                                    : prism::Color(200, 210, 225, 90);
         c.fillRoundRect(layout.toggleBtn, 4.0F, toggleBg);
         c.strokeRoundRect(layout.toggleBtn, 4.0F, toggleBorder, 1);
-        c.textIn(*t.small, layout.toggleBtn, "PAD",
-                 m_touchControllerEnabled ? prism::Color(215, 235, 255, 235) : prism::Color(195, 202, 215, 160),
-                 prism::HAlign::Center, false);
+        {
+            // A small pad glyph, no words: a ring with a dot in it.
+            const prism::Color glyph = m_touchControllerEnabled ? prism::Color(215, 235, 255, 235) : prism::Color(195, 202, 215, 160);
+            const prism::Vec2 middle{layout.toggleBtn.x + layout.toggleBtn.w * 0.5F, layout.toggleBtn.y + layout.toggleBtn.h * 0.5F};
+            c.strokeCircle(middle, 8.0F, glyph, 1.5F);
+            c.fillCircle(middle, 3.0F, glyph);
+        }
 
         if (m_touchControllerEnabled) {
-            const auto drawStick = [&](const prism::Vec2 center, const prism::Vec2 offset, const bool active,
-                                       const char* label) {
+            const auto drawStick = [&](const prism::Vec2 center, const prism::Vec2 offset, const bool active) {
                 const float rad = layout.padRadius;
                 c.fillCircle(center, rad, prism::Color(14, 17, 24, active ? 138 : 94));
                 c.strokeCircle(center, rad,
@@ -1048,14 +1052,10 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
                              active ? prism::Color(92, 168, 255, 215) : prism::Color(225, 232, 245, 145));
                 c.strokeCircle(nub, layout.thumbRadius,
                                active ? prism::Color(255, 255, 255, 235) : prism::Color(255, 255, 255, 165), 1.25F);
-
-                const prism::Rect labelRect{center.x - rad, center.y + rad - 13.0F, rad * 2.0F, 12.0F};
-                c.textIn(*t.small, labelRect, label, prism::Color(215, 225, 240, active ? 205 : 135),
-                         prism::HAlign::Center, false);
             };
 
-            drawStick(layout.leftCenter, m_leftThumbOffset, m_leftStickPointerId >= 0, "MOVE");
-            drawStick(layout.rightCenter, m_rightThumbOffset, m_rightStickPointerId >= 0, "LOOK");
+            drawStick(layout.leftCenter, m_leftThumbOffset, m_leftStickPointerId >= 0);
+            drawStick(layout.rightCenter, m_rightThumbOffset, m_rightStickPointerId >= 0);
 
             const auto drawActionBtn = [&](const prism::Rect& btn, const bool held, const int glyphKind) {
                 c.fillRoundRect(btn, 5.0F,
@@ -1067,19 +1067,19 @@ void EditorViewportGizmos::paint(prism::Canvas& c) {
                 const float cy = btn.y + btn.h * 0.5F;
                 if (glyphKind == 0) {
                     // Up chevron
-                    c.line(prism::Vec2{cx - 4.5F, cy + 2.0F}, prism::Vec2{cx, cy - 3.0F}, fg, 1.6F);
-                    c.line(prism::Vec2{cx, cy - 3.0F}, prism::Vec2{cx + 4.5F, cy + 2.0F}, fg, 1.6F);
+                    c.line(prism::Vec2{cx - 7.0F, cy + 3.0F}, prism::Vec2{cx, cy - 4.5F}, fg, 1.6F);
+                    c.line(prism::Vec2{cx, cy - 4.5F}, prism::Vec2{cx + 7.0F, cy + 3.0F}, fg, 1.6F);
                 } else if (glyphKind == 1) {
                     // Down chevron
-                    c.line(prism::Vec2{cx - 4.5F, cy - 2.0F}, prism::Vec2{cx, cy + 3.0F}, fg, 1.6F);
-                    c.line(prism::Vec2{cx, cy + 3.0F}, prism::Vec2{cx + 4.5F, cy - 2.0F}, fg, 1.6F);
+                    c.line(prism::Vec2{cx - 7.0F, cy - 3.0F}, prism::Vec2{cx, cy + 3.0F}, fg, 1.6F);
+                    c.line(prism::Vec2{cx, cy + 3.0F}, prism::Vec2{cx + 7.0F, cy - 3.0F}, fg, 1.6F);
                 } else if (glyphKind == 2) {
                     // Zoom in (+)
-                    c.line(prism::Vec2{cx - 4.5F, cy}, prism::Vec2{cx + 4.5F, cy}, fg, 1.6F);
-                    c.line(prism::Vec2{cx, cy - 4.5F}, prism::Vec2{cx, cy + 4.5F}, fg, 1.6F);
+                    c.line(prism::Vec2{cx - 7.0F, cy}, prism::Vec2{cx + 7.0F, cy}, fg, 1.6F);
+                    c.line(prism::Vec2{cx, cy - 7.0F}, prism::Vec2{cx, cy + 7.0F}, fg, 1.6F);
                 } else {
                     // Zoom out (-)
-                    c.line(prism::Vec2{cx - 4.5F, cy}, prism::Vec2{cx + 4.5F, cy}, fg, 1.6F);
+                    c.line(prism::Vec2{cx - 7.0F, cy}, prism::Vec2{cx + 7.0F, cy}, fg, 1.6F);
                 }
             };
 

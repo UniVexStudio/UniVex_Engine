@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <sstream>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -89,6 +90,9 @@ struct Value final {
     }
     return v.expr;
 }
+
+/// What the lit shader's graph hook calls (built_in/lit_shadowed_3d.glsl, the preview shader).
+inline constexpr std::string_view kLitSurfaceFunctionName = "EvaluateMaterialGraph";
 
 [[nodiscard]] std::string Sanitize(const std::string& name) {
     std::string out;
@@ -230,8 +234,11 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
         if (!comments) {
             return std::string();
         }
-        return "  // " + (node.label.empty() ? std::string(MaterialGraphNodeInfoOf(node.kind).title) : node.label) + " (#" +
-               std::to_string(node.id) + ")";
+        // A line comment ends at the line's end: a label with a line break in it (a graph file may hold one) would
+        // put the rest of the label into the code itself, and the program would never link.
+        std::string label = node.label.empty() ? std::string(MaterialGraphNodeInfoOf(node.kind).title) : node.label;
+        std::ranges::replace_if(label, [](const char c) { return c == '\n' || c == '\r' || c == '\\'; }, ' ');
+        return "  // " + label + " (#" + std::to_string(node.id) + ")";
     };
     const auto declare = [&](const MaterialGraphNode& node, const T type, const std::string& expr) {
         const std::string name = "n_" + std::to_string(node.id);
@@ -542,20 +549,34 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
         if (result.writesWorldOffset) {
             text += "#define AE_GRAPH_WRITES_WORLD_OFFSET 1\n";
         }
+        // What the graph says about its surface besides the nodes: the lit shader's hook reads these (a Masked graph
+        // cuts its holes, an Unlit one shows its colour as it is).
+        text += "#define AE_GRAPH_BLEND_MODE " + std::to_string(static_cast<int>(settings.blend)) + "\n";
+        text += "#define AE_GRAPH_UNLIT " + std::string(settings.unlit ? "1" : "0") + "\n";
+        text += "#define AE_GRAPH_ALPHA_CUTOFF " + Literal(settings.alphaCutoff) + "\n";
         text += "uniform float uGraphTime;\n";
         for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
             text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
         }
         for (const MaterialGraphParameter& p : result.parameters) {
-            const std::string value = p.type == T::Float ? Literal(p.defaultValue[0])
-                                                          : "vec3(" + Literal(p.defaultValue[0]) + ", " + Literal(p.defaultValue[1]) + ", " + Literal(p.defaultValue[2]) + ")";
-            text += std::string("const ") + GlslType(p.type) + " " + p.uniform + " = " + value + ";\n";
+            // A uniform, not a constant: a material sets it by name (its Inspector shows it), and until it does the
+            // renderer gives it the value the node holds.
+            text += std::string("uniform ") + GlslType(p.type) + " " + p.uniform + ";\n";
         }
+        // The lit shader calls the surface function by one fixed name (the "Function" setting names it in the
+        // exported GLSL only): a spliced graph that kept its own name left the call undefined, the program never
+        // linked, and a Basic Mesh with the material was not drawn at all.
+        const std::string ownSignature = "AeMaterialSurface " + settings.entryPoint + "(";
+        const std::string spliceSignature = std::string("AeMaterialSurface ") + std::string(kLitSurfaceFunctionName) + "(";
         std::istringstream lines(ss.str().substr(innerStart));
         for (std::string line; std::getline(lines, line);) {
-            if (line.rfind("uniform ", 0U) != 0U) {
-                text += line + "\n";
+            if (line.rfind("uniform ", 0U) == 0U) {
+                continue;
             }
+            if (line.rfind(ownSignature, 0U) == 0U) {
+                line.replace(0U, ownSignature.size(), spliceSignature);
+            }
+            text += line + "\n";
         }
         result.snippet = std::move(text);
     }

@@ -61,12 +61,15 @@ Vec2 Button::measure(Vec2) {
   const Theme& t = theme();
   const Font& f = *t.ui;
   bool iconOnly = m_text.empty();
-  float w = 0, h = m_style == ButtonStyle::Toolbar ? t.controlH + 4 : t.controlH + 2;
+  // Toolbar buttons keep the compact size in every density: the bars they sit in are the same height on a phone as on a
+  // desk, and they are the only pressables the touch minimum does not grow.
+  const bool toolbar = m_style == ButtonStyle::Toolbar;
+  float w = 0, h = toolbar ? (t.density == Density::Touch ? 22.f : t.controlH) + 4 : t.controlH + 2;
   if (m_icon != Icon::None) w += 16;
   if (m_icon != Icon::None && !iconOnly) w += 6;
   if (!iconOnly) w += std::ceil(f.width(m_text));
   w += iconOnly ? 10 : (m_style == ButtonStyle::Toolbar ? 14 : 20);
-  h = std::max(h, t.minTarget);                 // nothing pressable is smaller than the density's minimum
+  if (!toolbar) h = std::max(h, t.minTarget);   // other pressables are never smaller than the density's minimum
   if (iconOnly) w = std::max(w, h);
   return m_desired = constrain({w, h});
 }

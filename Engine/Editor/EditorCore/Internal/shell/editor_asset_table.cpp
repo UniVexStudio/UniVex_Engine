@@ -83,7 +83,7 @@ void Hash(std::uint64_t& h, const std::string& s) {
 
 [[nodiscard]] bool IsEntityAsset(const std::filesystem::path& path) {
     const std::string extension = LowerExtension(path);
-    return extension == ".aeentity" || extension == ".aeprefab";
+    return extension == ".aentity" || extension == ".aeprefab";
 }
 
 /// `path` is `folder` or lies inside it (generic content-relative paths).
@@ -1930,7 +1930,7 @@ struct EntityFileObject {
     int depth = 0;
 };
 
-/// The objects of an `.aeentity`, root first, each followed by the objects under it.
+/// The objects of an `.aentity`, root first, each followed by the objects under it.
 [[nodiscard]] std::vector<EntityFileObject> ReadEntityFileObjects(const std::filesystem::path& file,
                                                                        const std::filesystem::path& projectRoot) {
     std::ifstream in(file, std::ios::binary);
@@ -2015,7 +2015,7 @@ void EditorAssetTable::CreateBlueprint() {
     std::vector<std::filesystem::path> entities;
     std::vector<std::string> labels;
     for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-        if (entry.kind == Asset::ProjectFileEntryKind::File && LowerExtension(entry.relativePath) == ".aeentity") {
+        if (entry.kind == Asset::ProjectFileEntryKind::File && LowerExtension(entry.relativePath) == ".aentity") {
             entities.push_back(snapshot.contentRoot / entry.relativePath);
             const std::string where = entry.relativePath.parent_path().generic_string();
             labels.push_back(entry.relativePath.stem().string() + (where.empty() ? std::string{} : "   (" + where + ")"));
@@ -2283,7 +2283,7 @@ void EditorAssetTable::OpenBlueprint(const std::filesystem::path& full) {
     const std::filesystem::path relative = full.lexically_relative(snapshot.contentRoot);
     const std::string name = full.filename().string();
     for (const Asset::ProjectFileEntry& other : snapshot.entries) {
-        if (other.kind != Asset::ProjectFileEntryKind::File || LowerExtension(other.relativePath) != ".aeentity") {
+        if (other.kind != Asset::ProjectFileEntryKind::File || LowerExtension(other.relativePath) != ".aentity") {
             continue;
         }
         const std::filesystem::path entityPath = snapshot.contentRoot / other.relativePath;
@@ -2369,7 +2369,7 @@ void EditorAssetTable::ShowItemMenu(const std::size_t entryIndex, const prism::V
                 m_editor.m_contentStatusMessage = "Could not place " + name + ".";
             }
         }, "", prism::Icon::Plus), allowed);
-        if (extension == ".aeentity") {
+        if (extension == ".aentity") {
             const bool isDefault = m_editor.GetDefaultPlayerEntity() == entry.relativePath.generic_string();
             add(prism::MenuItem::Check("Default Player", isDefault, [this, isDefault, rel = entry.relativePath] {
                 if (!m_editor.SetDefaultPlayerEntity(isDefault ? std::filesystem::path{} : rel)) {

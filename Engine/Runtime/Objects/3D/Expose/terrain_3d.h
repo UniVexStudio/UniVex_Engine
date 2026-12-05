@@ -54,6 +54,9 @@ struct Terrain3DComponent final {
     /// Surface material for terrain rendering.
     Asset::AssetGuid materialGuid{};
 
+    /// Counts every sculpt / paint stroke so the renderer rebuilds the mesh after any edit, however small.
+    std::uint64_t editRevision = 0U;
+
     [[nodiscard]] bool operator==(const Terrain3DComponent&) const = default;
 };
 

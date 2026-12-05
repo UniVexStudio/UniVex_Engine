@@ -1,6 +1,9 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph_editing.h"
+#include "state_machine_alias.h"
+#include "state_machine_events.h"
+#include "state_machine_transition_rule.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -79,6 +82,8 @@ const char* AnimationGraphKindLabel(const Kind kind) noexcept {
         case Kind::ModifyBone: return "Modify Bone";
         case Kind::LookAt: return "Look At";
         case Kind::BlendByBool: return "Blend by Bool";
+        case Kind::SavePose: return "Save Pose";
+        case Kind::UsePose: return "Use Pose";
     }
     return "?";
 }
@@ -107,6 +112,9 @@ const char* AnimationGraphKindHelp(const Kind kind) noexcept {
         case Kind::ModifyBone: return "Moves, turns and scales one bone, on top of the pose or instead of it.";
         case Kind::LookAt: return "Turns one bone to face a target, no further than its clamp - a head following the camera.";
         case Kind::BlendByBool: return "Plays True while a Bool is on and False while it is off, fading between them.";
+        case Kind::SavePose:
+            return "Passes its pose on and keeps it under a name, so Use Pose nodes - here or inside a state - can show the same pose.";
+        case Kind::UsePose: return "Shows the pose a Save Pose node with the same name kept, without a second wire.";
     }
     return "";
 }
@@ -193,6 +201,26 @@ std::uint32_t AddAnimationGraphNode(std::vector<AnimationGraphNode>& nodes, cons
         case Kind::BlendByBool:
             added.inputs = {0U, 0U};
             break;
+        case Kind::SavePose: {
+            added.inputs = {0U};
+            std::uint32_t number = 1U;
+            const auto taken = [&nodes](const std::string& name) {
+                return std::ranges::any_of(nodes, [&name](const AnimationGraphNode& other) {
+                    return other.kind == Kind::SavePose && other.poseName == name;
+                });
+            };
+            while (taken("Pose " + std::to_string(number))) {
+                ++number;
+            }
+            added.poseName = "Pose " + std::to_string(number);
+            break;
+        }
+        case Kind::UsePose: {
+            // The first pose kept, so a new one shows something at once.
+            const auto saved = std::ranges::find(nodes, Kind::SavePose, &AnimationGraphNode::kind);
+            added.poseName = saved != nodes.end() ? saved->poseName : std::string{"Pose 1"};
+            break;
+        }
         default:
             break;
     }
@@ -210,6 +238,32 @@ bool CanConnectAnimationGraphNodes(const std::vector<AnimationGraphNode>& nodes,
     }
     // A cycle: the target already feeds the source.
     return !IsUpstream(nodes, source, target);
+}
+
+std::string AnimationGraphWireProblem(const std::vector<AnimationGraphNode>& nodes, const std::uint32_t source,
+                                         const std::uint32_t target, const std::size_t slot) {
+    const AnimationGraphNode* const from = FindNode(nodes, source);
+    if (from == nullptr || from->kind == Kind::Output) {
+        return "That does not play a pose";
+    }
+    if (target != 0U && !CanConnectAnimationGraphNodes(nodes, target, slot, source)) {
+        return "That wire would make a loop or does not fit this input";
+    }
+    for (const AnimationGraphNode& node : nodes) {
+        const bool here = node.id == target;
+        for (std::size_t i = 0U; i < node.inputs.size(); ++i) {
+            if (node.inputs[i] != source || (here && i == slot)) {
+                continue;
+            }
+            // A state machine's inputs are its states' results: the source is that state's, which a new wire
+            // into the same Output Pose replaces.
+            if (target == 0U && node.kind == Kind::StateMachine) {
+                continue;
+            }
+            return "It already feeds another input: take that wire off first (a pose feeds one input)";
+        }
+    }
+    return {};
 }
 
 bool ConnectAnimationGraphNodes(std::vector<AnimationGraphNode>& nodes, const std::uint32_t target,
@@ -348,6 +402,16 @@ bool RemoveAnimationGraphInputSlot(std::vector<AnimationGraphNode>& nodes, const
         if (slot < node->stateNames.size()) {
             node->stateNames.erase(node->stateNames.begin() + static_cast<std::ptrdiff_t>(slot));
         }
+        if (slot < node->stateSettings.size()) {
+            node->stateSettings.erase(node->stateSettings.begin() + static_cast<std::ptrdiff_t>(slot));
+        }
+        // An alias stops standing for the state that went, and counts the others from where they are now.
+        for (Scene::AnimationStateSettings& settings : node->stateSettings) {
+            std::erase(settings.aliasOf, state);
+            for (std::uint32_t& member : settings.aliasOf) {
+                member -= member > state ? 1U : 0U;
+            }
+        }
         std::erase_if(node->transitions, [state](const Scene::AnimationGraphTransition& transition) {
             return transition.fromState == state || transition.toState == state;
         });
@@ -445,11 +509,196 @@ std::optional<std::size_t> AddAnimationState(std::vector<AnimationGraphNode>& no
     return slot;
 }
 
+bool EditAnimationTransitionSettings(AnimationGraphNode& machine, const std::size_t index,
+                                        const std::function<void(Scene::AnimationGraphTransition&)>& change) {
+    if (machine.kind != Kind::StateMachine || index >= machine.transitions.size()) {
+        return false;
+    }
+    Scene::AnimationGraphTransition& transition = machine.transitions[index];
+    if (transition.rule == 0U || transition.rule > machine.transitionRules.size()) {
+        change(transition);
+        return true;
+    }
+    std::optional<Scene::AnimationGraphTransition> shared;
+    Scene::AnimationGraphTransition edited = Scene::ResolveAnimationTransition(machine, transition, shared);
+    change(edited);
+    Scene::StoreAnimationTransitionInRule(edited, machine.transitionRules[transition.rule - 1U]);
+    transition.enabled = edited.enabled;
+    return true;
+}
+
+std::optional<std::uint32_t> MakeSharedAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes,
+                                                                const std::uint32_t machine, const std::size_t index) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || index >= node->transitions.size() ||
+        node->transitionRules.size() >= Scene::kMaximumAnimationTransitionRules) {
+        return std::nullopt;
+    }
+    std::optional<Scene::AnimationGraphTransition> shared;
+    const Scene::AnimationGraphTransition& playing = Scene::ResolveAnimationTransition(*node, node->transitions[index], shared);
+    std::uint32_t number = static_cast<std::uint32_t>(node->transitionRules.size()) + 1U;
+    const auto taken = [&node](const std::string& name) {
+        return std::ranges::any_of(node->transitionRules, [&name](const Scene::AnimationTransitionRule& rule) { return rule.name == name; });
+    };
+    while (taken("Rule " + std::to_string(number))) {
+        ++number;
+    }
+    node->transitionRules.push_back(Scene::MakeAnimationTransitionRule(playing, "Rule " + std::to_string(number)));
+    node->transitions[index].rule = static_cast<std::uint32_t>(node->transitionRules.size());
+    return node->transitions[index].rule;
+}
+
+bool SetAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t index,
+                                  const std::uint32_t rule) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || index >= node->transitions.size() ||
+        rule > node->transitionRules.size()) {
+        return false;
+    }
+    Scene::AnimationGraphTransition& transition = node->transitions[index];
+    if (rule == 0U) {
+        std::optional<Scene::AnimationGraphTransition> shared;
+        const Scene::AnimationGraphTransition resolved = Scene::ResolveAnimationTransition(*node, transition, shared);
+        transition = resolved;
+    }
+    transition.rule = rule;
+    return true;
+}
+
+bool RemoveAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                     const std::uint32_t rule) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || rule == 0U || rule > node->transitionRules.size()) {
+        return false;
+    }
+    for (Scene::AnimationGraphTransition& transition : node->transitions) {
+        if (transition.rule == rule) {
+            std::optional<Scene::AnimationGraphTransition> shared;
+            const Scene::AnimationGraphTransition resolved = Scene::ResolveAnimationTransition(*node, transition, shared);
+            transition = resolved;
+            transition.rule = 0U;
+        } else if (transition.rule > rule) {
+            --transition.rule;
+        }
+    }
+    node->transitionRules.erase(node->transitionRules.begin() + static_cast<std::ptrdiff_t>(rule - 1U));
+    return true;
+}
+
+std::optional<std::size_t> AddAnimationConduit(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                                  const Math::Vector2 position) {
+    AnimationGraphNode* node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || node->inputs.size() >= Scene::kMaximumAnimationObjectInputs) {
+        return std::nullopt;
+    }
+    // A conduit plays nothing, so its slot stays empty.
+    const std::size_t slot = node->inputs.size();
+    node->inputs.push_back(0U);
+    node->stateNames.resize(node->inputs.size());
+    node->stateSettings.resize(node->inputs.size());
+    node->stateSettings[slot].kind = Scene::AnimationStateKind::Conduit;
+    std::uint32_t number = 1U;
+    const auto taken = [&](const std::string& name) {
+        return std::ranges::any_of(node->stateNames, [&name](const std::string& other) { return other == name; });
+    };
+    while (taken("Conduit " + std::to_string(number))) {
+        ++number;
+    }
+    node->stateNames[slot] = "Conduit " + std::to_string(number);
+    static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
+    return slot;
+}
+
+std::optional<std::size_t> AddAnimationAlias(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                                const Math::Vector2 position) {
+    AnimationGraphNode* node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || node->inputs.size() >= Scene::kMaximumAnimationObjectInputs) {
+        return std::nullopt;
+    }
+    const std::size_t slot = node->inputs.size();
+    node->inputs.push_back(0U);
+    node->stateNames.resize(node->inputs.size());
+    node->stateSettings.resize(node->inputs.size());
+    node->stateSettings[slot].kind = Scene::AnimationStateKind::Alias;
+    std::uint32_t number = 1U;
+    const auto taken = [&](const std::string& name) {
+        return std::ranges::any_of(node->stateNames, [&name](const std::string& other) { return other == name; });
+    };
+    while (taken("Alias " + std::to_string(number))) {
+        ++number;
+    }
+    node->stateNames[slot] = "Alias " + std::to_string(number);
+    static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
+    return slot;
+}
+
+bool SetAnimationAliasMember(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t alias,
+                                const std::uint32_t member, const bool on) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || alias >= node->inputs.size() || member >= node->inputs.size() ||
+        !Scene::IsAnimationAlias(*node, static_cast<std::uint32_t>(alias)) ||
+        Scene::AnimationStateSettingsOf(*node, member).kind != Scene::AnimationStateKind::State) {
+        return false;
+    }
+    std::vector<std::uint32_t>& members = node->stateSettings[alias].aliasOf;
+    const auto found = std::ranges::find(members, member);
+    if (on && found == members.end()) {
+        members.push_back(member);
+    } else if (!on && found != members.end()) {
+        members.erase(found);
+    }
+    return true;
+}
+
+bool SetAnimationStateSpeed(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                               const float speed) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->inputs.size() || !std::isfinite(speed) ||
+        speed < 0.0F || speed > Scene::kMaximumAnimationStateSpeed) {
+        return false;
+    }
+    if (node->stateSettings.size() <= slot) {
+        node->stateSettings.resize(slot + 1U);
+    }
+    node->stateSettings[slot].speed = speed;
+    return true;
+}
+
+bool AddAnimationStateEvent(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                               const Scene::AnimationStateEvent& event) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->inputs.size() || event.parameter.empty() ||
+        !std::isfinite(event.value)) {
+        return false;
+    }
+    if (node->stateSettings.size() <= slot) {
+        node->stateSettings.resize(slot + 1U);
+    }
+    std::vector<Scene::AnimationStateEvent>& events = node->stateSettings[slot].events;
+    if (events.size() >= Scene::kMaximumAnimationStateEvents) {
+        return false;
+    }
+    events.push_back(event);
+    return true;
+}
+
+bool RemoveAnimationStateEvent(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                                  const std::size_t index) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->stateSettings.size() ||
+        index >= node->stateSettings[slot].events.size()) {
+        return false;
+    }
+    std::vector<Scene::AnimationStateEvent>& events = node->stateSettings[slot].events;
+    events.erase(events.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
+}
+
 std::optional<std::size_t> AddAnimationTransition(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
                                                      const std::uint32_t from, const std::uint32_t to) {
     AnimationGraphNode* const node = FindNode(nodes, machine);
     if (node == nullptr || node->kind != Kind::StateMachine || to >= node->inputs.size() || from == to ||
-        (from != Scene::kAnyAnimationState && from >= node->inputs.size()) ||
+        (from != Scene::kAnyAnimationState && from >= node->inputs.size()) || Scene::IsAnimationAlias(*node, to) ||
         node->transitions.size() >= Scene::kMaximumAnimationTransitions) {
         return std::nullopt;
     }
@@ -622,6 +871,8 @@ std::optional<AnimationNodeParameter> NodeParameterOf(const Kind kind) {
         case Kind::LookAt:
         case Kind::ModifyBone: return AnimationNodeParameter{&N::alphaParameter, Type::Float};
         case Kind::Output:
+        case Kind::SavePose:
+        case Kind::UsePose:
         case Kind::Slot: break;
     }
     return std::nullopt;

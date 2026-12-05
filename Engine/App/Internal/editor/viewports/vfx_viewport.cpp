@@ -83,6 +83,15 @@ void VfxViewport::ApplyStudioFramingAndInput(
         resetToStudioTarget();
     }
 
+    // A zoom button of the window: one dolly per press (the wheel and a pinch arrive through the input below).
+    if (overlayState.studioZoomSerial != m_appliedZoomSerial) {
+        m_appliedZoomSerial = overlayState.studioZoomSerial;
+        if (std::isfinite(overlayState.studioZoomNotches) && overlayState.studioZoomNotches != 0.0F) {
+            camera.CancelAnimation();
+            camera.Dolly(overlayState.studioZoomNotches);
+        }
+    }
+
     const Editor::EditorViewportInput& input = overlayState.input;
     if (input.hovered && !input.wantTextInput &&
         (input.IsKeyPressed(Key::F) || input.IsKeyPressed(Key::Home))) {

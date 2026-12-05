@@ -515,6 +515,76 @@ void EditorDetails::AddMaterialSection(const std::filesystem::path& absolutePath
         graphRow->add(openBtn, prism::Slot{0.0F, {}, prism::HAlign::Right, prism::VAlign::Top});
         add("Shader Graph", graphRow, "The material's surface as a node graph: pick any .aematgraph of the project, make a new one beside the material, or open it in its editor.");
     }
+
+    // The graph's own settings, like a shader's uniforms: every node with a parameter name is a value this material sets
+    // (a number, a colour), and every texture slot the graph names that the material's own maps do not answer is a
+    // picture this material picks (or a Scene Capture with the same Texture Slot supplies).
+    if (loaded.shaderGraph != Asset::kInvalidAssetGuid && m_editor.m_services != nullptr) {
+        const std::filesystem::path graphPath = m_editor.m_services->GetAssetDatabase().Resolve(loaded.shaderGraph);
+        Asset::MaterialGraphAsset graph;
+        if (!graphPath.empty() && Asset::LoadMaterialGraphAsset(graphPath, graph)) {
+            const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+            if (compiled.ok && (!compiled.parameters.empty() || std::ranges::any_of(compiled.textureSlots, [](const auto& slot) { return !slot.standard; }))) {
+                section("Graph Settings");
+                for (const Asset::MaterialGraphParameter& parameter : compiled.parameters) {
+                    const std::string name = parameter.name;
+                    const auto own = loaded.graphParameters.find(name);
+                    const std::array<float, 4> shown = own != loaded.graphParameters.end() ? own->second : parameter.defaultValue;
+                    if (parameter.type == Asset::MaterialPinType::Float) {
+                        auto number = prism::make<prism::NumberField>(shown[0], 0.01F, 4);
+                        number->onChange = [edit, name](const float v) {
+                            edit([&](Material& m) { m.graphParameters[name] = {v, 0.0F, 0.0F, 0.0F}; });
+                        };
+                        add(name.c_str(), number, "A value of the graph: this material's own number for it");
+                    } else {
+                        auto field = prism::make<prism::ColorField>(ToColor(Math::Color{shown[0], shown[1], shown[2]}));
+                        field->onChange = [edit, name](const prism::Color c) {
+                            edit([&](Material& m) {
+                                const Math::Color value = FromColor(c);
+                                m.graphParameters[name] = {value.r, value.g, value.b, 1.0F};
+                            });
+                        };
+                        add(name.c_str(), field, "A value of the graph: this material's own colour for it");
+                    }
+                }
+                for (const Asset::MaterialGraphTextureSlot& slot : compiled.textureSlots) {
+                    if (slot.standard) {
+                        continue;   // the material's own maps above answer these
+                    }
+                    const std::string slotName = slot.name;
+                    const auto named = loaded.graphTextures.find(slotName);
+                    const Asset::AssetGuid current = named != loaded.graphTextures.end() ? named->second : Asset::AssetGuid{};
+                    const std::string label = current == Asset::AssetGuid{} ? std::string("Scene Capture / empty")
+                                                                            : PathOfGuid(current).stem().string();
+                    auto pick = prism::make<prism::Button>(label, prism::Icon::None, prism::ButtonStyle::Default);
+                    std::weak_ptr<prism::Button> weak = pick;
+                    pick->onClick = [this, edit, slotName, weak, current] {
+                        PickerActions actions;
+                        actions.current = PathOfGuid(current);
+                        actions.empty = [this, edit, slotName] {
+                            edit([&](Material& m) { m.graphTextures.erase(slotName); });
+                            m_rebuildRequested = true;
+                        };
+                        actions.file = [this, edit, slotName](const std::filesystem::path& absolute) {
+                            const Asset::AssetGuid guid = PublishPicked(absolute);
+                            if (guid == Asset::AssetGuid{}) {
+                                m_editor.m_contentStatusMessage = "Could not read " + absolute.filename().string() + " as a texture.";
+                                return;
+                            }
+                            edit([&](Material& m) { m.graphTextures[slotName] = guid; });
+                            m_rebuildRequested = true;
+                        };
+                        if (auto button = weak.lock()) {
+                            ShowPicker(PickerSpecFor({".aetex", ".png"}), std::move(actions), button->rect());
+                        }
+                    };
+                    const std::string tip = "The picture for the graph's \"" + slotName +
+                                            "\" slot. Empty: a Scene Capture whose Texture Slot is \"" + slotName + "\" shows its view here.";
+                    add(slotName.c_str(), pick, tip.c_str());
+                }
+            }
+        }
+    }
 }
 
 } // namespace AE::Editor

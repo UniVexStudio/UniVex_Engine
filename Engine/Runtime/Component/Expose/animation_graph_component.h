@@ -20,6 +20,11 @@ inline constexpr std::size_t kMaximumAnimationGraphNodes = 256U;
 inline constexpr std::size_t kMaximumAnimationParameters = 128U;
 inline constexpr std::size_t kMaximumAnimationObjectInputs = 32U;
 inline constexpr std::size_t kMaximumAnimationTransitions = 128U;
+/// The most shared transition rules one state machine may keep.
+inline constexpr std::size_t kMaximumAnimationTransitionRules = 64U;
+/// The most events one state may carry, and the fastest a state may play.
+inline constexpr std::size_t kMaximumAnimationStateEvents = 16U;
+inline constexpr float kMaximumAnimationStateSpeed = 16.0F;
 inline constexpr std::size_t kMaximumAnimationNameBytes = 128U;
 inline constexpr std::size_t kMaximumAnimationTransitionConditions = 16U;
 /// LayeredBlend: most bone branches one node can name.
@@ -78,6 +83,12 @@ enum class AnimationGraphNodeKind : std::uint8_t {
     /// Plays the first input while the Bool `parameter` is true, the second while it is false,
     /// fading over `fadeSeconds` toward true and `fadeBackSeconds` back.
     BlendByBool,
+    /// Passes its input through and keeps the pose under the name `poseName`, so any number of Use
+    /// Pose nodes (in this graph or in a state's graph) can show the same pose without a second wire.
+    SavePose,
+    /// Shows the pose a Save Pose node with the same `poseName` kept. No inputs. The pose is made
+    /// once per step, at the weight of whoever asks first.
+    UsePose,
 };
 
 /// Where a Two Bone IK's effector or a Look At's target comes from.
@@ -213,8 +224,25 @@ struct AnimationGraphTransition final {
     bool interruptible = true;
     /// Off: kept, but never taken.
     bool enabled = true;
+    /// 0: this transition's own conditions, exit phase, start, fade, curve and interruptible. Above 0:
+    /// the machine's shared rule number `rule` (counting from 1) supplies those instead, so many
+    /// arrows can share one set of conditions and one crossfade.
+    std::uint32_t rule = 0U;
 
     [[nodiscard]] bool operator==(const AnimationGraphTransition&) const = default;
+};
+
+/// A set of transition settings made once and reused by many transitions of a StateMachine.
+struct AnimationTransitionRule final {
+    std::string name;
+    std::vector<AnimationTransitionCondition> conditions;
+    float exitPhase = -1.0F;
+    AnimationTransitionStart start = AnimationTransitionStart::Restart;
+    float fadeSeconds = 0.2F;
+    AnimationTransitionCurve curve = AnimationTransitionCurve::Linear;
+    bool interruptible = true;
+
+    [[nodiscard]] bool operator==(const AnimationTransitionRule&) const = default;
 };
 
 /// How a Blend Space turns its position into what plays.
@@ -241,6 +269,57 @@ struct AnimationBlendPoint final {
     bool loop = true;
 
     [[nodiscard]] bool operator==(const AnimationBlendPoint&) const = default;
+};
+
+/// What a state of a StateMachine is. A Conduit plays nothing: it is a stop on the way, so one set
+/// of conditions can guard many moves (many states lead into it, it leads on to a few).
+enum class AnimationStateKind : std::uint8_t {
+    State = 0,
+    Conduit,
+    /// Plays nothing: one box that stands for the states in `aliasOf`. A transition leaving the alias
+    /// can be taken from any of them, so one arrow does the work of several. Nothing moves into it.
+    Alias,
+};
+
+/// When a state runs one of its events.
+enum class AnimationStateEventWhen : std::uint8_t {
+    OnEnter = 0,
+    OnExit,
+    /// Every step the state is active.
+    OnUpdate,
+};
+
+/// What a state event does to a parameter.
+enum class AnimationStateEventAction : std::uint8_t {
+    /// Writes `value` to a Float parameter.
+    SetFloat = 0,
+    /// Turns a Bool parameter on (`value` at least 0.5) or off.
+    SetBool,
+    /// Fires a Trigger parameter.
+    Fire,
+};
+
+/// One thing a state does to a parameter when it is entered, left or updated.
+struct AnimationStateEvent final {
+    AnimationStateEventWhen when = AnimationStateEventWhen::OnEnter;
+    AnimationStateEventAction action = AnimationStateEventAction::SetFloat;
+    std::string parameter;
+    float value = 0.0F;
+
+    [[nodiscard]] bool operator==(const AnimationStateEvent&) const = default;
+};
+
+/// What a StateMachine keeps for one state besides what it plays. Kept by slot; a state with no
+/// entry is a plain State at normal speed with no events.
+struct AnimationStateSettings final {
+    AnimationStateKind kind = AnimationStateKind::State;
+    /// Playback rate of what the state plays, on top of the clips' own (1 normal, 0 freezes).
+    float speed = 1.0F;
+    std::vector<AnimationStateEvent> events;
+    /// Alias: the states (slots) it stands for.
+    std::vector<std::uint32_t> aliasOf;
+
+    [[nodiscard]] bool operator==(const AnimationStateSettings&) const = default;
 };
 
 struct AnimationGraphNode final {
@@ -296,6 +375,10 @@ struct AnimationGraphNode final {
     Math::Vector2 anyPosition{-240.0F, 120.0F};
     /// StateMachine: each state's name, by slot (empty: named after what it plays).
     std::vector<std::string> stateNames;
+    /// StateMachine: the shared transition rules transitions may point at (`AnimationGraphTransition::rule`).
+    std::vector<AnimationTransitionRule> transitionRules;
+    /// StateMachine: each state's kind, speed and events, by slot (fewer than states is fine).
+    std::vector<AnimationStateSettings> stateSettings;
     /// The graph the editor shows this node in when no wire says (a node not wired yet): a State
     /// Machine's id and the state's slot; 0 is the top tree. A wired node goes where its wire leads.
     std::uint32_t owner = 0U;
@@ -331,6 +414,8 @@ struct AnimationGraphNode final {
     /// OneShot: seconds to fade back out at the shot's end (`fadeSeconds` is the fade in).
     /// Negative: the same as the fade in.
     float fadeOutSeconds = -1.0F;
+    /// SavePose: the name the pose is kept under. UsePose: the name it looks for.
+    std::string poseName;
     /// OneShot: fires again on its own, `autoRestartDelaySeconds` after each shot ends.
     bool autoRestart = false;
     float autoRestartDelaySeconds = 1.0F;

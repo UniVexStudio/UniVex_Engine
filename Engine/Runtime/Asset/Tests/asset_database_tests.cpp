@@ -111,26 +111,26 @@ TEST(AssetDatabaseTest, RelocateMovedContent_RepointsEntriesToTheCurrentContentF
     std::filesystem::remove_all(root);
     const std::filesystem::path content = root / "NewHome" / "Content";
     std::filesystem::create_directories(content / "Props");
-    { std::ofstream(content / "Props" / "crate.aeentity") << "x"; }
-    { std::ofstream(content / "Props" / "taken.aeentity") << "x"; }
+    { std::ofstream(content / "Props" / "crate.aentity") << "x"; }
+    { std::ofstream(content / "Props" / "taken.aentity") << "x"; }
 
     AssetDatabase database;
     // An absolute path that does not exist, as the project's old home would not any more.
     const std::filesystem::path oldContent = root / "OldHome" / "MyGame" / "Content";
     // Registered while the project lived somewhere else: gone from there, present under today's Content.
-    const AssetGuid moved = database.Register(oldContent / "Props" / "crate.aeentity");
+    const AssetGuid moved = database.Register(oldContent / "Props" / "crate.aentity");
     // A relative entry belongs to its own package root, never to the process directory.
-    const AssetGuid relative = database.Register("Content/Props/crate.aeentity");
+    const AssetGuid relative = database.Register("Content/Props/crate.aentity");
     // The file at its current place already belongs to another GUID: this one is left alone.
-    const AssetGuid owner = database.Register(content / "Props" / "taken.aeentity");
-    const AssetGuid duplicate = database.Register(oldContent / "Props" / "taken.aeentity");
+    const AssetGuid owner = database.Register(content / "Props" / "taken.aentity");
+    const AssetGuid duplicate = database.Register(oldContent / "Props" / "taken.aentity");
 
     EXPECT_EQ(database.RelocateMovedContent(content), 1U);
-    EXPECT_EQ(database.Resolve(moved), (content / "Props" / "crate.aeentity").lexically_normal());
-    EXPECT_EQ(database.Resolve(relative), std::filesystem::path{"Content/Props/crate.aeentity"});
-    EXPECT_EQ(database.Resolve(owner), (content / "Props" / "taken.aeentity").lexically_normal());
-    EXPECT_EQ(database.Resolve(duplicate), (oldContent / "Props" / "taken.aeentity").lexically_normal());
-    EXPECT_EQ(database.Register(content / "Props" / "crate.aeentity"), moved)
+    EXPECT_EQ(database.Resolve(moved), (content / "Props" / "crate.aentity").lexically_normal());
+    EXPECT_EQ(database.Resolve(relative), std::filesystem::path{"Content/Props/crate.aentity"});
+    EXPECT_EQ(database.Resolve(owner), (content / "Props" / "taken.aentity").lexically_normal());
+    EXPECT_EQ(database.Resolve(duplicate), (oldContent / "Props" / "taken.aentity").lexically_normal());
+    EXPECT_EQ(database.Register(content / "Props" / "crate.aentity"), moved)
         << "the new path now maps back to the same GUID";
     EXPECT_EQ(database.RelocateMovedContent(content), 0U) << "nothing left to move";
     std::filesystem::remove_all(root);

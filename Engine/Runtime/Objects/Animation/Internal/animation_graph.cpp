@@ -3,6 +3,10 @@
 #include "animation_graph.h"
 
 #include "conformed_playback.h"
+#include "state_machine_alias.h"
+#include "state_machine_conduit.h"
+#include "state_machine_events.h"
+#include "state_machine_transition_rule.h"
 
 #include <algorithm>
 #include <array>
@@ -144,7 +148,7 @@ public:
     Evaluator(AnimationGraphComponent& tree, const AnimationClipResolver& clips,
                  const Skeleton3DComponent* const skeleton, const AnimationDriverComponent& mixer)
         : m_tree(tree), m_clips(clips), m_skeleton(skeleton), m_mixer(mixer),
-          m_visiting(tree.nodes.size(), 0U), m_resetVisited(tree.nodes.size(), 0U) {
+          m_visiting(tree.nodes.size(), 0U), m_resetVisited(tree.nodes.size(), 0U), m_poseCache(tree.nodes.size()) {
         for (std::size_t index = 0U; index < tree.nodes.size(); ++index) {
             m_indexById.emplace(tree.nodes[index].id, index);
         }
@@ -212,6 +216,37 @@ public:
                 return EvaluateLookAt(node, deltaSeconds, weight, phase);
             case Kind::BlendByBool:
                 return EvaluateBlendByBool(node, state, deltaSeconds, weight, phase);
+            case Kind::SavePose:
+                return EvaluateSavePose(index, node, deltaSeconds, weight, phase);
+            case Kind::UsePose:
+                return EvaluateUsePose(node, deltaSeconds, weight, phase);
+        }
+        return {};
+    }
+
+    /// Save Pose: its input passes through, and the result is kept for the rest of the step so every
+    /// Use Pose (and the wire out of it) shows the same pose without the input playing twice.
+    [[nodiscard]] Result EvaluateSavePose(const std::size_t index, const AnimationGraphNode& node,
+                                               const float deltaSeconds, const float weight,
+                                               const std::optional<float> phase) {
+        if (index < m_poseCache.size() && m_poseCache[index].has_value()) {
+            return *m_poseCache[index];
+        }
+        Result result = EvaluateInput(node, 0U, deltaSeconds, weight, phase);
+        if (index < m_poseCache.size()) {
+            m_poseCache[index] = result;
+        }
+        return result;
+    }
+
+    /// Use Pose: the pose of the Save Pose node with its name; nothing when there is none.
+    [[nodiscard]] Result EvaluateUsePose(const AnimationGraphNode& node, const float deltaSeconds, const float weight,
+                                              const std::optional<float> phase) {
+        for (std::size_t index = 0U; index < m_tree.nodes.size(); ++index) {
+            const AnimationGraphNode& saved = m_tree.nodes[index];
+            if (saved.kind == Kind::SavePose && saved.poseName == node.poseName) {
+                return Evaluate(index, deltaSeconds, weight, phase);
+            }
         }
         return {};
     }
@@ -725,7 +760,8 @@ private:
     /// The input a switching node (StateMachine, Select) shows: the active one, still crossfading
     /// from the one it left, or inertializing the difference from the pose it replaced.
     [[nodiscard]] Result PlayActiveInput(const AnimationGraphNode& node, AnimationGraphNodeState& state,
-                                               const float deltaSeconds, const float weight) {
+                                               const float deltaSeconds, const float weight,
+                                               const float activeRate = 1.0F, const float previousRate = 1.0F) {
         float fade = 1.0F;
         if (state.previousState != kAnyAnimationState) {
             state.fadeElapsedSeconds += deltaSeconds;
@@ -733,11 +769,11 @@ private:
                 state.fadeCurve, state.fadeSeconds > 0.0F ? std::min(state.fadeElapsedSeconds / state.fadeSeconds, 1.0F) : 1.0F);
         }
         state.stateSeconds += deltaSeconds;
-        Result result = EvaluateInput(node, state.activeState, deltaSeconds, weight * fade, std::nullopt);
+        Result result = EvaluateInput(node, state.activeState, deltaSeconds * activeRate, weight * fade, std::nullopt);
         const bool activeAtEnd = result.atEnd;
         if (state.previousState != kAnyAnimationState) {
             const Result previous =
-                EvaluateInput(node, state.previousState, deltaSeconds, weight * (1.0F - fade), std::nullopt);
+                EvaluateInput(node, state.previousState, deltaSeconds * previousRate, weight * (1.0F - fade), std::nullopt);
             result = Mix(previous, result, fade);
             if (fade >= 1.0F) {
                 state.previousState = kAnyAnimationState;
@@ -845,8 +881,14 @@ private:
             state.previousState = kAnyAnimationState;
             state.lastTransition = kAnyAnimationState;
             state.stateSeconds = 0.0F;
+            RunAnimationStateEvents(node, state.activeState, AnimationStateEventWhen::OnEnter, m_tree.parameters);
         }
-        const Result result = PlayActiveInput(node, state, deltaSeconds, weight);
+        const auto rateOf = [&node](const std::uint32_t slot) {
+            return slot == kAnyAnimationState ? 1.0F : std::max(AnimationStateSettingsOf(node, slot).speed, 0.0F);
+        };
+        const Result result = PlayActiveInput(node, state, deltaSeconds, weight, rateOf(state.activeState),
+                                              rateOf(state.previousState));
+        RunAnimationStateEvents(node, state.activeState, AnimationStateEventWhen::OnUpdate, m_tree.parameters);
         // A transition that may not be interrupted holds the machine until its fade is over.
         const bool handingOver = state.previousState != kAnyAnimationState || state.inertialSeconds > 0.0F;
         if (handingOver && !state.fadeInterruptible) {
@@ -856,20 +898,36 @@ private:
         // their priority. A move to the state already active is ignored, so an "any state"
         // transition cannot restart itself.
         for (std::size_t index = 0U; index < node.transitions.size(); ++index) {
-            const AnimationGraphTransition& transition = node.transitions[index];
-            const bool fromHere =
-                transition.fromState == kAnyAnimationState || transition.fromState == state.activeState;
+            std::optional<AnimationGraphTransition> shared;
+            const AnimationGraphTransition& transition = ResolveAnimationTransition(node, node.transitions[index], shared);
+            const bool fromHere = AnimationTransitionLeavesFrom(node, transition.fromState, state.activeState);
             if (!fromHere || transition.toState == state.activeState || !TransitionReady(transition, result)) {
                 continue;
             }
-            for (const AnimationTransitionCondition& test : transition.conditions) {
-                if (test.condition == AnimationCondition::Triggered) {
-                    static_cast<void>(ConsumeTrigger(test.parameter));
+            // A move into a conduit goes on through it: it is taken only when a way out is ready too.
+            const std::optional<AnimationConduitRoute> route = ResolveAnimationConduitRoute(
+                node, index, state.activeState, [&](const AnimationGraphTransition& onward) {
+                    std::optional<AnimationGraphTransition> onwardShared;
+                    return TransitionReady(ResolveAnimationTransition(node, onward, onwardShared), result);
+                });
+            if (!route.has_value()) {
+                continue;
+            }
+            for (const std::size_t taken : route->transitions) {
+                std::optional<AnimationGraphTransition> takenShared;
+                for (const AnimationTransitionCondition& test :
+                     ResolveAnimationTransition(node, node.transitions[taken], takenShared).conditions) {
+                    if (test.condition == AnimationCondition::Triggered) {
+                        static_cast<void>(ConsumeTrigger(test.parameter));
+                    }
                 }
             }
-            SwitchInput(node, state, transition.toState, transition.fadeSeconds, transition.start, result,
+            const std::uint32_t leaving = state.activeState;
+            SwitchInput(node, state, route->toState, transition.fadeSeconds, transition.start, result,
                            transition.curve, transition.interruptible);
             state.lastTransition = static_cast<std::uint32_t>(index);
+            RunAnimationStateEvents(node, leaving, AnimationStateEventWhen::OnExit, m_tree.parameters);
+            RunAnimationStateEvents(node, route->toState, AnimationStateEventWhen::OnEnter, m_tree.parameters);
             break;
         }
         return result;
@@ -1279,6 +1337,8 @@ private:
     std::unordered_map<std::size_t, std::vector<float>> m_masks;
     std::vector<std::uint8_t> m_visiting;
     std::vector<std::uint8_t> m_resetVisited;
+    /// Save Pose results made this step, by node index.
+    std::vector<std::optional<Result>> m_poseCache;
 };
 
 [[nodiscard]] std::uint64_t ComputeAnimationGraphTopologyHash(const AnimationGraphComponent& tree) noexcept {

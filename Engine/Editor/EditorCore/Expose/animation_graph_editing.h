@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -63,6 +64,12 @@ std::uint32_t AddAnimationGraphNode(std::vector<Scene::AnimationGraphNode>& node
 [[nodiscard]] bool CanConnectAnimationGraphNodes(const std::vector<Scene::AnimationGraphNode>& nodes,
                                                     std::uint32_t target, std::size_t slot, std::uint32_t source);
 
+/// Why a wire from `source` into input `slot` of `target` is refused, or empty when it is fine. `target` 0 stands
+/// for a state's Output Pose (which has no node of its own): anything that plays a pose may feed it. A pose feeds
+/// one input only, so a source that already feeds another input is refused with that said.
+[[nodiscard]] std::string AnimationGraphWireProblem(const std::vector<Scene::AnimationGraphNode>& nodes,
+                                                       std::uint32_t source, std::uint32_t target, std::size_t slot);
+
 /// Wires `source` into input `slot` of `target`. A node feeds one slot only, so a source already
 /// wired elsewhere moves here. Returns false, changing nothing, when CanConnect says no.
 bool ConnectAnimationGraphNodes(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t target,
@@ -105,6 +112,54 @@ bool SetAnimationStatePosition(std::vector<Scene::AnimationGraphNode>& nodes, st
 /// empty first state is used instead of adding one). Returns its slot, or nothing when full.
 std::optional<std::size_t> AddAnimationState(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
                                                 Math::Vector2 position);
+
+/// Applies `change` to transition `index` of `machine` the way the transition plays: when it uses a
+/// shared rule, the rule's settings are what `change` sees and what it changes (so every transition
+/// using the rule follows), while On/Off and the states stay the transition's own. False for a bad index.
+bool EditAnimationTransitionSettings(Scene::AnimationGraphNode& machine, std::size_t index,
+                                        const std::function<void(Scene::AnimationGraphTransition&)>& change);
+
+/// Makes a shared rule from transition `index`'s settings and points the transition at it. Returns
+/// the rule's number (from 1), or nothing when the machine already has the most.
+std::optional<std::uint32_t> MakeSharedAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes,
+                                                                std::uint32_t machine, std::size_t index);
+
+/// Points transition `index` at rule `rule` (from 1), or at its own settings with 0 - which keeps what
+/// it plays now, so nothing changes until it is edited. False for a bad machine, transition or rule.
+bool SetAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t index,
+                                  std::uint32_t rule);
+
+/// Deletes rule `rule` (from 1): the transitions using it keep its settings as their own.
+bool RemoveAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                     std::uint32_t rule);
+
+/// Adds a conduit state at `position`: it plays nothing, and many moves can route through it.
+/// Returns its slot, or nothing when full.
+std::optional<std::size_t> AddAnimationConduit(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                                  Math::Vector2 position);
+
+/// Adds an alias state at `position`: one box standing for several states, so a transition leaving it
+/// can be taken from any of them. Returns its slot, or nothing when full.
+std::optional<std::size_t> AddAnimationAlias(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                                Math::Vector2 position);
+
+/// Makes `member` (a plain state) one of the states alias `alias` stands for, or not. False for a bad
+/// machine, an `alias` that is not an alias, or a `member` that is not a plain state.
+bool SetAnimationAliasMember(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t alias,
+                                std::uint32_t member, bool on);
+
+/// Sets how fast state `slot` plays (0 freezes it). False for a bad machine or slot, or a speed
+/// that is negative, not finite or above the maximum.
+bool SetAnimationStateSpeed(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                               float speed);
+
+/// Adds an event to state `slot` (False when it has no parameter name, or the state has the most).
+bool AddAnimationStateEvent(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                               const Scene::AnimationStateEvent& event);
+
+/// Removes event `index` of state `slot`.
+bool RemoveAnimationStateEvent(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                                  std::size_t index);
 
 /// Adds a transition `from` (a state, or kAnyAnimationState) `to` a state, last in priority and
 /// with no conditions. Refuses a state to itself. Returns its index.

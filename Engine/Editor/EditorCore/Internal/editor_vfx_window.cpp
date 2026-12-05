@@ -771,6 +771,8 @@ std::uint64_t Editor::RenderVfxPreview(const Math::Vector2& size, Math::Vector2&
         ++state.studioFramingSerial;
         session.previewCameraResetPending = false;
     }
+    state.studioZoomSerial = session.previewZoomSerial;
+    state.studioZoomNotches = session.previewZoomNotches;
     state.studioView = true;
     state.entityAuthoringView = true;
     state.gameWorkspaceActive = false;

@@ -230,6 +230,11 @@ void EditorDetails::ShowPicker(const PickerSpec& spec, PickerActions actions, co
             {"Capsule", Scene::PrimitiveMeshKind::Capsule},
             {"Cylinder", Scene::PrimitiveMeshKind::Cylinder},
             {"Plane", Scene::PrimitiveMeshKind::Plane},
+            {"Quad", Scene::PrimitiveMeshKind::Quad},
+            {"Prism", Scene::PrimitiveMeshKind::Prism},
+            {"Pyramid", Scene::PrimitiveMeshKind::Pyramid},
+            {"Cone", Scene::PrimitiveMeshKind::Cone},
+            {"Torus", Scene::PrimitiveMeshKind::Torus},
         };
         for (const Shape& shape : kShapes) {
             const bool isCurrent = shared->currentShape.has_value() && *shared->currentShape == shape.kind;

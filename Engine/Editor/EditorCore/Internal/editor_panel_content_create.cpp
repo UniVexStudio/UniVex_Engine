@@ -242,7 +242,7 @@ std::optional<std::filesystem::path> Editor::RenameContentAsset(const std::files
         }
     }
     const std::string ext = LowerExtension(*target);
-    const bool isSceneOrEntityOrPrefab = (ext == ".aeentity" || ext == ".aeprefab" || ext == ".aescene");
+    const bool isSceneOrEntityOrPrefab = (ext == ".aentity" || ext == ".aeprefab" || ext == ".aescene");
 
     if (m_entityEditSession.has_value() && m_entityEditSession->assetPath == file) {
         m_entityEditSession->assetPath = *target;

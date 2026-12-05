@@ -174,6 +174,17 @@ private:
     };
     std::vector<ParameterRow> m_parameterRows;
     std::shared_ptr<prism::LogView> m_log;
+    /// The X / Y number fields of a Blend Space (in its node, and beside its view): refreshed each frame from whatever
+    /// moves them (the parameter, the red cross, the preview), so they always read where the cross is.
+    struct AxisLive final {
+        std::uint32_t id = 0U;
+        bool y = false;
+        bool side = false;
+        std::weak_ptr<prism::NumberField> field;
+    };
+    std::vector<AxisLive> m_axisLive;
+    [[nodiscard]] float AxisValue(const Graph& graph, const Node& node, bool y) const;
+    [[nodiscard]] prism::Ref<prism::NumberField> AxisField(const Node& node, bool y, bool side);
     /// Montage slots read from their files, by GUID (empty: unreadable).
     mutable std::unordered_map<std::uint64_t, std::string> m_montageSlots;
     std::vector<Node> m_clipboard;

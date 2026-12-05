@@ -391,6 +391,178 @@ TEST(AnimationGraphTest, TransitionsNeedAllTheirConditionsAndKeepTheTriggerUntil
     EXPECT_EQ(tree.nodeStates[1].lastTransition, 0U);
 }
 
+TEST(AnimationGraphTest, AMoveThroughAConduitWaitsForTheConduitsWayOut) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    tree.parameters = {AnimationParameter{"grounded", AnimationParameterType::Bool, 1.0F},
+                       AnimationParameter{"speed", AnimationParameterType::Float, 0.0F}};
+    AnimationGraphNode machine = GraphFixture::Node(2U, Kind::StateMachine, {3U, 0U, 4U});
+    machine.stateSettings.resize(3U);
+    machine.stateSettings[1].kind = AnimationStateKind::Conduit;
+    AnimationGraphTransition into;
+    into.fromState = 0U;
+    into.toState = 1U;
+    into.fadeSeconds = 0.0F;
+    into.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}};
+    AnimationGraphTransition onward;
+    onward.fromState = 1U;
+    onward.toState = 2U;
+    onward.fadeSeconds = 0.0F;
+    onward.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterGreater, "speed", 1.0F}};
+    machine.transitions = {into, onward};
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), machine,
+                  GraphFixture::ClipNode(3U, fixture.AddClip(0.0F), true, "Idle"),
+                  GraphFixture::ClipNode(4U, fixture.AddClip(10.0F), true, "Run")};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Idle") << "grounded, but the conduit has no open way on: nothing happens";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "speed", 2.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run") << "both tests hold: through the conduit in one step";
+}
+
+TEST(AnimationGraphTest, StateEventsSetParametersOnEnterUpdateAndExit) {
+    GraphFixture fixture;
+    AnimationGraphTransition go;
+    go.fromState = 0U;
+    go.toState = 1U;
+    go.fadeSeconds = 0.0F;
+    go.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}};
+    AnimationGraphComponent tree = TwoStateMachine(fixture, go);
+    tree.parameters.push_back(AnimationParameter{"log", AnimationParameterType::Float, 0.0F});
+    tree.nodes[1].stateSettings.resize(2U);
+    tree.nodes[1].stateSettings[0].events = {
+        AnimationStateEvent{AnimationStateEventWhen::OnEnter, AnimationStateEventAction::SetFloat, "log", 1.0F},
+        AnimationStateEvent{AnimationStateEventWhen::OnExit, AnimationStateEventAction::SetFloat, "log", 2.0F}};
+    tree.nodes[1].stateSettings[1].events = {
+        AnimationStateEvent{AnimationStateEventWhen::OnEnter, AnimationStateEventAction::SetFloat, "log", 3.0F},
+        AnimationStateEvent{AnimationStateEventWhen::OnUpdate, AnimationStateEventAction::SetFloat, "log", 4.0F}};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.parameters[3].value, 1.0F) << "the entry state's On Enter ran at the start";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "grounded", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run");
+    EXPECT_EQ(tree.parameters[3].value, 3.0F) << "Idle's On Exit (2), then Run's On Enter (3)";
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.parameters[3].value, 4.0F) << "Run's On Update every step";
+}
+
+TEST(AnimationGraphTest, ASavedPoseIsShownTwiceButPlaysOnce) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    // Output <- Blend2( Save "run" <- Run clip (10 m/s),  Use "run" ): both sides show the same pose.
+    AnimationGraphNode save = GraphFixture::Node(3U, Kind::SavePose, {4U});
+    save.poseName = "run";
+    AnimationGraphNode use = GraphFixture::Node(5U, Kind::UsePose);
+    use.poseName = "run";
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), GraphFixture::Node(2U, Kind::Blend2, {3U, 5U}), save,
+                  GraphFixture::ClipNode(4U, fixture.AddClip(10.0F), true, "Run"), use};
+    tree.nodes[1].value = 0.5F;
+    EXPECT_NEAR(fixture.Step(tree, 0.5F), 5.0F, 1e-3F) << "half a second of the clip, not a second's worth";
+    EXPECT_NEAR(fixture.Step(tree, 0.25F), 7.5F, 1e-3F) << "and it keeps playing once per step";
+}
+
+TEST(AnimationGraphTest, AUsePoseWithNoSavePoseShowsNothingAndTwoSavesWithOneNameAreRefused) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    AnimationGraphNode use = GraphFixture::Node(2U, Kind::UsePose);
+    use.poseName = "nothing";
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), use};
+    EXPECT_TRUE(IsAnimationGraphComponentValid(tree)) << DescribeAnimationGraphProblem(tree);
+    AnimationGraphNode a = GraphFixture::Node(3U, Kind::SavePose, {0U});
+    a.poseName = "same";
+    AnimationGraphNode b = a;
+    b.id = 4U;
+    tree.nodes.push_back(a);
+    tree.nodes.push_back(b);
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes.pop_back();
+    tree.nodes[1].poseName.clear();
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree)) << "a Use Pose needs a name";
+}
+
+TEST(AnimationGraphTest, ASharedRuleSuppliesTheConditionsAndFadeOfEveryTransitionUsingIt) {
+    GraphFixture fixture;
+    AnimationGraphTransition go;
+    go.fromState = 0U;
+    go.toState = 1U;
+    go.rule = 1U; // its own (empty) conditions and fade are not used
+    go.fadeSeconds = 5.0F;
+    AnimationGraphComponent tree = TwoStateMachine(fixture, go);
+    tree.nodes[1].transitionRules = {AnimationTransitionRule{
+        "Grounded cut", {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}}, -1.0F,
+        AnimationTransitionStart::Restart, 0.0F, AnimationTransitionCurve::Linear, true}};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Idle") << "the rule's condition does not hold, though the transition has none";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "grounded", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run");
+    EXPECT_EQ(tree.nodeStates[1].previousState, kAnyAnimationState) << "the rule's fade is 0: a cut, not the transition's 5 s";
+    tree.nodes[1].transitions[0].rule = 2U; // no such rule
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+}
+
+TEST(AnimationGraphTest, AnAliasLetsOneArrowLeaveSeveralStates) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    tree.parameters = {AnimationParameter{"hit", AnimationParameterType::Trigger, 0.0F}};
+    // 0 Idle, 1 Walk, 2 Stagger, 3 Alias(Idle, Walk). One arrow from the alias to Stagger.
+    AnimationGraphNode machine = GraphFixture::Node(2U, Kind::StateMachine, {3U, 4U, 5U, 0U});
+    machine.stateSettings.resize(4U);
+    machine.stateSettings[3].kind = AnimationStateKind::Alias;
+    machine.stateSettings[3].aliasOf = {0U, 1U};
+    AnimationGraphTransition flinch;
+    flinch.fromState = 3U;
+    flinch.toState = 2U;
+    flinch.fadeSeconds = 0.0F;
+    flinch.conditions = {AnimationTransitionCondition{AnimationCondition::Triggered, "hit", 0.0F}};
+    AnimationGraphTransition recover;
+    recover.fromState = 2U;
+    recover.toState = 1U;
+    recover.fadeSeconds = 0.0F;
+    recover.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "never", 0.0F}};
+    machine.transitions = {flinch, recover};
+    machine.entryState = 1U; // Walk
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), machine,
+                  GraphFixture::ClipNode(3U, fixture.AddClip(0.0F), true, "Idle"),
+                  GraphFixture::ClipNode(4U, fixture.AddClip(2.0F), true, "Walk"),
+                  GraphFixture::ClipNode(5U, fixture.AddClip(0.0F), true, "Stagger")};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Walk");
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "hit", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Stagger") << "from Walk, which the alias stands for";
+    // Stagger is not in the alias: the arrow does not apply there.
+    tree.nodes[1].transitions[1].conditions.clear();
+    tree.nodes[1].transitions[1].enabled = false;
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "hit", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Stagger");
+    // Nothing may move into an alias; an alias that stands for a conduit or itself is refused.
+    tree.nodes[1].transitions[1].toState = 3U;
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes[1].transitions[1].toState = 1U;
+    tree.nodes[1].stateSettings[3].aliasOf = {3U};
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes[1].stateSettings[3].aliasOf = {0U};
+    tree.nodes[1].entryState = 3U;
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree)) << "the entry state must be a plain state";
+}
+
+TEST(AnimationGraphTest, AStatesSpeedScalesWhatItPlays) {
+    GraphFixture fixture;
+    AnimationGraphTransition never;
+    never.fromState = 0U;
+    never.toState = 1U;
+    never.enabled = false;
+    AnimationGraphComponent tree = TwoStateMachine(fixture, never);
+    tree.nodes[1].entryState = 1U; // Run, 10 m per second
+    tree.nodes[1].stateSettings.resize(2U);
+    tree.nodes[1].stateSettings[1].speed = 0.5F;
+    EXPECT_NEAR(fixture.Step(tree, 0.2F), 1.0F, 1e-3F) << "half speed: 0.2 s covers 1 m, not 2";
+    tree.nodes[1].stateSettings[1].speed = 0.0F;
+    EXPECT_NEAR(fixture.Step(tree, 0.2F), 1.0F, 1e-3F) << "frozen";
+}
+
 TEST(AnimationGraphTest, AnOffTransitionIsNeverTaken) {
     GraphFixture fixture;
     AnimationGraphTransition go;
