@@ -3803,6 +3803,52 @@ static void testNarrowButtonClipping() {
   CHECK(!leakedOutside);
 }
 
+// The wheel and a touch drag scroll the way every scroller does: the wheel up (and a finger dragged down) shows
+// what is above, the wheel down (and a finger dragged up) shows what is below. An inspector, which is a ScrollView
+// of rows, is no exception.
+static void testScrollDirection(Application& app, TestPlatform& plat) {
+  SECTION("scroll_direction");
+  plat.single = false;
+  app.hostResize(320, 200);
+  auto list = vbox(4.0f);
+  for (int i = 0; i < 20; ++i) {
+    auto row = make<Button>("Row " + std::to_string(i));
+    row->setFixedHeight(32.0f);
+    list->add(row);
+  }
+  auto scroll = make<ScrollView>();
+  scroll->setContent(list);
+  app.setRoot(scroll);
+  app.tick();
+  app.render();
+  const Vec2 over{100.0f, 100.0f};
+  app.hostMouseMove(over);
+  CHECK(scroll->scroll() == 0.0f);
+  app.hostMouseWheel(over, {0.0f, -2.0f});    // the wheel down: further into the list
+  CHECK(scroll->scroll() > 0.0f);
+  const float down = scroll->scroll();
+  app.hostMouseWheel(over, {0.0f, 1.0f});     // the wheel up: back towards the top
+  CHECK(scroll->scroll() < down);
+  app.hostMouseWheel(over, {0.0f, 50.0f});
+  CHECK(scroll->scroll() == 0.0f);            // and never past the top
+  // A ScrollBox (the other scroller) agrees.
+  ScrollBox box;
+  box.setContent(make<Spacer>(300, 800));
+  box.measure({200.0f, 400.0f});
+  box.arrange(Rect(0, 0, 200, 400));
+  MouseEvent wheelDown;
+  wheelDown.pos = {50.0f, 50.0f};
+  wheelDown.wheel = {0.0f, -3.0f};
+  box.onMouseWheel(wheelDown);
+  CHECK(box.scrollOffset().y > 0.0f);
+  const float boxDown = box.scrollOffset().y;
+  MouseEvent wheelUp = wheelDown;
+  wheelUp.wheel = {0.0f, 1.0f};
+  box.onMouseWheel(wheelUp);
+  CHECK(box.scrollOffset().y < boxDown);
+  app.hostResize(600, 400);
+}
+
 static void testTouchScrollViewDragAndButtonCancel(Application& app, TestPlatform& plat) {
   SECTION("touch_scroll_drag_and_button_cancel");
   plat.single = true;
@@ -4138,6 +4184,7 @@ int main(int argc, char** argv) {
   testTypedNumberField(app);
   testNarrowButtonClipping();
   testTouchScrollViewDragAndButtonCancel(app, *plat);
+  testScrollDirection(app, *plat);
   testRetinaGpuBatchAndFlingScroll(app, *plat);
   testGhostTouchAndSmoothSplitterResize(app, *plat);
   testDocking(app);
