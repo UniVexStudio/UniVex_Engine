@@ -41,7 +41,8 @@ pub struct PdBuildInput {
     pub sample_count: u32,
     pub clip_count: u32,
     pub sample_rate: f32,
-    pub reserved: u32,
+    /// `PD_BUILD_PRENORMALIZED` or zero.
+    pub flags: u32,
     pub layout_hash: u64,
     pub metadata_len: u64,
     pub features: *const f32,
@@ -54,7 +55,13 @@ pub struct PdBuildInput {
     pub index_len: u64,
     pub index_kind: u32,
     pub index_reserved: u32,
+    /// With `PD_BUILD_PRENORMALIZED`: `dims` means and `dims` stds kept as they are; otherwise ignored (may be null).
+    pub means: *const f32,
+    pub stds: *const f32,
 }
+
+/// `features` already hold stored values; `means` and `stds` are written to the dimension table unchanged.
+pub const PD_BUILD_PRENORMALIZED: u32 = 1;
 
 #[repr(C)]
 #[derive(Clone, Copy, Default)]
@@ -361,6 +368,18 @@ pub unsafe extern "C" fn pd_database_build(input: *const PdBuildInput, out_image
         Ok(out) => out,
         Err(code) => return code,
     };
+    if raw.flags & !PD_BUILD_PRENORMALIZED != 0 {
+        return PD_ERR_BAD_ARG;
+    }
+    let fixed = if raw.flags & PD_BUILD_PRENORMALIZED != 0 {
+        // SAFETY: `means` and `stds` hold `dims` values when the flag is set (the caller's contract).
+        match unsafe { (borrow(raw.means, raw.dims as usize), borrow(raw.stds, raw.dims as usize)) } {
+            (Ok(means), Ok(stds)) => Some((means, stds)),
+            (Err(code), _) | (_, Err(code)) => return code,
+        }
+    } else {
+        None
+    };
     let input = BuildInput {
         dims: raw.dims,
         quantization: raw.quantization,
@@ -376,6 +395,7 @@ pub unsafe extern "C" fn pd_database_build(input: *const PdBuildInput, out_image
         metadata,
         index_kind: raw.index_kind,
         index,
+        fixed,
     };
     match database::build(&input, out) {
         Ok(written) => {
@@ -442,7 +462,7 @@ mod tests {
     fn struct_sizes_match_what_the_cpp_side_declares() {
         let mut sizes = [0u64; 6];
         assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 6), PD_OK);
-        assert_eq!(sizes, [16, 40, 112, 112, 56, 24]);
+        assert_eq!(sizes, [16, 40, 128, 112, 56, 24]);
         assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 5), PD_ERR_CAPACITY);
         assert_eq!(pd_struct_sizes(null_mut(), 6), PD_ERR_NULL);
         assert_eq!(pd_abi_version(), ABI_VERSION);
@@ -495,7 +515,7 @@ mod tests {
             sample_count: rows,
             clip_count: 1,
             sample_rate: 10.0,
-            reserved: 0,
+            flags: 0,
             layout_hash: 42,
             metadata_len: metadata.len() as u64,
             features: kept.as_ptr(),
@@ -508,6 +528,8 @@ mod tests {
             index_len: 0,
             index_kind: 0,
             index_reserved: 0,
+            means: core::ptr::null(),
+            stds: core::ptr::null(),
         };
         let mut size = 0u64;
         assert_eq!(unsafe { pd_database_image_size(dims, database::QUANT_F16, rows, 4, 0, &mut size) }, PD_OK);

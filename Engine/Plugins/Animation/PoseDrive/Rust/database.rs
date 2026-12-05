@@ -128,6 +128,10 @@ pub struct BuildInput<'a> {
     /// `INDEX_NONE`, or the kind of the index in `index` (built by `search::build_kd_tree` / `build_vp_tree`).
     pub index_kind: u32,
     pub index: &'a [u8],
+    /// `None`: `features` are raw values and the writer works out each dimension's mean and spread. `Some((means,
+    /// stds))`: `features` are already stored values (`((x - mean) / std) * weight`) and the writer keeps these
+    /// means and stds in the dimension table as they are. Used to extend a database without moving its rows.
+    pub fixed: Option<(&'a [f32], &'a [f32])>,
 }
 
 /// The padded row length for `dims` values.
@@ -250,6 +254,17 @@ pub fn build(input: &BuildInput, out: &mut [u8]) -> Result<usize, i32> {
     if !(all_finite(input.features) && all_finite(input.weights) && all_finite(input.sample_time)) {
         return Err(PD_ERR_NON_FINITE);
     }
+    if let Some((means, stds)) = input.fixed {
+        if means.len() != dims || stds.len() != dims {
+            return Err(PD_ERR_BAD_ARG);
+        }
+        if !all_finite(means) || !all_finite(stds) {
+            return Err(PD_ERR_NON_FINITE);
+        }
+        if stds.iter().any(|s| *s <= 0.0) {
+            return Err(PD_ERR_BAD_ARG);
+        }
+    }
     if input.weights.iter().any(|w| *w < 0.0) || input.sample_time.iter().any(|t| *t < 0.0) {
         return Err(PD_ERR_BAD_ARG);
     }
@@ -264,30 +279,39 @@ pub fn build(input: &BuildInput, out: &mut [u8]) -> Result<usize, i32> {
         *byte = 0;
     }
 
-    // Normalization parameters: mean and population standard deviation of each dimension, in f64.
-    let mut sum = [0.0f64; MAX_DIMENSIONS];
-    for row in input.features.chunks_exact(dims) {
-        for (d, value) in row.iter().enumerate() {
-            sum[d] += *value as f64;
-        }
-    }
     let mut mean = [0.0f32; MAX_DIMENSIONS];
-    for d in 0..dims {
-        mean[d] = (sum[d] / count as f64) as f32;
-    }
-    let mut squares = [0.0f64; MAX_DIMENSIONS];
-    for row in input.features.chunks_exact(dims) {
-        for (d, value) in row.iter().enumerate() {
-            let delta = *value as f64 - mean[d] as f64;
-            squares[d] += delta * delta;
+    let mut std = [1.0f32; MAX_DIMENSIONS];
+    if let Some((means, stds)) = input.fixed {
+        mean[..dims].copy_from_slice(means);
+        std[..dims].copy_from_slice(stds);
+    } else {
+        // Normalization parameters: mean and population standard deviation of each dimension, in f64.
+        let mut sum = [0.0f64; MAX_DIMENSIONS];
+        for row in input.features.chunks_exact(dims) {
+            for (d, value) in row.iter().enumerate() {
+                sum[d] += *value as f64;
+            }
+        }
+        for d in 0..dims {
+            mean[d] = (sum[d] / count as f64) as f32;
+        }
+        let mut squares = [0.0f64; MAX_DIMENSIONS];
+        for row in input.features.chunks_exact(dims) {
+            for (d, value) in row.iter().enumerate() {
+                let delta = *value as f64 - mean[d] as f64;
+                squares[d] += delta * delta;
+            }
+        }
+        for d in 0..dims {
+            let spread = sqrt_f64(squares[d] / count as f64) as f32;
+            std[d] = if spread >= MIN_STD { spread } else { 1.0 };
         }
     }
-    let mut std = [1.0f32; MAX_DIMENSIONS];
-    for d in 0..dims {
-        let spread = sqrt_f64(squares[d] / count as f64) as f32;
-        std[d] = if spread >= MIN_STD { spread } else { 1.0 };
-    }
-    let normalized = |row: usize, d: usize| ((input.features[row * dims + d] - mean[d]) / std[d]) * input.weights[d];
+    let fixed = input.fixed.is_some();
+    let normalized = |row: usize, d: usize| {
+        let value = input.features[row * dims + d];
+        if fixed { value } else { ((value - mean[d]) / std[d]) * input.weights[d] }
+    };
 
     // The 8-bit range of each dimension.
     let mut q_min = [0.0f32; MAX_DIMENSIONS];
@@ -582,6 +606,7 @@ mod tests {
             metadata: &d.metadata,
             index_kind: INDEX_NONE,
             index: &[],
+            fixed: None,
         }
     }
 
@@ -856,11 +881,49 @@ mod tests {
             metadata: &[],
             index_kind: INDEX_NONE,
             index: &[],
+            fixed: None,
         };
         assert_eq!(build(&one, &mut image), Ok(image_len));
         let info = validate(&image).unwrap();
         let mut row = [9.0f32; 2];
         read_row(&image, &info, 0, &mut row).unwrap();
         assert_eq!(row, [0.0, 0.0]); // one sample: every dimension is constant
+    }
+
+    #[test]
+    fn fixed_normalization_rewrites_an_image_unchanged() {
+        let d = data();
+        for quantization in [QUANT_F32, QUANT_F16] {
+            let original = built(&d, quantization);
+            let info = parse_structure(&original).unwrap();
+            let mut rows = Vec::new();
+            let mut row = [0.0f32; DIMS];
+            for index in 0..SAMPLES {
+                read_row(&original, &info, index, &mut row).unwrap();
+                rows.extend_from_slice(&row);
+            }
+            let means: Vec<f32> = (0..DIMS).map(|dim| dim_entry(&original, &info, dim).unwrap().mean).collect();
+            let stds: Vec<f32> = (0..DIMS).map(|dim| dim_entry(&original, &info, dim).unwrap().std).collect();
+            let rewritten_input = BuildInput { features: &rows, fixed: Some((&means, &stds)), ..input(&d, quantization) };
+            let mut again = vec![0u8; original.len()];
+            assert_eq!(build(&rewritten_input, &mut again), Ok(original.len()));
+            assert_eq!(again, original, "quantization {quantization}");
+        }
+    }
+
+    #[test]
+    fn fixed_normalization_checks_its_arguments() {
+        let d = data();
+        let means = [0.0f32; DIMS];
+        let stds = [1.0f32; DIMS];
+        let mut out = vec![0u8; 1 << 16];
+        let base = input(&d, QUANT_F32);
+        assert_eq!(build(&BuildInput { fixed: Some((&means[..DIMS - 1], &stds)), ..input(&d, QUANT_F32) }, &mut out), Err(PD_ERR_BAD_ARG));
+        let zero = [0.0f32; DIMS];
+        assert_eq!(build(&BuildInput { fixed: Some((&means, &zero)), ..input(&d, QUANT_F32) }, &mut out), Err(PD_ERR_BAD_ARG));
+        let mut bad = means;
+        bad[1] = f32::NAN;
+        assert_eq!(build(&BuildInput { fixed: Some((&bad, &stds)), ..input(&d, QUANT_F32) }, &mut out), Err(PD_ERR_NON_FINITE));
+        assert!(build(&BuildInput { fixed: Some((&means, &stds)), ..base }, &mut out).is_ok());
     }
 }

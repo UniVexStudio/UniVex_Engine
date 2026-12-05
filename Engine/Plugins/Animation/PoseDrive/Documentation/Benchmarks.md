@@ -98,3 +98,20 @@ One search call over 8 samples (call overhead plus a trivial scan), nanoseconds:
   hardware.
 - Single thread only. Scaling across threads comes from the engine scheduler and was not measured.
 - Timings were taken on a shared virtual machine; treat differences under about 20 percent as noise.
+
+## Half-float rows (added after the first run)
+
+AVX2 now reads half-float rows directly through F16C instead of decoding each row into a scratch buffer first. One
+extra run at 100k samples, 64 dimensions, manifold data, same machine and method as above:
+
+| samples | dims | data | quant | backend | kernel | p50 us | p95 us | p99 us | rows evaluated |
+|---|---|---|---|---|---|---|---|---|---|
+| 100000 | 64 | manifold | f16 | linear | scalar | 21254.2 | 21552.9 | 25011.0 | 100000.0 |
+| 100000 | 64 | manifold | f16 | linear | avx2 | 945.1 | 995.6 | 1009.3 | 100000.0 |
+| 100000 | 64 | manifold | f16 | kd-tree | avx2 | 3937.1 | 6580.9 | 8337.5 | 86837.1 |
+| 100000 | 64 | manifold | f16 | vp-tree | avx2 | 358.4 | 600.8 | 733.5 | 7323.3 |
+
+The scalar f16 row is slow because it decodes every value in software; the AVX2 figure is 22x faster than that. The
+older AVX2 path for f16 (decode to scratch, then the f32 kernel) was not re-measured, so no claim is made against it.
+The NEON build still decodes f16 rows to scratch (the half-float intrinsics are unstable in stable Rust); that path is
+untested on hardware.

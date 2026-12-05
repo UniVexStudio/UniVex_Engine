@@ -93,6 +93,22 @@ fn x86_has_avx2_fma() -> bool {
     leaf7.ebx & (1 << 5) != 0
 }
 
+/// F16C converts half floats in hardware; CPUID leaf 1, ECX bit 29. Only asked once AVX2 is known to be usable.
+#[cfg(target_arch = "x86_64")]
+fn x86_has_f16c() -> bool {
+    core::arch::x86_64::__cpuid(1).ecx & (1 << 29) != 0
+}
+
+/// Whether the best kernel can read half-float rows directly (otherwise they are decoded into a scratch row first).
+pub fn f16_in_kernel() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        return best_kernel() == Kernel::Avx2 && x86_has_f16c();
+    }
+    #[allow(unreachable_code)]
+    false
+}
+
 static KERNEL_CACHE: AtomicU8 = AtomicU8::new(0);
 
 /// The best kernel this CPU runs.
@@ -238,6 +254,32 @@ mod avx2 {
     }
 
     /// # Safety
+    /// AVX2, FMA and F16C must be available; `n` is a multiple of 16; `query` is readable for `n` f32 values and `row`
+    /// for `n` half floats (rows may be unaligned).
+    #[target_feature(enable = "avx2,fma,f16c")]
+    pub unsafe fn f16_distance(query: *const f32, row: *const u8, n: usize, bound: f32) -> f32 {
+        let mut a0 = _mm256_setzero_ps();
+        let mut a1 = _mm256_setzero_ps();
+        let mut i = 0;
+        while i < n {
+            let h0 = _mm_loadu_si128(row.add(i * 2) as *const __m128i);
+            let h1 = _mm_loadu_si128(row.add(i * 2 + 16) as *const __m128i);
+            let d0 = _mm256_sub_ps(_mm256_loadu_ps(query.add(i)), _mm256_cvtph_ps(h0));
+            let d1 = _mm256_sub_ps(_mm256_loadu_ps(query.add(i + 8)), _mm256_cvtph_ps(h1));
+            a0 = _mm256_fmadd_ps(d0, d0, a0);
+            a1 = _mm256_fmadd_ps(d1, d1, a1);
+            i += 16;
+            if i % 32 == 0 && i < n {
+                let sum = hsum(_mm256_add_ps(a0, a1));
+                if sum > bound {
+                    return sum;
+                }
+            }
+        }
+        hsum(_mm256_add_ps(a0, a1))
+    }
+
+    /// # Safety
     /// AVX2 and FMA must be available; `query`, `qmin`, `qstep` are readable for `n` f32 values, `row` for `n` bytes.
     #[target_feature(enable = "avx2,fma")]
     pub unsafe fn u8_distance(query: *const f32, row: *const u8, n: usize, qmin: *const f32, qstep: *const f32, bound: f32) -> f32 {
@@ -351,6 +393,7 @@ struct Source<'a> {
     dims: usize,
     stride: usize,
     kernel: Kernel,
+    f16c: bool,
     qmin: Buf,
     qstep: Buf,
 }
@@ -381,7 +424,7 @@ impl<'a> Source<'a> {
                 qstep[d] = entry.q_step;
             }
         }
-        Ok(Source { data, info, dims, stride, kernel, qmin, qstep })
+        Ok(Source { data, info, dims, stride, kernel, f16c: kernel == Kernel::Avx2 && f16_in_kernel(), qmin, qstep })
     }
 
     fn element(&self) -> usize {
@@ -442,6 +485,19 @@ impl<'a> Source<'a> {
                     #[cfg(target_arch = "aarch64")]
                     Kernel::Neon => unsafe { neon::u8_distance(query.as_ptr(), pointer, self.dims, self.qmin.as_ptr(), self.qstep.as_ptr(), bound) },
                     _ => unsafe { u8_scalar(query.as_ptr(), pointer, self.dims, self.qmin.as_ptr(), self.qstep.as_ptr(), bound) },
+                }
+            }
+            _ if self.f16c => {
+                #[cfg(target_arch = "x86_64")]
+                {
+                    // SAFETY: `new` checked the row lies inside `data`; `f16c` is only set when the CPU has F16C
+                    // with AVX2 and FMA; `stride` is a multiple of 16 and `query` holds `stride` values.
+                    let pointer = unsafe { self.data.as_ptr().add(at) };
+                    return unsafe { avx2::f16_distance(query.as_ptr(), pointer, self.stride, bound) };
+                }
+                #[allow(unreachable_code)]
+                {
+                    unreachable!("f16c is only set on x86-64")
                 }
             }
             _ => {
@@ -945,6 +1001,7 @@ mod tests {
             metadata: &[],
             index_kind: $index_kind,
             index: $index,
+            fixed: None,
                 }
             };
         }
@@ -1092,7 +1149,7 @@ mod tests {
             let mut plain = vec![0u8; size];
             let input = |kind: u32, index: &'static [u8]| BuildInput {
                 dims: dims as u32, quantization: QUANT_F32, sample_count: rows as u32, clip_count: 1, sample_rate: 30.0, layout_hash: 1,
-                features: &data, weights: &weights, sample_clip: &clip, sample_time: &time, sample_tags: &tags, metadata: &[], index_kind: kind, index,
+                features: &data, weights: &weights, sample_clip: &clip, sample_time: &time, sample_tags: &tags, metadata: &[], index_kind: kind, index, fixed: None,
             };
             build(&input(INDEX_NONE, &[]), &mut plain).unwrap();
             let info = validate(&plain).unwrap();
@@ -1199,5 +1256,13 @@ mod tests {
         let mut dist = [0f32; MAX_K];
         let stats = search(&image, &info, &Query { values: &query, k: 5, filter: Filter { require_all: 0x100, require_any: 0, forbid: 0 } }, 0, 0, &mut rows, &mut dist).unwrap();
         assert_eq!(stats.found, 0);
+    }
+
+    #[test]
+    fn half_float_rows_are_read_in_the_kernel_only_where_the_cpu_can() {
+        // The scalar and NEON kernels decode to a scratch row; only AVX2 with F16C reads the halves directly.
+        if best_kernel() != Kernel::Avx2 {
+            assert!(!f16_in_kernel());
+        }
     }
 }

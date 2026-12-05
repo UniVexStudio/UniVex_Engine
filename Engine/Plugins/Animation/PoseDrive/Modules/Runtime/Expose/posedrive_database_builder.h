@@ -92,6 +92,12 @@ enum class BuildCode : std::uint8_t {
     NoUsableSamples,
     NativeFailure,
     InvalidImage,
+    /// An update names a clip the database does not hold.
+    UnknownClip,
+    /// An update would leave two clips with the same id.
+    DuplicateClip,
+    /// An update was given a database that is not loaded.
+    NotLoaded,
 };
 
 struct BuildResult final {
@@ -102,6 +108,11 @@ struct BuildResult final {
     /// Samples written, and samples left out because an offset fell off the end of a clip that does not loop.
     std::uint32_t samples = 0U;
     std::uint32_t droppedSamples = 0U;
+    /// For an update: samples carried over unchanged from the old database, and samples removed with their clips.
+    std::uint32_t keptSamples = 0U;
+    std::uint32_t removedSamples = 0U;
+    /// For an update of an 8-bit database: the carried-over rows were requantized onto the new value ranges.
+    bool requantized = false;
     /// The index the database carries, and (for `IndexChoice::Auto`) the timings that chose it.
     Native::IndexKind index = Native::IndexKind::None;
     std::vector<BackendTiming> timings;
@@ -117,5 +128,19 @@ struct BuildResult final {
 /// Builds a database. `outDatabase` is replaced only on success.
 [[nodiscard]] BuildResult BuildPoseDatabase(const PoseSchema& schema, std::span<const BuildClip> clips,
                                             const BuildOptions& options, PoseDatabase& outDatabase);
+
+/// Changes a database without extracting its other clips again: drops the samples of the clips in `removeClips` (by
+/// clip id) and adds the samples of `addClips`, which are extracted with the database's own schema. `outDatabase` is
+/// replaced only on success, and `existing` is not touched.
+///
+/// The carried-over rows keep their stored values and the database keeps its normalization (each dimension's mean,
+/// spread and weight), so a search against the old and the new database measures distance the same way. Float rows are
+/// carried over bit for bit; 8-bit rows are requantized onto the new value range (`BuildResult::requantized`). The
+/// normalization is not refreshed to fit the added clips: rebuild from the clips when the content has drifted far from
+/// what the database was first built from. The quantization of the result is the old database's (`options.quantization`
+/// is ignored); `options.index` chooses the search index of the result as in a full build.
+[[nodiscard]] BuildResult UpdatePoseDatabase(const PoseDatabase& existing, std::span<const BuildClip> addClips,
+                                             std::span<const std::string> removeClips, const BuildOptions& options,
+                                             PoseDatabase& outDatabase);
 
 } // namespace AE::PoseDrive

@@ -124,6 +124,120 @@ void PoseSkeleton(const Asset::AnimationClipAsset& clip, const ClipRig& rig, con
 }
 
 
+/// What extracting clips adds up to: the raw feature rows and the per-sample bookkeeping.
+struct RowSink final {
+    std::vector<float> features;
+    std::vector<std::uint32_t> sampleClip;
+    std::vector<float> sampleTime;
+    std::vector<std::uint32_t> sampleTags;
+    std::uint32_t dropped = 0U;
+};
+
+/// Poses one clip, extracts its rows and appends them to `sink` as clip number `clipIndex`. `index` is the clip's
+/// position in the caller's list, for error reports. Returns an Ok result or the failure.
+[[nodiscard]] BuildResult AppendClip(const PoseSchema& schema, const CompiledSchema& compiled, const BuildClip& entry,
+                                     const std::int32_t index, const std::uint32_t clipIndex,
+                                     const BuildOptions& options, const std::uint32_t allowedTags, RowSink& sink,
+                                     std::vector<WorldBone>& world) {
+    const std::uint32_t dims = compiled.dimensions;
+    if (entry.clip == nullptr || !Asset::IsAnimationClipAssetValid(*entry.clip) || entry.clip->clipId.empty()) {
+        return Fail(BuildCode::InvalidClip, "The clip is missing, invalid or has no id.", index);
+    }
+    const Asset::AnimationClipAsset& clip = *entry.clip;
+    if (!clip.IsSkeletal() || clip.rest.empty()) {
+        return Fail(BuildCode::InvalidClip, "The clip has no skeleton tracks or no rest pose.", index);
+    }
+    if (options.requireConformed && !clip.conformed) {
+        return Fail(BuildCode::ClipNotConformed, "The clip is not conformed to the Humanoid.", index);
+    }
+    if ((entry.tags & ~allowedTags) != 0U) {
+        return Fail(BuildCode::InvalidTags, "The clip carries a tag the schema does not have.", index);
+    }
+    for (const TagRange& range : entry.ranges) {
+        if ((range.tags & ~allowedTags) != 0U || !std::isfinite(range.startSeconds) ||
+            !std::isfinite(range.endSeconds) || range.endSeconds < range.startSeconds) {
+            return Fail(BuildCode::InvalidTags, "A tag range is malformed or uses a tag the schema does not have.",
+                        index);
+        }
+    }
+    ClipRig rig;
+    std::string problem;
+    if (!ResolveRig(clip, schema, compiled, rig, problem)) {
+        return Fail(BuildCode::MissingJoint, problem, index);
+    }
+
+    const std::uint32_t count = SampleCountFor(clip.durationSeconds, schema.sampleRate, entry.looping);
+    if (static_cast<std::uint64_t>(sink.sampleClip.size()) + count > options.maxSamples) {
+        return Fail(BuildCode::TooManySamples, "The database would hold more than " +
+                                                    std::to_string(options.maxSamples) + " samples.", index);
+    }
+
+    std::vector<float> rootPosition;
+    std::vector<float> rootForward;
+    std::vector<float> jointPosition;
+    rootPosition.reserve(static_cast<std::size_t>(count) * 3U);
+    rootForward.reserve(static_cast<std::size_t>(count) * 2U);
+    jointPosition.reserve(static_cast<std::size_t>(count) * rig.jointBones.size() * 3U);
+    float lastX = 0.0F;
+    float lastZ = 1.0F;
+    for (std::uint32_t i = 0U; i < count; ++i) {
+        const double time = static_cast<double>(i) / static_cast<double>(schema.sampleRate);
+        PoseSkeleton(clip, rig, time, world);
+        const WorldBone& root = world[rig.rootBone];
+        const Math::Vector3 facing = Math::RotateVector(root.rotation, schema.forwardAxis);
+        if (!Math::IsFinite(root.position) || !Math::IsFinite(facing)) {
+            return Fail(BuildCode::InvalidClip, "The clip poses the root at a non-finite value.", index);
+        }
+        const float length = std::sqrt(facing.x * facing.x + facing.z * facing.z);
+        if (length >= kMinimumForwardLength) {
+            lastX = facing.x / length;
+            lastZ = facing.z / length;
+        }
+        rootPosition.insert(rootPosition.end(), {root.position.x, root.position.y, root.position.z});
+        rootForward.insert(rootForward.end(), {lastX, lastZ});
+        for (const std::uint32_t bone : rig.jointBones) {
+            const Math::Vector3& at = world[bone].position;
+            jointPosition.insert(jointPosition.end(), {at.x, at.y, at.z});
+        }
+    }
+
+    Native::ClipSamples view;
+    view.sampleCount = count;
+    view.jointCount = static_cast<std::uint32_t>(rig.jointBones.size());
+    view.looping = entry.looping;
+    view.rootPosition = rootPosition;
+    view.rootForward = rootForward;
+    view.jointPosition = jointPosition;
+    Native::ExtractedRows rows;
+    if (const Native::Status status = Native::ExtractClip(compiled.blocks, view, schema.sampleRate, rows);
+        status != Native::Status::Ok) {
+        return Fail(BuildCode::NativeFailure,
+                    std::string("Feature extraction failed: ") + Native::StatusName(status) + ".", index);
+    }
+
+    for (std::uint32_t i = 0U; i < count; ++i) {
+        if (rows.valid[i] == 0U) {
+            ++sink.dropped;
+            continue;
+        }
+        const float time = static_cast<float>(static_cast<double>(i) / static_cast<double>(schema.sampleRate));
+        std::uint32_t tags = entry.tags;
+        for (const TagRange& range : entry.ranges) {
+            if (time >= range.startSeconds && time <= range.endSeconds) {
+                tags |= range.tags;
+            }
+        }
+        const auto row = rows.features.begin() + static_cast<std::ptrdiff_t>(i) * dims;
+        sink.features.insert(sink.features.end(), row, row + dims);
+        sink.sampleClip.push_back(static_cast<std::uint32_t>(clipIndex));
+        sink.sampleTime.push_back(time);
+        sink.sampleTags.push_back(tags);
+    }
+    BuildResult ok;
+    ok.code = BuildCode::Ok;
+    return ok;
+}
+
 struct Xorshift final {
     std::uint64_t state;
     [[nodiscard]] std::uint64_t Next() noexcept {
@@ -185,204 +299,32 @@ struct Xorshift final {
     return true;
 }
 
-} // namespace
-
-BuildOptions MakeBuildOptions(const PoseDriveConfig& config, const PerformanceTier& tier) {
-    BuildOptions options;
-    switch (tier.quantization) {
-    case FeatureQuantization::Float32:
-        options.quantization = Native::Quantization::Float32;
-        break;
-    case FeatureQuantization::Float16:
-        options.quantization = Native::Quantization::Float16;
-        break;
-    case FeatureQuantization::UInt8:
-        options.quantization = Native::Quantization::UInt8;
-        break;
-    }
-    options.maxDimensions = tier.maxFeatureDimensions;
-    options.maxSamples = config.database.maxSamples;
-    return options;
-}
-
-BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const BuildClip> clips,
-                              const BuildOptions& options, PoseDatabase& outDatabase) {
-    if (!Native::IsAvailable()) {
-        return Fail(BuildCode::Unavailable, "The Rust core is not part of this build.");
-    }
-    CompiledSchema compiled;
-    if (const SchemaResult result = CompilePoseSchema(schema, compiled); !result.IsValid()) {
-        return Fail(BuildCode::InvalidSchema, result.field + ": " + result.message);
-    }
-    if (compiled.dimensions > options.maxDimensions) {
-        return Fail(BuildCode::TooManyDimensions, "The schema has " + std::to_string(compiled.dimensions) +
-                                                      " dimensions; this tier allows " +
-                                                      std::to_string(options.maxDimensions) + ".");
-    }
-    if (clips.empty()) {
-        return Fail(BuildCode::NoClips, "There are no clips to build from.");
-    }
-    if (clips.size() > kMaximumClips) {
-        return Fail(BuildCode::TooManyClips, "There are more clips than a database can hold.");
-    }
-
-    const std::uint32_t dims = compiled.dimensions;
-    const std::uint32_t allowedTags = AllowedTagMask(schema.tags.size());
-    std::vector<float> features;
-    std::vector<std::uint32_t> sampleClip;
-    std::vector<float> sampleTime;
-    std::vector<std::uint32_t> sampleTags;
-    std::vector<DatabaseClip> databaseClips;
-    std::uint32_t dropped = 0U;
-    std::vector<WorldBone> world;
-
+/// Writes the plain image for `input`, builds the search index `options` asks for (timing the candidates when it says
+/// Auto) and returns the database that carries it. `result` receives the index kind and the timings.
+[[nodiscard]] BuildResult FinishDatabase(const Native::ImageInput& input, const BuildOptions& options,
+                                         BuildResult& result, PoseDatabase& outDatabase) {
+    const std::uint32_t sampleCount = static_cast<std::uint32_t>(input.sampleClip.size());
     try {
-        for (std::size_t clipIndex = 0U; clipIndex < clips.size(); ++clipIndex) {
-            const BuildClip& entry = clips[clipIndex];
-            const std::int32_t index = static_cast<std::int32_t>(clipIndex);
-            if (entry.clip == nullptr || !Asset::IsAnimationClipAssetValid(*entry.clip) || entry.clip->clipId.empty()) {
-                return Fail(BuildCode::InvalidClip, "The clip is missing, invalid or has no id.", index);
-            }
-            const Asset::AnimationClipAsset& clip = *entry.clip;
-            if (!clip.IsSkeletal() || clip.rest.empty()) {
-                return Fail(BuildCode::InvalidClip, "The clip has no skeleton tracks or no rest pose.", index);
-            }
-            if (options.requireConformed && !clip.conformed) {
-                return Fail(BuildCode::ClipNotConformed, "The clip is not conformed to the Humanoid.", index);
-            }
-            if ((entry.tags & ~allowedTags) != 0U) {
-                return Fail(BuildCode::InvalidTags, "The clip carries a tag the schema does not have.", index);
-            }
-            for (const TagRange& range : entry.ranges) {
-                if ((range.tags & ~allowedTags) != 0U || !std::isfinite(range.startSeconds) ||
-                    !std::isfinite(range.endSeconds) || range.endSeconds < range.startSeconds) {
-                    return Fail(BuildCode::InvalidTags, "A tag range is malformed or uses a tag the schema does not have.",
-                                index);
-                }
-            }
-            ClipRig rig;
-            std::string problem;
-            if (!ResolveRig(clip, schema, compiled, rig, problem)) {
-                return Fail(BuildCode::MissingJoint, problem, index);
-            }
-
-            const std::uint32_t count = SampleCountFor(clip.durationSeconds, schema.sampleRate, entry.looping);
-            if (static_cast<std::uint64_t>(sampleClip.size()) + count > options.maxSamples) {
-                return Fail(BuildCode::TooManySamples, "The database would hold more than " +
-                                                            std::to_string(options.maxSamples) + " samples.", index);
-            }
-
-            std::vector<float> rootPosition;
-            std::vector<float> rootForward;
-            std::vector<float> jointPosition;
-            rootPosition.reserve(static_cast<std::size_t>(count) * 3U);
-            rootForward.reserve(static_cast<std::size_t>(count) * 2U);
-            jointPosition.reserve(static_cast<std::size_t>(count) * rig.jointBones.size() * 3U);
-            float lastX = 0.0F;
-            float lastZ = 1.0F;
-            for (std::uint32_t i = 0U; i < count; ++i) {
-                const double time = static_cast<double>(i) / static_cast<double>(schema.sampleRate);
-                PoseSkeleton(clip, rig, time, world);
-                const WorldBone& root = world[rig.rootBone];
-                const Math::Vector3 facing = Math::RotateVector(root.rotation, schema.forwardAxis);
-                if (!Math::IsFinite(root.position) || !Math::IsFinite(facing)) {
-                    return Fail(BuildCode::InvalidClip, "The clip poses the root at a non-finite value.", index);
-                }
-                const float length = std::sqrt(facing.x * facing.x + facing.z * facing.z);
-                if (length >= kMinimumForwardLength) {
-                    lastX = facing.x / length;
-                    lastZ = facing.z / length;
-                }
-                rootPosition.insert(rootPosition.end(), {root.position.x, root.position.y, root.position.z});
-                rootForward.insert(rootForward.end(), {lastX, lastZ});
-                for (const std::uint32_t bone : rig.jointBones) {
-                    const Math::Vector3& at = world[bone].position;
-                    jointPosition.insert(jointPosition.end(), {at.x, at.y, at.z});
-                }
-            }
-
-            Native::ClipSamples view;
-            view.sampleCount = count;
-            view.jointCount = static_cast<std::uint32_t>(rig.jointBones.size());
-            view.looping = entry.looping;
-            view.rootPosition = rootPosition;
-            view.rootForward = rootForward;
-            view.jointPosition = jointPosition;
-            Native::ExtractedRows rows;
-            if (const Native::Status status = Native::ExtractClip(compiled.blocks, view, schema.sampleRate, rows);
-                status != Native::Status::Ok) {
-                return Fail(BuildCode::NativeFailure,
-                            std::string("Feature extraction failed: ") + Native::StatusName(status) + ".", index);
-            }
-
-            for (std::uint32_t i = 0U; i < count; ++i) {
-                if (rows.valid[i] == 0U) {
-                    ++dropped;
-                    continue;
-                }
-                const float time = static_cast<float>(static_cast<double>(i) / static_cast<double>(schema.sampleRate));
-                std::uint32_t tags = entry.tags;
-                for (const TagRange& range : entry.ranges) {
-                    if (time >= range.startSeconds && time <= range.endSeconds) {
-                        tags |= range.tags;
-                    }
-                }
-                const auto row = rows.features.begin() + static_cast<std::ptrdiff_t>(i) * dims;
-                features.insert(features.end(), row, row + dims);
-                sampleClip.push_back(static_cast<std::uint32_t>(clipIndex));
-                sampleTime.push_back(time);
-                sampleTags.push_back(tags);
-            }
-            databaseClips.push_back(DatabaseClip{clip.clipId, entry.looping});
-        }
-
-        if (sampleClip.empty()) {
-            return Fail(BuildCode::NoUsableSamples, "No sample of any clip has every feature offset inside its clip.");
-        }
-
-        std::vector<float> weights;
-        weights.reserve(dims);
-        for (const FeatureBlock& block : compiled.blocks) {
-            weights.insert(weights.end(), ChannelKindDimensions(block.kind), block.weight);
-        }
-
-        const std::string metadata = MakeDatabaseMetadata(schema, databaseClips);
-        const std::span<const std::byte> metadataBytes(reinterpret_cast<const std::byte*>(metadata.data()),
-                                                       metadata.size());
-        const std::uint32_t sampleCount = static_cast<std::uint32_t>(sampleClip.size());
-        std::uint64_t imageBytes = 0U;
+    std::uint64_t imageBytes = 0U;
         if (const Native::Status status =
-                Native::ImageSize(dims, options.quantization, sampleCount, metadata.size(), Native::IndexKind::None, imageBytes);
+                Native::ImageSize(input.dimensions, input.quantization, sampleCount, input.metadata.size(), Native::IndexKind::None, imageBytes);
             status != Native::Status::Ok) {
             return Fail(BuildCode::NativeFailure, std::string("Sizing the database failed: ") + Native::StatusName(status) + ".");
         }
         std::vector<std::byte> image(static_cast<std::size_t>(imageBytes));
-        Native::ImageInput input;
-        input.dimensions = dims;
-        input.quantization = options.quantization;
-        input.clipCount = static_cast<std::uint32_t>(databaseClips.size());
-        input.sampleRate = schema.sampleRate;
-        input.layoutHash = compiled.layoutHash;
-        input.features = features;
-        input.weights = weights;
-        input.sampleClip = sampleClip;
-        input.sampleTime = sampleTime;
-        input.sampleTags = sampleTags;
-        input.metadata = metadataBytes;
         std::uint64_t written = 0U;
         if (const Native::Status status = Native::BuildImage(input, image, written); status != Native::Status::Ok) {
             return Fail(BuildCode::NativeFailure, std::string("Writing the database failed: ") + Native::StatusName(status) + ".");
         }
         image.resize(static_cast<std::size_t>(written));
-
+    
         PoseDatabase plain;
         if (const DatabaseResult loaded = PoseDatabase::FromImage(image, plain); !loaded.IsOk()) {
             return Fail(BuildCode::InvalidImage, "The built database failed its own check: " + loaded.message);
         }
-
+    
         // Choose and attach the search index.
-        BuildResult result;
-        PoseDatabase chosen = std::move(plain);
+                PoseDatabase chosen = std::move(plain);
         std::vector<Native::IndexKind> candidates;
         switch (options.index) {
         case IndexChoice::Auto:
@@ -403,10 +345,10 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
         std::vector<std::vector<std::uint32_t>> referenceRows;
         std::vector<std::vector<float>> referenceDistance;
         if (timed) {
-            Xorshift random{compiled.layoutHash | 1ULL};
+            Xorshift random{input.layoutHash | 1ULL};
             const std::uint32_t count = std::max<std::uint32_t>(options.benchmarkQueries, 1U);
             for (std::uint32_t q = 0U; q < count; ++q) {
-                std::vector<float> query(dims);
+                std::vector<float> query(input.dimensions);
                 if (!chosen.ReadRow(static_cast<std::uint32_t>(random.Next() % sampleCount), query)) {
                     return Fail(BuildCode::InvalidImage, "A sample row could not be read back.");
                 }
@@ -495,13 +437,258 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
                 }
             }
         }
-        outDatabase = std::move(chosen);
+    
+    outDatabase = std::move(chosen);
+    BuildResult ok;
+    ok.code = BuildCode::Ok;
+    return ok;
+    } catch (const std::bad_alloc&) {
+        return Fail(BuildCode::NativeFailure, "There is not enough memory to build the database.");
+    }
+}
+
+} // namespace
+
+BuildOptions MakeBuildOptions(const PoseDriveConfig& config, const PerformanceTier& tier) {
+    BuildOptions options;
+    switch (tier.quantization) {
+    case FeatureQuantization::Float32:
+        options.quantization = Native::Quantization::Float32;
+        break;
+    case FeatureQuantization::Float16:
+        options.quantization = Native::Quantization::Float16;
+        break;
+    case FeatureQuantization::UInt8:
+        options.quantization = Native::Quantization::UInt8;
+        break;
+    }
+    options.maxDimensions = tier.maxFeatureDimensions;
+    options.maxSamples = config.database.maxSamples;
+    return options;
+}
+
+BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const BuildClip> clips,
+                              const BuildOptions& options, PoseDatabase& outDatabase) {
+    if (!Native::IsAvailable()) {
+        return Fail(BuildCode::Unavailable, "The Rust core is not part of this build.");
+    }
+    CompiledSchema compiled;
+    if (const SchemaResult result = CompilePoseSchema(schema, compiled); !result.IsValid()) {
+        return Fail(BuildCode::InvalidSchema, result.field + ": " + result.message);
+    }
+    if (compiled.dimensions > options.maxDimensions) {
+        return Fail(BuildCode::TooManyDimensions, "The schema has " + std::to_string(compiled.dimensions) +
+                                                      " dimensions; this tier allows " +
+                                                      std::to_string(options.maxDimensions) + ".");
+    }
+    if (clips.empty()) {
+        return Fail(BuildCode::NoClips, "There are no clips to build from.");
+    }
+    if (clips.size() > kMaximumClips) {
+        return Fail(BuildCode::TooManyClips, "There are more clips than a database can hold.");
+    }
+
+    const std::uint32_t dims = compiled.dimensions;
+    const std::uint32_t allowedTags = AllowedTagMask(schema.tags.size());
+    RowSink sink;
+    std::vector<DatabaseClip> databaseClips;
+    std::vector<WorldBone> world;
+
+    try {
+        for (std::size_t clipIndex = 0U; clipIndex < clips.size(); ++clipIndex) {
+            const std::int32_t index = static_cast<std::int32_t>(clipIndex);
+            const BuildResult appended = AppendClip(schema, compiled, clips[clipIndex], index, static_cast<std::uint32_t>(clipIndex), options,
+                                                    allowedTags, sink, world);
+            if (!appended.IsOk()) {
+                return appended;
+            }
+            databaseClips.push_back(DatabaseClip{clips[clipIndex].clip->clipId, clips[clipIndex].looping});
+        }
+
+        if (sink.sampleClip.empty()) {
+            return Fail(BuildCode::NoUsableSamples, "No sample of any clip has every feature offset inside its clip.");
+        }
+
+        const std::string metadata = MakeDatabaseMetadata(schema, databaseClips);
+        std::vector<float> weights;
+        weights.reserve(dims);
+        for (const FeatureBlock& block : compiled.blocks) {
+            weights.insert(weights.end(), ChannelKindDimensions(block.kind), block.weight);
+        }
+        Native::ImageInput input;
+        input.dimensions = dims;
+        input.quantization = options.quantization;
+        input.clipCount = static_cast<std::uint32_t>(databaseClips.size());
+        input.sampleRate = schema.sampleRate;
+        input.layoutHash = compiled.layoutHash;
+        input.features = sink.features;
+        input.weights = weights;
+        input.sampleClip = sink.sampleClip;
+        input.sampleTime = sink.sampleTime;
+        input.sampleTags = sink.sampleTags;
+        input.metadata = std::span<const std::byte>(reinterpret_cast<const std::byte*>(metadata.data()), metadata.size());
+        BuildResult result;
+        if (const BuildResult finished = FinishDatabase(input, options, result, outDatabase); !finished.IsOk()) {
+            return finished;
+        }
         result.code = BuildCode::Ok;
-        result.samples = sampleCount;
-        result.droppedSamples = dropped;
+        result.samples = static_cast<std::uint32_t>(sink.sampleClip.size());
+        result.droppedSamples = sink.dropped;
         return result;
     } catch (const std::bad_alloc&) {
         return Fail(BuildCode::NativeFailure, "There is not enough memory to build the database.");
+    }
+}
+
+BuildResult UpdatePoseDatabase(const PoseDatabase& existing, const std::span<const BuildClip> addClips,
+                               const std::span<const std::string> removeClips, const BuildOptions& options,
+                               PoseDatabase& outDatabase) {
+    if (!Native::IsAvailable()) {
+        return Fail(BuildCode::Unavailable, "The Rust core is not part of this build.");
+    }
+    if (!existing.IsLoaded()) {
+        return Fail(BuildCode::NotLoaded, "There is no database to update.");
+    }
+    if (addClips.size() > kMaximumClips) {
+        return Fail(BuildCode::TooManyClips, "There are more clips than a database can hold.");
+    }
+    const PoseSchema& schema = existing.Schema();
+    const CompiledSchema& compiled = existing.Compiled();
+    const std::uint32_t dims = existing.Dimensions();
+    const std::uint32_t allowedTags = AllowedTagMask(schema.tags.size());
+    const std::vector<DatabaseClip>& oldClips = existing.Clips();
+
+    try {
+        // Which old clips go, and the number each of the others gets.
+        std::vector<bool> removed(oldClips.size(), false);
+        for (const std::string& id : removeClips) {
+            const auto found =
+                std::find_if(oldClips.begin(), oldClips.end(), [&](const DatabaseClip& c) { return c.id == id; });
+            if (found == oldClips.end()) {
+                return Fail(BuildCode::UnknownClip, "The database has no clip \"" + id + "\".");
+            }
+            removed[static_cast<std::size_t>(found - oldClips.begin())] = true;
+        }
+        std::vector<std::uint32_t> newNumber(oldClips.size(), 0U);
+        std::vector<DatabaseClip> clips;
+        for (std::size_t i = 0U; i < oldClips.size(); ++i) {
+            if (!removed[i]) {
+                newNumber[i] = static_cast<std::uint32_t>(clips.size());
+                clips.push_back(oldClips[i]);
+            }
+        }
+        const std::size_t keptClips = clips.size();
+        for (std::size_t i = 0U; i < addClips.size(); ++i) {
+            const BuildClip& entry = addClips[i];
+            if (entry.clip == nullptr || entry.clip->clipId.empty()) {
+                return Fail(BuildCode::InvalidClip, "The clip is missing or has no id.", static_cast<std::int32_t>(i));
+            }
+            const std::string& id = entry.clip->clipId;
+            if (std::any_of(clips.begin(), clips.end(), [&](const DatabaseClip& c) { return c.id == id; })) {
+                return Fail(BuildCode::DuplicateClip, "The clip \"" + id + "\" would be in the database twice.",
+                            static_cast<std::int32_t>(i));
+            }
+            clips.push_back(DatabaseClip{id, entry.looping});
+        }
+        if (clips.empty()) {
+            return Fail(BuildCode::NoClips, "The updated database would hold no clips.");
+        }
+        if (clips.size() > kMaximumClips) {
+            return Fail(BuildCode::TooManyClips, "There are more clips than a database can hold.");
+        }
+
+        // Extract the added clips, then bring their rows into the database's stored space.
+        RowSink sink;
+        std::vector<WorldBone> world;
+        for (std::size_t i = 0U; i < addClips.size(); ++i) {
+            const BuildResult appended =
+                AppendClip(schema, compiled, addClips[i], static_cast<std::int32_t>(i),
+                           static_cast<std::uint32_t>(keptClips + i), options, allowedTags, sink, world);
+            if (!appended.IsOk()) {
+                return appended;
+            }
+        }
+        const std::uint32_t added = static_cast<std::uint32_t>(sink.sampleClip.size());
+        for (std::uint32_t row = 0U; row < added; ++row) {
+            const std::span<float> values(sink.features.data() + static_cast<std::size_t>(row) * dims, dims);
+            if (!existing.NormalizeQuery(values, values)) {
+                return Fail(BuildCode::NativeFailure, "An extracted row could not be brought into the database's space.");
+            }
+        }
+
+        // The rows that stay, then the added ones.
+        std::vector<float> features;
+        std::vector<std::uint32_t> sampleClip;
+        std::vector<float> sampleTime;
+        std::vector<std::uint32_t> sampleTags;
+        std::uint32_t kept = 0U;
+        std::vector<float> row(dims);
+        for (std::uint32_t i = 0U; i < existing.SampleCount(); ++i) {
+            const DatabaseSample sample = existing.Sample(i);
+            if (sample.clip >= removed.size() || removed[sample.clip]) {
+                continue;
+            }
+            if (!existing.ReadRow(i, row)) {
+                return Fail(BuildCode::InvalidImage, "A sample row could not be read back.");
+            }
+            features.insert(features.end(), row.begin(), row.end());
+            sampleClip.push_back(newNumber[sample.clip]);
+            sampleTime.push_back(sample.time);
+            sampleTags.push_back(sample.tags);
+            ++kept;
+        }
+        if (static_cast<std::uint64_t>(kept) + added > options.maxSamples) {
+            return Fail(BuildCode::TooManySamples,
+                        "The database would hold more than " + std::to_string(options.maxSamples) + " samples.");
+        }
+        features.insert(features.end(), sink.features.begin(), sink.features.end());
+        sampleClip.insert(sampleClip.end(), sink.sampleClip.begin(), sink.sampleClip.end());
+        sampleTime.insert(sampleTime.end(), sink.sampleTime.begin(), sink.sampleTime.end());
+        sampleTags.insert(sampleTags.end(), sink.sampleTags.begin(), sink.sampleTags.end());
+        if (sampleClip.empty()) {
+            return Fail(BuildCode::NoUsableSamples, "The updated database would hold no samples.");
+        }
+
+        std::vector<float> means(dims);
+        std::vector<float> stds(dims);
+        std::vector<float> weights(dims);
+        for (std::uint32_t d = 0U; d < dims; ++d) {
+            const DatabaseDimension dimension = existing.Dimension(d);
+            means[d] = dimension.mean;
+            stds[d] = dimension.std;
+            weights[d] = dimension.weight;
+        }
+        const std::string metadata = MakeDatabaseMetadata(schema, clips);
+        Native::ImageInput input;
+        input.dimensions = dims;
+        input.quantization = existing.Info().quantization;
+        input.clipCount = static_cast<std::uint32_t>(clips.size());
+        input.sampleRate = existing.Info().sampleRate;
+        input.layoutHash = existing.LayoutHash();
+        input.features = features;
+        input.weights = weights;
+        input.sampleClip = sampleClip;
+        input.sampleTime = sampleTime;
+        input.sampleTags = sampleTags;
+        input.metadata =
+            std::span<const std::byte>(reinterpret_cast<const std::byte*>(metadata.data()), metadata.size());
+        input.fixedNormalization = true;
+        input.means = means;
+        input.stds = stds;
+
+        BuildResult result;
+        if (const BuildResult finished = FinishDatabase(input, options, result, outDatabase); !finished.IsOk()) {
+            return finished;
+        }
+        result.code = BuildCode::Ok;
+        result.samples = static_cast<std::uint32_t>(sampleClip.size());
+        result.droppedSamples = sink.dropped;
+        result.keptSamples = kept;
+        result.removedSamples = existing.SampleCount() - kept;
+        result.requantized = input.quantization == Native::Quantization::UInt8 && kept > 0U;
+        return result;
+    } catch (const std::bad_alloc&) {
+        return Fail(BuildCode::NativeFailure, "There is not enough memory to update the database.");
     }
 }
 

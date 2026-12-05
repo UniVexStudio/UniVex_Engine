@@ -217,6 +217,7 @@ TEST(PoseDriveSearchBenchmark, Report) {
     const std::vector<Case> cases{{32U, Distribution::Manifold, Native::Quantization::Float32},
                                   {64U, Distribution::Manifold, Native::Quantization::Float32},
                                   {64U, Distribution::Uniform, Native::Quantization::Float32},
+                                  {64U, Distribution::Manifold, Native::Quantization::Float16},
                                   {64U, Distribution::Manifold, Native::Quantization::UInt8}};
     const std::uint32_t kNeighbours = 8U;
 

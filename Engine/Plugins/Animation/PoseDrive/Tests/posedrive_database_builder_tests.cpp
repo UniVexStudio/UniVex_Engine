@@ -148,10 +148,13 @@ TEST(PoseDriveBuilderTest, TheSameInputBuildsTheSameBytes) {
     const AnimationClipAsset one = MakeWalkClip("one");
     const AnimationClipAsset two = MakeWalkClip("two", true);
     const std::vector<BuildClip> clips{BuildClip{&one, true, 1U, {}}, BuildClip{&two, false, 2U, {}}};
+    // A fixed index choice: Auto times the backends, so the file it picks can differ between builds.
+    BuildOptions options;
+    options.index = IndexChoice::VpTree;
     PoseDatabase first;
     PoseDatabase second;
-    ASSERT_TRUE(Build(WalkSchema(), clips, first).IsOk());
-    ASSERT_TRUE(Build(WalkSchema(), clips, second).IsOk());
+    ASSERT_TRUE(Build(WalkSchema(), clips, first, options).IsOk());
+    ASSERT_TRUE(Build(WalkSchema(), clips, second, options).IsOk());
     ASSERT_EQ(first.Image().size(), second.Image().size());
     EXPECT_EQ(std::memcmp(first.Image().data(), second.Image().data(), first.Image().size()), 0);
     EXPECT_EQ(first.Clips().size(), 2U);
@@ -321,6 +324,219 @@ TEST(PoseDriveBuilderTest, AutoRecordsExactTimingsAndTheChosenIndexAgreesWithThe
             EXPECT_EQ(scan[i].row, chosen[i].row);
         }
     }
+}
+
+/// The raw feature values of every row of `database`, recovered from its stored (normalized, weighted) values.
+std::vector<std::vector<float>> RawRows(const PoseDatabase& database) {
+    std::vector<std::vector<float>> rows;
+    std::vector<float> stored(database.Dimensions());
+    for (std::uint32_t i = 0U; i < database.SampleCount(); ++i) {
+        EXPECT_TRUE(database.ReadRow(i, stored));
+        std::vector<float> raw(database.Dimensions());
+        for (std::uint32_t d = 0U; d < database.Dimensions(); ++d) {
+            const DatabaseDimension dimension = database.Dimension(d);
+            raw[d] = dimension.weight > 0.0F ? stored[d] / dimension.weight * dimension.std + dimension.mean
+                                             : dimension.mean;
+        }
+        rows.push_back(std::move(raw));
+    }
+    return rows;
+}
+
+TEST(PoseDriveUpdateTest, AddingAClipKeepsEveryOldRowAndTheNormalization) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    const AnimationClipAsset two = MakeWalkClip("two", true);
+    BuildOptions options;
+    options.index = IndexChoice::VpTree;
+    PoseDatabase base;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&one, true, 1U, {}}}, base, options).IsOk());
+    PoseDatabase alone;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&two, false, 2U, {}}}, alone, options).IsOk());
+
+    const std::vector<BuildClip> add{BuildClip{&two, false, 2U, {}}};
+    PoseDatabase updated;
+    const BuildResult result = UpdatePoseDatabase(base, add, {}, options, updated);
+    ASSERT_TRUE(result.IsOk()) << result.message;
+    EXPECT_EQ(result.keptSamples, base.SampleCount());
+    EXPECT_EQ(result.removedSamples, 0U);
+    EXPECT_FALSE(result.requantized);
+    ASSERT_EQ(updated.SampleCount(), base.SampleCount() + alone.SampleCount());
+    ASSERT_EQ(updated.Clips().size(), 2U);
+    EXPECT_EQ(updated.Clips()[0].id, "one");
+    EXPECT_EQ(updated.Clips()[1].id, "two");
+    EXPECT_FALSE(updated.Clips()[1].looping);
+    EXPECT_EQ(updated.Index(), Native::IndexKind::VpTree);
+    EXPECT_EQ(updated.LayoutHash(), base.LayoutHash());
+    for (std::uint32_t d = 0U; d < base.Dimensions(); ++d) {
+        EXPECT_EQ(updated.Dimension(d).mean, base.Dimension(d).mean);
+        EXPECT_EQ(updated.Dimension(d).std, base.Dimension(d).std);
+        EXPECT_EQ(updated.Dimension(d).weight, base.Dimension(d).weight);
+    }
+
+    std::vector<float> a(base.Dimensions());
+    std::vector<float> b(base.Dimensions());
+    for (std::uint32_t i = 0U; i < base.SampleCount(); ++i) {
+        ASSERT_TRUE(base.ReadRow(i, a));
+        ASSERT_TRUE(updated.ReadRow(i, b));
+        EXPECT_EQ(a, b) << "row " << i;
+        EXPECT_EQ(base.Sample(i).clip, updated.Sample(i).clip);
+        EXPECT_EQ(base.Sample(i).tags, updated.Sample(i).tags);
+        EXPECT_EQ(base.Sample(i).time, updated.Sample(i).time);
+    }
+    // The added rows are the added clip's raw features brought into the OLD database's space.
+    const std::vector<std::vector<float>> raw = RawRows(alone);
+    for (std::uint32_t i = 0U; i < alone.SampleCount(); ++i) {
+        ASSERT_TRUE(base.NormalizeQuery(raw[i], a));
+        ASSERT_TRUE(updated.ReadRow(base.SampleCount() + i, b));
+        for (std::uint32_t d = 0U; d < a.size(); ++d) {
+            EXPECT_NEAR(a[d], b[d], 1.0e-3F * (1.0F + std::fabs(a[d]))) << "row " << i << " dim " << d;
+        }
+        EXPECT_EQ(updated.Sample(base.SampleCount() + i).clip, 1U);
+        EXPECT_EQ(updated.Sample(base.SampleCount() + i).tags, alone.Sample(i).tags);
+    }
+}
+
+TEST(PoseDriveUpdateTest, RemovingAClipLeavesTheOthersRowsAsTheyWere) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    const AnimationClipAsset two = MakeWalkClip("two", true);
+    const AnimationClipAsset three = MakeWalkClip("three");
+    const std::vector<BuildClip> clips{BuildClip{&one, true, 1U, {}}, BuildClip{&two, false, 2U, {}},
+                                       BuildClip{&three, true, 1U, {}}};
+    PoseDatabase full;
+    ASSERT_TRUE(Build(WalkSchema(), clips, full).IsOk());
+
+    const std::vector<std::string> remove{"two"};
+    PoseDatabase updated;
+    const BuildResult result = UpdatePoseDatabase(full, {}, remove, BuildOptions{}, updated);
+    ASSERT_TRUE(result.IsOk()) << result.message;
+    ASSERT_EQ(updated.Clips().size(), 2U);
+    EXPECT_EQ(updated.Clips()[0].id, "one");
+    EXPECT_EQ(updated.Clips()[1].id, "three");
+    EXPECT_EQ(result.removedSamples + result.keptSamples, full.SampleCount());
+    EXPECT_EQ(updated.SampleCount(), result.keptSamples);
+    std::vector<float> a(full.Dimensions());
+    std::vector<float> b(full.Dimensions());
+    std::uint32_t next = 0U;
+    for (std::uint32_t i = 0U; i < full.SampleCount(); ++i) {
+        const DatabaseSample sample = full.Sample(i);
+        if (full.Clips()[sample.clip].id == "two") {
+            continue;
+        }
+        ASSERT_TRUE(full.ReadRow(i, a));
+        ASSERT_TRUE(updated.ReadRow(next, b));
+        EXPECT_EQ(a, b);
+        EXPECT_EQ(updated.Clips()[updated.Sample(next).clip].id, full.Clips()[sample.clip].id);
+        ++next;
+    }
+    EXPECT_EQ(next, updated.SampleCount());
+}
+
+TEST(PoseDriveUpdateTest, AClipCanBeReplacedByItsNewVersion) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    AnimationClipAsset longer = MakeWalkClip("one");
+    longer.durationSeconds = 3.0;
+    PoseDatabase base;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&one, true, 1U, {}}}, base).IsOk());
+    const std::vector<std::string> remove{"one"};
+    const std::vector<BuildClip> add{BuildClip{&longer, true, 2U, {}}};
+    PoseDatabase updated;
+    const BuildResult result = UpdatePoseDatabase(base, add, remove, BuildOptions{}, updated);
+    ASSERT_TRUE(result.IsOk()) << result.message;
+    EXPECT_EQ(result.keptSamples, 0U);
+    EXPECT_EQ(updated.Clips().size(), 1U);
+    EXPECT_EQ(updated.Sample(0U).tags, 0b10U);
+}
+
+TEST(PoseDriveUpdateTest, AnEightBitDatabaseIsRequantizedAndStaysClose) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    const AnimationClipAsset two = MakeWalkClip("two", true);
+    BuildOptions options;
+    options.quantization = Native::Quantization::UInt8;
+    PoseDatabase base;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&one, true, 1U, {}}}, base, options).IsOk());
+    PoseDatabase updated;
+    const std::vector<BuildClip> add{BuildClip{&two, false, 2U, {}}};
+    const BuildResult result = UpdatePoseDatabase(base, add, {}, options, updated);
+    ASSERT_TRUE(result.IsOk()) << result.message;
+    EXPECT_TRUE(result.requantized);
+    EXPECT_EQ(updated.Info().quantization, Native::Quantization::UInt8);
+    std::vector<float> a(base.Dimensions());
+    std::vector<float> b(base.Dimensions());
+    for (std::uint32_t i = 0U; i < base.SampleCount(); ++i) {
+        ASSERT_TRUE(base.ReadRow(i, a));
+        ASSERT_TRUE(updated.ReadRow(i, b));
+        for (std::uint32_t d = 0U; d < a.size(); ++d) {
+            // Both are on 255-step grids over ranges of a few units: within a step of each other.
+            EXPECT_NEAR(a[d], b[d], 0.1F) << "row " << i << " dim " << d;
+        }
+    }
+}
+
+TEST(PoseDriveUpdateTest, AnUpdatedDatabaseSearchesLikeABruteForceScan) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    const AnimationClipAsset two = MakeWalkClip("two", true);
+    PoseDatabase base;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&one, true, 1U, {}}}, base).IsOk());
+    BuildOptions options;
+    options.index = IndexChoice::Auto;
+    PoseDatabase updated;
+    const std::vector<BuildClip> add{BuildClip{&two, false, 2U, {}}};
+    ASSERT_TRUE(UpdatePoseDatabase(base, add, {}, options, updated).IsOk());
+    std::vector<float> features(updated.Dimensions());
+    for (std::uint32_t row = 0U; row < updated.SampleCount(); row += 5U) {
+        ASSERT_TRUE(updated.ReadRow(row, features));
+        std::vector<SearchHit> scan(5U);
+        std::vector<SearchHit> chosen(5U);
+        const SearchQuery linear{features, 5U, {}, Native::SearchBackend::Linear, Native::Kernel::Auto};
+        const SearchQuery fromFile{features, 5U, {}, Native::SearchBackend::FromFile, Native::Kernel::Auto};
+        const SearchOutcome a = SearchPoseDatabase(updated, linear, scan);
+        const SearchOutcome b = SearchPoseDatabase(updated, fromFile, chosen);
+        ASSERT_TRUE(a.IsOk() && b.IsOk());
+        ASSERT_EQ(a.found, b.found);
+        for (std::uint32_t i = 0U; i < a.found; ++i) {
+            EXPECT_NEAR(scan[i].distance, chosen[i].distance, 1.0e-3F * (1.0F + scan[i].distance));
+        }
+    }
+}
+
+TEST(PoseDriveUpdateTest, RefusesWhatItCannotDo) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset one = MakeWalkClip("one");
+    PoseDatabase base;
+    ASSERT_TRUE(Build(WalkSchema(), {BuildClip{&one, true, 1U, {}}}, base).IsOk());
+    PoseDatabase out;
+
+    const PoseDatabase empty;
+    EXPECT_EQ(UpdatePoseDatabase(empty, {}, {}, BuildOptions{}, out).code, BuildCode::NotLoaded);
+
+    const std::vector<std::string> unknown{"nope"};
+    EXPECT_EQ(UpdatePoseDatabase(base, {}, unknown, BuildOptions{}, out).code, BuildCode::UnknownClip);
+
+    const std::vector<BuildClip> same{BuildClip{&one, true, 1U, {}}};
+    EXPECT_EQ(UpdatePoseDatabase(base, same, {}, BuildOptions{}, out).code, BuildCode::DuplicateClip);
+
+    const std::vector<std::string> all{"one"};
+    EXPECT_EQ(UpdatePoseDatabase(base, {}, all, BuildOptions{}, out).code, BuildCode::NoClips);
+
+    const std::vector<BuildClip> missing{BuildClip{nullptr, true, 1U, {}}};
+    EXPECT_EQ(UpdatePoseDatabase(base, missing, {}, BuildOptions{}, out).code, BuildCode::InvalidClip);
+
+    AnimationClipAsset unconformed = MakeWalkClip("two");
+    unconformed.conformed = false;
+    const std::vector<BuildClip> bad{BuildClip{&unconformed, true, 1U, {}}};
+    EXPECT_EQ(UpdatePoseDatabase(base, bad, {}, BuildOptions{}, out).code, BuildCode::ClipNotConformed);
+
+    BuildOptions small;
+    small.maxSamples = 10U;
+    const AnimationClipAsset two = MakeWalkClip("two");
+    const std::vector<BuildClip> more{BuildClip{&two, true, 1U, {}}};
+    EXPECT_EQ(UpdatePoseDatabase(base, more, {}, small, out).code, BuildCode::TooManySamples);
+    EXPECT_FALSE(out.IsLoaded());
 }
 
 } // namespace

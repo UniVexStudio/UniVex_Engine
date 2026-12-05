@@ -94,7 +94,8 @@ struct ImageInput final {
     std::uint32_t clipCount = 0U;
     float sampleRate = 30.0F;
     std::uint64_t layoutHash = 0U;
-    /// `sampleCount * dimensions` raw values, row after row.
+    /// `sampleCount * dimensions` values, row after row: raw values, or (with `fixedNormalization`) values already in
+    /// the stored space.
     std::span<const float> features;
     /// `dimensions` weights, applied after normalization.
     std::span<const float> weights;
@@ -106,6 +107,11 @@ struct ImageInput final {
     /// The index to store, built by `BuildIndex`; `IndexKind::None` with an empty span for none.
     IndexKind indexKind = IndexKind::None;
     std::span<const std::byte> index;
+    /// When set, `features` are stored values and `means` and `stds` (one per dimension) are written to the
+    /// dimension table unchanged instead of being worked out from the rows.
+    bool fixedNormalization = false;
+    std::span<const float> means;
+    std::span<const float> stds;
 };
 
 /// What the header of a database image says. Offsets are from the start of the image.

@@ -33,7 +33,7 @@ struct PdBuildInput {
     std::uint32_t sample_count;
     std::uint32_t clip_count;
     float sample_rate;
-    std::uint32_t reserved;
+    std::uint32_t flags;
     std::uint64_t layout_hash;
     std::uint64_t metadata_len;
     const float* features;
@@ -46,7 +46,11 @@ struct PdBuildInput {
     std::uint64_t index_len;
     std::uint32_t index_kind;
     std::uint32_t index_reserved;
+    const float* means;
+    const float* stds;
 };
+
+constexpr std::uint32_t kBuildPrenormalized = 1U;
 
 struct PdDatabaseInfo {
     std::uint32_t format_version;
@@ -116,7 +120,7 @@ int pd_database_search(const std::uint8_t* data, std::size_t len, const PdSearch
 
 static_assert(sizeof(PdFeatureBlock) == 16U);
 static_assert(sizeof(PdClipView) == 40U);
-static_assert(sizeof(PdBuildInput) == 112U);
+static_assert(sizeof(PdBuildInput) == 128U);
 static_assert(sizeof(PdDatabaseInfo) == 112U);
 static_assert(sizeof(PdSearchRequest) == 56U);
 static_assert(sizeof(PdSearchStats) == 24U);
@@ -129,7 +133,7 @@ namespace AE::PoseDrive::Native {
 
 namespace {
 
-constexpr std::uint32_t kExpectedAbiVersion = 2U;
+constexpr std::uint32_t kExpectedAbiVersion = 3U;
 
 [[nodiscard]] Status FromCode(const int code) noexcept {
     return code >= -7 && code <= 0 ? static_cast<Status>(code) : Status::BadArgument;
@@ -232,12 +236,18 @@ Status BuildImage(const ImageInput& input, const std::span<std::byte> out, std::
         input.weights.size() != input.dimensions || input.features.size() != samples * input.dimensions) {
         return Status::BadArgument;
     }
+    if (input.fixedNormalization && (input.means.size() != input.dimensions || input.stds.size() != input.dimensions)) {
+        return Status::BadArgument;
+    }
     const PdBuildInput raw{input.dimensions, static_cast<std::uint32_t>(input.quantization),
-                           static_cast<std::uint32_t>(samples), input.clipCount, input.sampleRate, 0U,
+                           static_cast<std::uint32_t>(samples), input.clipCount, input.sampleRate,
+                           input.fixedNormalization ? kBuildPrenormalized : 0U,
                            input.layoutHash, input.metadata.size(), input.features.data(), input.weights.data(),
                            input.sampleClip.data(), input.sampleTime.data(), input.sampleTags.data(),
                            Bytes(input.metadata.data()), Bytes(input.index.data()), input.index.size(),
-                           static_cast<std::uint32_t>(input.indexKind), 0U};
+                           static_cast<std::uint32_t>(input.indexKind), 0U,
+                           input.fixedNormalization ? input.means.data() : nullptr,
+                           input.fixedNormalization ? input.stds.data() : nullptr};
     return FromCode(pd_database_build(&raw, reinterpret_cast<std::uint8_t*>(out.data()), out.size(), &outWritten));
 }
 
