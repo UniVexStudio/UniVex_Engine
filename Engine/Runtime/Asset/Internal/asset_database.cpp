@@ -171,8 +171,8 @@ std::size_t AssetDatabase::RelocateMovedContent(const std::filesystem::path& con
             error.clear(); // present, or unknowable (permission): not "moved"
             continue;
         }
-        // The tail after the LAST folder named like the content root: "D:/Old/MyGame/Content/Props/a.aeentity"
-        // becomes "Props/a.aeentity" under today's content root.
+        // The tail after the LAST folder named like the content root: "D:/Old/MyGame/Content/Props/a.aentity"
+        // becomes "Props/a.aentity" under today's content root.
         std::vector<std::filesystem::path> parts(storedPath.begin(), storedPath.end());
         std::size_t anchorIndex = parts.size();
         for (std::size_t index = 0U; index < parts.size(); ++index) {

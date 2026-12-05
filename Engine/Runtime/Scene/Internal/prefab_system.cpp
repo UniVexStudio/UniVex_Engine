@@ -48,11 +48,11 @@ std::optional<std::uint64_t> ComputePrefabSourceRevision(const std::filesystem::
 Asset::AssetGuid PrefabSystem::SavePrefab(IEntityManager& entityManager,
                                                     Asset::IAssetDatabase& assetDatabase,
                                                     Entity rootEntity, const std::filesystem::path& path) {
-    // A `.aeentity` is the same envelope; the extension only tells the editor it is an entity asset.
+    // A `.aentity` is the same envelope; the extension only tells the editor it is an entity asset.
     // A `.aewbp` (Widget Blueprint) is one too, its graph kept beside the widgets in the payload.
     if (path.empty() ||
-        (path.extension() != ".aeprefab" && path.extension() != ".aeentity" && path.extension() != ".aewbp")) {
-        AE_ERROR("PrefabSystem: prefab path must use the .aeprefab, .aeentity or .aewbp extension");
+        (path.extension() != ".aeprefab" && path.extension() != ".aentity" && path.extension() != ".aewbp")) {
+        AE_ERROR("PrefabSystem: prefab path must use the .aeprefab, .aentity or .aewbp extension");
         return Asset::kInvalidAssetGuid;
     }
     const bool saved =

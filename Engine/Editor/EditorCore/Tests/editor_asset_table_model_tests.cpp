@@ -27,7 +27,7 @@ namespace {
             File("Sea/Wave.aetex"),
             Folder("Sea/Models"),
             Folder("Sea/Models/Characters"),
-            File("Sea/Models/Characters/Diver.aeentity"),
+            File("Sea/Models/Characters/Diver.aentity"),
             Folder("Sea/Models/Environment"),
             Folder("Sea/Audio"),
             File("Sea/Audio/waves.wav")};
@@ -60,7 +60,7 @@ TEST(AssetTableModelTest, ASearchLooksThroughEveryFolderBelowByNameOnly) {
     // Only below the folder on screen.
     EXPECT_TRUE(ListContentFolder(entries, "Sea/Models", "wav").empty());
     EXPECT_EQ(Names(entries, ListContentFolder(entries, "Sea/Models", "diver")),
-              (std::vector<std::string>{"Sea/Models/Characters/Diver.aeentity"}));
+              (std::vector<std::string>{"Sea/Models/Characters/Diver.aentity"}));
     // Spaces alone are no search.
     EXPECT_EQ(ListContentFolder(entries, "Sea", "   "), ListContentFolder(entries, "Sea", ""));
 }
@@ -141,7 +141,7 @@ TEST(AssetTableModelTest, ShelvesHaveUniqueNamesAndHoldEachItemOnce) {
 TEST(AssetTableModelTest, AShelfFollowsARenamedFolderAndListsOnlyWhatExists) {
     ContentShelves shelves;
     const std::string name = shelves.Create("Divers");
-    ASSERT_TRUE(shelves.AddItem(name, "Sea/Models/Characters/Diver.aeentity"));
+    ASSERT_TRUE(shelves.AddItem(name, "Sea/Models/Characters/Diver.aentity"));
     ASSERT_TRUE(shelves.AddItem(name, "Sea/Models"));
     ASSERT_TRUE(shelves.AddItem(name, "Gone/old.aemodel"));
     ASSERT_TRUE(shelves.AddItem(name, "Sea/rock.aemodel"));
@@ -149,12 +149,12 @@ TEST(AssetTableModelTest, AShelfFollowsARenamedFolderAndListsOnlyWhatExists) {
     const auto entries = Project();
     // Shelf order, missing files left out, and the search applies.
     EXPECT_EQ(Names(entries, ListContentShelf(entries, *shelves.Find(name), "")),
-              (std::vector<std::string>{"Sea/Models/Characters/Diver.aeentity", "Sea/Models", "Sea/rock.aemodel"}));
+              (std::vector<std::string>{"Sea/Models/Characters/Diver.aentity", "Sea/Models", "Sea/rock.aemodel"}));
     EXPECT_EQ(Names(entries, ListContentShelf(entries, *shelves.Find(name), "rock")),
               (std::vector<std::string>{"Sea/rock.aemodel"}));
 
     shelves.MovePath("Sea/Models", "Sea/Meshes");
-    const std::vector<std::filesystem::path> expected{"Sea/Meshes/Characters/Diver.aeentity", "Sea/Meshes",
+    const std::vector<std::filesystem::path> expected{"Sea/Meshes/Characters/Diver.aentity", "Sea/Meshes",
                                                       "Gone/old.aemodel", "Sea/rock.aemodel"};
     EXPECT_EQ(shelves.Find(name)->items, expected);
 }
@@ -246,7 +246,7 @@ TEST(AssetTableModelTest, TheTreeListingHoldsEverythingBelow) {
     const auto entries = Project();
     EXPECT_EQ(Names(entries, ListContentTree(entries, "Sea/Models", "")),
               (std::vector<std::string>{"Sea/Models/Characters", "Sea/Models/Environment",
-                                        "Sea/Models/Characters/Diver.aeentity"}));
+                                        "Sea/Models/Characters/Diver.aentity"}));
     EXPECT_EQ(ListContentTree(entries, "", "").size(), entries.size());
     EXPECT_EQ(Names(entries, ListContentTree(entries, "Sea", "wav")),
               (std::vector<std::string>{"Sea/Wave.aetex", "Sea/Audio/waves.wav"}));

@@ -3958,9 +3958,9 @@ TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPaths
         R"("AudioSourceComponent":{"audioAssetPath":"Sounds/hit.wav"},)"
         R"("FutureThingComponent":{"keep":true}}}]})";
     const auto* raw = reinterpret_cast<const std::byte*>(payload.data());
-    const std::filesystem::path file = content / "Props" / "Crate.aeentity";
+    const std::filesystem::path file = content / "Props" / "Crate.aentity";
     ASSERT_TRUE(Asset::WriteAeFile(file, SceneAssetType::Prefab, std::vector<std::byte>{raw, raw + payload.size()}));
-    const std::filesystem::path current = content / "Props" / "Fresh.aeentity";
+    const std::filesystem::path current = content / "Props" / "Fresh.aentity";
     const std::string currentPayload = R"({"entities":[{"localId":0,"components":{"NameComponent":{"name":"Fresh"}}}]})";
     const auto* currentRaw = reinterpret_cast<const std::byte*>(currentPayload.data());
     ASSERT_TRUE(Asset::WriteAeFile(current, SceneAssetType::Prefab,
@@ -3970,8 +3970,8 @@ TEST_F(SceneSerializerTest, UpgradeSceneContent_RenamesRetiredKeysAndLegacyPaths
     EXPECT_EQ(report.scanned, 2U);
     EXPECT_EQ(report.upgraded, 1U);
     EXPECT_EQ(report.failed, 0U);
-    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.aeentity"));
-    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.aeentity")) << "unchanged files are not touched";
+    EXPECT_TRUE(std::filesystem::is_regular_file(backup / "Props" / "Crate.aentity"));
+    EXPECT_FALSE(std::filesystem::exists(backup / "Props" / "Fresh.aentity")) << "unchanged files are not touched";
 
     const auto decoded = Asset::ReadAeFile(file);
     ASSERT_TRUE(decoded.has_value());
@@ -4064,7 +4064,7 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
     ASSERT_TRUE(IsAnimationGraphComponentValid(graph)) << DescribeAnimationGraphProblem(graph);
     entityManager.AddComponent<AnimationGraphComponent>(source, graph);
     const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aeentity";
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_prepared_document.aentity";
     ASSERT_TRUE(serializer.Save(entityManager, {source}, path, SceneAssetType::Scene));
 
     EntityManager restoredManager{memoryManager.GetDefaultAllocator(), eventSystem};
@@ -4090,7 +4090,7 @@ TEST_F(SceneSerializerTest, PrepareAndRestorePrepared_ParsesWithoutMutatingEntit
 
 TEST_F(SceneSerializerTest, Prepare_InvalidDocument_ReturnsNoPreparedStateWithoutMutation) {
     const std::filesystem::path path =
-        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aeentity";
+        std::filesystem::temp_directory_path() / "ae_scene_serializer_invalid_prepared_document.aentity";
     const std::string malformed = "{not-json";
     const auto* bytes = reinterpret_cast<const std::byte*>(malformed.data());
     ASSERT_TRUE(Asset::WriteAeFile(path, SceneAssetType::Prefab,

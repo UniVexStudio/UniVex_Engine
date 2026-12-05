@@ -166,7 +166,7 @@ TEST(EditorViewportsTest, BulkSetAndClearManageAllSevenViewportCallbacksCleanly)
 
         const EditorViewportInput input{};
         Editor::WidgetPreviewRequest widgetRequest{};
-        widgetRequest.assetPath = "assets/NonExistent.aeentity";
+        widgetRequest.assetPath = "assets/NonExistent.aentity";
         EXPECT_EQ(editor.RenderWidgetPreview(widgetRequest, Math::Vector2{256.0F, 256.0F}, used), 0U);
         EXPECT_EQ(editor.RenderMontagePreview(Math::Vector2{256.0F, 256.0F}, used, input), 0U);
         EXPECT_EQ(editor.RenderVfxPreview(Math::Vector2{256.0F, 256.0F}, used, input), 0U);

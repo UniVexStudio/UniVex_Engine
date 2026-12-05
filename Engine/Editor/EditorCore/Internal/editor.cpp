@@ -957,7 +957,7 @@ std::optional<std::filesystem::path> Editor::CreateContentCatalogueItem(
     // The tree is built in the live entity manager, saved, and destroyed again in this call: it is
     // never a document object, never selected and never in the undo history.
     const std::string_view stem = item->fileStem.empty() ? item->label : item->fileStem;
-    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aeentity");
+    const std::filesystem::path path = MakeUniqueContentPath(directory, stem, ".aentity");
     Scene::IEntityManager& entityManager = m_services->GetEntityManager();
     Scene::ISceneGraph& sceneGraph = m_services->GetSceneGraph();
     std::vector<Scene::Entity> built;
@@ -1127,7 +1127,7 @@ Scene::Entity Editor::PlaceEntityAsset(const std::filesystem::path& path, Scene:
         m_contentStatusMessage = "Stop Play before placing " + fileName + ".";
         return Scene::kInvalidEntity;
     }
-    if ((extension != ".aeentity" && extension != ".aeprefab") || !std::filesystem::is_regular_file(path, error)) {
+    if ((extension != ".aentity" && extension != ".aeprefab") || !std::filesystem::is_regular_file(path, error)) {
         m_nextPlacementPoint.reset();
         m_contentStatusMessage = fileName + " is not an entity asset on disk.";
         return Scene::kInvalidEntity;

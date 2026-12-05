@@ -1084,7 +1084,7 @@ namespace {
 bool EditorShell::CanPlaceDroppedContent(const std::string& relativePath) const {
     const std::filesystem::path relative(relativePath);
     const std::string extension = LowerExtension(relative);
-    return extension == ".aeentity" || extension == ".aeprefab" || extension == ".aemodel" ||
+    return extension == ".aentity" || extension == ".aeprefab" || extension == ".aemodel" ||
            extension == ".aeanim" || Editor::IsModelSourcePath(relative);
 }
 
@@ -1098,7 +1098,7 @@ bool EditorShell::PlaceDroppedContent(const std::string& relativePath, const Sce
         extension == ".aeanim" ? m_editor.FindAnimationClipSource(relative) : std::filesystem::path{};
     m_editor.m_contentStatusMessage.clear();
     Scene::Entity placed = Scene::kInvalidEntity;
-    if (extension == ".aeentity" || extension == ".aeprefab") {
+    if (extension == ".aentity" || extension == ".aeprefab") {
         placed = m_editor.PlaceEntityAsset(snapshot.contentRoot / relative, parent);
     } else if (Editor::IsModelSourcePath(relative) || extension == ".aemodel") {
         placed = m_editor.PlaceModelSource(relative, parent);
@@ -1333,7 +1333,7 @@ void EditorShell::ShowAddMenu(const Scene::Entity explicitParent) {
     {
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".aeentity") {
+            if (entry.kind != Asset::ProjectFileEntryKind::File || entry.relativePath.extension() != ".aentity") {
                 continue;
             }
             const std::filesystem::path absolute = snapshot.contentRoot / entry.relativePath;

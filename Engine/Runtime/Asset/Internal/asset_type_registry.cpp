@@ -18,7 +18,7 @@ struct EnvelopeExtensionEntry final {
 constexpr std::array<EnvelopeExtensionEntry, 21> kEnvelopeExtensionTable{{
     {"aescene", AssetKind::Scene, AssetImportSourceKind::SceneEnvelope, true},
     {"aeprefab", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
-    {"aeentity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
+    {"aentity", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
     {"aewbp", AssetKind::Prefab, AssetImportSourceKind::PrefabEnvelope, true},
     {"aebundle", AssetKind::Bundle, AssetImportSourceKind::Unknown, false},
     {"aemodel", AssetKind::Mesh, AssetImportSourceKind::MeshEnvelope, true},
@@ -42,7 +42,7 @@ constexpr std::array<EnvelopeExtensionEntry, 21> kEnvelopeExtensionTable{{
 constexpr std::array<std::string_view, 19> kBuiltInGenericEnvelopeExtensions{{
     "aescene",
     "aeprefab",
-    "aeentity",
+    "aentity",
     "aewbp",
     "aemodel",
     "aetex",

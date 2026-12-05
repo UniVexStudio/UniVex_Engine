@@ -488,7 +488,7 @@ struct FilePickerState final {
 /// The Entity Class picker's state: where the body goes, what is picked, and the last line it said.
 /// The list itself is the catalogue's.
 struct EntityClassPickerState final {
-    /// Absolute: where the body's `.aeentity` will be written.
+    /// Absolute: where the body's `.aentity` will be written.
     std::filesystem::path directory;
     std::string search;
     /// The catalogue id of the picked body; empty picks nothing.
@@ -1025,7 +1025,7 @@ public:
     [[nodiscard]] bool SaveSelectedPrefab(const std::filesystem::path& path);
 
     /// Makes what the Content catalogue item `itemId` stands for inside `directory`: a folder, a
-    /// `.aeentity` holding the item's object tree, or a `.aescene` with a SceneRoot and a Viewport -
+    /// `.aentity` holding the item's object tree, or a `.aescene` with a SceneRoot and a Viewport -
     /// 2D or 3D, as the item asks, and recorded in the file. Names never collide ("Character",
     /// "Character 2", ...). The document is not touched and no undo step is recorded. Returns the new
     /// path, or nothing in Play, for an unknown item or a failed write.
@@ -1038,7 +1038,7 @@ public:
     [[nodiscard]] std::optional<std::filesystem::path> CreateWidgetBlueprintAsset(const std::filesystem::path& directory,
                                                                                     std::string_view stem = "WBP_NewWidget");
 
-    /// Brings the entity asset (`.aeentity` or `.aeprefab`) at `path` into the scene under
+    /// Brings the entity asset (`.aentity` or `.aeprefab`) at `path` into the scene under
     /// `parent` - or, when that is invalid, where a new object would go - selects it and records one
     /// undo step. Returns the new root, or kInvalidEntity.
     [[nodiscard]] Scene::Entity PlaceEntityAsset(const std::filesystem::path& path,
@@ -1171,7 +1171,7 @@ public:
     /// What the Widget Editor's Designer shows in a 3D View (UIView3DComponent's look): the widget's
     /// Stage, with the asset on its ModelSpot.
     struct WidgetPreviewRequest final {
-        /// The entity asset on the ModelSpot, as the project reads it ("assets/Hero.aeentity"), or
+        /// The entity asset on the ModelSpot, as the project reads it ("assets/Hero.aentity"), or
         /// empty: the Stage alone.
         std::string assetPath;
         float yawDegrees = 0.0F;
@@ -1352,7 +1352,7 @@ public:
     /// Unsaved edits anywhere in the Entity Editor: the tree or the open Blueprint.
     [[nodiscard]] bool HasEntityEditorUnsavedChanges() const noexcept;
 
-    /// Stores `contentRelativePath` (a `.aeentity`) as the project's Default Player and saves the
+    /// Stores `contentRelativePath` (a `.aentity`) as the project's Default Player and saves the
     /// project settings. An empty path clears it.
     [[nodiscard]] bool SetDefaultPlayerEntity(const std::filesystem::path& contentRelativePath);
     [[nodiscard]] std::string GetDefaultPlayerEntity() const;
@@ -1372,7 +1372,7 @@ public:
     [[nodiscard]] static std::optional<std::filesystem::path> RenameContentFile(const std::filesystem::path& file,
                                                                                    std::string_view newStem);
 
-    /// Copies `file` next to itself under the first free name ("Hero 2.aeentity"). Folders are
+    /// Copies `file` next to itself under the first free name ("Hero 2.aentity"). Folders are
     /// copied whole. Returns the copy's path.
     [[nodiscard]] static std::optional<std::filesystem::path> DuplicateContentFile(const std::filesystem::path& file);
 
@@ -2306,7 +2306,7 @@ private:
         Folder,
         Scene,
         Prefab,
-        /// A `.aeentity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
+        /// A `.aentity`: a prefab envelope made from the Content "+ Add" catalogue. It opens as
         /// a tree (Open Tree) rather than as a plain prefab.
         Entity,
         Bundle,

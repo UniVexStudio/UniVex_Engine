@@ -504,7 +504,7 @@ void EditorMontageEditor::ShowPreviewMenu() {
     const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
     bool any = false;
     for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-        if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aeentity") {
+        if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aentity") {
             continue;
         }
         any = true;
@@ -893,7 +893,7 @@ void EditorMontageEditor::RebuildDetails() {
         int current = 0;
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         for (const Asset::ProjectFileEntry& entry : snapshot.entries) {
-            if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aeentity") {
+            if (entry.kind == Asset::ProjectFileEntryKind::Directory || entry.relativePath.extension() != ".aentity") {
                 continue;
             }
             const Asset::AssetGuid guid = m_editor.m_services->GetAssetDatabase().Register(snapshot.contentRoot / entry.relativePath);

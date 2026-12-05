@@ -112,7 +112,7 @@ struct EditorLaunchOptions final {
     bool prismUi = true;
     /// After the last frame (--frames), save the PRISM editor frame as PNG here.
     std::filesystem::path prismScreenshot;
-    /// Automation aids for checking the Entity Editor (used with --frames): open this `.aeentity`
+    /// Automation aids for checking the Entity Editor (used with --frames): open this `.aentity`
     /// once the editor is up, start its Simulate preview, and after the last frame save the Entity
     /// Editor window as PNG.
     std::filesystem::path openEntity;
@@ -366,7 +366,7 @@ void ShowProjectUpgradeDialog(const AE::Pack::ProjectEditorSetup& project, bool&
 /// `--headless` keeps the editor's non-visual lifecycle usable in CI and defaults to a single frame.
 /// `--bridge-stdio` always implies headless mode and runs a framed JSON-RPC bridge server instead
 /// of constructing native GLFW presentation for this process.
-/// `--open-entity <file.aeentity>` opens that entity in the Entity Editor a short while after start-up,
+/// `--open-entity <file.aentity>` opens that entity in the Entity Editor a short while after start-up,
 /// `--entity-simulate` then starts its Simulate preview, and `--entity-screenshot <png>` saves the
 /// Entity Editor window after the last frame; all three are meant for a bounded `--frames` run.
 ///

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-// The Entity Editor: one entity asset (.aeentity / .aeprefab) opened on its own, in its own OS
+// The Entity Editor: one entity asset (.aentity / .aeprefab) opened on its own, in its own OS
 // window, in a scene of its own (Core::DocumentScene) beside the level. Inside an
 // EntityDocumentScope the entity is the document - its scene, selection, undo and dirty state
 // stand in for the level's - so the Scene tree, the Inspector, gizmos and undo all work on the

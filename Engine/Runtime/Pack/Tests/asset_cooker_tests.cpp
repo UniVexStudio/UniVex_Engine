@@ -175,7 +175,7 @@ TEST_F(AssetCookerTest, ParticleSystemAssetsAndDependenciesAreValidatedDuringCoo
 TEST_F(AssetCookerTest, CooksAuthoredMaterialsEntitiesAndHonorsConfiguredMaxTextureSize) {
     const std::string entityJson = "{\"entities\":[]}";
     const auto* entityBytes = reinterpret_cast<const std::byte*>(entityJson.data());
-    ASSERT_TRUE(Asset::WriteAeFile(root/"content/hero.aeentity", Asset::AssetKind::Prefab,
+    ASSERT_TRUE(Asset::WriteAeFile(root/"content/hero.aentity", Asset::AssetKind::Prefab,
                                        {entityBytes, entityBytes + entityJson.size()}));
     Asset::TextureAsset largeTex;
     largeTex.width = 4096U;
@@ -186,12 +186,12 @@ TEST_F(AssetCookerTest, CooksAuthoredMaterialsEntitiesAndHonorsConfiguredMaxText
 
     Asset::AssetDatabase db;
     ASSERT_TRUE(db.Load(root/".aeassetdb"));
-    const auto entityGuid = db.Register("content/hero.aeentity");
+    const auto entityGuid = db.Register("content/hero.aentity");
     ASSERT_TRUE(db.Save());
 
     const auto cooked = CookProjectAssets(root/"game.aeproject", output, CookTarget::Windows);
     ASSERT_TRUE(cooked.success) << cooked.message;
-    EXPECT_TRUE(std::filesystem::exists(output/"content/hero.aeentity"));
+    EXPECT_TRUE(std::filesystem::exists(output/"content/hero.aentity"));
     Asset::AssetDatabase shipped;
     ASSERT_TRUE(shipped.Load(output/".aeassetdb"));
     EXPECT_TRUE(shipped.HasGuid(entityGuid));

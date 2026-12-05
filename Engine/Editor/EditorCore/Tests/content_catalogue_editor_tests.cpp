@@ -144,26 +144,26 @@ TEST(ContentCatalogueTest, RecentKeepsFiveNewestFirstWithoutRepeats) {
 
 TEST(ContentCatalogueTest, ContentFileNamesNeverCollide) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("content_names");
-    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aeentity"), root / "Hero.aeentity");
-    std::ofstream(root / "Hero.aeentity") << "x";
-    std::ofstream(root / "Hero 2.aeentity") << "x";
-    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aeentity"), root / "Hero 3.aeentity");
+    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aentity"), root / "Hero.aentity");
+    std::ofstream(root / "Hero.aentity") << "x";
+    std::ofstream(root / "Hero 2.aentity") << "x";
+    EXPECT_EQ(Editor::MakeUniqueContentPath(root, "Hero", ".aentity"), root / "Hero 3.aentity");
     // Folders take the same helper with an empty extension: the picker's + Folder.
     EXPECT_EQ(Editor::MakeUniqueContentPath(root, "New Folder", ""), root / "New Folder");
     std::filesystem::create_directories(root / "New Folder");
     EXPECT_EQ(Editor::MakeUniqueContentPath(root, "New Folder", ""), root / "New Folder 2");
 
-    const auto renamed = Editor::RenameContentFile(root / "Hero.aeentity", "Player");
+    const auto renamed = Editor::RenameContentFile(root / "Hero.aentity", "Player");
     ASSERT_TRUE(renamed.has_value());
-    EXPECT_EQ(*renamed, root / "Player.aeentity");
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "Hero 2").has_value()); // taken
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "a/b").has_value());
-    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aeentity", "").has_value());
+    EXPECT_EQ(*renamed, root / "Player.aentity");
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aentity", "Hero 2").has_value()); // taken
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aentity", "a/b").has_value());
+    EXPECT_FALSE(Editor::RenameContentFile(root / "Player.aentity", "").has_value());
 
-    const auto copy = Editor::DuplicateContentFile(root / "Player.aeentity");
+    const auto copy = Editor::DuplicateContentFile(root / "Player.aentity");
     ASSERT_TRUE(copy.has_value());
-    EXPECT_EQ(*copy, root / "Player 2.aeentity");
-    EXPECT_TRUE(std::filesystem::is_regular_file(root / "Player.aeentity"));
+    EXPECT_EQ(*copy, root / "Player 2.aentity");
+    EXPECT_TRUE(std::filesystem::is_regular_file(root / "Player.aentity"));
 }
 
 [[nodiscard]] Core::EngineConfig MakeCatalogueEditorConfig(const std::filesystem::path& root) {
@@ -207,7 +207,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
 
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
-        EXPECT_EQ(*created, content / "Character.aeentity");
+        EXPECT_EQ(*created, content / "Character.aentity");
         EXPECT_TRUE(std::filesystem::is_regular_file(*created));
         // Making the asset leaves the open scene alone.
         EXPECT_EQ(editor.GetDocumentRoots().size(), rootsBefore);
@@ -216,7 +216,7 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
 
         const auto second = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(second.has_value());
-        EXPECT_EQ(*second, content / "Character 2.aeentity");
+        EXPECT_EQ(*second, content / "Character 2.aentity");
         const auto folder = editor.CreateContentCatalogueItem("folder", content);
         ASSERT_TRUE(folder.has_value());
         EXPECT_TRUE(std::filesystem::is_directory(*folder));
@@ -248,15 +248,15 @@ TEST(ContentCatalogueEditorTest, CharacterAssetPlacesAsItsWholeTreeWithOneUndoSt
         EXPECT_EQ(Scene::ResolveSceneObjectKind(entityManager, redone), Kind::Character3D);
         EXPECT_EQ(ChildKinds(services, redone).size(), 0U);
 
-        EXPECT_EQ(editor.PlaceEntityAsset(root / "nothing.aeentity"), Scene::kInvalidEntity);
+        EXPECT_EQ(editor.PlaceEntityAsset(root / "nothing.aentity"), Scene::kInvalidEntity);
         EXPECT_EQ(editor.PlaceEntityAsset(root / "log.txt"), Scene::kInvalidEntity);
 
         EXPECT_TRUE(editor.GetDefaultPlayerEntity().empty());
-        ASSERT_TRUE(editor.SetDefaultPlayerEntity("Character.aeentity"));
-        EXPECT_EQ(editor.GetDefaultPlayerEntity(), "Character.aeentity");
+        ASSERT_TRUE(editor.SetDefaultPlayerEntity("Character.aentity"));
+        EXPECT_EQ(editor.GetDefaultPlayerEntity(), "Character.aentity");
         EXPECT_EQ(std::get<std::string>(*services.GetProjectSettings().GetValue(
                       Core::EngineProjectSettingId::kDefaultPlayerEntity)),
-                  "Character.aeentity");
+                  "Character.aentity");
         ASSERT_TRUE(editor.SetDefaultPlayerEntity({}));
         EXPECT_TRUE(editor.GetDefaultPlayerEntity().empty());
 
@@ -324,7 +324,7 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
 
         ASSERT_TRUE(editor.CreateEntityClass("character"));
         EXPECT_FALSE(editor.IsEntityClassPickerOpen());
-        const std::filesystem::path created = content / "Character.aeentity";
+        const std::filesystem::path created = content / "Character.aentity";
         ASSERT_TRUE(std::filesystem::is_regular_file(created));
         // Made and opened in one step: the body is a file in Content and the document in the editor.
         EXPECT_TRUE(editor.IsEntityEditorOpen());
@@ -409,7 +409,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
             return editor.SetSelectedLocalTransform(moved);
         };
 
-        EXPECT_FALSE(editor.OpenEntityEditor(root / "nothing.aeentity"));
+        EXPECT_FALSE(editor.OpenEntityEditor(root / "nothing.aentity"));
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
         WaitForEntityEditorReady(editor);
         EXPECT_TRUE(editor.IsEntityEditorOpen());
@@ -427,7 +427,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.EnterPlayMode()) << "the scene plays, not an open entity";
         EXPECT_EQ(engine.GetSimulationExecutionMode(), Core::SimulationExecutionMode::Paused)
             << "an entity is edited as authored, not simulated";
-        EXPECT_FALSE(editor.OpenEntityEditor(content / "Other.aeentity"));
+        EXPECT_FALSE(editor.OpenEntityEditor(content / "Other.aentity"));
 
         // The entity is the top of the tree: new objects go under it, and it cannot be removed.
         editor.ClearSelection();
