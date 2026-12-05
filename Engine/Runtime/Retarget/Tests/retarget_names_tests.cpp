@@ -6,6 +6,9 @@
 
 #include <gtest/gtest.h>
 
+#include <filesystem>
+#include <fstream>
+
 #include "retarget_humanoid.h"
 #include "retarget_names.h"
 
@@ -44,18 +47,46 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsTheSameBoneTheSameWayAcrossNamingStyles
 }
 
 TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
-    ExpectKeys({{"TAG_ORIGIN", "C|root"}, {"J_MainRoot", "C|root"},
+    ExpectKeys({{"TAG_ORIGIN", "C|root"}, {"J_MainRoot", "C|hips"},
                 {"J_Hip_LE", "L|thigh"}, {"J_Hip_RI", "R|thigh"},
                 {"J_HipTwist_LE", "L|thigh twist"}, {"J_Knee_LE", "L|shin"},
                 {"J_Ankle_RI", "R|foot"}, {"J_Ball_LE", "L|toe"},
-                {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|spine"},
-                {"J_Spine4", "C|spine 4"}, {"J_Clavicle_LE", "L|clavicle"},
+                {"J_SpineLower", "C|spine"}, {"J_SpineUpper", "C|chest"},
+                {"J_Spine4", "C|upper chest"}, {"J_Neck", "C|neck"}, {"J_Head", "C|head"}, {"J_Clavicle_LE", "L|clavicle"},
                 {"J_Shoulder_LE", "L|upperarm"}, {"J_ShoulderTwist_RI", "R|upperarm twist"},
                 {"J_Elbow_RI", "R|forearm"}, {"J_Wrist_LE", "L|hand"},
                 {"J_WristTwist_LE", "L|forearm twist"},
                 {"J_Index_LE_1", "L|index 1"}, {"J_Mid_RI_2", "R|middle 2"},
                 {"J_Pinky_LE_3", "L|pinky 3"}, {"TAG_WEAPON_LEFT", "L|prop"},
                 {"TAG_WEAPON_RIGHT", "R|prop"}});
+}
+
+// Every joint of a full Call of Duty character that stands for a humanoid bone (read from its skeleton: the joint and
+// the humanoid slot it fills) is recognised as exactly that bone, on the right side.
+TEST(RetargetNamesTest, MakeBoneKey_EveryCodHumanoidJointIsItsHumanoidSlot) {
+    std::ifstream in(std::filesystem::path(AE_SOURCE_DIR) / "Engine" / "Tests" / "Data" / "cod_humanoid_bones.csv");
+    ASSERT_TRUE(in.is_open());
+    std::string line;
+    std::getline(in, line);   // the header
+    int rows = 0;
+    while (std::getline(in, line)) {
+        const auto comma = line.find(',');
+        ASSERT_NE(comma, std::string::npos) << line;
+        const std::string joint = line.substr(0U, comma);
+        const std::string slot = line.substr(comma + 1U);
+        EXPECT_EQ(MakeBoneKey(joint), MakeBoneKey(slot)) << joint << " should be " << slot;
+        if (joint.ends_with("_le")) {
+            EXPECT_EQ(MakeBoneKey(joint).front(), 'L') << joint;
+        } else if (joint.ends_with("_ri")) {
+            EXPECT_EQ(MakeBoneKey(joint).front(), 'R') << joint;
+        }
+        ++rows;
+    }
+    EXPECT_EQ(rows, 56);
+    // The four joints that used to be folded into each other are four different bones.
+    EXPECT_NE(MakeBoneKey("j_mainroot"), MakeBoneKey("tag_origin"));
+    EXPECT_NE(MakeBoneKey("j_spinelower"), MakeBoneKey("j_spineupper"));
+    EXPECT_NE(MakeBoneKey("j_spineupper"), MakeBoneKey("j_spine4"));
 }
 
 TEST(RetargetNamesTest, MakeBoneKey_ReadsAnAutoRiggerSkeleton) {

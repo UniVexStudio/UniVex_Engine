@@ -84,6 +84,76 @@ namespace {
     return word;
 }
 
+/// The humanoid bone each Call of Duty XMODEL joint is (read from a full character's skeleton: the joint, and the
+/// humanoid slot it fills). Sides are in the joint's own name (_le, _ri), so a slot is named with its side as well.
+/// A joint not listed (twists, helpers, the face rig, IK and tags) is recognised by the general rules below.
+[[nodiscard]] const char* CodHumanoidSlot(const std::string& loweredName) {
+    static constexpr std::array<std::pair<const char*, const char*>, 56> kCodBones{{
+        {"tag_origin", "Root"},
+        {"j_mainroot", "Hips"},
+        {"j_hip_le", "LeftUpperLeg"},
+        {"j_hip_ri", "RightUpperLeg"},
+        {"j_spinelower", "Spine"},
+        {"j_knee_le", "LeftLowerLeg"},
+        {"j_knee_ri", "RightLowerLeg"},
+        {"j_ankle_le", "LeftFoot"},
+        {"j_ankle_ri", "RightFoot"},
+        {"j_spineupper", "Chest"},
+        {"j_ball_le", "LeftToes"},
+        {"j_ball_ri", "RightToes"},
+        {"j_spine4", "UpperChest"},
+        {"j_clavicle_le", "LeftShoulder"},
+        {"j_clavicle_ri", "RightShoulder"},
+        {"j_neck", "Neck"},
+        {"j_shoulder_le", "LeftUpperArm"},
+        {"j_shoulder_ri", "RightUpperArm"},
+        {"j_elbow_le", "LeftLowerArm"},
+        {"j_elbow_ri", "RightLowerArm"},
+        {"j_head", "Head"},
+        {"j_wrist_le", "LeftHand"},
+        {"j_wrist_ri", "RightHand"},
+        {"j_eyeball_le", "LeftEye"},
+        {"j_eyeball_ri", "RightEye"},
+        {"j_jaw", "Jaw"},
+        {"j_thumb_le_1", "LeftThumbProximal"},
+        {"j_thumb_ri_1", "RightThumbProximal"},
+        {"j_index_le_1", "LeftIndexProximal"},
+        {"j_index_ri_1", "RightIndexProximal"},
+        {"j_mid_le_1", "LeftMiddleProximal"},
+        {"j_mid_ri_1", "RightMiddleProximal"},
+        {"j_pinky_le_1", "LeftLittleProximal"},
+        {"j_pinky_ri_1", "RightLittleProximal"},
+        {"j_ring_le_1", "LeftRingProximal"},
+        {"j_ring_ri_1", "RightRingProximal"},
+        {"j_thumb_le_2", "LeftThumbIntermediate"},
+        {"j_thumb_ri_2", "RightThumbIntermediate"},
+        {"j_index_le_2", "LeftIndexIntermediate"},
+        {"j_index_ri_2", "RightIndexIntermediate"},
+        {"j_mid_le_2", "LeftMiddleIntermediate"},
+        {"j_mid_ri_2", "RightMiddleIntermediate"},
+        {"j_pinky_le_2", "LeftLittleIntermediate"},
+        {"j_pinky_ri_2", "RightLittleIntermediate"},
+        {"j_ring_le_2", "LeftRingIntermediate"},
+        {"j_ring_ri_2", "RightRingIntermediate"},
+        {"j_thumb_le_3", "LeftThumbDistal"},
+        {"j_thumb_ri_3", "RightThumbDistal"},
+        {"j_index_le_3", "LeftIndexDistal"},
+        {"j_index_ri_3", "RightIndexDistal"},
+        {"j_mid_le_3", "LeftMiddleDistal"},
+        {"j_mid_ri_3", "RightMiddleDistal"},
+        {"j_pinky_le_3", "LeftLittleDistal"},
+        {"j_pinky_ri_3", "RightLittleDistal"},
+        {"j_ring_le_3", "LeftRingDistal"},
+        {"j_ring_ri_3", "RightRingDistal"},
+    }};
+    for (const auto& [joint, slot] : kCodBones) {
+        if (loweredName == joint) {
+            return slot;
+        }
+    }
+    return nullptr;
+}
+
 /// Names a rig adds around the bone's own name: namespaces, "def_" and "jnt_" prefixes.
 [[nodiscard]] bool IsFiller(const std::string& word) {
     static const std::array<const char*, 8> kFiller{"mixamorig", "def", "jnt", "joint", "bip", "bone", "bend", "j"};
@@ -145,8 +215,11 @@ std::string MakeBoneKey(const std::string_view rawName) {
         name = name.substr(cut + 1U);
     }
     const std::string lowered = Lower(name);
-    // COD XMODEL_EXPORT rigs use J_* joints and LE/RI side suffixes.
-    if (lowered == "tag_origin") return "C|root";
+    // Call of Duty XMODEL rigs: the joints that stand for a humanoid bone are that bone, whatever the game calls them
+    // (j_mainroot is the hips, j_spineupper the chest, j_spine4 the upper chest ...).
+    if (const char* const slot = CodHumanoidSlot(lowered); slot != nullptr) {
+        return MakeBoneKey(slot);
+    }
     if (lowered == "tag_weapon_left") return "L|prop";
     if (lowered == "tag_weapon_right") return "R|prop";
     const bool codJoint = lowered.starts_with("j_");
@@ -213,9 +286,6 @@ std::string MakeBoneKey(const std::string_view rawName) {
         }
     }
     if (codJoint) {
-        if ((merged.size() == 1U && merged[0] == "mainroot") ||
-            (merged.size() == 2U && merged[0] == "main" && merged[1] == "root")) merged = {"root"};
-        if (merged.size() == 2U && merged[0] == "spine" && (merged[1] == "lower" || merged[1] == "upper")) merged.resize(1U);
         if (!merged.empty()) {
             std::string& word = merged.front();
             if (word == "hip") word = "thigh";
