@@ -59,8 +59,8 @@ constexpr float kRow = 25.0F;
         case Kind::BlendByBool: return 2U;
         case Kind::SavePose:
         case Kind::UsePose: return 1U;
+        case Kind::TwoBoneIK: return 7U;
         case Kind::LookAt:
-        case Kind::TwoBoneIK:
         case Kind::ModifyBone: return 6U;
     }
     return 0U;
@@ -476,11 +476,10 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
         case Kind::LayeredBlend: {
             body->add(Row(node.kind == Kind::Additive ? "Amount" : "Weight", valueSlider(0.0F, 1.0F, node.value, node.parameter, false)));
             auto by = parameterCombo(node.parameter, {ParamType::Float}, false);
-            if (node.kind == Kind::Blend2) {
-                body->add(Row("By", pair(by, check("Sync", node.sync, [](Node& n, const bool v) { n.sync = v; }))));
-            } else {
-                body->add(Row("By", by));
-            }
+            // Every kind that mixes two poses can keep them in step (the heaviest leads).
+            auto sync = check("Sync", node.sync, [](Node& n, const bool v) { n.sync = v; });
+            sync->setTooltip("Keep the two in step: the heavier one leads, the other plays at its phase");
+            body->add(Row("By", pair(by, sync)));
             break;
         }
         case Kind::BlendSpace1D:
@@ -737,6 +736,7 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
                 body->add(Row("Middle", bonePicker(boneAt(1U), boneSlot(1U))));
                 body->add(Row("Tip", bonePicker(boneAt(2U), boneSlot(2U))));
                 targetRows();
+                body->add(Row("Bend to", triple(node.pole, 0.1F, [](Node& n) -> Math::Vector3& { return n.pole; })));
                 alphaRow();
             } else if (node.kind == Kind::LookAt) {
                 body->add(Row("Bone", bonePicker(boneAt(0U), boneSlot(0U))));

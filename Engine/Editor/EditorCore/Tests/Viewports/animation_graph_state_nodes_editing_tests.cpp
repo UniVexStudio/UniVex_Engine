@@ -134,5 +134,20 @@ TEST(AnimationGraphStateNodesTest, AnAliasStandsForPlainStatesAndFollowsTheirRem
     EXPECT_EQ(NodeOf(nodes, machine).stateSettings[2].aliasOf, (std::vector<std::uint32_t>{0U}));
 }
 
+TEST(AnimationGraphStateNodesTest, EveryKindStartsWithSettingsThatPassValidationAndHasAHelpLine) {
+    for (auto value = static_cast<std::uint8_t>(Kind::Clip); value <= static_cast<std::uint8_t>(Kind::UsePose); ++value) {
+        const auto kind = static_cast<Kind>(value);
+        auto nodes = Scene::AnimationGraphComponent::MakeDefaultAnimationGraph();
+        const std::uint32_t added = AddAnimationGraphNode(nodes, kind, {});
+        ASSERT_NE(added, 0U) << AnimationGraphKindLabel(kind);
+        Scene::AnimationGraphComponent graph;
+        graph.nodes = nodes;
+        EXPECT_TRUE(Scene::IsAnimationGraphComponentValid(graph))
+            << AnimationGraphKindLabel(kind) << ": " << Scene::DescribeAnimationGraphProblem(graph);
+        EXPECT_STRNE(AnimationGraphKindLabel(kind), "?");
+        EXPECT_STRNE(AnimationGraphKindHelp(kind), "") << AnimationGraphKindLabel(kind) << " has no help line";
+    }
+}
+
 } // namespace
 } // namespace AE::Editor
