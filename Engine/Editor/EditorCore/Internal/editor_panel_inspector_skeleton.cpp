@@ -9,6 +9,7 @@
 #include "editor.h"
 #include "model_animations.h"
 #include "skeleton_asset.h"
+#include "mesh_asset.h"
 #include "retarget_conform.h"
 #include "retarget_humanoid.h"
 
@@ -73,6 +74,69 @@ namespace {
         return std::nullopt;
     }
     return Asset::ReadFbxSkeleton(std::as_bytes(std::span<const char>(bytes)), maximumBones, Asset::FbxBoneOverflow::Truncate);
+}
+
+/// Reads the imported model and its sibling skeleton without touching Editor-owned caches or services.
+/// Safe for an EditorLoadingManager worker: all paths and output are owned by the request.
+[[nodiscard]] std::optional<Asset::GltfSkeleton> ReadImportedModelSkeleton(
+    const std::filesystem::path& importedPath, const std::size_t maximumBones) {
+    std::error_code error;
+    if (importedPath.empty() || !std::filesystem::is_regular_file(importedPath, error)) {
+        return std::nullopt;
+    }
+
+    Asset::MeshAsset mesh;
+    const bool hasMesh = Asset::LoadMeshAsset(importedPath, mesh);
+    std::filesystem::path skeletonPath = importedPath;
+    skeletonPath.replace_extension(".aeskel");
+    Asset::SkeletonAsset skeletonAsset;
+    const bool hasSiblingSkeleton =
+        std::filesystem::is_regular_file(skeletonPath, error) &&
+        Asset::LoadSkeletonAsset(skeletonPath, skeletonAsset) &&
+        !skeletonAsset.joints.empty() && skeletonAsset.joints.size() <= maximumBones;
+    const bool matchingJoints = !hasMesh || [&] {
+        if (mesh.joints.size() != skeletonAsset.joints.size()) return false;
+        for (std::size_t index = 0U; index < skeletonAsset.joints.size(); ++index) {
+            if (skeletonAsset.joints[index].name != mesh.joints[index].name) return false;
+        }
+        return true;
+    }();
+
+    if (hasSiblingSkeleton && matchingJoints) {
+        Asset::GltfSkeleton result;
+        result.skinCount = 1U;
+        result.joints.reserve(skeletonAsset.joints.size());
+        for (const Asset::SkeletonJoint& joint : skeletonAsset.joints) {
+            Asset::GltfJoint converted;
+            converted.name = joint.name;
+            converted.parentIndex = joint.parent;
+            converted.translation = joint.position;
+            converted.rotation = joint.rotation;
+            converted.scale = joint.scale;
+            result.joints.push_back(std::move(converted));
+        }
+        return result;
+    }
+
+    if (hasMesh && !mesh.joints.empty()) {
+        if (const std::optional<Retarget::RetargetSkeleton> rig = Retarget::RigFromMesh(mesh);
+            rig.has_value() && !rig->bones.empty() && rig->bones.size() <= maximumBones) {
+            Asset::GltfSkeleton result;
+            result.skinCount = 1U;
+            result.joints.reserve(rig->bones.size());
+            for (const Retarget::RetargetBone& bone : rig->bones) {
+                Asset::GltfJoint converted;
+                converted.name = bone.name;
+                converted.parentIndex = bone.parent;
+                converted.translation = bone.position;
+                converted.rotation = bone.rotation;
+                converted.scale = Math::Vector3{bone.scale, bone.scale, bone.scale};
+                result.joints.push_back(std::move(converted));
+            }
+            return result;
+        }
+    }
+    return std::nullopt;
 }
 
 /// A helper bone rather than a part of the body: the root on the ground, IK targets, sockets.
@@ -488,6 +552,110 @@ Scene::Entity Editor::PlaceModelSource(const std::filesystem::path& relativeSour
                                                       root, selectionBefore, CaptureSelectionSnapshot(),
                                                       dirtyBefore, true, parent});
     return root;
+}
+
+bool Editor::RequestBindSelectedSkeletonSource(const std::filesystem::path& relativeSource) {
+    if (relativeSource.empty()) {
+        if (m_skeletonLoadRequest != 0U) {
+            m_loadingManager->Cancel(m_skeletonLoadRequest);
+            m_skeletonLoadRequest = 0U;
+        }
+        ++m_skeletonLoadGeneration;
+        return BindSelectedSkeletonSource({});
+    }
+
+    const Core::TypeMetadataEntry* const entry =
+        Scene::FindSceneComponentMetadata(std::type_index(typeid(Scene::Skeleton3DComponent)));
+    Scene::IEntityManager& entityManager = m_services->GetEntityManager();
+    const Scene::Entity requestedEntity = m_selectedEntity;
+    if (entry == nullptr || !IsDocumentEntity(requestedEntity) ||
+        !entityManager.HasComponent<Scene::Skeleton3DComponent>(requestedEntity)) {
+        return false;
+    }
+
+    const Asset::ProjectFileSnapshot project = m_services->GetProjectFileIndex().GetSnapshot();
+    const std::filesystem::path sourcePath =
+        relativeSource.is_absolute() ? relativeSource : (project.contentRoot / relativeSource);
+    std::string extension = relativeSource.extension().string();
+    std::ranges::transform(extension, extension.begin(),
+                           [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const bool directImportedModel = extension == ".aemodel";
+    const std::filesystem::path importedPath = directImportedModel
+        ? sourcePath
+        : (IsModelSourcePath(relativeSource) ? GetImportedModelPath(relativeSource) : std::filesystem::path{});
+
+    if (m_skeletonLoadRequest != 0U) {
+        m_loadingManager->Cancel(m_skeletonLoadRequest);
+    }
+    if (m_skeletonLoadSession == 0U) {
+        m_skeletonLoadSession = m_loadingManager->CreateSession();
+    }
+    const std::uint64_t generation = ++m_skeletonLoadGeneration;
+    const auto payload = std::make_shared<std::optional<Asset::GltfSkeleton>>();
+    m_skeletonSourceStatus = "Loading skeleton from " + relativeSource.filename().string() + "...";
+
+    m_skeletonLoadRequest = m_loadingManager->Submit(
+        m_skeletonLoadSession, 75,
+        [payload, sourcePath, importedPath, directImportedModel](
+            const EditorLoadCancellation& cancellation, const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading skeleton source");
+            if (!importedPath.empty()) {
+                *payload = ReadImportedModelSkeleton(importedPath, Scene::kMaximumSkeletonBones);
+            }
+            if (!payload->has_value() && !directImportedModel && !cancellation.IsCancellationRequested()) {
+                progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing model skeleton");
+                *payload = ReadSkeletonSource(sourcePath, Scene::kMaximumSkeletonBones);
+            }
+            if (cancellation.IsCancellationRequested()) return;
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Publishing skeleton data");
+        },
+        [this, payload, requestedEntity, relativeSource, generation, entry](const EditorLoadResult& result) {
+            if (generation != m_skeletonLoadGeneration) return;
+            m_skeletonLoadRequest = 0U;
+            if (!result.succeeded || !payload->has_value()) {
+                m_skeletonSourceStatus = relativeSource.filename().string() +
+                    " has no skeleton this engine can read (a glTF skin or FBX bones, at most " +
+                    std::to_string(Scene::kMaximumSkeletonBones) + " bones).";
+                if (!result.error.empty()) m_skeletonSourceStatus += " " + result.error;
+                m_contentStatusMessage = m_skeletonSourceStatus;
+                return;
+            }
+
+            Scene::IEntityManager& entities = m_services->GetEntityManager();
+            if (m_selectedEntity != requestedEntity || !IsDocumentEntity(requestedEntity) ||
+                !entities.IsAlive(requestedEntity) ||
+                !entities.HasComponent<Scene::Skeleton3DComponent>(requestedEntity)) {
+                m_skeletonSourceStatus = "Skeleton load discarded because the selected entity changed.";
+                return;
+            }
+
+            Scene::Skeleton3DComponent next =
+                entities.GetComponent<Scene::Skeleton3DComponent>(requestedEntity);
+            next.skeletonAssetPath = relativeSource.generic_string();
+            next.bones.clear();
+            next.bones.reserve((*payload)->joints.size());
+            for (const Asset::GltfJoint& joint : (*payload)->joints) {
+                next.bones.push_back(Scene::SkeletonBone{
+                    joint.name, joint.parentIndex, joint.translation, joint.rotation, joint.scale});
+            }
+            if (!SetSelectedComponentValue(*entry, &next)) {
+                m_skeletonSourceStatus = "Could not apply the loaded skeleton to the selected entity.";
+                m_contentStatusMessage = m_skeletonSourceStatus;
+                return;
+            }
+            m_skeletonSourceStatus.clear();
+            m_selectedSkeletonBone.clear();
+            m_contentStatusMessage = "Loaded " + std::to_string(next.bones.size()) +
+                                     " skeleton bones from " + relativeSource.filename().string() + ".";
+        });
+
+    if (m_skeletonLoadRequest == 0U) {
+        m_skeletonSourceStatus = "Could not queue skeleton loading.";
+        m_contentStatusMessage = m_skeletonSourceStatus;
+        return false;
+    }
+    return true;
 }
 
 bool Editor::BindSelectedSkeletonSource(const std::filesystem::path& relativeSource) {

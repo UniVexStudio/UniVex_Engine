@@ -20,6 +20,7 @@
 #include <cmath>
 #include <filesystem>
 #include <system_error>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -50,16 +51,74 @@ const Asset::AnimationClipAsset* Editor::MontageClip(const Asset::AssetGuid guid
         return nullptr;
     }
     auto it = m_montageClips.find(guid.value);
-    if (it == m_montageClips.end()) {
-        std::optional<Asset::AnimationClipAsset> loaded;
-        const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(guid);
-        Asset::AnimationClipAsset clip;
-        if (!path.empty() && Asset::LoadAnimationClipAsset(path, clip)) {
-            loaded = std::move(clip);
-        }
-        it = m_montageClips.emplace(guid.value, std::move(loaded)).first;
+    if (it != m_montageClips.end()) {
+        return it->second.has_value() ? &*it->second : nullptr;
     }
-    return it->second.has_value() ? &*it->second : nullptr;
+
+    // Insert the placeholder before queuing so the per-frame pose resolver never submits duplicates.
+    it = m_montageClips.emplace(guid.value, std::nullopt).first;
+    const std::filesystem::path path = m_services->GetAssetDatabase().Resolve(guid);
+    if (path.empty()) {
+        return nullptr;
+    }
+    if (m_montageClipSession == 0U) {
+        m_montageClipSession = m_loadingManager->CreateSession();
+    }
+    if (m_montageClipSession == 0U) {
+        return nullptr;
+    }
+
+    struct ClipPayload final {
+        Asset::AnimationClipAsset clip;
+        bool loaded = false;
+    };
+    const auto payload = std::make_shared<ClipPayload>();
+    const std::uint64_t generation = m_montageClipGeneration;
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_montageClipSession, 55,
+        [payload, path](const EditorLoadCancellation& cancellation,
+                        const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading montage animation clip");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing montage animation clip");
+            payload->loaded = Asset::LoadAnimationClipAsset(path, payload->clip);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            if (!payload->loaded) {
+                throw std::runtime_error("The referenced asset is not a readable animation clip.");
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing montage animation clip");
+        },
+        [this, payload, guid, generation](const EditorLoadResult& result) {
+            if (generation != m_montageClipGeneration || !m_montageEdit.has_value()) {
+                return;
+            }
+            m_montageClipRequests.erase(guid.value);
+            const auto found = m_montageClips.find(guid.value);
+            if (found == m_montageClips.end()) {
+                return;
+            }
+            if (!result.succeeded || !payload->loaded) {
+                m_montageEdit->status = result.error.empty()
+                    ? "Could not load a referenced animation clip."
+                    : result.error;
+                return;
+            }
+            found->second = std::move(payload->clip);
+            // When no preview entity supplies a rig, the first loaded clip supplies the skeleton.
+            if (m_montageEdit->previewSkeleton == Scene::kInvalidEntity) {
+                RebuildMontagePreview();
+            }
+        });
+    if (request != 0U) {
+        m_montageClipRequests.emplace(guid.value, request);
+    } else {
+        m_montageEdit->status = "Could not queue a montage animation clip load.";
+    }
+    return nullptr;
 }
 
 bool Editor::OpenMontageEditor(const std::filesystem::path& path) {
@@ -67,28 +126,92 @@ bool Editor::OpenMontageEditor(const std::filesystem::path& path) {
         m_montageEdit->focusPending = true;
         return true;
     }
+    if (m_montageOpenPath.has_value() && *m_montageOpenPath == path) {
+        return true;
+    }
     if (IsMontageEditorDirty()) {
         m_contentStatusMessage = "Save or close " + m_montageEdit->path.filename().string() + " first.";
         return false;
     }
-    Asset::MotionMontageAsset montage;
-    if (!Asset::LoadMotionMontageAsset(path, montage)) {
-        m_contentStatusMessage = "Could not read " + path.filename().string() + " as an motion montage.";
+    if (m_montageOpenRequest != 0U) {
+        m_loadingManager->Cancel(m_montageOpenRequest);
+        m_montageOpenRequest = 0U;
+    }
+    if (m_montageOpenSession != 0U) {
+        m_loadingManager->CancelSession(m_montageOpenSession);
+    }
+    if (m_montageOpenSession == 0U) {
+        m_montageOpenSession = m_loadingManager->CreateSession();
+    }
+    if (m_montageOpenSession == 0U) {
+        m_contentStatusMessage = "Could not create a montage loading session.";
         return false;
     }
-    CloseMontageEditor();
-    MontageEditSession session;
-    session.path = path;
-    session.guid = m_services->GetAssetDatabase().Register(path);
-    session.montage = montage;
-    session.saved = std::move(montage);
-    session.overlay.studioView = true;
-    session.overlay.entityAuthoringView = true;
-    m_montageEdit = std::move(session);
-    if (m_documentSceneFactory) {
-        m_montageScene = m_documentSceneFactory();
+
+    struct MontagePayload final {
+        Asset::MotionMontageAsset montage;
+        bool loaded = false;
+    };
+    const auto payload = std::make_shared<MontagePayload>();
+    const std::uint64_t generation = ++m_montageOpenGeneration;
+    m_montageOpenPath = path;
+    m_contentStatusMessage = "Loading Motion Montage " + path.filename().string() + "...";
+    m_montageOpenRequest = m_loadingManager->Submit(
+        m_montageOpenSession, 70,
+        [payload, path](const EditorLoadCancellation& cancellation,
+                        const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading motion montage");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing motion montage");
+            payload->loaded = Asset::LoadMotionMontageAsset(path, payload->montage);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            if (!payload->loaded) {
+                throw std::runtime_error("The file does not contain a valid motion montage.");
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing motion montage");
+        },
+        [this, payload, path, generation](const EditorLoadResult& result) {
+            if (generation != m_montageOpenGeneration || !m_montageOpenPath.has_value() ||
+                *m_montageOpenPath != path) {
+                return;
+            }
+            m_montageOpenRequest = 0U;
+            m_montageOpenPath.reset();
+            if (!result.succeeded || !payload->loaded) {
+                m_contentStatusMessage = "Could not read " + path.filename().string() +
+                    " as a motion montage.";
+                if (!result.error.empty()) {
+                    m_contentStatusMessage += " " + result.error;
+                }
+                return;
+            }
+
+            // Only replace the current document after the new asset parsed successfully.
+            CloseMontageEditor();
+            MontageEditSession session;
+            session.path = path;
+            session.guid = m_services->GetAssetDatabase().Register(path);
+            session.montage = payload->montage;
+            session.saved = std::move(payload->montage);
+            session.overlay.studioView = true;
+            session.overlay.entityAuthoringView = true;
+            m_montageEdit = std::move(session);
+            if (m_documentSceneFactory) {
+                m_montageScene = m_documentSceneFactory();
+            }
+            m_montageClipSession = m_loadingManager->CreateSession();
+            m_contentStatusMessage = "Loaded Motion Montage " + path.filename().string() + ".";
+            RebuildMontagePreview();
+        });
+    if (m_montageOpenRequest == 0U) {
+        m_montageOpenPath.reset();
+        m_contentStatusMessage = "Could not queue Motion Montage loading.";
+        return false;
     }
-    RebuildMontagePreview();
     return true;
 }
 
@@ -108,6 +231,22 @@ bool Editor::SaveMontageEditor() {
 }
 
 void Editor::CloseMontageEditor() {
+    ++m_montageOpenGeneration;
+    if (m_montageOpenRequest != 0U) {
+        m_loadingManager->Cancel(m_montageOpenRequest);
+        m_montageOpenRequest = 0U;
+    }
+    if (m_montageOpenSession != 0U) {
+        m_loadingManager->CancelSession(m_montageOpenSession);
+        m_montageOpenSession = 0U;
+    }
+    m_montageOpenPath.reset();
+    ++m_montageClipGeneration;
+    if (m_montageClipSession != 0U) {
+        m_loadingManager->CancelSession(m_montageClipSession);
+        m_montageClipSession = 0U;
+    }
+    m_montageClipRequests.clear();
     if (m_montageScene != nullptr && m_documentSceneClosing) {
         m_documentSceneClosing(m_montageScene->GetServices());
     }

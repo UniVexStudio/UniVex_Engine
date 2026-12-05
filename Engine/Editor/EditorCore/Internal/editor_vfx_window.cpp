@@ -21,6 +21,7 @@
 #include <cmath>
 #include <cstdint>
 #include <system_error>
+#include <stdexcept>
 
 namespace AE::Editor {
 
@@ -193,6 +194,92 @@ void PopulateVfxDarkStudioScene(Core::EngineServices& services) {
     return extension;
 }
 
+[[nodiscard]] std::vector<std::uint8_t> GenerateVfxThumbnailPixels(
+    const std::filesystem::path& absolutePath,
+    const EditorLoadCancellation& cancellation,
+    const EditorLoadProgressReporter& progress) {
+    Asset::ParticleSystemAsset system;
+    if (!Asset::LoadParticleSystemAsset(absolutePath, system)) {
+        throw std::runtime_error("Could not parse particle system for thumbnail generation.");
+    }
+    if (cancellation.IsCancellationRequested()) {
+        return {};
+    }
+    progress.Report(EditorLoadStage::Processing, 0.35F, "Simulating particle thumbnail");
+    VFX::VfxWorld world;
+    const VFX::VfxHandle handle = world.SpawnFromAsset("vfx_thumbnail", system, {}, 0ULL, 1U);
+    const double target = std::max(0.1, static_cast<double>(system.duration)) * 0.6;
+    std::size_t stepCount = 0U;
+    for (double t = 0.0; t + 1.0e-9 < target && handle.IsValid(); t += kVfxStepSeconds) {
+        if (cancellation.IsCancellationRequested()) {
+            return {};
+        }
+        world.Tick(kVfxStepSeconds);
+        ++stepCount;
+        if ((stepCount % 30U) == 0U) {
+            progress.Report(EditorLoadStage::Processing,
+                0.35F + 0.45F * static_cast<float>(std::min(t / std::max(target, 1.0e-6), 1.0)),
+                "Simulating particle thumbnail");
+        }
+    }
+
+    constexpr int size = kVfxThumbnailSize;
+    std::vector<float> accum(static_cast<std::size_t>(size) * size * 3U, 0.0F);
+    if (const VFX::VfxInstance* const instance = world.TryGetInstance(handle)) {
+        const auto& b = system.fixedBounds;
+        const float spanX = std::max(1.0e-3F, b.max.x - b.min.x);
+        const float spanY = std::max(1.0e-3F, b.max.y - b.min.y);
+        const float scale = static_cast<float>(size) / std::max(spanX, spanY);
+        const float cx = (b.min.x + b.max.x) * 0.5F;
+        const float cy = (b.min.y + b.max.y) * 0.5F;
+        for (std::size_t e = 0U; e < instance->GetEmitterCount(); ++e) {
+            const VFX::VfxEmitterState& state = instance->GetEmitterState(e);
+            for (std::size_t p = 0U; p < state.liveCount && p < state.posX.size() && p < state.posY.size(); ++p) {
+                const float r = p < state.colR.size() ? state.colR[p] : 1.0F;
+                const float g = p < state.colG.size() ? state.colG[p] : 1.0F;
+                const float bl = p < state.colB.size() ? state.colB[p] : 1.0F;
+                const float a = p < state.colA.size() ? state.colA[p] : 1.0F;
+                const float worldSize = p < state.sizeX.size() ? state.sizeX[p] : 0.1F;
+                const float radius = std::clamp(worldSize * scale * 0.5F, 1.0F, 12.0F);
+                const float px = (state.posX[p] - cx) * scale + static_cast<float>(size) * 0.5F;
+                const float py = static_cast<float>(size) * 0.5F - (state.posY[p] - cy) * scale;
+                const int x0 = std::max(0, static_cast<int>(std::floor(px - radius)));
+                const int x1 = std::min(size - 1, static_cast<int>(std::ceil(px + radius)));
+                const int y0 = std::max(0, static_cast<int>(std::floor(py - radius)));
+                const int y1 = std::min(size - 1, static_cast<int>(std::ceil(py + radius)));
+                for (int y = y0; y <= y1; ++y) {
+                    for (int x = x0; x <= x1; ++x) {
+                        const float dx = (static_cast<float>(x) + 0.5F) - px;
+                        const float dy = (static_cast<float>(y) + 0.5F) - py;
+                        const float falloff = 1.0F - std::sqrt(dx * dx + dy * dy) / radius;
+                        if (falloff <= 0.0F) {
+                            continue;
+                        }
+                        const float weight = falloff * std::clamp(a, 0.0F, 1.0F);
+                        float* const out = &accum[(static_cast<std::size_t>(y) * size +
+                            static_cast<std::size_t>(x)) * 3U];
+                        out[0] += r * weight;
+                        out[1] += g * weight;
+                        out[2] += bl * weight;
+                    }
+                }
+            }
+        }
+    }
+
+    std::vector<std::uint8_t> pixels(static_cast<std::size_t>(size) * size * 4U);
+    constexpr std::array<float, 3> background{0.12F, 0.12F, 0.14F};
+    for (std::size_t i = 0U; i < static_cast<std::size_t>(size) * size; ++i) {
+        for (std::size_t channel = 0U; channel < 3U; ++channel) {
+            const float value = std::clamp(background[channel] + accum[i * 3U + channel], 0.0F, 1.0F);
+            pixels[i * 4U + channel] = static_cast<std::uint8_t>(std::lround(value * 255.0F));
+        }
+        pixels[i * 4U + 3U] = 255U;
+    }
+    progress.Report(EditorLoadStage::Finalizing, 0.95F, "Preparing thumbnail texture data");
+    return pixels;
+}
+
 } // namespace
 
 bool Editor::IsVfxEditorDirty() const noexcept {
@@ -221,6 +308,93 @@ bool Editor::OpenVfxEditor(const std::filesystem::path& absolutePath) {
     return true;
 }
 
+bool Editor::RequestOpenVfxEditor(const std::filesystem::path& absolutePath) {
+    if (m_vfxEdit != nullptr && m_vfxEdit->path == absolutePath) {
+        m_vfxEdit->focusPending = true;
+        return true;
+    }
+    if (m_vfxOpenPath.has_value() && *m_vfxOpenPath == absolutePath) {
+        return true;
+    }
+    if (m_vfxOpenRequest != 0U) {
+        m_loadingManager->Cancel(m_vfxOpenRequest);
+        m_vfxOpenRequest = 0U;
+    }
+    if (m_vfxOpenSession != 0U) {
+        m_loadingManager->CancelSession(m_vfxOpenSession);
+    }
+    if (m_vfxOpenSession == 0U) {
+        m_vfxOpenSession = m_loadingManager->CreateSession();
+    }
+    if (m_vfxOpenSession == 0U) {
+        m_contentStatusMessage = "Could not create a Particle System loading session.";
+        return false;
+    }
+
+    struct VfxOpenPayload final {
+        Asset::ParticleSystemAsset system;
+        bool loaded = false;
+    };
+    const auto payload = std::make_shared<VfxOpenPayload>();
+    const std::uint64_t generation = ++m_vfxOpenGeneration;
+    m_vfxOpenPath = absolutePath;
+    m_contentStatusMessage = "Loading Particle System " + absolutePath.filename().string() + "...";
+    m_vfxOpenRequest = m_loadingManager->Submit(
+        m_vfxOpenSession, 70,
+        [payload, absolutePath](const EditorLoadCancellation& cancellation,
+                                const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Reading, 0.15F, "Reading particle system");
+            progress.Report(EditorLoadStage::Processing, 0.55F, "Parsing particle system");
+            payload->loaded = Asset::LoadParticleSystemAsset(absolutePath, payload->system);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            if (!payload->loaded) {
+                throw std::runtime_error("The file is not a valid particle system asset.");
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing particle system");
+        },
+        [this, payload, absolutePath, generation](const EditorLoadResult& result) {
+            if (generation != m_vfxOpenGeneration || !m_vfxOpenPath.has_value() ||
+                *m_vfxOpenPath != absolutePath) {
+                return;
+            }
+            m_vfxOpenRequest = 0U;
+            m_vfxOpenPath.reset();
+            if (!result.succeeded || !payload->loaded) {
+                m_contentStatusMessage = "Could not open " + absolutePath.filename().string() +
+                    " as a particle system.";
+                if (!result.error.empty()) {
+                    m_contentStatusMessage += " " + result.error;
+                }
+                return;
+            }
+
+            // Do not disturb the current editor until the replacement asset has parsed successfully.
+            CloseVfxEditor();
+            auto session = std::make_unique<VfxEditSession>();
+            session->path = absolutePath;
+            session->system = payload->system;
+            session->savedSystem = payload->system;
+            session->loop = payload->system.looping;
+            m_vfxEdit = std::move(session);
+            m_vfxEdit->previewWorld.SetProjectRoot(
+                m_services->GetProjectFileIndex().GetSnapshot().contentRoot.parent_path());
+            static_cast<void>(RequestCompileVfxEditor());
+            m_contentStatusMessage = "Opened " + absolutePath.filename().string() +
+                " in the Particle System Editor.";
+        });
+    if (m_vfxOpenRequest == 0U) {
+        m_vfxOpenPath.reset();
+        m_contentStatusMessage = "Could not queue Particle System loading.";
+        return false;
+    }
+    return true;
+}
+
 bool Editor::SaveVfxEditor() {
     if (m_vfxEdit == nullptr) {
         return false;
@@ -240,6 +414,20 @@ bool Editor::SaveVfxEditor() {
 }
 
 void Editor::CloseVfxEditor() {
+    if (m_vfxEdit != nullptr && m_vfxEdit->compileSession != 0U) {
+        m_loadingManager->CancelSession(m_vfxEdit->compileSession);
+    }
+    ++m_vfxCompileGeneration;
+    ++m_vfxOpenGeneration;
+    if (m_vfxOpenRequest != 0U) {
+        m_loadingManager->Cancel(m_vfxOpenRequest);
+        m_vfxOpenRequest = 0U;
+    }
+    if (m_vfxOpenSession != 0U) {
+        m_loadingManager->CancelSession(m_vfxOpenSession);
+        m_vfxOpenSession = 0U;
+    }
+    m_vfxOpenPath.reset();
     if (m_vfxEdit != nullptr) {
         m_vfxEdit->previewWorld.ClearAllInstances();
     }
@@ -273,7 +461,7 @@ bool Editor::EditVfxSystem(const std::function<void(Asset::ParticleSystemAsset&)
     if (session.soloEmitter.has_value() && *session.soloEmitter >= session.system.emitters.size()) {
         session.soloEmitter.reset();
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -288,7 +476,7 @@ bool Editor::UndoVfxEdit() {
     if (session.selectedEmitter >= session.system.emitters.size() && !session.system.emitters.empty()) {
         session.selectedEmitter = session.system.emitters.size() - 1U;
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -303,7 +491,7 @@ bool Editor::RedoVfxEdit() {
     if (session.selectedEmitter >= session.system.emitters.size() && !session.system.emitters.empty()) {
         session.selectedEmitter = session.system.emitters.size() - 1U;
     }
-    static_cast<void>(CompileVfxEditor());
+    static_cast<void>(RequestCompileVfxEditor());
     return true;
 }
 
@@ -312,6 +500,11 @@ bool Editor::CompileVfxEditor() {
         return false;
     }
     VfxEditSession& session = *m_vfxEdit;
+    if (session.compileRequest != 0U) {
+        m_loadingManager->Cancel(session.compileRequest);
+        session.compileRequest = 0U;
+    }
+    session.compileGeneration = ++m_vfxCompileGeneration;
     const std::filesystem::path projectRoot = session.previewWorld.GetProjectRoot();
     const bool ok = CompileSystem(session.system, session.soloEmitter, projectRoot, session.compileMessages);
     if (ok) {
@@ -327,6 +520,88 @@ bool Editor::CompileVfxEditor() {
                                                                 : " compile errors - preview keeps the last good version.");
     }
     return ok;
+}
+
+bool Editor::RequestCompileVfxEditor() {
+    if (m_vfxEdit == nullptr) {
+        return false;
+    }
+    VfxEditSession& session = *m_vfxEdit;
+    if (session.compileRequest != 0U) {
+        m_loadingManager->Cancel(session.compileRequest);
+        session.compileRequest = 0U;
+    }
+    if (session.compileSession == 0U) {
+        session.compileSession = m_loadingManager->CreateSession();
+    }
+    if (session.compileSession == 0U) {
+        session.status = "Could not create a VFX compilation session.";
+        return false;
+    }
+
+    struct CompilePayload final {
+        Asset::ParticleSystemAsset system;
+        std::vector<VFX::ParticleCompileMessage> messages;
+        bool compiled = false;
+    };
+    const auto payload = std::make_shared<CompilePayload>();
+    payload->system = session.system;
+    const std::optional<std::size_t> solo = session.soloEmitter;
+    const std::filesystem::path projectRoot = session.previewWorld.GetProjectRoot();
+    const std::filesystem::path documentPath = session.path;
+    const std::uint64_t generation = ++m_vfxCompileGeneration;
+    session.compileGeneration = generation;
+    session.status = "Compiling particle system...";
+    session.compileRequest = m_loadingManager->Submit(
+        session.compileSession, 60,
+        [payload, solo, projectRoot](const EditorLoadCancellation& cancellation,
+                                     const EditorLoadProgressReporter& progress) {
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Processing, 0.2F, "Compiling particle emitters");
+            payload->compiled = CompileSystem(payload->system, solo, projectRoot, payload->messages);
+            if (cancellation.IsCancellationRequested()) {
+                return;
+            }
+            progress.Report(EditorLoadStage::Finalizing, 0.95F, "Finalizing particle programs");
+        },
+        [this, payload, documentPath, generation](const EditorLoadResult& result) {
+            if (m_vfxEdit == nullptr || m_vfxEdit->path != documentPath ||
+                m_vfxEdit->compileGeneration != generation) {
+                return;
+            }
+            VfxEditSession& current = *m_vfxEdit;
+            current.compileRequest = 0U;
+            if (!result.succeeded) {
+                if (!result.cancelled) {
+                    current.status = result.error.empty()
+                        ? "Particle compilation failed."
+                        : result.error;
+                }
+                return;
+            }
+            current.compileMessages = std::move(payload->messages);
+            if (payload->compiled) {
+                current.lastGoodSystem = std::move(payload->system);
+                current.hasGoodSystem = true;
+                current.status = "Compiled.";
+                RestartVfxPreview();
+                return;
+            }
+            const auto errors = std::ranges::count_if(
+                current.compileMessages, [](const VFX::ParticleCompileMessage& message) {
+                    return message.severity == VFX::ParticleCompileMessage::Severity::Error;
+                });
+            current.status = std::to_string(errors) +
+                (errors == 1 ? " compile error - preview keeps the last good version."
+                             : " compile errors - preview keeps the last good version.");
+        });
+    if (session.compileRequest == 0U) {
+        session.status = "Could not queue particle compilation.";
+        return false;
+    }
+    return true;
 }
 
 void Editor::PlayVfxPreview() {
@@ -583,80 +858,90 @@ std::filesystem::path Editor::CreateParticleSystemAsset(const std::filesystem::p
 
 std::uintptr_t Editor::GetVfxThumbnail(const std::filesystem::path& relativePath) {
     const std::string cacheKey = relativePath.generic_string();
-    if (const auto it = m_vfxThumbnailCache.find(cacheKey); it != m_vfxThumbnailCache.end()) {
-        return it->second;
+    const auto cached = m_vfxThumbnailCache.find(cacheKey);
+    if (cached != m_vfxThumbnailCache.end()) {
+        if (cached->second != 0U) {
+            return cached->second;
+        }
+        const auto pixels = m_vfxThumbnailPixels.find(cacheKey);
+        if (pixels != m_vfxThumbnailPixels.end()) {
+            const std::uintptr_t texture = EditorUiAssets::UploadDynamicTexture(
+                pixels->second.data(), kVfxThumbnailSize, kVfxThumbnailSize);
+            if (texture != 0U) {
+                cached->second = texture;
+            }
+            if (texture != 0U) {
+                m_vfxThumbnailPixels.erase(pixels);
+            }
+            return texture;
+        }
+        return 0U;
     }
-    std::uintptr_t texture = 0U;
+
+    m_vfxThumbnailCache.emplace(cacheKey, 0U);
+    if (LowerExtension(relativePath) != ".aefx") {
+        return 0U;
+    }
+    if (m_vfxThumbnailSession == 0U) {
+        m_vfxThumbnailSession = m_loadingManager->CreateSession();
+    }
+    if (m_vfxThumbnailSession == 0U) {
+        return 0U;
+    }
+
     const std::filesystem::path absolute =
         m_services->GetProjectFileIndex().GetSnapshot().contentRoot / relativePath;
-    Asset::ParticleSystemAsset system;
-    if (LowerExtension(relativePath) == ".aefx" && Asset::LoadParticleSystemAsset(absolute, system)) {
-        VFX::VfxWorld world;
-        const VFX::VfxHandle handle = world.SpawnFromAsset("vfx_thumbnail", system, {}, 0ULL, 1U);
-        const double target = std::max(0.1, static_cast<double>(system.duration)) * 0.6;
-        for (double t = 0.0; t + 1.0e-9 < target && handle.IsValid(); t += kVfxStepSeconds) {
-            world.Tick(kVfxStepSeconds);
-        }
-        constexpr int size = kVfxThumbnailSize;
-        std::vector<float> accum(static_cast<std::size_t>(size) * size * 3U, 0.0F);
-        if (const VFX::VfxInstance* const instance = world.TryGetInstance(handle)) {
-            const auto& b = system.fixedBounds;
-            const float spanX = std::max(1.0e-3F, b.max.x - b.min.x);
-            const float spanY = std::max(1.0e-3F, b.max.y - b.min.y);
-            const float scale = static_cast<float>(size) / std::max(spanX, spanY);
-            const float cx = (b.min.x + b.max.x) * 0.5F;
-            const float cy = (b.min.y + b.max.y) * 0.5F;
-            for (std::size_t e = 0U; e < instance->GetEmitterCount(); ++e) {
-                const VFX::VfxEmitterState& state = instance->GetEmitterState(e);
-                for (std::size_t p = 0U; p < state.liveCount && p < state.posX.size() && p < state.posY.size(); ++p) {
-                    const float r = p < state.colR.size() ? state.colR[p] : 1.0F;
-                    const float g = p < state.colG.size() ? state.colG[p] : 1.0F;
-                    const float bl = p < state.colB.size() ? state.colB[p] : 1.0F;
-                    const float a = p < state.colA.size() ? state.colA[p] : 1.0F;
-                    const float worldSize = p < state.sizeX.size() ? state.sizeX[p] : 0.1F;
-                    const float radius = std::clamp(worldSize * scale * 0.5F, 1.0F, 12.0F);
-                    const float px = (state.posX[p] - cx) * scale + static_cast<float>(size) * 0.5F;
-                    const float py = static_cast<float>(size) * 0.5F - (state.posY[p] - cy) * scale;
-                    const int x0 = std::max(0, static_cast<int>(std::floor(px - radius)));
-                    const int x1 = std::min(size - 1, static_cast<int>(std::ceil(px + radius)));
-                    const int y0 = std::max(0, static_cast<int>(std::floor(py - radius)));
-                    const int y1 = std::min(size - 1, static_cast<int>(std::ceil(py + radius)));
-                    for (int y = y0; y <= y1; ++y) {
-                        for (int x = x0; x <= x1; ++x) {
-                            const float dx = (static_cast<float>(x) + 0.5F) - px;
-                            const float dy = (static_cast<float>(y) + 0.5F) - py;
-                            const float falloff = 1.0F - std::sqrt(dx * dx + dy * dy) / radius;
-                            if (falloff <= 0.0F) {
-                                continue;
-                            }
-                            const float w = falloff * std::clamp(a, 0.0F, 1.0F);
-                            float* const out = &accum[(static_cast<std::size_t>(y) * size + static_cast<std::size_t>(x)) * 3U];
-                            out[0] += r * w;
-                            out[1] += g * w;
-                            out[2] += bl * w;
-                        }
-                    }
-                }
+    struct ThumbnailPayload final {
+        std::vector<std::uint8_t> pixels;
+    };
+    const auto payload = std::make_shared<ThumbnailPayload>();
+    const std::uint64_t generation = m_vfxThumbnailGeneration;
+    const auto requestToken = std::make_shared<EditorLoadRequestId>(0U);
+    const EditorLoadRequestId request = m_loadingManager->Submit(
+        m_vfxThumbnailSession, 15,
+        [payload, absolute](const EditorLoadCancellation& cancellation,
+                            const EditorLoadProgressReporter& progress) {
+            payload->pixels = GenerateVfxThumbnailPixels(absolute, cancellation, progress);
+            if (cancellation.IsCancellationRequested()) {
+                payload->pixels.clear();
             }
-        }
-        std::vector<std::uint8_t> pixels(static_cast<std::size_t>(size) * size * 4U);
-        constexpr std::array<float, 3> background{0.12F, 0.12F, 0.14F};
-        for (std::size_t i = 0U; i < static_cast<std::size_t>(size) * size; ++i) {
-            for (std::size_t c = 0U; c < 3U; ++c) {
-                const float v = std::clamp(background[c] + accum[i * 3U + c], 0.0F, 1.0F);
-                pixels[i * 4U + c] = static_cast<std::uint8_t>(std::lround(v * 255.0F));
+        },
+        [this, payload, cacheKey, generation, requestToken](const EditorLoadResult& result) {
+            const auto pending = m_vfxThumbnailRequests.find(cacheKey);
+            if (pending == m_vfxThumbnailRequests.end() || pending->second != *requestToken) {
+                return;
             }
-            pixels[i * 4U + 3U] = 255U;
-        }
-        texture = EditorUiAssets::UploadDynamicTexture(pixels.data(), size, size);
+            m_vfxThumbnailRequests.erase(pending);
+            if (generation != m_vfxThumbnailGeneration ||
+                !result.succeeded || payload->pixels.empty()) {
+                return;
+            }
+            if (m_vfxThumbnailCache.contains(cacheKey)) {
+                m_vfxThumbnailPixels[cacheKey] = std::move(payload->pixels);
+            }
+        });
+    if (request != 0U) {
+        *requestToken = request;
+        m_vfxThumbnailRequests.emplace(cacheKey, request);
+    } else {
+        m_vfxThumbnailCache.erase(cacheKey);
     }
-    m_vfxThumbnailCache.emplace(cacheKey, texture);
-    return texture;
+    return 0U;
 }
 
 void Editor::ClearVfxThumbnailCache() noexcept {
+    ++m_vfxThumbnailGeneration;
+    if (m_vfxThumbnailSession != 0U) {
+        m_loadingManager->CancelSession(m_vfxThumbnailSession);
+        m_vfxThumbnailSession = 0U;
+    }
+    m_vfxThumbnailRequests.clear();
+    m_vfxThumbnailPixels.clear();
     for (auto& [path, texture] : m_vfxThumbnailCache) {
-        EditorUiAssets::DeleteDynamicTexture(texture);
+        static_cast<void>(path);
+        if (texture != 0U) {
+            EditorUiAssets::DeleteDynamicTexture(texture);
+        }
     }
     m_vfxThumbnailCache.clear();
 }
@@ -666,8 +951,15 @@ void Editor::InvalidateVfxThumbnailCache(const std::filesystem::path& absolutePa
     std::error_code error;
     const std::filesystem::path relative = std::filesystem::relative(absolutePath, contentRoot, error);
     const std::string key = error ? absolutePath.generic_string() : relative.generic_string();
+    if (const auto request = m_vfxThumbnailRequests.find(key); request != m_vfxThumbnailRequests.end()) {
+        m_loadingManager->Cancel(request->second);
+        m_vfxThumbnailRequests.erase(request);
+    }
+    m_vfxThumbnailPixels.erase(key);
     if (const auto it = m_vfxThumbnailCache.find(key); it != m_vfxThumbnailCache.end()) {
-        EditorUiAssets::DeleteDynamicTexture(it->second);
+        if (it->second != 0U) {
+            EditorUiAssets::DeleteDynamicTexture(it->second);
+        }
         m_vfxThumbnailCache.erase(it);
     }
 }

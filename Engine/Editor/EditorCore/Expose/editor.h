@@ -387,14 +387,25 @@ struct RetargetWindowState final {
     std::deque<std::filesystem::path> pendingFolderImports;
     std::size_t pendingImportTotal = 0U;
     std::size_t pendingImportDone = 0U;
-    /// Background plan scan for large animation batches so opening a 1,000-clip folder never stalls UI.
-    std::future<RetargetPlan> planJob;
-    std::shared_ptr<std::atomic<bool>> planCancel = std::make_shared<std::atomic<bool>>(false);
+    /// One model's take extraction at a time; completion is published on the editor thread.
+    EditorLoadRequestId importRequest = 0U;
+    std::uint64_t importGeneration = 0U;
+    /// Background plan scan; the shared loading manager owns worker lifetime and cancellation.
+    EditorLoadSessionId planSession = 0U;
+    EditorLoadRequestId planRequest = 0U;
+    std::uint64_t planGeneration = 0U;
     std::shared_ptr<Progress> planProgress = std::make_shared<Progress>();
+    /// Embedded animation metadata is read off-thread before Retarget planning can begin.
+    EditorLoadRequestId discoveryRequest = 0U;
+    std::uint64_t discoveryGeneration = 0U;
+    bool discoveryFailed = false;
     std::filesystem::path planModelFile;
     /// True when an empty target should auto-pick the first project character; false for explicit
     /// animation-only multi-select or folder batches.
     bool autoSelectDefaultCandidate = true;
+    /// Candidate discovery is only needed for the empty, auto-selecting window; cache it instead of rescanning every frame.
+    std::vector<std::filesystem::path> candidateCache;
+    bool candidateCacheReady = false;
     /// Characters conformed or restored while the window was open: the scene put aside by the
     /// preview still holds their old bones until it is back.
     std::vector<std::filesystem::path> changedModels;
@@ -1126,8 +1137,8 @@ public:
         std::string lastEvent;
         bool focusPending = true;
     };
-    /// Opens `path` in the Motion Montage Editor (replacing a montage already open, which must be saved or
-    /// discarded first: false while it has unsaved changes).
+    /// Queues `path` for background parsing and opens it on the editor thread when ready.
+    /// A dirty montage is never replaced; false means the request was refused.
     bool OpenMontageEditor(const std::filesystem::path& path);
     /// Opens `path` (a `.aematgraph`) in the Material Graph Editor, which takes the request on its next frame.
     /// A graph already open with unsaved changes stays open; the status line says so.
@@ -1243,6 +1254,11 @@ public:
     /// "<file>_<take>.aeanim". A clip newer than the FBX is left alone, so this is cheap to call on
     /// every refresh. Returns the paths written.
     std::vector<std::filesystem::path> ImportModelAnimations(const std::filesystem::path& absoluteSource);
+    /// Extracts model animation takes on the shared loading workers and registers their assets on
+    /// the editor thread. The supplied session owns cancellation and completion lifetime.
+    [[nodiscard]] EditorLoadRequestId RequestImportModelAnimations(
+        const std::filesystem::path& absoluteSource, EditorLoadSessionId session,
+        std::function<void(const EditorLoadResult&, std::vector<std::filesystem::path>)> completion);
 
     /// The Entity Editor's middle area.
     enum class EntityEditorTab : std::uint8_t { Viewport, Scripting, Events };
@@ -1747,6 +1763,9 @@ public:
         std::uint32_t restartCounter = 0U;
         std::vector<float> lastEmitterCpuMs;
         std::size_t lastInstancesDrawn = 0U;
+        EditorLoadSessionId compileSession = 0U;
+        EditorLoadRequestId compileRequest = 0U;
+        std::uint64_t compileGeneration = 0U;
     };
 
     /// Computes the elevated world-space origin above the y = 0 studio floor for a VFX system's fixed bounds.
@@ -1754,6 +1773,8 @@ public:
 
     /// Opens the `.aefx` at `absolutePath` in the VFX Editor (replacing any open document).
     [[nodiscard]] bool OpenVfxEditor(const std::filesystem::path& absolutePath);
+    /// Background-loads a particle-system document, then publishes it on the editor thread.
+    [[nodiscard]] bool RequestOpenVfxEditor(const std::filesystem::path& absolutePath);
     [[nodiscard]] bool IsVfxEditorOpen() const noexcept { return m_vfxEdit != nullptr; }
     [[nodiscard]] bool IsVfxEditorDirty() const noexcept;
     /// Writes the document (only when it is a valid particle system) and marks it clean.
@@ -1768,6 +1789,8 @@ public:
     /// Compiles every enabled emitter (only the solo emitter while one is soloed). Returns true
     /// when there are no errors; only then does the preview switch to the new system.
     [[nodiscard]] bool CompileVfxEditor();
+    /// Compiles an owned system snapshot on a worker and publishes results on the editor thread.
+    [[nodiscard]] bool RequestCompileVfxEditor();
     void PlayVfxPreview();
     void PauseVfxPreview() noexcept;
     /// Stops preview playback and resets the simulation cleanly back to `t = 0`.
@@ -2093,6 +2116,9 @@ private:
         std::string highlightBone;
         /// How tall the character stands (metres), for framing it.
         float figureHeight = 1.8F;
+        EditorLoadSessionId loadSession = 0U;
+        EditorLoadRequestId loadRequest = 0U;
+        std::uint64_t loadGeneration = 0U;
     };
     /// Makes the preview's own world. False when the editor cannot make one.
     [[nodiscard]] bool BeginRetargetPreview();
@@ -2108,7 +2134,8 @@ private:
     bool m_retargetSceneActive = false;
     /// Builds the world: a sun and the character alone, in the middle (the studio view draws the rest).
     void RebuildRetargetPreview(const RetargetPlan& plan, const std::filesystem::path& modelFile);
-    void BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::filesystem::path& modelFile);
+    void BuildRetargetPreviewWorld(const RetargetPlan& plan, const std::filesystem::path& modelFile,
+                                   const std::shared_ptr<void>& preparedAssets);
     /// The Retarget window's work, called every frame while it is open: a finished job's result,
     /// a fresh plan (and preview) when the character or the files changed.
     void TickRetargetWindow();
@@ -2792,6 +2819,9 @@ private:
     /// loads its bones; an empty path clears both. One undo step. False, with the reason in
     /// m_skeletonSourceStatus, when the file has no readable skeleton.
     bool BindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
+    /// Queues skeleton parsing off-thread and publishes the result only if the selected entity
+    /// and request generation still match. Empty paths clear synchronously.
+    bool RequestBindSelectedSkeletonSource(const std::filesystem::path& relativeSource);
     /// The world-space bones of every enabled Skeleton3D in the document, for the viewport.
     void BuildSkeletonOverlay(std::vector<ViewportBone>& outBones) const;
     /// The world-space wireframe of every collider in the document, for the viewport's "Show
@@ -3210,6 +3240,8 @@ private:
     std::map<std::string, std::uintptr_t> m_textureThumbnailCache;
     std::map<std::string, EditorLoadRequestId> m_textureThumbnailRequests;
     EditorLoadSessionId m_thumbnailLoadingSession = 0U;
+    /// GPU uploads and thumbnail renders are drained on the editor thread under a strict per-frame budget.
+    std::deque<std::function<void()>> m_thumbnailGpuWorkQueue;
     std::uint64_t m_textureThumbnailGeneration = 0U;
     /// Content-derived thumbnail textures for Asset Table mesh entries, rendered on demand by
     /// m_meshThumbnailRenderer. Kept up to date on its own: the files it was drawn from (the mesh
@@ -3244,6 +3276,9 @@ private:
     std::vector<std::uintptr_t> m_retiredMaterialThumbnailTextures;
     /// Why the last Skeleton3D source bind failed; shown under the Source row until the next bind.
     std::string m_skeletonSourceStatus;
+    EditorLoadSessionId m_skeletonLoadSession = 0U;
+    EditorLoadRequestId m_skeletonLoadRequest = 0U;
+    std::uint64_t m_skeletonLoadGeneration = 0U;
     /// The bone whose rest pose the Skeleton3D Inspector shows, by name.
     std::string m_selectedSkeletonBone;
     /// The bone currently selected in the Ragdoll3D Inspector for capsule/limit editing.
@@ -3869,11 +3904,18 @@ private:
     // Owned and destroyed on the editor thread; worker jobs only prepare file data.
     std::unique_ptr<Core::DocumentScene> m_entityRevertStagingScene;
     std::optional<MontageEditSession> m_montageEdit;
+    EditorLoadSessionId m_montageOpenSession = 0U;
+    EditorLoadRequestId m_montageOpenRequest = 0U;
+    std::uint64_t m_montageOpenGeneration = 0U;
+    std::optional<std::filesystem::path> m_montageOpenPath;
     /// The material graph the next frame should open (see OpenMaterialGraphEditor).
     std::optional<std::filesystem::path> m_materialGraphOpenRequest;
     /// The Motion Montage Editor's preview scene (its character), beside the level and the entity.
     std::unique_ptr<Core::DocumentScene> m_montageScene;
+    EditorLoadSessionId m_montageClipSession = 0U;
+    std::uint64_t m_montageClipGeneration = 0U;
     std::map<std::uint64_t, std::optional<Asset::AnimationClipAsset>> m_montageClips;
+    std::map<std::uint64_t, EditorLoadRequestId> m_montageClipRequests;
     /// The Widget Editor's 3D View preview: its world, the Stage and the asset standing in it.
     struct WidgetPreview final {
         std::unique_ptr<Core::DocumentScene> scene;
@@ -3948,9 +3990,18 @@ private:
     EditorViewports m_viewports;
     /// The VFX Editor's open document, its preview world's scene, and the thumbnail cache.
     std::unique_ptr<VfxEditSession> m_vfxEdit;
+    EditorLoadSessionId m_vfxOpenSession = 0U;
+    EditorLoadRequestId m_vfxOpenRequest = 0U;
+    std::uint64_t m_vfxOpenGeneration = 0U;
+    std::uint64_t m_vfxCompileGeneration = 0U;
+    std::optional<std::filesystem::path> m_vfxOpenPath;
     std::unique_ptr<Core::DocumentScene> m_vfxScene;
     ViewportOverlayState m_vfxViewportOverlayState;
     std::map<std::string, std::uintptr_t> m_vfxThumbnailCache;
+    EditorLoadSessionId m_vfxThumbnailSession = 0U;
+    std::uint64_t m_vfxThumbnailGeneration = 0U;
+    std::map<std::string, EditorLoadRequestId> m_vfxThumbnailRequests;
+    std::map<std::string, std::vector<std::uint8_t>> m_vfxThumbnailPixels;
     bool m_prismUiRequested = false;
     std::filesystem::path m_prismAssetDir;
     std::filesystem::path m_projectFilePath;

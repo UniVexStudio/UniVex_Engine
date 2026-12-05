@@ -510,7 +510,7 @@ void EditorDetails::AddSkeletonSource(const int category, const Entry& entry, co
         // Empty, the project's rigged models, then the usual Load / Import, and Reload Bones.
         const Asset::ProjectFileSnapshot snapshot = m_editor.m_services->GetProjectFileIndex().GetSnapshot();
         const auto bind = [this](const std::filesystem::path& relative) {
-            if (!m_editor.BindSelectedSkeletonSource(relative) && !m_editor.m_skeletonSourceStatus.empty()) {
+            if (!m_editor.RequestBindSelectedSkeletonSource(relative) && !m_editor.m_skeletonSourceStatus.empty()) {
                 m_editor.m_contentStatusMessage = m_editor.m_skeletonSourceStatus;
             }
         };
