@@ -64,12 +64,67 @@ TEST(RetargetNamesTest, MakeBoneKey_ReadsCallOfDutyXmodelJointNames) {
 // Every joint of a full Call of Duty character that stands for a humanoid bone (read from its skeleton: the joint and
 // the humanoid slot it fills) is recognised as exactly that bone, on the right side.
 TEST(RetargetNamesTest, MakeBoneKey_EveryCodHumanoidJointIsItsHumanoidSlot) {
-    std::ifstream in(std::filesystem::path(AE_SOURCE_DIR) / "Engine" / "Tests" / "Data" / "cod_humanoid_bones.csv");
-    ASSERT_TRUE(in.is_open());
-    std::string line;
-    std::getline(in, line);   // the header
+    static const char* const kRows[] = {
+        "tag_origin,Root",
+        "j_mainroot,Hips",
+        "j_hip_le,LeftUpperLeg",
+        "j_hip_ri,RightUpperLeg",
+        "j_spinelower,Spine",
+        "j_knee_le,LeftLowerLeg",
+        "j_knee_ri,RightLowerLeg",
+        "j_ankle_le,LeftFoot",
+        "j_ankle_ri,RightFoot",
+        "j_spineupper,Chest",
+        "j_ball_le,LeftToes",
+        "j_ball_ri,RightToes",
+        "j_spine4,UpperChest",
+        "j_clavicle_le,LeftShoulder",
+        "j_clavicle_ri,RightShoulder",
+        "j_neck,Neck",
+        "j_shoulder_le,LeftUpperArm",
+        "j_shoulder_ri,RightUpperArm",
+        "j_elbow_le,LeftLowerArm",
+        "j_elbow_ri,RightLowerArm",
+        "j_head,Head",
+        "j_wrist_le,LeftHand",
+        "j_wrist_ri,RightHand",
+        "j_eyeball_le,LeftEye",
+        "j_eyeball_ri,RightEye",
+        "j_jaw,Jaw",
+        "j_thumb_le_1,LeftThumbProximal",
+        "j_thumb_ri_1,RightThumbProximal",
+        "j_index_le_1,LeftIndexProximal",
+        "j_index_ri_1,RightIndexProximal",
+        "j_mid_le_1,LeftMiddleProximal",
+        "j_mid_ri_1,RightMiddleProximal",
+        "j_pinky_le_1,LeftLittleProximal",
+        "j_pinky_ri_1,RightLittleProximal",
+        "j_ring_le_1,LeftRingProximal",
+        "j_ring_ri_1,RightRingProximal",
+        "j_thumb_le_2,LeftThumbIntermediate",
+        "j_thumb_ri_2,RightThumbIntermediate",
+        "j_index_le_2,LeftIndexIntermediate",
+        "j_index_ri_2,RightIndexIntermediate",
+        "j_mid_le_2,LeftMiddleIntermediate",
+        "j_mid_ri_2,RightMiddleIntermediate",
+        "j_pinky_le_2,LeftLittleIntermediate",
+        "j_pinky_ri_2,RightLittleIntermediate",
+        "j_ring_le_2,LeftRingIntermediate",
+        "j_ring_ri_2,RightRingIntermediate",
+        "j_thumb_le_3,LeftThumbDistal",
+        "j_thumb_ri_3,RightThumbDistal",
+        "j_index_le_3,LeftIndexDistal",
+        "j_index_ri_3,RightIndexDistal",
+        "j_mid_le_3,LeftMiddleDistal",
+        "j_mid_ri_3,RightMiddleDistal",
+        "j_pinky_le_3,LeftLittleDistal",
+        "j_pinky_ri_3,RightLittleDistal",
+        "j_ring_le_3,LeftRingDistal",
+        "j_ring_ri_3,RightRingDistal",
+    };
     int rows = 0;
-    while (std::getline(in, line)) {
+    for (const char* const entry : kRows) {
+        const std::string line = entry;
         const auto comma = line.find(',');
         ASSERT_NE(comma, std::string::npos) << line;
         const std::string joint = line.substr(0U, comma);

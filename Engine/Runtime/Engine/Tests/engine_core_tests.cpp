@@ -4067,10 +4067,189 @@ TEST(EngineCoreTest, WindowedMode_AScopeLensOnAPlaneMeshInstanceShowsWhatTheCapt
             }
         }
     } cleanup{{config.assetDatabaseFilePath, graphPath, materialPath, meshPath, reticlePath}};
-    std::error_code copyError;
-    std::filesystem::copy_file(std::filesystem::path(AE_SOURCE_DIR) / "Engine" / "Tests" / "Data" / "scope_lens.aematgraph", graphPath,
-                               std::filesystem::copy_options::overwrite_existing, copyError);
-    ASSERT_FALSE(copyError) << copyError.message();
+    {
+        // The Scope Lens graph (round cut, eyebox strength, glass coating, linearised capture), written beside the test's assets.
+        static const char* const kScopeLensGraph = R"AEGRAPH(AEMATGRAPH 2
+NAME Scope Lens
+SET glslVersion 450
+SET entry EvaluateMaterialGraph
+SET comments 1
+SET blend 1
+SET twoSided 0
+SET unlit 1
+SET alphaCutoff 0.5
+NODE 1 4 0 0 0 0 0 0 |Mesh UV|||
+NODE 2 40 0 140 0 0 0 0 |Tangent view direction|||
+NODE 3 1 0 300 2 0 0 0 |reticle_depth|reticle_depth||
+NODE 4 1 0 400 0.1 0 0 0 |parallax_factor|parallax_factor||
+NODE 5 1 0 500 0.05 0 0 0 |view_edge_fade_factor|view_edge_fade_factor||
+NODE 6 1 0 600 1 0 0 0 |shadow_inner_radius|shadow_inner_radius||
+NODE 7 1 0 700 0.2 0 0 0 |shadow_fade_factor|shadow_fade_factor||
+NODE 8 1 0 800 1 0 0 0 |shadow_movement_factor|shadow_movement_factor||
+NODE 9 9 260 300 0 0 0 0 |depth x2|||1,2
+NODE 10 9 520 200 0 0 0 0 |push into the scope|||1,1
+NODE 11 8 780 150 0 0 0 0 |UV minus push|||0,0
+NODE 12 8 1040 150 0 0 0 0 |centre|||0,0.5
+NODE 13 9 1300 150 0 0 0 0 |x 0.5|||1,0.5
+NODE 14 7 1560 150 0 0 0 0 |Adjusted UV|||0,0.5
+NODE 15 10 1820 350 0 0 0 0 |Parallax UV|||0,1,0.5
+NODE 16 6 1820 100 0 0 0 0 |Scope view||Scope|
+NODE 17 6 2080 350 0 0 0 0 |Reticle||Emissive|
+NODE 18 16 260 700 0 0 0 0 |view / movement|||1,1
+NODE 19 7 520 700 0 0 0 0 |shifted UV|||0,0
+NODE 20 8 780 700 0 0 0 0 |centre|||0,0.5
+NODE 21 9 1040 700 0 0 0 0 |x 2|||1,2
+NODE 22 34 1300 700 0 0 0 0 |xy|||
+NODE 23 9 1560 660 0 0 0 0 |x squared|||1,1
+NODE 24 9 1560 760 0 0 0 0 |y squared|||1,1
+NODE 25 7 1820 700 0 0 0 0 |sum|||0,0
+NODE 26 20 2080 700 0 0 0 0 |shadow distance|||
+NODE 28 29 2340 760 0 0 0 0 |shadow fade|||0,1,0
+NODE 80 12 2340 150 0 0 0 0 |Capture to linear|||1,2.2
+NODE 29 10 2600 400 0 0 0 0 |Scope with shadow|||0,0,0.5
+NODE 30 8 1820 950 0 0 0 0 |centre|||0,0.5
+NODE 31 34 2080 950 0 0 0 0 |xy|||
+NODE 32 9 2340 920 0 0 0 0 |x squared|||1,1
+NODE 33 9 2340 1020 0 0 0 0 |y squared|||1,1
+NODE 34 7 2600 950 0 0 0 0 |sum|||0,0
+NODE 35 20 2860 950 0 0 0 0 |edge distance|||
+NODE 36 8 2600 1100 0 0 0 0 |fade start|||0.5,0
+NODE 37 29 3120 980 0 0 0 0 |edge fade|||0,0.5,0
+NODE 38 10 3380 400 0 0 0 0 |Scope with edge fade|||0,0,0.5
+NODE 39 34 1820 1250 0 0 0 0 |Adjusted UV xy|||
+NODE 40 28 2080 1200 0 0 0 0 |x above 0.01|||0.01,0
+NODE 41 28 2080 1300 0 0 0 0 |x below 0.99|||0,0.99
+NODE 42 28 2080 1400 0 0 0 0 |y above 0.01|||0.01,0
+NODE 43 28 2080 1500 0 0 0 0 |y below 0.99|||0,0.99
+NODE 44 9 2340 1250 0 0 0 0 |x in bounds|||1,1
+NODE 45 9 2340 1450 0 0 0 0 |y in bounds|||1,1
+NODE 46 9 2600 1350 0 0 0 0 |In bounds|||1,1
+NODE 47 9 2860 1300 0 0 0 0 |Reticle alpha|||1,1
+NODE 48 10 3640 400 0 0 0 0 |Scope and reticle|||0,1,0.5
+NODE 49 41 260 1600 0 0 0 0 |Position on the lens|||
+NODE 50 35 520 1600 0 0 0 0 |Distance from the centre|||
+NODE 51 1 520 1700 0.025 0 0 0 |scope_radius|scope_radius||
+NODE 56 28 1820 1600 0 0 0 0 |Inside the scope|||0.5,1
+NODE 60 39 260 1850 0 0 0 0 |Eye distance|||
+NODE 61 1 260 1950 0.15 0 0 0 |eyebox_position|eyebox_position||
+NODE 62 1 260 2050 0.005 0 0 0 |eyebox_tolerance|eyebox_tolerance||
+NODE 63 1 260 2150 0.05 0 0 0 |eyebox_fade_distance|eyebox_fade_distance||
+NODE 64 8 520 1900 0 0 0 0 |delta|||0,0
+NODE 65 9 520 2050 0 0 0 0 |minus tolerance|||1,-1
+NODE 66 8 780 2050 0 0 0 0 |minus tolerance minus fade|||0,0
+NODE 67 29 1040 1950 0 0 0 0 |fade near|||0,1,0
+NODE 68 7 520 2150 0 0 0 0 |tolerance plus fade|||0,0
+NODE 69 29 1040 2100 0 0 0 0 |fade far|||0,1,0
+NODE 70 22 1300 2000 0 0 0 0 |distance fade|||0,0
+NODE 74 1 1300 2100 1 0 0 0 |eyebox_strength|eyebox_strength||
+NODE 75 9 1560 2050 0 0 0 0 |eyebox fade|||1,1
+NODE 71 19 1820 2000 0 0 0 0 |in the eyebox|||
+NODE 72 9 2080 2000 0 0 0 0 |dynamic radius|||1,1
+NODE 73 8 2340 2000 0 0 0 0 |inner edge|||0,0
+NODE 76 14 3900 300 0 0 0 0 |Glass edge|||4
+NODE 77 9 4160 300 0 0 0 0 |Coating amount|||1,0.22
+NODE 78 2 3900 420 0.3 0.48 0.85 0 |Coating tint|coating_tint||
+NODE 79 10 4420 400 0 0 0 0 |Scope with coating|||0,0,0.5
+NODE 57 0 4680 500 0 0 0 0 |Scope lens|||
+LINK 3 0 9 0
+LINK 2 0 10 0
+LINK 9 0 10 1
+LINK 1 0 11 0
+LINK 10 0 11 1
+LINK 11 0 12 0
+LINK 12 0 13 0
+LINK 13 0 14 0
+LINK 14 0 15 0
+LINK 1 0 15 1
+LINK 4 0 15 2
+LINK 14 0 16 0
+LINK 15 0 17 0
+LINK 2 0 18 0
+LINK 8 0 18 1
+LINK 1 0 19 0
+LINK 18 0 19 1
+LINK 19 0 20 0
+LINK 20 0 21 0
+LINK 21 0 22 0
+LINK 22 0 23 0
+LINK 22 0 23 1
+LINK 22 1 24 0
+LINK 22 1 24 1
+LINK 23 0 25 0
+LINK 24 0 25 1
+LINK 25 0 26 0
+LINK 73 0 28 0
+LINK 72 0 28 1
+LINK 26 0 28 2
+LINK 16 0 80 0
+LINK 80 0 29 0
+LINK 28 0 29 2
+LINK 14 0 30 0
+LINK 30 0 31 0
+LINK 31 0 32 0
+LINK 31 0 32 1
+LINK 31 1 33 0
+LINK 31 1 33 1
+LINK 32 0 34 0
+LINK 33 0 34 1
+LINK 34 0 35 0
+LINK 5 0 36 1
+LINK 36 0 37 0
+LINK 35 0 37 2
+LINK 29 0 38 0
+LINK 37 0 38 2
+LINK 14 0 39 0
+LINK 39 0 40 1
+LINK 39 0 41 0
+LINK 39 1 42 1
+LINK 39 1 43 0
+LINK 40 0 44 0
+LINK 41 0 44 1
+LINK 42 0 45 0
+LINK 43 0 45 1
+LINK 44 0 46 0
+LINK 45 0 46 1
+LINK 17 4 47 0
+LINK 46 0 47 1
+LINK 38 0 48 0
+LINK 17 0 48 1
+LINK 47 0 48 2
+LINK 49 0 50 0
+LINK 50 0 56 0
+LINK 51 0 56 1
+LINK 60 0 64 0
+LINK 61 0 64 1
+LINK 62 0 65 0
+LINK 65 0 66 0
+LINK 63 0 66 1
+LINK 65 0 67 0
+LINK 66 0 67 1
+LINK 64 0 67 2
+LINK 62 0 68 0
+LINK 63 0 68 1
+LINK 62 0 69 0
+LINK 68 0 69 1
+LINK 64 0 69 2
+LINK 67 0 70 0
+LINK 69 0 70 1
+LINK 70 0 75 0
+LINK 74 0 75 1
+LINK 75 0 71 0
+LINK 6 0 72 0
+LINK 71 0 72 1
+LINK 72 0 73 0
+LINK 7 0 73 1
+LINK 76 0 77 0
+LINK 48 0 79 0
+LINK 78 0 79 1
+LINK 77 0 79 2
+LINK 79 0 57 0
+LINK 56 0 57 4
+)AEGRAPH";
+        std::ofstream out(graphPath, std::ios::binary);
+        out << kScopeLensGraph;
+        ASSERT_TRUE(out.good());
+    }
 
     // The lens: a square plane (3 cm each way from its middle) facing +Z, UV 0..1 across it.
     Asset::MeshAsset plane;
