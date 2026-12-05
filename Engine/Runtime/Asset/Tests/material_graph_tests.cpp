@@ -472,6 +472,22 @@ TEST(MaterialGraphCompilerTest, ALabelWithALineBreakCannotEscapeItsComment) {
     EXPECT_NE(result.snippet.find("Base this is not glsl; }"), std::string::npos);
 }
 
+TEST(MaterialGraphCompilerTest, TheSpliceCarriesWhatTheGraphSaysAboutItsSurface) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    graph.settings.blend = MaterialGraphBlend::Masked;
+    graph.settings.unlit = true;
+    graph.settings.alphaCutoff = 0.25F;
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok);
+    // The lit shader's hook cuts the holes of a Masked graph and skips the lighting of an Unlit one from these.
+    EXPECT_NE(result.snippet.find("#define AE_GRAPH_BLEND_MODE 1"), std::string::npos);
+    EXPECT_NE(result.snippet.find("#define AE_GRAPH_UNLIT 1"), std::string::npos);
+    EXPECT_NE(result.snippet.find("#define AE_GRAPH_ALPHA_CUTOFF 0.25"), std::string::npos);
+    const MaterialGraphCompileResult plain = CompileMaterialGraphToGlsl(CreateDefaultPbrMaterialGraph());
+    EXPECT_NE(plain.snippet.find("#define AE_GRAPH_BLEND_MODE 0"), std::string::npos);
+    EXPECT_NE(plain.snippet.find("#define AE_GRAPH_UNLIT 0"), std::string::npos);
+}
+
 } // namespace
 
 } // namespace AE::Asset

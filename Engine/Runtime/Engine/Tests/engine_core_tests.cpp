@@ -76,6 +76,9 @@
 #include "material_graph_asset.h"
 #include "material_graph_editing.h"
 #include "material_asset.h"
+#include "mesh_asset.h"
+#include "scene_capture_component.h"
+#include "texture_asset.h"
 #include "camera_component.h"
 #include "canvas_component.h"
 #include "hierarchy_component.h"
@@ -4027,6 +4030,160 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
     EXPECT_GT(centre[1], static_cast<unsigned char>(centre[0] + 30U))
         << "centre RGB=" << static_cast<int>(centre[0]) << ',' << static_cast<int>(centre[1]) << ',' << static_cast<int>(centre[2])
         << " (the graph's green, not the primitive's red base colour and not the background)";
+    engine.Shutdown();
+}
+
+// The scope: a lens on a plane MeshInstance whose material is the Scope Lens graph (Engine/Tests/Data), seen by
+// the game camera 15 cm away (the eyebox the graph is made for) while a Scene Capture camera, far from the game
+// camera's view, looks at a red wall with a blue block. What the lens shows has to be what the capture sees (not
+// black), and the plane's corners outside the lens circle must be cut away.
+TEST(EngineCoreTest, WindowedMode_AScopeLensOnAPlaneMeshInstanceShowsWhatTheCaptureCameraSees) {
+    EngineConfig config = MakeTestConfig();
+    config.headless = false;
+    config.windowWidth = 256U;
+    config.windowHeight = 192U;
+    config.renderTargetWidth = 256U;
+    config.renderTargetHeight = 192U;
+    config.vsyncEnabled = false;
+    config.windowGlVersionMajor = 4U;
+    config.windowGlVersionMinor = 5U;
+    config.ambientColor = Math::Vector3{0.55F, 0.55F, 0.55F};
+    config.shaderCompilationMode = ShaderCompilationMode::SynchronousOnDemand;
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_scope_lens.aeassetdb";
+    const std::filesystem::path graphPath = root / "ae_engine_core_scope_lens.aematgraph";
+    const std::filesystem::path materialPath = root / "ae_engine_core_scope_lens.aemat";
+    const std::filesystem::path meshPath = root / "ae_engine_core_scope_lens_plane.aemodel";
+    const std::filesystem::path reticlePath = root / "ae_engine_core_scope_lens_reticle.aetex";
+    std::filesystem::remove(config.assetDatabaseFilePath);
+    struct Cleanup final {
+        std::vector<std::filesystem::path> files;
+        ~Cleanup() {
+            for (const std::filesystem::path& file : files) {
+                std::error_code ignore;
+                std::filesystem::remove(file, ignore);
+            }
+        }
+    } cleanup{{config.assetDatabaseFilePath, graphPath, materialPath, meshPath, reticlePath}};
+    std::error_code copyError;
+    std::filesystem::copy_file(std::filesystem::path(AE_SOURCE_DIR) / "Engine" / "Tests" / "Data" / "scope_lens.aematgraph", graphPath,
+                               std::filesystem::copy_options::overwrite_existing, copyError);
+    ASSERT_FALSE(copyError) << copyError.message();
+
+    // The lens: a square plane (3 cm each way from its middle) facing +Z, UV 0..1 across it.
+    Asset::MeshAsset plane;
+    const float half = 0.03F;
+    const std::array<std::array<float, 2>, 4> corners{{{-half, half}, {half, half}, {-half, -half}, {half, -half}}};
+    const std::array<std::array<float, 2>, 4> uvs{{{0.0F, 0.0F}, {1.0F, 0.0F}, {0.0F, 1.0F}, {1.0F, 1.0F}}};
+    for (std::size_t i = 0U; i < 4U; ++i) {
+        Asset::MeshVertex vertex{};
+        vertex.position = Math::Vector3{corners[i][0], corners[i][1], 0.0F};
+        vertex.normal = Math::Vector3{0.0F, 0.0F, 1.0F};
+        vertex.u = uvs[i][0];
+        vertex.v = uvs[i][1];
+        plane.vertices.push_back(vertex);
+    }
+    plane.indices = {0U, 2U, 1U, 1U, 2U, 3U};
+    plane.localBounds = Math::Aabb{Math::Vector3{-half, -half, -0.001F}, Math::Vector3{half, half, 0.001F}};   // a plane still has a little thickness for culling
+    ASSERT_TRUE(Asset::SaveMeshAsset(plane, meshPath));
+
+    // The reticle: see-through everywhere except a black crosshair through the middle.
+    Asset::TextureAsset reticle;
+    reticle.width = 64U;
+    reticle.height = 64U;
+    reticle.colorSpace = Asset::TextureAssetColorSpace::Srgb;
+    reticle.pixels.assign(64U * 64U * 4U, std::byte{0});
+    for (std::uint32_t y = 0U; y < 64U; ++y) {
+        for (std::uint32_t x = 0U; x < 64U; ++x) {
+            if ((x >= 31U && x <= 32U) || (y >= 31U && y <= 32U)) {
+                reticle.pixels[(y * 64U + x) * 4U + 3U] = std::byte{255};   // black, opaque
+            }
+        }
+    }
+    ASSERT_TRUE(Asset::SaveTextureAsset(reticle, reticlePath));
+
+    EngineCore engine(config);
+    engine.Init();
+    if (!engine.GetServices().GetWindowManager().IsValid()) {
+        GTEST_SKIP() << "No display available for windowed EngineCore - skipping (run under xvfb-run to exercise this test)";
+    }
+    ASSERT_TRUE(engine.Load());
+    EngineServices& services = engine.GetServices();
+    Asset::MaterialAsset material;
+    material.shaderGraph = services.GetAssetDatabase().Register(graphPath);
+    material.emissiveTexture = services.GetAssetDatabase().Register(reticlePath);   // the graph reads the reticle from its Emissive slot
+    ASSERT_TRUE(Asset::SaveMaterialAsset(material, materialPath));
+    const Asset::AssetGuid materialGuid = services.GetAssetDatabase().Register(materialPath);
+    const Asset::AssetGuid meshGuid = services.GetAssetDatabase().Register(meshPath);
+    ASSERT_NE(materialGuid, Asset::kInvalidAssetGuid);
+    ASSERT_NE(meshGuid, Asset::kInvalidAssetGuid);
+
+    Scene::IEntityManager& entityManager = services.GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
+    const auto place = [&](const Math::Vector3 position, const Math::Vector3 scale = Math::Vector3{1.0F, 1.0F, 1.0F}) {
+        const Scene::Entity entity = entityManager.CreateEntity();
+        Scene::TransformComponent transform{};
+        transform.localPosition = position;
+        transform.localScale = scale;
+        sceneGraph.AttachTransform(entityManager, entity, transform);
+        return entity;
+    };
+    // The game camera, and the lens 15 cm in front of it.
+    const Scene::Entity camera = place(Math::Vector3{0.0F, 0.0F, 0.0F});
+    entityManager.AddComponent<Scene::CameraComponent>(camera);
+    engine.SetActiveCamera(camera);
+    const Scene::Entity lens = place(Math::Vector3{0.0F, 0.0F, -0.15F});
+    entityManager.AddComponent<Scene::MeshComponent>(lens, Scene::MeshComponent{meshGuid, materialGuid});
+    // What the scope sees, far to the side of the game camera's view: a red wall with a blue block in front of it.
+    const Scene::Entity wall = place(Math::Vector3{100.0F, 0.0F, 0.0F}, Math::Vector3{14.0F, 14.0F, 1.0F});
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(wall, Scene::PrimitiveMeshComponent{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.95F, 0.08F, 0.05F}});
+    const Scene::Entity block = place(Math::Vector3{100.0F, 0.0F, 5.0F}, Math::Vector3{2.2F, 2.2F, 2.2F});
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(block, Scene::PrimitiveMeshComponent{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.05F, 0.15F, 0.95F}});
+    const Scene::Entity scopeCamera = place(Math::Vector3{100.0F, 0.0F, 12.0F});
+    entityManager.AddComponent<Scene::CameraComponent>(scopeCamera);
+    entityManager.AddComponent<Scene::SceneCaptureComponent>(scopeCamera, Scene::SceneCaptureComponent{});
+    sceneGraph.Update(entityManager);
+
+    // glReadPixels counts rows from the bottom.
+    const auto probe = [](const int dx, const int dy) { return std::pair<int, int>{128 + dx, 96 - dy}; };
+    const std::array<std::pair<int, int>, 4> points{probe(0, 14), probe(0, -14), probe(-19, 14), probe(31, 31)};   // the blue block above and below the reticle's bar, the red wall beside it, and the plane's cut corner
+    std::array<std::array<unsigned char, 3>, 4> pixels{};
+    engine.SetPostRenderCallback([&] {
+        glFinish();
+        glReadBuffer(GL_BACK);
+        for (std::size_t i = 0U; i < points.size(); ++i) {
+            glReadPixels(points[i].first, points[i].second, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixels[i].data());
+        }
+    });
+    // The assets load on worker threads: draw frames until the lens is in the picture (or give up), then a few more so
+    // the shaders, the capture and the lens' own program have all settled.
+    int framesAfterLensAppeared = 0;
+    for (int frame = 0; frame < 1500 && framesAfterLensAppeared < 12; ++frame) {
+        engine.TickFrame();
+        if (services.GetRenderer3D().GetLastFrameDiagnostics().meshItemsExtracted >= 1U) {
+            ++framesAfterLensAppeared;
+        }
+    }
+    engine.SetPostRenderCallback({});
+
+    const Render::Renderer3DFrameDiagnostics diagnostics = services.GetRenderer3D().GetLastFrameDiagnostics();
+    EXPECT_GE(diagnostics.meshItemsExtracted, 1U) << "the lens mesh instance is drawn (pending=" << diagnostics.pendingAssetLoads
+                                                  << " failed=" << diagnostics.failedAssetLoads << ")";
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "fallbacks=" << diagnostics.materialGraphFallbacks
+                                                   << " compileFailures=" << diagnostics.materialGraphCompileFailures;
+    const auto describe = [&](const std::size_t i) {
+        return std::to_string(static_cast<int>(pixels[i][0])) + "," + std::to_string(static_cast<int>(pixels[i][1])) + "," +
+               std::to_string(static_cast<int>(pixels[i][2]));
+    };
+    // Inside the lens, unlit and in the capture's own colours: the blue block above and below the reticle's bar ...
+    for (std::size_t i = 0U; i < 2U; ++i) {
+        EXPECT_GT(pixels[i][2], static_cast<unsigned char>(pixels[i][0] + 60U)) << "lens pixel " << i << " RGB=" << describe(i);
+        EXPECT_GT(static_cast<int>(pixels[i][0]) + pixels[i][1] + pixels[i][2], 90) << "the lens is not black: RGB=" << describe(i);
+    }
+    // ... and the red wall beside it.
+    EXPECT_GT(pixels[2][0], static_cast<unsigned char>(pixels[2][2] + 60U)) << "lens pixel 2 RGB=" << describe(2);
+    // In the plane's corner, outside the lens circle: the plane is cut away (Masked), the dark background shows.
+    EXPECT_LT(static_cast<int>(pixels[3][0]) + pixels[3][1] + pixels[3][2], 60) << "corner RGB=" << describe(3);
     engine.Shutdown();
 }
 

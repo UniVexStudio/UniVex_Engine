@@ -549,6 +549,11 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
         if (result.writesWorldOffset) {
             text += "#define AE_GRAPH_WRITES_WORLD_OFFSET 1\n";
         }
+        // What the graph says about its surface besides the nodes: the lit shader's hook reads these (a Masked graph
+        // cuts its holes, an Unlit one shows its colour as it is).
+        text += "#define AE_GRAPH_BLEND_MODE " + std::to_string(static_cast<int>(settings.blend)) + "\n";
+        text += "#define AE_GRAPH_UNLIT " + std::string(settings.unlit ? "1" : "0") + "\n";
+        text += "#define AE_GRAPH_ALPHA_CUTOFF " + Literal(settings.alphaCutoff) + "\n";
         text += "uniform float uGraphTime;\n";
         for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
             text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
