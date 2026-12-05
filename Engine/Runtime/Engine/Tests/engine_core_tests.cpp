@@ -3973,9 +3973,10 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
 
     // A graph that paints the surface green (the default graph's Color constant, made green).
     Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
-    Asset::MaterialGraphNode* colour = Asset::FindMaterialGraphNode(graph, 2U);
+    Asset::MaterialGraphNode* colour = Asset::FindMaterialGraphNode(graph, 1U);   // the default graph's Base Color
     ASSERT_NE(colour, nullptr);
     colour->value = {0.05F, 0.85F, 0.10F, 1.0F};
+    graph.settings.entryPoint = "MySurface";   // a renamed surface function must not break the splice
     ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
 
     EngineCore engine(config);
@@ -4021,6 +4022,8 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
 
     const Render::Renderer3DFrameDiagnostics diagnostics = services.GetRenderer3D().GetLastFrameDiagnostics();
     EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U) << "the Basic Mesh with a graph material is drawn";
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "fallbacks=" << diagnostics.materialGraphFallbacks
+                                                   << " compileFailures=" << diagnostics.materialGraphCompileFailures;
     EXPECT_GT(centre[1], static_cast<unsigned char>(centre[0] + 30U))
         << "centre RGB=" << static_cast<int>(centre[0]) << ',' << static_cast<int>(centre[1]) << ',' << static_cast<int>(centre[2])
         << " (the graph's green, not the primitive's red base colour and not the background)";

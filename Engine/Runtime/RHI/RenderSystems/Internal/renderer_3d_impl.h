@@ -5674,7 +5674,12 @@ struct Renderer3D::Impl {
                 const bool isImportedMesh = item.mesh != nullptr;
                 bool blendedVariant = item.opacity < 1.0F;
                 Shader::ShaderProgram* program = MeshColorProgram(*materialResources, blendedVariant);
-                if (program == nullptr && isImportedMesh && materialResources != &defaultLitMaterialResources) {
+                // A program that finished compiling and did not link will never be usable: a built-in primitive
+                // falls back too, or it would simply not be drawn (the strict rule is about a program still
+                // compiling, not one that failed).
+                const bool programFailed = materialResources->program != nullptr && materialResources->program->IsReady() &&
+                                           !materialResources->program->IsValid();
+                if (program == nullptr && (isImportedMesh || programFailed) && materialResources != &defaultLitMaterialResources) {
                     // The material's own program is not usable - still compiling on a worker, a texture
                     // binding / metallic-roughness / normal-map variant that did not link, or a program that
                     // failed. Dropping the draw here made an imported mesh show for a frame on the default
@@ -5684,7 +5689,7 @@ struct Renderer3D::Impl {
                     materialResources = &defaultLitMaterialResources;
                     program = MeshColorProgram(*materialResources, blendedVariant);
                 }
-                if (program == nullptr && isImportedMesh && blendedVariant) {
+                if (program == nullptr && (isImportedMesh || programFailed) && blendedVariant) {
                     // Even the default lit blended variant is not linked yet: an opaque draw of the mesh is
                     // better than none, and the blended one takes over as soon as it is ready.
                     blendedVariant = false;

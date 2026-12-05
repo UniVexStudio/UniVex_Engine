@@ -450,6 +450,28 @@ TEST(MaterialGraphCompilerTest, MoreThanFiveDifferentTexturesIsAnError) {
     ASSERT_FALSE(result.errors.empty());
 }
 
+TEST(MaterialGraphCompilerTest, ARenamedFunctionStaysCalledWhatTheLitShaderCallsInTheSplice) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    graph.settings.entryPoint = "MySurface";
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok);
+    // The exported GLSL keeps the author's name ...
+    EXPECT_NE(result.glslSource.find("AeMaterialSurface MySurface("), std::string::npos);
+    // ... the code spliced into the lit shader (which calls EvaluateMaterialGraph) never loses that name.
+    EXPECT_NE(result.snippet.find("AeMaterialSurface EvaluateMaterialGraph("), std::string::npos);
+    EXPECT_EQ(result.snippet.find("MySurface"), std::string::npos);
+}
+
+TEST(MaterialGraphCompilerTest, ALabelWithALineBreakCannotEscapeItsComment) {
+    MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
+    FindMaterialGraphNode(graph, 1U)->label = "Base\nthis is not glsl;\r}";
+    const MaterialGraphCompileResult result = CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(result.ok);
+    EXPECT_EQ(result.glslSource.find("\nthis is not glsl"), std::string::npos);
+    EXPECT_EQ(result.snippet.find("\nthis is not glsl"), std::string::npos);
+    EXPECT_NE(result.snippet.find("Base this is not glsl; }"), std::string::npos);
+}
+
 } // namespace
 
 } // namespace AE::Asset
