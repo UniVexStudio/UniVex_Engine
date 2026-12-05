@@ -1370,6 +1370,7 @@ void Renderer3D::RenderFrame(Scene::IEntityManager& entityManager, Scene::Entity
                             mixHash(static_cast<std::uint64_t>(std::lround(terrain.size.x * 100.0F)));
                             mixHash(static_cast<std::uint64_t>(std::lround(terrain.size.y * 100.0F)));
                             mixHash(static_cast<std::uint64_t>(std::lround(terrain.heightScale * 100.0F)));
+                            mixHash(terrain.editRevision);
                             if (!terrain.heightData.empty()) {
                                 const std::size_t step = std::max<std::size_t>(1U, terrain.heightData.size() / 16U);
                                 for (std::size_t hIdx = 0U; hIdx < terrain.heightData.size(); hIdx += step) {

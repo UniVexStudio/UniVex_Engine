@@ -813,6 +813,7 @@ void EditorViewportGizmos::SetDropPreview(std::optional<std::array<float, 3>> wo
 void EditorViewportGizmos::SetTerrainBrushPreview(const bool active,
                                                   const EditorTerrainBrushSettings& settings) noexcept {
     m_terrainBrushSettings = settings;
+    m_editor.SetPrimaryPointerToolActive(active);
     if (m_terrainBrushPreviewActive != active ||
         m_terrainBrushSettings.radiusMetres != settings.radiusMetres) {
         m_terrainBrushPreviewActive = active;

@@ -1967,6 +1967,11 @@ public:
     void SetViewportOrthographic(bool orthographic) noexcept;
     void RequestViewportView(ViewportView view) noexcept;
     void NotifyViewportOrbited() noexcept;
+
+    /// While a viewport tool owns the primary pointer (the terrain brush), the viewport's click and
+    /// marquee selection stand down: left click / one finger goes to the tool and no blue box appears.
+    void SetPrimaryPointerToolActive(bool active) noexcept { m_primaryPointerToolActive = active; }
+    [[nodiscard]] bool IsPrimaryPointerToolActive() const noexcept { return m_primaryPointerToolActive; }
     [[nodiscard]] bool IsViewportOrthographic() const noexcept { return m_viewportOverlayState.orthographic; }
     [[nodiscard]] ViewportView GetViewportView() const noexcept { return m_viewportOverlayState.view; }
     [[nodiscard]] std::uint32_t GetViewportViewRequestSerial() const noexcept {
@@ -4020,6 +4025,7 @@ private:
     ViewportOverlayState m_retargetViewportOverlayState;
     Scene::Entity m_previewCamera = Scene::kInvalidEntity;
     bool m_sceneDirty = false;
+    bool m_primaryPointerToolActive = false;
     bool m_uiInitialized = false;
     EditorUiAssets m_uiAssets;
 };
