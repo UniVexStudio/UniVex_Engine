@@ -2,11 +2,12 @@
 //! The cooked pose-database image: one self-describing little-endian byte buffer.
 //!
 //! ```text
-//!   header (128 bytes)    magic "PDDB", version, counts, section offsets, layout hash, checksum
+//!   header (192 bytes)    magic "PDDB", version, counts, section offsets, index kind, layout hash, checksum
 //!   dimension table       per feature dimension: mean, std, weight, q_min, q_step (32 bytes each)
 //!   sample table          per sample: clip index, tag mask, time in seconds, flags (16 bytes each)
 //!   feature rows          sample_count rows of `stride` values (f32, f16 or u8), padding zeroed
 //!   metadata              opaque bytes the C++ side supplies (clip ids, tag names, joint names, schema text)
+//!   search index          optional: a KD-tree or VP-tree over the rows (see `search.rs` for the layout)
 //! ```
 //!
 //! Every section starts on a 64-byte boundary and the image is a multiple of 64 bytes long, so a loader that keeps
@@ -20,8 +21,8 @@ use crate::quant::{dequantize_u8, f16_bits_to_f32, f32_to_f16_bits, quantize_u8}
 use crate::{PD_ERR_BAD_ARG, PD_ERR_CAPACITY, PD_ERR_INVALID_FORMAT, PD_ERR_LIMIT, PD_ERR_NON_FINITE};
 
 pub const MAGIC: [u8; 4] = *b"PDDB";
-pub const FORMAT_VERSION: u32 = 1;
-pub const HEADER_BYTES: usize = 128;
+pub const FORMAT_VERSION: u32 = 2;
+pub const HEADER_BYTES: usize = 192;
 pub const SECTION_ALIGNMENT: usize = 64;
 /// Rows are padded to a multiple of this many values.
 pub const STRIDE_MULTIPLE: usize = 16;
@@ -31,6 +32,11 @@ pub const SAMPLE_ENTRY_BYTES: usize = 16;
 pub const QUANT_F32: u32 = 0;
 pub const QUANT_F16: u32 = 1;
 pub const QUANT_U8: u32 = 2;
+
+/// Which search index, if any, the image carries.
+pub const INDEX_NONE: u32 = 0;
+pub const INDEX_KD_TREE: u32 = 1;
+pub const INDEX_VP_TREE: u32 = 2;
 
 pub const MAX_SAMPLES: usize = 1 << 26;
 pub const MAX_CLIPS: usize = 1 << 16;
@@ -58,6 +64,9 @@ const OFF_METADATA_OFFSET: usize = 96;
 const OFF_METADATA_BYTES: usize = 104;
 const OFF_TOTAL_BYTES: usize = 112;
 const OFF_CHECKSUM: usize = 120;
+const OFF_INDEX_KIND: usize = 128;
+const OFF_INDEX_OFFSET: usize = 136;
+const OFF_INDEX_BYTES: usize = 144;
 
 /// What a validated image says about itself.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -76,6 +85,9 @@ pub struct Info {
     pub metadata_offset: u64,
     pub metadata_bytes: u64,
     pub total_bytes: u64,
+    pub index_kind: u32,
+    pub index_offset: u64,
+    pub index_bytes: u64,
 }
 
 /// One dimension's normalization and quantization parameters.
@@ -113,6 +125,9 @@ pub struct BuildInput<'a> {
     pub sample_time: &'a [f32],
     pub sample_tags: &'a [u32],
     pub metadata: &'a [u8],
+    /// `INDEX_NONE`, or the kind of the index in `index` (built by `search::build_kd_tree` / `build_vp_tree`).
+    pub index_kind: u32,
+    pub index: &'a [u8],
 }
 
 /// The padded row length for `dims` values.
@@ -142,10 +157,22 @@ struct Layout {
     feature_offset: usize,
     feature_bytes: usize,
     metadata_offset: usize,
+    index_offset: usize,
+    index_bytes: usize,
     total: usize,
 }
 
-fn layout(dims: usize, quantization: u32, sample_count: usize, metadata_len: usize) -> Result<Layout, i32> {
+/// The bytes a search index of `kind` takes for `sample_count` rows, or `None` for an unknown kind.
+pub fn index_size(kind: u32, sample_count: usize) -> Option<usize> {
+    match kind {
+        INDEX_NONE => Some(0),
+        INDEX_KD_TREE => align_up(sample_count.checked_mul(5)?),
+        INDEX_VP_TREE => align_up(sample_count.checked_mul(8)?),
+        _ => None,
+    }
+}
+
+fn layout(dims: usize, quantization: u32, sample_count: usize, metadata_len: usize, index_kind: u32) -> Result<Layout, i32> {
     let element = element_bytes(quantization).ok_or(PD_ERR_BAD_ARG)?;
     if dims == 0 || dims > MAX_DIMENSIONS || sample_count == 0 || sample_count > MAX_SAMPLES || metadata_len > MAX_METADATA_BYTES {
         return Err(PD_ERR_BAD_ARG);
@@ -158,13 +185,15 @@ fn layout(dims: usize, quantization: u32, sample_count: usize, metadata_len: usi
     let feature_offset = align_up(sample_offset + sample_bytes).ok_or(PD_ERR_LIMIT)?;
     let feature_bytes = sample_count.checked_mul(stride).and_then(|n| n.checked_mul(element)).ok_or(PD_ERR_LIMIT)?;
     let metadata_offset = align_up(feature_offset.checked_add(feature_bytes).ok_or(PD_ERR_LIMIT)?).ok_or(PD_ERR_LIMIT)?;
-    let total = align_up(metadata_offset.checked_add(metadata_len).ok_or(PD_ERR_LIMIT)?).ok_or(PD_ERR_LIMIT)?;
-    Ok(Layout { stride, dim_offset, dim_bytes, sample_offset, sample_bytes, feature_offset, feature_bytes, metadata_offset, total })
+    let index_offset = align_up(metadata_offset.checked_add(metadata_len).ok_or(PD_ERR_LIMIT)?).ok_or(PD_ERR_LIMIT)?;
+    let index_bytes = index_size(index_kind, sample_count).ok_or(PD_ERR_BAD_ARG)?;
+    let total = align_up(index_offset.checked_add(index_bytes).ok_or(PD_ERR_LIMIT)?).ok_or(PD_ERR_LIMIT)?;
+    Ok(Layout { stride, dim_offset, dim_bytes, sample_offset, sample_bytes, feature_offset, feature_bytes, metadata_offset, index_offset, index_bytes, total })
 }
 
 /// The exact size in bytes of the image `build` writes for these counts.
-pub fn image_size(dims: u32, quantization: u32, sample_count: u32, metadata_len: usize) -> Result<usize, i32> {
-    layout(dims as usize, quantization, sample_count as usize, metadata_len).map(|l| l.total)
+pub fn image_size(dims: u32, quantization: u32, sample_count: u32, metadata_len: usize, index_kind: u32) -> Result<usize, i32> {
+    layout(dims as usize, quantization, sample_count as usize, metadata_len, index_kind).map(|l| l.total)
 }
 
 /// FNV-1a, 64 bit.
@@ -206,7 +235,10 @@ fn all_finite(values: &[f32]) -> bool {
 pub fn build(input: &BuildInput, out: &mut [u8]) -> Result<usize, i32> {
     let dims = input.dims as usize;
     let count = input.sample_count as usize;
-    let plan = layout(dims, input.quantization, count, input.metadata.len())?;
+    let plan = layout(dims, input.quantization, count, input.metadata.len(), input.index_kind)?;
+    if input.index.len() != plan.index_bytes {
+        return Err(PD_ERR_BAD_ARG);
+    }
     if input.clip_count == 0 || input.clip_count as usize > MAX_CLIPS || !(input.sample_rate.is_finite() && input.sample_rate > 0.0) {
         return Err(PD_ERR_BAD_ARG);
     }
@@ -299,6 +331,9 @@ pub fn build(input: &BuildInput, out: &mut [u8]) -> Result<usize, i32> {
     put_u64(image, OFF_METADATA_OFFSET, plan.metadata_offset as u64);
     put_u64(image, OFF_METADATA_BYTES, input.metadata.len() as u64);
     put_u64(image, OFF_TOTAL_BYTES, plan.total as u64);
+    put_u32(image, OFF_INDEX_KIND, input.index_kind);
+    put_u64(image, OFF_INDEX_OFFSET, plan.index_offset as u64);
+    put_u64(image, OFF_INDEX_BYTES, plan.index_bytes as u64);
 
     for d in 0..dims {
         let at = plan.dim_offset + d * DIM_ENTRY_BYTES;
@@ -328,6 +363,7 @@ pub fn build(input: &BuildInput, out: &mut [u8]) -> Result<usize, i32> {
         }
     }
     image[plan.metadata_offset..plan.metadata_offset + input.metadata.len()].copy_from_slice(input.metadata);
+    image[plan.index_offset..plan.index_offset + plan.index_bytes].copy_from_slice(input.index);
 
     let checksum = fnv1a64(image);
     put_u64(image, OFF_CHECKSUM, checksum);
@@ -357,6 +393,9 @@ pub fn parse_structure(data: &[u8]) -> Result<Info, i32> {
         metadata_offset: get_u64(data, OFF_METADATA_OFFSET),
         metadata_bytes: get_u64(data, OFF_METADATA_BYTES),
         total_bytes: get_u64(data, OFF_TOTAL_BYTES),
+        index_kind: get_u32(data, OFF_INDEX_KIND),
+        index_offset: get_u64(data, OFF_INDEX_OFFSET),
+        index_bytes: get_u64(data, OFF_INDEX_BYTES),
     };
     if info.clip_count == 0 || info.clip_count as usize > MAX_CLIPS || !(info.sample_rate.is_finite() && info.sample_rate > 0.0) {
         return Err(PD_ERR_INVALID_FORMAT);
@@ -365,7 +404,7 @@ pub fn parse_structure(data: &[u8]) -> Result<Info, i32> {
         return Err(PD_ERR_INVALID_FORMAT);
     }
     // The image must be exactly the canonical layout its own counts imply; anything else is not ours.
-    let plan = layout(info.dims as usize, info.quantization, info.sample_count as usize, info.metadata_bytes as usize)
+    let plan = layout(info.dims as usize, info.quantization, info.sample_count as usize, info.metadata_bytes as usize, info.index_kind)
         .map_err(|_| PD_ERR_INVALID_FORMAT)?;
     let matches = info.stride as usize == plan.stride
         && info.dim_offset == plan.dim_offset as u64
@@ -375,13 +414,15 @@ pub fn parse_structure(data: &[u8]) -> Result<Info, i32> {
         && info.feature_offset == plan.feature_offset as u64
         && get_u64(data, OFF_FEATURE_BYTES) == plan.feature_bytes as u64
         && info.metadata_offset == plan.metadata_offset as u64
+        && info.index_offset == plan.index_offset as u64
+        && info.index_bytes == plan.index_bytes as u64
         && info.total_bytes == plan.total as u64
         && data.len() == plan.total;
     if !matches {
         return Err(PD_ERR_INVALID_FORMAT);
     }
     // Header bytes this version does not use are zero.
-    if data[OFF_CHECKSUM + 8..HEADER_BYTES].iter().any(|b| *b != 0) {
+    if data[OFF_CHECKSUM + 8..OFF_INDEX_KIND].iter().any(|b| *b != 0) || data[OFF_INDEX_BYTES + 8..HEADER_BYTES].iter().any(|b| *b != 0) {
         return Err(PD_ERR_INVALID_FORMAT);
     }
     Ok(info)
@@ -467,6 +508,7 @@ pub fn validate(data: &[u8]) -> Result<Info, i32> {
             return Err(PD_ERR_INVALID_FORMAT);
         }
     }
+    crate::search::validate_index(data, &info)?;
     let element = element_bytes(info.quantization).ok_or(PD_ERR_INVALID_FORMAT)?;
     let row_bytes = info.stride as usize * element;
     for index in 0..info.sample_count as usize {
@@ -538,11 +580,13 @@ mod tests {
             sample_time: &d.time,
             sample_tags: &d.tags,
             metadata: &d.metadata,
+            index_kind: INDEX_NONE,
+            index: &[],
         }
     }
 
     fn built(d: &Data, quantization: u32) -> Vec<u8> {
-        let size = image_size(DIMS as u32, quantization, SAMPLES as u32, d.metadata.len()).unwrap();
+        let size = image_size(DIMS as u32, quantization, SAMPLES as u32, d.metadata.len(), INDEX_NONE).unwrap();
         let mut image = vec![0xAAu8; size + 17];
         let written = build(&input(d, quantization), &mut image).unwrap();
         assert_eq!(written, size);
@@ -734,7 +778,7 @@ mod tests {
         assert_eq!(validate(&moved_section), Err(PD_ERR_INVALID_FORMAT));
 
         let mut future_version = image.clone();
-        future_version[OFF_VERSION] = 2;
+        future_version[OFF_VERSION] = 3;
         reseal(&mut future_version);
         assert_eq!(validate(&future_version), Err(PD_ERR_INVALID_FORMAT));
 
@@ -749,7 +793,7 @@ mod tests {
     #[test]
     fn the_writer_refuses_bad_input() {
         let d = data();
-        let size = image_size(DIMS as u32, QUANT_F32, SAMPLES as u32, d.metadata.len()).unwrap();
+        let size = image_size(DIMS as u32, QUANT_F32, SAMPLES as u32, d.metadata.len(), INDEX_NONE).unwrap();
         let mut out = vec![0u8; size];
         fn base(d: &Data) -> BuildInput<'_> {
             input(d, QUANT_F32)
@@ -795,7 +839,7 @@ mod tests {
     #[test]
     fn a_single_sample_database_is_valid() {
         let features = vec![1.0f32, 2.0];
-        let image_len = image_size(2, QUANT_U8, 1, 0).unwrap();
+        let image_len = image_size(2, QUANT_U8, 1, 0, INDEX_NONE).unwrap();
         let mut image = vec![0u8; image_len];
         let one = BuildInput {
             dims: 2,
@@ -810,6 +854,8 @@ mod tests {
             sample_time: &[0.0],
             sample_tags: &[0],
             metadata: &[],
+            index_kind: INDEX_NONE,
+            index: &[],
         };
         assert_eq!(build(&one, &mut image), Ok(image_len));
         let info = validate(&image).unwrap();

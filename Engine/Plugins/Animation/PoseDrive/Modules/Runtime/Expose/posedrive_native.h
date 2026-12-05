@@ -65,6 +65,29 @@ struct ExtractedRows final {
 [[nodiscard]] Status ExtractClip(std::span<const FeatureBlock> blocks, const ClipSamples& clip, float sampleRate,
                                  ExtractedRows& out);
 
+/// Which search index a database image carries.
+enum class IndexKind : std::uint32_t {
+    None = 0,
+    KdTree = 1,
+    VpTree = 2,
+};
+
+/// A search algorithm. `FromFile` uses whatever index the image carries (a linear scan when it has none).
+enum class SearchBackend : std::uint32_t {
+    FromFile = 0,
+    Linear = 1,
+    KdTree = 2,
+    VpTree = 3,
+};
+
+/// A distance kernel. `Auto` takes the best one the CPU runs.
+enum class Kernel : std::uint32_t {
+    Auto = 0,
+    Scalar = 1,
+    Avx2 = 2,
+    Neon = 3,
+};
+
 struct ImageInput final {
     std::uint32_t dimensions = 0U;
     Quantization quantization = Quantization::Float32;
@@ -80,6 +103,9 @@ struct ImageInput final {
     std::span<const float> sampleTime;
     std::span<const std::uint32_t> sampleTags;
     std::span<const std::byte> metadata;
+    /// The index to store, built by `BuildIndex`; `IndexKind::None` with an empty span for none.
+    IndexKind indexKind = IndexKind::None;
+    std::span<const std::byte> index;
 };
 
 /// What the header of a database image says. Offsets are from the start of the image.
@@ -99,11 +125,14 @@ struct ImageInfo final {
     std::uint64_t metadataOffset = 0U;
     std::uint64_t metadataBytes = 0U;
     std::uint64_t totalBytes = 0U;
+    IndexKind indexKind = IndexKind::None;
+    std::uint64_t indexOffset = 0U;
+    std::uint64_t indexBytes = 0U;
 };
 
 /// The exact size of the image for these counts.
 [[nodiscard]] Status ImageSize(std::uint32_t dimensions, Quantization quantization, std::uint32_t sampleCount,
-                               std::uint64_t metadataBytes, std::uint64_t& outBytes) noexcept;
+                               std::uint64_t metadataBytes, IndexKind indexKind, std::uint64_t& outBytes) noexcept;
 
 /// Writes the image into `out` (at least `ImageSize` bytes). The same input always gives the same bytes.
 [[nodiscard]] Status BuildImage(const ImageInput& input, std::span<std::byte> out, std::uint64_t& outWritten) noexcept;
@@ -113,6 +142,50 @@ struct ImageInfo final {
 
 /// Decodes row `index` into `out` (at least `dimensions` values), in normalized and weighted space.
 [[nodiscard]] Status ReadRow(std::span<const std::byte> image, std::uint32_t index, std::span<float> out) noexcept;
+
+/// The bytes an index of `kind` takes for `sampleCount` rows.
+[[nodiscard]] Status IndexSize(IndexKind kind, std::uint32_t sampleCount, std::uint64_t& outBytes) noexcept;
+
+/// Builds the search index of `kind` over the rows of `image` (an image without an index, or with one: only the
+/// rows are read). `out` must be exactly `IndexSize` bytes and 4-byte aligned; `scratch` needs one value per row.
+[[nodiscard]] Status BuildIndex(std::span<const std::byte> image, IndexKind kind, std::span<std::byte> out,
+                                std::span<float> scratch) noexcept;
+
+/// The kernels this CPU runs: bit `static_cast<int>(kernel) - 1` is set for each.
+[[nodiscard]] std::uint32_t AvailableKernels() noexcept;
+
+struct SearchFilter final {
+    /// A sample is a candidate when its tags contain all of `requireAll`, at least one of `requireAny` (ignored
+    /// when zero) and none of `forbid`.
+    std::uint32_t requireAll = 0U;
+    std::uint32_t requireAny = 0U;
+    std::uint32_t forbid = 0U;
+};
+
+inline constexpr std::uint32_t kMaximumNeighbours = 64U;
+
+struct SearchRequest final {
+    /// One value per dimension, already normalized and weighted (see `PoseDatabase::NormalizeQuery`).
+    std::span<const float> query;
+    std::uint32_t k = 1U;
+    SearchFilter filter;
+    SearchBackend backend = SearchBackend::FromFile;
+    Kernel kernel = Kernel::Auto;
+};
+
+struct SearchStats final {
+    std::uint32_t found = 0U;
+    std::uint32_t rowsEvaluated = 0U;
+    std::uint32_t nodesVisited = 0U;
+    SearchBackend backendUsed = SearchBackend::Linear;
+    Kernel kernelUsed = Kernel::Scalar;
+};
+
+/// The `request.k` nearest samples, best first, written to `outRows` / `outDistance` (each at least `k` long).
+/// Distances are squared, in the database's normalized space; ties go to the lower sample number. The image must
+/// already have passed `ValidateImage`.
+[[nodiscard]] Status Search(std::span<const std::byte> image, const SearchRequest& request,
+                            std::span<std::uint32_t> outRows, std::span<float> outDistance, SearchStats& outStats) noexcept;
 
 [[nodiscard]] const char* StatusName(Status status) noexcept;
 

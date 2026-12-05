@@ -70,7 +70,7 @@ std::vector<std::byte> MakeImage(const PoseSchema& schema, const std::vector<Dat
     input.sampleTags = tags;
     input.metadata = std::as_bytes(std::span<const char>(metadata));
     std::uint64_t size = 0U;
-    EXPECT_EQ(Native::ImageSize(input.dimensions, input.quantization, kSamples, metadata.size(), size), Native::Status::Ok);
+    EXPECT_EQ(Native::ImageSize(input.dimensions, input.quantization, kSamples, metadata.size(), Native::IndexKind::None, size), Native::Status::Ok);
     std::vector<std::byte> image(size);
     std::uint64_t written = 0U;
     EXPECT_EQ(Native::BuildImage(input, image, written), Native::Status::Ok);

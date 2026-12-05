@@ -119,6 +119,13 @@ public:
     [[nodiscard]] DatabaseSample Sample(std::uint32_t index) const noexcept;
     /// The normalization of dimension `dimension` (below `Dimensions()`).
     [[nodiscard]] DatabaseDimension Dimension(std::uint32_t dimension) const noexcept;
+    /// The search index the database carries (`None` means searches scan every row).
+    [[nodiscard]] Native::IndexKind Index() const noexcept {
+        return m_info.indexKind;
+    }
+    /// Turns a raw feature vector (the values a schema's channels produce) into the database's normalized, weighted
+    /// space, which is what `Search` compares. `raw` and `out` must both hold `Dimensions()` values and be finite.
+    [[nodiscard]] bool NormalizeQuery(std::span<const float> raw, std::span<float> out) const noexcept;
     /// Decodes row `index` into `out` (`Dimensions()` values, normalized and weighted). False when out of range.
     [[nodiscard]] bool ReadRow(std::uint32_t index, std::span<float> out) const noexcept;
 

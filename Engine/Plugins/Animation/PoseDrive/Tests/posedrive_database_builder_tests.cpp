@@ -3,6 +3,7 @@
 #include "posedrive_database_builder.h"
 
 #include "animation_clip_asset.h"
+#include "posedrive_search.h"
 
 #include <cmath>
 #include <cstring>
@@ -263,6 +264,63 @@ TEST(PoseDriveBuilderTest, ABuiltDatabaseSurvivesSaveAndLoad) {
     ASSERT_TRUE(built.ReadRow(10U, a));
     ASSERT_TRUE(loaded.ReadRow(10U, b));
     EXPECT_EQ(a, b);
+}
+
+TEST(PoseDriveBuilderTest, AFixedIndexChoiceIsBuiltAndIsDeterministic) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset clip = MakeWalkClip();
+    const std::vector<BuildClip> clips{BuildClip{&clip, true, 1U, {}}};
+    const std::pair<IndexChoice, Native::IndexKind> cases[] = {{IndexChoice::Linear, Native::IndexKind::None},
+                                                               {IndexChoice::KdTree, Native::IndexKind::KdTree},
+                                                               {IndexChoice::VpTree, Native::IndexKind::VpTree}};
+    for (const auto& [choice, kind] : cases) {
+        BuildOptions options;
+        options.index = choice;
+        PoseDatabase first;
+        PoseDatabase second;
+        const BuildResult one = Build(WalkSchema(), clips, first, options);
+        ASSERT_TRUE(one.IsOk()) << one.message;
+        ASSERT_TRUE(Build(WalkSchema(), clips, second, options).IsOk());
+        EXPECT_EQ(one.index, kind);
+        EXPECT_EQ(first.Index(), kind);
+        EXPECT_TRUE(one.timings.empty());
+        ASSERT_EQ(first.Image().size(), second.Image().size());
+        EXPECT_EQ(std::memcmp(first.Image().data(), second.Image().data(), first.Image().size()), 0);
+    }
+}
+
+TEST(PoseDriveBuilderTest, AutoRecordsExactTimingsAndTheChosenIndexAgreesWithTheScan) {
+    SKIP_WITHOUT_RUST();
+    const AnimationClipAsset clip = MakeWalkClip();
+    const std::vector<BuildClip> clips{BuildClip{&clip, true, 1U, {}}};
+    BuildOptions options;
+    options.index = IndexChoice::Auto;
+    PoseDatabase database;
+    const BuildResult result = Build(WalkSchema(), clips, database, options);
+    ASSERT_TRUE(result.IsOk()) << result.message;
+    EXPECT_GE(result.timings.size(), 2U);
+    for (const BackendTiming& timing : result.timings) {
+        EXPECT_TRUE(timing.exact);
+        EXPECT_GE(timing.medianMicroseconds, 0.0);
+    }
+    EXPECT_EQ(database.Index(), result.index);
+
+    std::vector<float> features(database.Dimensions());
+    for (std::uint32_t row = 0U; row < database.SampleCount(); row += 7U) {
+        ASSERT_TRUE(database.ReadRow(row, features));
+        std::vector<SearchHit> scan(4U);
+        std::vector<SearchHit> chosen(4U);
+        const SearchQuery linear{features, 4U, {}, Native::SearchBackend::Linear, Native::Kernel::Auto};
+        const SearchQuery fromFile{features, 4U, {}, Native::SearchBackend::FromFile, Native::Kernel::Auto};
+        const SearchOutcome a = SearchPoseDatabase(database, linear, scan);
+        const SearchOutcome b = SearchPoseDatabase(database, fromFile, chosen);
+        ASSERT_TRUE(a.IsOk()) << a.message;
+        ASSERT_TRUE(b.IsOk()) << b.message;
+        ASSERT_EQ(a.found, b.found);
+        for (std::uint32_t i = 0U; i < a.found; ++i) {
+            EXPECT_EQ(scan[i].row, chosen[i].row);
+        }
+    }
 }
 
 } // namespace

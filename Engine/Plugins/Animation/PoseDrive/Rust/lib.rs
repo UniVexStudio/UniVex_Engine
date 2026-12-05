@@ -16,9 +16,10 @@ pub mod extract;
 pub mod ffi;
 pub mod math;
 pub mod quant;
+pub mod search;
 
-/// The version of this C interface. It goes up when a function is removed or changes meaning.
-pub const ABI_VERSION: u32 = 1;
+/// The version of this C interface. It goes up when a function is removed or changes meaning (2: database format 2 with a search index, and the search functions).
+pub const ABI_VERSION: u32 = 2;
 
 /// The function finished.
 pub const PD_OK: i32 = 0;

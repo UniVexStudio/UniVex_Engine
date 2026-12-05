@@ -39,6 +39,17 @@ struct BuildClip final {
     std::vector<TagRange> ranges;
 };
 
+/// Which search index a built database carries.
+enum class IndexChoice : std::uint8_t {
+    /// Build each candidate, time them on this database and keep the fastest exact one. The timing makes the choice
+    /// (and so the bytes of the file) depend on the machine that built it; use a fixed choice for reproducible builds.
+    Auto = 0,
+    /// No index: every search scans all rows.
+    Linear,
+    KdTree,
+    VpTree,
+};
+
 struct BuildOptions final {
     Native::Quantization quantization = Native::Quantization::Float32;
     /// A schema with more dimensions is refused.
@@ -47,6 +58,23 @@ struct BuildOptions final {
     std::uint64_t maxSamples = DatabaseSettings{}.maxSamples;
     /// Whether a clip must be conformed to the engine's Humanoid (the shipped content is).
     bool requireConformed = true;
+    IndexChoice index = IndexChoice::Auto;
+    /// For `IndexChoice::Auto`: how many sample searches time each candidate, and how many neighbours each asks for.
+    std::uint32_t benchmarkQueries = 32U;
+    std::uint32_t benchmarkNeighbours = 8U;
+};
+
+/// What timing one search backend on a database gave.
+struct BackendTiming final {
+    Native::SearchBackend backend = Native::SearchBackend::Linear;
+    /// Median time of one search, in microseconds.
+    double medianMicroseconds = 0.0;
+    /// Mean samples whose distance was computed per search.
+    double meanRowsEvaluated = 0.0;
+    /// Whether it returned exactly what the linear scan returned for every timed query.
+    bool exact = true;
+    /// Seconds spent building its index.
+    double buildSeconds = 0.0;
 };
 
 enum class BuildCode : std::uint8_t {
@@ -74,6 +102,9 @@ struct BuildResult final {
     /// Samples written, and samples left out because an offset fell off the end of a clip that does not loop.
     std::uint32_t samples = 0U;
     std::uint32_t droppedSamples = 0U;
+    /// The index the database carries, and (for `IndexChoice::Auto`) the timings that chose it.
+    Native::IndexKind index = Native::IndexKind::None;
+    std::vector<BackendTiming> timings;
 
     [[nodiscard]] bool IsOk() const noexcept {
         return code == BuildCode::Ok;

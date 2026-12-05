@@ -4,6 +4,7 @@
 
 #include "posedrive_json.h"
 
+#include <cmath>
 #include <cstring>
 #include <fstream>
 #include <new>
@@ -107,6 +108,19 @@ DatabaseResult PoseDatabase::FromImage(const std::span<const std::byte> image, P
         }
     }
 
+    if (info.indexKind != Native::IndexKind::None) {
+        // Every sample must appear exactly once in the index permutation. (Rust checks the numbers are in range; only
+        // this side has the memory to check they are all different.)
+        std::vector<bool> seen(info.sampleCount, false);
+        for (std::uint32_t i = 0U; i < info.sampleCount; ++i) {
+            const std::uint32_t row = ReadAt<std::uint32_t>(image, info.indexOffset + static_cast<std::uint64_t>(i) * 4U);
+            if (row >= info.sampleCount || seen[row]) {
+                return Fail(DatabaseCode::InvalidImage, "The search index is not a permutation of the samples.");
+            }
+            seen[row] = true;
+        }
+    }
+
     try {
         result.m_image.reset(new (std::align_val_t{kDatabaseAlignment}) std::byte[image.size()]);
     } catch (const std::bad_alloc&) {
@@ -175,6 +189,20 @@ DatabaseDimension PoseDatabase::Dimension(const std::uint32_t dimension) const n
     const std::uint64_t at = m_info.dimensionTableOffset + static_cast<std::uint64_t>(dimension) * kDimensionEntryBytes;
     const std::span<const std::byte> image = Image();
     return DatabaseDimension{ReadAt<float>(image, at), ReadAt<float>(image, at + 4U), ReadAt<float>(image, at + 8U)};
+}
+
+bool PoseDatabase::NormalizeQuery(const std::span<const float> raw, const std::span<float> out) const noexcept {
+    if (!IsLoaded() || raw.size() != m_info.dimensions || out.size() != m_info.dimensions) {
+        return false;
+    }
+    for (std::uint32_t d = 0U; d < m_info.dimensions; ++d) {
+        if (!std::isfinite(raw[d])) {
+            return false;
+        }
+        const DatabaseDimension dimension = Dimension(d);
+        out[d] = ((raw[d] - dimension.mean) / dimension.std) * dimension.weight;
+    }
+    return true;
 }
 
 bool PoseDatabase::ReadRow(const std::uint32_t index, const std::span<float> out) const noexcept {

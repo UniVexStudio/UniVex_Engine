@@ -21,8 +21,29 @@ pub fn sqrt_f64(value: f64) -> f64 {
 }
 
 /// Square root of a finite, non-negative `f32` (see [`sqrt_f64`]).
+///
+/// Where the CPU has a correctly rounded square-root instruction (x86-64 and AArch64 both do) it is used, which gives
+/// the same result as the Newton route, only faster; search code takes a root per tree node.
 pub fn sqrt_f32(value: f32) -> f32 {
-    sqrt_f64(value as f64) as f32
+    if !(value > 0.0) || !value.is_finite() {
+        return 0.0;
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        use core::arch::x86_64::{_mm_cvtss_f32, _mm_set_ss, _mm_sqrt_ss};
+        // SAFETY: SSE is part of the x86-64 baseline.
+        return unsafe { _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(value))) };
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        use core::arch::aarch64::{vdup_n_f32, vget_lane_f32, vsqrt_f32};
+        // SAFETY: NEON is part of the AArch64 baseline.
+        return unsafe { vget_lane_f32::<0>(vsqrt_f32(vdup_n_f32(value))) };
+    }
+    #[allow(unreachable_code)]
+    {
+        sqrt_f64(value as f64) as f32
+    }
 }
 
 #[cfg(test)]

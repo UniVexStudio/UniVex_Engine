@@ -7,6 +7,7 @@
 
 use crate::database::{self, BuildInput};
 use crate::extract::{self, Block, Clip};
+use crate::search::{self, Filter, Query};
 use crate::{ABI_VERSION, PD_ERR_BAD_ARG, PD_ERR_LIMIT, PD_ERR_MISALIGNED, PD_ERR_NULL, PD_OK};
 use core::mem::{align_of, size_of};
 
@@ -49,6 +50,10 @@ pub struct PdBuildInput {
     pub sample_time: *const f32,
     pub sample_tags: *const u32,
     pub metadata: *const u8,
+    pub index: *const u8,
+    pub index_len: u64,
+    pub index_kind: u32,
+    pub index_reserved: u32,
 }
 
 #[repr(C)]
@@ -69,6 +74,41 @@ pub struct PdDatabaseInfo {
     pub metadata_offset: u64,
     pub metadata_bytes: u64,
     pub total_bytes: u64,
+    pub index_kind: u32,
+    pub index_reserved: u32,
+    pub index_offset: u64,
+    pub index_bytes: u64,
+}
+
+/// One search: the query, the filter, which backend and kernel to use, and where the answer goes.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct PdSearchRequest {
+    pub query: *const f32,
+    pub out_rows: *mut u32,
+    pub out_distance: *mut f32,
+    pub query_len: u32,
+    pub k: u32,
+    pub require_all: u32,
+    pub require_any: u32,
+    pub forbid: u32,
+    /// 0 uses the file's index, 1 linear, 2 KD-tree, 3 VP-tree.
+    pub backend: u32,
+    /// 0 uses the best kernel, 1 scalar, 2 AVX2, 3 NEON.
+    pub kernel: u32,
+    pub reserved: u32,
+}
+
+/// What a search did.
+#[repr(C)]
+#[derive(Clone, Copy, Default)]
+pub struct PdSearchStats {
+    pub found: u32,
+    pub rows_evaluated: u32,
+    pub nodes_visited: u32,
+    pub backend_used: u32,
+    pub kernel_used: u32,
+    pub reserved: u32,
 }
 
 impl From<database::Info> for PdDatabaseInfo {
@@ -89,6 +129,10 @@ impl From<database::Info> for PdDatabaseInfo {
             metadata_offset: info.metadata_offset,
             metadata_bytes: info.metadata_bytes,
             total_bytes: info.total_bytes,
+            index_kind: info.index_kind,
+            index_reserved: 0,
+            index_offset: info.index_offset,
+            index_bytes: info.index_bytes,
         }
     }
 }
@@ -170,7 +214,7 @@ pub extern "C" fn pd_struct_sizes(out_sizes: *mut u64, capacity: usize) -> i32 {
         Ok(out) => out,
         Err(code) => return code,
     };
-    let sizes = [size_of::<PdFeatureBlock>(), size_of::<PdClipView>(), size_of::<PdBuildInput>(), size_of::<PdDatabaseInfo>()];
+    let sizes = [size_of::<PdFeatureBlock>(), size_of::<PdClipView>(), size_of::<PdBuildInput>(), size_of::<PdDatabaseInfo>(), size_of::<PdSearchRequest>(), size_of::<PdSearchStats>()];
     if out.len() < sizes.len() {
         return crate::PD_ERR_CAPACITY;
     }
@@ -259,14 +303,14 @@ pub unsafe extern "C" fn pd_extract_clip(
 /// # Safety
 /// `out_size` must point at one writable `u64`.
 #[no_mangle]
-pub unsafe extern "C" fn pd_database_image_size(dims: u32, quantization: u32, sample_count: u32, metadata_len: u64, out_size: *mut u64) -> i32 {
+pub unsafe extern "C" fn pd_database_image_size(dims: u32, quantization: u32, sample_count: u32, metadata_len: u64, index_kind: u32, out_size: *mut u64) -> i32 {
     if out_size.is_null() {
         return PD_ERR_NULL;
     }
     let Ok(metadata) = usize::try_from(metadata_len) else {
         return PD_ERR_LIMIT;
     };
-    match database::image_size(dims, quantization, sample_count, metadata) {
+    match database::image_size(dims, quantization, sample_count, metadata, index_kind) {
         Ok(size) => {
             // SAFETY: `out_size` is non-null and the caller's.
             unsafe { *out_size = size as u64 };
@@ -288,7 +332,9 @@ pub unsafe extern "C" fn pd_database_build(input: *const PdBuildInput, out_image
     }
     // SAFETY: `input` is non-null and the caller's.
     let raw = unsafe { *input };
-    let (Some(values), Ok(metadata_len)) = ((raw.sample_count as usize).checked_mul(raw.dims as usize), usize::try_from(raw.metadata_len)) else {
+    let (Some(values), Ok(metadata_len), Ok(index_len)) =
+        ((raw.sample_count as usize).checked_mul(raw.dims as usize), usize::try_from(raw.metadata_len), usize::try_from(raw.index_len))
+    else {
         return PD_ERR_LIMIT;
     };
     let count = raw.sample_count as usize;
@@ -301,11 +347,12 @@ pub unsafe extern "C" fn pd_database_build(input: *const PdBuildInput, out_image
             borrow(raw.sample_time, count),
             borrow(raw.sample_tags, count),
             borrow(raw.metadata, metadata_len),
+            borrow(raw.index, index_len),
         )
     };
-    let (Ok(features), Ok(weights), Ok(sample_clip), Ok(sample_time), Ok(sample_tags), Ok(metadata)) = parts else {
+    let (Ok(features), Ok(weights), Ok(sample_clip), Ok(sample_time), Ok(sample_tags), Ok(metadata), Ok(index)) = parts else {
         return match parts {
-            (Err(code), ..) | (_, Err(code), ..) | (_, _, Err(code), ..) | (_, _, _, Err(code), ..) | (_, _, _, _, Err(code), _) | (_, _, _, _, _, Err(code)) => code,
+            (Err(code), ..) | (_, Err(code), ..) | (_, _, Err(code), ..) | (_, _, _, Err(code), ..) | (_, _, _, _, Err(code), ..) | (_, _, _, _, _, Err(code), _) | (_, _, _, _, _, _, Err(code)) => code,
             _ => PD_ERR_BAD_ARG,
         };
     };
@@ -327,6 +374,8 @@ pub unsafe extern "C" fn pd_database_build(input: *const PdBuildInput, out_image
         sample_time,
         sample_tags,
         metadata,
+        index_kind: raw.index_kind,
+        index,
     };
     match database::build(&input, out) {
         Ok(written) => {
@@ -391,11 +440,11 @@ mod tests {
 
     #[test]
     fn struct_sizes_match_what_the_cpp_side_declares() {
-        let mut sizes = [0u64; 4];
-        assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 4), PD_OK);
-        assert_eq!(sizes, [16, 40, 88, 88]);
-        assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 3), PD_ERR_CAPACITY);
-        assert_eq!(pd_struct_sizes(null_mut(), 4), PD_ERR_NULL);
+        let mut sizes = [0u64; 6];
+        assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 6), PD_OK);
+        assert_eq!(sizes, [16, 40, 112, 112, 56, 24]);
+        assert_eq!(pd_struct_sizes(sizes.as_mut_ptr(), 5), PD_ERR_CAPACITY);
+        assert_eq!(pd_struct_sizes(null_mut(), 6), PD_ERR_NULL);
         assert_eq!(pd_abi_version(), ABI_VERSION);
     }
 
@@ -455,9 +504,13 @@ mod tests {
             sample_time: times.as_ptr(),
             sample_tags: tags.as_ptr(),
             metadata: metadata.as_ptr(),
+            index: core::ptr::null(),
+            index_len: 0,
+            index_kind: 0,
+            index_reserved: 0,
         };
         let mut size = 0u64;
-        assert_eq!(unsafe { pd_database_image_size(dims, database::QUANT_F16, rows, 4, &mut size) }, PD_OK);
+        assert_eq!(unsafe { pd_database_image_size(dims, database::QUANT_F16, rows, 4, 0, &mut size) }, PD_OK);
         let mut image = vec![0u8; size as usize];
         let mut written = 0u64;
         assert_eq!(unsafe { pd_database_build(&input, image.as_mut_ptr(), image.len(), &mut written) }, PD_OK);
@@ -495,9 +548,9 @@ mod tests {
             assert!(status == PD_ERR_LIMIT || status == PD_ERR_NULL, "{status}");
 
             let mut size = 0u64;
-            assert_eq!(pd_database_image_size(5, 9, 10, 0, &mut size), PD_ERR_BAD_ARG);
-            assert_eq!(pd_database_image_size(5, 0, 10, 0, null_mut()), PD_ERR_NULL);
-            assert_eq!(pd_database_image_size(5, 0, 10, u64::MAX, &mut size), PD_ERR_BAD_ARG);
+            assert_eq!(pd_database_image_size(5, 9, 10, 0, 0, &mut size), PD_ERR_BAD_ARG);
+            assert_eq!(pd_database_image_size(5, 0, 10, 0, 0, null_mut()), PD_ERR_NULL);
+            assert_eq!(pd_database_image_size(5, 0, 10, u64::MAX, 0, &mut size), PD_ERR_BAD_ARG);
             assert_eq!(pd_database_build(null(), null_mut(), 0, null_mut()), PD_ERR_NULL);
             let mut info = PdDatabaseInfo::default();
             assert_eq!(pd_database_validate(null(), 10, &mut info), PD_ERR_NULL);
@@ -505,5 +558,116 @@ mod tests {
             assert_eq!(pd_database_validate([0u8; 8].as_ptr(), 8, null_mut()), PD_ERR_NULL);
             assert_eq!(pd_database_read_row(null(), 0, 0, null_mut(), 0), PD_ERR_INVALID_FORMAT);
         }
+    }
+}
+
+/// Which kernels this CPU can run: bit `code - 1` is set for each (1 scalar, 2 AVX2, 3 NEON).
+///
+/// # Safety
+/// `out_mask` must point at one writable `u32`.
+#[no_mangle]
+pub unsafe extern "C" fn pd_available_kernels(out_mask: *mut u32) -> i32 {
+    if out_mask.is_null() {
+        return PD_ERR_NULL;
+    }
+    // SAFETY: non-null and the caller's.
+    unsafe { *out_mask = search::available_kernels() };
+    PD_OK
+}
+
+/// Builds a search index (`kind` 1 KD-tree, 2 VP-tree) over the rows of a database image into `out_index`, which must
+/// be exactly `pd_index_size(kind, rows)` bytes and 4-byte aligned. `scratch` needs one value per row.
+///
+/// # Safety
+/// `data` is `len` readable bytes, `out_index` is `out_len` writable bytes, `scratch` is `scratch_len` writable values.
+#[no_mangle]
+pub unsafe extern "C" fn pd_index_build(
+    data: *const u8,
+    len: usize,
+    kind: u32,
+    out_index: *mut u8,
+    out_len: usize,
+    scratch: *mut f32,
+    scratch_len: usize,
+) -> i32 {
+    // SAFETY: forwarded from the caller's contract.
+    let (image, out, scratch) = unsafe {
+        match (borrow(data, len), borrow_mut(out_index, out_len), borrow_mut(scratch, scratch_len)) {
+            (Ok(a), Ok(b), Ok(c)) => (a, b, c),
+            (Err(code), _, _) | (_, Err(code), _) | (_, _, Err(code)) => return code,
+        }
+    };
+    let info = match database::parse_structure(image) {
+        Ok(info) => info,
+        Err(code) => return code,
+    };
+    status(search::build_index(image, &info, kind, out, scratch))
+}
+
+/// The bytes an index of `kind` takes for `rows` rows.
+///
+/// # Safety
+/// `out_size` must point at one writable `u64`.
+#[no_mangle]
+pub unsafe extern "C" fn pd_index_size(kind: u32, rows: u32, out_size: *mut u64) -> i32 {
+    if out_size.is_null() {
+        return PD_ERR_NULL;
+    }
+    match database::index_size(kind, rows as usize) {
+        Some(size) => {
+            // SAFETY: non-null and the caller's.
+            unsafe { *out_size = size as u64 };
+            PD_OK
+        }
+        None => PD_ERR_BAD_ARG,
+    }
+}
+
+/// Finds the `k` rows nearest to the query among those the filter accepts. The image must already have been
+/// validated by `pd_database_validate` (searching checks only the header and that the rows lie inside the buffer).
+///
+/// # Safety
+/// `data` is `len` readable bytes. `request` points at a `PdSearchRequest` whose `query` is `query_len` readable
+/// values and whose `out_rows` / `out_distance` are `k` writable values each. `out_stats` is one writable struct.
+#[no_mangle]
+pub unsafe extern "C" fn pd_database_search(data: *const u8, len: usize, request: *const PdSearchRequest, out_stats: *mut PdSearchStats) -> i32 {
+    if request.is_null() || out_stats.is_null() {
+        return PD_ERR_NULL;
+    }
+    // SAFETY: `request` is non-null and the caller's.
+    let raw = unsafe { *request };
+    // SAFETY: forwarded from the caller's contract.
+    let (image, query, rows, distance) = unsafe {
+        match (
+            borrow(data, len),
+            borrow(raw.query, raw.query_len as usize),
+            borrow_mut(raw.out_rows, raw.k as usize),
+            borrow_mut(raw.out_distance, raw.k as usize),
+        ) {
+            (Ok(a), Ok(b), Ok(c), Ok(d)) => (a, b, c, d),
+            (Err(code), ..) | (_, Err(code), ..) | (_, _, Err(code), _) | (_, _, _, Err(code)) => return code,
+        }
+    };
+    let info = match database::parse_structure(image) {
+        Ok(info) => info,
+        Err(code) => return code,
+    };
+    let wanted = Query { values: query, k: raw.k as usize, filter: Filter { require_all: raw.require_all, require_any: raw.require_any, forbid: raw.forbid } };
+    match search::search(image, &info, &wanted, raw.backend, raw.kernel, rows, distance) {
+        Ok(stats) => {
+            // SAFETY: `out_stats` is non-null and the caller's.
+            unsafe {
+                *out_stats = PdSearchStats {
+                    found: stats.found,
+                    rows_evaluated: stats.rows_evaluated,
+                    nodes_visited: stats.nodes_visited,
+                    backend_used: stats.backend_used,
+                    kernel_used: stats.kernel_used,
+                    reserved: 0,
+                }
+            };
+            PD_OK
+        }
+        Err(code) => code,
     }
 }

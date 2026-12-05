@@ -131,12 +131,12 @@ struct Image final {
 
     [[nodiscard]] ImageInput Input(const Quantization quantization) const {
         return {dimensions, quantization, 2U, 30.0F, 0xABCDEF0123456789ULL, features, weights, clips, times, tags,
-                metadata};
+                metadata, IndexKind::None, {}};
     }
 
     [[nodiscard]] std::vector<std::byte> Build(const Quantization quantization) const {
         std::uint64_t size = 0U;
-        EXPECT_EQ(ImageSize(dimensions, quantization, 40U, metadata.size(), size), Status::Ok);
+        EXPECT_EQ(ImageSize(dimensions, quantization, 40U, metadata.size(), IndexKind::None, size), Status::Ok);
         std::vector<std::byte> bytes(size);
         std::uint64_t written = 0U;
         EXPECT_EQ(BuildImage(Input(quantization), bytes, written), Status::Ok);
@@ -238,7 +238,7 @@ TEST(PoseDriveNativeTest, BuildingRefusesBadInput) {
 
     source.features[5] = std::nanf("");
     std::uint64_t size = 0U;
-    ASSERT_EQ(ImageSize(3U, Quantization::Float32, 40U, source.metadata.size(), size), Status::Ok);
+    ASSERT_EQ(ImageSize(3U, Quantization::Float32, 40U, source.metadata.size(), IndexKind::None, size), Status::Ok);
     std::vector<std::byte> bytes(size);
     EXPECT_EQ(BuildImage(source.Input(Quantization::Float32), bytes, written), Status::NonFinite);
 

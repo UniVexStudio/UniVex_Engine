@@ -7,6 +7,9 @@
 #include "quaternion.h"
 #include "vector3.h"
 
+#include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <limits>
 #include <new>
@@ -118,6 +121,68 @@ void PoseSkeleton(const Asset::AnimationClipAsset& clip, const ClipRig& rig, con
                              Math::Multiply(parent.rotation, rotation),
                              Scale3{parent.scale.x * scale.x, parent.scale.y * scale.y, parent.scale.z * scale.z}};
     }
+}
+
+
+struct Xorshift final {
+    std::uint64_t state;
+    [[nodiscard]] std::uint64_t Next() noexcept {
+        state ^= state << 13U;
+        state ^= state >> 7U;
+        state ^= state << 17U;
+        return state;
+    }
+    /// A value in [-1, 1).
+    [[nodiscard]] float Signed() noexcept {
+        return static_cast<float>(static_cast<std::int64_t>(Next() >> 40U) - (1LL << 23U)) / static_cast<float>(1LL << 23U);
+    }
+};
+
+[[nodiscard]] Native::SearchBackend BackendOf(const Native::IndexKind kind) noexcept {
+    switch (kind) {
+    case Native::IndexKind::KdTree:
+        return Native::SearchBackend::KdTree;
+    case Native::IndexKind::VpTree:
+        return Native::SearchBackend::VpTree;
+    case Native::IndexKind::None:
+        break;
+    }
+    return Native::SearchBackend::Linear;
+}
+
+/// The image with the `kind` index added. Needs the same input the plain image was written from.
+[[nodiscard]] bool MakeIndexedImage(const std::span<const std::byte> plain, const Native::ImageInput& input,
+                                    const Native::IndexKind kind, std::vector<std::byte>& outImage, std::string& problem) {
+    const std::uint32_t samples = static_cast<std::uint32_t>(input.sampleClip.size());
+    std::uint64_t indexBytes = 0U;
+    if (Native::IndexSize(kind, samples, indexBytes) != Native::Status::Ok) {
+        problem = "The index size could not be worked out.";
+        return false;
+    }
+    // The index is read as 32-bit numbers, so its storage is a 32-bit array.
+    std::vector<std::uint32_t> storage(static_cast<std::size_t>((indexBytes + 3U) / 4U));
+    const std::span<std::byte> index(reinterpret_cast<std::byte*>(storage.data()), static_cast<std::size_t>(indexBytes));
+    std::vector<float> scratch(samples);
+    if (const Native::Status status = Native::BuildIndex(plain, kind, index, scratch); status != Native::Status::Ok) {
+        problem = std::string("Building the search index failed: ") + Native::StatusName(status) + ".";
+        return false;
+    }
+    Native::ImageInput withIndex = input;
+    withIndex.indexKind = kind;
+    withIndex.index = index;
+    std::uint64_t size = 0U;
+    if (Native::ImageSize(input.dimensions, input.quantization, samples, input.metadata.size(), kind, size) != Native::Status::Ok) {
+        problem = "The size of the database with its index could not be worked out.";
+        return false;
+    }
+    outImage.assign(static_cast<std::size_t>(size), std::byte{0});
+    std::uint64_t written = 0U;
+    if (const Native::Status status = Native::BuildImage(withIndex, outImage, written); status != Native::Status::Ok) {
+        problem = std::string("Writing the database with its index failed: ") + Native::StatusName(status) + ".";
+        return false;
+    }
+    outImage.resize(static_cast<std::size_t>(written));
+    return true;
 }
 
 } // namespace
@@ -287,7 +352,7 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
         const std::uint32_t sampleCount = static_cast<std::uint32_t>(sampleClip.size());
         std::uint64_t imageBytes = 0U;
         if (const Native::Status status =
-                Native::ImageSize(dims, options.quantization, sampleCount, metadata.size(), imageBytes);
+                Native::ImageSize(dims, options.quantization, sampleCount, metadata.size(), Native::IndexKind::None, imageBytes);
             status != Native::Status::Ok) {
             return Fail(BuildCode::NativeFailure, std::string("Sizing the database failed: ") + Native::StatusName(status) + ".");
         }
@@ -310,12 +375,127 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
         }
         image.resize(static_cast<std::size_t>(written));
 
-        PoseDatabase database;
-        if (const DatabaseResult loaded = PoseDatabase::FromImage(image, database); !loaded.IsOk()) {
+        PoseDatabase plain;
+        if (const DatabaseResult loaded = PoseDatabase::FromImage(image, plain); !loaded.IsOk()) {
             return Fail(BuildCode::InvalidImage, "The built database failed its own check: " + loaded.message);
         }
-        outDatabase = std::move(database);
+
+        // Choose and attach the search index.
         BuildResult result;
+        PoseDatabase chosen = std::move(plain);
+        std::vector<Native::IndexKind> candidates;
+        switch (options.index) {
+        case IndexChoice::Auto:
+            candidates = {Native::IndexKind::None, Native::IndexKind::KdTree, Native::IndexKind::VpTree};
+            break;
+        case IndexChoice::Linear:
+            candidates = {Native::IndexKind::None};
+            break;
+        case IndexChoice::KdTree:
+            candidates = {Native::IndexKind::KdTree};
+            break;
+        case IndexChoice::VpTree:
+            candidates = {Native::IndexKind::VpTree};
+            break;
+        }
+        const bool timed = options.index == IndexChoice::Auto;
+        std::vector<std::vector<float>> queries;
+        std::vector<std::vector<std::uint32_t>> referenceRows;
+        std::vector<std::vector<float>> referenceDistance;
+        if (timed) {
+            Xorshift random{compiled.layoutHash | 1ULL};
+            const std::uint32_t count = std::max<std::uint32_t>(options.benchmarkQueries, 1U);
+            for (std::uint32_t q = 0U; q < count; ++q) {
+                std::vector<float> query(dims);
+                if (!chosen.ReadRow(static_cast<std::uint32_t>(random.Next() % sampleCount), query)) {
+                    return Fail(BuildCode::InvalidImage, "A sample row could not be read back.");
+                }
+                for (float& value : query) {
+                    value += random.Signed() * 0.25F;
+                }
+                queries.push_back(std::move(query));
+            }
+        }
+        const std::uint32_t k = std::clamp<std::uint32_t>(options.benchmarkNeighbours, 1U, Native::kMaximumNeighbours);
+        double bestMicroseconds = std::numeric_limits<double>::infinity();
+        for (const Native::IndexKind kind : candidates) {
+            PoseDatabase candidate;
+            BackendTiming timing;
+            timing.backend = BackendOf(kind);
+            const auto buildStart = std::chrono::steady_clock::now();
+            if (kind == Native::IndexKind::None) {
+                if (!timed) {
+                    result.index = kind;
+                    break;
+                }
+            } else {
+                std::vector<std::byte> indexed;
+                std::string problem;
+                if (!MakeIndexedImage(chosen.Image(), input, kind, indexed, problem)) {
+                    return Fail(BuildCode::NativeFailure, problem);
+                }
+                if (const DatabaseResult loaded = PoseDatabase::FromImage(indexed, candidate); !loaded.IsOk()) {
+                    return Fail(BuildCode::InvalidImage, "The database with its index failed its own check: " + loaded.message);
+                }
+            }
+            timing.buildSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - buildStart).count();
+            if (!timed) {
+                chosen = std::move(candidate);
+                result.index = kind;
+                break;
+            }
+            // Time this backend on the sample queries and compare its answers with the linear scan's.
+            const PoseDatabase& subject = kind == Native::IndexKind::None ? chosen : candidate;
+            std::vector<double> micros;
+            double rows = 0.0;
+            for (int pass = 0; pass < 2; ++pass) {
+                micros.clear();
+                rows = 0.0;
+                for (std::size_t q = 0U; q < queries.size(); ++q) {
+                    Native::SearchRequest request;
+                    request.query = queries[q];
+                    request.k = k;
+                    request.backend = BackendOf(kind);
+                    std::array<std::uint32_t, Native::kMaximumNeighbours> outRows{};
+                    std::array<float, Native::kMaximumNeighbours> outDistance{};
+                    Native::SearchStats stats;
+                    const auto start = std::chrono::steady_clock::now();
+                    const Native::Status status = Native::Search(subject.Image(), request, outRows, outDistance, stats);
+                    const auto stop = std::chrono::steady_clock::now();
+                    if (status != Native::Status::Ok) {
+                        return Fail(BuildCode::NativeFailure, std::string("A timing search failed: ") + Native::StatusName(status) + ".");
+                    }
+                    micros.push_back(std::chrono::duration<double, std::micro>(stop - start).count());
+                    rows += stats.rowsEvaluated;
+                    if (pass == 1) {
+                        if (kind == Native::IndexKind::None) {
+                            referenceRows.emplace_back(outRows.begin(), outRows.begin() + stats.found);
+                            referenceDistance.emplace_back(outDistance.begin(), outDistance.begin() + stats.found);
+                        } else {
+                            // The same distances (rows tied to within rounding may swap places).
+                            bool same = referenceDistance[q].size() == stats.found;
+                            for (std::uint32_t i = 0U; same && i < stats.found; ++i) {
+                                const float expected = referenceDistance[q][i];
+                                same = std::fabs(outDistance[i] - expected) <= 1.0e-3F * (1.0F + std::fabs(expected));
+                            }
+                            timing.exact = timing.exact && same;
+                        }
+                    }
+                }
+            }
+            std::sort(micros.begin(), micros.end());
+            timing.medianMicroseconds = micros[micros.size() / 2U];
+            timing.meanRowsEvaluated = rows / static_cast<double>(queries.size());
+            result.timings.push_back(timing);
+            if (timing.exact && timing.medianMicroseconds < bestMicroseconds) {
+                bestMicroseconds = timing.medianMicroseconds;
+                result.index = kind;
+                if (kind != Native::IndexKind::None) {
+                    chosen = std::move(candidate);
+                }
+            }
+        }
+        outDatabase = std::move(chosen);
         result.code = BuildCode::Ok;
         result.samples = sampleCount;
         result.droppedSamples = dropped;
