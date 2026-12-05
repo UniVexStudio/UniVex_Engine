@@ -84,6 +84,7 @@ const char* AnimationGraphKindLabel(const Kind kind) noexcept {
         case Kind::BlendByBool: return "Blend by Bool";
         case Kind::SavePose: return "Save Pose";
         case Kind::UsePose: return "Use Pose";
+        case Kind::External: return "External";
     }
     return "?";
 }
@@ -115,6 +116,7 @@ const char* AnimationGraphKindHelp(const Kind kind) noexcept {
         case Kind::SavePose:
             return "Passes its pose on and keeps it under a name, so Use Pose nodes - here or inside a state - can show the same pose.";
         case Kind::UsePose: return "Shows the pose a Save Pose node with the same name kept, without a second wire.";
+        case Kind::External: return "A node a plugin supplies: its type picks which animation plays and where in it.";
     }
     return "";
 }
@@ -873,6 +875,7 @@ std::optional<AnimationNodeParameter> NodeParameterOf(const Kind kind) {
         case Kind::Output:
         case Kind::SavePose:
         case Kind::UsePose:
+        case Kind::External:
         case Kind::Slot: break;
     }
     return std::nullopt;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph.h"
+#include "animation_external_node.h"
 
 #include "conformed_playback.h"
 #include "state_machine_alias.h"
@@ -220,8 +221,67 @@ public:
                 return EvaluateSavePose(index, node, deltaSeconds, weight, phase);
             case Kind::UsePose:
                 return EvaluateUsePose(node, deltaSeconds, weight, phase);
+            case Kind::External:
+                return EvaluateExternal(node, state, deltaSeconds, weight);
         }
         return {};
+    }
+
+    /// External: the node's type picks the clip and the place in it; this plays it, and fades from the one it
+    /// leaves when the type switches.
+    [[nodiscard]] Result EvaluateExternal(const AnimationGraphNode& node, AnimationGraphNodeState& state,
+                                          const float deltaSeconds, const float weight) {
+        if (state.external.IsEmpty()) {
+            const std::shared_ptr<const IAnimationExternalNodeType> type = AnimationExternalNodes().Find(node.externalType);
+            if (type == nullptr) {
+                return {};   // the plugin that supplies this type is not loaded: no pose
+            }
+            state.external = AnimationExternalInstanceHandle(type->Create(node));
+        }
+        auto* const instance = dynamic_cast<IAnimationExternalNodeInstance*>(state.external.Get());
+        if (instance == nullptr) {
+            return {};
+        }
+        const AnimationExternalContext context{node, m_tree.parameters, deltaSeconds, state.externalClip,
+                                               state.externalTimeSeconds, state.externalStarted};
+        if (const std::optional<AnimationExternalPlayback> next = instance->Step(context)) {
+            const bool hadAnimation = state.externalStarted || state.externalClip.value != 0U;
+            if (hadAnimation && next->fadeSeconds > 0.0F && state.externalClip.value != 0U) {
+                state.externalFromClip = state.externalClip;
+                state.externalFromTimeSeconds = state.externalTimeSeconds;
+                state.externalFromSpeed = state.externalSpeed;
+                state.externalFromLoop = state.externalLoop;
+                state.externalFromStarted = state.externalStarted;
+                state.externalFadeElapsedSeconds = 0.0F;
+                state.externalFadeSeconds = next->fadeSeconds;
+            } else {
+                state.externalFadeSeconds = 0.0F;
+                state.externalFromClip = {};
+            }
+            state.externalClip = next->clip;
+            state.externalTimeSeconds = std::max(0.0, next->timeSeconds);
+            state.externalSpeed = next->speed;
+            state.externalLoop = next->loop;
+            state.externalStarted = false;   // a switch starts there: no events or travel for the step it lands on
+        }
+        if (state.externalClip.value == 0U) {
+            return {};
+        }
+        Result current = PlayClip(state.externalClip, state.externalSpeed, state.externalLoop, state.externalTimeSeconds,
+                                  state.externalStarted, deltaSeconds, weight, std::nullopt);
+        if (state.externalFadeSeconds > 0.0F && state.externalFromClip.value != 0U) {
+            state.externalFadeElapsedSeconds += deltaSeconds;
+            const float progress = std::clamp(state.externalFadeElapsedSeconds / state.externalFadeSeconds, 0.0F, 1.0F);
+            const Result leaving = PlayClip(state.externalFromClip, state.externalFromSpeed, state.externalFromLoop,
+                                            state.externalFromTimeSeconds, state.externalFromStarted, deltaSeconds, 0.0F,
+                                            std::nullopt);
+            if (progress >= 1.0F) {
+                state.externalFadeSeconds = 0.0F;
+                state.externalFromClip = {};
+            }
+            return Mix(leaving, current, progress);
+        }
+        return current;
     }
 
     /// Save Pose: its input passes through, and the result is kept for the rest of the step so every

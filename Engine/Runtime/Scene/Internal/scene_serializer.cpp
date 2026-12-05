@@ -630,6 +630,18 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"fadeOutSeconds", object.fadeOutSeconds},
                          {"autoRestart", object.autoRestart},
                          {"autoRestartDelaySeconds", object.autoRestartDelaySeconds}});
+        if (object.kind == AnimationGraphNodeKind::External) {
+            // Only External nodes write these, so a graph without one saves exactly the bytes it always did.
+            nlohmann::json externalParameters = nlohmann::json::array();
+            for (const AnimationExternalParameter& parameter : object.externalParameters) {
+                externalParameters.push_back({{"name", parameter.name},
+                                              {"kind", static_cast<std::uint8_t>(parameter.kind)},
+                                              {"value", parameter.value},
+                                              {"text", parameter.text}});
+            }
+            nodes.back()["externalType"] = object.externalType;
+            nodes.back()["externalParameters"] = std::move(externalParameters);
+        }
     }
     nlohmann::json root = {{"parameters", std::move(parameters)},
             {"nodes", std::move(nodes)}};
@@ -849,6 +861,17 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             object.fadeOutSeconds = item.value("fadeOutSeconds", -1.0F);
             object.autoRestart = item.value("autoRestart", false);
             object.autoRestartDelaySeconds = item.value("autoRestartDelaySeconds", 1.0F);
+            object.externalType = item.value("externalType", std::string{});
+            if (const auto list = item.find("externalParameters"); list != item.end() && list->is_array()) {
+                for (const nlohmann::json& entry : *list) {
+                    AnimationExternalParameter parameter;
+                    parameter.name = entry.value("name", std::string{});
+                    parameter.kind = static_cast<AnimationExternalValueKind>(entry.value("kind", std::uint8_t{0}));
+                    parameter.value = entry.value("value", 0.0F);
+                    parameter.text = entry.value("text", std::string{});
+                    object.externalParameters.push_back(std::move(parameter));
+                }
+            }
             if (const auto names = item.find("stateNames"); names != item.end() && names->is_array()) {
                 for (const nlohmann::json& name : *names) {
                     object.stateNames.push_back(name.is_string() ? name.get<std::string>() : std::string{});

@@ -1703,6 +1703,49 @@ TEST_F(SceneSerializerTest, Load_ALegacyRawExclusionListIsDroppedRatherThanMisre
     std::filesystem::remove(path);
 }
 
+TEST_F(SceneSerializerTest, CaptureThenRestore_ExternalGraphNodesKeepTheirTypeAndSettings) {
+    const Entity player = entityManager.CreateEntity();
+    AnimationGraphComponent graph;
+    AnimationGraphNode external;
+    external.id = 2U;
+    external.kind = AnimationGraphNodeKind::External;
+    external.name = "Search";
+    external.externalType = "plugin.node";
+    external.externalParameters = {
+        AnimationExternalParameter{"interval", AnimationExternalValueKind::Float, 0.25F, {}},
+        AnimationExternalParameter{"enabled", AnimationExternalValueKind::Bool, 1.0F, {}},
+        AnimationExternalParameter{"database", AnimationExternalValueKind::Text, 0.0F, "humanoid"}};
+    graph.nodes = {graph.nodes[0], external};
+    ASSERT_TRUE(IsAnimationGraphComponentValid(graph)) << DescribeAnimationGraphProblem(graph);
+    entityManager.AddComponent<AnimationGraphComponent>(player, graph);
+
+    const std::optional<SceneSnapshot> snapshot = serializer.Capture(entityManager, {player}, SceneAssetType::Scene);
+    ASSERT_TRUE(snapshot.has_value());
+    EntityManager restoredManager(memoryManager.GetDefaultAllocator(), eventSystem);
+    const std::vector<Entity> roots = serializer.Restore(restoredManager, *snapshot);
+    ASSERT_EQ(roots.size(), 1U);
+    EXPECT_TRUE(restoredManager.GetComponent<AnimationGraphComponent>(roots[0]).HasSameSettings(graph));
+}
+
+TEST_F(SceneSerializerTest, Restore_GraphsSavedBeforeExternalNodesStillLoad) {
+    // The node JSON has none of the external keys an older save would lack.
+    const std::string payloadText =
+        R"({"entities":[{"localId":0,"components":{"AnimationGraphComponent":{"parameters":[],"nodes":[{"id":1,"kind":0,"name":"Output","inputs":[2]},{"id":2,"kind":1,"name":"Clip","inputs":[],"clip":5}]}}}]})";
+    const auto* const payloadBytes = reinterpret_cast<const std::byte*>(payloadText.data());
+    const SceneSnapshot snapshot{
+        Asset::EncodeAeFileEnvelope(SceneAssetType::Scene,
+                                        std::vector<std::byte>{payloadBytes, payloadBytes + payloadText.size()}),
+        SceneAssetType::Scene};
+    const std::vector<Entity> roots = serializer.Restore(entityManager, snapshot);
+    ASSERT_EQ(roots.size(), 1U);
+    const AnimationGraphComponent& tree = entityManager.GetComponent<AnimationGraphComponent>(roots[0]);
+    ASSERT_EQ(tree.nodes.size(), 2U);
+    EXPECT_EQ(tree.nodes[1].kind, AnimationGraphNodeKind::Clip);
+    EXPECT_EQ(tree.nodes[1].clip.value, 5U);
+    EXPECT_TRUE(tree.nodes[1].externalType.empty());
+    EXPECT_TRUE(tree.nodes[1].externalParameters.empty());
+}
+
 TEST_F(SceneSerializerTest, Restore_TwoClipAnimationGraphBecomesABlendGraph) {
     const std::string payloadText =
         R"({"entities":[{"localId":0,"components":{"AnimationGraphComponent":{"active":true,"clipA":11,"clipB":12,"blend":0.75,"speed":1.5}}}]})";

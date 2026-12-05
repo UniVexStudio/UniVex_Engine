@@ -55,6 +55,8 @@ struct InputRule final {
             return {1U, false};
         case Kind::BlendByBool:
             return {2U, false};
+        case Kind::External:
+            return {0U, false};
     }
     return {0U, false};
 }
@@ -80,6 +82,7 @@ struct InputRule final {
         case Kind::BlendByBool: return "BlendByBool";
         case Kind::SavePose: return "SavePose";
         case Kind::UsePose: return "UsePose";
+        case Kind::External: return "External";
     }
     return "?";
 }
@@ -126,7 +129,7 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
         if (node.id == 0U || !indexById.emplace(node.id, index).second) {
             return "node ids must be unique and non-zero";
         }
-        if (node.kind > Kind::UsePose || !IsNameValid(node.name)) {
+        if (node.kind > Kind::External || !IsNameValid(node.name)) {
             return "a node has an invalid kind or name";
         }
         outputs += node.kind == Kind::Output ? 1U : 0U;
@@ -187,6 +190,27 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
             !IsFiniteNonNegative(node.startSeconds) || !std::isfinite(node.fadeOutSeconds) ||
             !IsFiniteNonNegative(node.autoRestartDelaySeconds)) {
             return label + ": invalid value";
+        }
+        if (node.kind == Kind::External) {
+            if (node.externalType.empty() || !IsNameValid(node.externalType)) {
+                return label + ": an External node needs its type's name";
+            }
+            if (node.externalParameters.size() > kMaximumAnimationExternalParameters) {
+                return label + ": too many external parameters";
+            }
+            std::unordered_set<std::string> externalNames;
+            for (const AnimationExternalParameter& parameter : node.externalParameters) {
+                if (parameter.name.empty() || !IsNameValid(parameter.name) || !externalNames.insert(parameter.name).second) {
+                    return label + ": an external parameter has no name, a name that is too long, or a name used twice";
+                }
+                if (parameter.kind > AnimationExternalValueKind::Text || !std::isfinite(parameter.value) ||
+                    parameter.text.size() > kMaximumAnimationExternalTextBytes ||
+                    (parameter.kind != AnimationExternalValueKind::Text && !parameter.text.empty())) {
+                    return label + ": external parameter \"" + parameter.name + "\" has an invalid value";
+                }
+            }
+        } else if (!node.externalType.empty() || !node.externalParameters.empty()) {
+            return label + ": only an External node has an external type or parameters";
         }
         if (node.kind == Kind::TwoBoneIK && node.bones.size() > 3U) {
             return label + ": a Two Bone IK names three bones: root, middle, tip";

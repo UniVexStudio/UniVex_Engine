@@ -310,7 +310,8 @@ prism::BlueprintNode EditorAnimGraphPanel::MakeNode(const Node& node) const {
         case Kind::LookAt: n.icon = prism::Icon::LookAt; break;
         case Kind::BlendByBool: n.icon = prism::Icon::BlendByBool; break;
         case Kind::SavePose:
-        case Kind::UsePose: n.icon = prism::Icon::AnimClipNode; break;
+        case Kind::UsePose:
+        case Kind::External: n.icon = prism::Icon::AnimClipNode; break;
     }
     // A State Machine's inputs are its states: they are opened, not wired, so it shows none.
     for (std::size_t slot = 0U; slot < node.inputs.size() && node.kind != Kind::StateMachine; ++slot) {

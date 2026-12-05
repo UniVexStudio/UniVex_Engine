@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "animation_external_instance.h"
 #include "asset_guid.h"
 #include "entity.h"
 #include "quaternion.h"
@@ -26,6 +27,9 @@ inline constexpr std::size_t kMaximumAnimationTransitionRules = 64U;
 inline constexpr std::size_t kMaximumAnimationStateEvents = 16U;
 inline constexpr float kMaximumAnimationStateSpeed = 16.0F;
 inline constexpr std::size_t kMaximumAnimationNameBytes = 128U;
+/// External nodes: the most parameters one may carry, and the longest text value.
+inline constexpr std::size_t kMaximumAnimationExternalParameters = 64U;
+inline constexpr std::size_t kMaximumAnimationExternalTextBytes = 512U;
 inline constexpr std::size_t kMaximumAnimationTransitionConditions = 16U;
 /// LayeredBlend: most bone branches one node can name.
 inline constexpr std::size_t kMaximumAnimationLayerBones = 256U;
@@ -89,6 +93,10 @@ enum class AnimationGraphNodeKind : std::uint8_t {
     /// Shows the pose a Save Pose node with the same `poseName` kept. No inputs. The pose is made
     /// once per step, at the weight of whoever asks first.
     UsePose,
+    /// A node a plugin supplies: `externalType` names the plugin's node type, `externalParameters` configure it, and the
+    /// type decides which animation plays and where in it (see animation_external_node.h). No inputs. A type nobody has
+    /// registered (its plugin is not loaded) shows no pose, as a clip that is still loading does.
+    External,
 };
 
 /// Where a Two Bone IK's effector or a Look At's target comes from.
@@ -322,6 +330,24 @@ struct AnimationStateSettings final {
     [[nodiscard]] bool operator==(const AnimationStateSettings&) const = default;
 };
 
+enum class AnimationExternalValueKind : std::uint8_t {
+    Float = 0,
+    Bool,
+    Text,
+};
+
+/// One named setting of an External node: a number, a switch or a piece of text, as its type defines them.
+struct AnimationExternalParameter final {
+    std::string name;
+    AnimationExternalValueKind kind = AnimationExternalValueKind::Float;
+    /// Float, and Bool (at least 0.5 is on).
+    float value = 0.0F;
+    /// Text.
+    std::string text;
+
+    [[nodiscard]] bool operator==(const AnimationExternalParameter&) const = default;
+};
+
 struct AnimationGraphNode final {
     /// Unique within the graph and never 0; inputs refer to nodes by it.
     std::uint32_t id = 0U;
@@ -419,6 +445,9 @@ struct AnimationGraphNode final {
     /// OneShot: fires again on its own, `autoRestartDelaySeconds` after each shot ends.
     bool autoRestart = false;
     float autoRestartDelaySeconds = 1.0F;
+    /// External: the plugin's node type (for example "posedrive.pose_search") and its settings.
+    std::string externalType;
+    std::vector<AnimationExternalParameter> externalParameters;
 
     [[nodiscard]] bool operator==(const AnimationGraphNode&) const = default;
 };
@@ -469,6 +498,21 @@ struct AnimationGraphNodeState final {
     std::vector<Math::Vector3> inertialScale;
     float inertialElapsedSeconds = 0.0F;
     float inertialSeconds = 0.0F;
+    /// External: what its type keeps (made on the first step), and what it is playing now and what it left.
+    AnimationExternalInstanceHandle external;
+    Asset::AssetGuid externalClip{};
+    double externalTimeSeconds = 0.0;
+    float externalSpeed = 1.0F;
+    bool externalLoop = true;
+    bool externalStarted = false;
+    /// The animation fading out after a switch, and how far the fade has gone.
+    Asset::AssetGuid externalFromClip{};
+    double externalFromTimeSeconds = 0.0;
+    float externalFromSpeed = 1.0F;
+    bool externalFromLoop = true;
+    bool externalFromStarted = false;
+    float externalFadeElapsedSeconds = 0.0F;
+    float externalFadeSeconds = 0.0F;
 
     [[nodiscard]] bool operator==(const AnimationGraphNodeState&) const = default;
 };

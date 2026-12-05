@@ -427,6 +427,9 @@ namespace {
     case AnimationGraphNodeKind::UsePose:
         // Reads a pose kept elsewhere in the graph: the core pose graph is a tree and cannot say so.
         return 0U;
+    case AnimationGraphNodeKind::External:
+        // A plugin's node: the core pose graph has no such kind, so the subtree cannot be converted.
+        return 0U;
     }
     return 0U;
 }

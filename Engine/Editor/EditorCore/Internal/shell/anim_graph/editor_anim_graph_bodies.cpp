@@ -58,7 +58,8 @@ constexpr float kRow = 25.0F;
         case Kind::BlendSpace2D: return 6U;
         case Kind::BlendByBool: return 2U;
         case Kind::SavePose:
-        case Kind::UsePose: return 1U;
+        case Kind::UsePose:
+        case Kind::External: return 1U;
         case Kind::TwoBoneIK: return 7U;
         case Kind::LookAt:
         case Kind::ModifyBone: return 6U;
@@ -130,6 +131,7 @@ std::string EditorAnimGraphPanel::Summary(const Node& node) {
         case Kind::BlendByBool: return node.parameter.empty() ? std::string{} : "by " + node.parameter;
         case Kind::SavePose:
         case Kind::UsePose: return node.poseName;
+        case Kind::External: return node.externalType;
         case Kind::Output: return {};
     }
     return {};
