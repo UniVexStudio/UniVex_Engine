@@ -103,6 +103,7 @@ struct VkFunctions {
     PFN_vkSignalSemaphore vkSignalSemaphore = nullptr;
     PFN_vkCreateFence vkCreateFence = nullptr;
     PFN_vkDestroyFence vkDestroyFence = nullptr;
+    PFN_vkGetFenceStatus vkGetFenceStatus = nullptr;
     PFN_vkWaitForFences vkWaitForFences = nullptr;
     PFN_vkResetFences vkResetFences = nullptr;
     PFN_vkQueueSubmit vkQueueSubmit = nullptr;
@@ -112,6 +113,11 @@ struct VkFunctions {
     // M2a "draw slice" additions: shader/pipeline objects and per-draw commands.
     PFN_vkCreateShaderModule vkCreateShaderModule = nullptr;
     PFN_vkDestroyShaderModule vkDestroyShaderModule = nullptr;
+    // Pipeline-cache persistence (core since Vulkan 1.0). Resolved opportunistically so a minimal
+    // ICD that lacks them still brings up the device; the cache simply stays disabled there.
+    PFN_vkCreatePipelineCache vkCreatePipelineCache = nullptr;
+    PFN_vkDestroyPipelineCache vkDestroyPipelineCache = nullptr;
+    PFN_vkGetPipelineCacheData vkGetPipelineCacheData = nullptr;
     PFN_vkCreatePipelineLayout vkCreatePipelineLayout = nullptr;
     PFN_vkDestroyPipelineLayout vkDestroyPipelineLayout = nullptr;
     PFN_vkCreateGraphicsPipelines vkCreateGraphicsPipelines = nullptr;

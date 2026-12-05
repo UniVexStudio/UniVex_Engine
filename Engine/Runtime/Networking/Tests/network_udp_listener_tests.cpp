@@ -459,5 +459,34 @@ TEST(UdpListener, FactoryRefusesTakenPort) {
     EXPECT_FALSE(CreateUdpListener(taken).has_value());
 }
 
+TEST(UdpListener, StaleStrangerEvictedAfterTtlWhenBacklogFull) {
+    UdpListenerConfig config;
+    config.maxStrangers = 1U;
+    config.strangerTtlMs = 20U;
+    std::optional<UdpListener> listener = CreateUdpListener(config);
+    ASSERT_TRUE(listener.has_value());
+
+    std::optional<UdpTransportEndpoint> stale = MakeClient(listener->LocalPort());
+    std::optional<UdpTransportEndpoint> fresh = MakeClient(listener->LocalPort());
+    ASSERT_TRUE(stale.has_value());
+    ASSERT_TRUE(fresh.has_value());
+
+    ASSERT_TRUE(stale->Send(Bytes("stale")));
+    ASSERT_TRUE(PollUntil([&] {
+        listener->Update();
+        return listener->StrangerCount() == 1U;
+    }));
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(30));
+    ASSERT_TRUE(fresh->Send(Bytes("fresh")));
+    ASSERT_TRUE(PollUntil([&] {
+        listener->Update();
+        return listener->NextStranger().has_value() &&
+               *listener->NextStranger() == AddressOf(*fresh);
+    }));
+    EXPECT_EQ(listener->StrangerCount(), 1U);
+    EXPECT_EQ(listener->Stats().strangersDroppedFull, 0U);
+}
+
 } // namespace
 } // namespace AE::Network::Tests

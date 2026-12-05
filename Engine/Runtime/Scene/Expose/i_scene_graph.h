@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <vector>
 
 #include "auto_translate_component.h"
@@ -58,9 +59,11 @@ public:
     [[nodiscard]] bool TryTeleportLocalTransform(IEntityManager& entityManager, Entity entity,
                                                     const TransformComponent& localTransform);
     /// Discards smoothing history for a live subtree without changing transforms or authored
-    /// modes. Uses a temporary current children index; does not invalidate cached index borrows.
+    /// modes. Base fallback builds a temporary children index; SceneGraph overrides in O(subtree).
+    /// Does not invalidate explicit `GetIndexedChildren()` borrows.
     /// The next valid Update seeds both poses even when the transform itself stayed unchanged.
-    [[nodiscard]] bool ResetInterpolationSubtree(IEntityManager& entityManager, Entity root);
+    [[nodiscard]] virtual bool ResetInterpolationSubtree(IEntityManager& entityManager,
+                                                         Entity root);
 
     /// Reparents `child` under `newParent` (or makes it a root if `newParent ==
     /// kInvalidEntity`), marking `child` dirty. A child that changes parent goes after its new
@@ -77,11 +80,17 @@ public:
     virtual void Update(IEntityManager& entityManager) = 0;
 
     /// Returns every entity whose HierarchyComponent::parent equals `parent`, in sibling order
-    /// (HierarchyComponent::siblingOrder; the entity handle breaks a tie). O(n) over every
-    /// scene-graph entity — acceptable per the coding standards' "profile before optimizing"
-    /// rule; a cached parent→children index is a documented future optimization.
+    /// (HierarchyComponent::siblingOrder; the entity handle breaks a tie).
     [[nodiscard]] virtual std::vector<Entity> GetChildren(IEntityManager& entityManager,
                                                                  Entity parent) = 0;
+
+    /// Non-allocating O(1) view of `parent`'s current children in sibling order. Borrowed span
+    /// remains valid until the next hierarchy mutation or `IEntityManager` instance switch.
+    [[nodiscard]] virtual std::span<const Entity> GetCachedChildren(IEntityManager& entityManager,
+                                                                    Entity parent) {
+        m_fallbackChildrenScratch = GetChildren(entityManager, parent);
+        return std::span<const Entity>{m_fallbackChildrenScratch};
+    }
 
     /// `entity`'s position among its parent's children (or among the roots), or nothing for an
     /// entity outside the scene graph.
@@ -108,6 +117,9 @@ public:
 
 protected:
     [[nodiscard]] static SceneGraphWriteAccess GetCacheWriteAccess() noexcept { return {}; }
+
+private:
+    std::vector<Entity> m_fallbackChildrenScratch;
 };
 
 } // namespace AE::Scene

@@ -1558,5 +1558,74 @@ TEST_F(SceneGraphTest, SetSiblingIndex_MovesOneAndKeepsTheRestInOrder) {
     EXPECT_FALSE(sceneGraph.GetSiblingIndex(entityManager, loose).has_value());
 }
 
+TEST_F(SceneGraphTest, CachedChildren_IncrementalMutationsExternalTamperAndIndexIsolation) {
+    const Entity root = entityManager.CreateEntity();
+    const Entity a = entityManager.CreateEntity();
+    const Entity b = entityManager.CreateEntity();
+    const Entity c = entityManager.CreateEntity();
+    for (const Entity entity : {root, a, b, c}) {
+        sceneGraph.AttachTransform(entityManager, entity, TransformComponent{});
+    }
+
+    // Seed explicit ChildrenIndex snapshot before mutations and verify cached mutations leave it untouched.
+    sceneGraph.RebuildChildrenIndex(entityManager);
+    const std::span<const Entity> snapshotRoots = sceneGraph.GetIndexedChildren(kInvalidEntity);
+    ASSERT_EQ(snapshotRoots.size(), 4U);
+
+    // Prime incremental cache, then reparent + reorder without dropping cache synchronization.
+    ASSERT_EQ(sceneGraph.GetCachedChildren(entityManager, kInvalidEntity).size(), 4U);
+    sceneGraph.SetParent(entityManager, a, root);
+    sceneGraph.SetParent(entityManager, b, root);
+    sceneGraph.SetParent(entityManager, c, root);
+    EXPECT_EQ(sceneGraph.GetChildren(entityManager, root), (std::vector<Entity>{a, b, c}));
+    EXPECT_EQ(sceneGraph.GetCachedChildren(entityManager, kInvalidEntity).size(), 1U);
+    EXPECT_EQ(snapshotRoots.size(), 4U); // Explicit snapshot remained isolated.
+
+    ASSERT_TRUE(sceneGraph.SetSiblingIndex(entityManager, c, 0U));
+    EXPECT_EQ(sceneGraph.GetChildren(entityManager, root), (std::vector<Entity>{c, a, b}));
+    EXPECT_EQ(sceneGraph.GetSiblingIndex(entityManager, a), std::optional<std::size_t>{1U});
+
+    // External direct write bumps EntityManager hierarchy version and must invalidate cache cleanly.
+    const std::uint64_t versionBefore = entityManager.GetHierarchyVersion();
+    entityManager.GetComponent<HierarchyComponent>(b).parent = a;
+    EXPECT_GT(entityManager.GetHierarchyVersion(), versionBefore);
+    EXPECT_EQ(sceneGraph.GetChildren(entityManager, root), (std::vector<Entity>{c, a}));
+    EXPECT_EQ(sceneGraph.GetChildren(entityManager, a), (std::vector<Entity>{b}));
+
+    // Destroy entity removes it cleanly on next sync.
+    entityManager.DestroyEntity(c);
+    EXPECT_EQ(sceneGraph.GetChildren(entityManager, root), (std::vector<Entity>{a}));
+
+    // Update() traversal (including pure objects) must preserve the synced hierarchy version.
+    const Entity pureObj = CreatePureObject(entityManager);
+    sceneGraph.SetParent(entityManager, pureObj, root);
+    static_cast<void>(sceneGraph.GetCachedChildren(entityManager, root));
+    const std::uint64_t versionBeforeUpdate = entityManager.GetHierarchyVersion();
+    sceneGraph.Update(entityManager);
+    EXPECT_EQ(entityManager.GetHierarchyVersion(), versionBeforeUpdate);
+}
+
+TEST_F(SceneGraphTest, CachedChildren_LargeHierarchyBuildAndQueryStaysConsistent) {
+    constexpr int kCount = 2000;
+    const Entity root = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, root, TransformComponent{});
+    static_cast<void>(sceneGraph.GetCachedChildren(entityManager, root));
+
+    std::vector<Entity> expected;
+    expected.reserve(static_cast<std::size_t>(kCount));
+    for (int i = 0; i < kCount; ++i) {
+        const Entity child = entityManager.CreateEntity();
+        sceneGraph.AttachTransform(entityManager, child, TransformComponent{});
+        sceneGraph.SetParent(entityManager, child, root);
+        expected.push_back(child);
+    }
+
+    const std::span<const Entity> cached = sceneGraph.GetCachedChildren(entityManager, root);
+    ASSERT_EQ(cached.size(), expected.size());
+    EXPECT_EQ(std::vector<Entity>(cached.begin(), cached.end()), expected);
+    EXPECT_EQ(sceneGraph.GetSiblingIndex(entityManager, expected.back()),
+              std::optional<std::size_t>{static_cast<std::size_t>(kCount - 1)});
+}
+
 } // namespace
 } // namespace AE::Scene::Tests

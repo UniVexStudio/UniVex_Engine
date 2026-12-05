@@ -18,11 +18,22 @@
 #include <span>
 #include <string>
 
+#include "texture_handle.h"
+
 struct GLFWwindow;
 
 namespace prism {
+class DeviceBackend;
 class GlBackend;
 }
+
+namespace AE::Render {
+class IRenderDevice;
+class RhiPrismGpuDevice;
+namespace Shader {
+class ShaderManager;
+}
+} // namespace AE::Render
 
 namespace AE::Editor {
 
@@ -89,8 +100,15 @@ public:
 
     /// Needs the editor's GL context current. `assetDir` holds PRISM's fonts/themes/locales.
     [[nodiscard]] bool Initialize(GLFWwindow* window, const std::filesystem::path& assetDir);
+    /// Initializes PRISM over an RHI render device (Vulkan, OpenGL, or Null) using RhiPrismGpuDevice.
+    [[nodiscard]] bool InitializeRhi(
+        GLFWwindow* window, const std::filesystem::path& assetDir,
+        Render::IRenderDevice& renderDevice, Render::Shader::ShaderManager& shaderManager,
+        Render::TextureHandle externalColorTarget = Render::kInvalidTextureHandle);
     void Shutdown();
     [[nodiscard]] bool IsReady() const noexcept { return m_ready; }
+    [[nodiscard]] bool IsUsingRhiBackend() const noexcept { return m_rhiDevice != nullptr; }
+    [[nodiscard]] Render::TextureHandle GetRhiUiColorTarget() const noexcept;
 
     [[nodiscard]] prism::Application& App() noexcept { return *m_app; }
     /// Whether any of the editor's windows (the main one or one it opened) has the keyboard focus.
@@ -191,6 +209,8 @@ private:
     std::shared_ptr<Platform> m_platform;
     std::unique_ptr<prism::Application> m_app;
     std::shared_ptr<prism::GlBackend> m_backend;
+    std::shared_ptr<Render::RhiPrismGpuDevice> m_rhiDevice;
+    std::shared_ptr<prism::DeviceBackend> m_rhiBackend;
     std::unique_ptr<Compositor> m_compositor;
     std::unique_ptr<GpuTimer> m_gpuTimer;
     std::unique_ptr<Chain> m_chain;

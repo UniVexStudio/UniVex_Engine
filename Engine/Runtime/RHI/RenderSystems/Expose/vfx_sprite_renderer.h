@@ -125,7 +125,9 @@ public:
     [[nodiscard]] bool AreOpaqueProgramsReady() const noexcept;
     [[nodiscard]] bool AreTranslucentProgramsReady() const noexcept;
     [[nodiscard]] bool HasOpaqueBatches() const noexcept { return !m_opaqueRanges.empty(); }
-    [[nodiscard]] bool HasTranslucentBatches() const noexcept { return !m_translucentRanges.empty(); }
+    [[nodiscard]] bool HasTranslucentBatches() const noexcept {
+        return !m_translucentRanges.empty() || !m_ribbonRanges.empty();
+    }
 
     /// Sorts translucent `Blend == 1` batches back-to-front and uploads all visible batches for the frame.
     void PrepareFrameBatches(IRenderDevice& renderDevice,
@@ -137,14 +139,17 @@ public:
     [[nodiscard]] std::size_t RecordOpaqueBatches(ICommandBuffer& commandBuffer,
                                                      const VfxSpriteFrameContext& frameContext,
                                                      const AppearanceResolver& resolver,
-                                                     std::size_t* outInstancesDrawn = nullptr);
+                                                     std::size_t* outInstancesDrawn = nullptr,
+                                                     std::size_t* outGpuIndirectDrawCalls = nullptr);
 
-    /// Records translucent (`Blend == 0` Additive and `Blend == 1` AlphaBlend) sprite batches inside
-    /// the dedicated `VfxParticles` pass. Returns the number of draw calls issued.
+    /// Records translucent (`Blend == 0` Additive and `Blend == 1` AlphaBlend) sprite & ribbon batches
+    /// inside the dedicated `VfxParticles` pass. Returns the number of draw calls issued.
     [[nodiscard]] std::size_t RecordTranslucentBatches(ICommandBuffer& commandBuffer,
                                                           const VfxSpriteFrameContext& frameContext,
                                                           const AppearanceResolver& resolver,
-                                                          std::size_t* outInstancesDrawn = nullptr);
+                                                          std::size_t* outInstancesDrawn = nullptr,
+                                                          std::size_t* outRibbonDrawCalls = nullptr,
+                                                          std::size_t* outGpuIndirectDrawCalls = nullptr);
 
 private:
     struct PreparedBatchRange final {
@@ -153,17 +158,27 @@ private:
         std::uint32_t instanceCount = 0U;
         std::uint32_t firstFallbackVertex = 0U;
         std::uint32_t fallbackVertexCount = 0U;
+        std::uint64_t indirectOffsetBytes = 0U;
+    };
+
+    struct PreparedRibbonRange final {
+        std::size_t ribbonIndex = 0U;
+        std::uint32_t firstVertex = 0U;
+        std::uint32_t vertexCount = 0U;
     };
 
     [[nodiscard]] bool EnsureStorageBufferCapacity(IRenderDevice& renderDevice, std::size_t instanceCount);
     [[nodiscard]] bool EnsureFallbackBufferCapacity(IRenderDevice& renderDevice, std::size_t vertexCount);
+    [[nodiscard]] bool EnsureRibbonBufferCapacity(IRenderDevice& renderDevice, std::size_t vertexCount);
+    [[nodiscard]] bool EnsureIndirectBufferCapacity(IRenderDevice& renderDevice, std::size_t commandCount);
 
     [[nodiscard]] std::size_t RecordBatchList(const std::vector<PreparedBatchRange>& ranges,
                                                  bool translucentPass,
                                                  ICommandBuffer& commandBuffer,
                                                  const VfxSpriteFrameContext& frameContext,
                                                  const AppearanceResolver& resolver,
-                                                 std::size_t* outInstancesDrawn);
+                                                 std::size_t* outInstancesDrawn,
+                                                 std::size_t* outGpuIndirectDrawCalls);
 
     std::shared_ptr<Shader::ShaderProgram> m_opaqueSsboProgram;
     std::shared_ptr<Shader::ShaderProgram> m_alphaSsboProgram;
@@ -176,17 +191,30 @@ private:
     BufferHandle m_instanceStorageBuffer = kInvalidBufferHandle;
     std::size_t m_instanceStorageCapacity = 0U;
     BufferHandle m_dummyVertexBuffer = kInvalidBufferHandle;
+    BufferHandle m_quadIndexBuffer = kInvalidBufferHandle;
+    BufferHandle m_indirectDrawBuffer = kInvalidBufferHandle;
+    std::size_t m_indirectDrawCapacity = 0U;
 
     BufferHandle m_fallbackVertexBuffer = kInvalidBufferHandle;
     std::size_t m_fallbackVertexCapacity = 0U;
+    BufferHandle m_ribbonVertexBuffer = kInvalidBufferHandle;
+    std::size_t m_ribbonVertexCapacity = 0U;
+    SamplerHandle m_albedoSampler = kInvalidSamplerHandle;
+    SamplerHandle m_depthSampler = kInvalidSamplerHandle;
 
     std::vector<VfxSpriteBatch> m_preparedBatches;
+    std::vector<VfxRibbonBatch> m_preparedRibbons;
     std::vector<PreparedBatchRange> m_opaqueRanges;
     std::vector<PreparedBatchRange> m_translucentRanges;
+    std::vector<PreparedRibbonRange> m_ribbonRanges;
     std::vector<VfxSpriteGpuInstance> m_stagingInstances;
     std::vector<VfxSpriteFallbackVertex> m_stagingFallbackVertices;
+    std::vector<VfxSpriteFallbackVertex> m_stagingRibbonVertices;
+    std::vector<DrawIndexedIndirectCommand> m_stagingIndirectCommands;
     bool m_ssboUploadReady = false;
+    bool m_indirectUploadReady = false;
     bool m_fallbackUploadReady = false;
+    bool m_ribbonUploadReady = false;
 };
 
 } // namespace AE::Render

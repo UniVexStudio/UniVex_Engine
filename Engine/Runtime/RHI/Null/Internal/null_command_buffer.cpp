@@ -195,6 +195,17 @@ void NullCommandBuffer::DrawIndexedIndirect(const BufferHandle buffer,
     m_commands.emplace_back(DrawIndexedIndirectCommandRecord{buffer, offsetBytes});
 }
 
+void NullCommandBuffer::MultiDrawIndexedIndirect(const BufferHandle buffer,
+                                                 const std::uint64_t offsetBytes,
+                                                 const std::uint32_t drawCount,
+                                                 const std::uint32_t strideBytes) {
+    if (!RequireInsideRenderPass(m_insideRenderPass, "MultiDrawIndexedIndirect")) {
+        return;
+    }
+    m_commands.emplace_back(
+        DrawIndexedIndirectBatchCommandRecord{buffer, offsetBytes, drawCount, strideBytes});
+}
+
 void NullCommandBuffer::Draw(std::uint32_t vertexCount, std::uint32_t instanceCount) {
     DrawRange(vertexCount, instanceCount, 0U);
 }

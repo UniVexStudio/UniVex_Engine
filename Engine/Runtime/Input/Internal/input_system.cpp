@@ -62,21 +62,6 @@ float InputSystem::GetBindingValue(const InputBinding& binding,
     return 0.0F;
 }
 
-bool InputSystem::AnyBindingDown(const std::vector<InputBinding>& bindings,
-                                        const std::array<bool, kKeyCodeCount>& keyState,
-                                        const std::array<bool, kMouseButtonCount>& mouseState,
-                                        const GamepadSnapshotArray& currentGamepadState,
-                                        const GamepadSnapshotArray& previousGamepadState,
-                                        const bool usePreviousGamepadSnapshot) noexcept {
-    for (const InputBinding& binding : bindings) {
-        if (std::fabs(GetBindingValue(binding, keyState, mouseState, currentGamepadState,
-                                         previousGamepadState, usePreviousGamepadSnapshot)) > 0.5F) {
-            return true;
-        }
-    }
-    return false;
-}
-
 void InputSystem::SetKeyState(KeyCode key, bool isDown) {
     const std::size_t index = static_cast<std::size_t>(key);
     if (index >= kKeyCodeCount) {
@@ -143,36 +128,22 @@ void InputSystem::Update() {
                        ? candidateMouseDelta
                        : Math::Vector2{};
 
-    const auto GetAxisSnapshotValue = [&](const InputAction& action, const bool previous) {
-        const auto SumBindingValues = [&](const std::vector<InputBinding>& bindings) {
-            float sum = 0.0F;
-            for (const InputBinding& binding : bindings) {
-                sum += GetBindingValue(
-                    binding, previous ? m_previousKeyState : m_currentKeyState,
-                    previous ? m_previousMouseButtonState : m_currentMouseButtonState,
-                    m_currentGamepadState, m_previousGamepadState, previous);
-            }
-            return sum;
-        };
-        return std::clamp(SumBindingValues(action.positiveBindings) -
-                              SumBindingValues(action.negativeBindings),
-                          -1.0F, 1.0F);
-    };
-
-    for (const auto& [name, action] : m_actions) {
+    for (const auto& entry : m_actions) {
+        const std::string& name = entry.first;
+        const InputAction& action = entry.second;
+        if (!IsContextEnabled(action.context)) {
+            continue;
+        }
         if (action.type == InputActionType::Button) {
-            const bool isDownNow = AnyBindingDown(action.positiveBindings, m_currentKeyState,
-                                                     m_currentMouseButtonState, m_currentGamepadState,
-                                                     m_previousGamepadState, false);
-            const bool wasDownBefore =
-                AnyBindingDown(action.positiveBindings, m_previousKeyState, m_previousMouseButtonState,
-                                  m_currentGamepadState, m_previousGamepadState, true);
+            const bool isDownNow = IsActionDownOnSnapshot(action, false);
+            const bool wasDownBefore = IsActionDownOnSnapshot(action, true);
             if (isDownNow && !wasDownBefore) {
-                m_eventSystem->QueueEvent(InputActionTriggeredEvent{name, InputActionType::Button, 0.0F});
+                m_eventSystem->QueueEvent(
+                    InputActionTriggeredEvent{name, InputActionType::Button, 0.0F});
             }
         } else {
-            const float currentAxisValue = GetAxisSnapshotValue(action, false);
-            const float previousAxisValue = GetAxisSnapshotValue(action, true);
+            const float currentAxisValue = GetActionAxisOnSnapshot(action, false);
+            const float previousAxisValue = GetActionAxisOnSnapshot(action, true);
             if (std::fabs(currentAxisValue) > kInputActionAxisTriggerThreshold &&
                 std::fabs(previousAxisValue) <= kInputActionAxisTriggerThreshold) {
                 m_eventSystem->QueueEvent(
@@ -227,9 +198,14 @@ float InputSystem::GetMouseScrollDelta() const {
 void InputSystem::RegisterAction(InputAction&& action) {
     if (action.name.empty() || action.name.size() > kMaximumInputActionNameBytes ||
         action.name.contains('\0') ||
+        action.context.size() > kMaximumInputActionNameBytes ||
+        action.context.contains('\0') ||
         (action.type != InputActionType::Button && action.type != InputActionType::Axis1D) ||
         !AreBindingsValid(action.positiveBindings) || !AreBindingsValid(action.negativeBindings)) {
         return;
+    }
+    if (action.context.empty()) {
+        action.context = std::string(kDefaultInputContext);
     }
     const auto existing = m_actions.find(action.name);
     if (existing == m_actions.end() && m_actions.size() >= kMaximumInputActions) {
@@ -296,38 +272,131 @@ bool InputSystem::RemapAction(std::string_view actionName,
     return true;
 }
 
-bool InputSystem::IsActionTriggered(std::string_view actionName) const {
-    const auto it = m_actions.find(std::string(actionName));
-    if (it == m_actions.end()) {
+namespace {
+
+[[nodiscard]] bool IsSamePhysicalBinding(const InputBinding& lhs,
+                                         const InputBinding& rhs) noexcept {
+    if (lhs.source != rhs.source) {
         return false;
     }
-    const bool isDownNow = AnyBindingDown(it->second.positiveBindings, m_currentKeyState, m_currentMouseButtonState,
-                           m_currentGamepadState, m_previousGamepadState, false);
-    const bool wasDownBefore =
-        AnyBindingDown(it->second.positiveBindings, m_previousKeyState, m_previousMouseButtonState,
-                           m_currentGamepadState, m_previousGamepadState, true);
+    switch (lhs.source) {
+    case InputBindingSource::Keyboard:
+        return lhs.key == rhs.key;
+    case InputBindingSource::Mouse:
+        return lhs.mouseButton == rhs.mouseButton;
+    case InputBindingSource::GamepadButton:
+        return lhs.gamepadIndex == rhs.gamepadIndex &&
+               lhs.gamepadButton == rhs.gamepadButton;
+    case InputBindingSource::GamepadAxis:
+        return lhs.gamepadIndex == rhs.gamepadIndex &&
+               lhs.gamepadAxis == rhs.gamepadAxis;
+    }
+    return false;
+}
+
+} // namespace
+
+bool InputSystem::IsBindingConsumedForAction(
+    const InputBinding& binding, const InputAction& targetAction,
+    const std::array<bool, kKeyCodeCount>& keyState,
+    const std::array<bool, kMouseButtonCount>& mouseState,
+    const bool usePreviousGamepadSnapshot) const noexcept {
+    for (const auto& entry : m_actions) {
+        const InputAction& blocker = entry.second;
+        if (!blocker.consumesLowerContexts || blocker.priority <= targetAction.priority ||
+            blocker.context == targetAction.context ||
+            m_disabledContexts.find(blocker.context) != m_disabledContexts.end()) {
+            continue;
+        }
+        const auto MatchesList = [&](const std::vector<InputBinding>& list) noexcept {
+            for (const InputBinding& candidate : list) {
+                if (!IsSamePhysicalBinding(binding, candidate)) {
+                    continue;
+                }
+                const float value = GetBindingValue(
+                    candidate, keyState, mouseState, m_currentGamepadState,
+                    m_previousGamepadState, usePreviousGamepadSnapshot);
+                if (blocker.type == InputActionType::Button) {
+                    if (std::fabs(value) > kInputActionAxisTriggerThreshold) {
+                        return true;
+                    }
+                } else if (std::fabs(value) > 0.0F) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        if (MatchesList(blocker.positiveBindings) ||
+            (blocker.type == InputActionType::Axis1D &&
+             MatchesList(blocker.negativeBindings))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool InputSystem::IsActionDownOnSnapshot(const InputAction& action,
+                                         const bool previous) const noexcept {
+    const auto& keyState = previous ? m_previousKeyState : m_currentKeyState;
+    const auto& mouseState = previous ? m_previousMouseButtonState : m_currentMouseButtonState;
+    for (const InputBinding& binding : action.positiveBindings) {
+        if (IsBindingConsumedForAction(binding, action, keyState, mouseState, previous)) {
+            continue;
+        }
+        if (std::fabs(GetBindingValue(binding, keyState, mouseState, m_currentGamepadState,
+                                      m_previousGamepadState, previous)) >
+            kInputActionAxisTriggerThreshold) {
+            return true;
+        }
+    }
+    return false;
+}
+
+float InputSystem::GetActionAxisOnSnapshot(const InputAction& action,
+                                           const bool previous) const noexcept {
+    const auto& keyState = previous ? m_previousKeyState : m_currentKeyState;
+    const auto& mouseState = previous ? m_previousMouseButtonState : m_currentMouseButtonState;
+    const auto SumBindingValues = [&](const std::vector<InputBinding>& bindings) noexcept {
+        float sum = 0.0F;
+        for (const InputBinding& binding : bindings) {
+            if (IsBindingConsumedForAction(binding, action, keyState, mouseState, previous)) {
+                continue;
+            }
+            sum += GetBindingValue(binding, keyState, mouseState, m_currentGamepadState,
+                                   m_previousGamepadState, previous);
+        }
+        return sum;
+    };
+    return std::clamp(SumBindingValues(action.positiveBindings) -
+                          SumBindingValues(action.negativeBindings),
+                      -1.0F, 1.0F);
+}
+
+bool InputSystem::IsActionTriggered(std::string_view actionName) const {
+    const auto it = m_actions.find(std::string(actionName));
+    if (it == m_actions.end() || !IsContextEnabled(it->second.context)) {
+        return false;
+    }
+    const bool isDownNow = IsActionDownOnSnapshot(it->second, false);
+    const bool wasDownBefore = IsActionDownOnSnapshot(it->second, true);
     return isDownNow && !wasDownBefore;
 }
 
 bool InputSystem::IsActionHeld(std::string_view actionName) const {
     const auto it = m_actions.find(std::string(actionName));
-    if (it == m_actions.end()) {
+    if (it == m_actions.end() || !IsContextEnabled(it->second.context)) {
         return false;
     }
-    return AnyBindingDown(it->second.positiveBindings, m_currentKeyState, m_currentMouseButtonState,
-                           m_currentGamepadState, m_previousGamepadState, false);
+    return IsActionDownOnSnapshot(it->second, false);
 }
 
 bool InputSystem::IsActionReleased(std::string_view actionName) const {
     const auto it = m_actions.find(std::string(actionName));
-    if (it == m_actions.end()) {
+    if (it == m_actions.end() || !IsContextEnabled(it->second.context)) {
         return false;
     }
-    const bool isDownNow = AnyBindingDown(it->second.positiveBindings, m_currentKeyState, m_currentMouseButtonState,
-                           m_currentGamepadState, m_previousGamepadState, false);
-    const bool wasDownBefore =
-        AnyBindingDown(it->second.positiveBindings, m_previousKeyState, m_previousMouseButtonState,
-                           m_currentGamepadState, m_previousGamepadState, true);
+    const bool isDownNow = IsActionDownOnSnapshot(it->second, false);
+    const bool wasDownBefore = IsActionDownOnSnapshot(it->second, true);
     return !isDownNow && wasDownBefore;
 }
 
@@ -337,20 +406,30 @@ bool InputSystem::HasAction(std::string_view actionName) const {
 
 float InputSystem::GetAxisValue(std::string_view actionName) const {
     const auto it = m_actions.find(std::string(actionName));
-    if (it == m_actions.end()) {
+    if (it == m_actions.end() || !IsContextEnabled(it->second.context)) {
         return 0.0F;
     }
-    const auto SumBindingValues = [&](const std::vector<InputBinding>& bindings) {
-        float sum = 0.0F;
-        for (const InputBinding& binding : bindings) {
-            sum += GetBindingValue(binding, m_currentKeyState, m_currentMouseButtonState,
-                                      m_currentGamepadState, m_previousGamepadState, false);
-        }
-        return sum;
-    };
-    return std::clamp(SumBindingValues(it->second.positiveBindings) -
-                          SumBindingValues(it->second.negativeBindings),
-                      -1.0F, 1.0F);
+    return GetActionAxisOnSnapshot(it->second, false);
+}
+
+void InputSystem::SetContextEnabled(std::string_view contextName, const bool enabled) {
+    if (contextName.empty() || contextName.size() > kMaximumInputActionNameBytes ||
+        contextName.contains('\0')) {
+        return;
+    }
+    if (enabled) {
+        m_disabledContexts.erase(std::string(contextName));
+    } else if (m_disabledContexts.size() < kMaximumInputActions) {
+        m_disabledContexts.emplace(contextName);
+    }
+}
+
+bool InputSystem::IsContextEnabled(std::string_view contextName) const {
+    if (contextName.empty() || contextName.size() > kMaximumInputActionNameBytes ||
+        contextName.contains('\0')) {
+        return false;
+    }
+    return m_disabledContexts.find(std::string(contextName)) == m_disabledContexts.end();
 }
 
 } // namespace AE::Input

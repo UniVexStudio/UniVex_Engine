@@ -28,6 +28,18 @@ public:
                                 SceneAssetType assetType) override;
     [[nodiscard]] std::vector<Entity> Load(IEntityManager& entityManager,
                                                   const std::filesystem::path& path) override;
+    [[nodiscard]] std::optional<PreparedSceneDocument> Prepare(
+        const std::filesystem::path& path) const override;
+    [[nodiscard]] std::vector<Entity> RestorePrepared(
+        IEntityManager& entityManager, const PreparedSceneDocument& document) const override;
+
+    [[nodiscard]] bool SupportsMemorySerialization() const noexcept override { return true; }
+    [[nodiscard]] std::optional<std::vector<std::byte>> SavePayloadToMemory(
+        IEntityManager& entityManager, const std::vector<Entity>& rootEntities,
+        SceneAssetType assetType) const override;
+    [[nodiscard]] std::vector<Entity> LoadPayloadFromMemory(
+        IEntityManager& entityManager, const std::vector<std::byte>& payload,
+        SceneAssetType assetType) const override;
 };
 
 } // namespace AE::Scene

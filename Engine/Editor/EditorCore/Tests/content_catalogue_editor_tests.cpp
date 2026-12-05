@@ -8,6 +8,9 @@
 #include <string>
 #include <vector>
 
+#include <chrono>
+#include <thread>
+
 #include <gtest/gtest.h>
 
 #include "Support/test_scratch.h"
@@ -30,6 +33,18 @@
 #include "scene_object_type.h"
 
 namespace AE::Editor::Tests {
+
+namespace {
+void WaitForEntityEditorReady(Editor& editor) {
+    for (int attempt = 0; attempt < 5000 && editor.IsEntityEditorLoading(); ++attempt) {
+        editor.Tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    editor.Tick();
+    EXPECT_FALSE(editor.IsEntityEditorLoading()) << "Entity Editor document did not finish loading";
+}
+} // namespace
+
 namespace {
 
 using Kind = Scene::Objects::SceneObjectKind;
@@ -326,6 +341,44 @@ TEST(ContentCatalogueEditorTest, EntityClassMakesOnlyTheBodyYouPick) {
     engine.Shutdown();
 }
 
+TEST(ContentCatalogueEditorTest, ClosingDuringEntityRevertCancelsPendingReplacementSafely) {
+    const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_revert_cancel");
+    const std::filesystem::path content = root / "Content";
+    std::filesystem::create_directories(content);
+
+    Core::EngineCore engine(MakeCatalogueEditorConfig(root));
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+    {
+        Editor editor(engine.GetServices(), root / "main.aescene", 100U, &engine);
+        editor.Init();
+        const auto created = editor.CreateContentCatalogueItem("character", content);
+        ASSERT_TRUE(created.has_value());
+        ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
+        ASSERT_TRUE(editor.IsEntityEditorOpen());
+
+        // Closing immediately after accepting Revert must cancel the request and discard only
+        // the staging scene. The active document scene must not be touched by the worker.
+        ASSERT_TRUE(editor.RevertEntityEditor());
+        ASSERT_TRUE(editor.CloseEntityEditor(false));
+        EXPECT_FALSE(editor.IsEntityEditorOpen());
+        for (int attempt = 0; attempt < 8; ++attempt) {
+            editor.Tick();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        EXPECT_FALSE(editor.IsEntityEditorLoading());
+
+        // A subsequent open proves that the cancelled request did not leave stale session state.
+        ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
+        EXPECT_TRUE(editor.IsEntityEditorOpen());
+        EXPECT_NE(editor.GetEntityEditorRoot(), Scene::kInvalidEntity);
+        editor.Shutdown();
+    }
+    engine.Shutdown();
+}
+
 TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneBack) {
     const std::filesystem::path root = ::AE::Tests::MakeTestCaseDirectory("entity_editor");
     const std::filesystem::path content = root / "Content";
@@ -358,6 +411,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
 
         EXPECT_FALSE(editor.OpenEntityEditor(root / "nothing.aeentity"));
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         EXPECT_TRUE(editor.IsEntityEditorOpen());
         EXPECT_EQ(editor.GetEntityEditorAssetPath(), *created);
         // The entity is the document now; the scene is put aside and undo starts fresh.
@@ -385,6 +439,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.DeleteSelectedEntity());
         EXPECT_EQ(editor.DuplicateSelectedEntity(), Scene::kInvalidEntity);
         ASSERT_TRUE(editor.RevertEntityEditor());
+        WaitForEntityEditorReady(editor);
         const Scene::Entity root2 = editor.GetEntityEditorRoot(); // Revert makes fresh entities
 
         // Save (Ctrl+S saves the entity while it is open), then change it again and revert.
@@ -394,8 +449,38 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_FALSE(editor.IsSceneDirty());
         ASSERT_TRUE(moveTo(root2, 5.0F));
         ASSERT_TRUE(editor.RevertEntityEditor());
+        WaitForEntityEditorReady(editor);
         EXPECT_FLOAT_EQ(positionY(editor.GetEntityEditorRoot()), 2.0F);
         EXPECT_FALSE(editor.Undo());
+
+        // A malformed replacement must not destroy the currently edited document.
+        const Scene::Entity preservedRoot = editor.GetEntityEditorRoot();
+        std::ifstream originalAsset(*created, std::ios::binary);
+        ASSERT_TRUE(originalAsset.is_open());
+        const std::string originalAssetBytes(
+            std::istreambuf_iterator<char>(originalAsset), std::istreambuf_iterator<char>());
+        ASSERT_FALSE(originalAssetBytes.empty());
+        {
+            std::ofstream malformedAsset(*created, std::ios::binary | std::ios::trunc);
+            ASSERT_TRUE(malformedAsset.is_open());
+            malformedAsset << "{ invalid entity envelope";
+        }
+        ASSERT_TRUE(editor.RevertEntityEditor());
+        WaitForEntityEditorReady(editor);
+        EXPECT_EQ(editor.GetEntityEditorRoot(), preservedRoot)
+            << "a failed staged revert must retain the live root handle";
+        {
+            const Editor::EntityDocumentScope scope(editor);
+            EXPECT_TRUE(editor.GetActiveServices().GetEntityManager().IsAlive(preservedRoot))
+                << "a failed staged revert must leave the active document alive";
+        }
+        {
+            std::ofstream restoredAsset(*created, std::ios::binary | std::ios::trunc);
+            ASSERT_TRUE(restoredAsset.is_open());
+            restoredAsset.write(originalAssetBytes.data(),
+                                static_cast<std::streamsize>(originalAssetBytes.size()));
+            ASSERT_TRUE(static_cast<bool>(restoredAsset));
+        }
 
         // One root only: an object beside the root is refused on save.
         const Scene::Entity sceneRoot = editor.GetDocumentSceneRoot();
@@ -406,6 +491,7 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
         EXPECT_EQ(editor.GetEntityEditorRoot(), Scene::kInvalidEntity);
         EXPECT_FALSE(editor.SaveEntityEditor());
         ASSERT_TRUE(editor.RevertEntityEditor());
+        WaitForEntityEditorReady(editor);
 
         // An unsaved change closed without saving is not written.
         ASSERT_TRUE(moveTo(editor.GetEntityEditorRoot(), 9.0F));
@@ -433,11 +519,13 @@ TEST(ContentCatalogueEditorTest, EntityEditorEditsTheAssetAloneAndGivesTheSceneB
 
         // What was saved is in the file.
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         EXPECT_FLOAT_EQ(positionY(editor.GetEntityEditorRoot()), 2.0F);
         // Closing with save writes an unsaved change.
         ASSERT_TRUE(moveTo(editor.GetEntityEditorRoot(), 3.0F));
         ASSERT_TRUE(editor.CloseEntityEditor(true));
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         EXPECT_FLOAT_EQ(positionY(editor.GetEntityEditorRoot()), 3.0F);
         ASSERT_TRUE(editor.CloseEntityEditor(false));
         editor.Shutdown();
@@ -468,11 +556,13 @@ TEST(ContentCatalogueEditorTest, EntityEditorClonedAssetSwitchAndSafeReturnToLev
 
         // Open the original entity
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         EXPECT_TRUE(editor.IsEntityEditorOpen());
         EXPECT_EQ(editor.GetEntityEditorAssetPath(), *created);
 
         // Switch to the clone directly while the entity editor is open
         ASSERT_TRUE(editor.OpenEntityEditor(*clonePath));
+        WaitForEntityEditorReady(editor);
         EXPECT_TRUE(editor.IsEntityEditorOpen());
         EXPECT_EQ(editor.GetEntityEditorAssetPath(), *clonePath);
 
@@ -702,6 +792,7 @@ Connections:  {
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         EXPECT_TRUE(editor.IsEntityEditorOpen());
         const Scene::Entity entityRoot = editor.GetEntityEditorRoot();
         ASSERT_NE(entityRoot, Scene::kInvalidEntity);
@@ -1001,6 +1092,7 @@ TEST(ContentCatalogueEditorTest, RapidSequencerClipSwitchingAcrossMixedClipsAndM
         const auto entityFile = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(entityFile.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*entityFile));
+        WaitForEntityEditorReady(editor);
 
         Scene::Entity player = Scene::kInvalidEntity;
         {

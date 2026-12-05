@@ -10,9 +10,13 @@
 #include <windows.h>
 #include <winhttp.h>
 
+#include <algorithm>
 #include <array>
+#include <charconv>
+#include <cwctype>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 
 namespace AE::Online {
@@ -20,8 +24,27 @@ namespace {
 
 inline constexpr DWORD kMaximumRedirects = 5U;
 inline constexpr std::size_t kReadChunkBytes = 1U << 16U;
+inline constexpr std::size_t kMaximumGetBodyBytes = 32U * 1024U * 1024U;
+inline constexpr std::size_t kMaximumErrorBodyBytes = 64U * 1024U;
 inline constexpr wchar_t kUserAgent[] = L"AfterlightEngine";
 inline constexpr std::wstring_view kAuthorizationHeader = L"Authorization";
+
+[[nodiscard]] bool IsValidHttpHeader(const HttpHeader& header) noexcept {
+    if (header.name.empty()) {
+        return false;
+    }
+    for (const char ch : header.name) {
+        if (ch == '\r' || ch == '\n' || ch == '\0' || ch == ':') {
+            return false;
+        }
+    }
+    for (const char ch : header.value) {
+        if (ch == '\r' || ch == '\n' || ch == '\0') {
+            return false;
+        }
+    }
+    return true;
+}
 
 [[nodiscard]] std::wstring Widen(const std::string& text) {
     if (text.empty()) {
@@ -76,11 +99,61 @@ struct ParsedUrl final {
     return true;
 }
 
+[[nodiscard]] std::wstring ResolveRedirectUrl(const ParsedUrl& base, const std::wstring& location) {
+    if (location.find(L"://") != std::wstring::npos) {
+        return location;
+    }
+    std::wstring authority = L"https://" + base.host;
+    if (base.port != INTERNET_DEFAULT_HTTPS_PORT && base.port != 0) {
+        authority += L":" + std::to_wstring(base.port);
+    }
+    if (location.starts_with(L"//")) {
+        return L"https:" + location;
+    }
+    if (location.starts_with(L"/")) {
+        return authority + location;
+    }
+    const std::size_t slash = base.path.rfind(L'/');
+    const std::wstring prefix = slash == std::wstring::npos ? L"/" : base.path.substr(0, slash + 1U);
+    return authority + prefix + location;
+}
+
+[[nodiscard]] std::uint64_t QueryContentLength64(HINTERNET handle) {
+    DWORD bytes = 0U;
+    WinHttpQueryHeaders(handle, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, nullptr,
+                        &bytes, WINHTTP_NO_HEADER_INDEX);
+    if (bytes == 0U) {
+        return 0U;
+    }
+    std::wstring wide(bytes / sizeof(wchar_t), L'\0');
+    if (!WinHttpQueryHeaders(handle, WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX,
+                             wide.data(), &bytes, WINHTTP_NO_HEADER_INDEX)) {
+        return 0U;
+    }
+    std::string ascii;
+    for (const wchar_t ch : wide) {
+        if (ch >= L'0' && ch <= L'9') {
+            ascii.push_back(static_cast<char>(ch));
+        }
+    }
+    std::uint64_t total = 0U;
+    if (!ascii.empty()) {
+        std::from_chars(ascii.data(), ascii.data() + ascii.size(), total);
+    }
+    return total;
+}
+
 /// Performs one request. Redirects are followed by hand so the Authorization header is dropped
 /// whenever the host changes. `sink` receives successful body bytes; error bodies go to the response.
 template <class Sink>
 [[nodiscard]] HttpResponse Perform(const HttpRequest& request, Sink&& sink, const HttpProgress* progress) {
     HttpResponse response;
+    for (const HttpHeader& header : request.headers) {
+        if (!IsValidHttpHeader(header)) {
+            response.error = "Invalid HTTP header.";
+            return response;
+        }
+    }
     WinHttpHandle session(WinHttpOpen(kUserAgent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                          WINHTTP_NO_PROXY_BYPASS, 0));
     if (session.Get() == nullptr) {
@@ -115,9 +188,10 @@ template <class Sink>
         DWORD policy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
         WinHttpSetOption(handle.Get(), WINHTTP_OPTION_REDIRECT_POLICY, &policy, sizeof(policy));
         std::wstring headers;
+        const bool sameHost = _wcsicmp(parsed.host.c_str(), originalHost.c_str()) == 0;
         for (const HttpHeader& header : request.headers) {
             const std::wstring name = Widen(header.name);
-            if (parsed.host != originalHost && _wcsicmp(name.c_str(), kAuthorizationHeader.data()) == 0) {
+            if (!sameHost && _wcsicmp(name.c_str(), kAuthorizationHeader.data()) == 0) {
                 continue;
             }
             headers += name + L": " + Widen(header.value) + L"\r\n";
@@ -144,18 +218,15 @@ template <class Sink>
                 return response;
             }
             location.resize(locationBytes / sizeof(wchar_t));
-            url = location;
+            while (!location.empty() && location.back() == L'\0') {
+                location.pop_back();
+            }
+            url = ResolveRedirectUrl(parsed, location);
             continue;
         }
         response.reached = true;
         response.status = static_cast<long>(status);
-        DWORD lengthValue = 0U;
-        DWORD lengthSize = sizeof(lengthValue);
-        const std::uint64_t total =
-            WinHttpQueryHeaders(handle.Get(), WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
-                                WINHTTP_HEADER_NAME_BY_INDEX, &lengthValue, &lengthSize, WINHTTP_NO_HEADER_INDEX)
-                ? lengthValue
-                : 0U;
+        const std::uint64_t total = QueryContentLength64(handle.Get());
         std::array<char, kReadChunkBytes> chunk{};
         std::uint64_t received = 0U;
         while (true) {
@@ -174,8 +245,9 @@ template <class Sink>
                     response.error = "Unable to store the downloaded data.";
                     return response;
                 }
-            } else {
-                response.body.append(chunk.data(), read);
+            } else if (response.body.size() < kMaximumErrorBodyBytes) {
+                const std::size_t take = std::min<std::size_t>(read, kMaximumErrorBodyBytes - response.body.size());
+                response.body.append(chunk.data(), take);
             }
             received += read;
             if (progress != nullptr && *progress && !(*progress)(received, total)) {
@@ -194,12 +266,23 @@ class WinHttpClient final : public IHttpClient {
 public:
     HttpResponse Get(const HttpRequest& request) override {
         std::string body;
-        HttpResponse response = Perform(request,
-                                              [&body](const char* data, const DWORD size) {
-                                                  body.append(data, size);
-                                                  return true;
-                                              },
-                                              nullptr);
+        bool overflow = false;
+        HttpResponse response = Perform(
+            request,
+            [&body, &overflow](const char* data, const DWORD size) {
+                if (static_cast<std::size_t>(size) > kMaximumGetBodyBytes - body.size()) {
+                    overflow = true;
+                    return false;
+                }
+                body.append(data, size);
+                return true;
+            },
+            nullptr);
+        if (overflow) {
+            response.reached = false;
+            response.error = "HTTPS response body exceeded maximum allowed size.";
+            return response;
+        }
         if (response.IsSuccess()) {
             response.body = std::move(body);
         }
@@ -208,16 +291,50 @@ public:
 
     HttpResponse Download(const HttpRequest& request, const std::filesystem::path& file,
                                 const HttpProgress& progress) override {
-        std::ofstream output(file, std::ios::binary | std::ios::trunc);
-        if (!output.is_open()) {
-            return {false, 0, {}, "Unable to write " + file.string()};
+        std::filesystem::path tempPath = file;
+        tempPath += L".part";
+        std::error_code ec;
+        std::filesystem::remove(tempPath, ec);
+        std::ofstream output;
+        bool wroteFile = false;
+        HttpResponse response = Perform(
+            request,
+            [&output, &tempPath, &wroteFile](const char* data, const DWORD size) {
+                if (!output.is_open()) {
+                    output.open(tempPath, std::ios::binary | std::ios::trunc);
+                    if (!output.is_open()) {
+                        return false;
+                    }
+                    wroteFile = true;
+                }
+                output.write(data, static_cast<std::streamsize>(size));
+                return static_cast<bool>(output);
+            },
+            &progress);
+        if (output.is_open()) {
+            output.close();
+            if (!output) {
+                std::filesystem::remove(tempPath, ec);
+                response.reached = false;
+                response.error = "Unable to write " + file.string();
+                return response;
+            }
         }
-        return Perform(request,
-                          [&output](const char* data, const DWORD size) {
-                              output.write(data, static_cast<std::streamsize>(size));
-                              return static_cast<bool>(output);
-                          },
-                          &progress);
+        if (response.IsSuccess()) {
+            if (!wroteFile) {
+                std::ofstream emptyOut(tempPath, std::ios::binary | std::ios::trunc);
+                emptyOut.close();
+            }
+            std::filesystem::rename(tempPath, file, ec);
+            if (ec) {
+                std::filesystem::remove(tempPath, ec);
+                response.reached = false;
+                response.error = "Unable to write " + file.string();
+            }
+        } else {
+            std::filesystem::remove(tempPath, ec);
+        }
+        return response;
     }
 };
 

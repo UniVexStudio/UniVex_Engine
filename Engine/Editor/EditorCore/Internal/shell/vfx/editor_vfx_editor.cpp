@@ -297,7 +297,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::Build() {
             return true;
         }
         if (!ctrl && !alt && !shift && e.key == prism::Key::F7) {
-            static_cast<void>(m_editor.CompileVfxEditor());
+            static_cast<void>(m_editor.RequestCompileVfxEditor());
             m_shownCompileCount = static_cast<std::size_t>(-1);
             return true;
         }
@@ -356,7 +356,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildTitleBar() {
         items.push_back(prism::MenuItem::Item(
             "Compile",
             [this] {
-                static_cast<void>(m_editor.CompileVfxEditor());
+                static_cast<void>(m_editor.RequestCompileVfxEditor());
                 m_shownCompileCount = static_cast<std::size_t>(-1);
             },
             "F7", prism::Icon::Check));
@@ -455,7 +455,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildToolbar() {
 
     auto compile = ToolButton(prism::Icon::Compile, "Compile all emitters and refresh preview (F7)", "Compile");
     compile->onClick = [this] {
-        static_cast<void>(m_editor.CompileVfxEditor());
+        static_cast<void>(m_editor.RequestCompileVfxEditor());
         m_shownCompileCount = static_cast<std::size_t>(-1);
     };
     row->add(compile, CentreSlot());
@@ -669,7 +669,7 @@ prism::Ref<prism::Widget> EditorVfxEditor::BuildCentreColumn() {
     m_graph->setFeatures(graphFeatures);
     m_graph->onSaveRequested = [this] { static_cast<void>(m_editor.SaveVfxEditor()); };
     m_graph->onCompileRequested = [this] {
-        static_cast<void>(m_editor.CompileVfxEditor());
+        static_cast<void>(m_editor.RequestCompileVfxEditor());
         m_shownCompileCount = static_cast<std::size_t>(-1);
     };
     // The palette, the right-click menu and wire-drag search all offer the VFX node library (modules by
@@ -934,7 +934,7 @@ void EditorVfxEditor::RebuildEmittersList() {
                 } else {
                     s->soloEmitter = i;
                 }
-                static_cast<void>(m_editor.CompileVfxEditor());
+                static_cast<void>(m_editor.RequestCompileVfxEditor());
             }
         };
         topRow->add(soloBtn, CentreSlot());

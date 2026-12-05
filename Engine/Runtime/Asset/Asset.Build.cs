@@ -19,11 +19,13 @@ public class AssetModule : ModuleRules
         });
 
         ExcludedFiles.AddRange(new string[] {
-            "texture_compression_encode.cpp"
+            "desktop:texture_compression_encode_stub.cpp",
+            "android:texture_compression_encode.cpp"
         });
 
         PublicDefinitions.AddRange(new string[] {
-            "AE_HAS_BASIS_ENCODER=0"
+            "desktop:AE_HAS_BASIS_ENCODER=1",
+            "android:AE_HAS_BASIS_ENCODER=0"
         });
 
         PublicSystemLibraries.AddRange(new string[] {

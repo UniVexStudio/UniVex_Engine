@@ -24,26 +24,6 @@ namespace {
     return text;
 }
 
-/// The save target for the picker's name, or nullopt with the picker's status explaining why.
-[[nodiscard]] std::optional<std::filesystem::path> SaveTarget(FilePickerState& picker,
-                                                                 const std::filesystem::path& contentRoot) {
-    if (picker.saveName.empty() || picker.saveName.find('/') != std::string::npos ||
-        picker.saveName.find('\\') != std::string::npos) {
-        picker.status = "Give the file a name (no slashes).";
-        picker.statusIsError = true;
-        return std::nullopt;
-    }
-    if (picker.request.extensions.empty()) {
-        picker.status = "This picker names no file kind.";
-        picker.statusIsError = true;
-        return std::nullopt;
-    }
-    const std::filesystem::path directory = contentRoot / picker.directory;
-    std::error_code error;
-    std::filesystem::create_directories(directory, error);
-    return Editor::MakeUniqueContentPath(directory, picker.saveName, picker.request.extensions.front());
-}
-
 } // namespace
 
 FilePickerListing Editor::BuildFilePickerListing(const std::vector<Asset::ProjectFileEntry>& entries,

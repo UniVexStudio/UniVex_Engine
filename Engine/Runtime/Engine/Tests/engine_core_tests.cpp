@@ -88,6 +88,7 @@
 #include "memory_manager.h"
 #include "scene_graph.h"
 #include "scene_serializer.h"
+#include "animation_graph_component.h"
 #include "animation_sequencer.h"
 #include "skeleton_3d.h"
 #include "bone_attachment_3d.h"
@@ -119,6 +120,8 @@
 #include "ui_text_component.h"
 #include "world_transform_component.h"
 #include "null_render_device.h"
+#include "profiler_diagnostics.h"
+#include "thread_pool.h"
 #include "i_window_manager.h"
 #include "engine_project_settings.h"
 #include "config_manager.h"
@@ -1825,7 +1828,7 @@ TEST(EngineCoreTest, WindowedMode_NoActiveCameraStillClearsDefaultFramebuffer) {
     EXPECT_EQ(emptyScenePixel[0], 13U);
     EXPECT_EQ(emptyScenePixel[1], 13U);
     EXPECT_EQ(emptyScenePixel[2], 13U);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }
@@ -3818,7 +3821,7 @@ TEST(EngineCoreTest, WindowedMode_ReachesRunningAndPresentsEmptyRendererScene) {
     EXPECT_EQ(scenePixel[0], 11U);
     EXPECT_EQ(scenePixel[1], 11U);
     EXPECT_EQ(scenePixel[2], 11U);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }
@@ -3929,7 +3932,7 @@ TEST(EngineCoreTest, WindowedMode_PresentsDeterministicPrimitiveFixtureToDefault
     EXPECT_GT(sphere[2], static_cast<unsigned char>(sphere[0] + 12U)) << "sphere RGB=" << static_cast<int>(sphere[0])
                                                                         << ',' << static_cast<int>(sphere[1]) << ','
                                                                         << static_cast<int>(sphere[2]);
-    EXPECT_EQ(postRenderGlError, GL_NO_ERROR);
+    EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
     engine.Shutdown();
 }
@@ -6674,6 +6677,337 @@ TEST(EngineCoreTest, Plugins_TheProjectsPluginsAreFoundLoadedAndTheSwitchedOffOn
     EXPECT_EQ(disabled->state, Plugins::PluginState::Disabled) << "its bad library was never opened";
     engine.Shutdown();
     std::filesystem::remove_all(project);
+}
+
+TEST(EngineCoreTest, Plugins_OptInEnabledByDefaultFalsePersistsAcrossRestart) {
+    const std::filesystem::path project = "ae_engine_core_tests_optin_plugins_project";
+    std::filesystem::remove_all(project);
+    const std::filesystem::path optInDir = project / "Plugins" / "optin";
+    std::filesystem::create_directories(optInDir);
+    const std::string platform(Plugins::PluginManager::CurrentPlatform());
+    std::filesystem::copy_file(std::filesystem::path{AE_TEST_PLUGIN_VALID_PATH}, optInDir / "plugin.bin");
+    std::ofstream(optInDir / "plugin.json")
+        << R"({"id":"ae.test-plugin","version":"1.0.0","enabledByDefault":false,"libraries":{")"
+        << platform << R"(":"plugin.bin"}})";
+    std::ofstream(project / "Plugins" / "plugins.json")
+        << R"({"disabled":[],"enabled":["ae.test-plugin"]})";
+
+    EngineConfig config = MakeTestConfig();
+    config.projectRootDirectory = project;
+    config.enginePluginsDirectory = project / "no-engine-plugins";
+    EngineCore engine(config);
+    engine.Init();
+    Plugins::PluginManager* const manager = engine.GetPluginManager();
+    ASSERT_NE(manager, nullptr);
+    const Plugins::PluginInfo* optIn = manager->Find("ae.test-plugin");
+    ASSERT_NE(optIn, nullptr);
+    EXPECT_EQ(optIn->state, Plugins::PluginState::Loaded) << optIn->reason;
+    EXPECT_TRUE(optIn->enabled);
+    engine.Shutdown();
+    std::filesystem::remove_all(project);
+}
+
+TEST(EngineCoreTest, SyncAnimation_RetainsBlendSpaceClipsBeyondGcThreshold) {
+    const std::filesystem::path dir = "ae_engine_core_tests_blendspace_gc";
+    std::filesystem::remove_all(dir);
+    std::filesystem::create_directories(dir);
+
+    EngineConfig config = MakeTestConfig();
+    config.assetDatabaseFilePath = dir / "assets.aeassetdb";
+    config.settingsFilePath = dir / "settings.aesettings";
+    config.projectSettingsFilePath = dir / "project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Asset::IAssetDatabase& assetDatabase = engine.GetServices().GetAssetDatabase();
+    Asset::IAssetManager& assetManager = engine.GetServices().GetAssetManager();
+
+    Asset::AnimationClipAsset baseClip;
+    baseClip.clipId = "idle";
+    baseClip.durationSeconds = 0.5;
+    Asset::AnimationAssetSample s0;
+    s0.pose.position = Math::Vector3{0.0F, 1.0F, 0.0F};
+    baseClip.bones = {Asset::AnimationAssetBoneTrack{"Hips", {s0}}};
+
+    const std::filesystem::path blendPath = dir / "blend_kept.aeanim";
+    ASSERT_TRUE(Asset::SaveAnimationClipAsset(baseClip, blendPath));
+    const Asset::AssetGuid blendGuid = assetDatabase.Register(blendPath);
+
+    // Load blendGuid via a temporary sequencer first so it sits in m_animationClips alongside the
+    // 66 filler clips (> 64U GC threshold), while referenced ONLY by the AnimationGraph BlendSpace1D.
+    std::vector<Scene::Entity> fillerEntities;
+    for (int i = 0; i < 66; ++i) {
+        const std::filesystem::path p = dir / ("filler_" + std::to_string(i) + ".aeanim");
+        ASSERT_TRUE(Asset::SaveAnimationClipAsset(baseClip, p));
+        const Asset::AssetGuid g = assetDatabase.Register(p);
+        const Scene::Entity e = entityManager.CreateEntity();
+        Scene::AnimationSequencerComponent seq{};
+        seq.clip = g;
+        entityManager.AddComponent<Scene::AnimationSequencerComponent>(e, seq);
+        fillerEntities.push_back(e);
+    }
+    const Scene::Entity tempHolder = entityManager.CreateEntity();
+    {
+        Scene::AnimationSequencerComponent seq{};
+        seq.clip = blendGuid;
+        entityManager.AddComponent<Scene::AnimationSequencerComponent>(tempHolder, seq);
+    }
+
+    const Scene::Entity graphEntity = entityManager.CreateEntity();
+    {
+        Scene::AnimationGraphComponent graph{};
+        Scene::AnimationGraphNode outNode{};
+        outNode.id = 1U;
+        outNode.kind = Scene::AnimationGraphNodeKind::Output;
+        outNode.inputs = {2U};
+        Scene::AnimationGraphNode blendNode{};
+        blendNode.id = 2U;
+        blendNode.kind = Scene::AnimationGraphNodeKind::BlendSpace1D;
+        Scene::AnimationBlendPoint pt{};
+        pt.position = Math::Vector2{0.0F, 0.0F};
+        pt.clip = blendGuid;
+        blendNode.blendPoints = {pt};
+        graph.nodes = {outNode, blendNode};
+        entityManager.AddComponent<Scene::AnimationGraphComponent>(graphEntity, graph);
+    }
+
+    // Pump until all 67 clips finish async loading into m_animationClips, then drop all sequencers.
+    const auto waitStart = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() - waitStart < std::chrono::seconds(5) &&
+           assetManager.GetLoadedAssetCount() < 67U) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        engine.TickFrame();
+    }
+    ASSERT_GE(assetManager.GetLoadedAssetCount(), 67U);
+    entityManager.DestroyEntity(tempHolder);
+    for (const Scene::Entity e : fillerEntities) {
+        entityManager.DestroyEntity(e);
+    }
+    // Pump a frame so m_animationClips GC (> 64 -> sweep) runs, then collect unreferenced assets.
+    engine.TickFrame();
+    assetManager.CollectGarbage();
+    EXPECT_EQ(assetManager.GetLoadState(blendGuid), Asset::AssetLoadState::Loaded);
+
+    engine.Shutdown();
+    std::filesystem::remove_all(dir);
+}
+
+TEST(EngineCoreTest, SimulationSpeedScale_SlowMotionScalesFixedStepsFractionally) {
+    EngineConfig config = MakeTestConfig();
+    config.fixedUpdateFps = 1000.0;
+    config.maxFixedStepsPerFrame = 8;
+    config.settingsFilePath = "ae_slowmo_test.aesettings";
+    config.projectSettingsFilePath = "ae_slowmo_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+
+    auto runDropTest = [&](const float speedScale) {
+        EXPECT_TRUE(engine.SetSimulationSpeedScale(speedScale));
+        const Scene::Entity body = entityManager.CreateEntity();
+        Scene::TransformComponent local{};
+        local.localPosition = Math::Vector3{0.0F, 10.0F, 0.0F};
+        sceneGraph.AttachTransform(entityManager, body, local);
+        entityManager.AddComponent<Scene::Rigid3DComponent>(body);
+        for (int frame = 0; frame < 30; ++frame) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            engine.TickFrame();
+        }
+        const float y = entityManager.GetComponent<Scene::WorldTransformComponent>(body).worldPosition.y;
+        entityManager.DestroyEntity(body);
+        return 10.0F - y;
+    };
+
+    const float normalDrop = runDropTest(1.0F);
+    const float slowDrop = runDropTest(0.25F);
+    EXPECT_GT(normalDrop, 0.0F);
+    EXPECT_GT(slowDrop, 0.0F);
+    EXPECT_LT(slowDrop, normalDrop * 0.35F);
+
+    engine.Shutdown();
+    std::filesystem::remove("ae_slowmo_test.aesettings");
+    std::filesystem::remove("ae_slowmo_test.project.aesettings");
+}
+
+class BackendNameTestRenderDevice final : public Render::IRenderDevice {
+public:
+    explicit BackendNameTestRenderDevice(std::string_view backendName) noexcept
+        : m_backendName(backendName) {}
+
+    [[nodiscard]] Render::BufferHandle CreateBuffer(const Render::BufferDesc&,
+                                                    std::span<const std::byte>) override {
+        return Render::BufferHandle{1};
+    }
+    void DestroyBuffer(Render::BufferHandle) override {}
+    [[nodiscard]] bool UpdateBuffer(Render::BufferHandle, std::span<const std::byte>, std::uint64_t) override {
+        return true;
+    }
+    [[nodiscard]] bool ReadbackBuffer(Render::BufferHandle, std::span<std::byte>, std::uint64_t) override {
+        return false;
+    }
+    [[nodiscard]] Render::TextureHandle CreateTexture(const Render::TextureDesc&,
+                                                      std::span<const std::byte>) override {
+        return Render::TextureHandle{1};
+    }
+    [[nodiscard]] bool SupportsTextureFormat(const Render::TextureFormat,
+                                             const Render::TextureColorSpace) const noexcept override {
+        return true;
+    }
+    void DestroyTexture(Render::TextureHandle) override {}
+    [[nodiscard]] Render::SamplerHandle CreateSampler(const Render::SamplerDesc&) override {
+        return Render::SamplerHandle{1};
+    }
+    void DestroySampler(Render::SamplerHandle) override {}
+    [[nodiscard]] Render::ShaderHandle CreateShader(const Render::ShaderDesc&, std::string*) override {
+        return Render::ShaderHandle{1};
+    }
+    void DestroyShader(Render::ShaderHandle) override {}
+    [[nodiscard]] Render::PipelineHandle CreatePipeline(const Render::PipelineDesc&, std::string*) override {
+        return Render::PipelineHandle{1};
+    }
+    [[nodiscard]] Render::PipelineHandle CreateComputePipeline(const Render::ComputePipelineDesc&,
+                                                               std::string*) override {
+        return Render::PipelineHandle{1};
+    }
+    void DestroyPipeline(Render::PipelineHandle) override {}
+    [[nodiscard]] std::vector<Render::UniformReflection> GetPipelineUniforms(
+        Render::PipelineHandle) const override {
+        return {};
+    }
+    [[nodiscard]] bool GetPipelineBinary(Render::PipelineHandle, std::vector<std::byte>&,
+                                         std::uint32_t&) const override {
+        return false;
+    }
+    [[nodiscard]] Render::PipelineHandle CreatePipelineFromBinary(
+        std::span<const std::byte>, std::uint32_t, const Render::PipelineBinaryDesc&) override {
+        return Render::PipelineHandle{1};
+    }
+    [[nodiscard]] std::unique_ptr<Render::ICommandBuffer> CreateCommandBuffer() override { return nullptr; }
+    void Submit(std::unique_ptr<Render::ICommandBuffer>) override {}
+    void Present() override {}
+    [[nodiscard]] bool IsUsable() const noexcept override { return true; }
+    [[nodiscard]] std::string_view GetBackendName() const noexcept override { return m_backendName; }
+
+private:
+    std::string_view m_backendName;
+};
+
+TEST(EngineCoreTest, CanSubmitRenderOffMainThread_EnforcesOpenGLAffinity) {
+    Threading::ThreadPool pool(2U);
+    BackendNameTestRenderDevice glDevice("OpenGL");
+    BackendNameTestRenderDevice vkDevice("Vulkan (M5b storage images)");
+    Render::NullRenderDevice nullDevice;
+
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(glDevice, true, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(glDevice, false, &pool));
+    EXPECT_TRUE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, true, &pool));
+    EXPECT_TRUE(EngineCore::CanSubmitRenderOffMainThread(nullDevice, true, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, false, &pool));
+    EXPECT_FALSE(EngineCore::CanSubmitRenderOffMainThread(vkDevice, true, nullptr));
+}
+
+TEST(EngineCoreTest, FrameRenderPacket_PreparesInLateUpdateAndResetsOnShutdown) {
+    EngineConfig config = MakeTestConfig();
+    config.multiThreadedRendering = true;
+    config.settingsFilePath = "ae_packet_test.aesettings";
+    config.projectSettingsFilePath = "ae_packet_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    Scene::IEntityManager& entityManager = engine.GetServices().GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = engine.GetServices().GetSceneGraph();
+    const Scene::Entity camera = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, camera, Scene::TransformComponent{});
+    entityManager.AddComponent<Scene::CameraComponent>(camera);
+    engine.SetActiveCamera(camera);
+
+    engine.TickFrame();
+
+    const EngineCore::FrameRenderPacket& packet = engine.GetLastFrameRenderPacket();
+    EXPECT_TRUE(packet.prepared);
+    EXPECT_EQ(packet.frameNumber, 1U);
+    EXPECT_EQ(packet.activeCamera, camera);
+    EXPECT_TRUE(packet.usableDevice);
+    EXPECT_TRUE(packet.multiThreadedSubmission);
+
+    engine.Shutdown();
+    EXPECT_FALSE(engine.GetLastFrameRenderPacket().prepared);
+    std::filesystem::remove("ae_packet_test.aesettings");
+    std::filesystem::remove("ae_packet_test.project.aesettings");
+}
+
+TEST(EngineCoreTest, ProfilerCapture_RecordsSpansCountersSnapshotAndFrameArenaReset) {
+    EngineConfig config = MakeTestConfig();
+    config.settingsFilePath = "ae_profiler_test.aesettings";
+    config.projectSettingsFilePath = "ae_profiler_test.project.aesettings";
+    EngineCore engine(config);
+    engine.Init();
+    ASSERT_TRUE(engine.Load());
+
+    ProfilerCapture capture;
+    ASSERT_TRUE(capture.Begin("engine-core-session", 1U).IsAccepted());
+    engine.SetProfilerCapture(&capture);
+    EXPECT_EQ(engine.GetProfilerCapture(), &capture);
+
+    Memory::IMemoryManager& memoryManager = engine.GetServices().GetMemoryManager();
+    void* scratch = memoryManager.GetFrameAllocator().Allocate(256U, 16U, __FILE__, __LINE__);
+    ASSERT_NE(scratch, nullptr);
+    EXPECT_GE(memoryManager.GetFrameArenaAllocatedBytes(), 256U);
+
+    engine.TickFrame();
+    // BeginFrame() flipped the double-buffered frame arena before frame work started.
+    EXPECT_EQ(memoryManager.GetFrameArenaAllocatedBytes(), 0U);
+    EXPECT_GE(memoryManager.GetFrameArenaPeakBytes(), 256U);
+
+    const DiagnosticCaptureBundle live = capture.Snapshot();
+    bool sawTick = false;
+    bool sawUpdate = false;
+    bool sawLateUpdate = false;
+    bool sawRender = false;
+    bool sawEndFrame = false;
+    for (const DiagnosticSpan& span : live.spans) {
+        if (span.name == "EngineCore::TickFrame") {
+            sawTick = true;
+        } else if (span.name == "EngineCore::Update") {
+            sawUpdate = true;
+        } else if (span.name == "EngineCore::LateUpdate") {
+            sawLateUpdate = true;
+        } else if (span.name == "EngineCore::Render") {
+            sawRender = true;
+        } else if (span.name == "EngineCore::EndFrame") {
+            sawEndFrame = true;
+        }
+    }
+    EXPECT_TRUE(sawTick);
+    EXPECT_TRUE(sawUpdate);
+    EXPECT_TRUE(sawLateUpdate);
+    EXPECT_TRUE(sawRender);
+    EXPECT_TRUE(sawEndFrame);
+    EXPECT_EQ(live.runtimeSnapshot.frameNumber, 1U);
+    EXPECT_GT(live.runtimeSnapshot.workerCount, 0U);
+
+    // Clearing explicit capture override falls back to ProfilerCapture::GetGlobalCapture().
+    engine.SetProfilerCapture(nullptr);
+    EXPECT_EQ(engine.GetProfilerCapture(), nullptr);
+    ProfilerCapture::SetGlobalCapture(&capture);
+    EXPECT_EQ(engine.GetProfilerCapture(), &capture);
+    engine.TickFrame();
+
+    const DiagnosticCaptureStopResult stopped = capture.End(1000000000000ULL);
+    ASSERT_TRUE(stopped.IsAccepted());
+    EXPECT_EQ(stopped.bundle.runtimeSnapshot.frameNumber, 2U);
+    EXPECT_FALSE(stopped.bundle.counters.empty());
+    ProfilerCapture::SetGlobalCapture(nullptr);
+
+    engine.Shutdown();
+    std::filesystem::remove("ae_profiler_test.aesettings");
+    std::filesystem::remove("ae_profiler_test.project.aesettings");
 }
 
 } // namespace

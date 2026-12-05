@@ -16,6 +16,7 @@
 #include "aabb.h"
 #include "vector3.h"
 #include "collider_world_aabb_cache.h"
+#include "convex_narrow_phase.h"
 #include "shape_narrow_phase.h"
 
 namespace AE::Physics {
@@ -74,17 +75,28 @@ struct AreaWorldAabbCache final {
     switch (collider.shapeType) {
     case Scene::ColliderShapeType::Sphere:
         return Detail::ComputeSphereAabbPenetration(
-            area.worldAabb, Math::Sphere{collider.worldAabb.GetCenter(), collider.shapeRadius});
+            area.worldAabb, Math::Sphere{collider.GetShapeOrigin(), collider.shapeRadius});
     case Scene::ColliderShapeType::Capsule:
         return Detail::ComputeCapsuleAabbPenetration(
             area.worldAabb, collider.shapeSegmentStart, collider.shapeSegmentEnd, collider.shapeRadius);
     case Scene::ColliderShapeType::Box:
         return Detail::ComputeOrientedBoxOrientedBoxPenetration(
             area.worldAabb.GetCenter(), area.worldAabb.GetExtents(), {},
-            collider.worldAabb.GetCenter(), collider.shapeHalfExtents, collider.shapeRotation);
-    default:
-        return Math::ComputePenetration(area.worldAabb, collider.worldAabb);
+            collider.GetShapeOrigin(), collider.shapeHalfExtents, collider.shapeRotation);
+    case Scene::ColliderShapeType::Cylinder:
+    case Scene::ColliderShapeType::ConvexHull:
+    case Scene::ColliderShapeType::Compound:
+    case Scene::ColliderShapeType::Heightfield: {
+        Detail::ColliderWorldAabb areaProxy{};
+        areaProxy.entity = area.entity;
+        areaProxy.worldAabb = area.worldAabb;
+        areaProxy.shapeType = Scene::ColliderShapeType::Box;
+        areaProxy.shapeHalfExtents = area.worldAabb.GetExtents();
+        areaProxy.shapeOrigin = area.worldAabb.GetCenter();
+        return Detail::ComputeColliderPairPenetration(areaProxy, collider);
     }
+    }
+    return std::nullopt;
 }
 
 } // namespace

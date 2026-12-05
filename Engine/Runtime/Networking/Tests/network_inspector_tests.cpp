@@ -577,7 +577,7 @@ TEST(NetworkInspectorTest, Prediction_TappedInputsAndStateDecode) {
     ASSERT_TRUE(tap.Establish(1000U));
 
     PredictedInput input;
-    input.move = Math::Vector3{0.5F, -1.25F, 2.0F};
+    input.move = Math::Vector3{0.25F, -0.5F, 0.75F};
     input.rise = 0.75F;
     input.jumpPressed = true;
     ASSERT_EQ(tap.client.Tick(input), 1U);

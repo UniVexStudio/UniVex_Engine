@@ -451,6 +451,7 @@ RenderOperationResult NullRenderDevice::SubmitWithSync(std::unique_ptr<ICommandB
 
 void NullRenderDevice::Present() {
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     ++m_impl->presentCallCount;
 }
 
@@ -587,6 +588,7 @@ RenderOperationResult NullRenderDevice::DestroyFence(FenceHandle handle) {
 }
 RenderOperationResult NullRenderDevice::WaitIdle() {
     CollectRetiredTextures();
+    CollectRetiredBuffers();
     return RenderOperationResult::Recorded;
 }
 RenderOperationResult NullRenderDevice::CreateSemaphore(const SemaphoreDesc &desc,

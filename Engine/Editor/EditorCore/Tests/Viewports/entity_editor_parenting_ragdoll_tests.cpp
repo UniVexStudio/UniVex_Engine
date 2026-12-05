@@ -7,6 +7,9 @@
 #include <filesystem>
 #include <vector>
 
+#include <chrono>
+#include <thread>
+
 #include <gtest/gtest.h>
 
 #include "Support/test_scratch.h"
@@ -22,6 +25,18 @@
 #include "skeleton_3d.h"
 
 namespace AE::Editor::Tests {
+
+namespace {
+void WaitForEntityEditorReady(Editor& editor) {
+    for (int attempt = 0; attempt < 5000 && editor.IsEntityEditorLoading(); ++attempt) {
+        editor.Tick();
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    editor.Tick();
+    EXPECT_FALSE(editor.IsEntityEditorLoading()) << "Entity Editor document did not finish loading";
+}
+} // namespace
+
 
 struct EditorAccess final {
     [[nodiscard]] static bool SetSelectedComponentProperty(Editor& editor, const Core::TypeMetadataEntry& entry,
@@ -94,6 +109,7 @@ TEST(EntityEditorParentingRagdollTest, CreateDocumentSceneObject_ParentsUnderSel
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity entityRoot = editor.GetEntityEditorRoot();
         ASSERT_NE(entityRoot, Scene::kInvalidEntity);
 
@@ -164,6 +180,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateAndPreview_StepsRagdollOnStudioFl
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity entityRoot = editor.GetEntityEditorRoot();
         ASSERT_NE(entityRoot, Scene::kInvalidEntity);
 
@@ -286,6 +303,7 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity entityRoot = editor.GetEntityEditorRoot();
 
         Scene::Entity ragdollEntity = Scene::kInvalidEntity;
@@ -323,8 +341,9 @@ TEST(EntityEditorParentingRagdollTest, EditingModeOrPreset_LeavesTheCapsulesOnTh
                     }
                     {
                         const Editor::EntityDocumentScope scope(editor);
-                        const auto modeValue = static_cast<Scene::RagdollMode>(mode);
-                        const auto presetValue = static_cast<Scene::RagdollQualityPreset>(preset);
+                        // The metadata setter reads a std::int64_t, so hand it exactly that, not a 1-byte enum.
+                        const std::int64_t modeValue = mode;
+                        const std::int64_t presetValue = preset;
                         static_cast<void>(EditorAccess::SetSelectedComponentProperty(editor, *entry,
                                                                                       property("mode"), &modeValue));
                         static_cast<void>(EditorAccess::SetSelectedComponentProperty(
@@ -398,6 +417,7 @@ TEST(EntityEditorParentingRagdollTest, SimulateWithEntityDrive_KeepsTheSkeletonS
         const auto created = editor.CreateContentCatalogueItem("character", content);
         ASSERT_TRUE(created.has_value());
         ASSERT_TRUE(editor.OpenEntityEditor(*created));
+        WaitForEntityEditorReady(editor);
         const Scene::Entity entityRoot = editor.GetEntityEditorRoot();
 
         Math::Vector3 skeletonBefore{};

@@ -489,6 +489,31 @@ void AudioSystem::Update(const float deltaSeconds) {
     const Math::Vector3 listenerRight =
         ComputeAudioListenerRight(m_impl->listenerForward, m_impl->listenerUp);
 
+    std::vector<AudioOcclusionQuery> pendingOcclusionQueries;
+    if (m_impl->occlusionProvider != nullptr) {
+        for (const auto& [handleValue, state] : m_impl->sources) {
+            static_cast<void>(handleValue);
+            if (!state.desc.spatial || !state.desc.occlusionEnabled) {
+                continue;
+            }
+            if (state.occlusionQueryTimer - stepSeconds <= 0.0F) {
+                AudioOcclusionQuery query;
+                query.listenerPosition = m_impl->listenerPosition;
+                query.sourcePosition = state.position;
+                query.listenerRight = listenerRight;
+                query.sourceEntity = state.desc.ownerEntity;
+                query.layerMask = state.desc.occlusionLayerMask;
+                pendingOcclusionQueries.push_back(query);
+            }
+        }
+    }
+    std::vector<float> batchedOcclusionAnswers(pendingOcclusionQueries.size(), 0.0F);
+    if (!pendingOcclusionQueries.empty()) {
+        m_impl->occlusionProvider->QueryOcclusionBatch(pendingOcclusionQueries,
+                                                       batchedOcclusionAnswers);
+    }
+    std::size_t batchedOcclusionCursor = 0U;
+
     for (auto& [handleValue, state] : m_impl->sources) {
         // A streaming source is pumped once per frame, before its parameters are pushed, so the
         // ring is as full as the device will allow when the callback next runs.
@@ -542,13 +567,7 @@ void AudioSystem::Update(const float deltaSeconds) {
             if (occludable) {
                 state.occlusionQueryTimer -= stepSeconds;
                 if (state.occlusionQueryTimer <= 0.0F) {
-                    AudioOcclusionQuery query;
-                    query.listenerPosition = m_impl->listenerPosition;
-                    query.sourcePosition = state.position;
-                    query.listenerRight = listenerRight;
-                    query.sourceEntity = state.desc.ownerEntity;
-                    query.layerMask = state.desc.occlusionLayerMask;
-                    const float answer = m_impl->occlusionProvider->QueryOcclusion(query);
+                    const float answer = batchedOcclusionAnswers[batchedOcclusionCursor++];
                     state.occlusionTarget =
                         std::isfinite(answer) ? std::clamp(answer, 0.0F, 1.0F) : 0.0F;
                     state.occlusionQueryTimer = kAudioOcclusionQueryIntervalSeconds;

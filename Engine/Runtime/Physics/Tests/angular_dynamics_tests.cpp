@@ -4,8 +4,11 @@
 
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 #include <gtest/gtest.h>
+
+#include "collider_component.h"
 
 namespace AE::Physics::Tests {
 namespace {
@@ -93,6 +96,46 @@ TEST(AngularDynamicsTest, AngularHelpers_RejectUnsafeOrNonFiniteInputs) {
     EXPECT_FALSE(ApplyAngularImpulse(
         Math::Vector3{std::numeric_limits<float>::infinity(), 0.0F, 0.0F},
         Math::Vector3{}, Math::Vector3{}).has_value());
+}
+
+TEST(AngularDynamicsTest, ShapeInverseInertia_SphereCylinderCapsuleCompoundAndTensorTransform) {
+    const auto sphereInv = ComputeSphereInverseInertia(5.0F, 2.0F);
+    ASSERT_TRUE(sphereInv.has_value());
+    // I = 2/5 * 5 * 4 = 8 => invI = 0.125
+    EXPECT_NEAR(sphereInv->x, 0.125F, 1.0e-5F);
+    EXPECT_NEAR(sphereInv->y, 0.125F, 1.0e-5F);
+
+    const auto cylInv = ComputeCylinderInverseInertia(4.0F, 1.0F, 2.0F);
+    ASSERT_TRUE(cylInv.has_value());
+    // Iy = 0.5 * 4 * 1 = 2 => invIy = 0.5; Ixz = 4/12 * (3 + 4) = 7/3 => invIxz = 3/7
+    EXPECT_NEAR(cylInv->y, 0.5F, 1.0e-5F);
+    EXPECT_NEAR(cylInv->x, 3.0F / 7.0F, 1.0e-5F);
+
+    const auto capInv = ComputeCapsuleInverseInertiaForHeight(1.0F, 1.0F, 2.0F);
+    ASSERT_TRUE(capInv.has_value());
+    EXPECT_NEAR(capInv->x, 2.5F, 1.0e-4F); // Degenerate height = 2r matches sphere 1/(0.4 * 1 * 1) = 2.5
+
+    Scene::ColliderComponent compound{};
+    compound.shapeType = Scene::ColliderShapeType::Compound;
+    compound.compoundChildren = {
+        Scene::CompoundChildCollider{Scene::ColliderShapeType::Box, {-1.0F, 0.0F, 0.0F}, {},
+                                     {0.5F, 0.5F, 0.5F}, 0.5F, 1.0F},
+        Scene::CompoundChildCollider{Scene::ColliderShapeType::Box, {1.0F, 0.0F, 0.0F}, {},
+                                     {0.5F, 0.5F, 0.5F}, 0.5F, 1.0F},
+    };
+    const auto compInv = ComputeColliderInverseInertia(2.0F, compound);
+    ASSERT_TRUE(compInv.has_value());
+    // Both mass-1 boxes shifted +-1 along X increase Iy and Iz significantly vs Ix!
+    EXPECT_GT(compInv->x, compInv->y);
+    EXPECT_GT(compInv->x, compInv->z);
+
+    Math::Quaternion rot90Z{};
+    ASSERT_TRUE(Math::TryMakeAxisAngle({0.0F, 0.0F, 1.0F}, std::numbers::pi_v<float> * 0.5F, rot90Z));
+    const InverseInertiaTensor worldT =
+        TransformWorldInverseInertia(rot90Z, Math::Vector3{2.0F, 4.0F, 8.0F});
+    const Math::Vector3 result = MultiplyInverseInertia(worldT, Math::Vector3{1.0F, 0.0F, 0.0F});
+    // Local Y rotated 90 deg around Z points along world X -> m00 should match local invIy (4.0)
+    EXPECT_NEAR(result.x, 4.0F, 1.0e-4F);
 }
 
 } // namespace

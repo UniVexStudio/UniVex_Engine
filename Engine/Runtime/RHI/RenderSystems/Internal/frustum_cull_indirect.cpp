@@ -39,9 +39,7 @@ constexpr std::size_t kFrustumPlaneCount = 6U;
 /// has not written it yet. A caller recording an indirect draw immediately afterwards would
 /// otherwise draw with whatever instanceCount the buffer held before.
 void FlushComputeSubmission(IRenderDevice& device) {
-    if (device.GetBackendName().starts_with("Vulkan")) {
-        device.Present();
-    }
+    static_cast<void>(device.FlushPendingWork());
 }
 
 } // namespace
@@ -168,6 +166,20 @@ bool FrustumCullIndirect::EnsureBufferCapacity(const std::size_t boxCount) {
 bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
                                         const Math::Frustum& frustum,
                                         const DrawIndexedIndirectCommand& meshParams) {
+    return PrepareImpl(boxes, frustum, meshParams, nullptr);
+}
+
+bool FrustumCullIndirect::RecordPrepare(ICommandBuffer& commandBuffer,
+                                        const std::span<const Math::Aabb> boxes,
+                                        const Math::Frustum& frustum,
+                                        const DrawIndexedIndirectCommand& meshParams) {
+    return PrepareImpl(boxes, frustum, meshParams, &commandBuffer);
+}
+
+bool FrustumCullIndirect::PrepareImpl(const std::span<const Math::Aabb> boxes,
+                                            const Math::Frustum& frustum,
+                                            const DrawIndexedIndirectCommand& meshParams,
+                                            ICommandBuffer* const externalCommands) {
     ++m_diagnostics.cullsRequested;
 
     if (!IsReady()) {
@@ -273,22 +285,34 @@ bool FrustumCullIndirect::Prepare(const std::span<const Math::Aabb> boxes,
         return false;
     }
 
-    std::unique_ptr<ICommandBuffer> commands = m_device.CreateCommandBuffer();
-    if (commands == nullptr) {
-        m_computeSystem.ClearQueue();
-        ++m_diagnostics.uploadFailures;
-        AE_WARNING("FrustumCullIndirect could not create a command buffer for its dispatch.");
-        return false;
+    if (externalCommands != nullptr) {
+        const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*externalCommands);
+        if (recorded == 0U) {
+            ++m_diagnostics.cullsRejected;
+            return false;
+        }
+        static_cast<void>(externalCommands->MemoryBarrier(
+            MemoryBarrierMask::ShaderStorage | MemoryBarrierMask::IndirectCommands));
+    } else {
+        std::unique_ptr<ICommandBuffer> commands = m_device.CreateCommandBuffer();
+        if (commands == nullptr) {
+            m_computeSystem.ClearQueue();
+            ++m_diagnostics.uploadFailures;
+            AE_WARNING("FrustumCullIndirect could not create a command buffer for its dispatch.");
+            return false;
+        }
+        const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
+        if (recorded == 0U) {
+            ++m_diagnostics.cullsRejected;
+            AE_WARNING("FrustumCullIndirect recorded no dispatch; the draw command still holds a "
+                        "zero instance count.");
+            return false;
+        }
+        static_cast<void>(commands->MemoryBarrier(
+            MemoryBarrierMask::ShaderStorage | MemoryBarrierMask::IndirectCommands));
+        m_device.Submit(std::move(commands));
+        FlushComputeSubmission(m_device);
     }
-    const std::size_t recorded = m_computeSystem.ExecuteQueuedDispatches(*commands);
-    if (recorded == 0U) {
-        ++m_diagnostics.cullsRejected;
-        AE_WARNING("FrustumCullIndirect recorded no dispatch; the draw command still holds a "
-                    "zero instance count.");
-        return false;
-    }
-    m_device.Submit(std::move(commands));
-    FlushComputeSubmission(m_device);
 
     // Note what does NOT happen here: no readback. The result stays on the GPU, which is the whole
     // reason this class exists next to FrustumCullCompute.

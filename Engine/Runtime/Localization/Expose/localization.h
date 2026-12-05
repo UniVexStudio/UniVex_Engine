@@ -3,9 +3,11 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -37,13 +39,15 @@ inline constexpr std::size_t kMaximumTranslationsPerTable = 65536U;
 /// silently become a locale nothing will ever have translations for.
 [[nodiscard]] std::optional<Locale> TryParseLocale(std::string_view tag);
 
-/// One locale's translations: keys to display strings.
+/// One locale's translations: keys to display strings (O(1) hashed lookup/insert).
 class StringTable final {
 public:
     StringTable() = default;
     explicit StringTable(Locale locale) : m_locale(std::move(locale)) {}
 
     [[nodiscard]] const Locale& GetLocale() const noexcept { return m_locale; }
+
+    void Reserve(const std::size_t count) { m_translations.reserve(count); }
 
     /// Adds or replaces one translation. Returns false without mutation for an empty or oversized
     /// key, an oversized value, or a table already at capacity.
@@ -55,13 +59,16 @@ public:
     [[nodiscard]] std::size_t GetTranslationCount() const noexcept { return m_translations.size(); }
 
 private:
-    struct Translation final {
-        std::string key;
-        std::string value;
+    struct TransparentStringHash final {
+        using is_transparent = void;
+        [[nodiscard]] std::size_t operator()(const std::string_view key) const noexcept {
+            return std::hash<std::string_view>{}(key);
+        }
     };
 
     Locale m_locale;
-    std::vector<Translation> m_translations;
+    std::unordered_map<std::string, std::string, TransparentStringHash, std::equal_to<>>
+        m_translations;
 };
 
 /// Parses a string table from a JSON document: one flat object mapping each key to its display

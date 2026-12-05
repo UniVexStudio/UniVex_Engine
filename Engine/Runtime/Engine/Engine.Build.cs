@@ -11,6 +11,7 @@ public class EngineModule : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[] {
             "Platform",
             "Logging",
+            "Diagnostics",
             "Utilities",
             "Events",
             "Memory",

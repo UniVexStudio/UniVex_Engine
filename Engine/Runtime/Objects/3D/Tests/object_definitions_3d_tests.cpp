@@ -1773,24 +1773,30 @@ TEST_F(Object3DDefinitionsTest, VisibleOnScreenNotifier3DTracksCameraFrustumTran
     // Place in front of default camera (looking down -Z).
     setWorldPosition(notifierEntity, Math::Vector3{0.0F, 0.0F, -5.0F});
     EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
-    const auto& state1 =
-        entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
-    EXPECT_TRUE(state1.isOnScreen);
-    EXPECT_TRUE(state1.enteredScreenThisFrame);
-    EXPECT_FALSE(state1.exitedScreenThisFrame);
+    {
+        const auto& state1 =
+            entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
+        EXPECT_TRUE(state1.isOnScreen);
+        EXPECT_TRUE(state1.enteredScreenThisFrame);
+        EXPECT_FALSE(state1.exitedScreenThisFrame);
 
-    // Second frame still visible: entered pulse clears.
-    EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
-    EXPECT_TRUE(state1.isOnScreen);
-    EXPECT_FALSE(state1.enteredScreenThisFrame);
-    EXPECT_FALSE(state1.exitedScreenThisFrame);
+        // Second frame still visible: entered pulse clears.
+        EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 1U);
+        EXPECT_TRUE(state1.isOnScreen);
+        EXPECT_FALSE(state1.enteredScreenThisFrame);
+        EXPECT_FALSE(state1.exitedScreenThisFrame);
+    }
 
     // Move behind the camera (+Z): exits frustum.
+    // Re-acquire after setWorldPosition because RemoveComponent/AddComponent migrates the entity out
+    // of its previous ArchetypeChunk and frees the old storage reference.
     setWorldPosition(notifierEntity, Math::Vector3{0.0F, 0.0F, 20.0F});
     EXPECT_EQ(UpdateVisibleOnScreenNotifier3DObjects(entityManager, &frustum), 0U);
-    EXPECT_FALSE(state1.isOnScreen);
-    EXPECT_FALSE(state1.enteredScreenThisFrame);
-    EXPECT_TRUE(state1.exitedScreenThisFrame);
+    const auto& state2 =
+        entityManager.GetComponent<VisibleOnScreenNotifier3DComponent>(notifierEntity);
+    EXPECT_FALSE(state2.isOnScreen);
+    EXPECT_FALSE(state2.enteredScreenThisFrame);
+    EXPECT_TRUE(state2.exitedScreenThisFrame);
 }
 
 TEST_F(Object3DDefinitionsTest, Path3DAndPathFollow3DSampleAndStepFollowerTransform) {
@@ -2070,6 +2076,40 @@ TEST_F(Object3DDefinitionsTest, Joint3DDefinitionsSyncWithPhysicsConstraintSyste
     const auto& hingeState = entityManager.GetComponent<Joint3DComponent>(hingeEntity);
     EXPECT_TRUE(hingeState.solvedLastStep);
     EXPECT_GT(hingeState.lastAppliedAngularSpeedDeltaRadians, 0.0F);
+}
+
+TEST_F(Object3DDefinitionsTest, Joint3DHingeForwardsMotorAndLimitsIntoPhysicsConstraintSolver) {
+    const Entity anchorBody = CreateEntity();
+    Rigid3DObjectDefinition anchorDef{};
+    anchorDef.body.mass = 1.0F;
+    anchorDef.body.isKinematic = true;
+    anchorDef.body.inverseInertia = {};
+    ApplyRigid3DObjectDefinition(entityManager, anchorBody, anchorDef);
+
+    const Entity rotorBody = CreateEntity();
+    Rigid3DObjectDefinition rotorDef{};
+    rotorDef.body.mass = 1.0F;
+    rotorDef.body.isKinematic = false;
+    rotorDef.body.inverseInertia = Math::Vector3{1.0F, 1.0F, 1.0F};
+    ApplyRigid3DObjectDefinition(entityManager, rotorBody, rotorDef);
+
+    const Entity hingeEntity = CreateEntity();
+    HingeJoint3DObjectDefinition hingeDef{};
+    hingeDef.joint.nodeA = anchorBody;
+    hingeDef.joint.nodeB = rotorBody;
+    hingeDef.joint.axis = Math::Vector3{0.0F, 1.0F, 0.0F};
+    hingeDef.joint.motorEnabled = true;
+    hingeDef.joint.motorTargetVelocity = 3.0F;
+    hingeDef.joint.motorMaxImpulse = 20.0F;
+    hingeDef.joint.limitsEnabled = true;
+    hingeDef.joint.lowerLimit = -1.0F;
+    hingeDef.joint.upperLimit = 1.0F;
+    ApplyHingeJoint3DObjectDefinition(entityManager, hingeEntity, hingeDef);
+
+    EXPECT_EQ(UpdateJoint3DObjects(entityManager, sceneGraph, 0.1F), 1U);
+    const auto& rotorRigid = entityManager.GetComponent<Rigid3DComponent>(rotorBody);
+    EXPECT_GT(rotorRigid.angularVelocity.y, 1.0F);
+    EXPECT_LE(rotorRigid.angularVelocity.y, 3.05F);
 }
 
 TEST_F(Object3DDefinitionsTest, MultiMeshInstance3DSprite3DAnimatedSprite3DAndLabel3DExtendSurfaceInstanceBase) {

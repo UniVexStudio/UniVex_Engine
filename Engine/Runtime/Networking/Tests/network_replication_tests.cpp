@@ -1320,5 +1320,65 @@ TEST(NetworkReplicationTest, Ownership_EarlierClockUpdateDoesNotUnderflowTimeout
     EXPECT_EQ(harness.b.Stats().transfersTimedOut, 0U);
 }
 
+TEST(NetworkReplicationTest, MultiplexedSession_RespectsChannelPayloadBudget) {
+    // Probe the largest string property fitting an unmultiplexed payload (1199 bytes) so
+    // sending that exact value over a multiplexed channel exceeds 1198 bytes and is cleanly skipped.
+    std::size_t maxUnmuxedLen = 0U;
+    for (std::size_t len = kSessionMaximumChannelPayloadBytes - 32U;
+         len <= kSessionMaximumPayloadBytes; ++len) {
+        ReplicationHarness probe = MakeReplicators();
+        probe.RegisterMirrored(1U);
+        ASSERT_TRUE(probe.Establish(1000U));
+        if (!probe.a.SetProperty(1U, 1U, Blueprint::Value{std::string(len, 'p')})) {
+            continue;
+        }
+        probe.UpdateBoth(1100U);
+        if (probe.a.Stats().propertyFramesSent == 1U) {
+            maxUnmuxedLen = len;
+        }
+    }
+    ASSERT_GT(maxUnmuxedLen, 0U);
+
+    LoopbackTransportPair pair = CreateLoopbackTransportPair(256U);
+    NetworkSession sessA(SessionRole::Client, std::make_unique<LoopbackEndpoint>(pair.a));
+    NetworkSession sessB(SessionRole::Server, std::make_unique<LoopbackEndpoint>(pair.b));
+    ASSERT_TRUE(sessA.EnableMultiplexing());
+    ASSERT_TRUE(sessB.EnableMultiplexing());
+    NetworkReplicator repA(sessA, 4U, kDefaultReplicationIntervalMs);
+    NetworkReplicator repB(sessB, 4U, kDefaultReplicationIntervalMs);
+
+    Math::Vector3 pos{};
+    Blueprint::Value received;
+    int applyCount = 0;
+    ASSERT_TRUE(repA.RegisterEntity(1U, [&]() { return pos; }, [&](const Math::Vector3&) {}));
+    ASSERT_TRUE(repB.RegisterEntity(1U, [&]() { return pos; }, [&](const Math::Vector3&) {}));
+    ASSERT_TRUE(repB.RegisterProperty(1U, 1U, [&](const Blueprint::Value& v) {
+        received = v;
+        ++applyCount;
+    }));
+    ASSERT_TRUE(repA.Session().Connect(1000U));
+    repA.Update(1000U);
+    repB.Update(1000U);
+    repA.Update(1000U);
+    repB.Update(1000U);
+    ASSERT_EQ(repA.Session().State(), SessionState::Established);
+
+    // One-byte over multiplexed channel budget -> refused before sending a truncated/failed frame.
+    ASSERT_TRUE(repA.SetProperty(1U, 1U, Blueprint::Value{std::string(maxUnmuxedLen, 'p')}));
+    repA.Update(1200U);
+    repB.Update(1200U);
+    EXPECT_EQ(repA.Stats().propertyFramesSent, 0U);
+    EXPECT_GT(repA.Stats().propertiesTruncated, 0U);
+    EXPECT_EQ(applyCount, 0);
+
+    // Fits within 1198-byte channel payload -> sent and applied cleanly.
+    ASSERT_TRUE(repA.SetProperty(1U, 1U, Blueprint::Value{std::string(maxUnmuxedLen - 1U, 'q')}));
+    repA.Update(1400U);
+    repB.Update(1400U);
+    EXPECT_EQ(repA.Stats().propertyFramesSent, 1U);
+    EXPECT_EQ(applyCount, 1);
+    EXPECT_EQ(received, Blueprint::Value{std::string(maxUnmuxedLen - 1U, 'q')});
+}
+
 } // namespace
 } // namespace AE::Network::Tests

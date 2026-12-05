@@ -13,6 +13,7 @@
 
 #include <gtest/gtest.h>
 
+#include "blueprint_bytecode_cache.h"
 #include "blueprint_codegen.h"
 #include "blueprint_compiler.h"
 #include "blueprint_host_description.h"
@@ -558,6 +559,43 @@ TEST(BlueprintNativeTest, HostDescriptionsParseAndReportTheirMistakes) {
     EXPECT_EQ(error, "line 2: expected 'function <name>(<types>) -> <type>'");
     EXPECT_FALSE(DescribedHost::Parse("signal x\n", error).has_value());
     EXPECT_EQ(error, "line 1: expected 'property', 'function' or 'event'");
+}
+
+TEST(BlueprintNativeTest, BytecodeCacheRoundTripsProgramAndDetectsCorruption) {
+    FakeHost host;
+    const auto program = CompileOrFail(ReadNativeScript("math.bpn"), host);
+    ASSERT_NE(program, nullptr);
+
+    std::vector<std::uint8_t> bytes;
+    ASSERT_TRUE(SerializeBlueprintBytecode(*program, bytes));
+    ASSERT_GE(bytes.size(), 16U);
+    EXPECT_EQ(bytes[0], static_cast<std::uint8_t>('A'));
+    EXPECT_EQ(bytes[1], static_cast<std::uint8_t>('E'));
+    EXPECT_EQ(bytes[2], static_cast<std::uint8_t>('B'));
+    EXPECT_EQ(bytes[3], static_cast<std::uint8_t>('C'));
+
+    BlueprintBytecodeCache cache;
+    const std::uint64_t key = GetProgramFingerprint(*program);
+    ASSERT_TRUE(cache.Store(key, *program));
+    EXPECT_TRUE(cache.Contains(key));
+    EXPECT_EQ(cache.Size(), 1U);
+
+    std::shared_ptr<const Program> loaded;
+    ASSERT_TRUE(cache.Load(key, loaded));
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(GetProgramFingerprint(*loaded), key);
+
+    BlueprintInstance instance(loaded, host, Execution::Interpreted);
+    const std::array<Value, 1> arg{std::int64_t{10}};
+    const std::optional<Value> result = instance.Call("fib", arg);
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(std::get<std::int64_t>(*result), 55);
+
+    // Corrupt magic and verify rejection.
+    bytes[0] = static_cast<std::uint8_t>('X');
+    std::shared_ptr<const Program> bad;
+    EXPECT_FALSE(DeserializeBlueprintBytecode(bytes, bad));
+    EXPECT_EQ(bad, nullptr);
 }
 
 } // namespace

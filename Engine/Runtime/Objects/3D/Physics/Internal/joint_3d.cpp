@@ -174,6 +174,12 @@ std::size_t UpdateJoint3DObjects(IEntityManager& entityManager, ISceneGraph& sce
                 hinge.firstAnchor = joint.anchorA;
                 hinge.secondAnchor = joint.anchorB;
                 hinge.worldAxis = Math::Normalize(joint.axis);
+                hinge.enableLimits = joint.limitsEnabled;
+                hinge.lowerLimitRadians = joint.lowerLimit;
+                hinge.upperLimitRadians = joint.upperLimit;
+                hinge.enableMotor = joint.motorEnabled;
+                hinge.motorTargetVelocity = joint.motorTargetVelocity;
+                hinge.maxMotorTorque = joint.motorMaxImpulse;
                 if (constraintSystem.AddHingeConstraint(hinge).IsAccepted()) {
                     activeJoints.push_back(entity);
                 }
@@ -193,8 +199,10 @@ std::size_t UpdateJoint3DObjects(IEntityManager& entityManager, ISceneGraph& sce
     if (activeJoints.empty()) {
         return 0U;
     }
-    const Physics::PhysicsConstraintSolveResult solveResult =
-        constraintSystem.Solve(entityManager, sceneGraph);
+    const float effectiveStep = deltaTimeSeconds > 0.0F ? deltaTimeSeconds : (1.0F / 60.0F);
+    const Physics::PhysicsConstraintSolveResult solveResult = constraintSystem.Solve(
+        entityManager, sceneGraph, Physics::PhysicsConstraintSystem::kMaximumSolverIterations,
+        effectiveStep);
     for (const Entity jointEntity : activeJoints) {
         Joint3DComponent& joint = entityManager.GetComponent<Joint3DComponent>(jointEntity);
         joint.solvedLastStep = solveResult.islandPlanValid;

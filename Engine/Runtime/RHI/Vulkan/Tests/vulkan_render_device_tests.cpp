@@ -16,6 +16,7 @@
 
 
 #include "vulkan_render_device.h"
+#include "vulkan_pipeline_cache_blob.h"
 
 #include <gtest/gtest.h>
 
@@ -24,6 +25,9 @@
 #include <cstdlib>
 #include <cstdint>
 #include <cstring>
+#include <cstddef>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <span>
@@ -134,13 +138,10 @@ protected:
             windowManager->IsValid() && !windowManager->GetRequiredVulkanInstanceExtensions().empty();
         if (windowHasVulkanWsi) {
             device = VulkanRenderDevice::Create(*windowManager);
-        } else {
-            // Real-device path B: displayless host (CI without Xvfb, containers, servers) or a
-            // window whose platform cannot present through Vulkan — the engine's self-contained
-            // headless factory builds the identical device over a VK_EXT_headless_surface instead
-            // of skipping. The window manager is dropped: the device owns no window in this mode,
-            // and every pixel assertion below reads the headless swapchain exactly as it would
-            // the windowed one.
+        }
+        if (device == nullptr) {
+            // Real-device path B: displayless host or Xvfb display lacking DRI3 Vulkan WSI —
+            // fall back cleanly to VK_EXT_headless_surface instead of skipping all tests.
             windowManager.reset();
             device = VulkanRenderDevice::CreateHeadless();
         }
@@ -6004,15 +6005,28 @@ TEST_F(VulkanRenderDeviceTest, SubmitWaitBlocksTheQueueUntilHostSignal) {
     commandBuffer->BeginRenderPass(RenderPassDesc{});
     commandBuffer->EndRenderPass();
     ASSERT_EQ(device->SubmitWithSync(std::move(commandBuffer), SubmitDesc{waits, signals}), Result::Success);
-    device->Present();
-    ASSERT_TRUE(device->IsUsable());
-    // The queue is parked on `gate` reaching 5; `done` cannot move until then.
-    EXPECT_EQ(device->WaitSemaphore(done, 1U, 100'000'000ULL), Result::TimedOut)
-        << "the signal must not happen before the wait is satisfied";
+
+    // Keep the host release on another thread: a WSI present call may wait for the queued
+    // render-finished signal, so the test must not depend on Present returning first.
+    Result blockedWaitResult = Result::SystemError;
+    Result counterResult = Result::SystemError;
+    Result hostSignalResult = Result::SystemError;
     std::uint64_t counter = 99U;
-    ASSERT_EQ(device->GetSemaphoreCounter(done, counter), Result::Success);
+    std::thread hostSignaler([&] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        blockedWaitResult = device->WaitSemaphore(done, 1U, 100'000'000ULL);
+        counterResult = device->GetSemaphoreCounter(done, counter);
+        hostSignalResult = device->SignalSemaphore(gate, 5U);
+    });
+
+    device->Present();
+    hostSignaler.join();
+    ASSERT_TRUE(device->IsUsable());
+    EXPECT_EQ(blockedWaitResult, Result::TimedOut)
+        << "the dependent signal must remain blocked until the host releases the gate";
+    ASSERT_EQ(counterResult, Result::Success);
     EXPECT_EQ(counter, 0U);
-    ASSERT_EQ(device->SignalSemaphore(gate, 5U), Result::Success) << "host signal releases the queue";
+    ASSERT_EQ(hostSignalResult, Result::Success) << "host signal releases the queue";
     EXPECT_EQ(device->WaitSemaphore(done, 1U, 5'000'000'000ULL), Result::Success);
     ASSERT_EQ(device->GetSemaphoreCounter(done, counter), Result::Success);
     EXPECT_EQ(counter, 1U);
@@ -6776,6 +6790,529 @@ TEST_F(VulkanRenderDeviceTest,
     device->DestroyPipeline(ssboPipeline);
     device->DestroyShader(ssboFs);
     device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, GpuMemoryPool_SubAllocationCoalescesSmallBuffers) {
+    constexpr std::size_t kBufferCount = 32U;
+    constexpr std::uint64_t kBufferBytes = 4096U;
+    std::vector<BufferHandle> handles;
+    handles.reserve(kBufferCount);
+
+    for (std::size_t index = 0U; index < kBufferCount; ++index) {
+        BufferDesc desc{};
+        desc.sizeBytes = kBufferBytes;
+        desc.usage = BufferUsage::Uniform;
+        desc.memory = BufferMemory::Upload;
+        std::array<std::byte, kBufferBytes> seed{};
+        seed[0] = static_cast<std::byte>(index + 1U);
+        const BufferHandle handle = device->CreateBuffer(desc, seed);
+        ASSERT_NE(handle, kInvalidBufferHandle) << "buffer " << index << " must succeed";
+        handles.push_back(handle);
+    }
+
+    EXPECT_LE(device->GetPooledMemorySlabCount(), 2U)
+        << "32 x 4KiB pooled buffers must share slabs rather than issuing 32 vkAllocateMemory calls";
+
+    // Free every even buffer (leaving fragmented ranges) and allocate larger buffers to prove
+    // coalescing and reuse inside the existing slab without growing slab count.
+    for (std::size_t index = 0U; index < kBufferCount; index += 2U) {
+        device->DestroyBuffer(handles[index]);
+        handles[index] = kInvalidBufferHandle;
+    }
+    const std::size_t slabsAfterFree = device->GetPooledMemorySlabCount();
+    for (std::size_t index = 0U; index < kBufferCount; index += 2U) {
+        BufferDesc desc{};
+        desc.sizeBytes = kBufferBytes;
+        desc.usage = BufferUsage::Uniform;
+        desc.memory = BufferMemory::Upload;
+        handles[index] = device->CreateBuffer(desc);
+        ASSERT_NE(handles[index], kInvalidBufferHandle);
+    }
+    EXPECT_EQ(device->GetPooledMemorySlabCount(), slabsAfterFree);
+
+    // Distinct sub-allocations in the same slab retain independent host-mapped contents.
+    for (std::size_t index = 1U; index < kBufferCount; index += 2U) {
+        std::array<std::byte, 4> readBack{};
+        ASSERT_TRUE(device->ReadbackBuffer(handles[index], readBack, 0U));
+        EXPECT_EQ(readBack[0], static_cast<std::byte>(index + 1U));
+    }
+
+    for (const BufferHandle handle : handles) {
+        device->DestroyBuffer(handle);
+    }
+}
+
+TEST_F(VulkanRenderDeviceTest, MultiFrameInFlight_StaggeredPresentAndDeferredDestructionDoesNotCorrupt) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    ASSERT_NE(pipeline, kInvalidPipelineHandle);
+
+    auto makeTriangleVb = [&](const float r, const float g, const float b) {
+        const float verts[18] = {
+            -0.8F, -0.8F, 0.0F, r, g, b,
+             0.8F, -0.8F, 0.0F, r, g, b,
+             0.0F,  0.8F, 0.0F, r, g, b,
+        };
+        BufferDesc desc{};
+        desc.sizeBytes = sizeof(verts);
+        desc.usage = BufferUsage::Vertex;
+        return device->CreateBuffer(
+            desc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(verts), sizeof(verts)));
+    };
+
+    const BufferHandle vbRed = makeTriangleVb(1.0F, 0.0F, 0.0F);
+    const BufferHandle vbGreen = makeTriangleVb(0.0F, 1.0F, 0.0F);
+    ASSERT_NE(vbRed, kInvalidBufferHandle);
+    ASSERT_NE(vbGreen, kInvalidBufferHandle);
+
+    // Frame 0: submit & Present red triangle (leaves slot 0 in flight on return), then destroy vbRed
+    // WITHOUT WaitIdle() before rendering multiple subsequent staggered frames.
+    auto drawTriangle = [&](const BufferHandle vb) {
+        auto cmd = device->CreateCommandBuffer();
+        RenderPassDesc passDesc{};
+        passDesc.colorLoadOp = LoadOp::Clear;
+        passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+        cmd->BeginRenderPass(passDesc);
+        cmd->BindPipeline(pipeline);
+        cmd->BindVertexBuffer(vb);
+        cmd->Draw(3U);
+        cmd->EndRenderPass();
+        device->Submit(std::move(cmd));
+        device->Present();
+    };
+
+    drawTriangle(vbRed);
+    device->DestroyBuffer(vbRed); // must retire cleanly without WaitIdle() stalling or UAF
+
+    for (int frame = 0; frame < 4; ++frame) {
+        drawTriangle(vbGreen);
+        ASSERT_TRUE(device->IsUsable());
+    }
+
+    std::vector<std::byte> pixels;
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    static_cast<void>(device->ReadbackLatestPresentedImage(pixels, width, height));
+    ASSERT_GT(width, 0U);
+    ASSERT_GT(height, 0U);
+    pixels.resize(static_cast<std::size_t>(width) * height * 4U);
+    ASSERT_TRUE(device->ReadbackLatestPresentedImage(pixels, width, height));
+    const auto center = ChannelAtNdc(pixels, width, height, 0.0F, 0.0F);
+    EXPECT_LT(center[0], 40);
+    EXPECT_GT(center[1], 200);
+    EXPECT_LT(center[2], 40);
+
+    device->DestroyBuffer(vbGreen);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, ComputePipeline_SamplesTexturesAndFlushPendingWorkPreservesPresentEpoch) {
+    // Part 1: combined sampler2D in compute shader + FlushPendingWork preserves PresentEpoch.
+    ShaderDesc compDesc{};
+    compDesc.stage = ShaderStage::Compute;
+    compDesc.sourceCode = kSampleTextureComputeSpirv;
+    std::string infoLog;
+    const ShaderHandle compShader = device->CreateShader(compDesc, &infoLog);
+    ASSERT_NE(compShader, kInvalidShaderHandle) << infoLog;
+
+    ComputePipelineDesc compPipeDesc{};
+    compPipeDesc.computeShader = compShader;
+    const PipelineHandle compPipe = device->CreateComputePipeline(compPipeDesc, &infoLog);
+    ASSERT_NE(compPipe, kInvalidPipelineHandle) << infoLog;
+
+    const std::uint8_t texelBytes[4] = {128U, 64U, 32U, 255U};
+    TextureDesc texDesc{};
+    texDesc.width = 1U;
+    texDesc.height = 1U;
+    texDesc.format = TextureFormat::RGBA8Unorm;
+    texDesc.usage = TextureUsage::Sampled;
+    const TextureHandle srcTex = device->CreateTexture(
+        texDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(texelBytes), 4U));
+    ASSERT_NE(srcTex, kInvalidTextureHandle);
+
+    BufferDesc outDesc{};
+    outDesc.sizeBytes = sizeof(float) * 4U;
+    outDesc.usage = BufferUsage::Storage;
+    outDesc.memory = BufferMemory::Upload;
+    const BufferHandle outBuf = device->CreateBuffer(outDesc);
+    ASSERT_NE(outBuf, kInvalidBufferHandle);
+
+    const std::uint64_t epochBefore = device->GetPresentEpoch();
+    {
+        auto cmd = device->CreateCommandBuffer();
+        cmd->BindPipeline(compPipe);
+        cmd->BindTexture(srcTex, 0U);
+        cmd->BindStorageBuffer(outBuf, 0U);
+        cmd->Dispatch(1U, 1U, 1U);
+        device->Submit(std::move(cmd));
+    }
+    ASSERT_EQ(device->FlushPendingWork(), RenderOperationResult::Success);
+    EXPECT_EQ(device->GetPresentEpoch(), epochBefore)
+        << "FlushPendingWork must execute compute queues without advancing swapchain PresentEpoch";
+
+    std::array<std::byte, sizeof(float) * 4U> rawOut{};
+    ASSERT_TRUE(device->ReadbackBuffer(outBuf, rawOut, 0U));
+    float rgba[4]{};
+    std::memcpy(rgba, rawOut.data(), sizeof(rgba));
+    EXPECT_NEAR(rgba[0], 128.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[1], 64.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[2], 32.0F / 255.0F, 0.02F);
+    EXPECT_NEAR(rgba[3], 1.0F, 0.02F);
+
+    // Part 2: separate texture2D + sampler binding in compute shader.
+    ShaderDesc sepCompDesc{};
+    sepCompDesc.stage = ShaderStage::Compute;
+    sepCompDesc.sourceCode = kSeparateSampleTextureComputeSpirv;
+    const ShaderHandle sepShader = device->CreateShader(sepCompDesc, &infoLog);
+    ASSERT_NE(sepShader, kInvalidShaderHandle) << infoLog;
+    ComputePipelineDesc sepPipeDesc{};
+    sepPipeDesc.computeShader = sepShader;
+    const PipelineHandle sepPipe = device->CreateComputePipeline(sepPipeDesc, &infoLog);
+    ASSERT_NE(sepPipe, kInvalidPipelineHandle) << infoLog;
+
+    SamplerDesc pointSamplerDesc{};
+    pointSamplerDesc.minFilter = SamplerFilter::Point;
+    pointSamplerDesc.magFilter = SamplerFilter::Point;
+    pointSamplerDesc.mipMode = SamplerMipMode::None;
+    const SamplerHandle pointSampler = device->CreateSampler(pointSamplerDesc);
+    ASSERT_NE(pointSampler, kInvalidSamplerHandle);
+
+    const std::uint8_t cyanBytes[4] = {0U, 255U, 255U, 255U};
+    const TextureHandle cyanTex = device->CreateTexture(
+        texDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(cyanBytes), 4U));
+    ASSERT_NE(cyanTex, kInvalidTextureHandle);
+    {
+        auto cmd = device->CreateCommandBuffer();
+        cmd->BindPipeline(sepPipe);
+        cmd->BindTexture(cyanTex, 0U);
+        cmd->BindSampler(pointSampler, 0U);
+        cmd->BindStorageBuffer(outBuf, 0U);
+        cmd->Dispatch(1U, 1U, 1U);
+        device->Submit(std::move(cmd));
+    }
+    ASSERT_EQ(device->FlushPendingWork(), RenderOperationResult::Success);
+    EXPECT_EQ(device->GetPresentEpoch(), epochBefore);
+
+    ASSERT_TRUE(device->ReadbackBuffer(outBuf, rawOut, 0U));
+    std::memcpy(rgba, rawOut.data(), sizeof(rgba));
+    EXPECT_NEAR(rgba[0], 0.0F, 0.02F);
+    EXPECT_NEAR(rgba[1], 1.0F, 0.02F);
+    EXPECT_NEAR(rgba[2], 1.0F, 0.02F);
+    EXPECT_NEAR(rgba[3], 1.0F, 0.02F);
+
+    device->DestroyTexture(cyanTex);
+    device->DestroySampler(pointSampler);
+    device->DestroyPipeline(sepPipe);
+    device->DestroyShader(sepShader);
+    device->DestroyBuffer(outBuf);
+    device->DestroyTexture(srcTex);
+    device->DestroyPipeline(compPipe);
+    device->DestroyShader(compShader);
+}
+
+TEST_F(VulkanRenderDeviceTest, MultiDrawIndexedIndirect_RendersBothTrianglesInSingleCall) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    ASSERT_NE(pipeline, kInvalidPipelineHandle);
+
+    // Two disjoint screen-space triangles encoded in one shared VB/IB: left = RED, right = BLUE.
+    const float vertices[36] = {
+        -0.9F, -0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+        -0.1F, -0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+        -0.5F,  0.8F, 0.0F, 1.0F, 0.0F, 0.0F,
+         0.1F, -0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+         0.9F, -0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+         0.5F,  0.8F, 0.0F, 0.0F, 0.0F, 1.0F,
+    };
+    const std::uint32_t indices[6] = {0U, 1U, 2U, 3U, 4U, 5U};
+    const DrawIndexedIndirectCommand cmds[2] = {
+        {3U, 1U, 0U, 0, 0U},
+        {3U, 1U, 3U, 0, 0U},
+    };
+
+    BufferDesc vbDesc{};
+    vbDesc.sizeBytes = sizeof(vertices);
+    vbDesc.usage = BufferUsage::Vertex;
+    const BufferHandle vb = device->CreateBuffer(
+        vbDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(vertices), sizeof(vertices)));
+
+    BufferDesc ibDesc{};
+    ibDesc.sizeBytes = sizeof(indices);
+    ibDesc.usage = BufferUsage::Index;
+    const BufferHandle ib = device->CreateBuffer(
+        ibDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(indices), sizeof(indices)));
+
+    BufferDesc indDesc{};
+    indDesc.sizeBytes = sizeof(cmds);
+    indDesc.usage = BufferUsage::IndirectStorage;
+    const BufferHandle indirectBuf = device->CreateBuffer(
+        indDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(cmds), sizeof(cmds)));
+    ASSERT_NE(vb, kInvalidBufferHandle);
+    ASSERT_NE(ib, kInvalidBufferHandle);
+    ASSERT_NE(indirectBuf, kInvalidBufferHandle);
+
+    {
+        auto cmd = device->CreateCommandBuffer();
+        RenderPassDesc passDesc{};
+        passDesc.colorLoadOp = LoadOp::Clear;
+        passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+        cmd->BeginRenderPass(passDesc);
+        cmd->BindPipeline(pipeline);
+        cmd->BindVertexBuffer(vb);
+        cmd->BindIndexBuffer(ib);
+        cmd->MultiDrawIndexedIndirect(indirectBuf, 0U, 2U, sizeof(DrawIndexedIndirectCommand));
+        cmd->EndRenderPass();
+        device->Submit(std::move(cmd));
+    }
+    device->Present();
+    ASSERT_TRUE(device->IsUsable());
+
+    std::vector<std::byte> pixels;
+    std::uint32_t width = 0U;
+    std::uint32_t height = 0U;
+    static_cast<void>(device->ReadbackLatestPresentedImage(pixels, width, height));
+    ASSERT_GT(width, 0U);
+    ASSERT_GT(height, 0U);
+    pixels.resize(static_cast<std::size_t>(width) * height * 4U);
+    ASSERT_TRUE(device->ReadbackLatestPresentedImage(pixels, width, height));
+    const auto leftPx = ChannelAtNdc(pixels, width, height, -0.5F, 0.0F);
+    const auto rightPx = ChannelAtNdc(pixels, width, height, 0.5F, 0.0F);
+    EXPECT_GT(leftPx[0], 200);
+    EXPECT_LT(leftPx[2], 40);
+    EXPECT_LT(rightPx[0], 40);
+    EXPECT_GT(rightPx[2], 200);
+
+    device->DestroyBuffer(indirectBuf);
+    device->DestroyBuffer(ib);
+    device->DestroyBuffer(vb);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+}
+
+TEST_F(VulkanRenderDeviceTest, FillModeWireframe_CreatesAndDrawsSafely) {
+    ShaderDesc vsDesc{};
+    vsDesc.stage = ShaderStage::Vertex;
+    vsDesc.sourceCode = kTriangleVertexSpirv;
+    ShaderDesc fsDesc{};
+    fsDesc.stage = ShaderStage::Fragment;
+    fsDesc.sourceCode = kTriangleFragmentSpirv;
+    const ShaderHandle vs = device->CreateShader(vsDesc);
+    const ShaderHandle fs = device->CreateShader(fsDesc);
+    ASSERT_NE(vs, kInvalidShaderHandle);
+    ASSERT_NE(fs, kInvalidShaderHandle);
+
+    PipelineDesc pipeDesc{};
+    pipeDesc.vertexShader = vs;
+    pipeDesc.fragmentShader = fs;
+    pipeDesc.vertexStride = sizeof(float) * 6U;
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"POSITION", VertexAttributeFormat::Float3, 0U});
+    pipeDesc.vertexLayout.push_back(VertexAttribute{"COLOR", VertexAttributeFormat::Float3, sizeof(float) * 3U});
+    pipeDesc.depthTestEnabled = false;
+    pipeDesc.depthWriteEnabled = false;
+    pipeDesc.fillMode = FillMode::Wireframe;
+    const PipelineHandle pipeline = device->CreatePipeline(pipeDesc);
+    EXPECT_NE(pipeline, kInvalidPipelineHandle);
+
+    const float verts[18] = {
+        -0.8F, -0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+         0.8F, -0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+         0.0F,  0.8F, 0.0F, 1.0F, 1.0F, 1.0F,
+    };
+    BufferDesc vbDesc{};
+    vbDesc.sizeBytes = sizeof(verts);
+    vbDesc.usage = BufferUsage::Vertex;
+    const BufferHandle vb = device->CreateBuffer(
+        vbDesc, std::span<const std::byte>(reinterpret_cast<const std::byte*>(verts), sizeof(verts)));
+    ASSERT_NE(vb, kInvalidBufferHandle);
+
+    auto cmd = device->CreateCommandBuffer();
+    RenderPassDesc passDesc{};
+    passDesc.colorLoadOp = LoadOp::Clear;
+    passDesc.clearColor = {0.0F, 0.0F, 0.0F, 1.0F};
+    cmd->BeginRenderPass(passDesc);
+    cmd->BindPipeline(pipeline);
+    cmd->BindVertexBuffer(vb);
+    cmd->Draw(3U);
+    cmd->EndRenderPass();
+    device->Submit(std::move(cmd));
+    device->Present();
+    EXPECT_TRUE(device->IsUsable());
+
+    device->DestroyBuffer(vb);
+    device->DestroyPipeline(pipeline);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache persistence: the persisted blob must round-trip across device
+// lifetimes and a corrupt blob must never stop the device from coming up.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Owns a window manager (when one is usable) and a device created against a pipeline-cache
+/// path, mirroring the tier-2 fixture's windowed/headless selection. Member order guarantees
+/// the device is destroyed before the window manager it points into.
+struct VulkanDeviceWithCachePath {
+    explicit VulkanDeviceWithCachePath(const std::filesystem::path& cachePath) {
+        windowManager = std::make_unique<Window::WindowManager>(eventSystem, MakeTestWindowDesc());
+        const bool windowHasVulkanWsi =
+            windowManager->IsValid() && !windowManager->GetRequiredVulkanInstanceExtensions().empty();
+        if (windowHasVulkanWsi) {
+            device = VulkanRenderDevice::Create(*windowManager, false, cachePath);
+        } else {
+            windowManager.reset();
+            device = VulkanRenderDevice::CreateHeadless(false, cachePath);
+        }
+    }
+
+    Events::EventSystem eventSystem;
+    std::unique_ptr<Window::WindowManager> windowManager;
+    std::unique_ptr<VulkanRenderDevice> device;
+};
+
+} // namespace
+
+TEST(VulkanPipelineCacheTest, PersistsToDiskAndReloadsAcrossDeviceLifetimes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+
+    {
+        VulkanDeviceWithCachePath first(cachePath);
+        if (first.device == nullptr) {
+            GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+        }
+    } // Device destructor runs here and must persist the cache.
+
+    std::error_code fileError;
+    ASSERT_TRUE(exists(cachePath, fileError))
+        << "the pipeline cache must be written to disk when the device shuts down";
+    EXPECT_GT(file_size(cachePath, fileError), 0U)
+        << "the persisted pipeline cache must not be an empty file";
+
+    // A second device seeded from the persisted blob must still come up cleanly.
+    VulkanDeviceWithCachePath second(cachePath);
+    ASSERT_NE(second.device, nullptr)
+        << "loading a persisted pipeline cache must not break device creation";
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheTest, CorruptCacheFileDoesNotBreakDeviceCreation) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vulkan_pipeline_cache_corrupt";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path cachePath = directory / "pipeline.cache";
+    {
+        std::ofstream garbage(cachePath, std::ios::binary | std::ios::trunc);
+        garbage << "this is not a vulkan pipeline cache header";
+    }
+
+    VulkanDeviceWithCachePath device(cachePath);
+    if (device.device == nullptr) {
+        remove_all(directory, cleanupError);
+        GTEST_SKIP() << "No Vulkan device path on this host - skipping";
+    }
+    // The driver discards an unrecognised blob; the device must still initialise rather than
+    // failing startup because a previous run crashed mid-write.
+    EXPECT_NE(device.device, nullptr)
+        << "a corrupt pipeline cache blob must be tolerated at device creation";
+
+    remove_all(directory, cleanupError);
+}
+
+// ---------------------------------------------------------------------------
+// Pipeline-cache blob I/O: device-independent, so it is verified on every host.
+// ---------------------------------------------------------------------------
+
+TEST(VulkanPipelineCacheBlobTest, WriteThenReadRoundTripsBytes) {
+    using namespace std::filesystem;
+    const path directory = temp_directory_path() / "ae_vk_cache_blob_roundtrip";
+    std::error_code cleanupError;
+    remove_all(directory, cleanupError);
+    create_directories(directory, cleanupError);
+    const path file = directory / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0x01}, std::byte{0x02}, std::byte{0xFF}, std::byte{0x00}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(directory, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, MissingFileReadsAsEmpty) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_absent.bin";
+    std::error_code cleanupError;
+    remove(file, cleanupError);
+    EXPECT_TRUE(ReadVulkanPipelineCacheBlob(file).empty());
+}
+
+TEST(VulkanPipelineCacheBlobTest, WriteCreatesParentDirectories) {
+    using namespace std::filesystem;
+    const path root = temp_directory_path() / "ae_vk_cache_blob_nested";
+    std::error_code cleanupError;
+    remove_all(root, cleanupError);
+    const path file = root / "deeper" / "cache.bin";
+
+    const std::vector<std::byte> payload{std::byte{0xAB}, std::byte{0xCD}};
+    ASSERT_TRUE(WriteVulkanPipelineCacheBlob(file, payload));
+    EXPECT_TRUE(exists(file));
+    EXPECT_EQ(ReadVulkanPipelineCacheBlob(file), payload);
+
+    remove_all(root, cleanupError);
+}
+
+TEST(VulkanPipelineCacheBlobTest, EmptyPayloadIsRefused) {
+    using namespace std::filesystem;
+    const path file = temp_directory_path() / "ae_vk_cache_blob_empty.bin";
+    EXPECT_FALSE(WriteVulkanPipelineCacheBlob(file, std::span<const std::byte>{}));
 }
 
 } // namespace AE::Render::Tests

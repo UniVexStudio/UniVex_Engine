@@ -3,7 +3,6 @@
 #pragma once
 
 #include <array>
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -97,7 +96,7 @@ using RetargetPlanProgress = std::function<void(std::size_t done, std::size_t to
 [[nodiscard]] RetargetPlan PlanRetarget(const std::filesystem::path& modelFile,
                                               std::span<const std::filesystem::path> animations,
                                               const RetargetPlanProgress& progress = {},
-                                              const std::atomic<bool>* cancel = nullptr);
+                                              const std::function<bool()>& cancelled = {});
 
 /// The joint colour as red, green, blue in 0..1: green good, yellow check, red broken, grey missing.
 /// One place, so the window's dots and the viewport's bones always agree.

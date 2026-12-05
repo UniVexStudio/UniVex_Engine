@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <typeindex>
+#include <vector>
 
 #include "i_asset_manager.h"
 #include "i_event_system.h"
@@ -62,6 +63,7 @@ private:
     /// AssetLoadCompletedEvent. Runs on a IThreadPool worker thread.
     void ExecuteLoad(AssetGuid guid, std::type_index type, std::filesystem::path path);
     void FailResolution(AssetGuid guid, std::string failureReason);
+    void CollectUnreferencedRecordsLocked(std::vector<struct AssetManagerRecord>& outToDestroy);
 
     struct Impl;
     std::unique_ptr<Impl> m_impl;

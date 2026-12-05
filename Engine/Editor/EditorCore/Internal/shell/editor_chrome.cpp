@@ -381,7 +381,6 @@ void AddWindowButtons(prism::Box& row, std::function<void()> onClose, const bool
 prism::Ref<prism::Widget> BuildToolWindowTitleBar(std::string title, const prism::Icon icon,
                                                      std::function<void()> onClose,
                                                      prism::Ref<prism::Box>* const outRow) {
-    const bool singleSurface = prism::Application::exists() && prism::Application::get().platform().singleSurface();
     auto row = prism::hbox(5.0F);
     row->setPadding(prism::Margin(8.0F, 0.0F, 2.0F, 0.0F));
     if (icon != prism::Icon::None) {

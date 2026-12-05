@@ -272,6 +272,36 @@ TEST(MaterialGraphCompilerTest, TheSnippetIsTheCodeWithoutVersionOrStageGuard) {
     EXPECT_NE(result.snippet.find("AeMaterialSurface EvaluateMaterialGraph("), std::string::npos);
 }
 
+TEST(MaterialGraphCompilerTest, TheNormalAndWorldOffsetPinsTellTheShaderToReadThem) {
+    // Neither pin is wired by default, and a graph that leaves them empty must not make the shader
+    // touch the surface it did not author.
+    const MaterialGraphCompileResult plain = CompileMaterialGraphToGlsl(CreateDefaultPbrMaterialGraph());
+    ASSERT_TRUE(plain.ok);
+    EXPECT_FALSE(plain.writesNormal);
+    EXPECT_FALSE(plain.writesWorldOffset);
+    EXPECT_EQ(plain.snippet.find("AE_GRAPH_WRITES_NORMAL"), std::string::npos);
+    EXPECT_EQ(plain.snippet.find("AE_GRAPH_WRITES_WORLD_OFFSET"), std::string::npos);
+
+    // Wired, and each pin says so in the snippet the lit shader splices in.
+    MaterialGraphAsset normalGraph = CreateDefaultPbrMaterialGraph();
+    const std::uint32_t normalNode = AddMaterialGraphNode(normalGraph, K::ConstantVec3, 0.0F, 0.0F);
+    ASSERT_TRUE(ConnectMaterialGraph(normalGraph, normalNode, 0U, 3U, 6U));   // into Normal
+    const MaterialGraphCompileResult withNormal = CompileMaterialGraphToGlsl(normalGraph);
+    ASSERT_TRUE(withNormal.ok);
+    EXPECT_TRUE(withNormal.writesNormal);
+    EXPECT_FALSE(withNormal.writesWorldOffset);
+    EXPECT_NE(withNormal.snippet.find("#define AE_GRAPH_WRITES_NORMAL 1"), std::string::npos);
+
+    MaterialGraphAsset offsetGraph = CreateDefaultPbrMaterialGraph();
+    const std::uint32_t offsetNode = AddMaterialGraphNode(offsetGraph, K::ConstantVec3, 0.0F, 0.0F);
+    ASSERT_TRUE(ConnectMaterialGraph(offsetGraph, offsetNode, 0U, 3U, 5U));   // into World Offset
+    const MaterialGraphCompileResult withOffset = CompileMaterialGraphToGlsl(offsetGraph);
+    ASSERT_TRUE(withOffset.ok);
+    EXPECT_FALSE(withOffset.writesNormal);
+    EXPECT_TRUE(withOffset.writesWorldOffset);
+    EXPECT_NE(withOffset.snippet.find("#define AE_GRAPH_WRITES_WORLD_OFFSET 1"), std::string::npos);
+}
+
 TEST(MaterialGraphCompilerTest, TheSettingsShapeTheGeneratedCode) {
     MaterialGraphAsset graph = CreateDefaultPbrMaterialGraph();
     graph.settings.glslVersion = 330U;
@@ -421,4 +451,5 @@ TEST(MaterialGraphCompilerTest, MoreThanFiveDifferentTexturesIsAnError) {
 }
 
 } // namespace
+
 } // namespace AE::Asset

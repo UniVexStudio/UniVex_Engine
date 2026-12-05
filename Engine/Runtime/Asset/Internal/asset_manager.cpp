@@ -24,8 +24,6 @@
 
 namespace AE::Asset {
 
-namespace {
-
 struct AssetManagerRecord {
     std::type_index type{typeid(void)};
     AssetLoadState state = AssetLoadState::Loading;
@@ -40,6 +38,8 @@ struct AssetManagerRecord {
     bool reloadQueued = false;
     std::filesystem::path reloadPath;
 };
+
+namespace {
 
 struct RetiredPayload {
     void* data = nullptr;
@@ -184,9 +184,20 @@ void AssetManager::Reload(AssetGuid guid, IAssetDatabase& assetDatabase) {
 }
 
 void AssetManager::ExecuteLoad(AssetGuid guid, std::type_index type, std::filesystem::path path) {
-    bool enforceBudget = false;
-    { const std::lock_guard<std::mutex> lock(m_impl->mutex); enforceBudget = m_impl->budget != 0; }
-    if (enforceBudget) CollectGarbage();
+    {
+        std::vector<AssetManagerRecord> toDestroy;
+        {
+            const std::lock_guard<std::mutex> lock(m_impl->mutex);
+            if (m_impl->budget != 0) {
+                CollectUnreferencedRecordsLocked(toDestroy);
+            }
+        }
+        for (AssetManagerRecord& record : toDestroy) {
+            if (record.data != nullptr && record.destroy) {
+                record.destroy(record.data);
+            }
+        }
+    }
     std::function<void*(const std::filesystem::path&, bool&)> loadFunc;
     std::function<std::size_t(const void*)> sizeFunc;
     std::function<void(void*)> candidateDestroy;
@@ -334,25 +345,29 @@ void AssetManager::FailResolution(AssetGuid guid, std::string failureReason) {
     m_impl->eventSystem.QueueEvent(AssetLoadCompletedEvent{guid, false});
 }
 
+void AssetManager::CollectUnreferencedRecordsLocked(std::vector<AssetManagerRecord>& outToDestroy) {
+    for (auto it = m_impl->records.begin(); it != m_impl->records.end();) {
+        AssetManagerRecord& record = it->second;
+        if (record.refCount == 0 && record.state != AssetLoadState::Loading) {
+            if (m_impl->hotReload != nullptr) {
+                m_impl->hotReload->Untrack(it->first);
+            }
+            m_impl->residentBytes -= record.residentBytes;
+            outToDestroy.push_back(std::move(record));
+            it = m_impl->records.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 void AssetManager::CollectGarbage() {
     std::vector<AssetManagerRecord> toDestroy;
     std::vector<RetiredPayload> retired;
     {
         const std::lock_guard<std::mutex> lock(m_impl->mutex);
         retired.swap(m_impl->retiredPayloads);
-        for (auto it = m_impl->records.begin(); it != m_impl->records.end();) {
-            AssetManagerRecord& record = it->second;
-            if (record.refCount == 0 && record.state != AssetLoadState::Loading) {
-                if (m_impl->hotReload != nullptr) {
-                    m_impl->hotReload->Untrack(it->first);
-                }
-                m_impl->residentBytes -= record.residentBytes;
-                toDestroy.push_back(std::move(record));
-                it = m_impl->records.erase(it);
-            } else {
-                ++it;
-            }
-        }
+        CollectUnreferencedRecordsLocked(toDestroy);
     }
     for (RetiredPayload& stale : retired) {
         if (stale.data != nullptr && stale.destroy) {
@@ -410,7 +425,10 @@ std::string AssetManager::GetFailureReasonErased(AssetGuid guid) const {
 void* AssetManager::TryGetErased(AssetGuid guid) {
     const std::lock_guard<std::mutex> lock(m_impl->mutex);
     const auto it = m_impl->records.find(guid);
-    return it == m_impl->records.end() ? nullptr : it->second.data;
+    if (it == m_impl->records.end() || it->second.state != AssetLoadState::Loaded) {
+        return nullptr;
+    }
+    return it->second.data;
 }
 
 void AssetManager::AddRefErased(AssetGuid guid) {

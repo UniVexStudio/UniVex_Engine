@@ -12,6 +12,16 @@
 #include <system_error>
 #include <utility>
 
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <unistd.h>
+#endif
+
 #include <nlohmann/json.hpp>
 
 #include "logging_macros.h"
@@ -54,15 +64,54 @@ namespace {
     return saveDirectory / (SlotFileStem(slotIndex) + ".aesave");
 }
 
+[[nodiscard]] std::filesystem::path BackupSaveFilePath(const std::filesystem::path& saveDirectory, int slotIndex) {
+    return saveDirectory / (SlotFileStem(slotIndex) + ".aesave.bak");
+}
+
+[[nodiscard]] std::filesystem::path BackupTempSaveFilePath(const std::filesystem::path& saveDirectory, int slotIndex) {
+    return saveDirectory / (SlotFileStem(slotIndex) + ".aesave.bak.tmp");
+}
+
 /// The atomic-write staging path Save() writes to before renaming over SlotFilePath().
 [[nodiscard]] std::filesystem::path TempSaveFilePath(const std::filesystem::path& saveDirectory, int slotIndex) {
     return saveDirectory / (SlotFileStem(slotIndex) + ".aesave.tmp");
 }
 
-/// The scratch `.aescene`-shaped file Save()/Load() bounce world-state JSON through, to
-/// reuse Scene::ISceneSerializer without exposing its private per-component JSON table.
+/// The scratch `.aescene`-shaped file fallback when an ISceneSerializer does not support in-memory serialization.
 [[nodiscard]] std::filesystem::path ScratchScenePath(const std::filesystem::path& saveDirectory, int slotIndex) {
     return saveDirectory / ("." + SlotFileStem(slotIndex) + "_scratch.aescene");
+}
+
+void SyncFileToDisk(const std::filesystem::path& path) noexcept {
+#if defined(_WIN32)
+    HANDLE handle = ::CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle != INVALID_HANDLE_VALUE) {
+        static_cast<void>(::FlushFileBuffers(handle));
+        static_cast<void>(::CloseHandle(handle));
+    }
+#else
+    int fd = ::open(path.c_str(), O_RDONLY);
+    if (fd >= 0) {
+        static_cast<void>(::fsync(fd));
+        static_cast<void>(::close(fd));
+    }
+#endif
+}
+
+void SyncDirectoryToDisk(const std::filesystem::path& dir) noexcept {
+#if !defined(_WIN32)
+    if (dir.empty()) {
+        return;
+    }
+    const int fd = ::open(dir.c_str(), O_RDONLY | O_DIRECTORY);
+    if (fd >= 0) {
+        static_cast<void>(::fsync(fd));
+        static_cast<void>(::close(fd));
+    }
+#else
+    static_cast<void>(dir);
+#endif
 }
 
 class ScratchFileCleanup final {
@@ -214,36 +263,58 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
         return false;
     }
 
-    const std::filesystem::path scratchPath = ScratchScenePath(m_saveDirectory, slotIndex);
-    const ScratchFileCleanup scratchCleanup(scratchPath);
-    bool serialized = false;
-    try {
-        serialized = m_sceneSerializer->Save(entityManager, rootEntities, scratchPath,
+    std::vector<std::byte> worldJsonBytes;
+    if (m_sceneSerializer->SupportsMemorySerialization()) {
+        std::optional<std::vector<std::byte>> captured;
+        try {
+            captured = m_sceneSerializer->SavePayloadToMemory(
+                entityManager, rootEntities, Scene::SceneAssetType::Scene);
+        } catch (const std::exception& exception) {
+            AE_ERROR("SaveGameSystem: Save scene serializer threw for slot {}: {}", slotIndex,
+                      exception.what());
+            return false;
+        } catch (...) {
+            AE_ERROR("SaveGameSystem: Save scene serializer threw an unknown exception for slot {}", slotIndex);
+            return false;
+        }
+        if (!captured.has_value()) {
+            AE_ERROR("SaveGameSystem: Save failed to serialize world state for slot {}", slotIndex);
+            return false;
+        }
+        worldJsonBytes = std::move(*captured);
+    } else {
+        const std::filesystem::path scratchPath = ScratchScenePath(m_saveDirectory, slotIndex);
+        const ScratchFileCleanup scratchCleanup(scratchPath);
+        bool serialized = false;
+        try {
+            serialized = m_sceneSerializer->Save(entityManager, rootEntities, scratchPath,
                                                  Scene::SceneAssetType::Scene);
-    } catch (const std::exception& exception) {
-        AE_ERROR("SaveGameSystem: Save scene serializer threw for slot {}: {}", slotIndex,
-                  exception.what());
-        return false;
-    } catch (...) {
-        AE_ERROR("SaveGameSystem: Save scene serializer threw an unknown exception for slot {}", slotIndex);
-        return false;
-    }
-    if (!serialized) {
-        AE_ERROR("SaveGameSystem: Save failed to serialize world state for slot {}", slotIndex);
-        return false;
-    }
+        } catch (const std::exception& exception) {
+            AE_ERROR("SaveGameSystem: Save scene serializer threw for slot {}: {}", slotIndex,
+                      exception.what());
+            return false;
+        } catch (...) {
+            AE_ERROR("SaveGameSystem: Save scene serializer threw an unknown exception for slot {}", slotIndex);
+            return false;
+        }
+        if (!serialized) {
+            AE_ERROR("SaveGameSystem: Save failed to serialize world state for slot {}", slotIndex);
+            return false;
+        }
 
-    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> scratchFile =
-        Asset::ReadAeFile(scratchPath);
-    std::filesystem::remove(scratchPath, errorCode);
-    if (!scratchFile.has_value()) {
-        AE_ERROR("SaveGameSystem: Save failed to re-read scratch world file for slot {}", slotIndex);
-        return false;
-    }
-    if (scratchFile->first.assetType != Asset::AssetKind::Scene) {
-        AE_ERROR("SaveGameSystem: Save scratch world file has unexpected asset type {} for slot {}",
-                  static_cast<std::uint32_t>(scratchFile->first.assetType), slotIndex);
-        return false;
+        std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> scratchFile =
+            Asset::ReadAeFile(scratchPath);
+        std::filesystem::remove(scratchPath, errorCode);
+        if (!scratchFile.has_value()) {
+            AE_ERROR("SaveGameSystem: Save failed to re-read scratch world file for slot {}", slotIndex);
+            return false;
+        }
+        if (scratchFile->first.assetType != Asset::AssetKind::Scene) {
+            AE_ERROR("SaveGameSystem: Save scratch world file has unexpected asset type {} for slot {}",
+                      static_cast<std::uint32_t>(scratchFile->first.assetType), slotIndex);
+            return false;
+        }
+        worldJsonBytes = std::move(scratchFile->second);
     }
 
     GameStateMetadata finalMetadata = metadata;
@@ -253,7 +324,7 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
     finalMetadata.payloadSchemaVersion = kCurrentSavePayloadSchemaVersion;
 
     const std::vector<std::byte> metadataJsonBytes = EncodeMetadataJson(finalMetadata);
-    const std::vector<std::byte> payload = BuildSavePayload(metadataJsonBytes, scratchFile->second);
+    const std::vector<std::byte> payload = BuildSavePayload(metadataJsonBytes, worldJsonBytes);
     if (payload.empty()) {
         AE_ERROR("SaveGameSystem: Save rejected an oversized or unrepresentable payload for slot {}", slotIndex);
         return false;
@@ -265,8 +336,25 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
         std::filesystem::remove(tempPath, errorCode);
         return false;
     }
+    SyncFileToDisk(tempPath);
 
     const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
+    if (std::filesystem::exists(finalPath, errorCode) && !errorCode) {
+        const std::filesystem::path backupTempPath = BackupTempSaveFilePath(m_saveDirectory, slotIndex);
+        const std::filesystem::path backupPath = BackupSaveFilePath(m_saveDirectory, slotIndex);
+        if (std::filesystem::copy_file(finalPath, backupTempPath,
+                                       std::filesystem::copy_options::overwrite_existing, errorCode)) {
+            SyncFileToDisk(backupTempPath);
+            std::filesystem::rename(backupTempPath, backupPath, errorCode);
+            if (errorCode) {
+                std::filesystem::remove(backupTempPath, errorCode);
+            }
+        } else {
+            std::filesystem::remove(backupTempPath, errorCode);
+        }
+    }
+
+    errorCode.clear();
     std::filesystem::rename(tempPath, finalPath, errorCode);
     if (errorCode) {
         AE_ERROR("SaveGameSystem: Save failed to finalize save file for slot {}: {}", slotIndex,
@@ -274,6 +362,7 @@ bool SaveGameSystem::Save(int slotIndex, Scene::IEntityManager& entityManager,
         std::filesystem::remove(tempPath, errorCode);
         return false;
     }
+    SyncDirectoryToDisk(m_saveDirectory);
 
     return true;
 }
@@ -284,67 +373,105 @@ std::vector<Scene::Entity> SaveGameSystem::Load(int slotIndex, Scene::IEntityMan
         return {};
     }
 
-    const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
-    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(finalPath);
-    if (!file.has_value()) {
-        return {}; // ReadAeFile already logged the specific reason.
-    }
-    auto& [header, payload] = file.value();
-    if (header.assetType != Asset::AssetKind::Save) {
-        AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
-                   static_cast<std::uint32_t>(header.assetType));
-        return {};
-    }
-    std::vector<std::byte> expandedPayload;
-    if (!DecompressSavePayload(payload, expandedPayload)) {
-        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
-        return {};
-    }
-    payload = std::move(expandedPayload);
+    const auto tryReadAndValidateSlot =
+        [&](const std::filesystem::path& path, std::vector<std::byte>& outWorldJsonBytes,
+            bool& outStructuralFailure) -> bool {
+        outStructuralFailure = false;
+        std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(path);
+        if (!file.has_value()) {
+            outStructuralFailure = true;
+            return false; // ReadAeFile already logged the specific reason.
+        }
+        auto& [header, payload] = file.value();
+        if (header.assetType != Asset::AssetKind::Save) {
+            AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", path.string(),
+                       static_cast<std::uint32_t>(header.assetType));
+            outStructuralFailure = true;
+            return false;
+        }
+        std::vector<std::byte> expandedPayload;
+        if (!DecompressSavePayload(payload, expandedPayload)) {
+            AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", path.string());
+            outStructuralFailure = true;
+            return false;
+        }
+        payload = std::move(expandedPayload);
 
-    std::vector<std::byte> metadataJsonBytes;
+        std::vector<std::byte> metadataJsonBytes;
+        if (!SplitSavePayload(payload, metadataJsonBytes, outWorldJsonBytes)) {
+            std::vector<std::byte> emptyPayload;
+            m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
+                                                                kCurrentSavePayloadSchemaVersion, emptyPayload);
+            AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", path.string());
+            outStructuralFailure = true;
+            return false;
+        }
+
+        const std::optional<std::uint32_t> sourceSchemaVersion =
+            DecodeMetadataSchemaVersion(metadataJsonBytes);
+        if (!sourceSchemaVersion.has_value()) {
+            std::vector<std::byte> emptyPayload;
+            m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
+                                                                kCurrentSavePayloadSchemaVersion, emptyPayload);
+            outStructuralFailure = true;
+            return false;
+        }
+        m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
+                                                            kCurrentSavePayloadSchemaVersion, payload);
+        if (!m_lastMigrationDiagnostics.Succeeded()) {
+            AE_ERROR("SaveGameSystem: \"{}\" cannot load schema v{}: {}", path.string(),
+                       sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
+            return false;
+        }
+        if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
+            !SplitSavePayload(payload, metadataJsonBytes, outWorldJsonBytes)) {
+            AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", path.string());
+            return false;
+        }
+        const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
+        if (!metadata.has_value()) {
+            std::vector<std::byte> emptyPayload;
+            m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
+                                                                kCurrentSavePayloadSchemaVersion, emptyPayload);
+            return false;
+        }
+        if (!IsValidSaveMetadata(metadata.value())) {
+            AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
+            return false;
+        }
+        if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
+            AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
+            return false;
+        }
+        return true;
+    };
+
     std::vector<std::byte> worldJsonBytes;
-    if (!SplitSavePayload(payload, metadataJsonBytes, worldJsonBytes)) {
-        std::vector<std::byte> emptyPayload;
-        m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
-                                                            kCurrentSavePayloadSchemaVersion, emptyPayload);
-        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
+    bool structuralFailure = false;
+    const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
+    bool ready = tryReadAndValidateSlot(finalPath, worldJsonBytes, structuralFailure);
+    if (!ready && structuralFailure) {
+        std::error_code ec;
+        const std::filesystem::path backupPath = BackupSaveFilePath(m_saveDirectory, slotIndex);
+        if (std::filesystem::exists(backupPath, ec) && !ec) {
+            AE_WARNING("SaveGameSystem: attempting recovery from backup save \"{}\"", backupPath.string());
+            bool backupStructuralFailure = false;
+            ready = tryReadAndValidateSlot(backupPath, worldJsonBytes, backupStructuralFailure);
+        }
+    }
+    if (!ready) {
         return {};
     }
 
-    const std::optional<std::uint32_t> sourceSchemaVersion =
-        DecodeMetadataSchemaVersion(metadataJsonBytes);
-    if (!sourceSchemaVersion.has_value()) {
-        std::vector<std::byte> emptyPayload;
-        m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
-                                                            kCurrentSavePayloadSchemaVersion, emptyPayload);
-        return {};
-    }
-    m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
-                                                        kCurrentSavePayloadSchemaVersion, payload);
-    if (!m_lastMigrationDiagnostics.Succeeded()) {
-        AE_ERROR("SaveGameSystem: \"{}\" cannot load schema v{}: {}", finalPath.string(),
-                   sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
-        return {};
-    }
-    if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
-        !SplitSavePayload(payload, metadataJsonBytes, worldJsonBytes)) {
-        AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
-        return {};
-    }
-    const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
-    if (!metadata.has_value()) {
-        std::vector<std::byte> emptyPayload;
-        m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(kCurrentSavePayloadSchemaVersion,
-                                                            kCurrentSavePayloadSchemaVersion, emptyPayload);
-        return {};
-    }
-    if (!IsValidSaveMetadata(metadata.value())) {
-        AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
-        return {};
-    }
-    if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
-        AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
+    if (m_sceneSerializer->SupportsMemorySerialization()) {
+        try {
+            return m_sceneSerializer->LoadPayloadFromMemory(
+                entityManager, worldJsonBytes, Scene::SceneAssetType::Scene);
+        } catch (const std::exception& exception) {
+            AE_ERROR("SaveGameSystem: Load scene serializer threw for slot {}: {}", slotIndex, exception.what());
+        } catch (...) {
+            AE_ERROR("SaveGameSystem: Load scene serializer threw an unknown exception for slot {}", slotIndex);
+        }
         return {};
     }
 
@@ -377,7 +504,15 @@ bool SaveGameSystem::DeleteSave(int slotIndex) {
         AE_ERROR("SaveGameSystem: DeleteSave failed for slot {}: {}", slotIndex, errorCode.message());
         return false;
     }
-    return removed;
+    std::error_code backupError;
+    const bool removedBackup =
+        std::filesystem::remove(BackupSaveFilePath(m_saveDirectory, slotIndex), backupError);
+    if (backupError) {
+        AE_ERROR("SaveGameSystem: DeleteSave failed to remove backup for slot {}: {}", slotIndex,
+                   backupError.message());
+        return false;
+    }
+    return removed || removedBackup;
 }
 
 bool SaveGameSystem::HasSave(int slotIndex) const {
@@ -393,56 +528,77 @@ std::optional<GameStateMetadata> SaveGameSystem::GetSaveMetadata(int slotIndex) 
         return std::nullopt;
     }
 
-    const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
-    std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(finalPath);
-    if (!file.has_value()) {
-        return std::nullopt;
-    }
-    const auto& [header, payload] = file.value();
-    if (header.assetType != Asset::AssetKind::Save) {
-        AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", finalPath.string(),
-                   static_cast<std::uint32_t>(header.assetType));
-        return std::nullopt;
-    }
-    std::vector<std::byte> expandedPayload;
-    if (!DecompressSavePayload(payload, expandedPayload)) {
-        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", finalPath.string());
-        return std::nullopt;
-    }
-
-    std::vector<std::byte> metadataJsonBytes;
-    if (!SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
-        AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", finalPath.string());
-        return std::nullopt;
-    }
-
-    const std::optional<std::uint32_t> sourceSchemaVersion =
-        DecodeMetadataSchemaVersion(metadataJsonBytes);
-    if (!sourceSchemaVersion.has_value()) {
-        return std::nullopt;
-    }
-    m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
-                                                        kCurrentSavePayloadSchemaVersion, expandedPayload);
-    if (!m_lastMigrationDiagnostics.Succeeded()) {
-        AE_ERROR("SaveGameSystem: \"{}\" metadata schema v{} is unsupported: {}", finalPath.string(),
-                   sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
-        return std::nullopt;
-    }
-    if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
-        !SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
-        AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", finalPath.string());
-        return std::nullopt;
-    }
-    const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
-    if (!metadata.has_value() || !IsValidSaveMetadata(metadata.value())) {
-        if (metadata.has_value()) {
-            AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
+    const auto readMetadataFromFile =
+        [&](const std::filesystem::path& path, bool& outStructuralFailure) -> std::optional<GameStateMetadata> {
+        outStructuralFailure = false;
+        std::optional<std::pair<Asset::AeFileHeader, std::vector<std::byte>>> file = Asset::ReadAeFile(path);
+        if (!file.has_value()) {
+            outStructuralFailure = true;
+            return std::nullopt;
         }
-        return std::nullopt;
-    }
-    if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
-        AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
-        return std::nullopt;
+        const auto& [header, payload] = file.value();
+        if (header.assetType != Asset::AssetKind::Save) {
+            AE_ERROR("SaveGameSystem: \"{}\" has unexpected asset type {}", path.string(),
+                       static_cast<std::uint32_t>(header.assetType));
+            outStructuralFailure = true;
+            return std::nullopt;
+        }
+        std::vector<std::byte> expandedPayload;
+        if (!DecompressSavePayload(payload, expandedPayload)) {
+            AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or oversized compressed payload", path.string());
+            outStructuralFailure = true;
+            return std::nullopt;
+        }
+
+        std::vector<std::byte> metadataJsonBytes;
+        if (!SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
+            AE_ERROR("SaveGameSystem: \"{}\" has a corrupt or truncated save payload", path.string());
+            outStructuralFailure = true;
+            return std::nullopt;
+        }
+
+        const std::optional<std::uint32_t> sourceSchemaVersion =
+            DecodeMetadataSchemaVersion(metadataJsonBytes);
+        if (!sourceSchemaVersion.has_value()) {
+            outStructuralFailure = true;
+            return std::nullopt;
+        }
+        m_lastMigrationDiagnostics = m_migrationRegistry.Migrate(sourceSchemaVersion.value(),
+                                                            kCurrentSavePayloadSchemaVersion, expandedPayload);
+        if (!m_lastMigrationDiagnostics.Succeeded()) {
+            AE_ERROR("SaveGameSystem: \"{}\" metadata schema v{} is unsupported: {}", path.string(),
+                       sourceSchemaVersion.value(), m_lastMigrationDiagnostics.reason);
+            return std::nullopt;
+        }
+        if (m_lastMigrationDiagnostics.status == SaveMigrationStatus::Migrated &&
+            !SplitSaveMetadataOnly(expandedPayload, metadataJsonBytes)) {
+            AE_ERROR("SaveGameSystem: \"{}\" migration produced an invalid payload", path.string());
+            return std::nullopt;
+        }
+        const std::optional<GameStateMetadata> metadata = DecodeMetadataJson(metadataJsonBytes);
+        if (!metadata.has_value() || !IsValidSaveMetadata(metadata.value())) {
+            if (metadata.has_value()) {
+                AE_ERROR("SaveGameSystem: slot {} contains invalid playtime metadata", slotIndex);
+            }
+            return std::nullopt;
+        }
+        if (!IsSaveMetadataForSlot(metadata.value(), slotIndex)) {
+            AE_ERROR("SaveGameSystem: slot {} contains metadata for slot {}", slotIndex, metadata->slotIndex);
+            return std::nullopt;
+        }
+        return metadata;
+    };
+
+    bool structuralFailure = false;
+    const std::filesystem::path finalPath = SlotFilePath(m_saveDirectory, slotIndex);
+    std::optional<GameStateMetadata> metadata = readMetadataFromFile(finalPath, structuralFailure);
+    if (!metadata.has_value() && structuralFailure) {
+        std::error_code ec;
+        const std::filesystem::path backupPath = BackupSaveFilePath(m_saveDirectory, slotIndex);
+        if (std::filesystem::exists(backupPath, ec) && !ec) {
+            bool backupStructuralFailure = false;
+            metadata = readMetadataFromFile(backupPath, backupStructuralFailure);
+        }
     }
     return metadata;
 }

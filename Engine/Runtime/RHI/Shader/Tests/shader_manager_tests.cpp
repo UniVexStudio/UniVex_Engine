@@ -24,6 +24,7 @@
 #include "event_system.h"
 #include "null_render_device.h"
 #include "built_in_shaders.h"
+#include "shader_cross_compiler.h"
 #include "job_counter.h"
 #include "thread_pool.h"
 
@@ -516,7 +517,13 @@ INSTANTIATE_TEST_SUITE_P(
                        std::pair<std::string_view, std::string_view>{"rt_trace.glsl",
                                                                       BuiltIn::kRtTraceSource},
                        std::pair<std::string_view, std::string_view>{"hiz_downsample.glsl",
-                                                                      BuiltIn::kHiZDownsampleSource}));
+                                                                      BuiltIn::kHiZDownsampleSource},
+                       std::pair<std::string_view, std::string_view>{"gbuffer_motion.glsl",
+                                                                      BuiltIn::kGBufferMotionSource},
+                       std::pair<std::string_view, std::string_view>{"ssr_compute.glsl",
+                                                                      BuiltIn::kSsrComputeSource},
+                       std::pair<std::string_view, std::string_view>{"froxel_fog.glsl",
+                                                                      BuiltIn::kFroxelFogSource}));
 
 
 // ---------------------------------------------------------------------------
@@ -568,6 +575,151 @@ TEST(InstancedLitVariantTest, TheInstancedPathIndexesByBaseIndexPlusInstanceId) 
               std::string_view::npos);
     EXPECT_NE(source.find("layout(std430, binding = 2) readonly buffer InstanceBaseBlock"),
               std::string_view::npos);
+}
+
+// ---------------------------------------------------------------------------
+// The material graph's seams. A graph is spliced into the lit shader as text,
+// so the shader has to keep the points it is spliced into, and every path that
+// shades a surface has to be looking at the graph - otherwise the same material
+// shades differently depending on the renderer profile, which is exactly what
+// happened: the compatibility path never evaluated the graph at all.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+[[nodiscard]] std::size_t CountOccurrences(const std::string_view haystack, const std::string_view needle) {
+    std::size_t count = 0U;
+    for (std::size_t at = haystack.find(needle); at != std::string_view::npos; at = haystack.find(needle, at + 1U)) {
+        ++count;
+    }
+    return count;
+}
+
+} // namespace
+
+TEST(MaterialGraphSpliceTest, BothFragmentPathsShadeFromTheGraph) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    EXPECT_EQ(CountOccurrences(source, "AeMaterialSurface aeGraph = EvaluateMaterialGraph("), 2U)
+        << "the compatibility and the full fragment path must both evaluate the graph";
+    EXPECT_NE(source.find("lighting += aeGraph.emissive;"), std::string_view::npos);
+}
+
+TEST(MaterialGraphSpliceTest, TheGraphNormalIsAppliedInBothFragmentPaths) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    EXPECT_EQ(CountOccurrences(source, "normal = AeGraphNormal(geometricNormal, aeGraph.normal);"), 2U);
+    EXPECT_EQ(CountOccurrences(source, "#if defined(AE_GRAPH_WRITES_NORMAL)"), 2U)
+        << "a graph that leaves the Normal pin empty must not touch the surface";
+}
+
+TEST(MaterialGraphSpliceTest, TheSpliceMarkersPrecedeTheCodeThatNeedsThem) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    const std::size_t fragmentMarker = source.find("// AE_MATERIAL_GRAPH_DECLARATIONS");
+    const std::size_t vertexMarker = source.find("// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS");
+    ASSERT_NE(fragmentMarker, std::string_view::npos);
+    ASSERT_NE(vertexMarker, std::string_view::npos);
+    // Before both fragment mains, the compatibility one first: a marker after either would leave
+    // that path calling a surface function that was never spliced in.
+    EXPECT_LT(fragmentMarker, source.find("AeMaterialSurface aeGraph = EvaluateMaterialGraph("));
+    EXPECT_LT(fragmentMarker, source.find("normal = AeGraphNormal(geometricNormal, aeGraph.normal);"));
+    // Before the vertex main, for the World Offset.
+    EXPECT_LT(vertexMarker, source.find("AeMaterialSurface aeVertexSurface = EvaluateMaterialGraph("));
+    EXPECT_NE(source.find("worldPosition.xyz += aeVertexSurface.worldOffset;"), std::string_view::npos);
+}
+TEST(MaterialGraphSpliceTest, TheGraphNormalFacesTheViewerOnBackFaces) {
+    const std::string_view source = BuiltIn::kLitShadowed3DSource;
+    // Both paths resolve the graph normal in the mesh's own frame, which does not flip with the
+    // observed face, and then flip the result - the rule the normal-map path already follows.
+    EXPECT_EQ(CountOccurrences(source,
+                                   "    normal = AeGraphNormal(geometricNormal, aeGraph.normal);\n"
+                                   "    if (!gl_FrontFacing) {\n"),
+              2U);
+}
+
+TEST(MaterialGraphSpliceTest, TheShadowDepthShaderDisplacesTheVertexToo) {
+    const std::string_view source = BuiltIn::kShadowDepthSource;
+    const std::size_t marker = source.find("// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS");
+    const std::size_t evaluate = source.find("AeMaterialSurface shadowSurface = EvaluateMaterialGraph(");
+    const std::size_t displace = source.find("world.xyz += shadowSurface.worldOffset;");
+    const std::size_t project = source.find("gl_Position = uLightSpaceMatrix * world;");
+    ASSERT_NE(marker, std::string_view::npos);
+    ASSERT_NE(evaluate, std::string_view::npos);
+    ASSERT_NE(displace, std::string_view::npos);
+    ASSERT_NE(project, std::string_view::npos);
+    EXPECT_LT(marker, evaluate) << "the snippet has to be spliced before the stage that calls it";
+    EXPECT_LT(evaluate, displace);
+    EXPECT_LT(displace, project) << "the offset has to move the vertex that is projected";
+    // Declarations, uniforms and the main block: nothing else in this stage is graph-aware, so a
+    // material that does not displace keeps the plain depth program.
+    EXPECT_EQ(CountOccurrences(source,
+                                  "#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)"),
+              3U);
+}
+
+TEST(ShaderCrossCompilerBuiltInTest, TranspilesComplexBuiltInShadersToVulkanGlsl450) {
+    const ShaderCrossCompileResult litVert =
+        TranspileShaderSourceForDialect(BuiltIn::kLitShadowed3DSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(litVert.ok) << litVert.errorMessage;
+    EXPECT_NE(litVert.source.find("#version 450"), std::string::npos);
+    EXPECT_NE(litVert.source.find("#define AE_VULKAN 1"), std::string::npos);
+    EXPECT_NE(litVert.source.find("#define VERTEX_SHADER 1"), std::string::npos);
+    EXPECT_NE(litVert.source.find("AEStageUniformsVert"), std::string::npos);
+    EXPECT_EQ(litVert.source.find("#ifdef FRAGMENT_SHADER"), std::string::npos);
+    EXPECT_EQ(litVert.source.find("uniform mat4 uModel;"), std::string::npos);
+
+    const ShaderCrossCompileResult litFrag =
+        TranspileShaderSourceForDialect(BuiltIn::kLitShadowed3DSource, ShaderStage::Fragment,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(litFrag.ok) << litFrag.errorMessage;
+    EXPECT_NE(litFrag.source.find("AEStageUniformsFrag"), std::string::npos);
+    EXPECT_NE(litFrag.source.find("set = 1, binding = "), std::string::npos);
+    EXPECT_NE(litFrag.source.find("layout(location = 0) out vec4 FragColor;"), std::string::npos);
+    EXPECT_NE(litFrag.source.find("layout(location = 0) in vec3 vWorldPosition;"), std::string::npos);
+
+    const ShaderCrossCompileResult shadowVert =
+        TranspileShaderSourceForDialect(BuiltIn::kShadowDepthSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(shadowVert.ok) << shadowVert.errorMessage;
+    EXPECT_EQ(shadowVert.source.find("gl_InstanceID"), std::string::npos);
+    EXPECT_NE(shadowVert.source.find("uniform mat4 uModel;") == std::string::npos
+                  ? shadowVert.source.find("uModel")
+                  : std::string::npos,
+              std::string::npos);
+
+    std::string shadowInstancedSrc = "#define AE_INSTANCED 1\n";
+    shadowInstancedSrc += BuiltIn::kShadowDepthSource;
+    const ShaderCrossCompileResult shadowInstancedVert =
+        TranspileShaderSourceForDialect(shadowInstancedSrc, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(shadowInstancedVert.ok) << shadowInstancedVert.errorMessage;
+    EXPECT_EQ(shadowInstancedVert.source.find("instanceModels[uInstanceBaseIndex + gl_InstanceID]"),
+              std::string::npos);
+    EXPECT_NE(shadowInstancedVert.source.find("instanceModels[uInstanceBaseIndex + gl_InstanceIndex]"),
+              std::string::npos);
+
+    const ShaderCrossCompileResult quadVert =
+        TranspileShaderSourceForDialect(BuiltIn::kFullscreenQuadSource, ShaderStage::Vertex,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(quadVert.ok) << quadVert.errorMessage;
+    EXPECT_EQ(quadVert.source.find("gl_VertexID"), std::string::npos);
+    EXPECT_NE(quadVert.source.find("gl_VertexIndex"), std::string::npos);
+
+    const ShaderCrossCompileResult quadFrag =
+        TranspileShaderSourceForDialect(BuiltIn::kFullscreenQuadSource, ShaderStage::Fragment,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(quadFrag.ok) << quadFrag.errorMessage;
+    EXPECT_NE(quadFrag.source.find("AEStageUniformsFrag"), std::string::npos);
+    EXPECT_NE(quadFrag.source.find("struct FogVolume"), std::string::npos);
+    EXPECT_LT(quadFrag.source.find("struct FogVolume"), quadFrag.source.find("AEStageUniformsFrag"));
+
+    const ShaderCrossCompileResult rtComp =
+        TranspileShaderSourceForDialect(BuiltIn::kRtTraceSource, ShaderStage::Compute,
+                                        ShaderTargetDialect::VulkanGlsl450);
+    ASSERT_TRUE(rtComp.ok) << rtComp.errorMessage;
+    EXPECT_NE(rtComp.source.find("layout(binding = 2) uniform sampler2D uDepthTexture;"),
+              std::string::npos);
+    EXPECT_NE(rtComp.source.find("layout(rgba16f, binding = 3) uniform writeonly image2D uRtOutputImage;"),
+              std::string::npos);
 }
 
 } // namespace

@@ -82,7 +82,8 @@ SightResult SenseSight(const Math::Vector3& sensorPosition, const Math::Vector3&
         return lhs.first < rhs.first;
     });
     for (const auto& [distance, candidate] : inView) {
-        if (sensor.requiresLineOfSight && occlusion(sensorPosition, candidate.position, candidate.entity)) {
+        if (sensor.requiresLineOfSight && occlusion &&
+            occlusion(sensorPosition, candidate.position, candidate.entity)) {
             continue;
         }
         result.visible = true;

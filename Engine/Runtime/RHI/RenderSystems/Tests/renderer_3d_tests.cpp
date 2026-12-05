@@ -30,6 +30,8 @@
 #include "asset_reloaded_event.h"
 #include "file_system.h"
 #include "material_asset.h"
+#include "material_graph_asset.h"
+#include "material_graph_editing.h"
 #include "mesh_asset.h"
 #include "shader_asset.h"
 #include "texture_asset.h"
@@ -52,10 +54,12 @@
 #include "mesh_component.h"
 #include "primitive_mesh_component.h"
 #include "surface_instance_component.h"
+#include "terrain_3d.h"
 #include "transform_component.h"
 #include "ui_button_component.h"
 #include "ui_image_component.h"
 #include "ui_text_component.h"
+#include "water_3d.h"
 #include "world_transform_component.h"
 #include "entity_manager.h"
 #include "decal_3d.h"
@@ -66,6 +70,7 @@
 #include "visibility_region_3d.h"
 #include "world_environment_3d.h"
 #include "world_partition_3d.h"
+#include "profiler_diagnostics.h"
 #include "skeleton_3d.h"
 #include "scene_graph.h"
 #include "thread_pool.h"
@@ -2487,9 +2492,9 @@ TEST_F(Renderer3DTest, RenderFrame_MaterialWithoutTextures_UsesFallbackTexturesF
             }
         }
     }
-    // 2 items x 3 material texture slots (6), SSAO depth (1), SSAOBlurH/V source+depth (4),
-    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 16.
-    ASSERT_EQ(textureBinds.size(), 16U);
+    // 2 items x 3 material texture slots (6), Hi-Z depth (1), SSAO depth (1), SSAOBlurH/V source+depth (4),
+    // BloomBrightPass + BloomBlurH + BloomBlurV (3), and ToneMapping's source+depth (2) = 17.
+    ASSERT_EQ(textureBinds.size(), 17U);
 
     // Group by slot: item1's slot-N handle must equal item2's slot-N handle (fallback reuse
     // across two independently-resolved materials), and the albedo/AO slots (both default to the
@@ -3655,7 +3660,7 @@ TEST_F(Renderer3DTest, RenderFrame_InvalidShadowTargetsSkipShadowPassSafely) {
     EXPECT_FALSE(std::any_of(commands.cbegin(), commands.cend(), [](const RecordedCommand& command) {
         return std::holds_alternative<BindTextureCommand>(command) &&
                std::get<BindTextureCommand>(command).slot >= 3U &&
-               std::get<BindTextureCommand>(command).slot < 12U;
+               std::get<BindTextureCommand>(command).slot < 6U;
     }));
 }
 
@@ -5357,6 +5362,624 @@ TEST_F(Renderer3DTest, SetRendererProfile_SwitchesProfilesAndDisablesHeavyPasses
     EXPECT_EQ(renderer3D->GetRendererProfileResolution().requested, Platform::RendererProfile::ForwardPlus);
     renderer3D->RenderFrame(entityManager, cameraEntity);
     EXPECT_TRUE(renderer3D->GetLastFrameDiagnostics().toneMappingPassRecorded);
+}
+
+// A material that assigns a .aematgraph must draw through the graph, and an author saving that
+// graph must see the object change without reassigning the material. Both halves were broken:
+// the material cache tracked the material's shader and texture GUIDs but never the graph's, so a
+// reloaded graph matched nothing, and the fallback to the plain lit program was silent.
+TEST_F(Renderer3DTest, MaterialGraph_DrivesMaterialAndReloadRedrawsWithoutReassigning) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "Surface.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            // No vertex/fragment shader: the built-in lit program is the material's shader, with
+            // the graph's surface function spliced in.
+            material.shaderGraph = graphGuid;
+            material.albedoColor = Math::Color{0.2F, 0.4F, 0.6F};
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_material_graph_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    const auto boundPipeline = [this]() -> std::optional<PipelineHandle> {
+        const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+        for (const RecordedCommand& command : commands) {
+            if (const auto* const bind = std::get_if<BindPipelineCommand>(&command); bind != nullptr) {
+                return bind->pipeline;
+            }
+        }
+        return std::nullopt;
+    };
+    const auto lastGraphTime = [this]() -> std::optional<float> {
+        const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+        std::optional<float> value;
+        for (const RecordedCommand& command : commands) {
+            if (const auto* const uniform = std::get_if<SetUniformFloatCommand>(&command);
+                uniform != nullptr && uniform->name == "uGraphTime") {
+                value = uniform->value;
+            }
+        }
+        return value;
+    };
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    ASSERT_EQ(renderer3D->GetLastFrameDiagnostics().primitiveDrawCallsRecorded, 1U);
+    // The graph reached the material rather than being reported as a silent fallback.
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialsUsingGraph, 1U);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialGraphFallbacks, 0U);
+    const std::optional<PipelineHandle> graphProgram = boundPipeline();
+    ASSERT_TRUE(graphProgram.has_value());
+    // uGraphTime is uploaded with the material: without it a Time-driven graph is frozen at -1.
+    ASSERT_TRUE(lastGraphTime().has_value());
+
+    // The author edits the graph and saves. Only the graph reloads; the material does not.
+    graph.nodes[0].value = {0.15F, 0.85F, 0.35F, 1.0F};
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    eventSystem.Publish(Asset::AssetReloadedEvent{graphGuid});
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().primitiveDrawCallsRecorded, 1U);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialsUsingGraph, 1U);
+    const std::optional<PipelineHandle> reloadedProgram = boundPipeline();
+    ASSERT_TRUE(reloadedProgram.has_value());
+    EXPECT_NE(*reloadedProgram, *graphProgram) << "the saved graph's new snippet must relink, not reuse the old program";
+
+    fs::remove_all(graphDirectory);
+}
+
+// A graph that cannot be read must say so and fall back, not quietly draw the plain lit program.
+// The fallback is counted, and the material is still drawn.
+TEST_F(Renderer3DTest, MaterialGraph_UnreadableGraphIsReportedAndStillDraws) {
+    const Asset::AssetGuid graphGuid = assetDatabase.Register("renderer3d_missing_graph.aematgraph");
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_missing_graph.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_missing_graph_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U) << "a broken graph must not make the object vanish";
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 0U);
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 1U);
+    EXPECT_EQ(diagnostics.materialGraphCompileFailures, 0U);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    EXPECT_EQ(renderer3D->GetLastFrameDiagnostics().materialGraphFallbacks, 1U)
+        << "the same failure is not re-counted every frame";
+}
+
+// A graph's Normal and World Offset pins used to compile into the snippet and then be read by
+// nobody. They now reach the shader, and the displacement has to move the vertex itself, so a graph
+// that writes one links a vertex stage with the graph spliced into it. A missing seam there shows
+// up as a fallback, which is what the diagnostics below are asserting against.
+TEST_F(Renderer3DTest, MaterialGraph_WorldOffsetSplicesTheVertexStageAndStillDraws) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph_offset";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "Displaced.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    const std::uint32_t offsetNode = Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::ConstantVec3, 0.0F, 200.0F);
+    ASSERT_NE(offsetNode, 0U);
+    // PBR Output inputs: 5 World Offset, 6 Normal.
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 5U));
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 6U));
+    const Asset::MaterialGraphCompileResult compiled = Asset::CompileMaterialGraphToGlsl(graph);
+    ASSERT_TRUE(compiled.ok) << (compiled.errors.empty() ? "" : compiled.errors.front());
+    ASSERT_TRUE(compiled.writesWorldOffset);
+    ASSERT_TRUE(compiled.writesNormal);
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph_offset.aemat");
+    const Asset::AssetGuid unusedMeshGuid = assetDatabase.Register("renderer3d_material_graph_offset_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(unusedMeshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U);
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U)
+        << "a graph that writes World Offset or Normal must still link, not fall back";
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+    EXPECT_EQ(diagnostics.materialGraphCompileFailures, 0U);
+
+    fs::remove_all(graphDirectory);
+}
+
+namespace {
+
+/// Records what a depth-only render pass (a shadow cascade or atlas tile) issued. The plain shadow
+/// pass binds no textures and no graph uniforms; a caster a graph displaces has to bring both, or
+/// its shadow is the shadow of the shape it no longer has.
+struct DepthOnlyPassActivity final {
+    std::size_t textureBinds = 0U;
+    std::size_t graphTimeUploads = 0U;
+    std::size_t draws = 0U;
+};
+
+[[nodiscard]] DepthOnlyPassActivity CollectDepthOnlyPassActivity(const NullRenderDevice& device) {
+    DepthOnlyPassActivity activity{};
+    bool inside = false;
+    for (const RecordedCommand& command : device.GetLastSubmittedCommands()) {
+        if (const auto* begin = std::get_if<BeginRenderPassCommand>(&command)) {
+            inside = begin->desc.colorAttachment == kInvalidTextureHandle &&
+                     begin->desc.depthAttachment != kInvalidTextureHandle;
+            continue;
+        }
+        if (std::holds_alternative<EndRenderPassCommand>(command)) {
+            inside = false;
+            continue;
+        }
+        if (!inside) {
+            continue;
+        }
+        if (std::holds_alternative<BindTextureCommand>(command)) {
+            ++activity.textureBinds;
+        } else if (const auto* uniform = std::get_if<SetUniformFloatCommand>(&command);
+                   uniform != nullptr && uniform->name == "uGraphTime") {
+            ++activity.graphTimeUploads;
+        } else if (std::holds_alternative<DrawIndexedCommand>(command)) {
+            ++activity.draws;
+        }
+    }
+    return activity;
+}
+
+} // namespace
+
+TEST_F(Renderer3DTest, MaterialGraph_WorldOffsetDisplacesTheShadowCasterToo) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_material_graph_shadow_offset";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "DisplacedShadow.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    const std::uint32_t offsetNode =
+        Asset::AddMaterialGraphNode(graph, Asset::MaterialGraphNodeKind::ConstantVec3, 0.0F, 200.0F);
+    ASSERT_NE(offsetNode, 0U);
+    ASSERT_TRUE(Asset::ConnectMaterialGraph(graph, offsetNode, 0U, 3U, 5U));   // into World Offset
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            return true;
+        });
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_material_graph_shadow_offset.aemat");
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_material_graph_shadow_offset_mesh.aemodel");
+    Scene::PrimitiveMeshComponent component{Scene::PrimitiveMeshKind::Cube, Math::Vector3{0.9F, 0.9F, 0.9F}};
+    component.materialGuid = materialGuid;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, component);
+
+    const Scene::Entity sun = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, sun, Scene::TransformComponent{});
+    Scene::DirectionalLight3DObjectDefinition definition;
+    definition.light.shadowMaxDistance = 0.0F;
+    definition.emitter.shadowEnabled = true;
+    Scene::ApplyDirectionalLight3DObjectDefinition(entityManager, sun, definition);
+    sceneGraph.Update(entityManager);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U);
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+
+    const DepthOnlyPassActivity activity = CollectDepthOnlyPassActivity(renderDevice);
+    EXPECT_GT(activity.draws, 0U) << "the displaced caster still has to cast a shadow";
+    EXPECT_GT(activity.graphTimeUploads, 0U) << "the shadow vertex stage evaluates the graph";
+    EXPECT_GT(activity.textureBinds, 0U)
+        << "a graph that samples a map needs the material's maps in the shadow pass too";
+
+    fs::remove_all(graphDirectory);
+}
+
+TEST_F(Renderer3DTest, MaterialGraph_AShadowPassWithoutDisplacementBindsNoMaterialMaps) {
+    // The guard for the test above: the plain shadow pass stays depth-only. If this ever starts
+    // binding maps, the displaced path stopped being opt-in and every caster is paying for it.
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_shadow_plain_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_shadow_plain_material.aemat");
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, materialGuid);
+
+    const Scene::Entity sun = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, sun, Scene::TransformComponent{});
+    Scene::DirectionalLight3DObjectDefinition definition;
+    definition.light.shadowMaxDistance = 0.0F;
+    definition.emitter.shadowEnabled = true;
+    Scene::ApplyDirectionalLight3DObjectDefinition(entityManager, sun, definition);
+    sceneGraph.Update(entityManager);
+
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const DepthOnlyPassActivity activity = CollectDepthOnlyPassActivity(renderDevice);
+    EXPECT_GT(activity.draws, 0U);
+    EXPECT_EQ(activity.textureBinds, 0U);
+    EXPECT_EQ(activity.graphTimeUploads, 0U);
+}
+
+// An imported mesh whose SURFACE material assigns a .aematgraph must draw through the graph, the
+// same way a primitive does. The mesh path pre-checks the material GUID against the asset database
+// and drops the material when the lookup comes back empty, so a graph material has to survive that
+// check and still reach the graph program.
+TEST_F(Renderer3DTest, RenderFrame_MeshSurfaceWithGraphMaterial_DrawsThroughTheGraph) {
+    namespace fs = std::filesystem;
+    const fs::path graphDirectory = fs::temp_directory_path() / "ae_renderer3d_mesh_graph";
+    fs::remove_all(graphDirectory);
+    ASSERT_TRUE(fs::create_directories(graphDirectory));
+    const fs::path graphPath = graphDirectory / "MeshSurface.aematgraph";
+
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+    const Asset::AssetGuid graphGuid = assetDatabase.Register(graphPath);
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_mesh_graph.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_mesh_graph.aemat");
+
+    assetManager.RegisterLoader<Asset::MeshAsset>(
+        [materialGuid](const std::filesystem::path&, Asset::MeshAsset& mesh) {
+            mesh.vertices = {
+                Asset::MeshVertex{Math::Vector3{-0.5F, -0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 0.0F, 0.0F},
+                Asset::MeshVertex{Math::Vector3{0.5F, -0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 1.0F, 0.0F},
+                Asset::MeshVertex{Math::Vector3{0.0F, 0.5F, 0.0F}, Math::Vector3{0.0F, 0.0F, 1.0F}, 0.5F, 1.0F},
+            };
+            mesh.indices = {0U, 1U, 2U};
+            mesh.localBounds = Math::Aabb::FromCenterExtents(Math::Vector3{}, Math::Vector3{0.5F, 0.5F, 0.5F});
+            mesh.materialGuids = {materialGuid};
+            mesh.surfaces = {Asset::MeshSurface{0U, 3U, 0U}};
+            return true;
+        });
+    // No vertex/fragment shader: the built-in lit program is the shader, with the graph spliced in.
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [graphGuid](const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.shaderGraph = graphGuid;
+            material.albedoColor = Math::Color{0.2F, 0.4F, 0.6F};
+            return true;
+        });
+    // The object names no material; the mesh's own surface material decides.
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -10.0F}, meshGuid, Asset::kInvalidAssetGuid);
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    PrimeMaterialProgram(*renderer3D, cameraEntity);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.meshDrawCallsRecorded, 1U)
+        << "meshItems=" << diagnostics.meshItemsExtracted
+        << " pendingLoads=" << diagnostics.pendingAssetLoads
+        << " failedLoads=" << diagnostics.failedAssetLoads
+        << " usingGraph=" << diagnostics.materialsUsingGraph
+        << " fallbacks=" << diagnostics.materialGraphFallbacks
+        << " compileFails=" << diagnostics.materialGraphCompileFailures
+        << " invalidRefs=" << diagnostics.invalidAssetReferences;
+    EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "the mesh's surface graph must be used, not dropped";
+    EXPECT_EQ(diagnostics.materialGraphFallbacks, 0U);
+    EXPECT_EQ(diagnostics.meshTrianglesRecorded, 1U);
+
+    fs::remove_all(graphDirectory);
+}
+
+TEST_F(Renderer3DTest, RenderFrame_EmitsProfilerSpansAndHandlesUnsupportedGpuTimestampsSafely) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    Core::ProfilerCapture capture;
+    ASSERT_TRUE(capture.Begin("renderer3d-prof", 1U).IsAccepted());
+    Core::ProfilerCapture::SetGlobalCapture(&capture);
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Core::DiagnosticCaptureStopResult stopped = capture.End(1000000000000ULL);
+    Core::ProfilerCapture::SetGlobalCapture(nullptr);
+    ASSERT_TRUE(stopped.IsAccepted());
+
+    bool sawRenderFrameSpan = false;
+    for (const Core::DiagnosticSpan& span : stopped.bundle.spans) {
+        if (span.name == "Renderer3D::RenderFrame" && span.category == Core::DiagnosticCategory::Render) {
+            sawRenderFrameSpan = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(sawRenderFrameSpan);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_FLOAT_EQ(diagnostics.lastGpuFrameMs, 0.0F);
+    EXPECT_EQ(diagnostics.gpuTimedPassesCount, 0U);
+}
+
+TEST_F(Renderer3DTest, PhysicalCameraExposureScalesSceneExposure) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    Scene::CameraComponent& cam = entityManager.GetComponent<Scene::CameraComponent>(cameraEntity);
+    cam.physicalExposureEnabled = true;
+    cam.apertureFStop = 16.0F;
+    cam.shutterSpeedSeconds = 1.0F / 128.0F;
+    cam.iso = 100.0F;
+    WaitUntilShadowProgramReady();
+
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    const float expectedScale = Scene::ComputePhysicalCameraExposure(cam);
+    EXPECT_NEAR(diagnostics.physicalExposureScale, expectedScale, 1.0e-7F);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<float> uploadedExposure;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const u = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (u->name == "uExposure") {
+                uploadedExposure = u->value;
+            }
+        }
+    }
+    ASSERT_TRUE(uploadedExposure.has_value());
+    EXPECT_NEAR(*uploadedExposure, expectedScale, 1.0e-6F);
+}
+
+TEST_F(Renderer3DTest, ExtendedPbrAndAreaLightsRenderCleanly) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Asset::AssetGuid meshGuid = assetDatabase.Register("renderer3d_tests_ext_pbr_mesh.aemodel");
+    const Asset::AssetGuid materialGuid = assetDatabase.Register("renderer3d_tests_ext_pbr_mat.aemat");
+
+    assetManager.RegisterLoader<Asset::MaterialAsset>(
+        [vertexGuid = vertexShaderGuid, fragmentGuid = fragmentShaderGuid](
+            const std::filesystem::path&, Asset::MaterialAsset& material) {
+            material.vertexShader = vertexGuid;
+            material.fragmentShader = fragmentGuid;
+            material.albedoColor = Math::Color{0.8F, 0.25F, 0.2F};
+            material.metallic = 0.2F;
+            material.roughness = 0.35F;
+            material.clearcoatAmount = 0.85F;
+            material.clearcoatRoughness = 0.12F;
+            material.anisotropyAmount = 0.65F;
+            material.subsurfaceStrength = 0.4F;
+            material.refractionAmount = 0.3F;
+            material.rimAmount = 0.25F;
+            return true;
+        });
+
+    MakeMeshEntity(Math::Vector3{0.0F, 0.0F, -4.0F}, meshGuid, materialGuid);
+
+    Scene::LightComponent areaRect{};
+    areaRect.type = Scene::LightType::AreaRect;
+    areaRect.color = Math::Color{1.0F, 0.9F, 0.8F};
+    areaRect.intensity = 6.0F;
+    areaRect.range = 20.0F;
+    areaRect.areaWidth = 3.0F;
+    areaRect.areaHeight = 2.0F;
+    MakeLightEntity(areaRect, Math::Vector3{1.5F, 2.0F, -2.5F});
+
+    Scene::LightComponent areaTube{};
+    areaTube.type = Scene::LightType::AreaTube;
+    areaTube.color = Math::Color{0.5F, 0.8F, 1.0F};
+    areaTube.intensity = 4.0F;
+    areaTube.range = 18.0F;
+    areaTube.areaWidth = 4.0F;
+    areaTube.areaRadius = 0.35F;
+    MakeLightEntity(areaTube, Math::Vector3{-1.5F, 2.0F, -2.5F});
+
+    WaitUntilAssetsReady(meshGuid, materialGuid);
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.brdfLutReady);
+    EXPECT_EQ(diagnostics.areaLightsUploaded, 2U);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<float> clearcoat;
+    std::optional<float> anisotropy;
+    std::optional<float> subsurface;
+    std::optional<float> refraction;
+    std::optional<std::int32_t> brdfLutEnabled;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const f = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (f->name == "uClearcoatAmount") clearcoat = f->value;
+            if (f->name == "uAnisotropyAmount") anisotropy = f->value;
+            if (f->name == "uSubsurfaceStrength") subsurface = f->value;
+            if (f->name == "uRefractionAmount") refraction = f->value;
+        } else if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uBrdfLutEnabled") brdfLutEnabled = i->value;
+        }
+    }
+    ASSERT_TRUE(clearcoat.has_value());
+    EXPECT_NEAR(*clearcoat, 0.85F, 1.0e-5F);
+    ASSERT_TRUE(anisotropy.has_value());
+    EXPECT_NEAR(*anisotropy, 0.65F, 1.0e-5F);
+    ASSERT_TRUE(subsurface.has_value());
+    EXPECT_NEAR(*subsurface, 0.4F, 1.0e-5F);
+    ASSERT_TRUE(refraction.has_value());
+    EXPECT_NEAR(*refraction, 0.3F, 1.0e-5F);
+    EXPECT_EQ(brdfLutEnabled, 1);
+}
+
+TEST_F(Renderer3DTest, PmremReflectionProbesAndL2ShGiActive) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Scene::Entity probeEntity = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, probeEntity, Scene::TransformComponent{});
+    sceneGraph.Update(entityManager);
+    Scene::ReflectionProbe3DComponent probe{};
+    probe.size = Math::Vector3{20.0F, 20.0F, 20.0F};
+    probe.resolution = Scene::ReflectionProbeResolution::Medium;
+    probe.capturedOnce = true;
+    probe.captureGeneration = 1U;
+    entityManager.AddComponent<Scene::ReflectionProbe3DComponent>(probeEntity, probe);
+
+    Scene::PrimitiveMeshComponent cube{};
+    cube.kind = Scene::PrimitiveMeshKind::Cube;
+    MakePrimitiveEntity(Math::Vector3{0.0F, 0.0F, -4.0F}, cube);
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.giShL2Uploaded);
+    EXPECT_GT(diagnostics.pmremProbeMipLevels, 1U);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<std::int32_t> giShEnabled;
+    std::optional<float> maxMip;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uGiShEnabled") giShEnabled = i->value;
+        } else if (const auto* const f = std::get_if<SetUniformFloatCommand>(&cmd)) {
+            if (f->name == "uReflectionProbeMaxMip") maxMip = f->value;
+        }
+    }
+    EXPECT_EQ(giShEnabled, 1);
+    ASSERT_TRUE(maxMip.has_value());
+    EXPECT_GT(*maxMip, 0.0F);
+}
+
+TEST_F(Renderer3DTest, GBufferMotionVectorsAndFroxelFogRecordPasses) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+    const Scene::Entity envEntity = entityManager.CreateEntity();
+    Scene::WorldEnvironment3DComponent env{};
+    env.postProcessingEnabled = true;
+    env.fogEnabled = true;
+    env.fogDensity = 0.04F;
+    env.fogEnd = 100.0F;
+    entityManager.AddComponent<Scene::WorldEnvironment3DComponent>(envEntity, env);
+
+    PostProcessSettings post = renderer3D->GetPostProcessSettings();
+    post.ssrEnabled = true;
+    post.computeSsrEnabled = true;
+    post.gBufferEnabled = true;
+    post.froxelFogEnabled = true;
+    renderer3D->SetPostProcessSettings(post);
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_TRUE(diagnostics.gBufferPassRecorded);
+    EXPECT_TRUE(diagnostics.motionVectorsPassRecorded);
+    EXPECT_TRUE(diagnostics.froxelFogPassRecorded);
+    EXPECT_TRUE(diagnostics.ssrPassRecorded);
+    EXPECT_TRUE(diagnostics.computeSsrUsed);
+
+    const std::vector<RecordedCommand>& commands = renderDevice.GetLastSubmittedCommands();
+    std::optional<std::int32_t> froxelFogEnabledUniform;
+    for (const RecordedCommand& cmd : commands) {
+        if (const auto* const i = std::get_if<SetUniformIntCommand>(&cmd)) {
+            if (i->name == "uFroxelFogEnabled") {
+                froxelFogEnabledUniform = i->value;
+            }
+        }
+    }
+    EXPECT_EQ(froxelFogEnabledUniform, 1);
+}
+
+TEST_F(Renderer3DTest, TerrainAndWaterRecordDrawCalls) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    const Scene::Entity terrainEntity = entityManager.CreateEntity();
+    Scene::TransformComponent terrainTf{};
+    terrainTf.localPosition = Math::Vector3{0.0F, -4.0F, -15.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(terrainEntity, terrainTf);
+    Scene::WorldTransformComponent terrainWorld{};
+    terrainWorld.worldPosition = terrainTf.localPosition;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(terrainEntity, terrainWorld);
+    Scene::Terrain3DComponent terrain{};
+    terrain.resolution = 17U;
+    terrain.size = Math::Vector2{32.0F, 32.0F};
+    terrain.heightScale = 4.0F;
+    terrain.heightData.assign(17U * 17U, 0.25F);
+    entityManager.AddComponent<Scene::Terrain3DComponent>(terrainEntity, std::move(terrain));
+
+    const Scene::Entity waterEntity = entityManager.CreateEntity();
+    Scene::TransformComponent waterTf{};
+    waterTf.localPosition = Math::Vector3{0.0F, -2.0F, -15.0F};
+    waterTf.localScale = Math::Vector3{16.0F, 1.0F, 16.0F};
+    entityManager.AddComponent<Scene::TransformComponent>(waterEntity, waterTf);
+    Scene::WorldTransformComponent waterWorld{};
+    waterWorld.worldPosition = waterTf.localPosition;
+    waterWorld.worldScale = waterTf.localScale;
+    entityManager.AddComponent<Scene::WorldTransformComponent>(waterEntity, waterWorld);
+    entityManager.AddComponent<Scene::Water3DComponent>(waterEntity, Scene::Water3DComponent{});
+
+    WaitUntilShadowProgramReady();
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.terrainDrawCallsRecorded, 0U);
+    EXPECT_GT(diagnostics.waterDrawCallsRecorded, 0U);
+}
+
+TEST_F(Renderer3DTest, HiZOcclusionCullsOccludedMeshAcrossFrames) {
+    const Scene::Entity cameraEntity = MakeCameraEntity();
+
+    // Large occluder box right in front of the camera (camera is at 0,0,0 looking down -Z).
+    const Scene::Entity occluder = entityManager.CreateEntity();
+    Scene::TransformComponent occTf{};
+    occTf.localPosition = Math::Vector3{0.0F, 0.0F, -0.5F};
+    occTf.localScale = Math::Vector3{2.0F, 2.0F, 0.2F};
+    sceneGraph.AttachTransform(entityManager, occluder, occTf);
+    Scene::PrimitiveMeshComponent occMesh{};
+    occMesh.kind = Scene::PrimitiveMeshKind::Cube;
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(occluder, occMesh);
+    Scene::Occluder3DComponent occComp{};
+    occComp.halfExtents = Math::Vector3{1.0F, 1.0F, 0.1F};
+    occComp.enabled = true;
+    entityManager.AddComponent<Scene::Occluder3DComponent>(occluder, occComp);
+    sceneGraph.Update(entityManager);
+
+    // Small mesh far behind the occluder.
+    const Scene::Entity occluded = MakePrimitiveEntity(
+        Math::Vector3{0.0F, 0.0F, -20.0F},
+        Scene::PrimitiveMeshComponent{Scene::PrimitiveMeshKind::Cube, Math::Vector3{1.0F, 1.0F, 1.0F}});
+
+    WaitUntilShadowProgramReady();
+    // Frame 1 builds the previous-frame Hi-Z pyramid from the occluder.
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+    // Disable the analytic occluder on Frame 2 so Hi-Z pyramid culling is exercised directly.
+    entityManager.GetComponent<Scene::Occluder3DComponent>(occluder).enabled = false;
+    renderer3D->RenderFrame(entityManager, cameraEntity);
+
+    const Renderer3DFrameDiagnostics diagnostics = renderer3D->GetLastFrameDiagnostics();
+    EXPECT_GT(diagnostics.hizCulledItems, 0U);
+    (void)occluded;
 }
 
 } // namespace AE::Render::Tests

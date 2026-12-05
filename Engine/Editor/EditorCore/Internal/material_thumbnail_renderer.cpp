@@ -377,6 +377,23 @@ void main() {
     metallic = clamp(aeGraph.metallic, 0.0, 1.0);
     roughness = clamp(aeGraph.roughness, 0.045, 1.0);
     occlusion = aeGraph.ambientOcclusion;
+#ifdef AE_GRAPH_WRITES_NORMAL
+    {
+        // The graph's normal is tangent space against the preview sphere's frame, the same rule the
+        // runtime shader follows, so the preview and the scene agree on what the pin means.
+        vec3 aeTangentFrame = vTangent - shadingNormal * dot(shadingNormal, vTangent);
+        if (dot(aeTangentFrame, aeTangentFrame) <= 1.0e-8) {
+            vec3 fallbackAxis = abs(shadingNormal.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+            aeTangentFrame = cross(fallbackAxis, shadingNormal);
+        }
+        aeTangentFrame = normalize(aeTangentFrame);
+        vec3 aeBitangentFrame = normalize(cross(shadingNormal, aeTangentFrame));
+        vec3 aeWorldNormal = mat3(aeTangentFrame, aeBitangentFrame, shadingNormal) * aeGraph.normal;
+        if (dot(aeWorldNormal, aeWorldNormal) > 1.0e-8) {
+            shadingNormal = normalize(aeWorldNormal);
+        }
+    }
+#endif
 #endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     vec3 baseReflectance = mix(vec3(0.16 * dielectricSpec * dielectricSpec), albedo, metallic);

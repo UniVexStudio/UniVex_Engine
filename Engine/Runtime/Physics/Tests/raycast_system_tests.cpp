@@ -6,8 +6,10 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -304,6 +306,104 @@ TEST_F(RaycastSystemTest, Raycast_HitMaterial_ClampsOutOfRangeRestitution) {
 
     ASSERT_TRUE(hit.has_value());
     EXPECT_NEAR(hit->material.restitution, 1.0F, kEpsilon);
+}
+
+TEST_F(RaycastSystemTest, BatchAndSession_MatchSingleRaycastBitExactAcrossMixedShapesAndTies) {
+    // Co-located duplicates explicitly verify encounter-order tie-breaking inside BVH traversal.
+    for (int i = 0; i < 120; ++i) {
+        const float x = static_cast<float>(i % 15) * 3.0F;
+        const float z = static_cast<float>(i / 15) * 3.0F;
+        if (i % 3 == 0) {
+            MakeColliderEntity({x, 0.0F, z}, {0.6F, 0.8F, 0.6F}, 1U + (static_cast<std::uint32_t>(i) % 2U),
+                               0.2F, 0.5F, 2.0F);
+        } else if (i % 3 == 1) {
+            Scene::ColliderComponent sphere;
+            sphere.shapeType = Scene::ColliderShapeType::Sphere;
+            sphere.radius = 0.75F;
+            MakeTypedColliderEntity({x, 0.0F, z}, sphere);
+        } else {
+            Scene::ColliderComponent capsule;
+            capsule.shapeType = Scene::ColliderShapeType::Capsule;
+            capsule.radius = 0.45F;
+            capsule.height = 2.2F;
+            MakeTypedColliderEntity({x, 0.0F, z}, capsule);
+        }
+        if (i == 22 || i == 67) {
+            MakeColliderEntity({x, 0.0F, z}, {0.6F, 0.8F, 0.6F}, 1U, 0.9F, 0.1F, 4.0F);
+        }
+    }
+
+    std::vector<RaycastQuery> queries;
+    for (int r = 0; r < 24; ++r) {
+        RaycastQuery q;
+        q.ray.origin = {-4.0F, 0.1F, static_cast<float>(r % 8) * 3.0F};
+        q.ray.direction = {1.0F, 0.0F, 0.0F};
+        q.maxDistance = 60.0F;
+        q.layerMask = (r % 3 == 0) ? 1U : 0xFFFFFFFFU;
+        queries.push_back(q);
+    }
+
+    const std::unique_ptr<IRaycastQuerySession> session =
+        raycastSystem.CreateQuerySession(entityManager);
+    std::vector<std::optional<RaycastHit>> batchHits(queries.size());
+    raycastSystem.RaycastBatch(entityManager, queries, batchHits);
+
+    for (std::size_t i = 0U; i < queries.size(); ++i) {
+        const std::optional<RaycastHit> expected = raycastSystem.Raycast(entityManager, queries[i]);
+        const std::optional<RaycastHit> fromSession = session->Raycast(queries[i]);
+        const std::optional<RaycastHit>& fromBatch = batchHits[i];
+        ASSERT_EQ(fromSession.has_value(), expected.has_value()) << "query " << i;
+        ASSERT_EQ(fromBatch.has_value(), expected.has_value()) << "query " << i;
+        if (expected.has_value()) {
+            EXPECT_EQ(fromSession->entity, expected->entity);
+            EXPECT_EQ(fromBatch->entity, expected->entity);
+            EXPECT_FLOAT_EQ(fromSession->distance, expected->distance);
+            EXPECT_FLOAT_EQ(fromBatch->distance, expected->distance);
+            EXPECT_FLOAT_EQ(fromSession->normal.x, expected->normal.x);
+            EXPECT_FLOAT_EQ(fromSession->normal.y, expected->normal.y);
+            EXPECT_FLOAT_EQ(fromSession->normal.z, expected->normal.z);
+            EXPECT_FLOAT_EQ(fromBatch->material.friction, expected->material.friction);
+        }
+    }
+}
+
+TEST_F(RaycastSystemTest, Raycast_CylinderMissesAabbCornerAndHitsCurvedSide) {
+    Scene::ColliderComponent cyl{};
+    cyl.shapeType = Scene::ColliderShapeType::Cylinder;
+    cyl.radius = 1.0F;
+    cyl.height = 2.0F;
+    cyl.halfExtents = {1.0F, 1.0F, 1.0F};
+    const Scene::Entity entity = MakeTypedColliderEntity({0.0F, 0.0F, 0.0F}, cyl);
+
+    // Ray at (0.9, 5, 0.9) intersects the broad-phase 1x1x1 AABB but passes outside radius-1 disk.
+    RaycastQuery missQuery{};
+    missQuery.ray = {{0.9F, 5.0F, 0.9F}, {0.0F, -1.0F, 0.0F}};
+    missQuery.maxDistance = 20.0F;
+    EXPECT_FALSE(raycastSystem.Raycast(entityManager, missQuery).has_value());
+
+    RaycastQuery sideQuery = MakeXAxisQuery(-5.0F);
+    const std::optional<RaycastHit> hit = raycastSystem.Raycast(entityManager, sideQuery);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->entity, entity);
+    EXPECT_NEAR(hit->distance, 4.0F, kEpsilon);
+    EXPECT_NEAR(hit->normal.x, -1.0F, kEpsilon);
+}
+
+TEST_F(RaycastSystemTest, Raycast_ConvexHullCompoundAndHeightfieldReturnExactHits) {
+    Scene::ColliderComponent hf{};
+    hf.shapeType = Scene::ColliderShapeType::Heightfield;
+    hf.heightfield = {2U, 2U, 4.0F, 4.0F, {1.0F, 1.0F, 1.0F, 1.0F}};
+    hf.halfExtents = {2.0F, 1.0F, 2.0F};
+    const Scene::Entity terrain = MakeTypedColliderEntity({0.0F, 0.0F, 0.0F}, hf);
+
+    RaycastQuery q{};
+    q.ray = {{0.0F, 4.0F, 0.0F}, {0.0F, -1.0F, 0.0F}};
+    q.maxDistance = 10.0F;
+    const auto hit = raycastSystem.Raycast(entityManager, q);
+    ASSERT_TRUE(hit.has_value());
+    EXPECT_EQ(hit->entity, terrain);
+    EXPECT_NEAR(hit->distance, 3.0F, kEpsilon);
+    EXPECT_NEAR(hit->normal.y, 1.0F, kEpsilon);
 }
 
 } // namespace

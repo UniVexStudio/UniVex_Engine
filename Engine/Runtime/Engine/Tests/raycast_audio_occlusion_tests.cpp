@@ -2,6 +2,7 @@
 
 #include "raycast_audio_occlusion.h"
 
+#include <array>
 #include <cmath>
 
 #include <gtest/gtest.h>
@@ -135,6 +136,21 @@ TEST_F(RaycastAudioOcclusionTest, TheEarOffsetIsWhatMakesPartialBlockagePossible
     RaycastAudioOcclusion provider{entityManager, raycastSystem};
     EXPECT_GT(provider.QueryOcclusion(Query(Math::Vector3{}, Math::Vector3{0.0F, 0.0F, -10.0F})),
               0.0F);
+}
+
+TEST_F(RaycastAudioOcclusionTest, QueryOcclusionBatch_MatchesSingleQueries) {
+    static_cast<void>(MakeWall());
+    RaycastAudioOcclusion provider{entityManager, raycastSystem};
+    const std::array<Audio::AudioOcclusionQuery, 3> queries{
+        Query(Math::Vector3{}, Math::Vector3{0.0F, 0.0F, -10.0F}),
+        Query(Math::Vector3{}, Math::Vector3{0.0F, 0.0F, 10.0F}),
+        Query(Math::Vector3{0.0F, 0.0F, 2.0F}, Math::Vector3{0.0F, 0.0F, 2.0F}),
+    };
+    std::array<float, 3> answers{};
+    provider.QueryOcclusionBatch(queries, answers);
+    for (std::size_t i = 0U; i < queries.size(); ++i) {
+        EXPECT_FLOAT_EQ(answers[i], provider.QueryOcclusion(queries[i]));
+    }
 }
 
 } // namespace

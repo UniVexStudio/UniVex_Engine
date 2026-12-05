@@ -12,6 +12,7 @@
 #include "entity.h"
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
+#include "i_scene_serializer.h"
 
 namespace AE::Scene {
 
@@ -75,6 +76,12 @@ public:
                                                     Asset::IAssetDatabase& assetDatabase,
                                                     Asset::AssetGuid prefabGuid,
                                                     Entity parent) = 0;
+
+    /// Instantiates a worker-prepared prefab payload on the EntityManager's owning thread.
+    /// Implementations must retain the same source revision, instance tagging and parent semantics.
+    [[nodiscard]] virtual Entity InstantiatePrepared(
+        IEntityManager&, ISceneGraph&, Asset::IAssetDatabase&, Asset::AssetGuid, Entity,
+        std::uint64_t, const PreparedSceneDocument&) { return kInvalidEntity; }
 
     /// Instantiates and stamps a nonzero source revision into the new root's
     /// PrefabInstanceComponent. The default implementation preserves legacy callers and

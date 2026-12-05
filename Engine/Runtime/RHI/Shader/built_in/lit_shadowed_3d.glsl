@@ -64,6 +64,23 @@ uniform mat4 uLightSpaceMatrices[3];
 uniform int uShadowCascadeCount;
 uniform float uShadowMapResolution;
 
+#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)
+// A graph that writes World Offset is evaluated here, per vertex. Only its displacement means
+// anything in this stage; the rest of its surface is read by the fragment shader. The fragment
+// declarations below do not exist here, so the maps it samples and the camera it looks from are
+// declared again.
+uniform sampler2D uAlbedoTexture;
+uniform sampler2D uNormalTexture;
+uniform sampler2D uMetallicRoughnessTexture;
+uniform sampler2D uAOTexture;
+uniform sampler2D uEmissiveTexture;
+uniform vec3 uViewPosition;
+vec3 AeVertexSafeNormalize(vec3 value) {
+    float lengthSquared = dot(value, value);
+    return lengthSquared > 1.0e-8 ? value * inversesqrt(lengthSquared) : vec3(0.0, 0.0, 1.0);
+}
+#endif
+// AE_MATERIAL_GRAPH_VERTEX_DECLARATIONS
 void main() {
 #if defined(AE_INDIRECT_INSTANCED)
     int instanceSlot = uInstanceBaseIndex + int(visibleIndices[gl_InstanceID]);
@@ -78,11 +95,6 @@ void main() {
     mat4 normalMatrix = uNormalMatrix;
 #endif
     vec4 worldPosition = model * vec4(aPosition, 1.0);
-    vWorldPosition = worldPosition.xyz;
-    vWorldNormal = mat3(normalMatrix) * aNormal;
-    vWorldTangent = mat3(model) * aTangent.xyz;
-    vTangentHandedness = aTangent.w;
-    vTexCoord = aTexCoord;
     // Scale-invariant object-space coordinates: triplanar projection moves and rotates with the
     // mesh while automatically tiling when the mesh is scaled so textures never stretch.
     vec3 objectScale = vec3(
@@ -90,6 +102,28 @@ void main() {
         max(length(model[1].xyz), 1.0e-5),
         max(length(model[2].xyz), 1.0e-5)
     );
+#if defined(AE_MATERIAL_GRAPH) && defined(AE_MATERIAL_GRAPH_VERTEX)
+    {
+        // World Offset: the graph's displacement of the vertex itself. The surface normal is left
+        // alone - the displacement's derivative is not available in this stage - so a graph that
+        // also writes Normal still gets a correctly facing surface from the mesh's own geometry.
+        aeCameraPosition = uViewPosition;
+        aeObjectPosition = model[3].xyz;
+        aeObjectVertex = aPosition * objectScale;
+        AeMaterialSurface aeVertexSurface = EvaluateMaterialGraph(
+            aTexCoord,
+            AeVertexSafeNormalize(mat3(normalMatrix) * aNormal),
+            AeVertexSafeNormalize(uViewPosition - worldPosition.xyz),
+            worldPosition.xyz,
+            uGraphTime);
+        worldPosition.xyz += aeVertexSurface.worldOffset;
+    }
+#endif
+    vWorldPosition = worldPosition.xyz;
+    vWorldNormal = mat3(normalMatrix) * aNormal;
+    vWorldTangent = mat3(model) * aTangent.xyz;
+    vTangentHandedness = aTangent.w;
+    vTexCoord = aTexCoord;
     vObjectPosition = aPosition * objectScale;
     vObjectOrigin = model[3].xyz;
     vObjectNormal = aNormal;
@@ -171,7 +205,7 @@ layout(early_fragment_tests) in;
 layout(location = 0) out vec4 FragColor;
 layout(location = 1) out vec4 FragRevealage;
 #else
-out vec4 FragColor;
+layout(location = 0) out vec4 FragColor;
 #endif
 
 struct Light {
@@ -200,6 +234,9 @@ struct ClusteredGpuLight {
     vec4 directionAndType;
     vec4 colorAndIntensity;
     vec4 spotMaskSpecShadow;
+    vec4 areaSizeAndRadius;
+    vec4 areaAxisX;
+    vec4 areaAxisY;
 };
 layout(std430, binding = 4) readonly buffer ClusteredLightBlock {
     ClusteredGpuLight clusteredLights[];
@@ -475,6 +512,35 @@ uniform vec2 uShadowAtlasTexelSize;
 #else
 uniform vec2 uShadowAtlasTexelSize = vec2(1.0 / 4096.0);
 #endif
+uniform sampler2D uBrdfLutTexture;
+#if AE_MOBILE
+uniform int uBrdfLutEnabled;
+uniform float uReflectionProbeMaxMip;
+uniform float uClearcoatAmount;
+uniform float uClearcoatRoughness;
+uniform float uAnisotropyAmount;
+uniform float uSubsurfaceStrength;
+uniform float uRefractionAmount;
+uniform float uRimAmount;
+uniform vec3 uRimTint;
+uniform int uGiShEnabled;
+#else
+uniform int uBrdfLutEnabled = 0;
+uniform float uReflectionProbeMaxMip = 0.0;
+uniform float uClearcoatAmount = 0.0;
+uniform float uClearcoatRoughness = 0.1;
+uniform float uAnisotropyAmount = 0.0;
+uniform float uSubsurfaceStrength = 0.0;
+uniform float uRefractionAmount = 0.0;
+uniform float uRimAmount = 0.0;
+uniform vec3 uRimTint = vec3(1.0, 1.0, 1.0);
+uniform int uGiShEnabled = 0;
+#endif
+uniform vec3 uGiShL2[9];
+uniform vec4 uLightAreaParams[16];
+uniform vec3 uLightAxisX[16];
+uniform vec3 uLightAxisY[16];
+
 const float kPi = 3.14159265359;
 const float kBrdfEpsilon = 0.0001;
 /// The spot cone's bright inner region as a fraction of its authored outer half-angle; the band
@@ -484,6 +550,52 @@ const float kSpotInnerConeRatio = 0.85;
 
 vec3 SafeNormalize(vec3 value) {
     return value / max(length(value), kBrdfEpsilon);
+}
+
+vec3 EvaluateShL2Irradiance(vec3 worldNormal) {
+    vec3 n = SafeNormalize(worldNormal);
+    float x = n.x;
+    float y = n.y;
+    float z = n.z;
+    const float c0 = 0.282095;
+    const float c1 = 0.488603 * 0.6666667;
+    const float c2 = 1.092548 * 0.25;
+    const float c3 = 0.315392 * 0.25;
+    const float c4 = 0.546274 * 0.25;
+    vec3 result = uGiShL2[0] * c0;
+    result += uGiShL2[1] * (c1 * y);
+    result += uGiShL2[2] * (c1 * z);
+    result += uGiShL2[3] * (c1 * x);
+    result += uGiShL2[4] * (c2 * x * y);
+    result += uGiShL2[5] * (c2 * y * z);
+    result += uGiShL2[6] * (c3 * (3.0 * z * z - 1.0));
+    result += uGiShL2[7] * (c2 * x * z);
+    result += uGiShL2[8] * (c4 * (x * x - y * y));
+    return max(result, vec3(0.0));
+}
+
+float DistributionGgxAnisotropic(float nDotH, float tDotH, float bDotH, float alphaX, float alphaY) {
+    float a2 = alphaX * alphaY;
+    vec3 v = vec3(alphaY * tDotH, alphaX * bDotH, a2 * nDotH);
+    float v2 = dot(v, v);
+    float w2 = a2 / max(v2, kBrdfEpsilon);
+    return a2 * w2 * w2 / kPi;
+}
+
+float VisibilitySmithGGXCorrelatedAnisotropic(float nDotV, float nDotL,
+                                                float tDotV, float bDotV,
+                                                float tDotL, float bDotL,
+                                                float alphaX, float alphaY) {
+    float lambdaV = nDotL * length(vec3(alphaX * tDotV, alphaY * bDotV, nDotV));
+    float lambdaL = nDotV * length(vec3(alphaX * tDotL, alphaY * bDotL, nDotL));
+    return 0.5 / max(lambdaV + lambdaL, kBrdfEpsilon);
+}
+
+vec3 ClosestPointOnSegment(vec3 p, vec3 a, vec3 b) {
+    vec3 ab = b - a;
+    float denom = max(dot(ab, ab), 1.0e-6);
+    float t = clamp(dot(p - a, ab) / denom, 0.0, 1.0);
+    return a + ab * t;
 }
 
 vec3 HemisphereAmbient(vec3 normal) {
@@ -570,18 +682,22 @@ vec3 AmbientFromSource(vec3 normal) {
 // while rough surfaces integrate a 5-tap orthonormal cone across the cubemap.
 vec3 SampleReflectionProbe(vec3 direction, float roughness) {
     vec3 dir = SafeNormalize(direction);
+    if (uReflectionProbeMaxMip > 0.5) {
+        float lod = clamp(roughness, 0.0, 1.0) * uReflectionProbeMaxMip;
+        return max(textureLod(uReflectionProbeCube, dir, lod).rgb, vec3(0.0));
+    }
     if (roughness <= 0.08) {
-        return texture(uReflectionProbeCube, dir).rgb;
+        return max(texture(uReflectionProbeCube, dir).rgb, vec3(0.0));
     }
     vec3 referenceAxis = abs(dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
     vec3 tangent = SafeNormalize(cross(referenceAxis, dir));
     vec3 bitangent = cross(dir, tangent);
     float spread = roughness * roughness * 0.45;
-    return texture(uReflectionProbeCube, dir).rgb * 0.4 +
-           (texture(uReflectionProbeCube, dir + tangent * spread).rgb +
-            texture(uReflectionProbeCube, dir - tangent * spread).rgb +
-            texture(uReflectionProbeCube, dir + bitangent * spread).rgb +
-            texture(uReflectionProbeCube, dir - bitangent * spread).rgb) * 0.15;
+    return max(texture(uReflectionProbeCube, dir).rgb, vec3(0.0)) * 0.4 +
+           (max(texture(uReflectionProbeCube, dir + tangent * spread).rgb, vec3(0.0)) +
+            max(texture(uReflectionProbeCube, dir - tangent * spread).rgb, vec3(0.0)) +
+            max(texture(uReflectionProbeCube, dir + bitangent * spread).rgb, vec3(0.0)) +
+            max(texture(uReflectionProbeCube, dir - bitangent * spread).rgb, vec3(0.0))) * 0.15;
 }
 
 float ReflectionProbeInfluence(vec3 worldPoint) {
@@ -1257,6 +1373,29 @@ vec3 ApplyNormalMap(vec3 geometricNormal, UvSet uv1, UvSet uv2) {
     tangentSpaceNormal.xy *= uNormalScale;
     return SafeNormalize(mat3(tangent, bitangent, geometricNormal) * tangentSpaceNormal);
 }
+#ifdef AE_MATERIAL_GRAPH
+// The material graph's surface frame: the mesh's tangent basis, with the same fallback the normal
+// map uses, so a mesh that carries no tangents still gets a usable frame.
+vec3 AeGraphTangent(vec3 geometricNormal) {
+    vec3 tangent = vWorldTangent - geometricNormal * dot(geometricNormal, vWorldTangent);
+    if (dot(tangent, tangent) <= 1.0e-8) {
+        vec3 fallbackAxis = abs(geometricNormal.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+        tangent = cross(fallbackAxis, geometricNormal);
+    }
+    return SafeNormalize(tangent);
+}
+vec3 AeGraphBitangent(vec3 geometricNormal, vec3 tangent) {
+    return SafeNormalize(cross(geometricNormal, tangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
+}
+/// A graph's Normal output is tangent space against that frame: (0, 0, 1) is the surface as it
+/// already stands, and a zero vector leaves the surface alone rather than blacking it out.
+vec3 AeGraphNormal(vec3 geometricNormal, vec3 tangentSpaceNormal) {
+    const vec3 tangent = AeGraphTangent(geometricNormal);
+    const vec3 worldNormal = mat3(tangent, AeGraphBitangent(geometricNormal, tangent), geometricNormal) * tangentSpaceNormal;
+    return dot(worldNormal, worldNormal) > kBrdfEpsilon * kBrdfEpsilon ? SafeNormalize(worldNormal) : geometricNormal;
+}
+#endif
+// AE_MATERIAL_GRAPH_DECLARATIONS
 #if defined(AE_COMPATIBILITY)
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
@@ -1279,11 +1418,11 @@ void main() {
         return;
     }
     float ambientOcclusion = mix(1.0, ReadMap(uAOTexture, uv1, uv2, uOcclusionMapTransform, uOcclusionMapControl, vec4(1.0)).r, clamp(uOcclusionStrength, 0.0, 1.0));
-    vec3 normal = SafeNormalize(vWorldNormal);
-    if (dot(normal, normal) <= kBrdfEpsilon * kBrdfEpsilon) {
-        normal = vec3(0.0, 0.0, 1.0);
+    vec3 geometricNormal = SafeNormalize(vWorldNormal);
+    if (dot(geometricNormal, geometricNormal) <= kBrdfEpsilon * kBrdfEpsilon) {
+        geometricNormal = vec3(0.0, 0.0, 1.0);
     }
-    normal = ApplyNormalMap(normal, uv1, uv2);
+    vec3 normal = ApplyNormalMap(geometricNormal, uv1, uv2);
     if (uShadingMode == 4) {
         FragColor = ComposeOutput(normal * 0.5 + 0.5, surfaceOpacity, 0.0);
         return;
@@ -1300,6 +1439,34 @@ void main() {
     vec3 mrSample = ReadMap(uMetallicRoughnessTexture, uv1, uv2, uMetallicRoughnessMapTransform, uMetallicRoughnessMapControl, vec4(1.0)).rgb;
     float metallic = uShadingMode == 3 ? 0.0 : clamp(uMetallic * mrSample.b, 0.0, 1.0);
     float roughness = uShadingMode == 3 ? 0.5 : clamp(uRoughness * mrSample.g, 0.06, 1.0);
+#ifdef AE_MATERIAL_GRAPH
+    // A material graph decides the surface in this profile too. Compatibility has its own, smaller
+    // lighting loop, but the surface is not a property of the loop: skipping this made the same
+    // material ignore its graph entirely whenever the project switched renderer profile.
+    aeCameraPosition = uViewPosition;
+    aeObjectPosition = vObjectOrigin;
+    aeObjectVertex = vObjectPosition;
+    {
+        // The view direction in the surface's own frame (tangent, bitangent, normal), the way a lens or parallax effect reads it.
+        const vec3 aeTangentFrame = AeGraphTangent(geometricNormal);
+        const vec3 aeBitangentFrame = AeGraphBitangent(geometricNormal, aeTangentFrame);
+        aeTangentView = vec3(dot(viewDirection, aeTangentFrame), dot(viewDirection, -aeBitangentFrame), dot(viewDirection, geometricNormal));
+    }
+    AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
+    albedo = aeGraph.baseColor;
+    metallic = aeGraph.metallic;
+    roughness = clamp(aeGraph.roughness, 0.06, 1.0);
+    ambientOcclusion = aeGraph.ambientOcclusion;
+    surfaceOpacity *= aeGraph.opacity;
+#if defined(AE_GRAPH_WRITES_NORMAL)
+    normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+    if (!gl_FrontFacing) {
+        // The graph resolved its normal in the mesh's own frame, which does not flip with the
+        // observed face; the surface still has to face the viewer, exactly as the map path does.
+        normal = -normal;
+    }
+#endif
+#endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     float dielectricF0 = 0.16 * dielectricSpec * dielectricSpec;
     vec3 baseReflectance = mix(vec3(dielectricF0), albedo, metallic);
@@ -1313,6 +1480,9 @@ void main() {
         uEmissiveColor * max(uEmissiveEnergy, 0.0) *
         ReadMap(uEmissiveTexture, uv1, uv2, uEmissiveMapTransform, uEmissiveMapControl, vec4(1.0)).rgb;
     vec3 lighting = indirectLighting + emissiveLighting;
+#ifdef AE_MATERIAL_GRAPH
+    lighting += aeGraph.emissive;
+#endif
 
     int activeLightCount = uActiveLightCount < 0 ? 0 : (uActiveLightCount > 0 ? min(uActiveLightCount, 4) : 4);
     for (int lightIndex = 0; lightIndex < activeLightCount; ++lightIndex) {
@@ -1366,7 +1536,6 @@ void main() {
     FragColor = ComposeOutput(finalColor, surfaceOpacity, indirectWeight);
 }
 #else
-// AE_MATERIAL_GRAPH_DECLARATIONS
 void main() {
     UvSet uv1 = MakeUvSet(vec3(uUvScale.xy, uUvScale.x), uUvOffset, uUv1Triplanar, uUv1TriplanarSharpness);
     UvSet uv2 = MakeUvSet(uUv2Scale, uUv2Offset, uUv2Triplanar, uUv2TriplanarSharpness);
@@ -1422,28 +1591,40 @@ void main() {
     float rawRoughness = uShadingMode == 3 ? 0.5 : clamp(uRoughness * metallicRoughnessSample.g, 0.04, 1.0);
     float roughness = ApplyGeometricSpecularAA(geometricNormal, normal, rawRoughness);
 #ifdef AE_MATERIAL_GRAPH
-    // A material graph decides the surface: colour, metal, rough, occlusion, opacity and glow.
+    // A material graph decides the surface: colour, metal, rough, occlusion, opacity, glow and,
+    // when it writes them, the normal.
     aeCameraPosition = uViewPosition;
     aeObjectPosition = vObjectOrigin;
     aeObjectVertex = vObjectPosition;
     {
         // The view direction in the surface's own frame (tangent, bitangent, normal), the way a lens or parallax effect reads it.
-        vec3 aeTangent = SafeNormalize(vWorldTangent - geometricNormal * dot(geometricNormal, vWorldTangent));
-        vec3 aeBitangent = SafeNormalize(cross(geometricNormal, aeTangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
-        aeTangentView = vec3(dot(viewDirection, aeTangent), dot(viewDirection, -aeBitangent), dot(viewDirection, geometricNormal));
+        const vec3 aeTangentFrame = AeGraphTangent(geometricNormal);
+        const vec3 aeBitangentFrame = AeGraphBitangent(geometricNormal, aeTangentFrame);
+        aeTangentView = vec3(dot(viewDirection, aeTangentFrame), dot(viewDirection, -aeBitangentFrame), dot(viewDirection, geometricNormal));
     }
     AeMaterialSurface aeGraph = EvaluateMaterialGraph(vTexCoord, normal, viewDirection, vWorldPosition, uGraphTime);
     albedo = aeGraph.baseColor;
     metallic = aeGraph.metallic;
-    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
     ambientOcclusion = aeGraph.ambientOcclusion;
     surfaceOpacity *= aeGraph.opacity;
+    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
+#if defined(AE_GRAPH_WRITES_NORMAL)
+    normal = AeGraphNormal(geometricNormal, aeGraph.normal);
+    if (!gl_FrontFacing) {
+        // The graph resolved its normal in the mesh's own frame, which does not flip with the
+        // observed face; the surface still has to face the viewer, exactly as the map path does.
+        normal = -normal;
+    }
+    roughness = ApplyGeometricSpecularAA(geometricNormal, normal, aeGraph.roughness);
+#endif
 #endif
     float dielectricSpec = clamp(uDielectricSpecular, 0.0, 1.0);
     float dielectricF0 = 0.16 * dielectricSpec * dielectricSpec;
     vec3 ambientBaseReflectance = mix(vec3(dielectricF0), albedo, metallic);
     float normalDotViewAmbient = max(dot(normal, viewDirection), 0.001);
-    vec2 envBrdf = EnvBrdfApprox(roughness, normalDotViewAmbient);
+    vec2 envBrdf = uBrdfLutEnabled != 0
+                       ? texture(uBrdfLutTexture, vec2(clamp(normalDotViewAmbient, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).rg
+                       : EnvBrdfApprox(roughness, normalDotViewAmbient);
     vec3 energyCompensation = vec3(1.0) + ambientBaseReflectance * (1.0 / max(envBrdf.x + envBrdf.y, 0.05) - 1.0);
     vec3 ambientFresnel =
         ambientBaseReflectance +
@@ -1459,6 +1640,8 @@ void main() {
     if (uAmbientSource == 3 && uAmbientEnvironmentMapEnabled != 0) {
         specEnv = max(uAmbientColor, vec3(0.0)) * SampleEnvironmentSpecular(reflection, roughness);
     }
+    vec3 probeEnv = specEnv;
+    float probeWeightActive = 0.0;
     if (uReflectionProbeEnabled != 0) {
         float probeWeight = ReflectionProbeInfluence(vWorldPosition);
         if (probeWeight > 0.0) {
@@ -1466,20 +1649,62 @@ void main() {
             vec3 captured = SampleReflectionProbe(sampleDir, roughness);
             float secondaryBlend = clamp(uReflectionProbeBlendWeight, 0.0, 1.0);
             if (secondaryBlend > 0.001) {
-                vec3 secondaryCaptured = texture(uReflectionProbeSecondaryCube, sampleDir).rgb;
+                float probeLod = clamp(roughness, 0.0, 1.0) * max(uReflectionProbeMaxMip, 0.0);
+                vec3 secondaryCaptured = uReflectionProbeMaxMip > 0.5
+                                             ? max(textureLod(uReflectionProbeSecondaryCube, sampleDir, probeLod).rgb, vec3(0.0))
+                                             : max(texture(uReflectionProbeSecondaryCube, sampleDir).rgb, vec3(0.0));
                 captured = mix(captured, secondaryCaptured, secondaryBlend);
             }
             specEnv = mix(specEnv, captured, probeWeight);
+            probeEnv = specEnv;
+            probeWeightActive = probeWeight;
         }
     }
     vec3 giDiffuse = max(uGiIndirectIrradiance, vec3(0.0));
+    if (uGiShEnabled != 0) {
+        giDiffuse += EvaluateShL2Irradiance(normal);
+    }
     vec3 ambientDiffuse = ambientDiffuseWeight * albedo * (ambientColor + giDiffuse);
     vec3 ambientSpecular = (ambientBaseReflectance * envBrdf.x + vec3(envBrdf.y)) * specEnv * energyCompensation;
     vec3 indirectLighting = (ambientDiffuse + ambientSpecular) * ambientOcclusion;
+
+    float clearcoat = clamp(uClearcoatAmount, 0.0, 1.0);
+    float clearcoatRoughness = clamp(uClearcoatRoughness, 0.04, 1.0);
+    float anisotropy = clamp(uAnisotropyAmount, -1.0, 1.0);
+    float subsurface = clamp(uSubsurfaceStrength, 0.0, 1.0);
+    float refraction = clamp(uRefractionAmount, 0.0, 1.0);
+    float rimAmount = clamp(uRimAmount, 0.0, 2.0);
+#if !AE_MOBILE && !defined(AE_MOBILE_PROFILE)
+    if (refraction > 0.001) {
+        float refractF = FresnelSchlick(normalDotViewAmbient, vec3(0.04)).r;
+        indirectLighting = mix(indirectLighting, albedo * probeEnv * (1.0 - refractF),
+                               refraction * (1.0 - metallic) * 0.5);
+    }
+    if (clearcoat > 0.001) {
+        vec3 coatEnv = (uReflectionProbeEnabled != 0 && probeWeightActive > 0.0)
+                           ? SampleReflectionProbe(ReflectionProbeBoxProject(vWorldPosition, reflection), clearcoatRoughness)
+                           : (uSkyReflectionsLinked != 0 ? SkyReflection(reflection, clearcoatRoughness) : probeEnv);
+        vec2 coatBrdf = EnvBrdfApprox(clearcoatRoughness, normalDotViewAmbient);
+        vec3 coatEnvF = vec3(0.04) * coatBrdf.x + vec3(coatBrdf.y);
+        indirectLighting = indirectLighting * (1.0 - clearcoat * coatEnvF.r * 0.5) +
+                           clearcoat * coatEnvF * coatEnv * ambientOcclusion;
+    }
+#endif
+
+    vec3 rawTangent = vWorldTangent - normal * dot(vWorldTangent, normal);
+    vec3 surfaceTangent = dot(rawTangent, rawTangent) > 1.0e-6
+                              ? normalize(rawTangent)
+                              : SafeNormalize(cross(abs(normal.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), normal));
+    vec3 surfaceBitangent = SafeNormalize(cross(normal, surfaceTangent)) * (vTangentHandedness < 0.0 ? -1.0 : 1.0);
+
     vec3 emissiveLighting =
         uEmissiveColor * max(uEmissiveEnergy, 0.0) *
         ReadMap(uEmissiveTexture, uv1, uv2, uEmissiveMapTransform, uEmissiveMapControl, vec4(1.0)).rgb;
     vec3 lighting = indirectLighting + emissiveLighting;
+    if (rimAmount > 0.001) {
+        float rimPow = pow(clamp(1.0 - normalDotViewAmbient, 0.0, 1.0), 3.0);
+        lighting += max(uRimTint, vec3(0.0)) * rimAmount * rimPow * (ambientColor + giDiffuse + specEnv * 0.25);
+    }
 #ifdef AE_MATERIAL_GRAPH
     lighting += aeGraph.emissive;
 #endif
@@ -1523,8 +1748,59 @@ void main() {
             }
             vec3 lightDirection;
             float attenuation = 1.0;
+            float specNormalization = 1.0;
             if (light.type == 0) {
                 lightDirection = SafeNormalize(-light.direction);
+            } else if (light.type == 3) {
+                vec3 axisX = SafeNormalize(gpuLight.areaAxisX.xyz);
+                vec3 axisY = SafeNormalize(gpuLight.areaAxisY.xyz);
+                vec3 planeNormal = SafeNormalize(light.direction);
+                float halfW = max(gpuLight.areaSizeAndRadius.x * 0.5, 0.01);
+                float halfH = max(gpuLight.areaSizeAndRadius.y * 0.5, 0.01);
+                float denom = dot(reflection, planeNormal);
+                float tHit = abs(denom) > 1.0e-5 ? dot(light.position - vWorldPosition, planeNormal) / denom : 0.0;
+                vec3 planePoint = vWorldPosition + reflection * max(tHit, 0.0);
+                vec3 delta = planePoint - light.position;
+                vec2 clampedUv = clamp(vec2(dot(delta, axisX), dot(delta, axisY)), vec2(-halfW, -halfH), vec2(halfW, halfH));
+                vec3 repPoint = light.position + axisX * clampedUv.x + axisY * clampedUv.y;
+                vec3 toRep = repPoint - vWorldPosition;
+                float distRep = max(length(toRep), 0.0001);
+                lightDirection = toRep / distRep;
+                float facing = max(dot(-lightDirection, planeNormal), 0.05);
+                attenuation = facing / max(distRep * distRep, 0.0001);
+                if (light.range > 0.0) {
+                    float rangeRatio = length(light.position - vWorldPosition) / light.range;
+                    float r2 = rangeRatio * rangeRatio;
+                    float window = clamp(1.0 - r2 * r2, 0.0, 1.0);
+                    attenuation *= window * window;
+                }
+                float alpha = roughness * roughness;
+                float alphaPrime = clamp(alpha + (halfW + halfH) * 0.25 / distRep, 0.001, 1.0);
+                specNormalization = clamp((alpha * alpha) / max(alphaPrime * alphaPrime, 1.0e-4), 0.05, 1.0);
+            } else if (light.type == 4) {
+                vec3 tubeAxis = SafeNormalize(gpuLight.areaAxisX.xyz);
+                float halfLen = max(gpuLight.areaSizeAndRadius.x * 0.5, 0.01);
+                float tubeRadius = max(gpuLight.areaSizeAndRadius.z, 0.01);
+                vec3 p0 = light.position - tubeAxis * halfLen;
+                vec3 p1 = light.position + tubeAxis * halfLen;
+                float distCenter = max(length(light.position - vWorldPosition), 0.05);
+                vec3 closest = ClosestPointOnSegment(vWorldPosition + reflection * distCenter, p0, p1);
+                vec3 lp = closest - vWorldPosition;
+                vec3 centerToRay = dot(lp, reflection) * reflection - lp;
+                vec3 repPoint = closest + centerToRay * clamp(tubeRadius / max(length(centerToRay), 1.0e-4), 0.0, 1.0);
+                vec3 toRep = repPoint - vWorldPosition;
+                float distRep = max(length(toRep), 0.0001);
+                lightDirection = toRep / distRep;
+                attenuation = 1.0 / max(distRep * distRep, 0.0001);
+                if (light.range > 0.0) {
+                    float rangeRatio = distRep / light.range;
+                    float r2 = rangeRatio * rangeRatio;
+                    float window = clamp(1.0 - r2 * r2, 0.0, 1.0);
+                    attenuation *= window * window;
+                }
+                float alpha = roughness * roughness;
+                float alphaPrime = clamp(alpha + tubeRadius / (2.0 * distRep), 0.001, 1.0);
+                specNormalization = clamp((alpha * alpha) / max(alphaPrime * alphaPrime, 1.0e-4), 0.05, 1.0);
             } else {
                 vec3 toLight = light.position - vWorldPosition;
                 float distanceToLight = max(length(toLight), 0.0001);
@@ -1546,21 +1822,55 @@ void main() {
                     attenuation *= coneFalloff * coneFalloff;
                 }
             }
-            float normalDotLight = max(dot(normal, lightDirection), 0.0);
-            if (normalDotLight <= 0.0 || attenuation <= 0.0) {
+            float rawNormalDotLight = dot(normal, lightDirection);
+            float normalDotLight = max(rawNormalDotLight, 0.0);
+            if ((normalDotLight <= 0.0 && subsurface <= 0.001) || attenuation <= 0.0) {
                 continue;
             }
-            vec3 halfDirection = SafeNormalize(lightDirection + viewDirection);
-            float normalDotHalf = max(dot(normal, halfDirection), 0.0);
-            float halfDotView = max(dot(halfDirection, viewDirection), 0.0);
-            vec3 fresnel = FresnelSchlick(halfDotView, baseReflectance);
-            float distribution = DistributionGgx(normalDotHalf, roughness);
-            float visibility = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, roughness);
-            vec3 specular = (distribution * visibility * fresnel) * energyCompensation * max(light.specular, 0.0);
-            vec3 diffuseWeight = (vec3(1.0) - fresnel) * (1.0 - metallic);
-            vec3 diffuse = diffuseWeight * albedo / kPi;
             vec3 radiance = light.color * light.intensity * attenuation;
-            vec3 directContribution = (diffuse + specular) * radiance * normalDotLight;
+            vec3 directContribution = vec3(0.0);
+            if (normalDotLight > 0.0 && normalDotView > 0.0) {
+                vec3 halfDirection = SafeNormalize(lightDirection + viewDirection);
+                float normalDotHalf = max(dot(normal, halfDirection), 0.0);
+                float halfDotView = max(dot(halfDirection, viewDirection), 0.0);
+                vec3 fresnel = FresnelSchlick(halfDotView, baseReflectance);
+                float distribution;
+                float visibility;
+                if (abs(anisotropy) > 0.001) {
+                    float alpha = roughness * roughness;
+                    float aspect = sqrt(max(1.0 - 0.9 * abs(anisotropy), 0.01));
+                    float alphaX = anisotropy > 0.0 ? alpha / aspect : alpha * aspect;
+                    float alphaY = anisotropy > 0.0 ? alpha * aspect : alpha / aspect;
+                    distribution = DistributionGgxAnisotropic(
+                        normalDotHalf, dot(surfaceTangent, halfDirection), dot(surfaceBitangent, halfDirection), alphaX, alphaY);
+                    visibility = VisibilitySmithGGXCorrelatedAnisotropic(
+                        normalDotView, normalDotLight,
+                        dot(surfaceTangent, viewDirection), dot(surfaceBitangent, viewDirection),
+                        dot(surfaceTangent, lightDirection), dot(surfaceBitangent, lightDirection), alphaX, alphaY);
+                } else {
+                    distribution = DistributionGgx(normalDotHalf, roughness);
+                    visibility = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, roughness);
+                }
+                vec3 specular = (distribution * visibility * fresnel) * energyCompensation * max(light.specular, 0.0) * specNormalization;
+                vec3 diffuseWeight = (vec3(1.0) - fresnel) * (1.0 - metallic);
+                vec3 diffuse = diffuseWeight * albedo / kPi;
+                directContribution = (diffuse + specular) * radiance * normalDotLight;
+                if (clearcoat > 0.001) {
+                    vec3 coatFresnel = FresnelSchlick(halfDotView, vec3(0.04)) * clearcoat;
+                    float coatD = DistributionGgx(normalDotHalf, clearcoatRoughness);
+                    float coatV = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, clearcoatRoughness);
+                    vec3 coatSpec = vec3(coatD * coatV) * coatFresnel;
+                    directContribution = directContribution * (vec3(1.0) - coatFresnel) +
+                                         coatSpec * radiance * normalDotLight * max(light.specular, 0.0);
+                }
+            }
+            if (subsurface > 0.001) {
+                float wrap = 0.5 * subsurface;
+                float wrapDiff = max((rawNormalDotLight + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0);
+                vec3 scatterHalf = SafeNormalize(lightDirection + normal * 0.35);
+                float forwardScatter = pow(clamp(dot(viewDirection, -scatterHalf), 0.0, 1.0), 3.0) * subsurface;
+                directContribution += (1.0 - metallic) * albedo * radiance * (wrapDiff * 0.45 * subsurface + forwardScatter * 0.35);
+            }
             if (uDisableReceiveShadows == 0) {
                 int shadowSlot = encodedShadowSlot > 0 ? (encodedShadowSlot - 1) : -1;
                 if (light.type == 0) {
@@ -1603,8 +1913,61 @@ void main() {
 
             vec3 lightDirection;
             float attenuation = 1.0;
+            float specNormalization = 1.0;
             if (light.type == 0) {
                 lightDirection = SafeNormalize(-light.direction);
+            } else if (light.type == 3) {
+                vec3 axisX = SafeNormalize(uLightAxisX[lightIndex]);
+                vec3 axisY = SafeNormalize(uLightAxisY[lightIndex]);
+                vec3 planeNormal = SafeNormalize(light.direction);
+                vec4 areaParams = uLightAreaParams[lightIndex];
+                float halfW = max(areaParams.x * 0.5, 0.01);
+                float halfH = max(areaParams.y * 0.5, 0.01);
+                float denom = dot(reflection, planeNormal);
+                float tHit = abs(denom) > 1.0e-5 ? dot(light.position - vWorldPosition, planeNormal) / denom : 0.0;
+                vec3 planePoint = vWorldPosition + reflection * max(tHit, 0.0);
+                vec3 delta = planePoint - light.position;
+                vec2 clampedUv = clamp(vec2(dot(delta, axisX), dot(delta, axisY)), vec2(-halfW, -halfH), vec2(halfW, halfH));
+                vec3 repPoint = light.position + axisX * clampedUv.x + axisY * clampedUv.y;
+                vec3 toRep = repPoint - vWorldPosition;
+                float distRep = max(length(toRep), 0.0001);
+                lightDirection = toRep / distRep;
+                float facing = max(dot(-lightDirection, planeNormal), 0.05);
+                attenuation = facing / max(distRep * distRep, 0.0001);
+                if (light.range > 0.0) {
+                    float rangeRatio = length(light.position - vWorldPosition) / light.range;
+                    float r2 = rangeRatio * rangeRatio;
+                    float window = clamp(1.0 - r2 * r2, 0.0, 1.0);
+                    attenuation *= window * window;
+                }
+                float alpha = roughness * roughness;
+                float alphaPrime = clamp(alpha + (halfW + halfH) * 0.25 / distRep, 0.001, 1.0);
+                specNormalization = clamp((alpha * alpha) / max(alphaPrime * alphaPrime, 1.0e-4), 0.05, 1.0);
+            } else if (light.type == 4) {
+                vec3 tubeAxis = SafeNormalize(uLightAxisX[lightIndex]);
+                vec4 areaParams = uLightAreaParams[lightIndex];
+                float halfLen = max(areaParams.x * 0.5, 0.01);
+                float tubeRadius = max(areaParams.z, 0.01);
+                vec3 p0 = light.position - tubeAxis * halfLen;
+                vec3 p1 = light.position + tubeAxis * halfLen;
+                float distCenter = max(length(light.position - vWorldPosition), 0.05);
+                vec3 closest = ClosestPointOnSegment(vWorldPosition + reflection * distCenter, p0, p1);
+                vec3 lp = closest - vWorldPosition;
+                vec3 centerToRay = dot(lp, reflection) * reflection - lp;
+                vec3 repPoint = closest + centerToRay * clamp(tubeRadius / max(length(centerToRay), 1.0e-4), 0.0, 1.0);
+                vec3 toRep = repPoint - vWorldPosition;
+                float distRep = max(length(toRep), 0.0001);
+                lightDirection = toRep / distRep;
+                attenuation = 1.0 / max(distRep * distRep, 0.0001);
+                if (light.range > 0.0) {
+                    float rangeRatio = distRep / light.range;
+                    float r2 = rangeRatio * rangeRatio;
+                    float window = clamp(1.0 - r2 * r2, 0.0, 1.0);
+                    attenuation *= window * window;
+                }
+                float alpha = roughness * roughness;
+                float alphaPrime = clamp(alpha + tubeRadius / (2.0 * distRep), 0.001, 1.0);
+                specNormalization = clamp((alpha * alpha) / max(alphaPrime * alphaPrime, 1.0e-4), 0.05, 1.0);
             } else {
                 vec3 toLight = light.position - vWorldPosition;
                 float distanceToLight = max(length(toLight), 0.0001);
@@ -1627,22 +1990,61 @@ void main() {
                 }
             }
 
-            float normalDotLight = max(dot(normal, lightDirection), 0.0);
-            if (normalDotLight <= 0.0 || normalDotView <= 0.0 || attenuation <= 0.0) {
+            float rawNormalDotLight = dot(normal, lightDirection);
+            float normalDotLight = max(rawNormalDotLight, 0.0);
+            if ((normalDotLight <= 0.0 && subsurface <= 0.001) || normalDotView <= 0.0 || attenuation <= 0.0) {
                 continue;
             }
 
-            vec3 halfDirection = SafeNormalize(lightDirection + viewDirection);
-            float normalDotHalf = max(dot(normal, halfDirection), 0.0);
-            float halfDotView = max(dot(halfDirection, viewDirection), 0.0);
-            vec3 fresnel = FresnelSchlick(halfDotView, baseReflectance);
-            float distribution = DistributionGgx(normalDotHalf, roughness);
-            float visibility = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, roughness);
-            vec3 specular = (distribution * visibility * fresnel) * energyCompensation * max(light.specular, 0.0);
-            vec3 diffuseWeight = (vec3(1.0) - fresnel) * (1.0 - metallic);
-            vec3 diffuse = diffuseWeight * albedo / kPi;
             vec3 radiance = light.color * light.intensity * attenuation;
-            vec3 directContribution = (diffuse + specular) * radiance * normalDotLight;
+            vec3 directContribution = vec3(0.0);
+            if (normalDotLight > 0.0) {
+                vec3 halfDirection = SafeNormalize(lightDirection + viewDirection);
+                float normalDotHalf = max(dot(normal, halfDirection), 0.0);
+                float halfDotView = max(dot(halfDirection, viewDirection), 0.0);
+                vec3 fresnel = FresnelSchlick(halfDotView, baseReflectance);
+                float distribution;
+                float visibility;
+#if !AE_MOBILE && !defined(AE_MOBILE_PROFILE)
+                if (abs(anisotropy) > 0.001) {
+                    float alpha = roughness * roughness;
+                    float aspect = sqrt(max(1.0 - 0.9 * abs(anisotropy), 0.01));
+                    float alphaX = anisotropy > 0.0 ? alpha / aspect : alpha * aspect;
+                    float alphaY = anisotropy > 0.0 ? alpha * aspect : alpha / aspect;
+                    distribution = DistributionGgxAnisotropic(
+                        normalDotHalf, dot(surfaceTangent, halfDirection), dot(surfaceBitangent, halfDirection), alphaX, alphaY);
+                    visibility = VisibilitySmithGGXCorrelatedAnisotropic(
+                        normalDotView, normalDotLight,
+                        dot(surfaceTangent, viewDirection), dot(surfaceBitangent, viewDirection),
+                        dot(surfaceTangent, lightDirection), dot(surfaceBitangent, lightDirection), alphaX, alphaY);
+                } else
+#endif
+                {
+                    distribution = DistributionGgx(normalDotHalf, roughness);
+                    visibility = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, roughness);
+                }
+                vec3 specular = (distribution * visibility * fresnel) * energyCompensation * max(light.specular, 0.0) * specNormalization;
+                vec3 diffuseWeight = (vec3(1.0) - fresnel) * (1.0 - metallic);
+                vec3 diffuse = diffuseWeight * albedo / kPi;
+                directContribution = (diffuse + specular) * radiance * normalDotLight;
+#if !AE_MOBILE && !defined(AE_MOBILE_PROFILE)
+                if (clearcoat > 0.001) {
+                    vec3 coatFresnel = FresnelSchlick(halfDotView, vec3(0.04)) * clearcoat;
+                    float coatD = DistributionGgx(normalDotHalf, clearcoatRoughness);
+                    float coatV = VisibilitySmithGGXCorrelated(normalDotView, normalDotLight, clearcoatRoughness);
+                    vec3 coatSpec = vec3(coatD * coatV) * coatFresnel;
+                    directContribution = directContribution * (vec3(1.0) - coatFresnel) +
+                                         coatSpec * radiance * normalDotLight * max(light.specular, 0.0);
+                }
+#endif
+            }
+            if (subsurface > 0.001) {
+                float wrap = 0.5 * subsurface;
+                float wrapDiff = max((rawNormalDotLight + wrap) / ((1.0 + wrap) * (1.0 + wrap)), 0.0);
+                vec3 scatterHalf = SafeNormalize(lightDirection + normal * 0.35);
+                float forwardScatter = pow(clamp(dot(viewDirection, -scatterHalf), 0.0, 1.0), 3.0) * subsurface;
+                directContribution += (1.0 - metallic) * albedo * radiance * (wrapDiff * 0.45 * subsurface + forwardScatter * 0.35);
+            }
 
             if (uDisableReceiveShadows == 0) {
                 int encodedShadowSlot = uLightShadowSlot[lightIndex];

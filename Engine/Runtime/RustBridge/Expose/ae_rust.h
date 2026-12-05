@@ -19,4 +19,27 @@ namespace AE::Rust {
 /// The FNV-1a 64-bit hash of `data`. False when the library is not available.
 [[nodiscard]] bool Fnv1a64(std::span<const std::byte> data, std::uint64_t& hash) noexcept;
 
+/// Parses a 24-byte "AEPK" archive header in Rust. False on invalid format or unavailable library.
+[[nodiscard]] bool ParseAepakHeader(std::span<const std::byte> data,
+                                    std::uint32_t& outVersion,
+                                    std::uint32_t& outEntryCount,
+                                    std::uint64_t& outTocOffset) noexcept;
+
+/// Parses a PNG signature + IHDR chunk (first 26 bytes) in Rust. False on invalid format or unavailable library.
+[[nodiscard]] bool ParsePngHeader(std::span<const std::byte> data,
+                                  std::uint32_t& outWidth,
+                                  std::uint32_t& outHeight,
+                                  std::uint8_t& outBitDepth,
+                                  std::uint8_t& outColorType) noexcept;
+
+/// Validates a 512-byte ustar tar header checksum and parses its octal size in Rust.
+[[nodiscard]] bool ParseTarHeader(std::span<const std::byte> data,
+                                  std::uint64_t& outSizeBytes) noexcept;
+
+/// Parses a 12-byte "AENP" network packet header in Rust. False on invalid format or unavailable library.
+[[nodiscard]] bool ParseNetPacketHeader(std::span<const std::byte> data,
+                                        std::uint32_t& outSequence,
+                                        std::uint32_t& outAck,
+                                        std::uint8_t& outChannel) noexcept;
+
 } // namespace AE::Rust

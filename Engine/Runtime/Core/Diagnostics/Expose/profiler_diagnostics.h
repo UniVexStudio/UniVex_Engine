@@ -2,8 +2,12 @@
 
 #pragma once
 
+#include <array>
+#include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -37,6 +41,7 @@ enum class DiagnosticCategory : std::uint8_t {
     Audio,
     Streaming,
     Net,
+    Gpu,
     Count,
 };
 
@@ -144,7 +149,8 @@ public:
     static constexpr std::size_t kMaximumNameBytes = 128U;
     static constexpr std::size_t kMaximumMessageBytes = 256U;
 
-    ProfilerCapture() = default;
+    ProfilerCapture();
+    ~ProfilerCapture();
     ProfilerCapture(const ProfilerCapture&) = delete;
     ProfilerCapture& operator=(const ProfilerCapture&) = delete;
 
@@ -165,8 +171,23 @@ public:
         DiagnosticCategory category, std::string_view message, std::uint64_t timestampNanoseconds,
         std::uint64_t threadId, std::uint64_t frameNumber);
 
+    /// Lock-free, zero-allocation hot-path span recorder using per-thread SPSC ring buffers.
+    /// Safe from any thread; entries drain automatically on Snapshot() and End().
+    void EmitSpanFast(DiagnosticCategory category, std::string_view name,
+                      std::uint64_t beginTimestampNanoseconds,
+                      std::uint64_t endTimestampNanoseconds, std::uint64_t threadId,
+                      std::uint64_t frameNumber) noexcept;
+
+    /// Lock-free, zero-allocation hot-path counter recorder using per-thread SPSC ring buffers.
+    void EmitCounterFast(DiagnosticCategory category, std::string_view name,
+                         std::uint64_t timestampNanoseconds, double value, std::uint64_t threadId,
+                         std::uint64_t frameNumber) noexcept;
+
     [[nodiscard]] DiagnosticCaptureResult SetRuntimeSnapshot(
         DiagnosticRuntimeSnapshot snapshot);
+
+    /// Lock-free runtime snapshot update when capture is active.
+    void SetRuntimeSnapshotFast(const DiagnosticRuntimeSnapshot& snapshot) noexcept;
 
     [[nodiscard]] DiagnosticCaptureStopResult End(std::uint64_t endTimestampNanoseconds);
 
@@ -175,14 +196,72 @@ public:
     /// snapshots empty too - keep the End result to show it).
     [[nodiscard]] DiagnosticCaptureBundle Snapshot() const;
 
-    [[nodiscard]] bool IsActive() const noexcept;
+    [[nodiscard]] bool IsActive() const noexcept {
+        return m_activeAtomic.load(std::memory_order_acquire);
+    }
+
+    static void SetGlobalCapture(ProfilerCapture* capture) noexcept;
+    [[nodiscard]] static ProfilerCapture* GetGlobalCapture() noexcept;
 
 private:
+    struct ThreadRingBank;
+
+    void DrainThreadRingsLocked() const;
+    void ResetThreadRingsLocked();
+
+    std::uint64_t m_instanceId = 0U;
+    std::atomic<bool> m_activeAtomic{false};
+    std::atomic<std::uint64_t> m_sessionEpoch{0U};
+    std::unique_ptr<ThreadRingBank> m_ringBank;
+
     mutable std::mutex m_mutex;
     bool m_active = false;
     DiagnosticCaptureLimits m_limits;
-    DiagnosticCaptureBundle m_bundle;
+    mutable DiagnosticCaptureBundle m_bundle;
     std::size_t m_nextBreadcrumbSequence = 0U;
+};
+
+/// Lightweight RAII scope timer that stays practically free when `capture` is null or inactive,
+/// and records into the capture's lock-free per-thread ring buffer without heap allocations.
+class ScopedDiagnosticSpan final {
+public:
+    ScopedDiagnosticSpan(ProfilerCapture* capture, DiagnosticCategory category,
+                         std::string_view name, std::uint64_t threadId,
+                         std::uint64_t frameNumber) noexcept
+        : m_capture(capture), m_category(category), m_name(name), m_threadId(threadId),
+          m_frameNumber(frameNumber) {
+        if (m_capture != nullptr && m_capture->IsActive()) {
+            m_active = true;
+            m_beginNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+        }
+    }
+
+    ~ScopedDiagnosticSpan() {
+        if (m_active && m_capture != nullptr) {
+            const auto endNs = static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now().time_since_epoch())
+                    .count());
+            m_capture->EmitSpanFast(m_category, m_name, m_beginNs,
+                                    endNs >= m_beginNs ? endNs : m_beginNs, m_threadId,
+                                    m_frameNumber);
+        }
+    }
+
+    ScopedDiagnosticSpan(const ScopedDiagnosticSpan&) = delete;
+    ScopedDiagnosticSpan& operator=(const ScopedDiagnosticSpan&) = delete;
+
+private:
+    ProfilerCapture* m_capture = nullptr;
+    DiagnosticCategory m_category = DiagnosticCategory::Cpu;
+    std::string_view m_name;
+    std::uint64_t m_threadId = 0U;
+    std::uint64_t m_frameNumber = 0U;
+    std::uint64_t m_beginNs = 0U;
+    bool m_active = false;
 };
 
 } // namespace AE::Core

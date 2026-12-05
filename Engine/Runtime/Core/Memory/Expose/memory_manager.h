@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "frame_arena.h"
 #include "heap_allocator.h"
 #include "i_memory_manager.h"
 
@@ -31,11 +32,15 @@ public:
     MemoryManager();
 
     void RecordAllocation(void* pointer, std::size_t sizeBytes, std::size_t alignment,
-                              std::string_view allocatorTag, const char* sourceFile,
-                              int sourceLine) override;
+                          std::string_view allocatorTag, const char* sourceFile,
+                          int sourceLine) override;
     void RecordDeallocation(void* pointer) override;
 
     [[nodiscard]] IAllocator& GetDefaultAllocator() override;
+    [[nodiscard]] IAllocator& GetFrameAllocator() override;
+    void BeginFrame() noexcept override;
+    [[nodiscard]] std::size_t GetFrameArenaAllocatedBytes() const noexcept override;
+    [[nodiscard]] std::size_t GetFrameArenaPeakBytes() const noexcept override;
     [[nodiscard]] std::size_t GetActiveAllocationCount() const override;
     [[nodiscard]] std::size_t GetActiveBytes() const override;
     [[nodiscard]] std::size_t GetPeakBytes() const override;
@@ -52,6 +57,7 @@ private:
     std::size_t m_peakBytes = 0;
     std::uint64_t m_totalAllocationsEver = 0;
     HeapAllocator m_defaultAllocator;
+    FrameArena m_frameArena;
 };
 
 } // namespace AE::Memory

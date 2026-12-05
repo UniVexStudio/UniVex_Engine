@@ -18,8 +18,11 @@ void* HeapAllocator::Allocate(std::size_t sizeBytes, std::size_t alignment,
     AE_ASSERT(IsValidAlignment(alignment));
 
     void* const pointer = ::operator new(sizeBytes, std::align_val_t{alignment});
-    m_outstandingAllocations.emplace(pointer, OutstandingAllocation{sizeBytes, alignment});
-    m_allocatedBytes += sizeBytes;
+    {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        m_outstandingAllocations.emplace(pointer, OutstandingAllocation{sizeBytes, alignment});
+        m_allocatedBytes += sizeBytes;
+    }
 
     if (m_tracker != nullptr) {
         m_tracker->RecordAllocation(pointer, sizeBytes, alignment, m_allocatorTag, sourceFile,
@@ -33,17 +36,21 @@ void HeapAllocator::Deallocate(void* pointer) {
         return;
     }
 
-    const auto outstandingIt = m_outstandingAllocations.find(pointer);
-    AE_ASSERT(outstandingIt != m_outstandingAllocations.end());
-    if (outstandingIt == m_outstandingAllocations.end()) {
-        AE_ERROR("HeapAllocator: Deallocate called with a pointer this allocator never allocated "
-                   "(double-free or wrong-allocator bug)");
-        return;
-    }
+    OutstandingAllocation metadata{};
+    {
+        const std::lock_guard<std::mutex> lock(m_mutex);
+        const auto outstandingIt = m_outstandingAllocations.find(pointer);
+        AE_ASSERT(outstandingIt != m_outstandingAllocations.end());
+        if (outstandingIt == m_outstandingAllocations.end()) {
+            AE_ERROR("HeapAllocator: Deallocate called with a pointer this allocator never allocated "
+                       "(double-free or wrong-allocator bug)");
+            return;
+        }
 
-    const OutstandingAllocation metadata = outstandingIt->second;
-    m_outstandingAllocations.erase(outstandingIt);
-    m_allocatedBytes -= metadata.sizeBytes;
+        metadata = outstandingIt->second;
+        m_outstandingAllocations.erase(outstandingIt);
+        m_allocatedBytes -= metadata.sizeBytes;
+    }
 
     // Report the deallocation to the tracker before actually freeing the memory: passing
     // `pointer` to RecordDeallocation() after ::operator delete() has run trips
@@ -57,6 +64,7 @@ void HeapAllocator::Deallocate(void* pointer) {
 }
 
 std::size_t HeapAllocator::GetAllocatedBytes() const {
+    const std::lock_guard<std::mutex> lock(m_mutex);
     return m_allocatedBytes;
 }
 

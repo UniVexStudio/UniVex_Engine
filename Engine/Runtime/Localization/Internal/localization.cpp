@@ -93,27 +93,21 @@ bool StringTable::SetTranslation(std::string key, std::string value) {
         value.size() > kMaximumTranslationValueBytes) {
         return false;
     }
-    const auto existing = std::find_if(m_translations.begin(), m_translations.end(),
-                                       [&key](const Translation& translation) {
-                                           return translation.key == key;
-                                       });
+    const auto existing = m_translations.find(std::string_view{key});
     if (existing != m_translations.end()) {
-        existing->value = std::move(value);
+        existing->second = std::move(value);
         return true;
     }
     if (m_translations.size() >= kMaximumTranslationsPerTable) {
         return false;
     }
-    m_translations.push_back(Translation{std::move(key), std::move(value)});
+    m_translations.emplace(std::move(key), std::move(value));
     return true;
 }
 
 const std::string* StringTable::FindTranslation(const std::string_view key) const noexcept {
-    const auto iterator = std::find_if(m_translations.cbegin(), m_translations.cend(),
-                                       [key](const Translation& translation) {
-                                           return translation.key == key;
-                                       });
-    return iterator == m_translations.cend() ? nullptr : &iterator->value;
+    const auto iterator = m_translations.find(key);
+    return iterator == m_translations.cend() ? nullptr : &iterator->second;
 }
 
 std::optional<StringTable> TryParseStringTableJson(Locale locale, const std::string_view json) {
@@ -125,6 +119,7 @@ std::optional<StringTable> TryParseStringTableJson(Locale locale, const std::str
         return std::nullopt;
     }
     StringTable table{std::move(locale)};
+    table.Reserve(document.size());
     for (const auto& [key, value] : document.items()) {
         if (!value.is_string() || !table.SetTranslation(key, value.get<std::string>())) {
             return std::nullopt;

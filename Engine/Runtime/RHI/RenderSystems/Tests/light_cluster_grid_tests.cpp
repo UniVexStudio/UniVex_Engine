@@ -128,5 +128,33 @@ TEST(TaaMathTest, HaltonJitterStaysWithinHalfPixelAndAppliesToProjection) {
     }
 }
 
+TEST(LightClusterGridTest, PerspectiveBoundsIncludeBackOctantOfOffAxisSphere) {
+    const Math::Matrix4x4 view = Math::Matrix4x4::Identity();
+    const Math::Matrix4x4 proj =
+        Math::Matrix4x4::Perspective(Math::DegToRad(90.0F), 1.0F, 0.1F, 100.0F);
+
+    LightData offAxis{};
+    offAxis.type = Scene::LightType::Point;
+    offAxis.position = Math::Vector3{9.5F, 0.0F, -14.0F};
+    offAxis.intensity = 4.0F;
+    offAxis.range = 6.0F;
+
+    const std::vector<LightData> lights{offAxis};
+    LightClusterGridData grid;
+    BuildLightClusterGrid(lights, nullptr, view, proj, 0.1F, 100.0F, grid);
+
+    // Point (5.3, 0, -17.5) lies strictly inside the sphere (distance 5.47m < 6.0m), yet has
+    // ndcX = 5.3 / 17.5 = 0.3028 (tile X = 10) whereas dividing minX = 3.5 by minZ = 8.0 gave
+    // 0.4375 (tile X = 11) and missed tile 10.
+    const std::uint32_t tileX = 10U;
+    const std::uint32_t tileY = kLightClusterCountY / 2U;
+    const std::uint32_t sliceZ = ComputeLightClusterSlice(17.5F, 0.1F, 100.0F);
+    const std::size_t idx =
+        (static_cast<std::size_t>(sliceZ) * kLightClusterCountY + tileY) * kLightClusterCountX +
+        tileX;
+    ASSERT_LT(idx, grid.cells.size());
+    EXPECT_EQ(grid.cells[idx].count, 1U);
+}
+
 } // namespace
 } // namespace AE::Render

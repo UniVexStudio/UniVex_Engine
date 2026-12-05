@@ -1177,7 +1177,7 @@ Entity ResolveCharacterShapeEntity(IEntityManager& entityManager,
     // body by accident: a body with no Collider3D anywhere was held up by the shape of the model it
     // wears, with nothing in the Inspector to show for it. A shape a character is built from is a
     // Collider3D, which draws nothing.
-    for (const Entity child : sceneGraph.GetChildren(entityManager, character)) {
+    for (const Entity child : sceneGraph.GetCachedChildren(entityManager, character)) {
         if (!entityManager.HasComponent<ColliderComponent>(child)) {
             continue;
         }

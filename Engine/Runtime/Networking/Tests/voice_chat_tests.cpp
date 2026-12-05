@@ -75,5 +75,61 @@ TEST(VoiceChatTest, VadPttJitterBufferReorderingAndSessionRoundTrip) {
     }
 }
 
+TEST(VoiceChatTest, JitterBufferHandlesSequenceWraparound) {
+    VoiceJitterBuffer buffer(3U, 16U);
+    auto makePkt = [](const std::uint32_t seq) {
+        VoiceFramePacket pkt{};
+        pkt.peerId = 1U;
+        pkt.sequence = seq;
+        pkt.sampleCount = static_cast<std::uint16_t>(kDefaultVoiceFrameSamples);
+        pkt.payload = {1U, 2U, 3U, 4U};
+        return pkt;
+    };
+
+    buffer.PushPacket(makePkt(0xFFFFFFFFU));
+    buffer.PushPacket(makePkt(0U));
+    buffer.PushPacket(makePkt(0xFFFFFFFEU));
+    buffer.PushPacket(makePkt(1U));
+
+    std::vector<std::uint32_t> poppedSequences;
+    VoiceFramePacket out{};
+    while (buffer.TryPopNext(out)) {
+        poppedSequences.push_back(out.sequence);
+    }
+    EXPECT_EQ(poppedSequences,
+              (std::vector<std::uint32_t>{0xFFFFFFFEU, 0xFFFFFFFFU, 0U, 1U}));
+    EXPECT_EQ(buffer.DroppedPackets(), 0U);
+}
+
+TEST(VoiceChatTest, DecodeAndReceiveRejectOversizedSampleCounts) {
+    ImaAdpcmVoiceCodec codec;
+    const std::vector<std::uint8_t> encoded(16U, 0U);
+    std::vector<float> decoded{1.0F};
+    codec.DecodeFrame(encoded, kMaximumVoiceFrameSamples + 1U, decoded);
+    EXPECT_TRUE(decoded.empty());
+
+    VoiceChatSession session(1U);
+    VoiceFramePacket bad{};
+    bad.peerId = 42U;
+    bad.sampleCount = static_cast<std::uint16_t>(kMaximumVoiceFrameSamples + 1U);
+    bad.payload = encoded;
+    session.ReceivePacket(std::move(bad));
+    EXPECT_EQ(session.ActivePeerCount(), 0U);
+}
+
+TEST(VoiceChatTest, SessionCapsActivePeersAtMaximumPeers) {
+    VoiceChatSession session(1U);
+    for (std::uint32_t peerId = 1U; peerId <= static_cast<std::uint32_t>(kMaximumVoicePeers + 8U);
+         ++peerId) {
+        VoiceFramePacket pkt{};
+        pkt.peerId = peerId;
+        pkt.sequence = 0U;
+        pkt.sampleCount = static_cast<std::uint16_t>(kDefaultVoiceFrameSamples);
+        pkt.payload = {1U, 2U, 3U, 4U};
+        session.ReceivePacket(std::move(pkt));
+    }
+    EXPECT_EQ(session.ActivePeerCount(), kMaximumVoicePeers);
+}
+
 } // namespace
 } // namespace AE::Networking

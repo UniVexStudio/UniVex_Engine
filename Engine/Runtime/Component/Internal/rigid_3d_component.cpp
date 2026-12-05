@@ -69,6 +69,18 @@ void ApplyRigid3DLinearImpulse(Rigid3DComponent& rigidBody,
     rigidBody.velocity = rigidBody.velocity + impulseNs * invMass;
 }
 
+void ApplyRigid3DAngularImpulse(Rigid3DComponent& rigidBody,
+                                   const Math::Vector3& angularImpulseNms) noexcept {
+    if (rigidBody.isKinematic || !std::isfinite(rigidBody.mass) || rigidBody.mass <= 0.0F ||
+        !Math::IsFinite(angularImpulseNms)) {
+        return;
+    }
+    rigidBody.angularVelocity = Math::Vector3{
+        rigidBody.angularVelocity.x + rigidBody.inverseInertia.x * angularImpulseNms.x,
+        rigidBody.angularVelocity.y + rigidBody.inverseInertia.y * angularImpulseNms.y,
+        rigidBody.angularVelocity.z + rigidBody.inverseInertia.z * angularImpulseNms.z};
+}
+
 void ClearRigid3DForcesAndTorques(Rigid3DComponent& rigidBody) noexcept {
     rigidBody.force = Math::Vector3{};
     rigidBody.torque = Math::Vector3{};

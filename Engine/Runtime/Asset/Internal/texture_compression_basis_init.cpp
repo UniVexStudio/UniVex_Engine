@@ -8,10 +8,19 @@
 #define AE_HAS_BASIS_ENCODER 0
 #endif
 
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpedantic"
+#pragma GCC diagnostic ignored "-Wdeprecated-enum-enum-conversion"
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#endif
 #if AE_HAS_BASIS_ENCODER
 #include "basisu_comp.h"
 #else
 #include "basisu_transcoder.h"
+#endif
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
 #endif
 
 namespace AE::Asset::Detail {

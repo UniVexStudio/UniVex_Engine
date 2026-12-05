@@ -356,7 +356,10 @@ AssetCookResult CookProjectAssets(const std::filesystem::path& projectFile,
                 runtimeFiles.push_back(p.generic_string());
             }
         }
-        Json metadata{{"schema",1},{"target",target == CookTarget::Android ? "android" : "windows"},
+        const char* targetName = "windows";
+        if (target == CookTarget::Android) targetName = "android";
+        else if (target == CookTarget::Linux) targetName = "linux";
+        Json metadata{{"schema",1},{"target",targetName},
             {"assetBudgetBytes",target == CookTarget::Android ? 134217728U : 268435456U},
             {"runtimeFiles",runtimeFiles},{"sourceBytes",result.sourceBytes},{"cookedBytes",result.cookedBytes},{"files",result.fileCount}};
         { std::ofstream file(stage/"cooked.json"); file << metadata.dump(2); if (!file) throw std::runtime_error("Cook report write failed"); }

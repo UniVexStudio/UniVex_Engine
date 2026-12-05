@@ -188,4 +188,43 @@ TEST(AnimationStateMachineTest, Evaluate_ScalesNormalizedTimeByClipDurationSecon
     EXPECT_NEAR(mid.pose.position.x, 10.0F, 1e-4F);
 }
 
+TEST(AnimationStateMachineTest, Evaluate_SyncGroupPreservesNormalizedPhaseAcrossCompletedTransition) {
+    AnimationStateMachine machine = MakeMachine();
+    machine.transitions[0].exitTime = 0.0F;
+    machine.transitions[0].durationSeconds = 0.5F;
+    AnimationStateMachineEvaluator evaluator(machine);
+
+    static_cast<void>(evaluator.Evaluate(0.25)); // enters transition at normalizedTime 0.25
+    static_cast<void>(evaluator.Evaluate(0.25)); // normalizedTime 0.5, alpha 0.5
+    const AnimationStateMachineEvaluationResult completed = evaluator.Evaluate(0.25);
+    ASSERT_TRUE(completed.IsSuccess());
+    EXPECT_FALSE(completed.debug.transitioning);
+    EXPECT_EQ(completed.debug.currentStateId, "run");
+    EXPECT_NEAR(completed.debug.normalizedTime, 0.75, 1e-6);
+    EXPECT_NEAR(completed.pose.position.x, 17.5F, 1e-4F);
+}
+
+TEST(AnimationStateMachineTest, Evaluate_UnsyncedStatesStartTargetFromZeroPhaseDuringTransition) {
+    AnimationStateMachine machine = MakeMachine();
+    machine.states[0].syncGroupId.clear();
+    machine.states[1].syncGroupId.clear();
+    machine.transitions[0].durationSeconds = 1.0F;
+    machine.transitions[0].exitTime = 0.5F;
+    AnimationStateMachineEvaluator evaluator(machine);
+
+    ASSERT_FALSE(evaluator.Evaluate(0.25).debug.transitioning); // phase 0.25 < 0.5
+    const AnimationStateMachineEvaluationResult start = evaluator.Evaluate(0.25);
+    ASSERT_TRUE(start.IsSuccess());
+    EXPECT_TRUE(start.debug.transitioning);
+    EXPECT_NEAR(start.debug.transitionAlpha, 0.25, 1e-6);
+    // Unsynced target starts at 0 and advances 0.25s -> 12.5F, alpha 0.25 -> 3.125F (synced would be 3.75F).
+    EXPECT_NEAR(start.pose.position.x, 3.125F, 1e-4F);
+
+    const AnimationStateMachineEvaluationResult mid = evaluator.Evaluate(0.25);
+    ASSERT_TRUE(mid.IsSuccess());
+    EXPECT_NEAR(mid.debug.transitionAlpha, 0.5, 1e-6);
+    // At +0.5s in transition: unsynced target phase 0.5 -> 15.0F, alpha 0.5 -> 7.5F (synced would be 8.75F).
+    EXPECT_NEAR(mid.pose.position.x, 7.5F, 1e-4F);
+}
+
 } // namespace AE::Core

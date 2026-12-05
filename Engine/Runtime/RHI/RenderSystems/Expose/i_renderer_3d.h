@@ -118,6 +118,9 @@ struct PostProcessSettings final {
     std::uint32_t toneMappingMethod = 2U;
     float sharpeningAmount = 0.0F;
     bool ditheringEnabled = true;
+    bool froxelFogEnabled = true;
+    bool computeSsrEnabled = true;
+    bool gBufferEnabled = true;
 };
 
 /// Culling controls for the main colour view.
@@ -191,6 +194,13 @@ struct Renderer3DFrameDiagnostics final {
     /// have a healthy mesh path and a broken primitive material at the same time.
     std::size_t primitiveMaterialPending = 0U;
     std::size_t primitiveMaterialFailed = 0U;
+    /// Resolved materials whose cached program came from a compiled graph, and those that were
+    /// assigned a graph but draw with the plain lit program instead (compileFailures being the
+    /// subset the graph compiler rejected). A graph that "does nothing" is one of these numbers;
+    /// without them the fallback is silent.
+    std::size_t materialsUsingGraph = 0U;
+    std::size_t materialGraphFallbacks = 0U;
+    std::size_t materialGraphCompileFailures = 0U;
     /// This frame's projected decals: how many decals were considered, how many produced a draw,
     /// and what those draws cost in polygons. Counted here rather than left to the pass's own
     /// struct because a decal that paints nothing has several entirely different causes - it
@@ -358,6 +368,26 @@ struct Renderer3DFrameDiagnostics final {
     std::size_t vfxInstancesTruncated = 0U;
     std::size_t vfxDrawCallsRecorded = 0U;
     bool vfxPassRecorded = false;
+    std::size_t meshTrianglesRecorded = 0U;
+    std::size_t primitiveTrianglesRecorded = 0U;
+    float lastGpuFrameMs = 0.0F;
+    std::uint32_t gpuTimedPassesCount = 0U;
+    float physicalExposureScale = 1.0F;
+    bool gBufferPassRecorded = false;
+    bool motionVectorsPassRecorded = false;
+    bool froxelFogPassRecorded = false;
+    bool computeSsrUsed = false;
+    bool brdfLutReady = false;
+    bool giShL2Uploaded = false;
+    std::uint32_t pmremProbeMipLevels = 0U;
+    std::size_t areaLightsUploaded = 0U;
+    std::size_t terrainDrawCallsRecorded = 0U;
+    std::size_t waterDrawCallsRecorded = 0U;
+    std::size_t hizCulledItems = 0U;
+    std::size_t residencyMipUpdates = 0U;
+    std::size_t gpuSkinnedMeshes = 0U;
+    std::size_t vfxRibbonDrawCallsRecorded = 0U;
+    std::size_t vfxGpuIndirectDrawCallsRecorded = 0U;
 };
 
 /// IRenderer3D is the engine's final per-frame render orchestrator (the spec's `Renderer3D`,

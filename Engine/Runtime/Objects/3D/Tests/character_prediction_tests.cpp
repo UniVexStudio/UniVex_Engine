@@ -68,7 +68,7 @@ protected:
 
     [[nodiscard]] Gameplay::GameplayInput Input() {
         Gameplay::GameplayInput input;
-        input.move = {1.0F, 0.0F, -1.0F};
+        input.move = {0.5F, 0.0F, -0.5F}; // within the server's unit input clamp
         input.rise = 0.5F;
         input.jumpPressed = true;
         return input;

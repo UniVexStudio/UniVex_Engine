@@ -151,6 +151,7 @@
 
 #pragma once
 
+#include <filesystem>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -190,8 +191,12 @@ public:
     /// order from its destructor, while windowManager's window is still alive. When requested,
     /// VK_LAYER_KHRONOS_validation is enabled only if installed; missing validation tooling warns
     /// and does not prevent the ordinary backend fallback chain from running.
+    /// `pipelineCachePath`, when non-empty, enables cross-launch Vulkan pipeline-cache
+    /// persistence: the cache is loaded from that file at init and written back on shutdown so
+    /// previously compiled pipelines are reused instead of recompiled on every launch.
     [[nodiscard]] static std::unique_ptr<VulkanRenderDevice> Create(
-        Window::IWindowManager& windowManager, bool enableValidationLayers = false);
+        Window::IWindowManager& windowManager, bool enableValidationLayers = false,
+        const std::filesystem::path& pipelineCachePath = {});
 
     /// Same factory contract as the window-manager overload above (nullptr on any host-level
     /// failure, never throws), but takes the surface capability *directly* — for Vulkan
@@ -216,7 +221,7 @@ public:
     /// and extent reporting differ. Failure policy is unchanged: nullptr on any host-level
     /// failure, never throws.
     [[nodiscard]] static std::unique_ptr<VulkanRenderDevice> CreateHeadless(
-        bool enableValidationLayers = false);
+        bool enableValidationLayers = false, const std::filesystem::path& pipelineCachePath = {});
 
     ~VulkanRenderDevice() override;
     [[nodiscard]] RenderDeviceCapabilities GetCapabilities() const noexcept override;
@@ -316,12 +321,14 @@ public:
     /// a minimized (zero-size) framebuffer skips rendering for the frame entirely — a documented
     /// no-op, never an error, mirroring the GL device's minimization contract.
     void Present() override;
+    [[nodiscard]] RenderOperationResult FlushPendingWork() override;
     [[nodiscard]] std::uint64_t GetPresentEpoch() const noexcept override { return m_presentEpoch; }
 
     [[nodiscard]] bool IsUsable() const noexcept override;
     [[nodiscard]] std::string_view GetBackendName() const noexcept override;
     [[nodiscard]] bool IsPresentationSurfaceSrgb() const noexcept override;
     [[nodiscard]] bool UsesZeroToOneDepthBuffer() const noexcept override;
+    [[nodiscard]] std::size_t GetPooledMemorySlabCount() const noexcept;
 
     // --- M1 diagnostics beyond IRenderDevice (Vulkan bootstrap device only) ---
     /// Copies the most recently presented swapchain image's pixel contents into `outRGBA8`,
@@ -343,7 +350,7 @@ public:
     /// rides the same transient-command-buffer transfer path as the blit; returns false with a
     /// logged reason on any validation or Vulkan failure.
     [[nodiscard]] bool ReadbackTextureRGBA8(TextureHandle texture, std::uint32_t mipLevel,
-                                               std::uint32_t layer, std::span<std::byte> outRGBA8);
+                                               std::uint32_t layer, std::span<std::byte> outRGBA8) override;
 
 private:
     /// Creates the 1x1 white fallback texture after device initialisation (M2c sampler

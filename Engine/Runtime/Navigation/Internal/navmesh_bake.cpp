@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <limits>
 #include <map>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 
@@ -127,6 +128,8 @@ NavmeshBakeReport BakeNavmesh(Scene::IEntityManager& entityManager,
     };
 
     // ------------------------------------------------------------------ rasterize
+    const std::unique_ptr<Physics::IRaycastQuerySession> raycastSession =
+        raycasts.CreateQuerySession(entityManager);
     for (std::size_t row = 0U; row < columnsZ; ++row) {
         for (std::size_t column = 0U; column < columnsX; ++column) {
             ++report.columnsTested;
@@ -139,7 +142,7 @@ NavmeshBakeReport BakeNavmesh(Scene::IEntityManager& entityManager,
             groundQuery.maxDistance = extents.y;
             groundQuery.layerMask = settings.queryLayerMask;
             const std::optional<Physics::RaycastHit> ground =
-                raycasts.Raycast(entityManager, groundQuery);
+                raycastSession->Raycast(groundQuery);
             if (!ground.has_value()) {
                 ++report.noGroundCells;
                 continue;
@@ -181,7 +184,7 @@ NavmeshBakeReport BakeNavmesh(Scene::IEntityManager& entityManager,
                 Math::Vector3{0.0F, 1.0F, 0.0F}};
             headroomQuery.maxDistance = settings.agentHeight;
             headroomQuery.layerMask = settings.queryLayerMask;
-            if (raycasts.Raycast(entityManager, headroomQuery).has_value()) {
+            if (raycastSession->Raycast(headroomQuery).has_value()) {
                 ++report.blockedCells;
                 continue;
             }

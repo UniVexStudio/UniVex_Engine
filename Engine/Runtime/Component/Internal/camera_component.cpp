@@ -21,7 +21,29 @@ bool IsCameraComponentValid(const CameraComponent& camera) noexcept {
            camera.fieldOfViewDegrees < 180.0F && std::isfinite(camera.nearPlane) && camera.nearPlane > 0.0F &&
            std::isfinite(camera.farPlane) && camera.farPlane > camera.nearPlane &&
            std::isfinite(camera.orthographicSize) &&
-           camera.orthographicSize >= kMinimumCameraOrthographicSize;
+           camera.orthographicSize >= kMinimumCameraOrthographicSize &&
+           std::isfinite(camera.apertureFStop) && camera.apertureFStop >= 0.7F &&
+           camera.apertureFStop <= 64.0F &&
+           std::isfinite(camera.shutterSpeedSeconds) && camera.shutterSpeedSeconds > 0.0F &&
+           camera.shutterSpeedSeconds <= 3600.0F &&
+           std::isfinite(camera.iso) && camera.iso >= 10.0F && camera.iso <= 409600.0F;
+}
+
+float ComputePhysicalCameraExposure(const CameraComponent& camera) noexcept {
+    if (!camera.physicalExposureEnabled || !IsCameraComponentValid(camera)) {
+        return 1.0F;
+    }
+    const float ev100 = std::log2((camera.apertureFStop * camera.apertureFStop) /
+                                  camera.shutterSpeedSeconds * (100.0F / camera.iso));
+    const float maxLuminance = 1.2F * std::exp2(ev100);
+    if (!std::isfinite(maxLuminance) || maxLuminance <= 1.0e-6F) {
+        return 1.0F;
+    }
+    const float exposure = 1.0F / maxLuminance;
+    if (exposure < 1.0e-4F) {
+        return 1.0e-4F;
+    }
+    return exposure > 1000.0F ? 1000.0F : exposure;
 }
 
 float HumanEyeVerticalFieldOfViewDegrees(const float aspectRatio) noexcept {

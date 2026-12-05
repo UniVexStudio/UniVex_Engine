@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "ae_file_envelope.h"
@@ -32,6 +34,24 @@ using SceneAssetType = Asset::AssetKind;
 struct SceneSnapshot final {
     std::vector<std::byte> bytes;
     SceneAssetType assetType = SceneAssetType::Scene;
+};
+
+namespace detail {
+struct PreparedSceneDocumentData;
+}
+
+/// Immutable, owned scene document prepared without touching a live EntityManager.
+/// It can be moved between worker and editor threads; restoration remains editor-thread-only.
+class PreparedSceneDocument final {
+public:
+    PreparedSceneDocument() = default;
+    [[nodiscard]] bool IsValid() const noexcept { return static_cast<bool>(m_data); }
+
+private:
+    friend class SceneSerializer;
+    explicit PreparedSceneDocument(std::shared_ptr<const detail::PreparedSceneDocumentData> data) noexcept
+        : m_data(std::move(data)) {}
+    std::shared_ptr<const detail::PreparedSceneDocumentData> m_data;
 };
 
 /// ISceneSerializer saves/loads entity subtrees (an entity plus every descendant reachable
@@ -78,6 +98,26 @@ public:
     /// parse error, or an unknown component type — all logged).
     [[nodiscard]] virtual std::vector<Entity> Load(IEntityManager& entityManager,
                                                           const std::filesystem::path& path) = 0;
+
+    /// Reads the envelope and parses the JSON payload without accessing or mutating an EntityManager.
+    /// Safe to call on a worker thread. The returned document owns all parsed data.
+    [[nodiscard]] virtual std::optional<PreparedSceneDocument> Prepare(
+        const std::filesystem::path&) const { return std::nullopt; }
+
+    /// Restores a prepared disk document into the live EntityManager. Call on its owning thread.
+    [[nodiscard]] virtual std::vector<Entity> RestorePrepared(
+        IEntityManager&, const PreparedSceneDocument&) const { return {}; }
+
+    /// Optional disk-free payload entry points preserving file-format compatibility (`keepUnrestorable`).
+    [[nodiscard]] virtual bool SupportsMemorySerialization() const noexcept { return false; }
+    [[nodiscard]] virtual std::optional<std::vector<std::byte>> SavePayloadToMemory(
+        IEntityManager&, const std::vector<Entity>&, SceneAssetType) const {
+        return std::nullopt;
+    }
+    [[nodiscard]] virtual std::vector<Entity> LoadPayloadFromMemory(
+        IEntityManager&, const std::vector<std::byte>&, SceneAssetType) const {
+        return {};
+    }
 };
 
 } // namespace AE::Scene

@@ -409,5 +409,24 @@ TEST_F(FrustumCullIndirectGlTest, Prepare_AgreesWithTheCpuAcrossPartialWorkgroup
     }
 }
 
+TEST_F(FrustumCullIndirectGlTest, RecordPrepare_RecordsIntoCommandBufferWithoutPresent) {
+    const std::vector<Math::Aabb> boxes = MakeBoxSpread(64U);
+    const Math::Frustum frustum = MakeTestFrustum();
+    const std::vector<std::uint32_t> expected = VisibleIndicesOnCpu(boxes, frustum);
+
+    const std::uint64_t epochBefore = renderDevice->GetPresentEpoch();
+    auto cmd = renderDevice->CreateCommandBuffer();
+    ASSERT_TRUE(cull->RecordPrepare(*cmd, boxes, frustum, MakeMeshParams()));
+    renderDevice->Submit(std::move(cmd));
+    EXPECT_EQ(renderDevice->FlushPendingWork(), RenderOperationResult::Success);
+    EXPECT_EQ(renderDevice->WaitIdle(), RenderOperationResult::Success);
+    EXPECT_EQ(renderDevice->GetPresentEpoch(), epochBefore);
+
+    std::uint32_t instanceCount = 0U;
+    const std::vector<std::uint32_t> actual = ReadVisibleIndices(instanceCount);
+    EXPECT_EQ(instanceCount, expected.size());
+    EXPECT_EQ(actual, expected);
+}
+
 } // namespace
 } // namespace AE::Render::Tests

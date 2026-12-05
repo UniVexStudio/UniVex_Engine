@@ -120,6 +120,28 @@ std::size_t ComputeColliderDebugLineCapacity(const Scene::ColliderComponent& col
         return 4U * segments + 4U;
     case Scene::ColliderShapeType::Cylinder:
         return 2U * segments + 4U;
+    case Scene::ColliderShapeType::ConvexHull:
+        return 12U;
+    case Scene::ColliderShapeType::Compound: {
+        std::size_t total = 0U;
+        for (const auto& child : collider.compoundChildren) {
+            Scene::ColliderComponent sub{};
+            sub.shapeType = child.shapeType;
+            sub.halfExtents = child.halfExtents;
+            sub.radius = child.radius;
+            sub.height = child.height;
+            total += ComputeColliderDebugLineCapacity(sub, style);
+        }
+        return std::max<std::size_t>(total, 12U);
+    }
+    case Scene::ColliderShapeType::Heightfield: {
+        const auto& hf = collider.heightfield;
+        if (hf.columns >= 2U && hf.rows >= 2U) {
+            return static_cast<std::size_t>(hf.columns - 1U) * static_cast<std::size_t>(hf.rows) +
+                   static_cast<std::size_t>(hf.columns) * static_cast<std::size_t>(hf.rows - 1U);
+        }
+        return 12U;
+    }
     }
     return 12U;
 }
@@ -221,6 +243,60 @@ ColliderDebugBuildResult BuildColliderDebugLines(const Scene::ColliderComponent&
         PushCircle(topCenter, lateralX, lateralZ, radius, segments, outLines, result);
         PushCircle(bottomCenter, lateralX, lateralZ, radius, segments, outLines, result);
         PushBarrelLines(topCenter, bottomCenter, lateralX, lateralZ, radius, outLines, result);
+        return result;
+    }
+    case Scene::ColliderShapeType::ConvexHull: {
+        BuildOrientedBoxDebugLines(worldCenter, scaled.halfExtents, worldRotation, outLines, result);
+        return result;
+    }
+    case Scene::ColliderShapeType::Compound: {
+        for (const auto& child : scaled.compoundChildren) {
+            if (result.lineCount >= outLines.size()) {
+                result.truncated = true;
+                return result;
+            }
+            Scene::ColliderComponent childComp{};
+            childComp.shapeType = child.shapeType;
+            childComp.halfExtents = child.halfExtents;
+            childComp.radius = child.radius;
+            childComp.height = child.height;
+            const Math::Vector3 childWorldPos =
+                worldCenter + Math::RotateVector(worldRotation, child.localPosition);
+            const Math::Quaternion childWorldRot = Math::Multiply(worldRotation, child.localRotation);
+            const ColliderDebugBuildResult sub = BuildColliderDebugLines(
+                childComp, childWorldPos, childWorldRot, outLines.subspan(result.lineCount), style);
+            result.lineCount += sub.lineCount;
+            if (sub.truncated) {
+                result.truncated = true;
+                return result;
+            }
+        }
+        return result;
+    }
+    case Scene::ColliderShapeType::Heightfield: {
+        const auto& hf = scaled.heightfield;
+        if (hf.columns < 2U || hf.rows < 2U) {
+            return result;
+        }
+        const float halfSpanX = 0.5F * static_cast<float>(hf.columns - 1U) * hf.cellSizeX;
+        const float halfSpanZ = 0.5F * static_cast<float>(hf.rows - 1U) * hf.cellSizeZ;
+        const auto sampleWorld = [&](const std::uint32_t col, const std::uint32_t row) {
+            const float lx = static_cast<float>(col) * hf.cellSizeX - halfSpanX;
+            const float ly = hf.heights[static_cast<std::size_t>(row) * hf.columns + col];
+            const float lz = static_cast<float>(row) * hf.cellSizeZ - halfSpanZ;
+            return ToWorld({lx, ly, lz}, worldCenter, worldRotation);
+        };
+        for (std::uint32_t r = 0U; r < hf.rows; ++r) {
+            for (std::uint32_t c = 0U; c < hf.columns; ++c) {
+                const Math::Vector3 p = sampleWorld(c, r);
+                if (c + 1U < hf.columns) {
+                    if (!PushLine(p, sampleWorld(c + 1U, r), outLines, result)) return result;
+                }
+                if (r + 1U < hf.rows) {
+                    if (!PushLine(p, sampleWorld(c, r + 1U), outLines, result)) return result;
+                }
+            }
+        }
         return result;
     }
     }

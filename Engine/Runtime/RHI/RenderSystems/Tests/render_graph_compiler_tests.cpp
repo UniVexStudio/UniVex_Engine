@@ -231,5 +231,200 @@ TEST(RenderGraphCompilerTest, CapacityFailurePoisonsTheBuildRatherThanExecutingA
     EXPECT_EQ(graph.Compile(plan), RenderGraphCompileCode::Valid);
     EXPECT_TRUE(plan.passOrder.empty());
 }
+
+TEST(RenderGraphCompilerTest, TransientBuffersAliasAcrossDisjointLifetimesAndRetire) {
+    NullRenderDevice device;
+    RenderGraph graph;
+    const BufferDesc storageDesc{256U, BufferUsage::Storage};
+    const BufferDesc indirectDesc{64U, BufferUsage::IndirectStorage};
+    const auto bufA = graph.CreateTransientBuffer(storageDesc, "bufA");
+    const auto bufB = graph.CreateTransientBuffer(storageDesc, "bufB");
+    const auto bufC = graph.CreateTransientBuffer(indirectDesc, "bufC");
+
+    std::vector<BufferHandle> seen;
+    auto addBufferPass = [&](const char *name, RenderGraphResourceHandle handle,
+                             RenderGraphResourceAccess access, RenderGraphQueue queue) {
+        RenderGraphPassDesc pass;
+        pass.debugName = name;
+        pass.queue = queue;
+        pass.resources = {{handle, access}};
+        pass.executeCallback = [&, handle](ICommandBuffer &, const RenderGraphExecutionContext &ctx) {
+            const BufferHandle b = ctx.GetBuffer(handle);
+            EXPECT_NE(b, kInvalidBufferHandle);
+            EXPECT_EQ(ctx.GetTexture(handle), kInvalidTextureHandle);
+            seen.push_back(b);
+        };
+        graph.AddPass(std::move(pass));
+    };
+
+    addBufferPass("writeA", bufA, RenderGraphResourceAccess::ComputeWrite, RenderGraphQueue::Compute);
+    addBufferPass("readA", bufA, RenderGraphResourceAccess::StorageRead, RenderGraphQueue::Compute);
+    addBufferPass("writeB", bufB, RenderGraphResourceAccess::ComputeWrite, RenderGraphQueue::Compute);
+    addBufferPass("writeC", bufC, RenderGraphResourceAccess::ComputeWrite, RenderGraphQueue::Compute);
+    addBufferPass("readC", bufC, RenderGraphResourceAccess::IndirectRead, RenderGraphQueue::Graphics);
+
+    RenderGraphPlan plan;
+    ASSERT_EQ(graph.Compile(plan), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(plan.lifetimes[bufA.value].kind, RenderGraphResourceKind::Buffer);
+    EXPECT_EQ(plan.lifetimes[bufA.value].physicalSlot, plan.lifetimes[bufB.value].physicalSlot);
+    EXPECT_NE(plan.lifetimes[bufB.value].physicalSlot, plan.lifetimes[bufC.value].physicalSlot);
+    EXPECT_EQ(plan.transientBuffers.size(), 2U);
+    EXPECT_EQ(plan.passQueues,
+              (std::vector<RenderGraphQueue>{RenderGraphQueue::Compute, RenderGraphQueue::Compute,
+                                             RenderGraphQueue::Compute, RenderGraphQueue::Compute,
+                                             RenderGraphQueue::Graphics}));
+
+    auto commands = device.CreateCommandBuffer();
+    ASSERT_TRUE(graph.Execute(device, *commands).IsCompleted());
+    ASSERT_EQ(seen.size(), 5U);
+    EXPECT_EQ(seen[0], seen[2]);
+    EXPECT_NE(seen[0], seen[3]);
+    EXPECT_EQ(device.GetLiveResourceCount(), 2U);
+    graph.Clear();
+    device.Submit(std::move(commands));
+    EXPECT_EQ(device.WaitIdle(), RenderOperationResult::Recorded);
+    EXPECT_EQ(device.GetLiveResourceCount(), 0U);
+
+    RenderGraphOptions noAlias;
+    noAlias.aliasTransientBuffers = false;
+    const auto b1 = graph.CreateTransientBuffer(storageDesc, "b1");
+    const auto b2 = graph.CreateTransientBuffer(storageDesc, "b2");
+    graph.AddPass(Pass("w1", {{b1, RenderGraphResourceAccess::ComputeWrite}}));
+    graph.AddPass(Pass("w2", {{b2, RenderGraphResourceAccess::ComputeWrite}}));
+    RenderGraphPlan noAliasPlan;
+    ASSERT_EQ(graph.Compile(noAliasPlan, noAlias), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(noAliasPlan.transientBuffers.size(), 2U);
+}
+
+TEST(RenderGraphCompilerTest, MipmappedTransientTexturesTrackSubresourcesAndZeroInitialize) {
+    NullRenderDevice device;
+    RenderGraph graph;
+    TextureDesc hizDesc{};
+    hizDesc.width = 16U;
+    hizDesc.height = 16U;
+    hizDesc.mipLevels = 4U;
+    hizDesc.format = TextureFormat::R32Float;
+    const auto hiz = graph.CreateTransientTexture(hizDesc, "HiZ");
+    ASSERT_TRUE(hiz.IsValid());
+
+    // Writing mip 0 then reading mip 1 (not yet written) must be caught as UninitializedRead.
+    graph.AddPass(Pass("writeMip0", {{hiz, RenderGraphResourceAccess::ComputeWrite, 0U, 1U}}));
+    graph.AddPass(Pass("readMip1Bad", {{hiz, RenderGraphResourceAccess::StorageRead, 1U, 1U}}));
+    RenderGraphPlan badPlan;
+    EXPECT_EQ(graph.Compile(badPlan), RenderGraphCompileCode::UninitializedRead);
+    graph.Clear();
+
+    // Valid mip chain: write mip 0 -> downsample mip 0 into mip 1 -> downsample mip 1 into mip 2 -> read full chain.
+    const auto pyramid = graph.CreateTransientTexture(hizDesc, "HiZValid");
+    RenderGraphPassDesc gen0 = Pass("genMip0", {{pyramid, RenderGraphResourceAccess::Write, 0U, 1U}});
+    gen0.recordCallback = {};
+    gen0.executeCallback = [pyramid](ICommandBuffer &, const RenderGraphExecutionContext &ctx) {
+        EXPECT_NE(ctx.GetTexture(pyramid), kInvalidTextureHandle);
+    };
+    RenderGraphPassDesc down1;
+    down1.debugName = "downsampleMip1";
+    down1.queue = RenderGraphQueue::Compute;
+    down1.resources = {{pyramid, RenderGraphResourceAccess::StorageRead, 0U, 1U},
+                       {pyramid, RenderGraphResourceAccess::ComputeWrite, 1U, 1U}};
+    down1.recordCallback = [](ICommandBuffer &) {};
+
+    RenderGraphPassDesc down2;
+    down2.debugName = "downsampleMip2to3";
+    down2.queue = RenderGraphQueue::Compute;
+    down2.resources = {{pyramid, RenderGraphResourceAccess::StorageRead, 1U, 1U},
+                       {pyramid, RenderGraphResourceAccess::ComputeWrite, 2U, 2U}};
+    down2.recordCallback = [](ICommandBuffer &) {};
+
+    RenderGraphPassDesc consumer = Pass("samplePyramid", {{pyramid, RenderGraphResourceAccess::Read}});
+    consumer.recordCallback = [](ICommandBuffer &) {};
+
+    graph.AddPass(std::move(gen0));
+    graph.AddPass(std::move(down1));
+    graph.AddPass(std::move(down2));
+    graph.AddPass(std::move(consumer));
+
+    RenderGraphPlan plan;
+    ASSERT_EQ(graph.Compile(plan), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(plan.transientTextures.size(), 1U);
+    EXPECT_EQ(plan.transientTextures[0].mipLevels, 4U);
+    auto commands = device.CreateCommandBuffer();
+    ASSERT_TRUE(graph.Execute(device, *commands).IsCompleted());
+    device.Submit(std::move(commands));
+    EXPECT_EQ(device.WaitIdle(), RenderOperationResult::Recorded);
+    EXPECT_EQ(device.GetLiveResourceCount(), 0U);
+}
+
+TEST(RenderGraphCompilerTest, ConsecutiveCompatibleReadersMergeBarriersWhenEnabled) {
+    NullRenderDevice device;
+    const BufferHandle bufHandle = device.CreateBuffer({128U, BufferUsage::IndirectStorage});
+    ASSERT_NE(bufHandle, kInvalidBufferHandle);
+
+    RenderGraph graph;
+    const auto buf = graph.ImportBuffer(bufHandle, "CullIndirect");
+    EXPECT_EQ(graph.ImportBuffer(bufHandle, "Alias"), buf);
+
+    RenderGraphPassDesc computeCull = Pass("cull", {{buf, RenderGraphResourceAccess::ComputeWrite}});
+    computeCull.queue = RenderGraphQueue::Compute;
+    RenderGraphPassDesc storageInspect = Pass("inspect", {{buf, RenderGraphResourceAccess::StorageRead}});
+    storageInspect.queue = RenderGraphQueue::Compute;
+    RenderGraphPassDesc drawIndirect = Pass("draw", {{buf, RenderGraphResourceAccess::IndirectRead}});
+    drawIndirect.queue = RenderGraphQueue::Graphics;
+
+    graph.AddPass(std::move(computeCull));
+    graph.AddPass(std::move(storageInspect));
+    graph.AddPass(std::move(drawIndirect));
+
+    RenderGraphPlan mergedPlan;
+    ASSERT_EQ(graph.Compile(mergedPlan), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(mergedPlan.barrierBeforePass, (std::vector<bool>{false, true, false}));
+    EXPECT_EQ(mergedPlan.barrierMasksBeforePass[1],
+              MemoryBarrierMask::ShaderStorage | MemoryBarrierMask::IndirectCommands);
+
+    RenderGraphOptions unmergedOpts;
+    unmergedOpts.mergeCompatibleReaderBarriers = false;
+    RenderGraphPlan unmergedPlan;
+    ASSERT_EQ(graph.Compile(unmergedPlan, unmergedOpts), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(unmergedPlan.barrierBeforePass, (std::vector<bool>{false, true, true}));
+    EXPECT_EQ(unmergedPlan.barrierMasksBeforePass[1], MemoryBarrierMask::ShaderStorage);
+    EXPECT_EQ(unmergedPlan.barrierMasksBeforePass[2],
+              MemoryBarrierMask::ShaderStorage | MemoryBarrierMask::IndirectCommands);
+
+    auto commands = device.CreateCommandBuffer();
+    ASSERT_TRUE(graph.Execute(device, *commands).IsCompleted());
+    device.Submit(std::move(commands));
+    std::size_t barrierCount = 0U;
+    for (const auto &op : device.GetLastSubmittedCommands()) {
+        if (const auto *b = std::get_if<MemoryBarrierCommand>(&op)) {
+            ++barrierCount;
+            EXPECT_EQ(b->mask, MemoryBarrierMask::ShaderStorage | MemoryBarrierMask::IndirectCommands);
+        }
+    }
+    EXPECT_EQ(barrierCount, 1U);
+    device.DestroyBuffer(bufHandle);
+}
+
+TEST(RenderGraphCompilerTest, TransferAndVertexAccessMasksEmitExactBarrierScopes) {
+    NullRenderDevice device;
+    const BufferHandle bufHandle = device.CreateBuffer({128U, BufferUsage::Vertex});
+    RenderGraph graph;
+    const auto vbuf = graph.ImportBuffer(bufHandle, "DynamicVB");
+
+    RenderGraphPassDesc upload = Pass("upload", {{vbuf, RenderGraphResourceAccess::TransferWrite}});
+    upload.queue = RenderGraphQueue::Transfer;
+    RenderGraphPassDesc draw = Pass("draw", {{vbuf, RenderGraphResourceAccess::VertexRead}});
+    draw.queue = RenderGraphQueue::Graphics;
+    graph.AddPass(std::move(upload));
+    graph.AddPass(std::move(draw));
+
+    RenderGraphPlan plan;
+    ASSERT_EQ(graph.Compile(plan), RenderGraphCompileCode::Valid);
+    EXPECT_EQ(plan.passQueues,
+              (std::vector<RenderGraphQueue>{RenderGraphQueue::Transfer, RenderGraphQueue::Graphics}));
+    EXPECT_EQ(plan.barrierBeforePass, (std::vector<bool>{false, true}));
+    EXPECT_EQ(plan.barrierMasksBeforePass[1],
+              MemoryBarrierMask::Transfer | MemoryBarrierMask::VertexInput);
+
+    device.DestroyBuffer(bufHandle);
+}
 } // namespace
 } // namespace AE::Render::Tests

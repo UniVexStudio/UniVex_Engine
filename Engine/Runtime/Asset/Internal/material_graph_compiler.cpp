@@ -428,6 +428,11 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     }
 
     const MaterialGraphNode& out = *outputNode;
+    // Which surface outputs the graph actually writes. A lit shader reads the normal and the
+    // displacement only when they are wired, so a graph that leaves those pins alone costs a
+    // shader nothing and cannot perturb the surface it did not author.
+    result.writesNormal = inputSource.contains(keyOf(out.id, 6U));
+    result.writesWorldOffset = inputSource.contains(keyOf(out.id, 5U));
     body << "    AeMaterialSurface s;\n";
     body << "    s.baseColor = " << Cast(input(out, 0U), T::Vec3) << ";\n";
     body << "    s.metallic = clamp(" << Cast(input(out, 1U), T::Float) << ", 0.0, 1.0);\n";
@@ -436,7 +441,7 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
     body << "    s.opacity = clamp(" << Cast(input(out, 4U), T::Float) << ", 0.0, 1.0);\n";
     body << "    s.worldOffset = " << Cast(input(out, 5U), T::Vec3) << ";\n";
     body << "    s.normal = "
-         << (inputSource.contains(keyOf(out.id, 6U)) ? Cast(input(out, 6U), T::Vec3) : std::string("vec3(0.0, 0.0, 1.0)")) << ";\n";
+         << (result.writesNormal ? Cast(input(out, 6U), T::Vec3) : std::string("vec3(0.0, 0.0, 1.0)")) << ";\n";
     body << "    s.ambientOcclusion = clamp(" << Cast(input(out, 7U), T::Float) << ", 0.0, 1.0);\n";
     body << "    return s;\n";
 
@@ -528,7 +533,16 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
             static constexpr const char* kNames[5] = {"uAlbedoTexture", "uNormalTexture", "uMetallicRoughnessTexture", "uAOTexture", "uEmissiveTexture"};
             return std::string(kNames[unit < 5U ? unit : 0U]);
         };
-        std::string text = "uniform float uGraphTime;\n";
+        std::string text;
+        // Which surface outputs the graph writes, so the shader that splices this in reads the
+        // normal and the displacement only when they were authored.
+        if (result.writesNormal) {
+            text += "#define AE_GRAPH_WRITES_NORMAL 1\n";
+        }
+        if (result.writesWorldOffset) {
+            text += "#define AE_GRAPH_WRITES_WORLD_OFFSET 1\n";
+        }
+        text += "uniform float uGraphTime;\n";
         for (const MaterialGraphTextureSlot& slot : result.textureSlots) {
             text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
         }

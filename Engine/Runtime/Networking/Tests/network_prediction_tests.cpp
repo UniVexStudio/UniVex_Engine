@@ -638,17 +638,17 @@ TEST(NetworkPredictionTest, VariableDt_ReplayUsesStoredDts) {
     // exactly on the server's truth - one reconcile, never two.
     PredictionStepper walled = [](const PredictedState& state,
                                      const PredictedInput& input, const float dt) {
-        PredictedState next = CarryStepper()(state, input, dt);
+        PredictedState next = CarryStepper(6000.0F)(state, input, dt);
         if (next.position.x > 5.0F) {
             next.position.x = 5.0F;
             next.velocity.x = 0.0F;
         }
         return next;
     };
-    PredictionHarness harness = MakePrediction(CarryStepper(), walled);
+    PredictionHarness harness = MakePrediction(CarryStepper(6000.0F), walled);
     ASSERT_TRUE(harness.Establish(1000U));
-    ASSERT_EQ(harness.client.Tick(0U, Push(300.0F), 1.0F / 30.0F), 1U);
-    ASSERT_EQ(harness.client.Tick(0U, Push(-300.0F), 1.0F / 30.0F), 2U);
+    ASSERT_EQ(harness.client.Tick(0U, Push(1.0F), 1.0F / 30.0F), 1U);
+    ASSERT_EQ(harness.client.Tick(0U, Push(-1.0F), 1.0F / 30.0F), 2U);
     harness.UpdateBoth(1000U);
     harness.UpdateBoth(1000U);
     EXPECT_EQ(harness.client.Stats().reconciles, 1U);
@@ -836,6 +836,60 @@ TEST(NetworkPredictionTest, Observer_TracksLatestPerPawnAndIgnoresStale) {
     EXPECT_EQ(relay.SubscriberCount(), 0U);
     EXPECT_FALSE(relay.RemoveSubscriber(0U));
     EXPECT_EQ(relay.Publish(6U, 0U, second), 0U);
+}
+
+TEST(NetworkPredictionTest, AntiCheat_ClampsOversizedInputAndRejectsSpeedhackDt) {
+    PredictionHarness harness = MakePrediction(CarryStepper(), CarryStepper());
+    ASSERT_TRUE(harness.Establish(1000U));
+
+    // Client-side oversized move magnitude (> 1.0) is clamped to unit magnitude before stepping.
+    PredictedInput huge{};
+    huge.move = Math::Vector3{100.0F, 0.0F, 0.0F};
+    huge.rise = 50.0F;
+    ASSERT_EQ(harness.client.Tick(0U, huge, 0.05F), 1U);
+    harness.UpdateBoth(1000U);
+    harness.UpdateBoth(1000U);
+    EXPECT_NEAR(harness.server.LocalState().position.x, 1.0F * 0.05F, 1.0e-4F);
+    EXPECT_NEAR(harness.client.LocalState().position.x, 1.0F * 0.05F, 1.0e-4F);
+
+    // Crafted wire packet claiming dt > maxServerTickDtSeconds (default 0.25s) must be rejected
+    // as malformed by the server rather than stepping the simulation at speedhack rate.
+    ASSERT_EQ(harness.client.Tick(0U, Push(1.0F), 0.5F), 2U);
+    harness.UpdateBoth(1050U);
+    harness.UpdateBoth(1050U);
+    EXPECT_GE(harness.server.Stats().framesIgnoredMalformed, 1U);
+    EXPECT_EQ(harness.server.LastAppliedTick(), 1U);
+}
+
+TEST(NetworkPredictionTest, AntiCheat_CapsServerStepsPerUpdateUnderBurst) {
+    PredictionConfig serverConfig{};
+    serverConfig.maxServerStepsPerUpdate = 2U;
+    LoopbackTransportPair pair = CreateLoopbackTransportPair(256U);
+    NetworkSession sessA(SessionRole::Client, std::make_unique<LoopbackEndpoint>(pair.a));
+    NetworkSession sessB(SessionRole::Server, std::make_unique<LoopbackEndpoint>(pair.b));
+    NetworkPrediction client(std::move(sessA), SessionRole::Client, CarryStepper());
+    NetworkPrediction server(std::move(sessB), SessionRole::Server, CarryStepper(),
+                             PredictedState{}, serverConfig);
+    ASSERT_TRUE(client.Session().Connect(1000U));
+    client.Update(1000U);
+    server.Update(1000U);
+    client.Update(1000U);
+    server.Update(1000U);
+    ASSERT_EQ(client.Session().State(), SessionState::Established);
+
+    // Three client ticks send a 3-input burst [1, 2, 3], exceeding maxServerStepsPerUpdate = 2U.
+    ASSERT_EQ(client.Tick(0U, Push(0.5F), 1.0F / 60.0F), 1U);
+    ASSERT_EQ(client.Tick(0U, Push(0.5F), 1.0F / 60.0F), 2U);
+    ASSERT_EQ(client.Tick(0U, Push(0.5F), 1.0F / 60.0F), 3U);
+
+    server.Update(1020U);
+    EXPECT_EQ(server.Stats().inputsApplied, 2U);
+    EXPECT_EQ(server.LastAppliedTick(), 2U);
+
+    // Next update drains the remaining buffered tick 3 without dropping it.
+    server.Update(1036U);
+    EXPECT_EQ(server.Stats().inputsApplied, 3U);
+    EXPECT_EQ(server.LastAppliedTick(), 3U);
 }
 
 } // namespace

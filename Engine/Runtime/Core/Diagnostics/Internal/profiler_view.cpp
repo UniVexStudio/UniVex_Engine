@@ -32,6 +32,8 @@ std::string_view ProfilerCategoryName(const DiagnosticCategory category) noexcep
             return "streaming";
         case DiagnosticCategory::Net:
             return "net";
+        case DiagnosticCategory::Gpu:
+            return "gpu";
         case DiagnosticCategory::Count:
             return "unknown";
     }

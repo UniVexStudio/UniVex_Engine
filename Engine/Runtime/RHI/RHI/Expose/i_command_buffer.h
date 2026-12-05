@@ -198,6 +198,17 @@ public:
     /// GL below 4.0) warn once and skip, the same degradation the compute paths use.
     virtual void DrawIndexedIndirect(BufferHandle buffer, std::uint64_t offsetBytes = 0) = 0;
 
+    /// Multi-draw indexed indirect batch: executes `drawCount` consecutive indirect commands
+    /// separated by `strideBytes` (must be >= sizeof(DrawIndexedIndirectCommand)) from `buffer`.
+    virtual void MultiDrawIndexedIndirect(
+        BufferHandle buffer, std::uint64_t offsetBytes, std::uint32_t drawCount,
+        std::uint32_t strideBytes = sizeof(DrawIndexedIndirectCommand)) {
+        for (std::uint32_t i = 0U; i < drawCount; ++i) {
+            DrawIndexedIndirect(buffer,
+                                offsetBytes + static_cast<std::uint64_t>(i) * strideBytes);
+        }
+    }
+
     /// Dispatches compute work: `groupCountX * groupCountY * groupCountZ` workgroups of the
     /// currently bound COMPUTE pipeline (created via CreateComputePipeline and bound with
     /// BindPipeline; zero on any axis dispatches nothing and is a recorded no-op). M5a

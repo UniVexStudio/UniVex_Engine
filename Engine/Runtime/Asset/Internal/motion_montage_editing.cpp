@@ -225,18 +225,23 @@ double MontageSectionEnd(const MotionMontageAsset& montage, const std::string_vi
 
 std::size_t AddMontageNotify(MotionMontageAsset& montage, const std::string_view name, const double time,
                                 const std::uint32_t track) {
-    montage.notifies.push_back(MontageNotify{name.empty() ? std::string("Notify") : std::string(name),
-                                                ClampTime(montage, time), track});
+    MontageNotify notify{};
+    notify.name = name.empty() ? std::string("Notify") : std::string(name);
+    notify.time = ClampTime(montage, time);
+    notify.track = track;
+    montage.notifies.push_back(std::move(notify));
     montage.notifyTracks = std::max(montage.notifyTracks, track + 1U);
     return montage.notifies.size() - 1U;
 }
 
 std::size_t AddMontageNotifyState(MotionMontageAsset& montage, const std::string_view name, const double begin,
                                      const double end, const std::uint32_t track) {
-    const double b = ClampTime(montage, std::min(begin, end));
-    const double e = ClampTime(montage, std::max(begin, end));
-    montage.notifyStates.push_back(
-        MontageNotifyState{name.empty() ? std::string("NotifyState") : std::string(name), b, e, track});
+    MontageNotifyState state{};
+    state.name = name.empty() ? std::string("NotifyState") : std::string(name);
+    state.begin = ClampTime(montage, std::min(begin, end));
+    state.end = ClampTime(montage, std::max(begin, end));
+    state.track = track;
+    montage.notifyStates.push_back(std::move(state));
     montage.notifyTracks = std::max(montage.notifyTracks, track + 1U);
     return montage.notifyStates.size() - 1U;
 }

@@ -1,20 +1,26 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
-
 #include "miniaudio_audio_device.h"
 
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
+#include <deque>
+#include <memory>
 #include <mutex>
+#include <thread>
 #include <utility>
+#include <vector>
 
 #include <miniaudio.h>
 
 #include "audio_asset.h"
 #include "audio_occlusion.h"
 #include "audio_spatialization.h"
-#include "handle_table.h"
 #include "logging_macros.h"
 
 namespace AE::Audio {
@@ -22,6 +28,9 @@ namespace AE::Audio {
 constexpr std::uint32_t kOutputChannels = 2U;
 
 namespace {
+
+constexpr std::size_t kMaximumVoices = 1024U;
+constexpr std::size_t kCommandQueueCapacity = 16384U;
 
 /// One voice's measurement for one mixed block. Accumulated frame by frame as the voice is summed
 /// (so it is what the voice really added, not what its settings say it should have), then folded
@@ -42,118 +51,418 @@ struct BlockMeter final {
     }
 };
 
+[[nodiscard]] std::uint64_t PackState(const std::uint32_t epoch,
+                                      const VoicePlaybackState state) noexcept {
+    return (static_cast<std::uint64_t>(epoch) << 32U) |
+           static_cast<std::uint64_t>(static_cast<std::uint32_t>(state));
+}
+
+[[nodiscard]] VoicePlaybackState UnpackPlaybackState(const std::uint64_t packed) noexcept {
+    return static_cast<VoicePlaybackState>(static_cast<std::uint32_t>(packed & 0xFFFFFFFFULL));
+}
+
+[[nodiscard]] std::uint64_t PackMeter(const AudioMeterReading meter) noexcept {
+    const std::uint32_t peakBits = std::bit_cast<std::uint32_t>(meter.peak);
+    const std::uint32_t rmsBits = std::bit_cast<std::uint32_t>(meter.rms);
+    return (static_cast<std::uint64_t>(rmsBits) << 32U) | static_cast<std::uint64_t>(peakBits);
+}
+
+[[nodiscard]] AudioMeterReading UnpackMeter(const std::uint64_t packed) noexcept {
+    const std::uint32_t peakBits = static_cast<std::uint32_t>(packed & 0xFFFFFFFFULL);
+    const std::uint32_t rmsBits = static_cast<std::uint32_t>(packed >> 32U);
+    return AudioMeterReading{std::bit_cast<float>(peakBits), std::bit_cast<float>(rmsBits)};
+}
+
+/// Immutable clip PCM buffer or lock-free SPSC stream ring owned by the main thread until
+/// acknowledged retired by the audio thread via `completedCommandSeq`.
+struct VoicePayload final {
+    std::vector<float> samples; // interleaved normalized PCM, `channels` wide
+    std::uint32_t channels = 0U;
+    std::uint32_t sampleRate = 0U;
+    bool looping = false;
+    AudioStreamRingBuffer stream;
+};
+
+struct alignas(64) SharedVoiceChannel final {
+    std::atomic<std::uint64_t> packedState{PackState(0U, VoicePlaybackState::Stopped)};
+    std::atomic<std::uint64_t> packedMeter{0ULL};
+    std::atomic<std::uint32_t> streamEnded{0U};
+    std::atomic<float> gain{1.0F};
+    std::atomic<float> pitch{1.0F};
+    std::atomic<float> pan{0.0F};
+    std::atomic<float> lowPassCutoffHz{0.0F};
+    std::atomic<std::uint32_t> paramsVersion{0U};
+};
+
+struct MainVoiceSlot final {
+    bool occupied = false;
+    std::uint32_t generation = 0U;
+    std::uint32_t stateEpoch = 0U;
+    std::uint32_t sampleRate = 0U;
+    std::uint32_t channels = 0U;
+    bool isStreaming = false;
+    bool streamEnded = false;
+    float position[3] = {0.0F, 0.0F, 0.0F};
+    std::unique_ptr<VoicePayload> payload;
+};
+
+struct AudioThreadVoice final {
+    bool active = false;
+    std::uint32_t generation = 0U;
+    std::uint32_t stateEpoch = 0U;
+    VoicePlaybackState state = VoicePlaybackState::Stopped;
+    const VoicePayload* clipPayload = nullptr;
+    VoicePayload* mutablePayload = nullptr; // used exclusively as single consumer for `stream`
+    double cursorFrames = 0.0;
+    double stepPerOutputFrame = 0.0;
+    std::uint32_t lastAppliedParamsVersion = 0U;
+    float gain = 1.0F;
+    float pitch = 1.0F;
+    float pan = 0.0F;
+    /// Occlusion muffling. Mutated exclusively on the audio thread.
+    AudioVoiceLowPass lowPass;
+    float lastLowPassCutoffHz = 0.0F;
+    AudioMeterReading meter{};
+};
+
+enum class VoiceCommandKind : std::uint8_t {
+    Activate = 0,
+    SetState,
+    Deactivate,
+};
+
+struct VoiceCommand final {
+    VoiceCommandKind kind = VoiceCommandKind::Activate;
+    std::uint32_t slotIndex = 0U;
+    std::uint32_t generation = 0U;
+    std::uint32_t stateEpoch = 0U;
+    VoicePlaybackState targetState = VoicePlaybackState::Stopped;
+    VoicePayload* payload = nullptr;
+    std::uint64_t sequence = 0U;
+};
+
+struct RetiredVoicePayload final {
+    std::uint64_t retiredAtSeq = 0U;
+    std::unique_ptr<VoicePayload> payload;
+};
+
+struct CooldownSlot final {
+    std::uint32_t index = 0U;
+    std::uint64_t retiredAtSeq = 0U;
+};
+
 } // namespace
 
 struct MiniaudioAudioDevice::Impl {
-    struct Voice {
-        std::string assetPath;
-        std::vector<float> samples;   // interleaved normalized PCM, `channels` wide
-        std::uint32_t channels = 0U;  // 1 (mono, upmixed on the fly) or 2 (stereo)
-        std::uint32_t sampleRate = 0U;
-        double cursorFrames = 0.0;    // fractional position in clip frames
-        double stepPerOutputFrame = 0.0; // (clipRate / outputRate) * pitch, recomputed on param set
-        float gain = 1.0F;
-        float pitch = 1.0F;
-        float position[3] = {0.0F, 0.0F, 0.0F}; // stored; the stereo image comes from `pan`
-        float pan = 0.0F;                       // -1 left .. +1 right, already derived by the system
-        bool looping = false;
-        /// Configured only for streaming voices: the clip fields above stay unused for those, and
-        /// `cursorFrames` indexes this ring instead of `samples`.
-        AudioStreamRingBuffer stream;
-        bool streamEnded = false;
-        /// Occlusion muffling. Bypassed (touching nothing) whenever the system reports cutoff 0.
-        AudioVoiceLowPass lowPass;
-        float lastLowPassCutoffHz = 0.0F;
-        /// What this voice actually contributed to the output, kept as a held peak plus a windowed
-        /// average. Owned by the audio thread; every read takes voicesMutex.
-        AudioMeterReading meter{};
-
-        [[nodiscard]] bool IsStreaming() const noexcept { return stream.IsConfigured(); }
-    };
-
     ma_context context{};
     ma_device device{};
     bool contextInitialized = false;
     bool deviceInitialized = false;
     ma_uint32 outputSampleRate = 0U;
-
-    // Voice slots: one generational table holding each voice together with its playback state
-    // (the two used to live in parallel maps keyed by a monotonic counter — always in sync, so
-    // unifying them changes no behavior while making single-lookup access possible).
-    struct VoiceEntry {
-        Voice voice;
-        VoicePlaybackState state = VoicePlaybackState::Stopped;
-    };
-
-    mutable std::mutex voicesMutex;
-    Containers::HandleTable<VoiceEntry, VoiceHandle> voices;
-
-    /// Mixes a streaming voice for one callback block, consuming exactly the frames the fractional
-    /// step passed. A starved ring yields silence for the rest of the block and, once the stream has
-    /// been ended and fully drained, stops the voice - so an entity playing a finished stream reads
-    /// as stopped rather than as silently still playing.
-    static void MixStream(Voice& voice, VoicePlaybackState& state, float* out,
-                             ma_uint32 frameCount, float blockSeconds) noexcept;
-
     std::string backendName;
 
-    // Runs on miniaudio's audio thread. Fills the whole output frame (miniaudio does not promise
-    // a zeroed buffer), accumulating every playing voice with linear-interpolated, fractional-
-    // stepped resampling. The critical section is deliberately short and allocation-free: all
-    // buffers are owned per voice and only mapped in/out under this same mutex.
+    // Serializes main-thread API callers as the single SPSC producer (never taken inside OnAudioFrames).
+    mutable std::mutex producerMutex;
+
+    std::array<SharedVoiceChannel, kMaximumVoices> sharedChannels{};
+    std::array<MainVoiceSlot, kMaximumVoices> mainSlots{};
+    std::array<AudioThreadVoice, kMaximumVoices> audioVoices{};
+
+    std::size_t allocatedSlots = 0U;
+    std::vector<std::uint32_t> freeSlots;
+    std::deque<CooldownSlot> cooldownSlots;
+    std::deque<RetiredVoicePayload> retiredPayloads;
+    std::uint64_t nextCommandSeq = 0U;
+
+    // Single-producer (main thread under producerMutex) -> Single-consumer (OnAudioFrames thread) ring.
+    std::array<VoiceCommand, kCommandQueueCapacity> commandRing{};
+    alignas(64) std::atomic<std::size_t> cmdWriteIndex{0U};
+    alignas(64) std::atomic<std::size_t> cmdReadIndex{0U};
+    alignas(64) std::atomic<std::uint64_t> completedCommandSeq{0U};
+
+    // High-water active slot count maintained monotonically across the audio thread.
+    std::uint32_t audioMaxSlot = 0U;
+
+    void ReclaimRetiredResourcesLocked() {
+        const std::uint64_t done = completedCommandSeq.load(std::memory_order_acquire);
+        while (!retiredPayloads.empty() && retiredPayloads.front().retiredAtSeq <= done) {
+            retiredPayloads.pop_front();
+        }
+        while (!cooldownSlots.empty() && cooldownSlots.front().retiredAtSeq <= done) {
+            freeSlots.push_back(cooldownSlots.front().index);
+            cooldownSlots.pop_front();
+        }
+    }
+
+    [[nodiscard]] bool EnqueueCommandLocked(VoiceCommand cmd) {
+        cmd.sequence = ++nextCommandSeq;
+        for (int attempt = 0; attempt < 1000; ++attempt) {
+            const std::size_t write = cmdWriteIndex.load(std::memory_order_relaxed);
+            const std::size_t read = cmdReadIndex.load(std::memory_order_acquire);
+            if ((write - read) < kCommandQueueCapacity) {
+                commandRing[write % kCommandQueueCapacity] = cmd;
+                cmdWriteIndex.store(write + 1U, std::memory_order_release);
+                return true;
+            }
+            if (!deviceInitialized) {
+                return false;
+            }
+            std::this_thread::yield();
+        }
+        return false;
+    }
+
+    [[nodiscard]] VoiceHandle AcquireSlotLocked(std::unique_ptr<VoicePayload> payload,
+                                                const bool isStreaming) {
+        ReclaimRetiredResourcesLocked();
+        std::uint32_t slotIndex = UINT32_MAX;
+        if (!freeSlots.empty()) {
+            slotIndex = freeSlots.back();
+            freeSlots.pop_back();
+        } else if (allocatedSlots < kMaximumVoices) {
+            slotIndex = static_cast<std::uint32_t>(allocatedSlots++);
+        } else if (!cooldownSlots.empty() && deviceInitialized) {
+            for (int spin = 0; spin < 1000; ++spin) {
+                std::this_thread::yield();
+                ReclaimRetiredResourcesLocked();
+                if (!freeSlots.empty()) {
+                    slotIndex = freeSlots.back();
+                    freeSlots.pop_back();
+                    break;
+                }
+            }
+        }
+        if (slotIndex == UINT32_MAX) {
+            AE_ERROR("MiniaudioAudioDevice: voice table exhausted ({} max voices)", kMaximumVoices);
+            return kInvalidVoiceHandle;
+        }
+
+        MainVoiceSlot& mainSlot = mainSlots[slotIndex];
+        const std::uint32_t nextGen = VoiceHandle::NextGeneration(mainSlot.generation);
+        const std::uint32_t nextEpoch = mainSlot.stateEpoch + 1U;
+
+        SharedVoiceChannel& shared = sharedChannels[slotIndex];
+        shared.streamEnded.store(0U, std::memory_order_relaxed);
+        shared.gain.store(1.0F, std::memory_order_relaxed);
+        shared.pitch.store(1.0F, std::memory_order_relaxed);
+        shared.pan.store(0.0F, std::memory_order_relaxed);
+        shared.lowPassCutoffHz.store(0.0F, std::memory_order_relaxed);
+        shared.paramsVersion.store(0U, std::memory_order_relaxed);
+        shared.packedMeter.store(0ULL, std::memory_order_relaxed);
+        shared.packedState.store(PackState(nextEpoch, VoicePlaybackState::Stopped),
+                                 std::memory_order_release);
+
+        mainSlot.occupied = true;
+        mainSlot.generation = nextGen;
+        mainSlot.stateEpoch = nextEpoch;
+        mainSlot.sampleRate = payload->sampleRate;
+        mainSlot.channels = payload->channels;
+        mainSlot.isStreaming = isStreaming;
+        mainSlot.streamEnded = false;
+        mainSlot.position[0] = 0.0F;
+        mainSlot.position[1] = 0.0F;
+        mainSlot.position[2] = 0.0F;
+        mainSlot.payload = std::move(payload);
+
+        VoiceCommand cmd{};
+        cmd.kind = VoiceCommandKind::Activate;
+        cmd.slotIndex = slotIndex;
+        cmd.generation = nextGen;
+        cmd.stateEpoch = nextEpoch;
+        cmd.targetState = VoicePlaybackState::Stopped;
+        cmd.payload = mainSlot.payload.get();
+        if (!EnqueueCommandLocked(cmd)) {
+            mainSlot.occupied = false;
+            mainSlot.payload.reset();
+            freeSlots.push_back(slotIndex);
+            return kInvalidVoiceHandle;
+        }
+        return VoiceHandle::FromIndexAndGeneration(slotIndex, nextGen);
+    }
+
+    [[nodiscard]] MainVoiceSlot* FindMainSlotLocked(const VoiceHandle voice) noexcept {
+        if (voice == kInvalidVoiceHandle) {
+            return nullptr;
+        }
+        const std::uint32_t idx = voice.Index();
+        if (idx >= allocatedSlots) {
+            return nullptr;
+        }
+        MainVoiceSlot& slot = mainSlots[idx];
+        if (!slot.occupied || slot.generation != voice.Generation()) {
+            return nullptr;
+        }
+        return &slot;
+    }
+
+    [[nodiscard]] const MainVoiceSlot* FindMainSlotLocked(const VoiceHandle voice) const noexcept {
+        if (voice == kInvalidVoiceHandle) {
+            return nullptr;
+        }
+        const std::uint32_t idx = voice.Index();
+        if (idx >= allocatedSlots) {
+            return nullptr;
+        }
+        const MainVoiceSlot& slot = mainSlots[idx];
+        if (!slot.occupied || slot.generation != voice.Generation()) {
+            return nullptr;
+        }
+        return &slot;
+    }
+
+    void DrainCommandsAudioThread() noexcept {
+        const std::size_t write = cmdWriteIndex.load(std::memory_order_acquire);
+        std::size_t read = cmdReadIndex.load(std::memory_order_relaxed);
+        std::uint64_t lastSeq = completedCommandSeq.load(std::memory_order_relaxed);
+        const float rate = static_cast<float>(outputSampleRate == 0U ? 48000U : outputSampleRate);
+
+        while (read != write) {
+            const VoiceCommand& cmd = commandRing[read % kCommandQueueCapacity];
+            ++read;
+            lastSeq = cmd.sequence;
+            if (cmd.slotIndex >= kMaximumVoices) {
+                continue;
+            }
+            AudioThreadVoice& av = audioVoices[cmd.slotIndex];
+            switch (cmd.kind) {
+            case VoiceCommandKind::Activate: {
+                audioMaxSlot = std::max(audioMaxSlot, cmd.slotIndex + 1U);
+                av.active = true;
+                av.generation = cmd.generation;
+                av.stateEpoch = cmd.stateEpoch;
+                av.state = cmd.targetState;
+                av.clipPayload = cmd.payload;
+                av.mutablePayload = cmd.payload;
+                av.cursorFrames = 0.0;
+                av.gain = 1.0F;
+                av.pitch = 1.0F;
+                av.pan = 0.0F;
+                av.lastAppliedParamsVersion = 0U;
+                av.lastLowPassCutoffHz = 0.0F;
+                av.lowPass.Reset();
+                av.meter = kSilentAudioMeter;
+                av.stepPerOutputFrame =
+                    cmd.payload != nullptr && rate > 0.0F
+                        ? static_cast<double>(cmd.payload->sampleRate) / static_cast<double>(rate)
+                        : 0.0;
+                break;
+            }
+            case VoiceCommandKind::SetState: {
+                if (av.active && av.generation == cmd.generation) {
+                    if (cmd.targetState == VoicePlaybackState::Playing &&
+                        av.state == VoicePlaybackState::Stopped) {
+                        av.cursorFrames = 0.0;
+                    }
+                    av.stateEpoch = cmd.stateEpoch;
+                    av.state = cmd.targetState;
+                }
+                break;
+            }
+            case VoiceCommandKind::Deactivate: {
+                if (av.active && av.generation == cmd.generation) {
+                    av.active = false;
+                    av.state = VoicePlaybackState::Stopped;
+                    av.clipPayload = nullptr;
+                    av.mutablePayload = nullptr;
+                    av.cursorFrames = 0.0;
+                    av.meter = kSilentAudioMeter;
+                }
+                break;
+            }
+            }
+        }
+        cmdReadIndex.store(read, std::memory_order_release);
+        completedCommandSeq.store(lastSeq, std::memory_order_release);
+    }
+
+    static void MixStream(AudioThreadVoice& voice, SharedVoiceChannel& shared, float* out,
+                          ma_uint32 frameCount, float blockSeconds) noexcept;
+
+    // Runs on miniaudio's real-time audio callback thread: zero mutex locks, zero allocations,
+    // zero deallocations. Drains the lock-free SPSC command ring, syncs atomic parameters per slot,
+    // and mixes all playing voices into `output`.
     static void OnAudioFrames(ma_device* device, void* output, const void* /*input*/,
-                                 ma_uint32 frameCount) {
+                              ma_uint32 frameCount) {
         auto* impl = static_cast<Impl*>(device->pUserData);
         float* out = static_cast<float*>(output);
         std::memset(out, 0, frameCount * kOutputChannels * sizeof(float));
 
-        std::lock_guard<std::mutex> lock(impl->voicesMutex);
-        const float blockSeconds =
-            static_cast<float>(frameCount) /
+        impl->DrainCommandsAudioThread();
+
+        const float outRate =
             static_cast<float>(impl->outputSampleRate == 0U ? 48000U : impl->outputSampleRate);
-        impl->voices.ForEach([&](VoiceHandle /*handle*/, VoiceEntry& entry) {
-            Voice& voice = entry.voice;
-            if (entry.state != VoicePlaybackState::Playing) {
-                // A voice that is not mixing still has a meter to release, or the panel would
-                // freeze the last block it ever played forever.
+        const float blockSeconds = static_cast<float>(frameCount) / outRate;
+        const std::uint32_t limit = impl->audioMaxSlot;
+
+        for (std::uint32_t slotIndex = 0U; slotIndex < limit; ++slotIndex) {
+            AudioThreadVoice& voice = impl->audioVoices[slotIndex];
+            if (!voice.active || voice.clipPayload == nullptr) {
+                continue;
+            }
+            SharedVoiceChannel& shared = impl->sharedChannels[slotIndex];
+
+            const std::uint32_t paramsVersion = shared.paramsVersion.load(std::memory_order_acquire);
+            if (paramsVersion != voice.lastAppliedParamsVersion) {
+                voice.gain = shared.gain.load(std::memory_order_relaxed);
+                voice.pitch = shared.pitch.load(std::memory_order_relaxed);
+                voice.pan = shared.pan.load(std::memory_order_relaxed);
+                const float cutoff = shared.lowPassCutoffHz.load(std::memory_order_relaxed);
+                voice.stepPerOutputFrame =
+                    (static_cast<double>(voice.clipPayload->sampleRate) /
+                     static_cast<double>(impl->outputSampleRate)) *
+                    static_cast<double>(voice.pitch);
+                if (cutoff != voice.lastLowPassCutoffHz) {
+                    const bool wasBypassed = voice.lastLowPassCutoffHz <= 0.0F;
+                    const bool nowBypassed = cutoff <= 0.0F;
+                    voice.lowPass.Configure(cutoff, outRate);
+                    if (wasBypassed || nowBypassed) {
+                        voice.lowPass.Reset();
+                    }
+                    voice.lastLowPassCutoffHz = cutoff;
+                }
+                voice.lastAppliedParamsVersion = paramsVersion;
+            }
+
+            if (voice.state != VoicePlaybackState::Playing) {
                 voice.meter = IntegrateAudioMeter(voice.meter, 0.0F, 0.0F, blockSeconds);
-                return;
+                shared.packedMeter.store(PackMeter(voice.meter), std::memory_order_release);
+                continue;
             }
-            if (voice.channels == 0U) {
-                // Clip-less source shell: inaudible, stays Playing until stopped. Its meter still
-                // releases so a shell that was never audible reads as silence, not as frozen.
+
+            if (voice.clipPayload->channels == 0U) {
                 voice.meter = IntegrateAudioMeter(voice.meter, 0.0F, 0.0F, blockSeconds);
-                return;
+                shared.packedMeter.store(PackMeter(voice.meter), std::memory_order_release);
+                continue;
             }
-            if (voice.IsStreaming()) {
-                MixStream(voice, entry.state, out, frameCount, blockSeconds);
-                return;
+
+            if (voice.clipPayload->stream.IsConfigured()) {
+                MixStream(voice, shared, out, frameCount, blockSeconds);
+                continue;
             }
-            const std::size_t totalFrames = voice.samples.size() / voice.channels;
-            // Constant-power pan, computed once per block: the law is unity on both sides at centre,
-            // so a centred voice mixes exactly as it did before panning existed.
+
+            const std::vector<float>& samples = voice.clipPayload->samples;
+            const std::uint32_t channels = voice.clipPayload->channels;
+            const std::size_t totalFrames = samples.size() / channels;
             const AudioPanGains panGains = ComputeAudioPanGains(voice.pan);
             BlockMeter blockMeter;
             for (ma_uint32 frame = 0U; frame < frameCount; ++frame) {
                 const std::size_t frameIndex = static_cast<std::size_t>(voice.cursorFrames);
                 if (frameIndex >= totalFrames) {
-                    break; // clipped below by the end-of-clip transition
+                    break;
                 }
                 const float fraction =
                     static_cast<float>(voice.cursorFrames - static_cast<double>(frameIndex));
                 const std::size_t nextIndex =
-                    voice.looping ? ((frameIndex + 1U) % totalFrames)
-                                  : std::min(frameIndex + 1U, totalFrames - 1U);
+                    voice.clipPayload->looping ? ((frameIndex + 1U) % totalFrames)
+                                               : std::min(frameIndex + 1U, totalFrames - 1U);
                 float mixedFrame[kOutputChannels] = {0.0F, 0.0F};
                 for (std::uint32_t channel = 0U; channel < kOutputChannels; ++channel) {
                     const std::uint32_t sourceChannel =
-                        voice.channels == 1U ? 0U : std::min(channel, voice.channels - 1U);
-                    const float sampleA = voice.samples[frameIndex * voice.channels + sourceChannel];
-                    const float sampleB = voice.samples[nextIndex * voice.channels + sourceChannel];
+                        channels == 1U ? 0U : std::min(channel, channels - 1U);
+                    const float sampleA = samples[frameIndex * channels + sourceChannel];
+                    const float sampleB = samples[nextIndex * channels + sourceChannel];
                     mixedFrame[channel] = sampleA + (sampleB - sampleA) * fraction;
                 }
-                // Filtered before gain and pan, so the muffling never depends on how loud the voice
-                // happens to be, and skipped entirely when the voice is unoccluded.
                 voice.lowPass.Process(mixedFrame[0], mixedFrame[1]);
                 float contribution[kOutputChannels] = {0.0F, 0.0F};
                 for (std::uint32_t channel = 0U; channel < kOutputChannels; ++channel) {
@@ -164,25 +473,33 @@ struct MiniaudioAudioDevice::Impl {
                 blockMeter.Add(contribution[0], contribution[1]);
                 voice.cursorFrames += voice.stepPerOutputFrame;
                 if (voice.cursorFrames >= static_cast<double>(totalFrames)) {
-                    if (voice.looping) {
-                        voice.cursorFrames = std::fmod(voice.cursorFrames, static_cast<double>(totalFrames));
+                    if (voice.clipPayload->looping) {
+                        voice.cursorFrames =
+                            std::fmod(voice.cursorFrames, static_cast<double>(totalFrames));
                     } else {
                         voice.cursorFrames = static_cast<double>(totalFrames);
-                        entry.state = VoicePlaybackState::Stopped;
-                        break; // finishes naturally mid-buffer; the rest stays silent
+                        voice.state = VoicePlaybackState::Stopped;
+                        std::uint64_t expected =
+                            PackState(voice.stateEpoch, VoicePlaybackState::Playing);
+                        shared.packedState.compare_exchange_strong(
+                            expected, PackState(voice.stateEpoch, VoicePlaybackState::Stopped),
+                            std::memory_order_release, std::memory_order_relaxed);
+                        break;
                     }
                 }
             }
-            voice.meter = IntegrateAudioMeter(voice.meter, blockMeter.peak, blockMeter.MeanSquare(),
-                                                 blockSeconds);
-        });
+            voice.meter =
+                IntegrateAudioMeter(voice.meter, blockMeter.peak, blockMeter.MeanSquare(), blockSeconds);
+            shared.packedMeter.store(PackMeter(voice.meter), std::memory_order_release);
+        }
     }
 };
 
-void MiniaudioAudioDevice::Impl::MixStream(Voice& voice, VoicePlaybackState& state,
-                                                    float* const out, const ma_uint32 frameCount,
-                                                    const float blockSeconds) noexcept {
-    const std::size_t channels = static_cast<std::size_t>(voice.stream.GetChannels());
+void MiniaudioAudioDevice::Impl::MixStream(AudioThreadVoice& voice, SharedVoiceChannel& shared,
+                                           float* const out, const ma_uint32 frameCount,
+                                           const float blockSeconds) noexcept {
+    AudioStreamRingBuffer& stream = voice.mutablePayload->stream;
+    const std::size_t channels = static_cast<std::size_t>(stream.GetChannels());
     if (channels == 0U) {
         return;
     }
@@ -190,23 +507,24 @@ void MiniaudioAudioDevice::Impl::MixStream(Voice& voice, VoicePlaybackState& sta
     float frameA[kMaximumAudioStreamChannels] = {0.0F, 0.0F};
     float frameB[kMaximumAudioStreamChannels] = {0.0F, 0.0F};
     BlockMeter blockMeter;
+    const bool ended = shared.streamEnded.load(std::memory_order_acquire) != 0U;
     for (ma_uint32 frame = 0U; frame < frameCount; ++frame) {
         const std::size_t index = static_cast<std::size_t>(voice.cursorFrames);
-        // Linear interpolation needs the frame under the cursor and the one after it, exactly like
-        // the clip path does with its resident buffer.
-        if (!voice.stream.PeekFrame(index, frameA)) {
-            if (voice.streamEnded) {
-                state = VoicePlaybackState::Stopped;
+        if (!stream.PeekFrame(index, frameA)) {
+            if (ended) {
+                voice.state = VoicePlaybackState::Stopped;
                 voice.cursorFrames = 0.0;
+                std::uint64_t expected = PackState(voice.stateEpoch, VoicePlaybackState::Playing);
+                shared.packedState.compare_exchange_strong(
+                    expected, PackState(voice.stateEpoch, VoicePlaybackState::Stopped),
+                    std::memory_order_release, std::memory_order_relaxed);
             }
-            break; // starved: the rest of this block stays silent
+            break;
         }
-        if (!voice.stream.PeekFrame(index + 1U, frameB)) {
-            if (!voice.streamEnded) {
-                break; // mid-stream starvation: wait for the pump rather than guessing an end
+        if (!stream.PeekFrame(index + 1U, frameB)) {
+            if (!ended) {
+                break;
             }
-            // The stream is over and this is the final frame: play it on its own rather than
-            // dropping it for want of a successor, then let the drain below stop the voice.
             std::copy(frameA, frameA + channels, frameB);
         }
         const float fraction = static_cast<float>(voice.cursorFrames - static_cast<double>(index));
@@ -228,16 +546,22 @@ void MiniaudioAudioDevice::Impl::MixStream(Voice& voice, VoicePlaybackState& sta
         voice.cursorFrames += voice.stepPerOutputFrame;
         const std::size_t consumed = static_cast<std::size_t>(voice.cursorFrames);
         if (consumed > 0U) {
-            voice.stream.Consume(consumed);
+            stream.Consume(consumed);
             voice.cursorFrames -= static_cast<double>(consumed);
         }
-        if (voice.streamEnded && voice.stream.GetBufferedFrames() == 0U) {
-            state = VoicePlaybackState::Stopped;
+        if (ended && stream.GetBufferedFrames() == 0U) {
+            voice.state = VoicePlaybackState::Stopped;
             voice.cursorFrames = 0.0;
+            std::uint64_t expected = PackState(voice.stateEpoch, VoicePlaybackState::Playing);
+            shared.packedState.compare_exchange_strong(
+                expected, PackState(voice.stateEpoch, VoicePlaybackState::Stopped),
+                std::memory_order_release, std::memory_order_relaxed);
             break;
         }
     }
-    voice.meter = IntegrateAudioMeter(voice.meter, blockMeter.peak, blockMeter.MeanSquare(), blockSeconds);
+    voice.meter =
+        IntegrateAudioMeter(voice.meter, blockMeter.peak, blockMeter.MeanSquare(), blockSeconds);
+    shared.packedMeter.store(PackMeter(voice.meter), std::memory_order_release);
 }
 
 MiniaudioAudioDevice::MiniaudioAudioDevice(std::unique_ptr<Impl> impl) noexcept
@@ -247,9 +571,15 @@ MiniaudioAudioDevice::~MiniaudioAudioDevice() {
     if (m_impl->deviceInitialized) {
         ma_device_stop(&m_impl->device);
         ma_device_uninit(&m_impl->device);
+        m_impl->deviceInitialized = false;
     }
     if (m_impl->contextInitialized) {
         ma_context_uninit(&m_impl->context);
+        m_impl->contextInitialized = false;
+    }
+    m_impl->retiredPayloads.clear();
+    for (MainVoiceSlot& slot : m_impl->mainSlots) {
+        slot.payload.reset();
     }
 }
 
@@ -276,12 +606,10 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
     deviceConfig.sampleRate = options.outputSampleRate;
     deviceConfig.dataCallback = &Impl::OnAudioFrames;
     deviceConfig.pUserData = impl.get();
-    // No fixed period settings: let the backend pick comfortable latencies; playback correctness
-    // does not depend on the callback frame quantum here.
 
     if (ma_device_init(&impl->context, &deviceConfig, &impl->device) != MA_SUCCESS) {
         AE_ERROR("MiniaudioAudioDevice: ma_device_init failed (no usable output device on backend '{}')",
-                  ma_get_backend_name(impl->context.backend));
+                 ma_get_backend_name(impl->context.backend));
         ma_context_uninit(&impl->context);
         return nullptr;
     }
@@ -290,7 +618,7 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
 
     if (ma_device_start(&impl->device) != MA_SUCCESS) {
         AE_ERROR("MiniaudioAudioDevice: ma_device_start failed on backend '{}'",
-                  ma_get_backend_name(impl->context.backend));
+                 ma_get_backend_name(impl->context.backend));
         ma_device_uninit(&impl->device);
         ma_context_uninit(&impl->context);
         return nullptr;
@@ -298,219 +626,245 @@ std::unique_ptr<MiniaudioAudioDevice> MiniaudioAudioDevice::Create(const Options
 
     impl->backendName = std::string{"miniaudio/"} + ma_get_backend_name(impl->context.backend);
     AE_INFO("MiniaudioAudioDevice: started on backend '{}', {} Hz, {} channel(s)", impl->backendName,
-             impl->outputSampleRate, kOutputChannels);
+            impl->outputSampleRate, kOutputChannels);
     return std::unique_ptr<MiniaudioAudioDevice>(new MiniaudioAudioDevice(std::move(impl)));
 }
 
 VoiceHandle MiniaudioAudioDevice::CreateVoice(const AudioVoiceDesc& desc) {
-    // Empty path = the engine's clip-less source contract (AudioSystem relies on it for
-    // stream-scheduled and PCM-effect sources, which never submit sample data through this
-    // interface): create a valid, inaudible voice with no clip attached. The null device honored
-    // this implicitly by ignoring paths entirely; the real device honors it explicitly. An
-    // empty-clip voice never auto-stops (there is no clip end to reach) - it plays silence until
-    // told to stop.
     if (desc.audioAssetPath.empty()) {
-        Impl::Voice emptyVoice;
-        emptyVoice.channels = 0U;
-        emptyVoice.sampleRate = m_impl->outputSampleRate; // only feeds the pitch-step formula
-        emptyVoice.stepPerOutputFrame = static_cast<double>(emptyVoice.sampleRate) /
-                                        static_cast<double>(m_impl->outputSampleRate);
-        emptyVoice.looping = desc.looping;
-        std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-        return m_impl->voices.Acquire(
-            Impl::VoiceEntry{std::move(emptyVoice), VoicePlaybackState::Stopped});
+        auto payload = std::make_unique<VoicePayload>();
+        payload->channels = 0U;
+        payload->sampleRate = m_impl->outputSampleRate;
+        payload->looping = desc.looping;
+        std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+        return m_impl->AcquireSlotLocked(std::move(payload), false);
     }
 
     Asset::AudioAsset asset;
     if (!Asset::LoadAudioAsset(desc.audioAssetPath, asset)) {
         AE_ERROR("MiniaudioAudioDevice: CreateVoice could not load audio asset '{}' - returning "
-                  "an invalid handle",
-                  desc.audioAssetPath);
+                 "an invalid handle",
+                 desc.audioAssetPath);
         return kInvalidVoiceHandle;
     }
     if ((asset.channels != 1U && asset.channels != 2U) || asset.sampleRate == 0U ||
         asset.samples.empty() || (asset.samples.size() % asset.channels) != 0U) {
         AE_ERROR("MiniaudioAudioDevice: CreateVoice rejected malformed audio asset '{}' "
-                  "(channels={}, sampleRate={}, samples={})",
-                  desc.audioAssetPath, asset.channels, asset.sampleRate, asset.samples.size());
+                 "(channels={}, sampleRate={}, samples={})",
+                 desc.audioAssetPath, asset.channels, asset.sampleRate, asset.samples.size());
         return kInvalidVoiceHandle;
     }
 
-    Impl::Voice voice;
-    voice.assetPath = desc.audioAssetPath;
-    voice.samples = std::move(asset.samples);
-    voice.channels = asset.channels;
-    voice.sampleRate = asset.sampleRate;
-    voice.looping = desc.looping;
-    voice.stepPerOutputFrame = static_cast<double>(asset.sampleRate) /
-                               static_cast<double>(m_impl->outputSampleRate);
+    auto payload = std::make_unique<VoicePayload>();
+    payload->samples = std::move(asset.samples);
+    payload->channels = asset.channels;
+    payload->sampleRate = asset.sampleRate;
+    payload->looping = desc.looping;
 
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    return m_impl->voices.Acquire(
-        Impl::VoiceEntry{std::move(voice), VoicePlaybackState::Stopped});
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    return m_impl->AcquireSlotLocked(std::move(payload), false);
 }
 
 void MiniaudioAudioDevice::DestroyVoice(VoiceHandle voice) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const bool erased = m_impl->voices.Release(voice);
-    if (!erased) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: DestroyVoice called with an unknown or already-destroyed "
-                  "handle ({})",
-                  voice.value);
+                 "handle ({})",
+                 voice.value);
+        return;
     }
+    const std::uint32_t idx = voice.Index();
+    const std::uint32_t gen = slot->generation;
+    slot->occupied = false;
+    slot->stateEpoch += 1U;
+    m_impl->sharedChannels[idx].packedState.store(
+        PackState(slot->stateEpoch, VoicePlaybackState::Stopped), std::memory_order_release);
+
+    VoiceCommand cmd{};
+    cmd.kind = VoiceCommandKind::Deactivate;
+    cmd.slotIndex = idx;
+    cmd.generation = gen;
+    cmd.stateEpoch = slot->stateEpoch;
+    static_cast<void>(m_impl->EnqueueCommandLocked(cmd));
+
+    const std::uint64_t retireSeq = m_impl->nextCommandSeq;
+    if (slot->payload != nullptr) {
+        m_impl->retiredPayloads.push_back(RetiredVoicePayload{retireSeq, std::move(slot->payload)});
+    }
+    m_impl->cooldownSlots.push_back(CooldownSlot{idx, retireSeq});
+    m_impl->ReclaimRetiredResourcesLocked();
 }
 
 bool MiniaudioAudioDevice::Play(VoiceHandle voice) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: Play called with an unknown handle ({})", voice.value);
         return false;
     }
-    // Restart semantics (matching the interface contract): a voice that already finished starts
-    // over from the beginning.
-    if (entry->state == VoicePlaybackState::Stopped) {
-        entry->voice.cursorFrames = 0.0;
-    }
-    entry->state = VoicePlaybackState::Playing;
-    return true;
+    const std::uint32_t idx = voice.Index();
+    slot->stateEpoch += 1U;
+    m_impl->sharedChannels[idx].packedState.store(
+        PackState(slot->stateEpoch, VoicePlaybackState::Playing), std::memory_order_release);
+
+    VoiceCommand cmd{};
+    cmd.kind = VoiceCommandKind::SetState;
+    cmd.slotIndex = idx;
+    cmd.generation = slot->generation;
+    cmd.stateEpoch = slot->stateEpoch;
+    cmd.targetState = VoicePlaybackState::Playing;
+    return m_impl->EnqueueCommandLocked(cmd);
 }
 
 bool MiniaudioAudioDevice::Stop(VoiceHandle voice) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: Stop called with an unknown handle ({})", voice.value);
         return false;
     }
-    entry->state = VoicePlaybackState::Stopped;
-    return true;
+    const std::uint32_t idx = voice.Index();
+    slot->stateEpoch += 1U;
+    m_impl->sharedChannels[idx].packedState.store(
+        PackState(slot->stateEpoch, VoicePlaybackState::Stopped), std::memory_order_release);
+
+    VoiceCommand cmd{};
+    cmd.kind = VoiceCommandKind::SetState;
+    cmd.slotIndex = idx;
+    cmd.generation = slot->generation;
+    cmd.stateEpoch = slot->stateEpoch;
+    cmd.targetState = VoicePlaybackState::Stopped;
+    return m_impl->EnqueueCommandLocked(cmd);
 }
 
 bool MiniaudioAudioDevice::SetVoiceParams(VoiceHandle voice, const AudioVoiceParams& params) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: SetVoiceParams called with an unknown handle ({})", voice.value);
         return false;
     }
     if (!ValidateAudioVoiceParams(params)) {
         AE_ERROR("MiniaudioAudioDevice: SetVoiceParams received invalid parameters for handle ({})",
-                  voice.value);
+                 voice.value);
         return false;
     }
-    entry->voice.position[0] = params.position.x;
-    entry->voice.position[1] = params.position.y;
-    entry->voice.position[2] = params.position.z;
-    entry->voice.pan = params.pan;
-    entry->voice.gain = params.gain;
-    entry->voice.pitch = params.pitch;
-    entry->voice.stepPerOutputFrame =
-        (static_cast<double>(entry->voice.sampleRate) / static_cast<double>(m_impl->outputSampleRate)) *
-        static_cast<double>(params.pitch);
-    // Only touch the filter state when the corner actually moves: reconfiguring every frame would
-    // reset nothing but would still cost a log/exp per voice per frame for no audible gain.
-    if (params.lowPassCutoffHz != entry->voice.lastLowPassCutoffHz) {
-        const bool wasBypassed = entry->voice.lastLowPassCutoffHz <= 0.0F;
-        const bool nowBypassed = params.lowPassCutoffHz <= 0.0F;
-        entry->voice.lowPass.Configure(params.lowPassCutoffHz,
-                                          static_cast<float>(m_impl->outputSampleRate));
-        if (wasBypassed || nowBypassed) {
-            entry->voice.lowPass.Reset();
-        }
-        entry->voice.lastLowPassCutoffHz = params.lowPassCutoffHz;
-    }
+    slot->position[0] = params.position.x;
+    slot->position[1] = params.position.y;
+    slot->position[2] = params.position.z;
+
+    SharedVoiceChannel& shared = m_impl->sharedChannels[voice.Index()];
+    shared.gain.store(params.gain, std::memory_order_relaxed);
+    shared.pitch.store(params.pitch, std::memory_order_relaxed);
+    shared.pan.store(params.pan, std::memory_order_relaxed);
+    shared.lowPassCutoffHz.store(params.lowPassCutoffHz, std::memory_order_relaxed);
+    shared.paramsVersion.fetch_add(1U, std::memory_order_release);
     return true;
 }
 
 VoiceHandle MiniaudioAudioDevice::CreateStreamVoice(const AudioStreamFormat& format) {
     if (!IsAudioStreamFormatValid(format)) {
         AE_ERROR("MiniaudioAudioDevice: CreateStreamVoice rejected an invalid format ({} Hz, {} channels)",
-                  format.sampleRate, format.channels);
+                 format.sampleRate, format.channels);
         return kInvalidVoiceHandle;
     }
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const VoiceHandle voice = m_impl->voices.Acquire();
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
-        return kInvalidVoiceHandle;
-    }
-    entry->voice.stream.Configure(kAudioStreamRingFrames, format.channels);
-    entry->voice.channels = format.channels;
-    entry->voice.sampleRate = format.sampleRate;
-    entry->voice.stepPerOutputFrame =
-        (static_cast<double>(format.sampleRate) / static_cast<double>(m_impl->outputSampleRate)) *
-        static_cast<double>(entry->voice.pitch);
-    return voice;
+    auto payload = std::make_unique<VoicePayload>();
+    payload->stream.Configure(kAudioStreamRingFrames, format.channels);
+    payload->channels = format.channels;
+    payload->sampleRate = format.sampleRate;
+    payload->looping = false;
+
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    return m_impl->AcquireSlotLocked(std::move(payload), true);
 }
 
 std::size_t MiniaudioAudioDevice::PushStreamFrames(const VoiceHandle voice,
-                                                         const std::span<const float> interleavedFrames) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
+                                                   const std::span<const float> interleavedFrames) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called with an unknown handle ({})", voice.value);
         return 0U;
     }
-    Impl::Voice& streamVoice = entry->voice;
-    if (!streamVoice.IsStreaming()) {
+    if (!slot->isStreaming || slot->payload == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called on a clip voice ({})", voice.value);
         return 0U;
     }
-    if (streamVoice.streamEnded) {
+    if (slot->streamEnded) {
         AE_ERROR("MiniaudioAudioDevice: PushStreamFrames called after EndStream ({})", voice.value);
         return 0U;
     }
-    const std::size_t channels = static_cast<std::size_t>(streamVoice.stream.GetChannels());
+    const std::size_t channels = static_cast<std::size_t>(slot->payload->stream.GetChannels());
     if (channels == 0U || interleavedFrames.size() % channels != 0U) {
         AE_ERROR("MiniaudioAudioDevice: PushStreamFrames received {} samples, not a whole number of frames",
-                  interleavedFrames.size());
+                 interleavedFrames.size());
         return 0U;
     }
-    return streamVoice.stream.Write(interleavedFrames.data(), interleavedFrames.size() / channels);
+    return slot->payload->stream.Write(interleavedFrames.data(), interleavedFrames.size() / channels);
 }
 
 bool MiniaudioAudioDevice::EndStream(const VoiceHandle voice) {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr || !entry->voice.IsStreaming()) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr || !slot->isStreaming || slot->payload == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: EndStream called with an unknown handle or a clip voice ({})",
-                  voice.value);
+                 voice.value);
         return false;
     }
-    entry->voice.streamEnded = true;
-    if (entry->voice.stream.GetBufferedFrames() == 0U) {
-        entry->state = VoicePlaybackState::Stopped;
+    const std::uint32_t idx = voice.Index();
+    slot->streamEnded = true;
+    m_impl->sharedChannels[idx].streamEnded.store(1U, std::memory_order_release);
+    if (slot->payload->stream.GetBufferedFrames() == 0U) {
+        slot->stateEpoch += 1U;
+        m_impl->sharedChannels[idx].packedState.store(
+            PackState(slot->stateEpoch, VoicePlaybackState::Stopped), std::memory_order_release);
+        VoiceCommand cmd{};
+        cmd.kind = VoiceCommandKind::SetState;
+        cmd.slotIndex = idx;
+        cmd.generation = slot->generation;
+        cmd.stateEpoch = slot->stateEpoch;
+        cmd.targetState = VoicePlaybackState::Stopped;
+        static_cast<void>(m_impl->EnqueueCommandLocked(cmd));
     }
     return true;
 }
 
 std::size_t MiniaudioAudioDevice::GetStreamBufferedFrames(const VoiceHandle voice) const {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    return entry != nullptr && entry->voice.IsStreaming() ? entry->voice.stream.GetBufferedFrames() : 0U;
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    const MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    return slot != nullptr && slot->isStreaming && slot->payload != nullptr
+               ? slot->payload->stream.GetBufferedFrames()
+               : 0U;
 }
 
 std::size_t MiniaudioAudioDevice::GetStreamFreeFrames(const VoiceHandle voice) const {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    return entry != nullptr && entry->voice.IsStreaming() ? entry->voice.stream.GetFreeFrames() : 0U;
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    const MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    return slot != nullptr && slot->isStreaming && slot->payload != nullptr
+               ? slot->payload->stream.GetFreeFrames()
+               : 0U;
 }
 
 VoicePlaybackState MiniaudioAudioDevice::GetVoiceState(VoiceHandle voice) const {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    if (entry == nullptr) {
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    const MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
         AE_ERROR("MiniaudioAudioDevice: GetVoiceState called with an unknown handle ({})", voice.value);
         return VoicePlaybackState::Stopped;
     }
-    return entry->state;
+    return UnpackPlaybackState(
+        m_impl->sharedChannels[voice.Index()].packedState.load(std::memory_order_acquire));
 }
 
 AudioMeterReading MiniaudioAudioDevice::ReadVoiceMeter(const VoiceHandle voice) const {
-    std::lock_guard<std::mutex> lock(m_impl->voicesMutex);
-    const Impl::VoiceEntry* const entry = m_impl->voices.Find(voice);
-    return entry != nullptr ? entry->voice.meter : kSilentAudioMeter;
+    std::lock_guard<std::mutex> lock(m_impl->producerMutex);
+    const MainVoiceSlot* const slot = m_impl->FindMainSlotLocked(voice);
+    if (slot == nullptr) {
+        return kSilentAudioMeter;
+    }
+    return UnpackMeter(
+        m_impl->sharedChannels[voice.Index()].packedMeter.load(std::memory_order_acquire));
 }
 
 std::string_view MiniaudioAudioDevice::GetBackendName() const noexcept {

@@ -11,16 +11,27 @@ TEST(SavePayloadCompressionTest, RepetitivePayloadCompressesAndRoundTrips) {
     ASSERT_TRUE(DecompressSavePayload(compressed, restored));
     EXPECT_EQ(restored, payload);
 }
-TEST(SavePayloadCompressionTest, IncompressiblePayloadFallsBackToRawAndRoundTrips) {
+TEST(SavePayloadCompressionTest, IncompressiblePayloadUsesChecksummedFrameAndDetectsCorruption) {
     std::vector<std::byte> payload;
     for (std::uint32_t value = 0U; value < 64U; ++value) {
         payload.push_back(static_cast<std::byte>(value));
     }
-    const std::vector<std::byte> encoded = CompressSavePayload(payload);
-    EXPECT_EQ(encoded, payload);
+    std::vector<std::byte> encoded = CompressSavePayload(payload);
+    EXPECT_GT(encoded.size(), payload.size());
     std::vector<std::byte> restored;
     ASSERT_TRUE(DecompressSavePayload(encoded, restored));
     EXPECT_EQ(restored, payload);
+
+    encoded.back() ^= std::byte{0x01};
+    std::vector<std::byte> untouched{std::byte{0x42}};
+    EXPECT_FALSE(DecompressSavePayload(encoded, untouched));
+    EXPECT_EQ(untouched, std::vector<std::byte>{std::byte{0x42}});
+}
+TEST(SavePayloadCompressionTest, LegacyRawPayloadRemainsReadable) {
+    std::vector<std::byte> raw{std::byte{1}, std::byte{2}, std::byte{3}, std::byte{4}};
+    std::vector<std::byte> restored;
+    ASSERT_TRUE(DecompressSavePayload(raw, restored));
+    EXPECT_EQ(restored, raw);
 }
 TEST(SavePayloadCompressionTest, CorruptCompressedPayloadFailsAtomically) {
     const std::vector<std::byte> payload(128U, std::byte{0x7F});

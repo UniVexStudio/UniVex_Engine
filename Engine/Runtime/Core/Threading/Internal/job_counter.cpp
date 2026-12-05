@@ -3,7 +3,11 @@
 
 #include "job_counter.h"
 
+#include <chrono>
+
 #include "engine_assert.h"
+#include "i_thread_pool.h"
+#include "thread_pool_internal.h"
 
 namespace AE::Threading {
 
@@ -17,7 +21,7 @@ void JobCounter::DecrementAndNotify() {
     AE_ASSERT(m_pendingCount > 0);
     if (m_pendingCount <= 0) {
         AE_ERROR("JobCounter: DecrementAndNotify called more times than Increment "
-                   "(double-decrement bug) — ignoring to avoid a permanent Wait() hang");
+                 "(double-decrement bug) — ignoring to avoid a permanent Wait() hang");
     } else {
         --m_pendingCount;
     }
@@ -36,8 +40,32 @@ void JobCounter::DecrementAndNotify() {
 }
 
 void JobCounter::Wait() {
+    if (IThreadPool* const workerPool = Detail::CurrentWorkerThreadPool(); workerPool != nullptr) {
+        WaitAndHelp(*workerPool);
+        return;
+    }
     std::unique_lock<std::mutex> lock(m_mutex);
     m_condVar.wait(lock, [this] { return m_pendingCount == 0; });
+}
+
+void JobCounter::WaitAndHelp(IThreadPool& helpingPool) {
+    while (true) {
+        {
+            std::unique_lock<std::mutex> lock(m_mutex);
+            if (m_pendingCount == 0) {
+                return;
+            }
+        }
+        if (helpingPool.TryHelpOneJob()) {
+            continue;
+        }
+        std::unique_lock<std::mutex> lock(m_mutex);
+        if (m_pendingCount == 0) {
+            return;
+        }
+        m_condVar.wait_for(lock, std::chrono::microseconds(200),
+                           [this] { return m_pendingCount == 0; });
+    }
 }
 
 } // namespace AE::Threading

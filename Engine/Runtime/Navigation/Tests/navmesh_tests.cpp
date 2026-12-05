@@ -157,5 +157,23 @@ TEST(NavmeshTest, WalkableAreaAndClear_DescribeTheMeshAndResetIt) {
     EXPECT_FLOAT_EQ(mesh.agentRadius, 0.0F) << "the settings that produced a mesh go with the mesh";
 }
 
+TEST(NavmeshTest, FindNearestPolygon_FindsSkinnyPolygonWhoseExtentExceedsSqrtArea) {
+    Navmesh mesh{};
+    // Polygon 0: 0.2 m x 20 m corridor along Z (area = 4 m^2 -> sqrt(area) = 2 m, half-extent = 10 m).
+    // Query near far Z tip (x = 0.0, z = 9.5) is 0 m from Polygon 0 and 4 m from Polygon 1.
+    mesh.polygons.push_back(MakeFlatRectangle(-0.1F, -10.0F, 0.1F, 10.0F, 0.0F, 1U));
+    mesh.polygons.push_back(MakeFlatRectangle(4.0F, 8.5F, 6.0F, 10.5F, 0.0F, 1U));
+    mesh.maximumStepHeight = 0.4F;
+
+    // First polygon tested in iteration is Polygon 1 at distance 4 m, wait - order doesn't matter if
+    // Polygon 1 comes first and sets nearestDistance = 4.0 m: Polygon 0 center is 9.5 m away, so
+    // centerDistance - sqrt(area) = 9.5 - 2.0 = 7.5 > 4.0 used to prune Polygon 0 falsely.
+    std::swap(mesh.polygons[0], mesh.polygons[1]);
+    const std::optional<std::size_t> nearest =
+        mesh.FindNearestPolygon(Math::Vector3{0.0F, 0.0F, 9.5F}, 10.0F, 1U);
+    ASSERT_TRUE(nearest.has_value());
+    EXPECT_EQ(*nearest, 1U);
+}
+
 } // namespace
 } // namespace AE::Navigation::Tests

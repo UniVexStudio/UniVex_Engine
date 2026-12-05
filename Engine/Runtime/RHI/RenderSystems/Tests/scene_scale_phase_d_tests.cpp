@@ -116,5 +116,27 @@ TEST(FoliageWindTest, DeterministicScatterAndWindDisplacement) {
     EXPECT_LE(Math::Length(tipDisp), wind.maxSwayMeters + 1.0e-5F);
 }
 
+TEST(HiZOcclusionTest, OddDimensionsIncludeBottomRightCornerTexel) {
+    // 5x5 -> mip 1 is 2x2; mip1[1,1] covers base x in [2,4] and y in [2,4], so pixel (4,4)
+    // is the bottom-right corner texel that an incomplete odd-edge downsample would skip.
+    constexpr std::uint32_t kSize = 5U;
+    std::vector<float> depth(kSize * kSize, 0.10F);
+    depth[(kSize - 1U) * kSize + (kSize - 1U)] = 0.95F;
+
+    HiZDepthPyramid pyramid;
+    ASSERT_TRUE(pyramid.BuildFromDepthBuffer(depth, kSize, kSize));
+    ASSERT_GE(pyramid.MipCount(), 3U);
+
+    const Math::Matrix4x4 proj =
+        Math::Matrix4x4::Perspective(Math::DegToRad(90.0F), 1.0F, 0.1F, 100.0F);
+    const Math::Matrix4x4 vp = proj * Math::Matrix4x4::Identity();
+
+    // At z = -0.20 (depth01 in [0.49, 0.52]), x,y in [0.05, 0.18] projects to u,v in [0.625, 0.95]
+    // -> spanPx = 1.625 (selects mip 1) inside cell (1,1) only. Must see max depth 0.95 -> visible.
+    const Math::Aabb cornerHoleBox{Math::Vector3{0.05F, 0.05F, -0.21F},
+                                   Math::Vector3{0.18F, 0.18F, -0.19F}};
+    EXPECT_TRUE(pyramid.TestWorldAabbVisible(cornerHoleBox, vp));
+}
+
 } // namespace
 } // namespace AE::Render

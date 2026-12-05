@@ -1100,7 +1100,7 @@ TEST_F(GlRenderDeviceTest, Draw_CountExceedsGlsizei_DoesNotIssueGlCall) {
     }
 
     commandBuffer->Draw(std::numeric_limits<std::uint32_t>::max());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1117,7 +1117,7 @@ TEST_F(GlRenderDeviceTest, DrawIndexed_CountExceedsGlsizei_DoesNotIssueGlCall) {
     }
 
     commandBuffer->DrawIndexed(std::numeric_limits<std::uint32_t>::max());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1145,11 +1145,11 @@ TEST_F(GlRenderDeviceTest, BufferUsageAndIndexedCountValidationRejectsUnsafeDraw
     commandBuffer->BindUniformBuffer(vertexBuffer, 0U);
     commandBuffer->BindUniformBuffer(uniformBuffer, 0U);
     commandBuffer->DrawIndexed(2U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->BindIndexBuffer(indexBuffer);
     commandBuffer->DrawIndexed(2U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1191,9 +1191,9 @@ TEST_F(GlRenderDeviceTest, Draw_BoundVertexBufferCapacityIsValidated) {
     }
 
     commandBuffer->Draw(2U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->Draw(1U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1205,7 +1205,7 @@ TEST_F(GlRenderDeviceTest, Draw_BoundVertexBufferCapacityIsValidated) {
     while (glGetError() != GL_NO_ERROR) {
     }
     fullscreenCommandBuffer->Draw(3U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     fullscreenCommandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(fullscreenCommandBuffer));
 
@@ -1251,7 +1251,7 @@ TEST_F(GlRenderDeviceTest, Draw_LinesPipeline_BindsDrawsAndSubmitsWithoutGlError
     while (glGetError() != GL_NO_ERROR) {
     }
     commandBuffer->Draw(2U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
 
@@ -1659,9 +1659,9 @@ TEST_F(GlRenderDeviceTest, BindTexture_SlotExceedsGlLimit_DoesNotIssueGlCall) {
     }
 
     commandBuffer->BindTexture(texture, std::numeric_limits<std::uint32_t>::max());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->BindTexture(texture, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1692,9 +1692,9 @@ TEST_F(GlRenderDeviceTest, BindUniformBuffer_SlotExceedsGlLimit_DoesNotIssueGlCa
     }
 
     commandBuffer->BindUniformBuffer(buffer, std::numeric_limits<std::uint32_t>::max());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->BindUniformBuffer(buffer, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1723,13 +1723,13 @@ TEST_F(GlRenderDeviceTest, BindStorageBuffer_ValidationRejectsBadSlotUsageAndHan
     }
 
     commandBuffer->BindStorageBuffer(storage, std::numeric_limits<std::uint32_t>::max());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->BindStorageBuffer(vertex, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->BindStorageBuffer(BufferHandle{999999U}, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->BindStorageBuffer(storage, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -1769,7 +1769,7 @@ TEST_F(GlRenderDeviceTest, BeginRenderPass_UnknownLoadOp_LeavesStateUntouched) {
     commandBuffer->BeginRenderPass(RenderPassDesc{});
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
 TEST_F(GlRenderDeviceTest, CreateBuffer_ZeroSize_ReturnsInvalidBeforeAllocation) {
@@ -1781,7 +1781,7 @@ TEST_F(GlRenderDeviceTest, CreateBuffer_ZeroSize_ReturnsInvalidBeforeAllocation)
 
     EXPECT_EQ(invalid, kInvalidBufferHandle);
     EXPECT_EQ(renderDevice->GetLiveResourceCount(), 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
 TEST_F(GlRenderDeviceTest, CreateBuffer_OversizedInitialData_ReturnsInvalidBeforeAllocation) {
@@ -1829,7 +1829,7 @@ TEST_F(GlRenderDeviceTest, UpdateBuffer_OverflowedOffset_ReturnsFalseWithoutGlEr
     }
 
     EXPECT_FALSE(renderDevice->UpdateBuffer(buffer, data, std::numeric_limits<std::uint64_t>::max()));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->DestroyBuffer(buffer);
 }
 
@@ -1862,7 +1862,7 @@ TEST_F(GlRenderDeviceTest, ReadbackBuffer_ReturnsWhatUpdateBufferWrote) {
                                                   2U * sizeof(float)));
     EXPECT_FLOAT_EQ(window[0], 42.0F);
     EXPECT_FLOAT_EQ(window[1], 43.0F);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyBuffer(buffer);
 }
@@ -1880,7 +1880,7 @@ TEST_F(GlRenderDeviceTest, ReadbackBuffer_UnknownHandleOrOutOfRange_ReturnsFalse
     EXPECT_FALSE(renderDevice->ReadbackBuffer(buffer, readback,
                                                    std::numeric_limits<std::uint64_t>::max()));
     // Range refusals must never reach the driver.
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyBuffer(buffer);
 }
@@ -1901,7 +1901,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_SrgbColorSpaceUsesSrgbInternalFormat) {
     glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_INTERNAL_FORMAT, &internalFormat);
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTextureBinding));
     EXPECT_EQ(internalFormat, static_cast<GLint>(GL_SRGB8_ALPHA8));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->DestroyTexture(texture);
 }
 
@@ -1930,7 +1930,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_UploadsBlockCompressedSrgbMipChainWhenA
     EXPECT_EQ(level1Compressed, GL_TRUE);
     EXPECT_EQ(level0Size, 64);
     EXPECT_EQ(level1Size, 16);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->DestroyTexture(texture);
 }
 
@@ -2022,7 +2022,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_UploadsAndSamplesExplicitMipLevel) {
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, sampledPixel.data());
     glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTextureBinding));
     EXPECT_EQ(sampledPixel, (std::array<std::uint8_t, 4U>{255U, 0U, 0U, 255U}));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyPipeline(pipeline);
     renderDevice->DestroyShader(fragmentShader);
@@ -2104,7 +2104,7 @@ TEST_F(GlRenderDeviceTest, SamplingSrgbTextureDecodesToLinearValues) {
         glEnable(GL_FRAMEBUFFER_SRGB);
     }
 
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     EXPECT_NEAR(static_cast<int>(readback[0]), 55, 2)
         << "sRGB 128/255 red should be sampled as about 0.216 linear (55/255), not 128/255";
     EXPECT_EQ(readback[1], 0U);
@@ -2251,18 +2251,18 @@ TEST_F(GlRenderDeviceTest, CreateTexture_Rgba16Float_UsesHalfFloatUploadType) {
         TextureDesc{2U, 2U, TextureFormat::RGBA16Float, 1U},
         std::as_bytes(std::span(kPixels)));
     ASSERT_NE(texture, kInvalidTextureHandle);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     std::unique_ptr<ICommandBuffer> commandBuffer = renderDevice->CreateCommandBuffer();
     ASSERT_NE(commandBuffer, nullptr);
     commandBuffer->BeginRenderPass(RenderPassDesc{});
     commandBuffer->BindTexture(texture, 0U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->EndRenderPass();
 
     std::array<std::uint16_t, kPixels.size()> readback{};
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_HALF_FLOAT, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     EXPECT_EQ(readback, kPixels);
 
     renderDevice->DestroyTexture(texture);
@@ -2326,7 +2326,7 @@ TEST_F(GlRenderDeviceTest, DestroyRenderDevice_ReleasesLiveGlResources) {
     EXPECT_FALSE(glIsTexture(static_cast<GLuint>(textureName)));
     EXPECT_FALSE(glIsProgram(static_cast<GLuint>(programName)));
     EXPECT_FALSE(glIsVertexArray(static_cast<GLuint>(vertexArrayName)));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     auto secondDevice = std::make_unique<GlRenderDevice>(*windowManager);
     EXPECT_EQ(secondDevice->GetLiveResourceCount(), 0U);
@@ -2424,7 +2424,7 @@ TEST_F(GlRenderDeviceTest, InvalidSentinelBindsAreRejectedWithoutPoisoningValidS
     commandBuffer->BindPipeline(kInvalidPipelineHandle);
     commandBuffer->BindVertexBuffer(kInvalidBufferHandle);
     commandBuffer->BindIndexBuffer(kInvalidBufferHandle);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->BindPipeline(pipeline);
     commandBuffer->BindVertexBuffer(vertexBuffer);
@@ -2477,7 +2477,7 @@ TEST_F(GlRenderDeviceTest, DestroyBoundPipelineWhileRecording_FailsClosed) {
     commandBuffer->SetUniformMatrix4x4("uModel", Math::Matrix4x4::Identity());
     commandBuffer->BindVertexBuffer(secondBuffer, 0U);
     commandBuffer->Draw(1U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->DestroyBuffer(secondBuffer);
@@ -2574,7 +2574,7 @@ TEST_F(GlRenderDeviceTest, FullscreenToneMappingShader_MapsBoundSourceTextureToD
     glReadPixels(32, 32, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel.data());
     EXPECT_GT(pixel[0], static_cast<std::uint8_t>(pixel[1] + 24U));
     EXPECT_GT(pixel[1], pixel[2]);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyTexture(sourceTexture);
     renderDevice->DestroyPipeline(pipeline);
@@ -2693,7 +2693,7 @@ void main() {
     glReadPixels(32, 32, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel.data());
     EXPECT_GT(pixel[2], static_cast<std::uint8_t>(pixel[0] + 36U));
     EXPECT_GT(pixel[2], static_cast<std::uint8_t>(pixel[1] + 36U));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyTexture(shadowStyleDepthTarget);
     renderDevice->DestroyTexture(depthTarget);
@@ -2752,7 +2752,7 @@ TEST_F(GlRenderDeviceTest, Basic3DShader_PerspectiveMatrixRendersNegativeZGeomet
     std::array<std::uint8_t, 3> pixel{};
     glReadPixels(32, 28, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel.data());
     EXPECT_GT(pixel[0], static_cast<std::uint8_t>(pixel[1] + 48U));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyBuffer(vertexBuffer);
     renderDevice->DestroyPipeline(pipeline);
@@ -2823,7 +2823,7 @@ TEST_F(GlRenderDeviceTest, Basic3DShader_IndexedCanonicalMeshVertexLayoutRenders
     std::array<std::uint8_t, 3> pixel{};
     glReadPixels(32, 28, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel.data());
     EXPECT_GT(pixel[0], static_cast<std::uint8_t>(pixel[1] + 48U));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyBuffer(indexBuffer);
     renderDevice->DestroyBuffer(vertexBuffer);
@@ -2886,7 +2886,7 @@ TEST_F(GlRenderDeviceTest, ShaderManager_Basic3DProgramRendersIndexedGeometry) {
     std::array<std::uint8_t, 3> pixel{};
     glReadPixels(32, 28, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, pixel.data());
     EXPECT_GT(pixel[0], static_cast<std::uint8_t>(pixel[1] + 48U));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyBuffer(vertexBuffer);
     fileSystem.Unmount(shaderMount);
@@ -3043,7 +3043,7 @@ TEST_F(GlRenderDeviceTest, GetPipelineUniforms_UnsupportedTypeIsExplicitAndSampl
     }
     commandBuffer->SetUniformInt("uTexture", 0);
     commandBuffer->SetUniformInt("uUnsigned", 1);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
 
@@ -3350,7 +3350,7 @@ TEST_F(GlRenderDeviceTest, CommandBuffer_SetUniformCalls_RejectReflectedTypeMism
     commandBuffer->SetUniformInt("uColor", 1);
     commandBuffer->SetUniformBool("uModel", true);
     commandBuffer->SetUniformMatrix4x4("uColor", Math::Matrix4x4::Identity());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
@@ -3532,7 +3532,7 @@ void main() {
     glReadPixels(16, 32, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, leftPixel.data());
     std::array<std::uint8_t, 3> rightPixel{};
     glReadPixels(48, 32, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, rightPixel.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     // Left pane must still be red - the right pane's Clear must not have bled across the scissor
     // boundary and wiped it back to black.
@@ -3597,7 +3597,7 @@ TEST_F(GlRenderDeviceTest, Dispatch_ComputeFillsStorageBuffer_ProvenByReadback) 
     commandBuffer->BindPipeline(computePipeline);
     commandBuffer->BindStorageBuffer(palette, 0U);
     commandBuffer->Dispatch(1U, 1U, 1U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->Submit(std::move(commandBuffer));
 
     // Readback through the indexed binding the RHI's glBindBufferBase left behind.
@@ -3607,7 +3607,7 @@ TEST_F(GlRenderDeviceTest, Dispatch_ComputeFillsStorageBuffer_ProvenByReadback) 
     glBindBuffer(GL_SHADER_STORAGE_BUFFER, static_cast<GLuint>(storageName));
     float readback[16] = {};
     glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(readback), readback);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     EXPECT_FLOAT_EQ(readback[0], 1.0F);  // uColors[0] = RED
     EXPECT_FLOAT_EQ(readback[1], 0.0F);
@@ -3643,7 +3643,7 @@ TEST_F(GlRenderDeviceTest, CreateComputePipeline_ValidatesShaderHandleAndStage) 
     ComputePipelineDesc wrongStageDesc{};
     wrongStageDesc.computeShader = vertexShader;
     EXPECT_EQ(renderDevice->CreateComputePipeline(wrongStageDesc, &infoLog), kInvalidPipelineHandle);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->DestroyShader(vertexShader);
 }
 
@@ -3670,13 +3670,13 @@ TEST_F(GlRenderDeviceTest, Dispatch_RejectsGraphicsPipelineWithoutGlError) {
     }
     commandBuffer->BindPipeline(graphicsPipeline); // M5a: legal outside pass markers now
     commandBuffer->Dispatch(1U, 1U, 1U);           // refused: graphics pipeline is bound
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->Submit(std::move(commandBuffer));
 
     // Nothing bound at all: refused the same way.
     std::unique_ptr<ICommandBuffer> freshBuffer = renderDevice->CreateCommandBuffer();
     freshBuffer->Dispatch(1U, 1U, 1U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->Submit(std::move(freshBuffer));
 
     renderDevice->DestroyPipeline(graphicsPipeline);
@@ -3746,7 +3746,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_ComputeStorageImageOnSrgbTexture_LeavesIm
     GLint imageName = -1;
     glGetIntegeri_v(GL_IMAGE_BINDING_NAME, 0U, &imageName);
     EXPECT_EQ(imageName, 0) << "unsupported sRGB storage-image bindings must be cleared";
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyPipeline(computePipeline);
     renderDevice->DestroyShader(computeShader);
@@ -3786,7 +3786,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_ComputeImageStoreOnLinearTexture_ProvenBy
     commandBuffer->BindPipeline(computePipeline);
     commandBuffer->BindTexture(target, 0U);
     commandBuffer->Dispatch(1U, 1U, 1U);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->Submit(std::move(commandBuffer));
 
     GLint textureName = 0;
@@ -3794,7 +3794,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_ComputeImageStoreOnLinearTexture_ProvenBy
     ASSERT_NE(textureName, 0) << "the target texture must still be bound at unit 0";
     std::array<std::uint8_t, 4U * 4U * 4U> readback{};
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     for (std::size_t texel = 0; texel < 16U; ++texel) {
         EXPECT_EQ(readback[texel * 4U + 0U], 0U) << "texel " << texel << " red";
         EXPECT_EQ(readback[texel * 4U + 1U], 255U) << "texel " << texel << " green";
@@ -3864,7 +3864,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_FragmentImageStore_ProvenByGlGetTexImage)
     commandBuffer->BindTexture(target, 0U); // sampler bind + image-unit double-bind
     commandBuffer->Draw(3U);
     commandBuffer->EndRenderPass();
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->Submit(std::move(commandBuffer));
 
     GLint textureName = 0;
@@ -3872,7 +3872,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_FragmentImageStore_ProvenByGlGetTexImage)
     ASSERT_NE(textureName, 0) << "the target texture must still be bound at unit 0";
     std::array<std::uint8_t, 4U * 4U * 4U> readback{};
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     for (std::size_t texel = 0; texel < 16U; ++texel) {
         EXPECT_EQ(readback[texel * 4U + 0U], 255U) << "texel " << texel << " red";
         EXPECT_EQ(readback[texel * 4U + 1U], 0U) << "texel " << texel << " green";
@@ -3915,7 +3915,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_Texture2DArray_UploadsLevelMajorLayers)
     glBindTexture(GL_TEXTURE_2D_ARRAY, native);
     std::array<std::uint8_t, 2U * 2U * 4U * 3U> readback{};
     glGetTexImage(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, GL_UNSIGNED_BYTE, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     for (std::uint32_t layer = 0U; layer < 3U; ++layer) {
         for (std::uint32_t texel = 0U; texel < 4U; ++texel) {
             const std::size_t base = (static_cast<std::size_t>(layer) * 4U + texel) * 4U;
@@ -3958,7 +3958,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_Cubemap_UploadsFacesInCubemapFaceOrder)
         std::array<std::uint8_t, 2U * 2U * 4U> faceReadback{};
         glGetTexImage(static_cast<GLenum>(GL_TEXTURE_CUBE_MAP_POSITIVE_X + face), 0, GL_RGBA,
                       GL_UNSIGNED_BYTE, faceReadback.data());
-        EXPECT_EQ(glGetError(), GL_NO_ERROR) << "face " << face;
+        EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR)) << "face " << face;
         for (std::uint32_t texel = 0U; texel < 4U; ++texel) {
             EXPECT_EQ(faceReadback[texel * 4U], kFaceColors[face][0]) << "face " << face;
             EXPECT_EQ(faceReadback[texel * 4U + 1U], kFaceColors[face][1]) << "face " << face;
@@ -3980,7 +3980,7 @@ TEST_F(GlRenderDeviceTest, CreateTexture_DimensionsBeyondGlLimits_ReturnInvalidB
                   TextureDesc{100000U, 100000U, TextureFormat::RGBA8Unorm, 1U,
                                  TextureColorSpace::Linear, TextureType::Cubemap, 6U}),
               kInvalidTextureHandle);
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
 TEST_F(GlRenderDeviceTest, BeginRenderPass_LayerBeyondAttachmentLayerCount_LeavesFramebufferUnchanged) {
@@ -4073,7 +4073,7 @@ TEST_F(GlRenderDeviceTest, BeginRenderPass_LayeredAttachments_RenderIntoSelected
     glBindTexture(GL_TEXTURE_2D_ARRAY, native);
     std::array<std::uint8_t, 4U * 4U * 4U * 2U> readback{};
     glGetTexImage(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA, GL_UNSIGNED_BYTE, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     for (std::uint32_t texel = 0U; texel < 16U; ++texel) {
         const std::size_t green = texel * 4U;
         EXPECT_EQ(readback[green], 0U);
@@ -4117,7 +4117,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_ArrayTexture_BindsUnderArrayTarget) {
     GLint flatBinding = -1;
     glGetIntegerv(GL_TEXTURE_BINDING_2D, &flatBinding);
     EXPECT_EQ(flatBinding, 0) << "a 2D bind must not shadow the array on the same unit";
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     renderDevice->DestroyTexture(array);
     renderDevice->DestroyTexture(color);
 }
@@ -4164,7 +4164,7 @@ TEST_F(GlRenderDeviceTest, BindTexture_ArrayTexture_LeavesComputeImageUnitUnboun
     GLint imageName = -1;
     glGetIntegeri_v(GL_IMAGE_BINDING_NAME, 0U, &imageName);
     EXPECT_EQ(imageName, 0) << "layered storage-image bindings must be cleared in Tier 2.3";
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     renderDevice->DestroyPipeline(computePipeline);
     renderDevice->DestroyShader(computeShader);
@@ -4208,7 +4208,7 @@ TEST_F(GlRenderDeviceTest, BeginRenderPass_TwoColorAttachments_ClearEachToItsOwn
         glBindTexture(GL_TEXTURE_2D, native);
         std::array<std::uint8_t, 4U * 4U * 4U> pixels{};
         glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-        EXPECT_EQ(glGetError(), GL_NO_ERROR);
+        EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
         return pixels;
     };
     const auto green = readbackTexture(target0);
@@ -4342,13 +4342,13 @@ TEST_F(GlRenderDeviceTest, BeginRenderPass_DontCareStore_StaysHealthy) {
     commandBuffer->BeginRenderPass(followUpPass);
     commandBuffer->EndRenderPass();
     renderDevice->Submit(std::move(commandBuffer));
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 
     const GLuint native = static_cast<GLuint>(renderDevice->GetNativeTextureId(target0));
     glBindTexture(GL_TEXTURE_2D, native);
     std::array<std::uint8_t, 4U * 4U * 4U> pixels{};
     glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     for (std::uint32_t texel = 0U; texel < 16U; ++texel) {
         const std::size_t base = texel * 4U;
         EXPECT_EQ(pixels[base], 0U);
@@ -4630,7 +4630,7 @@ TEST_F(GlRenderDeviceTest, Texture3D_UploadsSliceMajorSamplesThroughSampler3DAnd
     EXPECT_EQ(storedDepth, 4);
     std::array<std::uint8_t, 4U * 4U * 4U * 4U> readback{};
     glGetTexImage(GL_TEXTURE_3D, 0, GL_RGBA, GL_UNSIGNED_BYTE, readback.data());
-    EXPECT_EQ(glGetError(), GL_NO_ERROR);
+    EXPECT_EQ(glGetError(), static_cast<GLenum>(GL_NO_ERROR));
     EXPECT_EQ(readback, upload) << "slices must land in order, slice-major";
 
     // Sample every slice centre in one draw into a 4x1 target.

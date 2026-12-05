@@ -8,6 +8,7 @@
 #include <mutex>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "i_event_system.h"
 #include "i_gamepad_input_system.h"
@@ -70,6 +71,8 @@ public:
     [[nodiscard]] bool IsActionReleased(std::string_view actionName) const override;
     [[nodiscard]] float GetAxisValue(std::string_view actionName) const override;
     [[nodiscard]] bool HasAction(std::string_view actionName) const override;
+    void SetContextEnabled(std::string_view contextName, bool enabled) override;
+    [[nodiscard]] bool IsContextEnabled(std::string_view contextName) const override;
 
 private:
     static constexpr std::size_t kKeyCodeCount = static_cast<std::size_t>(KeyCode::Count);
@@ -80,13 +83,15 @@ private:
     [[nodiscard]] static bool AreBindingsValid(
         const std::vector<InputBinding>& bindings) noexcept;
 
-    /// True iff any binding in `bindings` is down in the given state arrays.
-    [[nodiscard]] static bool AnyBindingDown(const std::vector<InputBinding>& bindings,
-                                                 const std::array<bool, kKeyCodeCount>& keyState,
-                                                 const std::array<bool, kMouseButtonCount>& mouseState,
-                                                 const GamepadSnapshotArray& currentGamepadState,
-                                                 const GamepadSnapshotArray& previousGamepadState,
-                                                 bool usePreviousGamepadSnapshot) noexcept;
+    [[nodiscard]] bool IsBindingConsumedForAction(
+        const InputBinding& binding, const InputAction& targetAction,
+        const std::array<bool, kKeyCodeCount>& keyState,
+        const std::array<bool, kMouseButtonCount>& mouseState,
+        bool usePreviousGamepadSnapshot) const noexcept;
+    [[nodiscard]] bool IsActionDownOnSnapshot(const InputAction& action,
+                                              bool previous) const noexcept;
+    [[nodiscard]] float GetActionAxisOnSnapshot(const InputAction& action,
+                                                bool previous) const noexcept;
     [[nodiscard]] static float GetBindingValue(const InputBinding& binding,
                                                    const std::array<bool, kKeyCodeCount>& keyState,
                                                    const std::array<bool, kMouseButtonCount>& mouseState,
@@ -119,6 +124,7 @@ private:
     float m_mouseScrollDelta = 0.0F;
 
     std::unordered_map<std::string, InputAction> m_actions;
+    std::unordered_set<std::string> m_disabledContexts;
 };
 
 } // namespace AE::Input

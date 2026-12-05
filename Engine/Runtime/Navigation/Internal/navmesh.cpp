@@ -206,8 +206,13 @@ std::optional<std::size_t> Navmesh::FindNearestPolygon(const Math::Vector3& worl
         // A cheap rejection first: a polygon whose centre is further away than its own radius plus
         // the budget cannot be the nearest one, and this keeps the search off the edge-clamping
         // arithmetic for most of a large mesh.
+        float maxVertexDistanceSq = 0.0F;
+        for (std::size_t v = 0U; v < polygon.vertexCount && v < polygon.vertices.size(); ++v) {
+            maxVertexDistanceSq = std::max(
+                maxVertexDistanceSq, Math::LengthSquared(polygon.vertices[v] - polygon.center));
+        }
         const float centerDistance = Math::Length(polygon.center - worldPoint);
-        if (centerDistance - std::sqrt(polygon.areaSquareMetres) > nearestDistance) {
+        if (centerDistance - std::sqrt(maxVertexDistanceSq) > nearestDistance) {
             continue;
         }
         const float windingSign = SignedAreaXZ(polygon.vertices.data(), polygon.vertexCount) >= 0.0F ? 1.0F : -1.0F;

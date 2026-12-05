@@ -96,6 +96,14 @@
 
 namespace AE::Scene {
 
+namespace detail {
+struct PreparedSceneDocumentData final {
+    nlohmann::json payload;
+    SceneAssetType assetType = SceneAssetType::Scene;
+    std::string sourceDescription;
+};
+} // namespace detail
+
 namespace {
 
 // --- Math JSON helpers ---------------------------------------------------------------------
@@ -3823,22 +3831,11 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
 }
 
 [[nodiscard]] std::optional<std::vector<Entity>> DecodeScenePayload(
-    IEntityManager& entityManager, const std::vector<std::byte>& payloadBuffer,
+    IEntityManager& entityManager, const nlohmann::json& payload,
     const std::string_view sourceDescription, const std::optional<std::size_t> expectedRootCount = std::nullopt,
     const bool keepUnrestorable = false) {
-    // `keepUnrestorable` is for files read from disk, which may come from another engine version: a
-    // component this build cannot restore is parked on the entity (and written back on save) instead
-    // of refusing the file. In-memory snapshots (undo, Stop Play) were written by this build moments
-    // ago, so anything that fails to restore there is a real fault and stays all-or-nothing.
-    const std::string payloadText(reinterpret_cast<const char*>(payloadBuffer.data()), payloadBuffer.size());
-    nlohmann::json payload;
-    try {
-        payload = nlohmann::json::parse(payloadText);
-    } catch (const nlohmann::json::parse_error& parseError) {
-        AE_ERROR("SceneSerializer: failed to parse \"{}\": {}", sourceDescription, parseError.what());
-        return std::nullopt;
-    }
-
+    // JSON parsing is completed by Prepare() on worker threads for disk documents. The same
+    // decoder is retained for snapshots and in-memory save payloads, whose callers stay synchronous.
     std::vector<std::pair<std::uint32_t, nlohmann::json>> orderedEntities;
     std::unordered_set<std::uint32_t> localIds;
     try {
@@ -4293,6 +4290,17 @@ void RollbackRestoredEntities(IEntityManager& entityManager, std::vector<Entity>
     return roots;
 }
 
+[[nodiscard]] std::optional<nlohmann::json> ParseScenePayload(
+    const std::vector<std::byte>& payloadBuffer, const std::string_view sourceDescription) {
+    const std::string payloadText(reinterpret_cast<const char*>(payloadBuffer.data()), payloadBuffer.size());
+    try {
+        return nlohmann::json::parse(payloadText);
+    } catch (const nlohmann::json::parse_error& parseError) {
+        AE_ERROR("SceneSerializer: failed to parse \"{}\": {}", sourceDescription, parseError.what());
+        return std::nullopt;
+    }
+}
+
 [[nodiscard]] bool ValidateSceneAssetType(const SceneAssetType assetType,
                                              const std::string_view sourceDescription) {
     if (IsSceneAssetType(assetType)) {
@@ -4336,8 +4344,12 @@ std::vector<Entity> SceneSerializer::Restore(IEntityManager& entityManager,
         }
         return {};
     }
+    const auto parsed = ParseScenePayload(payload, "scene snapshot");
+    if (!parsed.has_value()) {
+        return {};
+    }
     const std::optional<std::vector<Entity>> restored = DecodeScenePayload(
-        entityManager, payload, "scene snapshot",
+        entityManager, *parsed, "scene snapshot",
         header.assetType == SceneAssetType::Prefab ? std::optional<std::size_t>{1U} : std::nullopt);
     return restored.value_or(std::vector<Entity>{});
 }
@@ -4374,19 +4386,77 @@ bool SceneSerializer::Save(IEntityManager& entityManager, const std::vector<Enti
     return true;
 }
 
-std::vector<Entity> SceneSerializer::Load(IEntityManager& entityManager,
-                                                    const std::filesystem::path& path) {
+std::optional<PreparedSceneDocument> SceneSerializer::Prepare(
+    const std::filesystem::path& path) const {
     const auto file = Asset::ReadAeFile(path);
     if (!file.has_value()) {
+        return std::nullopt;
+    }
+    const auto& [header, payloadBytes] = *file;
+    if (!ValidateSceneAssetType(header.assetType, path.string())) {
+        return std::nullopt;
+    }
+    auto parsed = ParseScenePayload(payloadBytes, path.string());
+    if (!parsed.has_value() || !parsed->is_object()) {
+        AE_ERROR("SceneSerializer: \"{}\" has no valid scene JSON object", path.string());
+        return std::nullopt;
+    }
+    auto data = std::make_shared<detail::PreparedSceneDocumentData>();
+    data->payload = std::move(*parsed);
+    data->assetType = header.assetType;
+    data->sourceDescription = path.string();
+    return PreparedSceneDocument{std::move(data)};
+}
+
+std::vector<Entity> SceneSerializer::RestorePrepared(
+    IEntityManager& entityManager, const PreparedSceneDocument& document) const {
+    if (!document.m_data) {
+        AE_ERROR("SceneSerializer: attempted to restore an empty prepared document");
         return {};
     }
-    const auto& [header, payload] = *file;
-    if (!ValidateSceneAssetType(header.assetType, path.string())) {
+    const auto& data = *document.m_data;
+    if (!ValidateSceneAssetType(data.assetType, data.sourceDescription)) {
         return {};
     }
     const std::optional<std::vector<Entity>> restored = DecodeScenePayload(
-        entityManager, payload, path.string(),
-        header.assetType == SceneAssetType::Prefab ? std::optional<std::size_t>{1U} : std::nullopt,
+        entityManager, data.payload, data.sourceDescription,
+        data.assetType == SceneAssetType::Prefab ? std::optional<std::size_t>{1U} : std::nullopt,
+        /*keepUnrestorable=*/true);
+    return restored.value_or(std::vector<Entity>{});
+}
+
+std::vector<Entity> SceneSerializer::Load(IEntityManager& entityManager,
+                                                    const std::filesystem::path& path) {
+    const auto prepared = Prepare(path);
+    return prepared.has_value() ? RestorePrepared(entityManager, *prepared) : std::vector<Entity>{};
+}
+
+std::optional<std::vector<std::byte>> SceneSerializer::SavePayloadToMemory(
+    IEntityManager& entityManager, const std::vector<Entity>& rootEntities,
+    const SceneAssetType assetType) const {
+    if (!ValidateSceneAssetType(assetType, "save payload")) {
+        return std::nullopt;
+    }
+    if (assetType == SceneAssetType::Prefab && rootEntities.size() != 1U) {
+        AE_ERROR("SceneSerializer: prefab save requires exactly one root entity");
+        return std::nullopt;
+    }
+    return EncodeScenePayload(entityManager, rootEntities, "save payload", /*forSnapshot=*/false);
+}
+
+std::vector<Entity> SceneSerializer::LoadPayloadFromMemory(
+    IEntityManager& entityManager, const std::vector<std::byte>& payload,
+    const SceneAssetType assetType) const {
+    if (!ValidateSceneAssetType(assetType, "save payload")) {
+        return {};
+    }
+    const auto parsed = ParseScenePayload(payload, "save payload");
+    if (!parsed.has_value()) {
+        return {};
+    }
+    const std::optional<std::vector<Entity>> restored = DecodeScenePayload(
+        entityManager, *parsed, "save payload",
+        assetType == SceneAssetType::Prefab ? std::optional<std::size_t>{1U} : std::nullopt,
         /*keepUnrestorable=*/true);
     return restored.value_or(std::vector<Entity>{});
 }

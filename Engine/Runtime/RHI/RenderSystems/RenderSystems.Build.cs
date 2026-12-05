@@ -11,6 +11,7 @@ public class RenderSystemsModule : ModuleRules
         PublicDependencyModuleNames.AddRange(new string[] {
             "Platform",
             "Logging",
+            "Diagnostics",
             "Containers",
             "Math",
             "Scene",
@@ -18,6 +19,7 @@ public class RenderSystemsModule : ModuleRules
             "RHI",
             "RHIShader",
             "UI",
+            "Prism",
             "ObjectsCore",
             "VFX"
         });

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -67,6 +68,10 @@ public:
     AudioStreamRingBuffer(std::size_t capacityFrames, std::uint32_t channels) noexcept {
         Configure(capacityFrames, channels);
     }
+    AudioStreamRingBuffer(const AudioStreamRingBuffer&) = delete;
+    AudioStreamRingBuffer& operator=(const AudioStreamRingBuffer&) = delete;
+    AudioStreamRingBuffer(AudioStreamRingBuffer&& other) noexcept;
+    AudioStreamRingBuffer& operator=(AudioStreamRingBuffer&& other) noexcept;
 
     /// Allocates the storage and empties the ring. A zero capacity or channel count leaves it
     /// unconfigured (every operation then reports nothing), which is the "not a streaming voice"
@@ -89,8 +94,17 @@ public:
 
     void Clear() noexcept;
 
-    [[nodiscard]] std::size_t GetBufferedFrames() const noexcept { return m_count; }
-    [[nodiscard]] std::size_t GetFreeFrames() const noexcept { return m_capacity - m_count; }
+    [[nodiscard]] std::size_t GetBufferedFrames() const noexcept {
+        if (!IsConfigured()) {
+            return 0U;
+        }
+        const std::size_t written = m_writeIndex.load(std::memory_order_acquire);
+        const std::size_t read = m_readIndex.load(std::memory_order_acquire);
+        return written - read;
+    }
+    [[nodiscard]] std::size_t GetFreeFrames() const noexcept {
+        return IsConfigured() ? m_capacity - GetBufferedFrames() : 0U;
+    }
     [[nodiscard]] std::size_t GetCapacityFrames() const noexcept { return m_capacity; }
     [[nodiscard]] std::uint32_t GetChannels() const noexcept { return m_channels; }
     [[nodiscard]] bool IsConfigured() const noexcept { return m_capacity != 0U && m_channels != 0U; }
@@ -98,9 +112,9 @@ public:
 private:
     std::vector<float> m_samples;
     std::size_t m_capacity = 0U;
-    std::size_t m_read = 0U;
-    std::size_t m_count = 0U;
     std::uint32_t m_channels = 0U;
+    alignas(64) std::atomic<std::size_t> m_writeIndex{0U};
+    alignas(64) std::atomic<std::size_t> m_readIndex{0U};
 };
 
 /// A pull-based source of PCM for a streaming voice. The system asks for exactly as many frames as

@@ -8,10 +8,12 @@
 #include <cstdint>
 #include <span>
 
-#include "vector3.h"
 #include "entity.h"
 #include "i_entity_manager.h"
 #include "i_scene_graph.h"
+#include "quaternion.h"
+#include "scalar.h"
+#include "vector3.h"
 
 namespace AE::Physics {
 
@@ -40,6 +42,8 @@ struct DistanceConstraint final {
     Math::Vector3 firstAnchor{};
     Math::Vector3 secondAnchor{};
     float restLength = 0.0F;
+    float compliance = 0.0F;
+    float breakImpulse = 0.0F;
 };
 
 struct HingeConstraint final {
@@ -48,6 +52,14 @@ struct HingeConstraint final {
     Math::Vector3 firstAnchor{};
     Math::Vector3 secondAnchor{};
     Math::Vector3 worldAxis{0.0F, 1.0F, 0.0F};
+    Math::Vector3 secondAxis{};
+    bool enableLimits = false;
+    float lowerLimitRadians = -Math::kPi;
+    float upperLimitRadians = Math::kPi;
+    bool enableMotor = false;
+    float motorTargetVelocity = 0.0F;
+    float maxMotorTorque = 0.0F;
+    float breakImpulse = 0.0F;
 };
 
 struct BallSocketConstraint final {
@@ -55,6 +67,7 @@ struct BallSocketConstraint final {
     Scene::Entity secondEntity;
     Math::Vector3 firstAnchor{};
     Math::Vector3 secondAnchor{};
+    float breakImpulse = 0.0F;
 };
 
 struct FixedConstraint final {
@@ -62,6 +75,9 @@ struct FixedConstraint final {
     Scene::Entity secondEntity;
     Math::Vector3 firstAnchor{};
     Math::Vector3 secondAnchor{};
+    bool lockRotation = false;
+    Math::Quaternion targetRelativeRotation{0.0F, 0.0F, 0.0F, 1.0F};
+    float breakImpulse = 0.0F;
 };
 
 struct PhysicsConstraintMutationResult final {
@@ -170,13 +186,9 @@ struct ConstraintIslandPlan final {
     return true;
 }
 
-/// Bounded main-thread positional constraint seam above the existing PhysicsSystem.
-/// Distance constraints preserve a configured anchor separation; hinge constraints preserve
-/// coincident anchor positions and carry a validated world axis for future angular degrees of
-/// freedom. v1 owns copied descriptors and generation-safe registry slots only: it does not own
-/// entities, rotations, angular velocity, inertia, persistence, motors, limits, or backend state.
-/// Solve consumes the bounded deterministic connected-component plan to order work by island,
-/// preserving slot order within each island and leaving the positional constraint equations unchanged.
+/// Bounded main-thread positional and rotational constraint solver. Rotates local anchors by body
+/// world rotations and supports hinge limits/motors, fixed relative-orientation locking, compliance,
+/// and impulse-based breaking while preserving legacy defaults for minimal descriptors.
 class PhysicsConstraintSystem final {
 public:
     static constexpr std::size_t kMaximumConstraints = 1024U;
@@ -196,10 +208,13 @@ public:
     void Clear() noexcept;
 
     [[nodiscard]] std::size_t GetConstraintCount() const noexcept;
+    [[nodiscard]] bool IsConstraintBroken(PhysicsConstraintHandle handle) const noexcept;
+    [[nodiscard]] std::size_t GetBrokenConstraintCount() const noexcept;
 
     [[nodiscard]] PhysicsConstraintSolveResult Solve(
         Scene::IEntityManager& entityManager, Scene::ISceneGraph& sceneGraph,
-        std::size_t maximumIterations = kMaximumSolverIterations) const;
+        std::size_t maximumIterations = kMaximumSolverIterations,
+        float fixedDeltaTimeSeconds = 1.0F / 60.0F) const;
 
 private:
     enum class Kind : std::uint8_t { Distance = 0, Hinge, BallSocket, Fixed };
@@ -212,6 +227,7 @@ private:
         FixedConstraint fixed;
         std::uint32_t generation = 1U;
         bool occupied = false;
+        mutable bool broken = false;
     };
 
     [[nodiscard]] PhysicsConstraintMutationResult Add(

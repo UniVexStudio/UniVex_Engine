@@ -152,6 +152,9 @@ std::size_t ComputeSystem::ExecuteQueuedDispatches(ICommandBuffer& commands) {
         }
         for (const ComputeTextureBinding& binding : dispatch.textures) {
             commands.BindTexture(binding.texture, binding.slot);
+            if (binding.sampler != kInvalidSamplerHandle) {
+                commands.BindSampler(binding.sampler, binding.slot);
+            }
         }
         for (const ComputeUniformWrite& uniform : dispatch.uniforms) {
             std::visit(

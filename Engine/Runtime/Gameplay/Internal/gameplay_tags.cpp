@@ -34,8 +34,15 @@ bool IsGameplayTagComponentValid(const GameplayTagComponent& value) noexcept {
 }
 
 bool HasGameplayTag(const GameplayTagComponent& tags, const std::string_view tag) noexcept {
+    if (tag.empty()) {
+        return false;
+    }
     for (const std::string& held : tags.tags) {
         if (held == tag) {
+            return true;
+        }
+        if (held.size() > tag.size() && held.compare(0U, tag.size(), tag) == 0 &&
+            held[tag.size()] == '.') {
             return true;
         }
     }

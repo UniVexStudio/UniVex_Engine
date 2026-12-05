@@ -51,10 +51,9 @@ constexpr std::size_t kMaximumManifestBytes = 64U * 1024U;
            name != "." && name != "..";
 }
 
-[[nodiscard]] std::string Failure(PluginInfo& info, std::string reason) {
+void Failure(PluginInfo& info, std::string reason) {
     info.state = PluginState::Failed;
     info.reason = std::move(reason);
-    return info.reason;
 }
 
 } // namespace
@@ -359,7 +358,7 @@ void PluginManager::LoadAll(const NativePluginCapabilityPolicy& policy) {
                 continue;
             }
             progress = true;
-            const NativePluginLoadResult result = m_host.Load(info.library, policy);
+            const NativePluginLoadResult result = m_host.Load(info.library, policy, info.id);
             if (!result.IsLoaded()) {
                 Failure(info, result.message.empty() ? "The library could not be loaded." : result.message);
                 continue;
@@ -450,6 +449,7 @@ bool PluginManager::SetEnabled(const std::string_view id, const bool enabled) {
     for (PluginInfo& info : m_plugins) {
         if (info.id == id) {
             found = &info;
+            break;
         }
     }
     if (found == nullptr) {

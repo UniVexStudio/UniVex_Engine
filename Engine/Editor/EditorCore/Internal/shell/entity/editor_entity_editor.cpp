@@ -144,7 +144,15 @@ public:
 } // namespace
 
 EditorEntityEditor::EditorEntityEditor(Editor& editor, EditorHost& host)
-    : m_editor(editor), m_host(host), m_details(editor), m_viewToolbar(editor), m_dockPanels(editor), m_sequencer(editor), m_animGraphPanel(editor), m_blueprintPanel(editor), m_assetTable(editor) {}
+    : m_editor(editor),
+      m_host(host),
+      m_details(editor),
+      m_viewToolbar(editor),
+      m_assetTable(editor),
+      m_dockPanels(editor),
+      m_sequencer(editor),
+      m_animGraphPanel(editor),
+      m_blueprintPanel(editor) {}
 
 EditorEntityEditor::~EditorEntityEditor() {
     m_editor.m_openBlueprintProvider = nullptr;
@@ -1365,7 +1373,8 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildBlueprintView() {
 }
 
 void EditorEntityEditor::CloseBlueprint(const std::string& path) {
-    if (m_blueprintPanel.Path() == path) {
+    const bool cancelledPending = m_blueprintPanel.CancelPendingOpen(path);
+    if (!cancelledPending && m_blueprintPanel.Path() == path) {
         if (m_blueprintPanel.Dirty()) {
             static_cast<void>(m_blueprintPanel.Save());   // closing keeps its edits
         }
@@ -3284,6 +3293,10 @@ void EditorEntityEditor::RefreshToolbar() {
 
 void EditorEntityEditor::Refresh() {
     if (m_window == 0 || !m_editor.IsEntityDocumentActive()) {
+        return;
+    }
+    if (m_editor.IsEntityEditorLoading()) {
+        m_host.App().runInWindow(m_window, [this] { RefreshToolbar(); });
         return;
     }
     // A running simulation advances by the time since the last frame (paused, it keeps the clock).

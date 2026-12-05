@@ -72,6 +72,12 @@ struct DrawIndexedIndirectCommandRecord {
     BufferHandle buffer;
     std::uint64_t offsetBytes = 0;
 };
+struct DrawIndexedIndirectBatchCommandRecord {
+    BufferHandle buffer;
+    std::uint64_t offsetBytes = 0;
+    std::uint32_t drawCount = 0;
+    std::uint32_t strideBytes = sizeof(DrawIndexedIndirectCommand);
+};
 struct DispatchCommand {
     std::uint32_t groupCountX = 0;
     std::uint32_t groupCountY = 0;
@@ -123,8 +129,8 @@ using RecordedCommand = std::variant<
     BeginRenderPassCommand, EndRenderPassCommand, BindPipelineCommand, BindVertexBufferCommand,
     BindIndexBufferCommand, BindTextureCommand, BindSamplerCommand, BindUniformBufferCommand,
     BindStorageBufferCommand, DrawIndexedCommand, DrawCommand, DrawIndexedIndirectCommandRecord,
-    DispatchCommand, SetUniformFloatCommand, SetUniformIntCommand, SetUniformBoolCommand,
-    SetUniformVector2Command, SetUniformVector3Command, SetUniformVector4Command,
+    DrawIndexedIndirectBatchCommandRecord, DispatchCommand, SetUniformFloatCommand, SetUniformIntCommand,
+    SetUniformBoolCommand, SetUniformVector2Command, SetUniformVector3Command, SetUniformVector4Command,
     SetUniformMatrix4x4Command, MemoryBarrierCommand,
     BeginQueryCommand, EndQueryCommand, WriteTimestampCommand>;
 

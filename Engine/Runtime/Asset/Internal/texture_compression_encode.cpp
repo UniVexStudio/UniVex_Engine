@@ -9,7 +9,16 @@
 #include <new>
 #include <utility>
 
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wpedantic"
+#pragma GCC diagnostic ignored "-Wdeprecated-enum-enum-conversion"
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#endif
 #include "basisu_comp.h"
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 #include "texture_compression_basis_init.h"
 
 namespace AE::Asset {

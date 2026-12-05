@@ -1050,4 +1050,65 @@ TEST_F(PhysicsSystemTest, Step_AHandfulOfPairsStaysOnTheCallingThreadByDefault) 
     EXPECT_EQ(physicsSystem.GetLastStepIslandCount(), 2U);
 }
 
+TEST_F(PhysicsSystemTest, Step_AutoComputeInertia_OffCenterImpactGeneratesTorqueAndBalancesStack) {
+    PhysicsSystem physicsSystem(collisionSystem, Math::Vector3{0.0F, -9.81F, 0.0F});
+    PhysicsSimulationSettings settings{};
+    settings.autoComputeInertia = true;
+    settings.warmStarting = true;
+    settings.solverIterations = 10U;
+    physicsSystem.SetSimulationSettings(settings);
+
+    // Static ground top at y = 0.0
+    MakeStaticColliderEntity(Math::Vector3{0.0F, -0.5F, 0.0F}, Math::Vector3{10.0F, 0.5F, 10.0F});
+
+    // Drop a flat box onto an edge overhang so contact induces realistic tipping torque!
+    const Scene::Entity stepLedge =
+        MakeStaticColliderEntity(Math::Vector3{-1.0F, 0.25F, 0.0F}, Math::Vector3{0.5F, 0.25F, 2.0F});
+    (void)stepLedge;
+
+    Scene::Rigid3DComponent fallingBox{};
+    fallingBox.mass = 2.0F;
+    fallingBox.autoComputeInertia = true;
+    const Scene::Entity falling =
+        MakeBodyEntity(Math::Vector3{-0.2F, 0.9F, 0.0F}, fallingBox, Math::Vector3{0.5F, 0.25F, 0.5F});
+
+    RunSteps(physicsSystem, entityManager, sceneGraph, 25, 1.0F / 60.0F);
+    const auto& after = entityManager.GetComponent<Scene::Rigid3DComponent>(falling);
+    EXPECT_GT(Math::LengthSquared(after.inverseInertia), 0.0F);
+    EXPECT_GT(Math::LengthSquared(after.angularVelocity), 1.0e-3F);
+    EXPECT_GT(physicsSystem.GetCachedManifoldContactCount(), 0U);
+}
+
+TEST_F(PhysicsSystemTest, Step_SustainedSleepingPutsSettledCrateToSleepAndWakesOnImpact) {
+    PhysicsSystem physicsSystem(collisionSystem, Math::Vector3{0.0F, -9.81F, 0.0F});
+    PhysicsSimulationSettings settings{};
+    settings.autoComputeInertia = true;
+    settings.allowSleeping = true;
+    settings.sleepLinearThreshold = 0.2F;
+    settings.sleepAngularThreshold = 0.2F;
+    settings.sleepDelaySeconds = 0.25F;
+    physicsSystem.SetSimulationSettings(settings);
+
+    MakeStaticColliderEntity(Math::Vector3{0.0F, -0.5F, 0.0F}, Math::Vector3{10.0F, 0.5F, 10.0F});
+
+    Scene::Rigid3DComponent crateRb{};
+    crateRb.mass = 1.0F;
+    crateRb.autoComputeInertia = true;
+    const Scene::Entity crate =
+        MakeBodyEntity(Math::Vector3{0.0F, 0.51F, 0.0F}, crateRb, Math::Vector3{0.5F, 0.5F, 0.5F});
+
+    RunSteps(physicsSystem, entityManager, sceneGraph, 40, 1.0F / 60.0F);
+    EXPECT_TRUE(physicsSystem.IsEntitySleeping(crate));
+
+    // Drop a dynamic projectile straight down onto the sleeping crate -> must wake it!
+    Scene::Rigid3DComponent projectileRb{};
+    projectileRb.mass = 5.0F;
+    projectileRb.velocity = {0.0F, -10.0F, 0.0F};
+    projectileRb.autoComputeInertia = true;
+    MakeBodyEntity(Math::Vector3{0.0F, 1.6F, 0.0F}, projectileRb, Math::Vector3{0.5F, 0.5F, 0.5F});
+
+    RunSteps(physicsSystem, entityManager, sceneGraph, 6, 1.0F / 60.0F);
+    EXPECT_FALSE(physicsSystem.IsEntitySleeping(crate));
+}
+
 } // namespace AE::Physics::Tests

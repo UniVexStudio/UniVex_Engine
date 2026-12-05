@@ -227,18 +227,6 @@ int AssetBrowser::folderAt(Vec2 p, Rect sourcesRect) const {
   return -1;
 }
 
-// PRISM studio backdrop: matte well with a faint dot grid and a soft type-tinted floor line.
-static void drawThumbBackdrop(Canvas& c, Rect thumb, Color tint) {
-  c.fillRect(thumb, Color(19, 23, 31));
-  c.pushClip(thumb);
-  Color dot = Color(255, 255, 255, 14);
-  for (float y = thumb.y + 6.0f; y < thumb.bottom(); y += 8.0f)
-    for (float x = thumb.x + 6.0f; x < thumb.right(); x += 8.0f)
-      c.fillRect(Rect{x, y, 1.0f, 1.0f}, dot);
-  c.fillRect(Rect{thumb.x, thumb.bottom() - 10.0f, thumb.w, 10.0f}, tint.alpha(0.10f));
-  c.popClip();
-}
-
 // The thumbnail well without a backdrop image: flat dark grey.
 constexpr Color kThumbWell{40, 40, 43, 255};
 

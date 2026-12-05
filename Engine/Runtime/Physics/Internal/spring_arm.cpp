@@ -30,7 +30,7 @@ namespace {
                                           Scene::ISceneGraph& sceneGraph,
                                           const Scene::Entity entity, const float lengthDelta) {
     std::size_t moved = 0U;
-    for (const Scene::Entity child : sceneGraph.GetChildren(entityManager, entity)) {
+    for (const Scene::Entity child : sceneGraph.GetCachedChildren(entityManager, entity)) {
         if (!entityManager.HasComponent<Scene::TransformComponent>(child)) {
             continue;
         }

@@ -60,4 +60,23 @@ TEST(RenderResourceLifetimeTest, RecordingMayBeDiscardedAfterTheDeviceIsGone) {
     commands.reset(); // weak retirement state: no call through a destroyed device
     EXPECT_TRUE(observer.expired());
 }
+
+TEST(RenderResourceLifetimeTest, TransientBuffersRetireViaOwnerThreadLease) {
+    NullRenderDevice device;
+    const auto buffer = device.CreateBuffer({64U, BufferUsage::Storage});
+    ASSERT_NE(buffer, kInvalidBufferHandle);
+    std::vector<BufferHandle> owned{buffer};
+    auto lease = device.AdoptTransientBuffers(std::move(owned));
+    ASSERT_NE(lease, nullptr);
+    EXPECT_TRUE(owned.empty());
+    auto commands = device.CreateCommandBuffer();
+    commands->RetainResources(std::move(lease));
+    std::thread worker(
+        [&device, commands = std::move(commands)]() mutable { device.Submit(std::move(commands)); });
+    worker.join();
+    EXPECT_EQ(device.GetLiveResourceCount(), 1U);
+    EXPECT_EQ(device.CollectRetiredBuffers(), 1U);
+    EXPECT_EQ(device.CollectRetiredBuffers(), 0U);
+    EXPECT_EQ(device.GetLiveResourceCount(), 0U);
+}
 } // namespace AE::Render::Tests

@@ -24,6 +24,8 @@ inline constexpr std::size_t kModeOffset = 100U;
 inline constexpr std::size_t kModeBytes = 8U;
 inline constexpr std::size_t kSizeOffset = 124U;
 inline constexpr std::size_t kSizeBytes = 12U;
+inline constexpr std::size_t kChecksumOffset = 148U;
+inline constexpr std::size_t kChecksumBytes = 8U;
 inline constexpr std::size_t kTypeOffset = 156U;
 inline constexpr std::size_t kMagicOffset = 257U;
 inline constexpr std::string_view kUstarMagic = "ustar";
@@ -176,20 +178,49 @@ private:
     return true;
 }
 
+[[nodiscard]] bool VerifyTarHeaderChecksum(const std::array<std::uint8_t, kTarBlockBytes>& header) {
+    std::string field = FieldText(header.data() + kChecksumOffset, kChecksumBytes);
+    field.erase(std::remove(field.begin(), field.end(), ' '), field.end());
+    if (field.empty()) {
+        return false;
+    }
+    const std::optional<std::uint64_t> expected = OctalField(header.data() + kChecksumOffset, kChecksumBytes);
+    if (!expected.has_value()) {
+        return false;
+    }
+    std::uint64_t unsignedSum = 0U;
+    std::int64_t signedSum = 0;
+    for (std::size_t index = 0U; index < kTarBlockBytes; ++index) {
+        const bool inChecksumField = index >= kChecksumOffset && index < kChecksumOffset + kChecksumBytes;
+        const std::uint8_t ubyte = inChecksumField ? static_cast<std::uint8_t>(' ') : header[index];
+        const std::int8_t sbyte = inChecksumField ? static_cast<std::int8_t>(' ')
+                                                  : static_cast<std::int8_t>(header[index]);
+        unsignedSum += ubyte;
+        signedSum += sbyte;
+    }
+    return *expected == unsignedSum ||
+           (signedSum >= 0 && *expected == static_cast<std::uint64_t>(signedSum));
+}
+
 /// The "path" a pax record sets, if any. Records are "<length> <key>=<value>\n".
 [[nodiscard]] std::optional<std::string> PaxPath(const std::string& records) {
     std::size_t position = 0U;
     while (position < records.size()) {
         const std::size_t space = records.find(' ', position);
-        if (space == std::string::npos) {
+        if (space == std::string::npos || space == position) {
             break;
         }
         std::size_t length = 0U;
         const auto [end, error] = std::from_chars(records.data() + position, records.data() + space, length);
-        if (error != std::errc{} || length == 0U || position + length > records.size()) {
+        const std::size_t prefixBytes = (space - position) + 1U;
+        if (error != std::errc{} || end != records.data() + space ||
+            length <= prefixBytes + 1U || length > records.size() - position) {
             break;
         }
-        const std::string_view record(records.data() + space + 1U, position + length - space - 2U);
+        if (records[position + length - 1U] != '\n') {
+            break;
+        }
+        const std::string_view record(records.data() + space + 1U, length - prefixBytes - 1U);
         if (record.starts_with(kPaxPathKey)) {
             return std::string(record.substr(kPaxPathKey.size()));
         }
@@ -227,6 +258,9 @@ ArchiveExtractResult ExtractTarGz(const std::filesystem::path& archive, const st
         }
         if (std::all_of(header.begin(), header.end(), [](const std::uint8_t value) { return value == 0U; })) {
             break; // end-of-archive marker
+        }
+        if (!VerifyTarHeaderChecksum(header)) {
+            return Fail(result, "The archive has a damaged header checksum.");
         }
         const std::optional<std::uint64_t> size = OctalField(header.data() + kSizeOffset, kSizeBytes);
         const std::optional<std::uint64_t> mode = OctalField(header.data() + kModeOffset, kModeBytes);

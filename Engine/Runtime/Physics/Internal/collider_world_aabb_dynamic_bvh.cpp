@@ -15,7 +15,11 @@ namespace AE::Physics::Detail {
 namespace {
 
 constexpr std::size_t kBvhLeafSize = 4U;
-constexpr std::size_t kBvhMaximumTraversalStack = 128U;
+
+[[nodiscard]] constexpr std::uint64_t MakeEntityKey(const Scene::Entity entity) noexcept {
+    return (static_cast<std::uint64_t>(entity.generation) << 32U) |
+           static_cast<std::uint64_t>(entity.index);
+}
 
 [[nodiscard]] bool IsValidAabb(const Math::Aabb& aabb) noexcept {
     return std::isfinite(aabb.min.x) && std::isfinite(aabb.min.y) && std::isfinite(aabb.min.z) &&
@@ -35,16 +39,17 @@ DynamicAabbBvh::DynamicAabbBvh(std::vector<ColliderWorldAabb> colliders)
         m_isValid = false;
         return;
     }
-    std::unordered_set<std::uint64_t> seenEntities;
-    seenEntities.reserve(m_colliders.size());
-    for (const ColliderWorldAabb& collider : m_colliders) {
-        const std::uint64_t key =
-            (static_cast<std::uint64_t>(collider.entity.generation) << 32U) |
-            static_cast<std::uint64_t>(collider.entity.index);
-        if (!seenEntities.insert(key).second) {
+    m_cacheIndexByEntity.reserve(m_colliders.size());
+    m_entityIndices.reserve(m_colliders.size());
+    for (std::size_t cacheIndex = 0U; cacheIndex < m_colliders.size(); ++cacheIndex) {
+        const Scene::Entity entity = m_colliders[cacheIndex].entity;
+        if (!m_cacheIndexByEntity.emplace(MakeEntityKey(entity), cacheIndex).second) {
+            m_cacheIndexByEntity.clear();
+            m_entityIndices.clear();
             m_isValid = false;
             return;
         }
+        m_entityIndices.insert(entity.index);
     }
     std::iota(m_indices.begin(), m_indices.end(), 0U);
     if (!m_indices.empty()) {
@@ -121,6 +126,17 @@ void DynamicAabbBvh::RefitFromLeaf(const std::size_t leafObjectIndex) noexcept {
     }
 }
 
+std::optional<std::size_t> DynamicAabbBvh::FindCacheIndex(const Scene::Entity entity) const noexcept {
+    if (!m_isValid || entity == Scene::kInvalidEntity) {
+        return std::nullopt;
+    }
+    const auto found = m_cacheIndexByEntity.find(MakeEntityKey(entity));
+    if (found == m_cacheIndexByEntity.end()) {
+        return std::nullopt;
+    }
+    return found->second;
+}
+
 DynamicColliderWorldAabbUpdateResult DynamicAabbBvh::UpdateAabb(
     const Scene::Entity entity, const Math::Aabb& worldAabb) noexcept {
     if (entity == Scene::kInvalidEntity) {
@@ -136,22 +152,17 @@ DynamicColliderWorldAabbUpdateResult DynamicAabbBvh::UpdateAabb(
                 "Dynamic BVH update rejected because the copied proxy topology is invalid."};
     }
 
-    const auto iterator = std::find_if(m_colliders.begin(), m_colliders.end(),
-                                       [entity](const ColliderWorldAabb& collider) {
-                                           return collider.entity == entity;
-                                       });
-    if (iterator == m_colliders.end()) {
-        const bool sameIndex = std::any_of(m_colliders.begin(), m_colliders.end(), [entity](const auto& collider) {
-            return collider.entity.index == entity.index;
-        });
+    const auto found = m_cacheIndexByEntity.find(MakeEntityKey(entity));
+    if (found == m_cacheIndexByEntity.end()) {
+        const bool sameIndex = m_entityIndices.find(entity.index) != m_entityIndices.end();
         return {sameIndex ? DynamicColliderWorldAabbUpdateCode::StaleGeneration
                           : DynamicColliderWorldAabbUpdateCode::UnknownProxy,
                 sameIndex ? "Dynamic BVH update rejected because the entity generation is stale."
                           : "Dynamic BVH update rejected because the entity is not a BVH proxy."};
     }
 
-    const std::size_t cacheIndex = static_cast<std::size_t>(iterator - m_colliders.begin());
-    iterator->worldAabb = worldAabb;
+    const std::size_t cacheIndex = found->second;
+    m_colliders[cacheIndex].worldAabb = worldAabb;
     RefitFromLeaf(m_leafObjectByCacheIndex[cacheIndex]);
     return {DynamicColliderWorldAabbUpdateCode::Applied, "Dynamic BVH AABB update applied."};
 }
@@ -166,7 +177,7 @@ bool DynamicAabbBvh::Query(const Math::Aabb& bounds,
         return true;
     }
 
-    std::array<std::size_t, kBvhMaximumTraversalStack> stack{};
+    std::array<std::size_t, kMaximumTraversalStack> stack{};
     std::size_t stackSize = 0U;
     stack[stackSize++] = m_root;
     while (stackSize > 0U) {
@@ -186,6 +197,15 @@ bool DynamicAabbBvh::Query(const Math::Aabb& bounds,
         stack[stackSize++] = object.left;
     }
     return true;
+}
+
+bool DynamicAabbBvh::QueryRay(const Math::Ray& ray, const float maxDistance,
+                              std::vector<std::size_t>& candidates) const {
+    candidates.clear();
+    return QueryRayClosest(ray, maxDistance,
+                           [&candidates](const std::size_t cacheIndex, float&) {
+                               candidates.push_back(cacheIndex);
+                           });
 }
 
 } // namespace AE::Physics::Detail

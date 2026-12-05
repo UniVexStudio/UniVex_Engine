@@ -13,7 +13,7 @@ constexpr int kOperationalFailureExitCode = 3;
 
 void PrintUsage() {
     std::cerr << "Usage: ae_pack --project <path-to.aeproject> --runtime <path-to-ae_runtime> "
-                 "--output <distributable-folder> [--cook windows|android]\n";
+                 "--output <distributable-folder> [--cook windows|android|linux]\n";
 }
 
 } // namespace
@@ -36,6 +36,7 @@ int main(int argc, char** argv) {
             const std::string_view target = argv[++index];
             if (target == "windows") options.cookTarget = AE::Pack::CookTarget::Windows;
             else if (target == "android") options.cookTarget = AE::Pack::CookTarget::Android;
+            else if (target == "linux") options.cookTarget = AE::Pack::CookTarget::Linux;
             else { PrintUsage(); return kUsageExitCode; }
         } else {
             PrintUsage();

@@ -107,7 +107,7 @@ struct DecodedFrame final {
 // call cannot cross - unencodable arguments, or a frame past the session payload budget.
 [[nodiscard]] std::optional<std::vector<std::byte>> EncodeCallFrame(
     const RpcCallId callId, const std::string& method,
-    const std::vector<Blueprint::Value>& args) {
+    const std::vector<Blueprint::Value>& args, const std::size_t maxPayloadBytes) {
     if (method.size() > 0xFFFFU || args.size() > 0xFFFFU) {
         return std::nullopt;
     }
@@ -127,7 +127,7 @@ struct DecodedFrame final {
             return std::nullopt;
         }
     }
-    if (frame.size() > kSessionMaximumPayloadBytes) {
+    if (frame.size() > maxPayloadBytes) {
         return std::nullopt;
     }
     return frame;
@@ -137,7 +137,7 @@ struct DecodedFrame final {
 // text as a string value, so errors need no second value codec.
 [[nodiscard]] std::optional<std::vector<std::byte>> EncodeResponseFrame(
     const RpcCallId callId, const bool ok, const Blueprint::Value& value,
-    const std::string& error) {
+    const std::string& error, const std::size_t maxPayloadBytes) {
     std::vector<std::byte> frame;
     frame.push_back(kRpcMagic0);
     frame.push_back(kRpcMagic1);
@@ -149,7 +149,7 @@ struct DecodedFrame final {
     if (!AppendWireValue(frame, body, 0U)) {
         return std::nullopt;
     }
-    if (frame.size() > kSessionMaximumPayloadBytes) {
+    if (frame.size() > maxPayloadBytes) {
         return std::nullopt;
     }
     return frame;
@@ -202,8 +202,13 @@ RpcCallId NetworkRpc::Call(const std::string& method,
         callback == nullptr) {
         return kInvalidRpcCallId;
     }
+    const std::size_t maxPayloadBytes =
+        std::holds_alternative<NetworkSession*>(m_session)
+            ? kSessionMaximumChannelPayloadBytes
+            : kSessionMaximumPayloadBytes;
     const RpcCallId callId = NextCallId();
-    const std::optional<std::vector<std::byte>> frame = EncodeCallFrame(callId, method, args);
+    const std::optional<std::vector<std::byte>> frame =
+        EncodeCallFrame(callId, method, args, maxPayloadBytes);
     if (!frame.has_value() || !SendFrame(*frame)) {
         return kInvalidRpcCallId;
     }
@@ -276,16 +281,22 @@ void NetworkRpc::HandleFrame(const std::vector<std::uint8_t>& payload) {
                 ++m_stats.handlerErrors;
             }
         }
+        const std::size_t maxPayloadBytes =
+            std::holds_alternative<NetworkSession*>(m_session)
+                ? kSessionMaximumChannelPayloadBytes
+                : kSessionMaximumPayloadBytes;
         std::optional<std::vector<std::byte>> wire;
         if (outcome.ok) {
-            wire = EncodeResponseFrame(frame->callId, true, outcome.value, {});
+            wire = EncodeResponseFrame(frame->callId, true, outcome.value, {}, maxPayloadBytes);
             if (!wire.has_value()) {
                 ++m_stats.handlerErrors;
                 wire = EncodeResponseFrame(frame->callId, false, Blueprint::Value{},
-                                              "result of '" + frame->method + "' could not be sent");
+                                              "result of '" + frame->method + "' could not be sent",
+                                              maxPayloadBytes);
             }
         } else {
-            wire = EncodeResponseFrame(frame->callId, false, Blueprint::Value{}, outcome.error);
+            wire = EncodeResponseFrame(frame->callId, false, Blueprint::Value{}, outcome.error,
+                                       maxPayloadBytes);
         }
         if (!wire.has_value() || !SendFrame(*wire)) {
             ++m_stats.responsesDropped;

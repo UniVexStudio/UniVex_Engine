@@ -14,6 +14,8 @@ namespace AE::Networking {
 
 inline constexpr std::uint32_t kDefaultVoiceSampleRateHz = 16000U;
 inline constexpr std::size_t kDefaultVoiceFrameSamples = 320U; // 20 ms @ 16 kHz
+inline constexpr std::size_t kMaximumVoiceFrameSamples = 1920U; // 40 ms @ 48 kHz
+inline constexpr std::size_t kMaximumVoicePeers = 64U;
 
 struct VoiceFramePacket final {
     std::uint32_t peerId = 0U;
@@ -60,6 +62,12 @@ struct VoiceActivityDetector final {
     [[nodiscard]] bool EvaluateFrame(std::span<const float> monoPcm) noexcept;
 };
 
+struct VoiceSequenceLess final {
+    [[nodiscard]] bool operator()(const std::uint32_t lhs, const std::uint32_t rhs) const noexcept {
+        return static_cast<std::int32_t>(lhs - rhs) < 0;
+    }
+};
+
 /// Adaptive sequence-ordered jitter buffer smoothing packet reordering and loss.
 class VoiceJitterBuffer final {
 public:
@@ -79,7 +87,7 @@ private:
     bool m_primed = false;
     std::uint32_t m_nextSequence = 0U;
     std::uint64_t m_dropped = 0U;
-    std::map<std::uint32_t, VoiceFramePacket> m_frames;
+    std::map<std::uint32_t, VoiceFramePacket, VoiceSequenceLess> m_frames;
 };
 
 /// End-to-end peer voice chat pipeline: VAD/PTT + codec + per-peer jitter buffers.

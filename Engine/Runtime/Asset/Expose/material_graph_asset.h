@@ -198,6 +198,10 @@ struct MaterialGraphCompileResult final {
     std::vector<MaterialGraphIssue> issues;
     std::vector<MaterialGraphParameter> parameters;
     std::vector<MaterialGraphTextureSlot> textureSlots;
+    /// Whether the graph's Normal / World Offset pins are wired. The shader reads those outputs
+    /// only when they are, so a graph that leaves a pin empty cannot move or tilt the surface.
+    bool writesNormal = false;
+    bool writesWorldOffset = false;
 };
 
 /// Creates a default PBR Material Graph with a Color constant wired into PbrOutput BaseColor.

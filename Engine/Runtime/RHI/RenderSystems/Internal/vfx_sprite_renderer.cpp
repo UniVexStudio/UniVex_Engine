@@ -354,9 +354,47 @@ void VfxSpriteRenderer::Initialize(IRenderDevice& renderDevice,
             BufferDesc{sizeof(dummyZeros), BufferUsage::Vertex},
             std::as_bytes(std::span<const float>(dummyZeros)));
     }
+    if (m_quadIndexBuffer == kInvalidBufferHandle) {
+        const std::array<std::uint32_t, 6U> quadIndices{{0U, 1U, 2U, 3U, 4U, 5U}};
+        m_quadIndexBuffer = renderDevice.CreateBuffer(
+            BufferDesc{sizeof(quadIndices), BufferUsage::Index},
+            std::as_bytes(std::span<const std::uint32_t>(quadIndices)));
+    }
+
+    if (m_albedoSampler == kInvalidSamplerHandle) {
+        SamplerDesc albedoDesc;
+        albedoDesc.magFilter = SamplerFilter::Linear;
+        albedoDesc.minFilter = SamplerFilter::Linear;
+        albedoDesc.mipMode = SamplerMipMode::None;
+        albedoDesc.wrapU = SamplerWrap::ClampToEdge;
+        albedoDesc.wrapV = SamplerWrap::ClampToEdge;
+        albedoDesc.wrapW = SamplerWrap::ClampToEdge;
+        albedoDesc.maxAnisotropy = 1.0F;
+        m_albedoSampler = renderDevice.CreateSampler(albedoDesc);
+    }
+
+    if (m_depthSampler == kInvalidSamplerHandle) {
+        SamplerDesc depthDesc;
+        depthDesc.magFilter = SamplerFilter::Point;
+        depthDesc.minFilter = SamplerFilter::Point;
+        depthDesc.mipMode = SamplerMipMode::None;
+        depthDesc.wrapU = SamplerWrap::ClampToEdge;
+        depthDesc.wrapV = SamplerWrap::ClampToEdge;
+        depthDesc.wrapW = SamplerWrap::ClampToEdge;
+        m_depthSampler = renderDevice.CreateSampler(depthDesc);
+    }
 }
 
 void VfxSpriteRenderer::Destroy(IRenderDevice& renderDevice) noexcept {
+    if (m_albedoSampler != kInvalidSamplerHandle) {
+        renderDevice.DestroySampler(m_albedoSampler);
+        m_albedoSampler = kInvalidSamplerHandle;
+    }
+    if (m_depthSampler != kInvalidSamplerHandle) {
+        renderDevice.DestroySampler(m_depthSampler);
+        m_depthSampler = kInvalidSamplerHandle;
+    }
+
     if (m_instanceStorageBuffer != kInvalidBufferHandle) {
         renderDevice.DestroyBuffer(m_instanceStorageBuffer);
         m_instanceStorageBuffer = kInvalidBufferHandle;
@@ -367,12 +405,27 @@ void VfxSpriteRenderer::Destroy(IRenderDevice& renderDevice) noexcept {
         renderDevice.DestroyBuffer(m_dummyVertexBuffer);
         m_dummyVertexBuffer = kInvalidBufferHandle;
     }
+    if (m_quadIndexBuffer != kInvalidBufferHandle) {
+        renderDevice.DestroyBuffer(m_quadIndexBuffer);
+        m_quadIndexBuffer = kInvalidBufferHandle;
+    }
+    if (m_indirectDrawBuffer != kInvalidBufferHandle) {
+        renderDevice.DestroyBuffer(m_indirectDrawBuffer);
+        m_indirectDrawBuffer = kInvalidBufferHandle;
+    }
+    m_indirectDrawCapacity = 0U;
 
     if (m_fallbackVertexBuffer != kInvalidBufferHandle) {
         renderDevice.DestroyBuffer(m_fallbackVertexBuffer);
         m_fallbackVertexBuffer = kInvalidBufferHandle;
     }
     m_fallbackVertexCapacity = 0U;
+
+    if (m_ribbonVertexBuffer != kInvalidBufferHandle) {
+        renderDevice.DestroyBuffer(m_ribbonVertexBuffer);
+        m_ribbonVertexBuffer = kInvalidBufferHandle;
+    }
+    m_ribbonVertexCapacity = 0U;
 
     m_opaqueSsboProgram.reset();
     m_alphaSsboProgram.reset();
@@ -382,12 +435,18 @@ void VfxSpriteRenderer::Destroy(IRenderDevice& renderDevice) noexcept {
     m_additiveFallbackProgram.reset();
 
     m_preparedBatches.clear();
+    m_preparedRibbons.clear();
     m_opaqueRanges.clear();
     m_translucentRanges.clear();
+    m_ribbonRanges.clear();
     m_stagingInstances.clear();
     m_stagingFallbackVertices.clear();
+    m_stagingRibbonVertices.clear();
+    m_stagingIndirectCommands.clear();
     m_ssboUploadReady = false;
+    m_indirectUploadReady = false;
     m_fallbackUploadReady = false;
+    m_ribbonUploadReady = false;
 }
 
 bool VfxSpriteRenderer::AreOpaqueProgramsReady() const noexcept {
@@ -461,16 +520,99 @@ bool VfxSpriteRenderer::EnsureFallbackBufferCapacity(IRenderDevice& renderDevice
     return true;
 }
 
+bool VfxSpriteRenderer::EnsureRibbonBufferCapacity(IRenderDevice& renderDevice,
+                                                          const std::size_t vertexCount) {
+    if (vertexCount == 0U) {
+        return true;
+    }
+    if (m_ribbonVertexBuffer != kInvalidBufferHandle && m_ribbonVertexCapacity >= vertexCount) {
+        return true;
+    }
+    std::size_t newCapacity = std::max<std::size_t>(512U, m_ribbonVertexCapacity);
+    while (newCapacity < vertexCount) {
+        newCapacity *= 2U;
+    }
+    if (m_ribbonVertexBuffer != kInvalidBufferHandle) {
+        renderDevice.DestroyBuffer(m_ribbonVertexBuffer);
+        m_ribbonVertexBuffer = kInvalidBufferHandle;
+        m_ribbonVertexCapacity = 0U;
+    }
+    m_ribbonVertexBuffer = renderDevice.CreateBuffer(
+        BufferDesc{newCapacity * sizeof(VfxSpriteFallbackVertex), BufferUsage::Vertex,
+                   BufferMemory::Auto, BufferUpdateFrequency::Dynamic});
+    if (m_ribbonVertexBuffer == kInvalidBufferHandle) {
+        return false;
+    }
+    m_ribbonVertexCapacity = newCapacity;
+    return true;
+}
+
+bool VfxSpriteRenderer::EnsureIndirectBufferCapacity(IRenderDevice& renderDevice,
+                                                            const std::size_t commandCount) {
+    if (commandCount == 0U) {
+        return true;
+    }
+    if (m_indirectDrawBuffer != kInvalidBufferHandle && m_indirectDrawCapacity >= commandCount) {
+        return true;
+    }
+    std::size_t newCapacity = std::max<std::size_t>(16U, m_indirectDrawCapacity);
+    while (newCapacity < commandCount) {
+        newCapacity *= 2U;
+    }
+    if (m_indirectDrawBuffer != kInvalidBufferHandle) {
+        renderDevice.DestroyBuffer(m_indirectDrawBuffer);
+        m_indirectDrawBuffer = kInvalidBufferHandle;
+        m_indirectDrawCapacity = 0U;
+    }
+    m_indirectDrawBuffer = renderDevice.CreateBuffer(
+        BufferDesc{newCapacity * sizeof(DrawIndexedIndirectCommand), BufferUsage::IndirectStorage,
+                   BufferMemory::Auto, BufferUpdateFrequency::Dynamic});
+    if (m_indirectDrawBuffer == kInvalidBufferHandle) {
+        return false;
+    }
+    m_indirectDrawCapacity = newCapacity;
+    return true;
+}
+
 void VfxSpriteRenderer::PrepareFrameBatches(IRenderDevice& renderDevice,
                                                   const VfxDrawList& drawList,
                                                   const VfxSpriteFrameContext& frameContext) {
     m_preparedBatches.clear();
+    m_preparedRibbons.clear();
     m_opaqueRanges.clear();
     m_translucentRanges.clear();
+    m_ribbonRanges.clear();
     m_stagingInstances.clear();
     m_stagingFallbackVertices.clear();
+    m_stagingRibbonVertices.clear();
+    m_stagingIndirectCommands.clear();
     m_ssboUploadReady = false;
+    m_indirectUploadReady = false;
     m_fallbackUploadReady = false;
+    m_ribbonUploadReady = false;
+
+    if (!drawList.ribbonBatches.empty()) {
+        m_preparedRibbons = drawList.ribbonBatches;
+        for (std::size_t rIdx = 0U; rIdx < m_preparedRibbons.size(); ++rIdx) {
+            const VfxRibbonBatch& ribbon = m_preparedRibbons[rIdx];
+            if (ribbon.vertices.empty()) {
+                continue;
+            }
+            PreparedRibbonRange range{};
+            range.ribbonIndex = rIdx;
+            range.firstVertex = static_cast<std::uint32_t>(m_stagingRibbonVertices.size());
+            range.vertexCount = static_cast<std::uint32_t>(ribbon.vertices.size());
+            m_stagingRibbonVertices.insert(m_stagingRibbonVertices.end(),
+                                           ribbon.vertices.begin(), ribbon.vertices.end());
+            m_ribbonRanges.push_back(range);
+        }
+        if (!m_stagingRibbonVertices.empty() &&
+            EnsureRibbonBufferCapacity(renderDevice, m_stagingRibbonVertices.size())) {
+            const std::span<const VfxSpriteFallbackVertex> ribbonSpan(m_stagingRibbonVertices);
+            m_ribbonUploadReady =
+                renderDevice.UpdateBuffer(m_ribbonVertexBuffer, std::as_bytes(ribbonSpan));
+        }
+    }
 
     if (drawList.batches.empty()) {
         return;
@@ -503,6 +645,16 @@ void VfxSpriteRenderer::PrepareFrameBatches(IRenderDevice& renderDevice,
         range.batchIndex = batchIdx;
         range.firstInstance = static_cast<std::uint32_t>(m_stagingInstances.size());
         range.instanceCount = static_cast<std::uint32_t>(batch.instances.size());
+        range.indirectOffsetBytes =
+            static_cast<std::uint64_t>(m_stagingIndirectCommands.size()) *
+            sizeof(DrawIndexedIndirectCommand);
+        m_stagingIndirectCommands.push_back(DrawIndexedIndirectCommand{
+            static_cast<std::uint32_t>(kVfxSpriteVerticesPerQuad),
+            range.instanceCount,
+            0U,
+            0,
+            0U,
+        });
         m_stagingInstances.insert(m_stagingInstances.end(), batch.instances.begin(), batch.instances.end());
 
         if (batch.blend == 2) {
@@ -515,6 +667,13 @@ void VfxSpriteRenderer::PrepareFrameBatches(IRenderDevice& renderDevice,
     if (EnsureStorageBufferCapacity(renderDevice, m_stagingInstances.size())) {
         const std::span<const VfxSpriteGpuInstance> instSpan(m_stagingInstances);
         m_ssboUploadReady = renderDevice.UpdateBuffer(m_instanceStorageBuffer, std::as_bytes(instSpan));
+        if (m_ssboUploadReady && m_quadIndexBuffer != kInvalidBufferHandle &&
+            !m_stagingIndirectCommands.empty() &&
+            EnsureIndirectBufferCapacity(renderDevice, m_stagingIndirectCommands.size())) {
+            const std::span<const DrawIndexedIndirectCommand> indirectSpan(m_stagingIndirectCommands);
+            m_indirectUploadReady =
+                renderDevice.UpdateBuffer(m_indirectDrawBuffer, std::as_bytes(indirectSpan));
+        }
     }
 
     // If SSBO upload is unavailable, expand vertices on CPU for the fallback attribute pipeline.
@@ -581,17 +740,86 @@ void VfxSpriteRenderer::PrepareFrameBatches(IRenderDevice& renderDevice,
 std::size_t VfxSpriteRenderer::RecordOpaqueBatches(ICommandBuffer& commandBuffer,
                                                          const VfxSpriteFrameContext& frameContext,
                                                          const AppearanceResolver& resolver,
-                                                         std::size_t* const outInstancesDrawn) {
+                                                         std::size_t* const outInstancesDrawn,
+                                                         std::size_t* const outGpuIndirectDrawCalls) {
     return RecordBatchList(
-        m_opaqueRanges, false, commandBuffer, frameContext, resolver, outInstancesDrawn);
+        m_opaqueRanges, false, commandBuffer, frameContext, resolver, outInstancesDrawn,
+        outGpuIndirectDrawCalls);
 }
 
 std::size_t VfxSpriteRenderer::RecordTranslucentBatches(ICommandBuffer& commandBuffer,
                                                               const VfxSpriteFrameContext& frameContext,
                                                               const AppearanceResolver& resolver,
-                                                              std::size_t* const outInstancesDrawn) {
-    return RecordBatchList(
-        m_translucentRanges, true, commandBuffer, frameContext, resolver, outInstancesDrawn);
+                                                              std::size_t* const outInstancesDrawn,
+                                                              std::size_t* const outRibbonDrawCalls,
+                                                              std::size_t* const outGpuIndirectDrawCalls) {
+    std::size_t drawCalls = RecordBatchList(
+        m_translucentRanges, true, commandBuffer, frameContext, resolver, outInstancesDrawn,
+        outGpuIndirectDrawCalls);
+    if (m_ribbonUploadReady && m_ribbonVertexBuffer != kInvalidBufferHandle &&
+        !m_ribbonRanges.empty()) {
+        const Math::Vector2 invViewport{
+            1.0F / static_cast<float>(std::max(frameContext.viewportWidth, 1U)),
+            1.0F / static_cast<float>(std::max(frameContext.viewportHeight, 1U)),
+        };
+        for (const PreparedRibbonRange& range : m_ribbonRanges) {
+            if (range.vertexCount == 0U) {
+                continue;
+            }
+            const VfxRibbonBatch& ribbon = m_preparedRibbons[range.ribbonIndex];
+            const VfxResolvedBatchAppearance appearance =
+                resolver ? resolver(ribbon.texturePath, ribbon.materialPath)
+                         : VfxResolvedBatchAppearance{};
+            if (!appearance.ready || appearance.albedoTexture == kInvalidTextureHandle) {
+                continue;
+            }
+            Shader::ShaderProgram* const program =
+                ribbon.blend == 2 ? m_opaqueFallbackProgram.get()
+                : ribbon.blend == 0 ? m_additiveFallbackProgram.get()
+                                    : m_alphaFallbackProgram.get();
+            if (program == nullptr || !program->IsValid()) {
+                continue;
+            }
+            program->SetMatrix4x4("uViewProjection", frameContext.viewProjection);
+            program->SetVector3("uCameraPosition", frameContext.cameraPosition);
+            program->SetInt("uAlbedoTexture", static_cast<std::int32_t>(kVfxAlbedoTextureSlot));
+            program->SetVector4("uMaterialTint", appearance.materialTint);
+            program->SetVector3("uMaterialEmissive", appearance.materialEmissive);
+            program->SetInt("uFlipbookRows", 1);
+            program->SetInt("uFlipbookCols", 1);
+            program->SetInt("uFrameBlend", 0);
+            program->SetInt("uBlendMode", ribbon.blend);
+            program->SetInt("uFacingMode", 0);
+            program->SetFloat("uAlphaCutoff", ribbon.alphaCutoff);
+            program->SetFloat("uCameraFadeNear", ribbon.cameraFadeNear);
+            program->SetFloat("uCameraFadeFar", ribbon.cameraFadeFar);
+            program->SetFloat("uEmissive", ribbon.emissive);
+            program->SetInt("uSceneDepthTexture", static_cast<std::int32_t>(kVfxSceneDepthTextureSlot));
+            program->SetMatrix4x4("uInverseProjection", frameContext.inverseProjection);
+            program->SetVector2("uInvViewportSize", invViewport);
+            program->SetFloat("uSoftDistance", ribbon.softDistance);
+            program->SetFloat("uDepthNdcScale", frameContext.depthNdcScale);
+            program->SetFloat("uDepthNdcBias", frameContext.depthNdcBias);
+            program->ApplyTo(commandBuffer);
+            commandBuffer.BindTexture(appearance.albedoTexture, kVfxAlbedoTextureSlot);
+            if (m_albedoSampler != kInvalidSamplerHandle) {
+                commandBuffer.BindSampler(m_albedoSampler, kVfxAlbedoTextureSlot);
+            }
+            if (frameContext.sceneDepthTexture != kInvalidTextureHandle) {
+                commandBuffer.BindTexture(frameContext.sceneDepthTexture, kVfxSceneDepthTextureSlot);
+                if (m_depthSampler != kInvalidSamplerHandle) {
+                    commandBuffer.BindSampler(m_depthSampler, kVfxSceneDepthTextureSlot);
+                }
+            }
+            commandBuffer.BindVertexBuffer(m_ribbonVertexBuffer);
+            commandBuffer.DrawRange(range.vertexCount, 1U, range.firstVertex);
+            ++drawCalls;
+            if (outRibbonDrawCalls != nullptr) {
+                ++(*outRibbonDrawCalls);
+            }
+        }
+    }
+    return drawCalls;
 }
 
 std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRange>& ranges,
@@ -599,7 +827,8 @@ std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRa
                                                      ICommandBuffer& commandBuffer,
                                                      const VfxSpriteFrameContext& frameContext,
                                                      const AppearanceResolver& resolver,
-                                                     std::size_t* const outInstancesDrawn) {
+                                                     std::size_t* const outInstancesDrawn,
+                                                     std::size_t* const outGpuIndirectDrawCalls) {
     if (ranges.empty()) {
         return 0U;
     }
@@ -684,8 +913,14 @@ std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRa
 
         program->ApplyTo(commandBuffer);
         commandBuffer.BindTexture(appearance.albedoTexture, kVfxAlbedoTextureSlot);
+        if (m_albedoSampler != kInvalidSamplerHandle) {
+            commandBuffer.BindSampler(m_albedoSampler, kVfxAlbedoTextureSlot);
+        }
         if (translucentPass && frameContext.sceneDepthTexture != kInvalidTextureHandle) {
             commandBuffer.BindTexture(frameContext.sceneDepthTexture, kVfxSceneDepthTextureSlot);
+            if (m_depthSampler != kInvalidSamplerHandle) {
+                commandBuffer.BindSampler(m_depthSampler, kVfxSceneDepthTextureSlot);
+            }
         }
 
         if (useSsboPath) {
@@ -693,8 +928,17 @@ std::size_t VfxSpriteRenderer::RecordBatchList(const std::vector<PreparedBatchRa
                 commandBuffer.BindVertexBuffer(m_dummyVertexBuffer);
             }
             commandBuffer.BindStorageBuffer(m_instanceStorageBuffer, kVfxInstanceStorageSlot);
-            commandBuffer.Draw(
-                static_cast<std::uint32_t>(kVfxSpriteVerticesPerQuad), range.instanceCount);
+            if (m_indirectUploadReady && m_indirectDrawBuffer != kInvalidBufferHandle &&
+                m_quadIndexBuffer != kInvalidBufferHandle) {
+                commandBuffer.BindIndexBuffer(m_quadIndexBuffer);
+                commandBuffer.DrawIndexedIndirect(m_indirectDrawBuffer, range.indirectOffsetBytes);
+                if (outGpuIndirectDrawCalls != nullptr) {
+                    ++(*outGpuIndirectDrawCalls);
+                }
+            } else {
+                commandBuffer.Draw(
+                    static_cast<std::uint32_t>(kVfxSpriteVerticesPerQuad), range.instanceCount);
+            }
         } else {
             commandBuffer.BindVertexBuffer(m_fallbackVertexBuffer);
             commandBuffer.DrawRange(range.fallbackVertexCount, 1U, range.firstFallbackVertex);

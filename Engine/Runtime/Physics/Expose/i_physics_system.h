@@ -53,6 +53,23 @@ struct PhysicsSimulationSettings final {
     /// Opt-in island-parallel contact resolution. Independent of `deterministic`: islands do not
     /// change the result, so the two settings can be combined freely.
     ParallelStepSettings parallelStepping{};
+    /// When true, derives shape-accurate diagonal inverse inertia automatically for any dynamic
+    /// body whose `Rigid3DComponent::inverseInertia` is still zero. Off by default to preserve
+    /// pure-linear behavior for legacy descriptors.
+    bool autoComputeInertia = false;
+    /// Reuses accumulated normal and tangent impulses across consecutive substeps for stacked
+    /// multi-point contacts in the Sequential Impulse solver.
+    bool warmStarting = true;
+    /// Optional velocity-level Baumgarte stabilization bias (`[0, 1]`). Zero uses non-energetic
+    /// split positional depenetration.
+    float baumgarteFactor = 0.0F;
+    /// Minimum approaching normal speed (m/s) required before restitution bounce activates.
+    float restitutionVelocityThreshold = 1.0F;
+    /// Linear and angular speed bounds below which an unforced dynamic body accumulates sleep time.
+    float sleepLinearThreshold = 0.05F;
+    float sleepAngularThreshold = 0.05F;
+    /// Continuous duration below sleep thresholds before transitioning to sleep.
+    float sleepDelaySeconds = 0.5F;
 };
 
 /// IPhysicsSystem is the spec's `PhysicsSystem` (Part 7.5): dynamics integration +

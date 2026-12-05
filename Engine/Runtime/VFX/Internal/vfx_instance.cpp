@@ -476,16 +476,23 @@ void PushSpawnedParticle(const std::size_t emitterIndex,
 
 void RunKillPass(const ParticleProgram& program,
                     VfxEmitterState& state,
-                    const std::vector<VfxParameterValue>& parameters) {
+                    const VfxOwner& owner,
+                    const std::vector<VfxParameterValue>& parameters,
+                    std::vector<VfxSubEmitEvent>& outSubEmits) {
     if (state.liveCount == 0U) {
         return;
     }
 
     const bool hasPosition = HasVfxAttribute(program.attributeMask, VfxAttributeBit::Position);
+    const bool isLocalSpace = program.space == Asset::ParticleSimSpace::Local;
     std::vector<const VfxParticleUpdateOp*> killBoundsOps;
+    std::vector<const VfxParticleUpdateOp*> deathEventOps;
     for (const VfxParticleUpdateOp& op : program.particleUpdateOps) {
         if (op.type == Asset::ParticleModuleType::KillByBounds && hasPosition) {
             killBoundsOps.push_back(&op);
+        } else if (op.type == Asset::ParticleModuleType::EventOnDeath && op.intA > 0 &&
+                   op.targetEmitterIndex != std::numeric_limits<std::uint32_t>::max()) {
+            deathEventOps.push_back(&op);
         }
     }
 
@@ -511,6 +518,21 @@ void RunKillPass(const ParticleProgram& program,
         }
 
         if (shouldKill) {
+            if (!deathEventOps.empty()) {
+                const Math::Vector3 simPos = hasPosition
+                    ? Math::Vector3{state.posX[i], state.posY[i], state.posZ[i]}
+                    : Math::Vector3{};
+                const Math::Vector3 worldPos = isLocalSpace
+                    ? (owner.position + Math::RotateVector(owner.rotation, simPos))
+                    : simPos;
+                for (const VfxParticleUpdateOp* eventOp : deathEventOps) {
+                    outSubEmits.push_back(VfxSubEmitEvent{
+                        eventOp->targetEmitterIndex,
+                        static_cast<std::uint32_t>(eventOp->intA),
+                        worldPos,
+                    });
+                }
+            }
             SwapRemoveParticleAt(state, program.attributeMask, i);
         }
     }
@@ -838,8 +860,42 @@ void VfxInstance::StepSingleSubstep(const float dt,
                                           const VfxOwner& owner,
                                           const float externalSpawnScale,
                                           const std::span<const VfxColliderVolume> sceneColliders) {
+    std::vector<VfxSubEmitEvent> subEmits;
     for (std::size_t idx = 0U; idx < m_emitters.size(); ++idx) {
-        StepEmitter(idx, m_emitters[idx], dt, prevOwnerPos, owner, externalSpawnScale, sceneColliders);
+        StepEmitter(idx, m_emitters[idx], dt, prevOwnerPos, owner, externalSpawnScale,
+                    sceneColliders, subEmits);
+    }
+    const Math::Quaternion invOwnerRot = Math::Conjugate(owner.rotation);
+    for (const VfxSubEmitEvent& ev : subEmits) {
+        if (ev.targetEmitterIndex >= m_emitters.size() || ev.count == 0U) {
+            continue;
+        }
+        EmitterRuntime& target = m_emitters[ev.targetEmitterIndex];
+        if (!target.program.enabled) {
+            continue;
+        }
+        const std::uint8_t quality = std::min<std::uint8_t>(owner.qualityLevel, 2U);
+        const Asset::ParticleScalability& tier = m_scalability[quality];
+        std::uint32_t maxCapacity = target.program.maxParticles;
+        if (tier.maxParticlesCap > 0U) {
+            maxCapacity = std::min(maxCapacity, tier.maxParticlesCap);
+        }
+        const Math::Vector3 spawnOrigin =
+            target.program.space == Asset::ParticleSimSpace::Local
+                ? Math::RotateVector(invOwnerRot, ev.worldPosition - owner.position)
+                : ev.worldPosition;
+        const std::size_t room = target.state.liveCount < maxCapacity
+                                     ? (maxCapacity - target.state.liveCount)
+                                     : 0U;
+        const std::size_t toSpawn = std::min<std::size_t>(ev.count, room);
+        for (std::size_t s = 0U; s < toSpawn; ++s) {
+            PushSpawnedParticle(ev.targetEmitterIndex, target.program, target.state,
+                                m_instanceSeed, spawnOrigin, owner, m_parameters);
+        }
+        if (toSpawn > 0U) {
+            target.state.completed = false;
+            UpdateLiveBounds(target.program, target.state, owner);
+        }
     }
 }
 
@@ -849,7 +905,8 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
                                     const Math::Vector3& prevOwnerPos,
                                     const VfxOwner& owner,
                                     const float externalSpawnScale,
-                                    const std::span<const VfxColliderVolume> sceneColliders) {
+                                    const std::span<const VfxColliderVolume> sceneColliders,
+                                    std::vector<VfxSubEmitEvent>& outSubEmits) {
     const ParticleProgram& program = runtime.program;
     VfxEmitterState& state = runtime.state;
     if (!program.enabled) {
@@ -960,7 +1017,7 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
     }
 
     // ---- 3. Pre-spawn Kill (expired / zero-lifetime safety pass) ----
-    RunKillPass(program, state, m_parameters);
+    RunKillPass(program, state, owner, m_parameters, outSubEmits);
 
     // ---- 4. Particle Spawn (clamped to emitter capacity) ----
     const std::size_t headroom =
@@ -1024,6 +1081,7 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
 
         const std::uint32_t stepIdx = state.stepCounter++;
         bool wroteSizeThisStep = false;
+        state.collidedThisStep.assign(count, 0U);
 
         for (const VfxParticleUpdateOp& op : program.particleUpdateOps) {
             switch (op.type) {
@@ -1286,6 +1344,9 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
                                 } else if (lifeLoss > 0.0F) {
                                     state.age[i] += lifeLoss * state.lifetime[i];
                                 }
+                                if (state.collidedThisStep.size() == count) {
+                                    state.collidedThisStep[i] = 1U;
+                                }
                             }
                         }
                         continue;
@@ -1413,7 +1474,30 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
                             } else if (lifeLoss > 0.0F) {
                                 state.age[i] += lifeLoss * state.lifetime[i];
                             }
+                            if (state.collidedThisStep.size() == count) {
+                                state.collidedThisStep[i] = 1U;
+                            }
                         }
+                    }
+                }
+            }
+        }
+        for (const VfxParticleUpdateOp& op : program.particleUpdateOps) {
+            if (op.type == Asset::ParticleModuleType::EventOnCollision && op.intA > 0 &&
+                op.targetEmitterIndex != std::numeric_limits<std::uint32_t>::max() &&
+                hasPos && state.collidedThisStep.size() == count) {
+                const bool isLocalSpace = program.space == Asset::ParticleSimSpace::Local;
+                for (std::size_t i = 0U; i < count; ++i) {
+                    if (state.collidedThisStep[i] != 0U) {
+                        const Math::Vector3 simPos{state.posX[i], state.posY[i], state.posZ[i]};
+                        const Math::Vector3 worldPos = isLocalSpace
+                            ? (owner.position + Math::RotateVector(owner.rotation, simPos))
+                            : simPos;
+                        outSubEmits.push_back(VfxSubEmitEvent{
+                            op.targetEmitterIndex,
+                            static_cast<std::uint32_t>(op.intA),
+                            worldPos,
+                        });
                     }
                 }
             }
@@ -1429,7 +1513,7 @@ void VfxInstance::StepEmitter(const std::size_t emitterIndex,
     }
 
     // ---- Post-step Kill & Bounds ----
-    RunKillPass(program, state, m_parameters);
+    RunKillPass(program, state, owner, m_parameters, outSubEmits);
     if (!m_looping && state.emitterAge >= safeDuration && state.liveCount == 0U) {
         state.completed = true;
     }

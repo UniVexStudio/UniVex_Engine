@@ -1183,7 +1183,7 @@ static void testFrames(Application& app) {
   CHECK(px(tv, 10, 10) == (windowC.argb() & 0xFFFFFFu));
 }
 
-static void testLayoutContainers(Application& app) {
+static void testLayoutContainers(Application& /*app*/) {
   SECTION("layout_containers");
 
   // 1. Grid
@@ -1590,7 +1590,7 @@ static void testColorPicker() {
   ColorPicker picker(Color(10, 20, 30));
   CHECK(picker.color() == Color(10, 20, 30));
   bool changed = false;
-  picker.onColorChanged = [&](Color c) { changed = true; };
+  picker.onColorChanged = [&](Color /*c*/) { changed = true; };
   picker.setColor(Color(50, 100, 150));
   CHECK(picker.color() == Color(50, 100, 150));
   CHECK(changed);

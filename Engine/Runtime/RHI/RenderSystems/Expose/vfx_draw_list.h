@@ -140,27 +140,47 @@ struct VfxSpriteBatch final {
     std::vector<float> sortDepths;
 };
 
-/// Frame-level extraction and rendering statistics for the VFX sprite pipeline.
+/// Single ribbon trail batch extracted from `VfxWorld` for `Renderer3D`.
+struct VfxRibbonBatch final {
+    std::int32_t blend = 1;       ///< 0 Additive, 1 AlphaBlend, 2 OpaqueCutout.
+    float alphaCutoff = 0.5F;
+    float softDistance = 0.0F;
+    float cameraFadeNear = 0.0F;
+    float cameraFadeFar = 0.0F;
+    float emissive = 1.0F;
+    std::string texturePath;
+    std::string materialPath;
+    std::uint64_t attachEntityKey = 0ULL;
+    std::vector<VfxSpriteFallbackVertex> vertices;
+};
+
+/// Frame-level extraction and rendering statistics for the VFX sprite & ribbon pipeline.
 struct VfxDrawStats final {
     std::size_t batchesExtracted = 0U;
     std::size_t opaqueBatchesExtracted = 0U;
     std::size_t translucentBatchesExtracted = 0U;
     std::size_t instancesExtracted = 0U;
     std::size_t instancesTruncated = 0U;
+    std::size_t ribbonBatchesExtracted = 0U;
+    std::size_t ribbonVerticesExtracted = 0U;
 };
 
-/// Per-frame collection of sprite batches extracted from `VfxWorld`.
+/// Per-frame collection of sprite and ribbon batches extracted from `VfxWorld`.
 struct VfxDrawList final {
     std::vector<VfxSpriteBatch> batches;
+    std::vector<VfxRibbonBatch> ribbonBatches;
     VfxDrawStats stats{};
 
     void Clear() noexcept {
         batches.clear();
+        ribbonBatches.clear();
         stats = VfxDrawStats{};
     }
 
     [[nodiscard]] bool HasOpaqueBatches() const noexcept { return stats.opaqueBatchesExtracted > 0U; }
-    [[nodiscard]] bool HasTranslucentBatches() const noexcept { return stats.translucentBatchesExtracted > 0U; }
+    [[nodiscard]] bool HasTranslucentBatches() const noexcept {
+        return stats.translucentBatchesExtracted > 0U || stats.ribbonBatchesExtracted > 0U;
+    }
 };
 
 } // namespace AE::Render

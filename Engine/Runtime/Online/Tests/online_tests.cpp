@@ -230,6 +230,32 @@ TEST(TarGzArchiveTest, RefusesEscapesLinksAndOversizedArchives) {
     std::filesystem::remove_all(root / "out");
     std::filesystem::create_directories(root / "out");
     EXPECT_FALSE(ExtractTarGz(root / "garbage.tar.gz", root / "out").extracted);
+
+    // Malformed PAX length ("1 x=y\n") must not integer-underflow or read out of bounds.
+    TarGzWriter malformedPax;
+    malformedPax.AddFile("pax", "1 x=y\n", 0644U, 'x');
+    malformedPax.AddFile("good.txt", "ok");
+    EXPECT_TRUE(attempt(malformedPax));
+    EXPECT_EQ(ReadText(root / "out" / "good.txt"), "ok");
+
+    // Corrupted tar header checksum must be rejected.
+    const std::filesystem::path badSumGz = root / "badsum.tar.gz";
+    {
+        std::array<char, 1536U> blocks{};
+        std::memcpy(blocks.data(), "corrupt.txt", 11);
+        std::snprintf(blocks.data() + 100, 8, "%07o", 0644U);
+        std::snprintf(blocks.data() + 124, 12, "%011o", 0U);
+        blocks[156] = '0';
+        std::snprintf(blocks.data() + 148, 8, "%06o", 1U); // deliberately bogus checksum
+        gzFile out = gzopen(badSumGz.string().c_str(), "wb");
+        ASSERT_NE(out, nullptr);
+        ASSERT_EQ(gzwrite(out, blocks.data(), static_cast<unsigned>(blocks.size())),
+                  static_cast<int>(blocks.size()));
+        gzclose(out);
+    }
+    std::filesystem::remove_all(root / "out");
+    std::filesystem::create_directories(root / "out");
+    EXPECT_FALSE(ExtractTarGz(badSumGz, root / "out").extracted);
     std::filesystem::remove_all(root);
 }
 

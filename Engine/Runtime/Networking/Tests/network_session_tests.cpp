@@ -551,5 +551,28 @@ TEST(NetworkSessionTest, Raw_CrossApiInteropAndGuards) {
         std::vector<std::uint8_t>(kSessionMaximumPayloadBytes + 1U, 0xAAU)));
 }
 
+TEST(NetworkSessionTest, InboundQueueBoundsFloodAtCap) {
+    SessionHarness harness = MakeSessions();
+    ASSERT_TRUE(harness.Establish(1000U));
+
+    constexpr std::size_t kTotalSent = kSessionMaximumInboundDatagrams + 32U;
+    for (std::size_t i = 0U; i < kTotalSent; ++i) {
+        const std::vector<std::uint8_t> payload{
+            static_cast<std::uint8_t>(i & 0xFFU),
+            static_cast<std::uint8_t>((i >> 8U) & 0xFFU)};
+        ASSERT_TRUE(harness.client.SendData(payload));
+        if ((i + 1U) % 32U == 0U) {
+            harness.UpdateBoth(1050U);
+        }
+    }
+    harness.UpdateBoth(1050U);
+
+    std::size_t receivedCount = 0U;
+    while (harness.server.TryReceiveData().has_value()) {
+        ++receivedCount;
+    }
+    EXPECT_EQ(receivedCount, kSessionMaximumInboundDatagrams);
+}
+
 } // namespace
 } // namespace AE::Network::Tests

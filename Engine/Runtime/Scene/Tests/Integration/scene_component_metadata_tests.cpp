@@ -192,7 +192,7 @@ TEST(SceneComponentMetadataTest, EnumPropertiesRoundTripThroughInt64) {
     ASSERT_NE(light, nullptr);
     const TypeMetadataProperty* type = FindProperty(*light, "type");
     ASSERT_NE(type, nullptr);
-    ASSERT_EQ(type->enumEntries.size(), 3U);
+    ASSERT_EQ(type->enumEntries.size(), 5U);
     EXPECT_EQ(type->enumEntries[2].label, "Spot");
 
     LightComponent component;
