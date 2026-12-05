@@ -1370,7 +1370,14 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     transition.interruptible = false;
     transition.enabled = false;
     transition.fadeSeconds = 0.05F;
-    machine.transitions = {transition};
+    AnimationGraphTransition shared;
+    shared.fromState = 0U;
+    shared.toState = 1U;
+    shared.rule = 1U;
+    machine.transitions = {transition, shared};
+    machine.transitionRules = {AnimationTransitionRule{
+        "Quick", {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "jump", 0.0F}}, 0.4F,
+        AnimationTransitionStart::Continue, 0.07F, AnimationTransitionCurve::EaseOut, false}};
     machine.statePositions = {Math::Vector2{40.0F, -20.0F}};
     machine.stateNames = {"Idle", "Jump"};
     machine.stateSettings = {AnimationStateSettings{AnimationStateKind::State, 1.5F,

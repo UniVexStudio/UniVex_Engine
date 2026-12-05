@@ -5,6 +5,7 @@
 #include "conformed_playback.h"
 #include "state_machine_conduit.h"
 #include "state_machine_events.h"
+#include "state_machine_transition_rule.h"
 
 #include <algorithm>
 #include <array>
@@ -896,7 +897,8 @@ private:
         // their priority. A move to the state already active is ignored, so an "any state"
         // transition cannot restart itself.
         for (std::size_t index = 0U; index < node.transitions.size(); ++index) {
-            const AnimationGraphTransition& transition = node.transitions[index];
+            std::optional<AnimationGraphTransition> shared;
+            const AnimationGraphTransition& transition = ResolveAnimationTransition(node, node.transitions[index], shared);
             const bool fromHere =
                 transition.fromState == kAnyAnimationState || transition.fromState == state.activeState;
             if (!fromHere || transition.toState == state.activeState || !TransitionReady(transition, result)) {
@@ -904,13 +906,17 @@ private:
             }
             // A move into a conduit goes on through it: it is taken only when a way out is ready too.
             const std::optional<AnimationConduitRoute> route = ResolveAnimationConduitRoute(
-                node, index, state.activeState,
-                [&](const AnimationGraphTransition& onward) { return TransitionReady(onward, result); });
+                node, index, state.activeState, [&](const AnimationGraphTransition& onward) {
+                    std::optional<AnimationGraphTransition> onwardShared;
+                    return TransitionReady(ResolveAnimationTransition(node, onward, onwardShared), result);
+                });
             if (!route.has_value()) {
                 continue;
             }
             for (const std::size_t taken : route->transitions) {
-                for (const AnimationTransitionCondition& test : node.transitions[taken].conditions) {
+                std::optional<AnimationGraphTransition> takenShared;
+                for (const AnimationTransitionCondition& test :
+                     ResolveAnimationTransition(node, node.transitions[taken], takenShared).conditions) {
                     if (test.condition == AnimationCondition::Triggered) {
                         static_cast<void>(ConsumeTrigger(test.parameter));
                     }

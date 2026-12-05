@@ -5,6 +5,7 @@
 #include "animation_graph_editing.h"
 #include "state_machine_conduit.h"
 #include "state_machine_events.h"
+#include "state_machine_transition_rule.h"
 
 namespace AE::Editor {
 namespace {
@@ -66,6 +67,40 @@ TEST(AnimationGraphStateNodesTest, SpeedAndEventsAreCheckedAndAddedAndRemoved) {
     EXPECT_TRUE(RemoveAnimationStateEvent(nodes, machine, 0U, 0U));
     EXPECT_FALSE(RemoveAnimationStateEvent(nodes, machine, 0U, 99U));
     EXPECT_EQ(NodeOf(nodes, machine).stateSettings[0].events.size(), Scene::kMaximumAnimationStateEvents - 1U);
+}
+
+TEST(AnimationGraphStateNodesTest, ASharedRuleFollowsEveryTransitionUsingItAndCanBeLetGo) {
+    auto nodes = Scene::AnimationGraphComponent::MakeDefaultAnimationGraph();
+    const std::uint32_t machine = AddAnimationGraphNode(nodes, Kind::StateMachine, {});
+    ASSERT_TRUE(AddAnimationState(nodes, machine, {}).has_value());
+    ASSERT_TRUE(AddAnimationState(nodes, machine, {}).has_value());
+    ASSERT_TRUE(AddAnimationTransition(nodes, machine, 0U, 1U).has_value());
+    ASSERT_TRUE(AddAnimationTransition(nodes, machine, 1U, 0U).has_value());
+    NodeOf(nodes, machine).transitions[0].fadeSeconds = 0.5F;
+    const auto rule = MakeSharedAnimationTransitionRule(nodes, machine, 0U);
+    ASSERT_TRUE(rule.has_value());
+    ASSERT_TRUE(SetAnimationTransitionRule(nodes, machine, 1U, *rule));
+    // Editing through the second arrow changes the rule, so the first arrow plays the new fade too.
+    ASSERT_TRUE(EditAnimationTransitionSettings(NodeOf(nodes, machine), 1U,
+                                                [](Scene::AnimationGraphTransition& x) { x.fadeSeconds = 0.9F; x.enabled = false; }));
+    const Scene::AnimationGraphNode& made = NodeOf(nodes, machine);
+    EXPECT_FLOAT_EQ(made.transitionRules[0].fadeSeconds, 0.9F);
+    EXPECT_TRUE(made.transitions[0].enabled) << "On/Off stays the arrow's own";
+    EXPECT_FALSE(made.transitions[1].enabled);
+    std::optional<Scene::AnimationGraphTransition> storage;
+    EXPECT_FLOAT_EQ(Scene::ResolveAnimationTransition(made, made.transitions[0], storage).fadeSeconds, 0.9F);
+    Scene::AnimationGraphComponent graph;
+    graph.nodes = nodes;
+    EXPECT_TRUE(Scene::IsAnimationGraphComponentValid(graph)) << Scene::DescribeAnimationGraphProblem(graph);
+    // Letting go keeps what it plays now; deleting the rule does the same for the others.
+    ASSERT_TRUE(SetAnimationTransitionRule(nodes, machine, 1U, 0U));
+    EXPECT_EQ(NodeOf(nodes, machine).transitions[1].rule, 0U);
+    EXPECT_FLOAT_EQ(NodeOf(nodes, machine).transitions[1].fadeSeconds, 0.9F);
+    ASSERT_TRUE(RemoveAnimationTransitionRule(nodes, machine, *rule));
+    EXPECT_TRUE(NodeOf(nodes, machine).transitionRules.empty());
+    EXPECT_EQ(NodeOf(nodes, machine).transitions[0].rule, 0U);
+    EXPECT_FLOAT_EQ(NodeOf(nodes, machine).transitions[0].fadeSeconds, 0.9F);
+    EXPECT_FALSE(SetAnimationTransitionRule(nodes, machine, 0U, 3U)) << "no such rule";
 }
 
 } // namespace

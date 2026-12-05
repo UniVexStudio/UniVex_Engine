@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -111,6 +112,26 @@ bool SetAnimationStatePosition(std::vector<Scene::AnimationGraphNode>& nodes, st
 /// empty first state is used instead of adding one). Returns its slot, or nothing when full.
 std::optional<std::size_t> AddAnimationState(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
                                                 Math::Vector2 position);
+
+/// Applies `change` to transition `index` of `machine` the way the transition plays: when it uses a
+/// shared rule, the rule's settings are what `change` sees and what it changes (so every transition
+/// using the rule follows), while On/Off and the states stay the transition's own. False for a bad index.
+bool EditAnimationTransitionSettings(Scene::AnimationGraphNode& machine, std::size_t index,
+                                        const std::function<void(Scene::AnimationGraphTransition&)>& change);
+
+/// Makes a shared rule from transition `index`'s settings and points the transition at it. Returns
+/// the rule's number (from 1), or nothing when the machine already has the most.
+std::optional<std::uint32_t> MakeSharedAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes,
+                                                                std::uint32_t machine, std::size_t index);
+
+/// Points transition `index` at rule `rule` (from 1), or at its own settings with 0 - which keeps what
+/// it plays now, so nothing changes until it is edited. False for a bad machine, transition or rule.
+bool SetAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t index,
+                                  std::uint32_t rule);
+
+/// Deletes rule `rule` (from 1): the transitions using it keep its settings as their own.
+bool RemoveAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                     std::uint32_t rule);
 
 /// Adds a conduit state at `position`: it plays nothing, and many moves can route through it.
 /// Returns its slot, or nothing when full.

@@ -538,7 +538,24 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                                    {"fadeSeconds", transition.fadeSeconds},
                                    {"curve", static_cast<std::uint8_t>(transition.curve)},
                                    {"interruptible", transition.interruptible},
-                                   {"enabled", transition.enabled}});
+                                   {"enabled", transition.enabled},
+                                   {"rule", transition.rule}});
+        }
+        nlohmann::json transitionRules = nlohmann::json::array();
+        for (const AnimationTransitionRule& rule : object.transitionRules) {
+            nlohmann::json conditions = nlohmann::json::array();
+            for (const AnimationTransitionCondition& test : rule.conditions) {
+                conditions.push_back({{"condition", static_cast<std::uint8_t>(test.condition)},
+                                      {"parameter", test.parameter},
+                                      {"threshold", test.threshold}});
+            }
+            transitionRules.push_back({{"name", rule.name},
+                                       {"conditions", std::move(conditions)},
+                                       {"exitPhase", rule.exitPhase},
+                                       {"start", static_cast<std::uint8_t>(rule.start)},
+                                       {"fadeSeconds", rule.fadeSeconds},
+                                       {"curve", static_cast<std::uint8_t>(rule.curve)},
+                                       {"interruptible", rule.interruptible}});
         }
         nlohmann::json stateSettings = nlohmann::json::array();
         for (const AnimationStateSettings& settings : object.stateSettings) {
@@ -583,6 +600,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"areaMax", {object.areaMax.x, object.areaMax.y}},
                          {"entryState", object.entryState},
                          {"transitions", std::move(transitions)},
+                         {"transitionRules", std::move(transitionRules)},
                          {"statePositions", std::move(statePositions)},
                          {"entryPosition", {object.entryPosition.x, object.entryPosition.y}},
                          {"anyPosition", {object.anyPosition.x, object.anyPosition.y}},
@@ -782,7 +800,25 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                 transition.interruptible = transitionJson.value("interruptible", true);
                 transition.enabled = transitionJson.value("enabled", true);
                 transition.fadeSeconds = transitionJson.value("fadeSeconds", 0.2F);
+                transition.rule = transitionJson.value("rule", std::uint32_t{0});
                 object.transitions.push_back(std::move(transition));
+            }
+            for (const nlohmann::json& ruleJson : item.value("transitionRules", nlohmann::json::array())) {
+                AnimationTransitionRule rule;
+                rule.name = ruleJson.value("name", std::string{});
+                for (const nlohmann::json& testJson : ruleJson.value("conditions", nlohmann::json::array())) {
+                    AnimationTransitionCondition test;
+                    test.condition = static_cast<AnimationCondition>(testJson.value("condition", std::uint8_t{4}));
+                    test.parameter = testJson.value("parameter", std::string{});
+                    test.threshold = testJson.value("threshold", 0.0F);
+                    rule.conditions.push_back(std::move(test));
+                }
+                rule.exitPhase = ruleJson.value("exitPhase", -1.0F);
+                rule.start = static_cast<AnimationTransitionStart>(ruleJson.value("start", std::uint8_t{0}));
+                rule.fadeSeconds = ruleJson.value("fadeSeconds", 0.2F);
+                rule.curve = static_cast<AnimationTransitionCurve>(ruleJson.value("curve", std::uint8_t{0}));
+                rule.interruptible = ruleJson.value("interruptible", true);
+                object.transitionRules.push_back(std::move(rule));
             }
             for (const nlohmann::json& at : item.value("statePositions", nlohmann::json::array())) {
                 if (at.is_array() && at.size() == 2U) {

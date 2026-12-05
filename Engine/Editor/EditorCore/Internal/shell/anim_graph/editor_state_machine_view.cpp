@@ -6,6 +6,7 @@
 
 #include "animation_graph_editing.h"
 #include "state_machine_conduit.h"
+#include "state_machine_transition_rule.h"
 
 #include "prism/Application.h"
 #include "prism/Canvas.h"
@@ -328,10 +329,12 @@ void StateMachineView::paint(prism::Canvas& c) {
         Arrow(c, a, b, color, picked || taken ? 2.6F : 1.7F, !tr.enabled);
         // Its conditions at the middle: a dot with how many.
         const prism::Vec2 mid{(a.x + b.x) * 0.5F, (a.y + b.y) * 0.5F};
-        if (!tr.conditions.empty() && v.stateZoom > 0.55F) {
+        std::optional<Scene::AnimationGraphTransition> sharedStorage;
+        const std::size_t conditionCount = Scene::ResolveAnimationTransition(*machine, tr, sharedStorage).conditions.size();
+        if (conditionCount > 0U && v.stateZoom > 0.55F) {
             c.fillCircle(mid, 7.0F, prism::Color(30, 32, 38));
             c.strokeCircle(mid, 7.0F, color, 1.2F);
-            c.textIn(*t.small, prism::Rect{mid.x - 7.0F, mid.y - 7.0F, 14.0F, 14.0F}, std::to_string(tr.conditions.size()), color,
+            c.textIn(*t.small, prism::Rect{mid.x - 7.0F, mid.y - 7.0F, 14.0F, 14.0F}, std::to_string(conditionCount), color,
                      prism::HAlign::Center, false);
         }
     }

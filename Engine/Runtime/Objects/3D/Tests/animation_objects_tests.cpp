@@ -480,6 +480,27 @@ TEST(AnimationGraphTest, AUsePoseWithNoSavePoseShowsNothingAndTwoSavesWithOneNam
     EXPECT_FALSE(IsAnimationGraphComponentValid(tree)) << "a Use Pose needs a name";
 }
 
+TEST(AnimationGraphTest, ASharedRuleSuppliesTheConditionsAndFadeOfEveryTransitionUsingIt) {
+    GraphFixture fixture;
+    AnimationGraphTransition go;
+    go.fromState = 0U;
+    go.toState = 1U;
+    go.rule = 1U; // its own (empty) conditions and fade are not used
+    go.fadeSeconds = 5.0F;
+    AnimationGraphComponent tree = TwoStateMachine(fixture, go);
+    tree.nodes[1].transitionRules = {AnimationTransitionRule{
+        "Grounded cut", {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}}, -1.0F,
+        AnimationTransitionStart::Restart, 0.0F, AnimationTransitionCurve::Linear, true}};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Idle") << "the rule's condition does not hold, though the transition has none";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "grounded", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run");
+    EXPECT_EQ(tree.nodeStates[1].previousState, kAnyAnimationState) << "the rule's fade is 0: a cut, not the transition's 5 s";
+    tree.nodes[1].transitions[0].rule = 2U; // no such rule
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+}
+
 TEST(AnimationGraphTest, AStatesSpeedScalesWhatItPlays) {
     GraphFixture fixture;
     AnimationGraphTransition never;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph_editing.h"
+#include "state_machine_transition_rule.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -497,6 +498,82 @@ std::optional<std::size_t> AddAnimationState(std::vector<AnimationGraphNode>& no
     made->ownerState = static_cast<std::uint32_t>(slot);
     static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
     return slot;
+}
+
+bool EditAnimationTransitionSettings(AnimationGraphNode& machine, const std::size_t index,
+                                        const std::function<void(Scene::AnimationGraphTransition&)>& change) {
+    if (machine.kind != Kind::StateMachine || index >= machine.transitions.size()) {
+        return false;
+    }
+    Scene::AnimationGraphTransition& transition = machine.transitions[index];
+    if (transition.rule == 0U || transition.rule > machine.transitionRules.size()) {
+        change(transition);
+        return true;
+    }
+    std::optional<Scene::AnimationGraphTransition> shared;
+    Scene::AnimationGraphTransition edited = Scene::ResolveAnimationTransition(machine, transition, shared);
+    change(edited);
+    Scene::StoreAnimationTransitionInRule(edited, machine.transitionRules[transition.rule - 1U]);
+    transition.enabled = edited.enabled;
+    return true;
+}
+
+std::optional<std::uint32_t> MakeSharedAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes,
+                                                                const std::uint32_t machine, const std::size_t index) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || index >= node->transitions.size() ||
+        node->transitionRules.size() >= Scene::kMaximumAnimationTransitionRules) {
+        return std::nullopt;
+    }
+    std::optional<Scene::AnimationGraphTransition> shared;
+    const Scene::AnimationGraphTransition& playing = Scene::ResolveAnimationTransition(*node, node->transitions[index], shared);
+    std::uint32_t number = static_cast<std::uint32_t>(node->transitionRules.size()) + 1U;
+    const auto taken = [&node](const std::string& name) {
+        return std::ranges::any_of(node->transitionRules, [&name](const Scene::AnimationTransitionRule& rule) { return rule.name == name; });
+    };
+    while (taken("Rule " + std::to_string(number))) {
+        ++number;
+    }
+    node->transitionRules.push_back(Scene::MakeAnimationTransitionRule(playing, "Rule " + std::to_string(number)));
+    node->transitions[index].rule = static_cast<std::uint32_t>(node->transitionRules.size());
+    return node->transitions[index].rule;
+}
+
+bool SetAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t index,
+                                  const std::uint32_t rule) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || index >= node->transitions.size() ||
+        rule > node->transitionRules.size()) {
+        return false;
+    }
+    Scene::AnimationGraphTransition& transition = node->transitions[index];
+    if (rule == 0U) {
+        std::optional<Scene::AnimationGraphTransition> shared;
+        const Scene::AnimationGraphTransition resolved = Scene::ResolveAnimationTransition(*node, transition, shared);
+        transition = resolved;
+    }
+    transition.rule = rule;
+    return true;
+}
+
+bool RemoveAnimationTransitionRule(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                     const std::uint32_t rule) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || rule == 0U || rule > node->transitionRules.size()) {
+        return false;
+    }
+    for (Scene::AnimationGraphTransition& transition : node->transitions) {
+        if (transition.rule == rule) {
+            std::optional<Scene::AnimationGraphTransition> shared;
+            const Scene::AnimationGraphTransition resolved = Scene::ResolveAnimationTransition(*node, transition, shared);
+            transition = resolved;
+            transition.rule = 0U;
+        } else if (transition.rule > rule) {
+            --transition.rule;
+        }
+    }
+    node->transitionRules.erase(node->transitionRules.begin() + static_cast<std::ptrdiff_t>(rule - 1U));
+    return true;
 }
 
 std::optional<std::size_t> AddAnimationConduit(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,

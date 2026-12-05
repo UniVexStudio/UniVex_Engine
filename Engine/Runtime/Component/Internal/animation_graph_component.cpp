@@ -224,22 +224,40 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
             if (node.entryState >= node.inputs.size() || node.transitions.size() > kMaximumAnimationTransitions) {
                 return label + ": invalid entry state";
             }
+            const auto settingsValid = [](const float exitPhase, const AnimationTransitionStart start,
+                                          const float fadeSeconds, const AnimationTransitionCurve curve,
+                                          const std::vector<AnimationTransitionCondition>& conditions) {
+                return std::isfinite(exitPhase) && exitPhase <= 1.0F && IsFiniteNonNegative(fadeSeconds) &&
+                       start <= AnimationTransitionStart::Continue && curve <= AnimationTransitionCurve::EaseInOut &&
+                       conditions.size() <= kMaximumAnimationTransitionConditions;
+            };
+            const auto conditionsValid = [](const std::vector<AnimationTransitionCondition>& conditions) {
+                return std::ranges::all_of(conditions, [](const AnimationTransitionCondition& test) {
+                    return test.condition <= AnimationCondition::Triggered && std::isfinite(test.threshold) &&
+                           IsNameValid(test.parameter);
+                });
+            };
+            if (node.transitionRules.size() > kMaximumAnimationTransitionRules) {
+                return label + ": too many shared transition rules";
+            }
+            for (const AnimationTransitionRule& rule : node.transitionRules) {
+                if (!IsNameValid(rule.name) || !settingsValid(rule.exitPhase, rule.start, rule.fadeSeconds, rule.curve, rule.conditions)) {
+                    return label + ": a shared transition rule is incomplete";
+                }
+                if (!conditionsValid(rule.conditions)) {
+                    return label + ": a shared rule's condition is incomplete";
+                }
+            }
             for (const AnimationGraphTransition& transition : node.transitions) {
                 const bool fromValid =
                     transition.fromState == kAnyAnimationState || transition.fromState < node.inputs.size();
-                const bool exitValid = std::isfinite(transition.exitPhase) && transition.exitPhase <= 1.0F;
-                if (!fromValid || transition.toState >= node.inputs.size() || !exitValid ||
-                    !IsFiniteNonNegative(transition.fadeSeconds) ||
-                    transition.start > AnimationTransitionStart::Continue ||
-                    transition.curve > AnimationTransitionCurve::EaseInOut ||
-                    transition.conditions.size() > kMaximumAnimationTransitionConditions) {
+                if (!fromValid || transition.toState >= node.inputs.size() || transition.rule > node.transitionRules.size() ||
+                    !settingsValid(transition.exitPhase, transition.start, transition.fadeSeconds, transition.curve,
+                                   transition.conditions)) {
                     return label + ": a transition is incomplete";
                 }
-                for (const AnimationTransitionCondition& test : transition.conditions) {
-                    if (test.condition > AnimationCondition::Triggered || !std::isfinite(test.threshold) ||
-                        !IsNameValid(test.parameter)) {
-                        return label + ": a transition's condition is incomplete";
-                    }
+                if (!conditionsValid(transition.conditions)) {
+                    return label + ": a transition's condition is incomplete";
                 }
             }
             if (node.statePositions.size() > node.inputs.size() ||
@@ -275,7 +293,7 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
                 return label + ": the entry state cannot be a conduit";
             }
         } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty() ||
-                   !node.stateSettings.empty()) {
+                   !node.stateSettings.empty() || !node.transitionRules.empty()) {
             return label + ": only a StateMachine has transitions";
         }
         if (node.gridX < 1U || node.gridX > 64U || node.gridY < 1U || node.gridY > 64U || !IsNameValid(node.axisNameX) ||

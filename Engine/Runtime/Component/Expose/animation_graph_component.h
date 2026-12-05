@@ -20,6 +20,8 @@ inline constexpr std::size_t kMaximumAnimationGraphNodes = 256U;
 inline constexpr std::size_t kMaximumAnimationParameters = 128U;
 inline constexpr std::size_t kMaximumAnimationObjectInputs = 32U;
 inline constexpr std::size_t kMaximumAnimationTransitions = 128U;
+/// The most shared transition rules one state machine may keep.
+inline constexpr std::size_t kMaximumAnimationTransitionRules = 64U;
 /// The most events one state may carry, and the fastest a state may play.
 inline constexpr std::size_t kMaximumAnimationStateEvents = 16U;
 inline constexpr float kMaximumAnimationStateSpeed = 16.0F;
@@ -222,8 +224,25 @@ struct AnimationGraphTransition final {
     bool interruptible = true;
     /// Off: kept, but never taken.
     bool enabled = true;
+    /// 0: this transition's own conditions, exit phase, start, fade, curve and interruptible. Above 0:
+    /// the machine's shared rule number `rule` (counting from 1) supplies those instead, so many
+    /// arrows can share one set of conditions and one crossfade.
+    std::uint32_t rule = 0U;
 
     [[nodiscard]] bool operator==(const AnimationGraphTransition&) const = default;
+};
+
+/// A set of transition settings made once and reused by many transitions of a StateMachine.
+struct AnimationTransitionRule final {
+    std::string name;
+    std::vector<AnimationTransitionCondition> conditions;
+    float exitPhase = -1.0F;
+    AnimationTransitionStart start = AnimationTransitionStart::Restart;
+    float fadeSeconds = 0.2F;
+    AnimationTransitionCurve curve = AnimationTransitionCurve::Linear;
+    bool interruptible = true;
+
+    [[nodiscard]] bool operator==(const AnimationTransitionRule&) const = default;
 };
 
 /// How a Blend Space turns its position into what plays.
@@ -351,6 +370,8 @@ struct AnimationGraphNode final {
     Math::Vector2 anyPosition{-240.0F, 120.0F};
     /// StateMachine: each state's name, by slot (empty: named after what it plays).
     std::vector<std::string> stateNames;
+    /// StateMachine: the shared transition rules transitions may point at (`AnimationGraphTransition::rule`).
+    std::vector<AnimationTransitionRule> transitionRules;
     /// StateMachine: each state's kind, speed and events, by slot (fewer than states is fine).
     std::vector<AnimationStateSettings> stateSettings;
     /// The graph the editor shows this node in when no wire says (a node not wired yet): a State
