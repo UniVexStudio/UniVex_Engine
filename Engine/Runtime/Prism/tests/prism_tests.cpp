@@ -1700,6 +1700,36 @@ static void testRuntimeProfile() {
   CHECK(exited);
 }
 
+// Zooming with the wheel keeps the point under the cursor where it is: the graph (world) point there
+// before the zoom is the graph point there after, at any zoom level, any cursor place and any rect the
+// canvas is arranged in (a panel that is not at the window's corner, a canvas that was resized).
+static void testBlueprintGraphZoomAnchor() {
+  SECTION("blueprint_graph_zoom_anchor");
+  const Rect rects[] = {{0, 0, 900, 600}, {130, 70, 800, 500}, {420, 36, 333, 777}};
+  const Vec2 cursors[] = {{0.5f, 0.5f}, {0.1f, 0.9f}, {0.8f, 0.2f}, {0.99f, 0.99f}};
+  for (const Rect& r : rects) {
+    BlueprintGraph graph;
+    graph.arrange(r);
+    graph.setView({35.f, -20.f}, 1.f);
+    for (const Vec2& c : cursors) {
+      const Vec2 cursor{r.x + r.w * c.x, r.y + 60.f + (r.h - 60.f) * c.y};
+      for (float wheel : {1.f, 1.f, -1.f, -1.f, -1.f, 2.f, -3.f}) {
+        const Vec2 before = graph.screenToWorld(cursor);
+        const float zoomBefore = graph.zoom();
+        MouseEvent e;
+        e.pos = cursor;
+        e.wheel = {0.f, wheel};
+        graph.onMouseWheel(e);
+        const Vec2 after = graph.screenToWorld(cursor);
+        if (graph.zoom() != zoomBefore) {   // at the limit nothing changes, and nothing has to stay
+          CHECK(near(before.x, after.x, 0.01f) && near(before.y, after.y, 0.01f));
+        }
+        CHECK((wheel > 0.f) == (graph.zoom() >= zoomBefore));   // the wheel up zooms in, down zooms out
+      }
+    }
+  }
+}
+
 static void testBlueprintGraph() {
   SECTION("blueprint_graph");
   BlueprintGraph graph;
@@ -4137,6 +4167,7 @@ int main(int argc, char** argv) {
   testStyleSheet();
   testRuntimeProfile();
   testBlueprintGraph();
+  testBlueprintGraphZoomAnchor();
   testBlueprintEditing();
   testBlueprintPinValues(app);
   testBlueprintInteraction(app);
