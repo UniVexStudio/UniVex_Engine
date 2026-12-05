@@ -13,6 +13,9 @@ public class PoseDriveRuntimeModule : ModuleRules
 
         PublicDependencyModuleNames.AddRange(new string[] {
             "Plugins",
+            "Math",
+            "Asset",
+            "Objects3D",
         });
     }
 }

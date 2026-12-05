@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "humanoid-locomotion",
+  "sampleRate": 30,
+  "rootJoint": "Hips",
+  "forwardAxis": [0, 0, 1],
+  "tags": ["locomotion", "idle", "turn", "start", "stop", "loop"],
+  "channels": [
+    { "id": "left-foot-position", "kind": "jointPosition", "joint": "LeftFoot", "weight": 1.0 },
+    { "id": "right-foot-position", "kind": "jointPosition", "joint": "RightFoot", "weight": 1.0 },
+    { "id": "head-position", "kind": "jointPosition", "joint": "Head", "weight": 0.5 },
+    { "id": "left-foot-velocity", "kind": "jointVelocity", "joint": "LeftFoot", "weight": 0.75 },
+    { "id": "right-foot-velocity", "kind": "jointVelocity", "joint": "RightFoot", "weight": 0.75 },
+    { "id": "root-velocity", "kind": "rootVelocity", "weight": 1.5 },
+    { "id": "future-position", "kind": "trajectoryPosition", "offsets": [0.2, 0.4, 0.6], "weight": 2.0 },
+    { "id": "future-facing", "kind": "trajectoryFacing", "offsets": [0.2, 0.4, 0.6], "weight": 1.0 }
+  ]
+}

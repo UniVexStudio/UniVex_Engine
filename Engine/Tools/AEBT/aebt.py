@@ -149,6 +149,7 @@ LINUX_GLEW_REPO = ("glew", "https://github.com/Perlmint/glew-cmake.git", "glew-c
 # Rust: the engine's Rust code is one crate built into a static library (Engine/Rust/ae_rust) and linked like the
 # other third-party static libraries. Each platform's Rust target triple (Android's come from ANDROID_ABI_TRIPLES).
 RUST_CRATE_DIRECTORY = ("Engine", "Rust", "ae_rust")
+POSEDRIVE_RUST_CRATE_DIRECTORY = ("Engine", "Plugins", "Animation", "PoseDrive", "Rust")
 RUST_LIBRARY_NAME = "libae_rust.a"
 RUST_PLATFORM_TRIPLES = {"Linux": "x86_64-unknown-linux-gnu", "Windows": "x86_64-pc-windows-gnu"}
 
@@ -750,6 +751,9 @@ class EngineBuilder:
         command = [cargo, "build", "--target", triple, "--target-dir", str(target_dir)]
         if release:
             command.append("--release")
+        # PoseDrive's Rust core is linked into this same static library (one Rust runtime in the program).
+        if (self.repo_root.joinpath(*POSEDRIVE_RUST_CRATE_DIRECTORY) / "Cargo.toml").is_file():
+            command.extend(["--features", "posedrive"])
         if (crate / "Cargo.lock").is_file():
             command.append("--locked")
         env = dict(os.environ, CARGO_TERM_COLOR="never", CARGO_NET_OFFLINE="true")
@@ -1047,7 +1051,7 @@ class EngineBuilder:
 
         # C++ that calls the Rust library is compiled in only when the library was built.
         if rust_ready:
-            for name in ("RustBridge", "CoreTests"):
+            for name in ("RustBridge", "PoseDriveRuntime", "CoreTests"):
                 if name in self.modules:
                     self.modules[name].private_defs.append("AE_HAS_RUST=1")
 

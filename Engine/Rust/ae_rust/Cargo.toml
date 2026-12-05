@@ -10,6 +10,11 @@ publish = false
 crate-type = ["staticlib"]
 
 [dependencies]
+# PoseDrive's core is built into this one static library, so the engine never links two Rust runtimes.
+posedrive_core = { path = "../../Plugins/Animation/PoseDrive/Rust", optional = true }
+
+[features]
+posedrive = ["dep:posedrive_core"]
 
 [profile.dev]
 # A panic stops the process on the spot; there is no unwinding through the C++ frames above.

@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "ae_rust"
 version = "0.1.0"
+dependencies = [
+ "posedrive_core",
+]
+
+[[package]]
+name = "posedrive_core"
+version = "0.1.0"

@@ -1,0 +1,14 @@
+[package]
+name = "posedrive_core"
+version = "0.1.0"
+edition = "2021"
+description = "PoseDrive's Rust core: feature extraction and the cooked pose database, behind a plain C ABI."
+publish = false
+
+[lib]
+path = "lib.rs"
+# An rlib: it is linked into the engine's one Rust static library (see Engine/Rust/ae_rust, feature "posedrive"),
+# so the engine never links two Rust runtimes. `cargo test` here runs this crate's own tests.
+crate-type = ["rlib"]
+
+[dependencies]

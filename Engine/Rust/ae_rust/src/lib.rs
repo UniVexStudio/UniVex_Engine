@@ -14,6 +14,10 @@
 #![cfg_attr(not(test), no_std)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
+/// PoseDrive's C functions (`pd_*`) come from this crate; naming it here links it into the static library.
+#[cfg(feature = "posedrive")]
+extern crate posedrive_core;
+
 /// The version of this C interface. It goes up when a function is removed or changes meaning.
 pub const ABI_VERSION: u32 = 1;
 
