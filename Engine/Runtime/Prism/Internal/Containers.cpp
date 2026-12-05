@@ -485,6 +485,7 @@ Reply ScrollView::onPreviewMouseDown(const MouseEvent& e) {
       VScrollbar::needed(m_contentH, m_rect.h) && !overBar(e.pos)) {
     stopFling();
     m_touchArmed = true;
+    m_touchStartX = e.pos.x;
     m_touchStartY = m_touchLastY = e.pos.y;
     m_touchLastMs = Application::get().platform().nowMs();
     m_touchVelocity = 0.0f;
@@ -495,7 +496,15 @@ Reply ScrollView::onPreviewMouseDown(const MouseEvent& e) {
 Reply ScrollView::onPreviewMouseMove(const MouseEvent& e) {
   constexpr float kTouchScrollSlop = 6.0f;
   if (!m_touchArmed || m_touchDragging) return Reply::unhandled();
-  if (std::abs(e.pos.y - m_touchStartY) >= kTouchScrollSlop) {
+  const float movedX = std::abs(e.pos.x - m_touchStartX);
+  const float movedY = std::abs(e.pos.y - m_touchStartY);
+  // A finger that goes sideways belongs to what is under it (a number being scrubbed, a slider): the list only takes a
+  // drag that is mostly up or down, and lets go of one that is not, so a value dragged with a thumb is not a scroll.
+  if (movedX >= kTouchScrollSlop && movedX > movedY) {
+    m_touchArmed = false;
+    return Reply::unhandled();
+  }
+  if (movedY >= kTouchScrollSlop && movedY >= movedX * 2.0f) {
     m_touchDragging = true;
     const uint64_t now = Application::exists() ? Application::get().platform().nowMs() : 0;
     const float dy = std::clamp(e.pos.y - m_touchLastY, -kTouchScrollSlop * 4.0f, kTouchScrollSlop * 4.0f);
@@ -548,7 +557,8 @@ bool ScrollView::onMouseMove(const MouseEvent& e) {
     return true;
   }
   constexpr float kTouchScrollSlop = 6.0f;
-  if (m_touchArmed && !m_touchDragging && std::abs(e.pos.y - m_touchStartY) >= kTouchScrollSlop) {
+  if (m_touchArmed && !m_touchDragging && std::abs(e.pos.y - m_touchStartY) >= kTouchScrollSlop &&
+      std::abs(e.pos.y - m_touchStartY) >= std::abs(e.pos.x - m_touchStartX) * 2.0f) {
     m_touchDragging = true;
     m_touchLastY = e.pos.y;
     m_touchLastMs = Application::exists() ? Application::get().platform().nowMs() : 0;

@@ -3840,6 +3840,54 @@ static void testNarrowButtonClipping() {
 // The wheel and a touch drag scroll the way every scroller does: the wheel up (and a finger dragged down) shows
 // what is above, the wheel down (and a finger dragged up) shows what is below. An inspector, which is a ScrollView
 // of rows, is no exception.
+// On a touch screen a thumb dragged sideways over a number (the Transform rows of an Inspector) changes the number, and
+// the list around it does not scroll; a thumb dragged up or down scrolls the list and leaves the number alone.
+static void testTouchScrubDoesNotScroll(Application& app, TestPlatform& plat) {
+  SECTION("touch_scrub_does_not_scroll");
+  plat.single = true;
+  app.hostResize(320, 140);
+  auto list = vbox(4.0f);
+  std::vector<Ref<NumberField>> fields;
+  for (int i = 0; i < 14; ++i) {
+    auto f = make<NumberField>(10.0f, 0.1f, 2);
+    f->setFixedHeight(30.0f);
+    fields.push_back(f);
+    list->add(f);
+  }
+  auto scroll = make<ScrollView>();
+  scroll->setContent(list);
+  app.setRoot(scroll);
+  app.tick();
+  app.render();
+
+  // 1. Sideways, with a thumb's wobble up and down: the number follows the thumb, the list stays.
+  const Vec2 start = fields[0]->rect().center();
+  app.hostMouseMove(start);
+  app.hostMouseButton(start, MouseButton::Left, true);
+  Vec2 at = start;
+  for (int step = 0; step < 10; ++step) {
+    at = {at.x + 6.0f, start.y + ((step % 2) ? 9.0f : -7.0f)};   // 60 px sideways in all, 9 px of wobble
+    app.hostMouseMove(at);
+  }
+  app.hostMouseButton(at, MouseButton::Left, false);
+  CHECK(fields[0]->value() > 10.0f);
+  CHECK(scroll->scroll() == 0.0f);
+
+  // 2. Up and down, starting on a number: the list scrolls, the number keeps its value.
+  const Vec2 down = fields[2]->rect().center();
+  const float before = fields[2]->value();
+  app.hostMouseMove(down);
+  app.hostMouseButton(down, MouseButton::Left, true);
+  app.hostMouseMove({down.x + 2.0f, down.y - 20.0f});
+  app.hostMouseMove({down.x + 3.0f, down.y - 60.0f});
+  app.hostMouseButton({down.x + 3.0f, down.y - 60.0f}, MouseButton::Left, false);
+  CHECK(scroll->scroll() > 25.0f);
+  CHECK(fields[2]->value() == before);
+
+  plat.single = false;
+  app.hostResize(600, 400);
+}
+
 static void testScrollDirection(Application& app, TestPlatform& plat) {
   SECTION("scroll_direction");
   plat.single = false;
@@ -4219,6 +4267,7 @@ int main(int argc, char** argv) {
   testNarrowButtonClipping();
   testTouchScrollViewDragAndButtonCancel(app, *plat);
   testScrollDirection(app, *plat);
+  testTouchScrubDoesNotScroll(app, *plat);
   testRetinaGpuBatchAndFlingScroll(app, *plat);
   testGhostTouchAndSmoothSplitterResize(app, *plat);
   testDocking(app);
