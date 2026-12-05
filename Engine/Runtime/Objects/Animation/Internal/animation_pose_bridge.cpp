@@ -404,6 +404,7 @@ namespace {
         return outGraph.nodes.back().id;
     }
     case AnimationGraphNodeKind::TimeSeek:
+    case AnimationGraphNodeKind::SavePose:
     case AnimationGraphNodeKind::Slot:
     case AnimationGraphNodeKind::TwoBoneIK:
     case AnimationGraphNodeKind::ModifyBone:
@@ -423,6 +424,9 @@ namespace {
         outGraph.nodes.push_back(std::move(sub));
         return outGraph.nodes.back().id;
     }
+    case AnimationGraphNodeKind::UsePose:
+        // Reads a pose kept elsewhere in the graph: the core pose graph is a tree and cannot say so.
+        return 0U;
     }
     return 0U;
 }

@@ -42,10 +42,12 @@ struct InputRule final {
             return {1U, true};
         case Kind::BlendSpace1D:
         case Kind::BlendSpace2D:
+        case Kind::UsePose:
             return {0U, false};
         case Kind::LayeredBlend:
             return {2U, false};
         case Kind::TimeSeek:
+        case Kind::SavePose:
         case Kind::Slot:
         case Kind::TwoBoneIK:
         case Kind::ModifyBone:
@@ -76,6 +78,8 @@ struct InputRule final {
         case Kind::ModifyBone: return "ModifyBone";
         case Kind::LookAt: return "LookAt";
         case Kind::BlendByBool: return "BlendByBool";
+        case Kind::SavePose: return "SavePose";
+        case Kind::UsePose: return "UsePose";
     }
     return "?";
 }
@@ -122,13 +126,28 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
         if (node.id == 0U || !indexById.emplace(node.id, index).second) {
             return "node ids must be unique and non-zero";
         }
-        if (node.kind > Kind::BlendByBool || !IsNameValid(node.name)) {
+        if (node.kind > Kind::UsePose || !IsNameValid(node.name)) {
             return "a node has an invalid kind or name";
         }
         outputs += node.kind == Kind::Output ? 1U : 0U;
     }
     if (outputs != 1U) {
         return "a graph needs exactly one Output node";
+    }
+
+    std::unordered_set<std::string> savedPoses;
+    for (const AnimationGraphNode& node : nodes) {
+        const bool saves = node.kind == Kind::SavePose;
+        if (!IsNameValid(node.poseName) ||
+            (!saves && node.kind != Kind::UsePose && !node.poseName.empty())) {
+            return "a node's pose name is invalid";
+        }
+        if ((saves || node.kind == Kind::UsePose) && node.poseName.empty()) {
+            return std::string{saves ? "Save Pose" : "Use Pose"} + ": a pose name is needed";
+        }
+        if (saves && !savedPoses.insert(node.poseName).second) {
+            return "two Save Pose nodes keep the pose name \"" + node.poseName + "\"";
+        }
     }
 
     std::unordered_set<std::uint32_t> used;

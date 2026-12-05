@@ -446,6 +446,40 @@ TEST(AnimationGraphTest, StateEventsSetParametersOnEnterUpdateAndExit) {
     EXPECT_EQ(tree.parameters[3].value, 4.0F) << "Run's On Update every step";
 }
 
+TEST(AnimationGraphTest, ASavedPoseIsShownTwiceButPlaysOnce) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    // Output <- Blend2( Save "run" <- Run clip (10 m/s),  Use "run" ): both sides show the same pose.
+    AnimationGraphNode save = GraphFixture::Node(3U, Kind::SavePose, {4U});
+    save.poseName = "run";
+    AnimationGraphNode use = GraphFixture::Node(5U, Kind::UsePose);
+    use.poseName = "run";
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), GraphFixture::Node(2U, Kind::Blend2, {3U, 5U}), save,
+                  GraphFixture::ClipNode(4U, fixture.AddClip(10.0F), true, "Run"), use};
+    tree.nodes[1].value = 0.5F;
+    EXPECT_NEAR(fixture.Step(tree, 0.5F), 5.0F, 1e-3F) << "half a second of the clip, not a second's worth";
+    EXPECT_NEAR(fixture.Step(tree, 0.25F), 7.5F, 1e-3F) << "and it keeps playing once per step";
+}
+
+TEST(AnimationGraphTest, AUsePoseWithNoSavePoseShowsNothingAndTwoSavesWithOneNameAreRefused) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    AnimationGraphNode use = GraphFixture::Node(2U, Kind::UsePose);
+    use.poseName = "nothing";
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), use};
+    EXPECT_TRUE(IsAnimationGraphComponentValid(tree)) << DescribeAnimationGraphProblem(tree);
+    AnimationGraphNode a = GraphFixture::Node(3U, Kind::SavePose, {0U});
+    a.poseName = "same";
+    AnimationGraphNode b = a;
+    b.id = 4U;
+    tree.nodes.push_back(a);
+    tree.nodes.push_back(b);
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes.pop_back();
+    tree.nodes[1].poseName.clear();
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree)) << "a Use Pose needs a name";
+}
+
 TEST(AnimationGraphTest, AStatesSpeedScalesWhatItPlays) {
     GraphFixture fixture;
     AnimationGraphTransition never;

@@ -40,10 +40,11 @@ namespace {
 
 using Kind = Scene::AnimationGraphNodeKind;
 
-constexpr std::array<Kind, 16> kAddableKinds{Kind::Clip,       Kind::Blend2,      Kind::BlendSpace1D, Kind::BlendSpace2D,
+constexpr std::array<Kind, 18> kAddableKinds{Kind::Clip,       Kind::Blend2,      Kind::BlendSpace1D, Kind::BlendSpace2D,
                                                 Kind::Select,     Kind::BlendByBool, Kind::Additive,     Kind::LayeredBlend,
                                                 Kind::OneShot,    Kind::TimeScale,   Kind::TimeSeek,     Kind::StateMachine,
-                                                Kind::Slot,       Kind::TwoBoneIK,   Kind::ModifyBone,   Kind::LookAt};
+                                                Kind::Slot,       Kind::TwoBoneIK,   Kind::ModifyBone,   Kind::LookAt,
+                                                Kind::SavePose,   Kind::UsePose};
 
 [[nodiscard]] prism::Slot CentreSlot() {
     return prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center};
@@ -308,6 +309,8 @@ prism::BlueprintNode EditorAnimGraphPanel::MakeNode(const Node& node) const {
         case Kind::ModifyBone: n.icon = prism::Icon::ModifyBone; break;
         case Kind::LookAt: n.icon = prism::Icon::LookAt; break;
         case Kind::BlendByBool: n.icon = prism::Icon::BlendByBool; break;
+        case Kind::SavePose:
+        case Kind::UsePose: n.icon = prism::Icon::AnimClipNode; break;
     }
     // A State Machine's inputs are its states: they are opened, not wired, so it shows none.
     for (std::size_t slot = 0U; slot < node.inputs.size() && node.kind != Kind::StateMachine; ++slot) {

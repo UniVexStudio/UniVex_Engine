@@ -1385,6 +1385,12 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     blend.nodes[1].sync = true; // round-trips even where it has no effect
     blend.nodes.push_back(machine);
     // The later kinds' own fields, on loose objects (a graph half-built is still saved).
+    AnimationGraphNode savedPose;
+    savedPose.id = 9U;
+    savedPose.kind = AnimationGraphNodeKind::SavePose;
+    savedPose.inputs = {0U};
+    savedPose.poseName = "kept pose";
+    blend.nodes.push_back(savedPose);
     AnimationGraphNode space;
     space.id = 4U;
     space.kind = AnimationGraphNodeKind::BlendSpace2D;

@@ -81,6 +81,12 @@ enum class AnimationGraphNodeKind : std::uint8_t {
     /// Plays the first input while the Bool `parameter` is true, the second while it is false,
     /// fading over `fadeSeconds` toward true and `fadeBackSeconds` back.
     BlendByBool,
+    /// Passes its input through and keeps the pose under the name `poseName`, so any number of Use
+    /// Pose nodes (in this graph or in a state's graph) can show the same pose without a second wire.
+    SavePose,
+    /// Shows the pose a Save Pose node with the same `poseName` kept. No inputs. The pose is made
+    /// once per step, at the weight of whoever asks first.
+    UsePose,
 };
 
 /// Where a Two Bone IK's effector or a Look At's target comes from.
@@ -382,6 +388,8 @@ struct AnimationGraphNode final {
     /// OneShot: seconds to fade back out at the shot's end (`fadeSeconds` is the fade in).
     /// Negative: the same as the fade in.
     float fadeOutSeconds = -1.0F;
+    /// SavePose: the name the pose is kept under. UsePose: the name it looks for.
+    std::string poseName;
     /// OneShot: fires again on its own, `autoRestartDelaySeconds` after each shot ends.
     bool autoRestart = false;
     float autoRestartDelaySeconds = 1.0F;

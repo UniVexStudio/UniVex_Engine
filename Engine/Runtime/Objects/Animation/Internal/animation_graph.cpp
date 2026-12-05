@@ -146,7 +146,7 @@ public:
     Evaluator(AnimationGraphComponent& tree, const AnimationClipResolver& clips,
                  const Skeleton3DComponent* const skeleton, const AnimationDriverComponent& mixer)
         : m_tree(tree), m_clips(clips), m_skeleton(skeleton), m_mixer(mixer),
-          m_visiting(tree.nodes.size(), 0U), m_resetVisited(tree.nodes.size(), 0U) {
+          m_visiting(tree.nodes.size(), 0U), m_resetVisited(tree.nodes.size(), 0U), m_poseCache(tree.nodes.size()) {
         for (std::size_t index = 0U; index < tree.nodes.size(); ++index) {
             m_indexById.emplace(tree.nodes[index].id, index);
         }
@@ -214,6 +214,37 @@ public:
                 return EvaluateLookAt(node, deltaSeconds, weight, phase);
             case Kind::BlendByBool:
                 return EvaluateBlendByBool(node, state, deltaSeconds, weight, phase);
+            case Kind::SavePose:
+                return EvaluateSavePose(index, node, deltaSeconds, weight, phase);
+            case Kind::UsePose:
+                return EvaluateUsePose(node, deltaSeconds, weight, phase);
+        }
+        return {};
+    }
+
+    /// Save Pose: its input passes through, and the result is kept for the rest of the step so every
+    /// Use Pose (and the wire out of it) shows the same pose without the input playing twice.
+    [[nodiscard]] Result EvaluateSavePose(const std::size_t index, const AnimationGraphNode& node,
+                                               const float deltaSeconds, const float weight,
+                                               const std::optional<float> phase) {
+        if (index < m_poseCache.size() && m_poseCache[index].has_value()) {
+            return *m_poseCache[index];
+        }
+        Result result = EvaluateInput(node, 0U, deltaSeconds, weight, phase);
+        if (index < m_poseCache.size()) {
+            m_poseCache[index] = result;
+        }
+        return result;
+    }
+
+    /// Use Pose: the pose of the Save Pose node with its name; nothing when there is none.
+    [[nodiscard]] Result EvaluateUsePose(const AnimationGraphNode& node, const float deltaSeconds, const float weight,
+                                              const std::optional<float> phase) {
+        for (std::size_t index = 0U; index < m_tree.nodes.size(); ++index) {
+            const AnimationGraphNode& saved = m_tree.nodes[index];
+            if (saved.kind == Kind::SavePose && saved.poseName == node.poseName) {
+                return Evaluate(index, deltaSeconds, weight, phase);
+            }
         }
         return {};
     }
@@ -1300,6 +1331,8 @@ private:
     std::unordered_map<std::size_t, std::vector<float>> m_masks;
     std::vector<std::uint8_t> m_visiting;
     std::vector<std::uint8_t> m_resetVisited;
+    /// Save Pose results made this step, by node index.
+    std::vector<std::optional<Result>> m_poseCache;
 };
 
 [[nodiscard]] std::uint64_t ComputeAnimationGraphTopologyHash(const AnimationGraphComponent& tree) noexcept {

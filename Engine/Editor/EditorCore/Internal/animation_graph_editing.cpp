@@ -79,6 +79,8 @@ const char* AnimationGraphKindLabel(const Kind kind) noexcept {
         case Kind::ModifyBone: return "Modify Bone";
         case Kind::LookAt: return "Look At";
         case Kind::BlendByBool: return "Blend by Bool";
+        case Kind::SavePose: return "Save Pose";
+        case Kind::UsePose: return "Use Pose";
     }
     return "?";
 }
@@ -107,6 +109,9 @@ const char* AnimationGraphKindHelp(const Kind kind) noexcept {
         case Kind::ModifyBone: return "Moves, turns and scales one bone, on top of the pose or instead of it.";
         case Kind::LookAt: return "Turns one bone to face a target, no further than its clamp - a head following the camera.";
         case Kind::BlendByBool: return "Plays True while a Bool is on and False while it is off, fading between them.";
+        case Kind::SavePose:
+            return "Passes its pose on and keeps it under a name, so Use Pose nodes - here or inside a state - can show the same pose.";
+        case Kind::UsePose: return "Shows the pose a Save Pose node with the same name kept, without a second wire.";
     }
     return "";
 }
@@ -193,6 +198,26 @@ std::uint32_t AddAnimationGraphNode(std::vector<AnimationGraphNode>& nodes, cons
         case Kind::BlendByBool:
             added.inputs = {0U, 0U};
             break;
+        case Kind::SavePose: {
+            added.inputs = {0U};
+            std::uint32_t number = 1U;
+            const auto taken = [&nodes](const std::string& name) {
+                return std::ranges::any_of(nodes, [&name](const AnimationGraphNode& other) {
+                    return other.kind == Kind::SavePose && other.poseName == name;
+                });
+            };
+            while (taken("Pose " + std::to_string(number))) {
+                ++number;
+            }
+            added.poseName = "Pose " + std::to_string(number);
+            break;
+        }
+        case Kind::UsePose: {
+            // The first pose kept, so a new one shows something at once.
+            const auto saved = std::ranges::find(nodes, Kind::SavePose, &AnimationGraphNode::kind);
+            added.poseName = saved != nodes.end() ? saved->poseName : std::string{"Pose 1"};
+            break;
+        }
         default:
             break;
     }
@@ -719,6 +744,8 @@ std::optional<AnimationNodeParameter> NodeParameterOf(const Kind kind) {
         case Kind::LookAt:
         case Kind::ModifyBone: return AnimationNodeParameter{&N::alphaParameter, Type::Float};
         case Kind::Output:
+        case Kind::SavePose:
+        case Kind::UsePose:
         case Kind::Slot: break;
     }
     return std::nullopt;

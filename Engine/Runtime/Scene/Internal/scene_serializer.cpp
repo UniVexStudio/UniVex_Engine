@@ -605,6 +605,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"space", static_cast<std::uint8_t>(object.space)},
                          {"clampDegrees", object.clampDegrees},
                          {"alphaParameter", object.alphaParameter},
+                         {"poseName", object.poseName},
                          {"fadeBackSeconds", object.fadeBackSeconds},
                          {"startSeconds", object.startSeconds},
                          {"fadeOutSeconds", object.fadeOutSeconds},
@@ -805,6 +806,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             object.space = static_cast<AnimationBoneSpace>(item.value("space", std::uint8_t{0}));
             object.clampDegrees = item.value("clampDegrees", 180.0F);
             object.alphaParameter = item.value("alphaParameter", std::string{});
+            object.poseName = item.value("poseName", std::string{});
             object.fadeBackSeconds = item.value("fadeBackSeconds", 0.2F);
             object.startSeconds = item.value("startSeconds", 0.0F);
             object.fadeOutSeconds = item.value("fadeOutSeconds", -1.0F);

@@ -57,6 +57,8 @@ constexpr float kRow = 25.0F;
         case Kind::Select: return 4U;
         case Kind::BlendSpace2D: return 6U;
         case Kind::BlendByBool: return 2U;
+        case Kind::SavePose:
+        case Kind::UsePose: return 1U;
         case Kind::LookAt:
         case Kind::TwoBoneIK:
         case Kind::ModifyBone: return 6U;
@@ -126,6 +128,8 @@ std::string EditorAnimGraphPanel::Summary(const Node& node) {
         case Kind::ModifyBone:
         case Kind::LookAt: return node.bones.empty() ? std::string{} : node.bones.front();
         case Kind::BlendByBool: return node.parameter.empty() ? std::string{} : "by " + node.parameter;
+        case Kind::SavePose:
+        case Kind::UsePose: return node.poseName;
         case Kind::Output: return {};
     }
     return {};
@@ -572,6 +576,51 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
                 });
             };
             body->add(Row("", pair(open("Open States"), addState)));
+            break;
+        }
+        case Kind::SavePose: {
+            auto name = prism::make<prism::TextInput>(node.poseName, "Pose name");
+            name->setTooltip("Use Pose nodes find this pose by this name; no two Save Pose nodes may share one");
+            name->onCommit = [this, id](const std::string& to) {
+                const Scene::AnimationGraphComponent* const graph = GraphPtr();
+                const bool taken = graph != nullptr && std::ranges::any_of(graph->nodes, [&](const Node& other) {
+                    return other.id != id && other.kind == Kind::SavePose && other.poseName == to;
+                });
+                if (!to.empty() && !taken) {
+                    EditNode(id, [&to](Node& n) { n.poseName = to; });
+                }
+            };
+            body->add(Row("Name", name));
+            break;
+        }
+        case Kind::UsePose: {
+            std::vector<std::string> names;
+            if (const Scene::AnimationGraphComponent* const graph = GraphPtr(); graph != nullptr) {
+                for (const Node& other : graph->nodes) {
+                    if (other.kind == Kind::SavePose) {
+                        names.push_back(other.poseName);
+                    }
+                }
+            }
+            int picked = -1;
+            for (std::size_t i = 0U; i < names.size(); ++i) {
+                if (names[i] == node.poseName) {
+                    picked = static_cast<int>(i);
+                }
+            }
+            if (picked < 0) {
+                names.push_back(node.poseName + " (missing)");
+                picked = static_cast<int>(names.size()) - 1;
+            }
+            auto pose = prism::make<prism::ComboBox>(names, picked);
+            const std::vector<std::string> listed = names;
+            pose->onChange = [this, id, listed](const int i) {
+                if (i >= 0 && static_cast<std::size_t>(i) < listed.size() && listed[static_cast<std::size_t>(i)].find(" (missing)") == std::string::npos) {
+                    const std::string chosen = listed[static_cast<std::size_t>(i)];
+                    EditNode(id, [chosen](Node& n) { n.poseName = chosen; });
+                }
+            };
+            body->add(Row("Pose", pose));
             break;
         }
         case Kind::BlendByBool: {
