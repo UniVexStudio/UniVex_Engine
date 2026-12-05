@@ -727,6 +727,21 @@ const std::vector<EditorSettingBinding>& Editor::GetSettingBindings() {
              editor.m_extendedPreferences.uiAnimationSpeed = std::get<double>(value);
              return true;
          }},
+        {Config::MakeEnumSetting(SettingKey(Id::kPreviewBackgroundMode), 0,
+                                    {{0, "Studio Light"}, {1, "Neutral Grey"}, {2, "Dark"}, {3, "Follow Theme"}, {4, "Custom"}},
+                                    "Preview Background", "Editor/Preview"),
+         [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.previewBackgroundMode; },
+         [](Editor& editor, const SettingValue& value) {
+             editor.m_extendedPreferences.previewBackgroundMode = std::get<std::int64_t>(value);
+             return true;
+         }},
+        {Config::MakeColorSetting(SettingKey(Id::kPreviewBackgroundColor), SettingColor{0.85F, 0.86F, 0.88F, 1.0F},
+                                     false, "Preview Custom Background", "Editor/Preview"),
+         [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.previewBackgroundColor; },
+         [](Editor& editor, const SettingValue& value) {
+             editor.m_extendedPreferences.previewBackgroundColor = std::get<SettingColor>(value);
+             return true;
+         }},
         {Config::MakeBoolSetting(SettingKey(Id::kReduceMotion), false, "Reduce Motion", "Editor/Interface"),
          [](const Editor& editor) -> SettingValue { return editor.m_extendedPreferences.reduceMotion; },
          [](Editor& editor, const SettingValue& value) {

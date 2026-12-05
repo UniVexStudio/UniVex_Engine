@@ -8,6 +8,8 @@
 #include "editor_asset_thumbnail.h"
 #include "editor_host.h"
 #include "editor_layout_store.h"
+#include "editor_preview_background.h"
+#include "editor_settings.h"
 #include "editor_ui_assets.h"
 #include "editor_ui_scale.h"
 #include "material_asset.h"
@@ -171,8 +173,15 @@ public:
         invalidate();
     }
     prism::Vec2 measure(prism::Vec2 available) override { return m_desired = constrain({std::min(available.x, 200.0F), 200.0F}); }
+    /// What the picture is shown in front of (the render is see-through where nothing is drawn).
+    void setBackdrop(const prism::Color colour) {
+        if (m_backdrop.rgb() != colour.rgb() || m_backdrop.a != colour.a) {
+            m_backdrop = colour;
+            invalidate();
+        }
+    }
     void paint(prism::Canvas& c) override {
-        c.fillRect(rect(), prism::theme().window);
+        c.fillRect(rect(), m_backdrop);
         if (m_width > 0 && m_height > 0 && m_pixels.size() == static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height)) {
             c.blitBlend(m_pixels.data(), m_width, m_height, m_width, rect());
         }
@@ -214,6 +223,7 @@ public:
     prism::Cursor cursor() const override { return prism::Cursor::SizeAll; }
 
 private:
+    prism::Color m_backdrop = prism::theme().window;
     bool m_drag = false;
     prism::Vec2 m_last;
     std::vector<std::uint32_t> m_pixels;
@@ -273,6 +283,7 @@ struct EditorMaterialGraphEditor::Impl final {
     prism::Ref<DocumentTab> tab;
     prism::Ref<prism::TabView> tabs;
     prism::Ref<PixelPreview> previewView;
+    prism::Ref<prism::ComboBox> previewBackdropCombo;
     /// The live preview: a sphere drawn with the graph's own surface, re-drawn when the code or the size changes.
     std::size_t previewCodeHash = 0U;
     int previewWidth = 0;
@@ -1029,7 +1040,19 @@ struct EditorMaterialGraphEditor::Impl final {
             shapeRow->add(zoomOut, CentreSlot());
             shapeRow->add(zoomIn, CentreSlot());
             shapeRow->add(reset, CentreSlot());
+            // What the picture sits in front of: a setting of the editor (Preferences > Editor/Preview), chosen here too.
+            auto backdrop = prism::make<prism::ComboBox>(PreviewBackgroundNames(), static_cast<int>(editor.m_extendedPreferences.previewBackgroundMode));
+            backdrop->setTooltip("Preview background");
+            backdrop->onChange = [this](const int mode) {
+                static_cast<void>(editor.SetEditorSetting(EditorSettingId::kPreviewBackgroundMode, static_cast<std::int64_t>(mode)));
+            };
+            previewBackdropCombo = backdrop;
             previewPane->add(shapeRow);
+            auto backdropRow = prism::hbox(6.0F);
+            backdropRow->setPadding(prism::Margin(6.0F, 0.0F, 6.0F, 4.0F));
+            backdropRow->add(prism::make<prism::Label>("Background", prism::FontRole::Small), CentreSlot());
+            backdropRow->add(backdrop, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+            previewPane->add(backdropRow);
             previewPane->add(previewView, prism::Slot{1.0F});
         }
         auto side = prism::make<prism::Splitter>(prism::Orientation::Vertical);
@@ -1347,6 +1370,21 @@ void EditorMaterialGraphEditor::Frame() {
         return;
     }
     m_host.App().runInWindow(m_window, [this] { m_impl->Refresh(); });
+    if (m_impl->previewView) {
+        // The backdrop follows the setting (and the theme) at once, with no new render: the picture is see-through.
+        const EditorExtendedPreferences& preferences = m_editor.m_extendedPreferences;
+        const prism::Color window = prism::theme().window;
+        const std::array<float, 3> shown = ResolvePreviewBackground(
+            preferences.previewBackgroundMode,
+            {preferences.previewBackgroundColor.r, preferences.previewBackgroundColor.g, preferences.previewBackgroundColor.b},
+            {static_cast<float>(window.r) / 255.0F, static_cast<float>(window.g) / 255.0F, static_cast<float>(window.b) / 255.0F});
+        const auto channel = [](const float v) { return static_cast<std::uint8_t>(std::clamp(v, 0.0F, 1.0F) * 255.0F + 0.5F); };
+        prism::Color backdrop;   // the author's choice of a preview backdrop, not a theme colour
+        backdrop.r = channel(shown[0]);
+        backdrop.g = channel(shown[1]);
+        backdrop.b = channel(shown[2]);
+        m_impl->previewView->setBackdrop(backdrop);
+    }
     if (m_impl->previewView && m_impl->previewView->visible()) {
         const prism::Rect rect = m_impl->previewView->rect();
         if (rect.w >= 8.0F && rect.h >= 8.0F) {
