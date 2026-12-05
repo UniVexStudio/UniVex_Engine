@@ -57,12 +57,20 @@ env:
   # official repository only. In a fork it is always false, so a fork never takes the release path.
   IS_RELEASE: ${{ github.repository == 'WestwardStudio/Afterlight_Engine' && github.repository_owner == 'WestwardStudio' && github.event.repository.fork == false && ((github.event_name == 'push' && github.ref == 'refs/heads/master') || startsWith(github.ref, 'refs/tags/v')) }}
 
+# One run per change: a pull request is checked by its pull_request run alone; a push is checked only on
+# master (the development build) and on version tags. A branch without a pull request is not built.
+# To try one test quickly, run this workflow by hand (Actions > CI > Run workflow) with a gtest filter.
 on:
   push:
-    branches: ['**']
+    branches: [master]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      gtest_filter:
+        description: 'Run only the AETests matching this gtest filter (e.g. *AScopeLens*). Empty runs everything.'
+        required: false
+        default: ''
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref }}
@@ -201,10 +209,12 @@ jobs:
           PY
 
       - name: Test
+        env:
+          GTEST_FILTER: ${{ github.event.inputs.gtest_filter }}
         run: |
           set -o pipefail
           status=0
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.aebt/bin/Linux/${{ matrix.mode }}/AETests 2>&1 | tee test-output.txt || status=$?
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a ./.aebt/bin/Linux/${{ matrix.mode }}/AETests ${GTEST_FILTER:+--gtest_filter="$GTEST_FILTER"} 2>&1 | tee test-output.txt || status=$?
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
