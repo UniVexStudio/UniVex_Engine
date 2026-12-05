@@ -1358,7 +1358,7 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     machine.kind = AnimationGraphNodeKind::StateMachine;
     machine.name = "Locomotion";
     machine.position = Math::Vector2{12.0F, -4.0F};
-    machine.inputs = {2U, 0U};
+    machine.inputs = {2U, 0U, 0U};
     AnimationGraphTransition transition;
     transition.fromState = kAnyAnimationState;
     transition.toState = 1U;
@@ -1383,7 +1383,8 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     machine.stateSettings = {AnimationStateSettings{AnimationStateKind::State, 1.5F,
                                                     {AnimationStateEvent{AnimationStateEventWhen::OnExit,
                                                                          AnimationStateEventAction::Fire, "jump", 1.0F}}},
-                             AnimationStateSettings{AnimationStateKind::Conduit, 1.0F, {}}};
+                             AnimationStateSettings{AnimationStateKind::Conduit, 1.0F, {}},
+                             AnimationStateSettings{AnimationStateKind::Alias, 1.0F, {}, {0U}}};
     machine.entryPosition = Math::Vector2{-300.0F, 10.0F};
     machine.anyPosition = Math::Vector2{-300.0F, 90.0F};
     blend.nodes[0].inputs = {3U};

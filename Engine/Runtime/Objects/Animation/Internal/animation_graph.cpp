@@ -3,6 +3,7 @@
 #include "animation_graph.h"
 
 #include "conformed_playback.h"
+#include "state_machine_alias.h"
 #include "state_machine_conduit.h"
 #include "state_machine_events.h"
 #include "state_machine_transition_rule.h"
@@ -899,8 +900,7 @@ private:
         for (std::size_t index = 0U; index < node.transitions.size(); ++index) {
             std::optional<AnimationGraphTransition> shared;
             const AnimationGraphTransition& transition = ResolveAnimationTransition(node, node.transitions[index], shared);
-            const bool fromHere =
-                transition.fromState == kAnyAnimationState || transition.fromState == state.activeState;
+            const bool fromHere = AnimationTransitionLeavesFrom(node, transition.fromState, state.activeState);
             if (!fromHere || transition.toState == state.activeState || !TransitionReady(transition, result)) {
                 continue;
             }

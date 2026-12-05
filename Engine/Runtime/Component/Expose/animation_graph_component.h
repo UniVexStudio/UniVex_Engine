@@ -276,6 +276,9 @@ struct AnimationBlendPoint final {
 enum class AnimationStateKind : std::uint8_t {
     State = 0,
     Conduit,
+    /// Plays nothing: one box that stands for the states in `aliasOf`. A transition leaving the alias
+    /// can be taken from any of them, so one arrow does the work of several. Nothing moves into it.
+    Alias,
 };
 
 /// When a state runs one of its events.
@@ -313,6 +316,8 @@ struct AnimationStateSettings final {
     /// Playback rate of what the state plays, on top of the clips' own (1 normal, 0 freezes).
     float speed = 1.0F;
     std::vector<AnimationStateEvent> events;
+    /// Alias: the states (slots) it stands for.
+    std::vector<std::uint32_t> aliasOf;
 
     [[nodiscard]] bool operator==(const AnimationStateSettings&) const = default;
 };

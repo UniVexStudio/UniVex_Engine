@@ -501,6 +501,53 @@ TEST(AnimationGraphTest, ASharedRuleSuppliesTheConditionsAndFadeOfEveryTransitio
     EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
 }
 
+TEST(AnimationGraphTest, AnAliasLetsOneArrowLeaveSeveralStates) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    tree.parameters = {AnimationParameter{"hit", AnimationParameterType::Trigger, 0.0F}};
+    // 0 Idle, 1 Walk, 2 Stagger, 3 Alias(Idle, Walk). One arrow from the alias to Stagger.
+    AnimationGraphNode machine = GraphFixture::Node(2U, Kind::StateMachine, {3U, 4U, 5U, 0U});
+    machine.stateSettings.resize(4U);
+    machine.stateSettings[3].kind = AnimationStateKind::Alias;
+    machine.stateSettings[3].aliasOf = {0U, 1U};
+    AnimationGraphTransition flinch;
+    flinch.fromState = 3U;
+    flinch.toState = 2U;
+    flinch.fadeSeconds = 0.0F;
+    flinch.conditions = {AnimationTransitionCondition{AnimationCondition::Triggered, "hit", 0.0F}};
+    AnimationGraphTransition recover;
+    recover.fromState = 2U;
+    recover.toState = 1U;
+    recover.fadeSeconds = 0.0F;
+    recover.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "never", 0.0F}};
+    machine.transitions = {flinch, recover};
+    machine.entryState = 1U; // Walk
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), machine,
+                  GraphFixture::ClipNode(3U, fixture.AddClip(0.0F), true, "Idle"),
+                  GraphFixture::ClipNode(4U, fixture.AddClip(2.0F), true, "Walk"),
+                  GraphFixture::ClipNode(5U, fixture.AddClip(0.0F), true, "Stagger")};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Walk");
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "hit", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Stagger") << "from Walk, which the alias stands for";
+    // Stagger is not in the alias: the arrow does not apply there.
+    tree.nodes[1].transitions[1].conditions.clear();
+    tree.nodes[1].transitions[1].enabled = false;
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "hit", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Stagger");
+    // Nothing may move into an alias; an alias that stands for a conduit or itself is refused.
+    tree.nodes[1].transitions[1].toState = 3U;
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes[1].transitions[1].toState = 1U;
+    tree.nodes[1].stateSettings[3].aliasOf = {3U};
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree));
+    tree.nodes[1].stateSettings[3].aliasOf = {0U};
+    tree.nodes[1].entryState = 3U;
+    EXPECT_FALSE(IsAnimationGraphComponentValid(tree)) << "the entry state must be a plain state";
+}
+
 TEST(AnimationGraphTest, AStatesSpeedScalesWhatItPlays) {
     GraphFixture fixture;
     AnimationGraphTransition never;

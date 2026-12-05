@@ -48,7 +48,7 @@ public:
 private:
     void CancelDrag();
     /// The Select / State / Link / Delete / Open buttons across the top: every action a tap, no double-click or Shift.
-    static constexpr int kToolCount = 6;
+    static constexpr int kToolCount = 7;
     [[nodiscard]] prism::Rect ToolRect(int tool) const noexcept;
     [[nodiscard]] int ToolAt(prism::Vec2 screen) const noexcept;
     void PaintTools(prism::Canvas& c);
@@ -75,7 +75,7 @@ private:
     /// Near a state's border (where a drag makes a transition) rather than inside it.
     [[nodiscard]] bool OnEdge(const Scene::AnimationGraphNode& machine, int box, prism::Vec2 screen) const;
     void AddState(Math::Vector2 world, Asset::AssetGuid clip);
-    void AddConduit(Math::Vector2 world);
+    void AddConduit(Math::Vector2 world, bool alias);
     void DeletePicked();
     void OpenState(std::size_t slot);
 

@@ -5,6 +5,8 @@
 #include "editor_anim_graph_panel.h"
 
 #include "animation_graph_editing.h"
+#include "state_machine_alias.h"
+#include "state_machine_events.h"
 #include "state_machine_conduit.h"
 #include "state_machine_transition_rule.h"
 
@@ -227,6 +229,10 @@ std::string StateMachineView::StateDetail(const Node& machine, const std::size_t
     if (Scene::IsAnimationConduit(machine, static_cast<std::uint32_t>(slot))) {
         return "Conduit";
     }
+    if (Scene::IsAnimationAlias(machine, static_cast<std::uint32_t>(slot))) {
+        const std::size_t count = Scene::AnimationStateSettingsOf(machine, static_cast<std::uint32_t>(slot)).aliasOf.size();
+        return count == 1U ? "Alias of 1 state" : "Alias of " + std::to_string(count) + " states";
+    }
     if (machine.inputs[slot] == 0U) {
         return {};
     }
@@ -369,7 +375,8 @@ void StateMachineView::paint(prism::Canvas& c) {
         const bool picked = v.pickedState == static_cast<int>(slot);
         const float radius = 6.0F * v.stateZoom;
         c.shadow(r, radius, 6, prism::Color(0, 0, 0, 90));
-        const bool conduit = Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot));
+        const bool conduit = Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot)) ||
+                             Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(slot));
         c.fillRoundRect(r, conduit ? r.h * 0.5F : radius, active ? prism::Color(48, 86, 138) : (conduit ? t.control : kStateColor));
         if (!conduit) {
             c.fillRoundRect(prism::Rect{r.x, r.y, 5.0F * v.stateZoom, r.h}, radius, active ? kActiveColor : prism::Color(110, 120, 180));
@@ -409,6 +416,7 @@ void StateMachineView::paint(prism::Canvas& c) {
                        : tool == 3 ? "Tap a state or an arrow to delete it"
                        : tool == 4 ? "Tap a state to open the graph it plays"
                        : tool == 5 ? "Tap empty space to add a conduit: a stop on the way, so many moves can share one set of conditions"
+                       : tool == 6 ? "Tap empty space to add an alias: one box that stands for several states, so one arrow leaves them all"
                                    : "Drag a state to move it   |   Drag from its edge to another state: a transition   |   Double-click: open it";
     c.fillRect(prism::Rect{m_rect.x, m_rect.bottom() - 24.0F, m_rect.w, 24.0F}, prism::Color(18, 20, 24, 210));
     c.textIn(*t.small, prism::Rect{m_rect.x + 10.0F, m_rect.bottom() - 24.0F, m_rect.w - 20.0F, 24.0F}, hint, prism::Color(160, 168, 184));
@@ -416,7 +424,11 @@ void StateMachineView::paint(prism::Canvas& c) {
 }
 
 prism::Rect StateMachineView::ToolRect(const int tool) const noexcept {
-    return prism::Rect{m_rect.x + 10.0F + static_cast<float>(tool) * 80.0F, m_rect.y + 6.0F, 76.0F, 24.0F};
+    // Eight to a row where there is room, otherwise as many as fit, wrapping onto the next row.
+    const int perRow = std::clamp(static_cast<int>((m_rect.w - 20.0F) / 80.0F), 1, kToolCount);
+    const int row = tool / perRow;
+    const int column = tool % perRow;
+    return prism::Rect{m_rect.x + 10.0F + static_cast<float>(column) * 80.0F, m_rect.y + 6.0F + static_cast<float>(row) * 30.0F, 76.0F, 24.0F};
 }
 
 int StateMachineView::ToolAt(const prism::Vec2 screen) const noexcept {
@@ -430,9 +442,9 @@ int StateMachineView::ToolAt(const prism::Vec2 screen) const noexcept {
 
 void StateMachineView::PaintTools(prism::Canvas& c) {
     const prism::Theme& t = prism::theme();
-    static constexpr const char* kNames[kToolCount] = {"Select", "State", "Link", "Delete", "Open", "Conduit"};
+    static constexpr const char* kNames[kToolCount] = {"Select", "State", "Link", "Delete", "Open", "Conduit", "Alias"};
     static constexpr prism::Icon kIcons[kToolCount] = {prism::Icon::Select, prism::Icon::Plus, prism::Icon::ChevronRight, prism::Icon::Trash,
-                                                       prism::Icon::Open, prism::Icon::NodeTransition};
+                                                       prism::Icon::Open, prism::Icon::NodeTransition, prism::Icon::NodeTransition};
     const int current = m_panel.m_editor.m_animGraph.stateTool;
     for (int tool = 0; tool < kToolCount; ++tool) {
         const prism::Rect r = ToolRect(tool);
@@ -510,7 +522,13 @@ bool StateMachineView::onMouseDown(const prism::MouseEvent& e) {
             break;
         case 5:   // add a conduit where the tap lands
             if (box == kNone && transition < 0) {
-                AddConduit(ToWorld(e.pos));
+                AddConduit(ToWorld(e.pos), false);
+                return true;
+            }
+            break;
+        case 6:   // add an alias where the tap lands
+            if (box == kNone && transition < 0) {
+                AddConduit(ToWorld(e.pos), true);
                 return true;
             }
             break;
@@ -692,8 +710,9 @@ void StateMachineView::OpenState(const std::size_t slot) {
     if (machine == nullptr || slot >= machine->inputs.size()) {
         return;
     }
-    if (Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot))) {
-        // A conduit plays nothing: there is no graph to open, so show its settings.
+    if (Scene::IsAnimationConduit(*machine, static_cast<std::uint32_t>(slot)) ||
+        Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(slot))) {
+        // A conduit and an alias play nothing: there is no graph to open, so show its settings.
         m_panel.m_editor.m_animGraph.pickedState = static_cast<int>(slot);
         m_panel.m_editor.m_animGraph.pickedTransition = -1;
         m_panel.m_sideDirty = true;
@@ -703,7 +722,7 @@ void StateMachineView::OpenState(const std::size_t slot) {
     m_panel.OpenStateGraph(machine->id, static_cast<std::uint32_t>(slot));
 }
 
-void StateMachineView::AddConduit(const Math::Vector2 at) {
+void StateMachineView::AddConduit(const Math::Vector2 at, const bool alias) {
     const Node* machine = Machine();
     if (machine == nullptr) {
         return;
@@ -711,7 +730,8 @@ void StateMachineView::AddConduit(const Math::Vector2 at) {
     const std::uint32_t id = machine->id;
     std::optional<std::size_t> added;
     m_panel.Edit([&](Scene::AnimationGraphComponent& g) {
-        added = AddAnimationConduit(g.nodes, id, Math::Vector2{at.x - kStateW * 0.5F, at.y - kStateH * 0.5F});
+        const Math::Vector2 corner{at.x - kStateW * 0.5F, at.y - kStateH * 0.5F};
+        added = alias ? AddAnimationAlias(g.nodes, id, corner) : AddAnimationConduit(g.nodes, id, corner);
     });
     Editor::AnimationGraphViewState& v = m_panel.m_editor.m_animGraph;
     v.pickedState = added.has_value() ? static_cast<int>(*added) : -1;
@@ -832,7 +852,7 @@ void StateMachineView::ShowMenu(const prism::Vec2 at, const int box, const int t
         items.push_back(prism::MenuItem::Item("Add Transition...", [this, box] { BeginTransition(box); }, "Drag from edge", prism::Icon::NodeTransition));
         std::vector<prism::MenuItem> targets;
         for (std::size_t other = 0U; other < machine->inputs.size(); ++other) {
-            if (other == slot) {
+            if (other == slot || Scene::IsAnimationAlias(*machine, static_cast<std::uint32_t>(other))) {
                 continue;
             }
             targets.push_back(prism::MenuItem::Item(StateName(*machine, other), [this, id, slot, other] {

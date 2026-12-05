@@ -138,6 +138,16 @@ bool RemoveAnimationTransitionRule(std::vector<Scene::AnimationGraphNode>& nodes
 std::optional<std::size_t> AddAnimationConduit(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
                                                   Math::Vector2 position);
 
+/// Adds an alias state at `position`: one box standing for several states, so a transition leaving it
+/// can be taken from any of them. Returns its slot, or nothing when full.
+std::optional<std::size_t> AddAnimationAlias(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                                Math::Vector2 position);
+
+/// Makes `member` (a plain state) one of the states alias `alias` stands for, or not. False for a bad
+/// machine, an `alias` that is not an alias, or a `member` that is not a plain state.
+bool SetAnimationAliasMember(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t alias,
+                                std::uint32_t member, bool on);
+
 /// Sets how fast state `slot` plays (0 freezes it). False for a bad machine or slot, or a speed
 /// that is negative, not finite or above the maximum.
 bool SetAnimationStateSpeed(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,

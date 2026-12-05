@@ -276,10 +276,20 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
                 return label + ": more state settings than states";
             }
             for (const AnimationStateSettings& settings : node.stateSettings) {
-                if (settings.kind > AnimationStateKind::Conduit || !IsFiniteNonNegative(settings.speed) ||
+                if (settings.kind > AnimationStateKind::Alias || !IsFiniteNonNegative(settings.speed) ||
                     settings.speed > kMaximumAnimationStateSpeed ||
                     settings.events.size() > kMaximumAnimationStateEvents) {
                     return label + ": a state's settings are invalid";
+                }
+                if (settings.kind != AnimationStateKind::Alias && !settings.aliasOf.empty()) {
+                    return label + ": only an alias stands for other states";
+                }
+                for (const std::uint32_t member : settings.aliasOf) {
+                    const bool plain = member < node.inputs.size() &&
+                                       (member >= node.stateSettings.size() || node.stateSettings[member].kind == AnimationStateKind::State);
+                    if (!plain || settings.aliasOf.size() > node.inputs.size()) {
+                        return label + ": an alias stands for a state that is missing, or is not a plain state";
+                    }
                 }
                 for (const AnimationStateEvent& event : settings.events) {
                     if (event.when > AnimationStateEventWhen::OnUpdate || event.action > AnimationStateEventAction::Fire ||
@@ -289,8 +299,14 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
                 }
             }
             if (node.entryState < node.stateSettings.size() &&
-                node.stateSettings[node.entryState].kind == AnimationStateKind::Conduit) {
-                return label + ": the entry state cannot be a conduit";
+                node.stateSettings[node.entryState].kind != AnimationStateKind::State) {
+                return label + ": the entry state must be a plain state";
+            }
+            for (const AnimationGraphTransition& transition : node.transitions) {
+                if (transition.toState < node.stateSettings.size() &&
+                    node.stateSettings[transition.toState].kind == AnimationStateKind::Alias) {
+                    return label + ": nothing can move into an alias";
+                }
             }
         } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty() ||
                    !node.stateSettings.empty() || !node.transitionRules.empty()) {

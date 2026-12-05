@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Westward Studio. All Rights Reserved.
 
 #include "animation_graph_editing.h"
+#include "state_machine_alias.h"
+#include "state_machine_events.h"
 #include "state_machine_transition_rule.h"
 
 #include <algorithm>
@@ -403,6 +405,13 @@ bool RemoveAnimationGraphInputSlot(std::vector<AnimationGraphNode>& nodes, const
         if (slot < node->stateSettings.size()) {
             node->stateSettings.erase(node->stateSettings.begin() + static_cast<std::ptrdiff_t>(slot));
         }
+        // An alias stops standing for the state that went, and counts the others from where they are now.
+        for (Scene::AnimationStateSettings& settings : node->stateSettings) {
+            std::erase(settings.aliasOf, state);
+            for (std::uint32_t& member : settings.aliasOf) {
+                member -= member > state ? 1U : 0U;
+            }
+        }
         std::erase_if(node->transitions, [state](const Scene::AnimationGraphTransition& transition) {
             return transition.fromState == state || transition.toState == state;
         });
@@ -600,6 +609,47 @@ std::optional<std::size_t> AddAnimationConduit(std::vector<AnimationGraphNode>& 
     return slot;
 }
 
+std::optional<std::size_t> AddAnimationAlias(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                                const Math::Vector2 position) {
+    AnimationGraphNode* node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || node->inputs.size() >= Scene::kMaximumAnimationObjectInputs) {
+        return std::nullopt;
+    }
+    const std::size_t slot = node->inputs.size();
+    node->inputs.push_back(0U);
+    node->stateNames.resize(node->inputs.size());
+    node->stateSettings.resize(node->inputs.size());
+    node->stateSettings[slot].kind = Scene::AnimationStateKind::Alias;
+    std::uint32_t number = 1U;
+    const auto taken = [&](const std::string& name) {
+        return std::ranges::any_of(node->stateNames, [&name](const std::string& other) { return other == name; });
+    };
+    while (taken("Alias " + std::to_string(number))) {
+        ++number;
+    }
+    node->stateNames[slot] = "Alias " + std::to_string(number);
+    static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
+    return slot;
+}
+
+bool SetAnimationAliasMember(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t alias,
+                                const std::uint32_t member, const bool on) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || alias >= node->inputs.size() || member >= node->inputs.size() ||
+        !Scene::IsAnimationAlias(*node, static_cast<std::uint32_t>(alias)) ||
+        Scene::AnimationStateSettingsOf(*node, member).kind != Scene::AnimationStateKind::State) {
+        return false;
+    }
+    std::vector<std::uint32_t>& members = node->stateSettings[alias].aliasOf;
+    const auto found = std::ranges::find(members, member);
+    if (on && found == members.end()) {
+        members.push_back(member);
+    } else if (!on && found != members.end()) {
+        members.erase(found);
+    }
+    return true;
+}
+
 bool SetAnimationStateSpeed(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
                                const float speed) {
     AnimationGraphNode* const node = FindNode(nodes, machine);
@@ -648,7 +698,7 @@ std::optional<std::size_t> AddAnimationTransition(std::vector<AnimationGraphNode
                                                      const std::uint32_t from, const std::uint32_t to) {
     AnimationGraphNode* const node = FindNode(nodes, machine);
     if (node == nullptr || node->kind != Kind::StateMachine || to >= node->inputs.size() || from == to ||
-        (from != Scene::kAnyAnimationState && from >= node->inputs.size()) ||
+        (from != Scene::kAnyAnimationState && from >= node->inputs.size()) || Scene::IsAnimationAlias(*node, to) ||
         node->transitions.size() >= Scene::kMaximumAnimationTransitions) {
         return std::nullopt;
     }

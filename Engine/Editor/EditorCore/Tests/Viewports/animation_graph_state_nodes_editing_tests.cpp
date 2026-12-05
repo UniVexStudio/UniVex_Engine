@@ -4,6 +4,7 @@
 
 #include "animation_graph_editing.h"
 #include "state_machine_conduit.h"
+#include "state_machine_alias.h"
 #include "state_machine_events.h"
 #include "state_machine_transition_rule.h"
 
@@ -101,6 +102,36 @@ TEST(AnimationGraphStateNodesTest, ASharedRuleFollowsEveryTransitionUsingItAndCa
     EXPECT_EQ(NodeOf(nodes, machine).transitions[0].rule, 0U);
     EXPECT_FLOAT_EQ(NodeOf(nodes, machine).transitions[0].fadeSeconds, 0.9F);
     EXPECT_FALSE(SetAnimationTransitionRule(nodes, machine, 0U, 3U)) << "no such rule";
+}
+
+TEST(AnimationGraphStateNodesTest, AnAliasStandsForPlainStatesAndFollowsTheirRemoval) {
+    auto nodes = Scene::AnimationGraphComponent::MakeDefaultAnimationGraph();
+    const std::uint32_t machine = AddAnimationGraphNode(nodes, Kind::StateMachine, {});
+    ASSERT_TRUE(AddAnimationState(nodes, machine, {}).has_value()); // 0
+    ASSERT_TRUE(AddAnimationState(nodes, machine, {}).has_value()); // 1
+    ASSERT_TRUE(AddAnimationState(nodes, machine, {}).has_value()); // 2
+    const auto conduit = AddAnimationConduit(nodes, machine, {});   // 3
+    const auto alias = AddAnimationAlias(nodes, machine, {});       // 4
+    ASSERT_TRUE(conduit.has_value() && alias.has_value());
+    EXPECT_FALSE(SetAnimationAliasMember(nodes, machine, 0U, 1U, true)) << "state 0 is not an alias";
+    EXPECT_FALSE(SetAnimationAliasMember(nodes, machine, *alias, static_cast<std::uint32_t>(*conduit), true))
+        << "a conduit is not a plain state";
+    ASSERT_TRUE(SetAnimationAliasMember(nodes, machine, *alias, 1U, true));
+    ASSERT_TRUE(SetAnimationAliasMember(nodes, machine, *alias, 2U, true));
+    ASSERT_TRUE(SetAnimationAliasMember(nodes, machine, *alias, 2U, true)) << "twice is the same";
+    EXPECT_EQ(NodeOf(nodes, machine).stateSettings[*alias].aliasOf, (std::vector<std::uint32_t>{1U, 2U}));
+    EXPECT_FALSE(AddAnimationTransition(nodes, machine, 0U, static_cast<std::uint32_t>(*alias)).has_value())
+        << "nothing moves into an alias";
+    EXPECT_TRUE(AddAnimationTransition(nodes, machine, static_cast<std::uint32_t>(*alias), 0U).has_value());
+    // State 0 goes: the alias now stands for what were states 1 and 2, now 0 and 1.
+    ASSERT_TRUE(RemoveAnimationGraphInputSlot(nodes, machine, 0U));
+    EXPECT_EQ(NodeOf(nodes, machine).stateSettings[3].aliasOf, (std::vector<std::uint32_t>{0U, 1U}));
+    Scene::AnimationGraphComponent graph;
+    graph.nodes = nodes;
+    EXPECT_TRUE(Scene::IsAnimationGraphComponentValid(graph)) << Scene::DescribeAnimationGraphProblem(graph);
+    // And when one of the states it stands for goes, it stops standing for it.
+    ASSERT_TRUE(RemoveAnimationGraphInputSlot(nodes, machine, 0U));
+    EXPECT_EQ(NodeOf(nodes, machine).stateSettings[2].aliasOf, (std::vector<std::uint32_t>{0U}));
 }
 
 } // namespace

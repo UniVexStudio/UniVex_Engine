@@ -10,6 +10,7 @@
 #include "editor_chrome.h"
 
 #include "animation_graph_editing.h"
+#include "state_machine_alias.h"
 #include "state_machine_conduit.h"
 #include "state_machine_events.h"
 #include "state_machine_transition_rule.h"
@@ -296,8 +297,27 @@ void EditorAnimGraphPanel::BuildStateMachineSide(prism::PropertyGrid& grid, cons
             });
         };
         grid.addRow(cat, "Name", name, "F2 in the State Machine renames it in place");
-        const bool conduit = Scene::IsAnimationConduit(machine, slot);
-        if (conduit) {
+        const bool alias = Scene::IsAnimationAlias(machine, slot);
+        const bool conduit = Scene::IsAnimationConduit(machine, slot) || alias;
+        if (alias) {
+            auto what = prism::make<prism::Label>("Alias: plays nothing. It stands for the states ticked below, so an arrow leaving "
+                                                  "the alias can be taken from any of them. Nothing moves into it.");
+            what->setColor(prism::ThemeColor(&prism::Theme::textDim));
+            grid.addRow(cat, "Kind", what);
+            cat = grid.addCategory("Stands for");
+            for (std::uint32_t other = 0U; other < machine.inputs.size(); ++other) {
+                if (Scene::AnimationStateSettingsOf(machine, other).kind != Scene::AnimationStateKind::State) {
+                    continue;
+                }
+                const auto& members = Scene::AnimationStateSettingsOf(machine, slot).aliasOf;
+                auto member = prism::make<prism::CheckBox>(stateName(other), std::ranges::find(members, other) != members.end());
+                member->onChange = [this, id, slot, other](const bool on) {
+                    Edit([&](Graph& g) { static_cast<void>(SetAnimationAliasMember(g.nodes, id, slot, other, on)); });
+                };
+                grid.addRow(cat, "", member);
+            }
+            cat = grid.addCategory("State");
+        } else if (conduit) {
             auto what = prism::make<prism::Label>("Conduit: plays nothing. A move into it goes on through the transitions leaving it - "
                                                   "the first one that is ready.");
             what->setColor(prism::ThemeColor(&prism::Theme::textDim));

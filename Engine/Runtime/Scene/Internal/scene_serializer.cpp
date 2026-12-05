@@ -568,7 +568,8 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             }
             stateSettings.push_back({{"kind", static_cast<std::uint8_t>(settings.kind)},
                                      {"speed", settings.speed},
-                                     {"events", std::move(events)}});
+                                     {"events", std::move(events)},
+                                     {"aliasOf", settings.aliasOf}});
         }
         nlohmann::json blendPoints = nlohmann::json::array();
         for (const AnimationBlendPoint& point : object.blendPoints) {
@@ -858,6 +859,13 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                     AnimationStateSettings settings;
                     settings.kind = static_cast<AnimationStateKind>(entry.value("kind", std::uint8_t{0}));
                     settings.speed = entry.value("speed", 1.0F);
+                    if (const auto members = entry.find("aliasOf"); members != entry.end() && members->is_array()) {
+                        for (const nlohmann::json& member : *members) {
+                            if (member.is_number_unsigned()) {
+                                settings.aliasOf.push_back(member.get<std::uint32_t>());
+                            }
+                        }
+                    }
                     if (const auto events = entry.find("events"); events != entry.end() && events->is_array()) {
                         for (const nlohmann::json& saved : *events) {
                             AnimationStateEvent event;
