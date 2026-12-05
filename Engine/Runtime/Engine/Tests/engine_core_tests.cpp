@@ -4177,6 +4177,10 @@ TEST(EngineCoreTest, WindowedMode_AScopeLensOnAPlaneMeshInstanceShowsWhatTheCapt
         return std::to_string(static_cast<int>(pixels[i][0])) + "," + std::to_string(static_cast<int>(pixels[i][1])) + "," +
                std::to_string(static_cast<int>(pixels[i][2]));
     };
+    // On a failure, say which GL answered and what every probe read (the colours depend on the driver's lighting path).
+    SCOPED_TRACE(std::string("GL_RENDERER=") + reinterpret_cast<const char*>(glGetString(GL_RENDERER)) +
+                 " GL_VERSION=" + reinterpret_cast<const char*>(glGetString(GL_VERSION)) + " pixels: " + describe(0) + " | " +
+                 describe(1) + " | " + describe(2) + " | " + describe(3));
     // Inside the lens, unlit and in the capture's own colours: the blue block above and below the reticle's bar ...
     for (std::size_t i = 0U; i < 2U; ++i) {
         EXPECT_GT(pixels[i][2], static_cast<unsigned char>(pixels[i][0] + 60U)) << "lens pixel " << i << " RGB=" << describe(i);
