@@ -391,6 +391,76 @@ TEST(AnimationGraphTest, TransitionsNeedAllTheirConditionsAndKeepTheTriggerUntil
     EXPECT_EQ(tree.nodeStates[1].lastTransition, 0U);
 }
 
+TEST(AnimationGraphTest, AMoveThroughAConduitWaitsForTheConduitsWayOut) {
+    GraphFixture fixture;
+    AnimationGraphComponent tree;
+    tree.parameters = {AnimationParameter{"grounded", AnimationParameterType::Bool, 1.0F},
+                       AnimationParameter{"speed", AnimationParameterType::Float, 0.0F}};
+    AnimationGraphNode machine = GraphFixture::Node(2U, Kind::StateMachine, {3U, 0U, 4U});
+    machine.stateSettings.resize(3U);
+    machine.stateSettings[1].kind = AnimationStateKind::Conduit;
+    AnimationGraphTransition into;
+    into.fromState = 0U;
+    into.toState = 1U;
+    into.fadeSeconds = 0.0F;
+    into.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}};
+    AnimationGraphTransition onward;
+    onward.fromState = 1U;
+    onward.toState = 2U;
+    onward.fadeSeconds = 0.0F;
+    onward.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterGreater, "speed", 1.0F}};
+    machine.transitions = {into, onward};
+    tree.nodes = {GraphFixture::Node(1U, Kind::Output, {2U}), machine,
+                  GraphFixture::ClipNode(3U, fixture.AddClip(0.0F), true, "Idle"),
+                  GraphFixture::ClipNode(4U, fixture.AddClip(10.0F), true, "Run")};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Idle") << "grounded, but the conduit has no open way on: nothing happens";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "speed", 2.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run") << "both tests hold: through the conduit in one step";
+}
+
+TEST(AnimationGraphTest, StateEventsSetParametersOnEnterUpdateAndExit) {
+    GraphFixture fixture;
+    AnimationGraphTransition go;
+    go.fromState = 0U;
+    go.toState = 1U;
+    go.fadeSeconds = 0.0F;
+    go.conditions = {AnimationTransitionCondition{AnimationCondition::ParameterTrue, "grounded", 0.0F}};
+    AnimationGraphComponent tree = TwoStateMachine(fixture, go);
+    tree.parameters.push_back(AnimationParameter{"log", AnimationParameterType::Float, 0.0F});
+    tree.nodes[1].stateSettings.resize(2U);
+    tree.nodes[1].stateSettings[0].events = {
+        AnimationStateEvent{AnimationStateEventWhen::OnEnter, AnimationStateEventAction::SetFloat, "log", 1.0F},
+        AnimationStateEvent{AnimationStateEventWhen::OnExit, AnimationStateEventAction::SetFloat, "log", 2.0F}};
+    tree.nodes[1].stateSettings[1].events = {
+        AnimationStateEvent{AnimationStateEventWhen::OnEnter, AnimationStateEventAction::SetFloat, "log", 3.0F},
+        AnimationStateEvent{AnimationStateEventWhen::OnUpdate, AnimationStateEventAction::SetFloat, "log", 4.0F}};
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.parameters[3].value, 1.0F) << "the entry state's On Enter ran at the start";
+    ASSERT_TRUE(SetAnimationGraphParameter(tree, "grounded", 1.0F));
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.activeStates, "Run");
+    EXPECT_EQ(tree.parameters[3].value, 3.0F) << "Idle's On Exit (2), then Run's On Enter (3)";
+    static_cast<void>(fixture.Step(tree, 0.1F));
+    EXPECT_EQ(tree.parameters[3].value, 4.0F) << "Run's On Update every step";
+}
+
+TEST(AnimationGraphTest, AStatesSpeedScalesWhatItPlays) {
+    GraphFixture fixture;
+    AnimationGraphTransition never;
+    never.fromState = 0U;
+    never.toState = 1U;
+    never.enabled = false;
+    AnimationGraphComponent tree = TwoStateMachine(fixture, never);
+    tree.nodes[1].entryState = 1U; // Run, 10 m per second
+    tree.nodes[1].stateSettings.resize(2U);
+    tree.nodes[1].stateSettings[1].speed = 0.5F;
+    EXPECT_NEAR(fixture.Step(tree, 0.2F), 1.0F, 1e-3F) << "half speed: 0.2 s covers 1 m, not 2";
+    tree.nodes[1].stateSettings[1].speed = 0.0F;
+    EXPECT_NEAR(fixture.Step(tree, 0.2F), 1.0F, 1e-3F) << "frozen";
+}
+
 TEST(AnimationGraphTest, AnOffTransitionIsNeverTaken) {
     GraphFixture fixture;
     AnimationGraphTransition go;

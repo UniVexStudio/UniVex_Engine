@@ -374,6 +374,9 @@ bool RemoveAnimationGraphInputSlot(std::vector<AnimationGraphNode>& nodes, const
         if (slot < node->stateNames.size()) {
             node->stateNames.erase(node->stateNames.begin() + static_cast<std::ptrdiff_t>(slot));
         }
+        if (slot < node->stateSettings.size()) {
+            node->stateSettings.erase(node->stateSettings.begin() + static_cast<std::ptrdiff_t>(slot));
+        }
         std::erase_if(node->transitions, [state](const Scene::AnimationGraphTransition& transition) {
             return transition.fromState == state || transition.toState == state;
         });
@@ -469,6 +472,74 @@ std::optional<std::size_t> AddAnimationState(std::vector<AnimationGraphNode>& no
     made->ownerState = static_cast<std::uint32_t>(slot);
     static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
     return slot;
+}
+
+std::optional<std::size_t> AddAnimationConduit(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,
+                                                  const Math::Vector2 position) {
+    AnimationGraphNode* node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || node->inputs.size() >= Scene::kMaximumAnimationObjectInputs) {
+        return std::nullopt;
+    }
+    // A conduit plays nothing, so its slot stays empty.
+    const std::size_t slot = node->inputs.size();
+    node->inputs.push_back(0U);
+    node->stateNames.resize(node->inputs.size());
+    node->stateSettings.resize(node->inputs.size());
+    node->stateSettings[slot].kind = Scene::AnimationStateKind::Conduit;
+    std::uint32_t number = 1U;
+    const auto taken = [&](const std::string& name) {
+        return std::ranges::any_of(node->stateNames, [&name](const std::string& other) { return other == name; });
+    };
+    while (taken("Conduit " + std::to_string(number))) {
+        ++number;
+    }
+    node->stateNames[slot] = "Conduit " + std::to_string(number);
+    static_cast<void>(SetAnimationStatePosition(nodes, machine, slot, position));
+    return slot;
+}
+
+bool SetAnimationStateSpeed(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                               const float speed) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->inputs.size() || !std::isfinite(speed) ||
+        speed < 0.0F || speed > Scene::kMaximumAnimationStateSpeed) {
+        return false;
+    }
+    if (node->stateSettings.size() <= slot) {
+        node->stateSettings.resize(slot + 1U);
+    }
+    node->stateSettings[slot].speed = speed;
+    return true;
+}
+
+bool AddAnimationStateEvent(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                               const Scene::AnimationStateEvent& event) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->inputs.size() || event.parameter.empty() ||
+        !std::isfinite(event.value)) {
+        return false;
+    }
+    if (node->stateSettings.size() <= slot) {
+        node->stateSettings.resize(slot + 1U);
+    }
+    std::vector<Scene::AnimationStateEvent>& events = node->stateSettings[slot].events;
+    if (events.size() >= Scene::kMaximumAnimationStateEvents) {
+        return false;
+    }
+    events.push_back(event);
+    return true;
+}
+
+bool RemoveAnimationStateEvent(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine, const std::size_t slot,
+                                  const std::size_t index) {
+    AnimationGraphNode* const node = FindNode(nodes, machine);
+    if (node == nullptr || node->kind != Kind::StateMachine || slot >= node->stateSettings.size() ||
+        index >= node->stateSettings[slot].events.size()) {
+        return false;
+    }
+    std::vector<Scene::AnimationStateEvent>& events = node->stateSettings[slot].events;
+    events.erase(events.begin() + static_cast<std::ptrdiff_t>(index));
+    return true;
 }
 
 std::optional<std::size_t> AddAnimationTransition(std::vector<AnimationGraphNode>& nodes, const std::uint32_t machine,

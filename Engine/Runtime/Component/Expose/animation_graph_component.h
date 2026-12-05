@@ -20,6 +20,9 @@ inline constexpr std::size_t kMaximumAnimationGraphNodes = 256U;
 inline constexpr std::size_t kMaximumAnimationParameters = 128U;
 inline constexpr std::size_t kMaximumAnimationObjectInputs = 32U;
 inline constexpr std::size_t kMaximumAnimationTransitions = 128U;
+/// The most events one state may carry, and the fastest a state may play.
+inline constexpr std::size_t kMaximumAnimationStateEvents = 16U;
+inline constexpr float kMaximumAnimationStateSpeed = 16.0F;
 inline constexpr std::size_t kMaximumAnimationNameBytes = 128U;
 inline constexpr std::size_t kMaximumAnimationTransitionConditions = 16U;
 /// LayeredBlend: most bone branches one node can name.
@@ -243,6 +246,52 @@ struct AnimationBlendPoint final {
     [[nodiscard]] bool operator==(const AnimationBlendPoint&) const = default;
 };
 
+/// What a state of a StateMachine is. A Conduit plays nothing: it is a stop on the way, so one set
+/// of conditions can guard many moves (many states lead into it, it leads on to a few).
+enum class AnimationStateKind : std::uint8_t {
+    State = 0,
+    Conduit,
+};
+
+/// When a state runs one of its events.
+enum class AnimationStateEventWhen : std::uint8_t {
+    OnEnter = 0,
+    OnExit,
+    /// Every step the state is active.
+    OnUpdate,
+};
+
+/// What a state event does to a parameter.
+enum class AnimationStateEventAction : std::uint8_t {
+    /// Writes `value` to a Float parameter.
+    SetFloat = 0,
+    /// Turns a Bool parameter on (`value` at least 0.5) or off.
+    SetBool,
+    /// Fires a Trigger parameter.
+    Fire,
+};
+
+/// One thing a state does to a parameter when it is entered, left or updated.
+struct AnimationStateEvent final {
+    AnimationStateEventWhen when = AnimationStateEventWhen::OnEnter;
+    AnimationStateEventAction action = AnimationStateEventAction::SetFloat;
+    std::string parameter;
+    float value = 0.0F;
+
+    [[nodiscard]] bool operator==(const AnimationStateEvent&) const = default;
+};
+
+/// What a StateMachine keeps for one state besides what it plays. Kept by slot; a state with no
+/// entry is a plain State at normal speed with no events.
+struct AnimationStateSettings final {
+    AnimationStateKind kind = AnimationStateKind::State;
+    /// Playback rate of what the state plays, on top of the clips' own (1 normal, 0 freezes).
+    float speed = 1.0F;
+    std::vector<AnimationStateEvent> events;
+
+    [[nodiscard]] bool operator==(const AnimationStateSettings&) const = default;
+};
+
 struct AnimationGraphNode final {
     /// Unique within the graph and never 0; inputs refer to nodes by it.
     std::uint32_t id = 0U;
@@ -296,6 +345,8 @@ struct AnimationGraphNode final {
     Math::Vector2 anyPosition{-240.0F, 120.0F};
     /// StateMachine: each state's name, by slot (empty: named after what it plays).
     std::vector<std::string> stateNames;
+    /// StateMachine: each state's kind, speed and events, by slot (fewer than states is fine).
+    std::vector<AnimationStateSettings> stateSettings;
     /// The graph the editor shows this node in when no wire says (a node not wired yet): a State
     /// Machine's id and the state's slot; 0 is the top tree. A wired node goes where its wire leads.
     std::uint32_t owner = 0U;

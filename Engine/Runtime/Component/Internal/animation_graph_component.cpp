@@ -235,7 +235,28 @@ std::string DescribeAnimationGraphProblem(const AnimationGraphComponent& compone
                 std::ranges::any_of(node.stateNames, [](const std::string& name) { return !IsNameValid(name); })) {
                 return label + ": a state's name is invalid";
             }
-        } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty()) {
+            if (node.stateSettings.size() > node.inputs.size()) {
+                return label + ": more state settings than states";
+            }
+            for (const AnimationStateSettings& settings : node.stateSettings) {
+                if (settings.kind > AnimationStateKind::Conduit || !IsFiniteNonNegative(settings.speed) ||
+                    settings.speed > kMaximumAnimationStateSpeed ||
+                    settings.events.size() > kMaximumAnimationStateEvents) {
+                    return label + ": a state's settings are invalid";
+                }
+                for (const AnimationStateEvent& event : settings.events) {
+                    if (event.when > AnimationStateEventWhen::OnUpdate || event.action > AnimationStateEventAction::Fire ||
+                        event.parameter.empty() || !IsNameValid(event.parameter) || !std::isfinite(event.value)) {
+                        return label + ": a state's event is incomplete";
+                    }
+                }
+            }
+            if (node.entryState < node.stateSettings.size() &&
+                node.stateSettings[node.entryState].kind == AnimationStateKind::Conduit) {
+                return label + ": the entry state cannot be a conduit";
+            }
+        } else if (!node.transitions.empty() || !node.statePositions.empty() || !node.stateNames.empty() ||
+                   !node.stateSettings.empty()) {
             return label + ": only a StateMachine has transitions";
         }
         if (node.gridX < 1U || node.gridX > 64U || node.gridY < 1U || node.gridY > 64U || !IsNameValid(node.axisNameX) ||

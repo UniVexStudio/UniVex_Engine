@@ -10,6 +10,8 @@
 #include "editor_chrome.h"
 
 #include "animation_graph_editing.h"
+#include "state_machine_conduit.h"
+#include "state_machine_events.h"
 
 #include "prism/Containers.h"
 #include "prism/Controls.h"
@@ -245,10 +247,18 @@ void EditorAnimGraphPanel::BuildStateMachineSide(prism::PropertyGrid& grid, cons
             });
         };
         grid.addRow(cat, "Name", name, "F2 in the State Machine renames it in place");
-        auto open = prism::make<prism::Button>("Open State Graph", prism::Icon::StateGraph, prism::ButtonStyle::Primary);
-        open->onClick = [this, id, slot] { OpenStateGraph(id, slot); };
-        grid.addRow(cat, "", open, "What the state plays: its own graph, ending in its Output Pose (double-click the state)");
-        if (node == graph.nodes.end()) {
+        const bool conduit = Scene::IsAnimationConduit(machine, slot);
+        if (conduit) {
+            auto what = prism::make<prism::Label>("Conduit: plays nothing. A move into it goes on through the transitions leaving it - "
+                                                  "the first one that is ready.");
+            what->setColor(prism::ThemeColor(&prism::Theme::textDim));
+            grid.addRow(cat, "Kind", what);
+        } else {
+            auto open = prism::make<prism::Button>("Open State Graph", prism::Icon::StateGraph, prism::ButtonStyle::Primary);
+            open->onClick = [this, id, slot] { OpenStateGraph(id, slot); };
+            grid.addRow(cat, "", open, "What the state plays: its own graph, ending in its Output Pose (double-click the state)");
+        }
+        if (!conduit && node == graph.nodes.end()) {
             auto empty = prism::make<prism::Label>("Plays nothing yet: open its graph and wire a pose to Output Pose");
             empty->setColor(prism::ThemeColor(&prism::Theme::textDim));
             grid.addRow(cat, "Plays", empty);
@@ -285,9 +295,100 @@ void EditorAnimGraphPanel::BuildStateMachineSide(prism::PropertyGrid& grid, cons
         }
         auto startHere = prism::make<prism::Button>(machine.entryState == slot ? "Starts here" : "Start Here", prism::Icon::NodeEntry,
                                                     prism::ButtonStyle::Default);
-        startHere->setEnabled(machine.entryState != slot);
+        startHere->setEnabled(machine.entryState != slot && !conduit);
         startHere->onClick = [this, id, slot] { EditNode(id, [slot](Node& n) { n.entryState = slot; }); };
-        grid.addRow(cat, "", startHere);
+        grid.addRow(cat, "", startHere, conduit ? "A conduit cannot be where the machine starts" : "");
+        if (!conduit) {
+            const Scene::AnimationStateSettings& settings = Scene::AnimationStateSettingsOf(machine, slot);
+            cat = grid.addCategory("Playback");
+            auto speed = prism::make<prism::NumberField>(settings.speed, 0.05F, 2);
+            speed->setRange(0.0F, Scene::kMaximumAnimationStateSpeed);
+            speed->setSuffix("x");
+            speed->setTooltip("How fast what this state plays runs: 1 normal, 0.5 half, 0 freezes it");
+            speed->onChange = [this, id, slot](const float v) {
+                LiveNode(id, [slot, v](Node& n) {
+                    if (slot < n.inputs.size()) {
+                        n.stateSettings.resize(std::max(n.stateSettings.size(), static_cast<std::size_t>(slot) + 1U));
+                        n.stateSettings[slot].speed = std::clamp(v, 0.0F, Scene::kMaximumAnimationStateSpeed);
+                    }
+                });
+            };
+            speed->onCommit = [this](float) { CommitLive(); };
+            grid.addRow(cat, "Speed", speed);
+            cat = grid.addCategory("Events");
+            std::vector<std::string> parameterNames;
+            for (const Scene::AnimationParameter& parameter : graph.parameters) {
+                if (parameter.type != Scene::AnimationParameterType::Vector3) {
+                    parameterNames.push_back(parameter.name);
+                }
+            }
+            for (std::size_t index = 0U; index < settings.events.size(); ++index) {
+                const Scene::AnimationStateEvent& event = settings.events[index];
+                const auto editEvent = [this, id, slot, index](const std::function<void(Scene::AnimationStateEvent&)>& change) {
+                    EditNode(id, [slot, index, change](Node& n) {
+                        if (slot < n.stateSettings.size() && index < n.stateSettings[slot].events.size()) {
+                            change(n.stateSettings[slot].events[index]);
+                        }
+                    });
+                };
+                auto line = prism::hbox(4.0F);
+                auto when = prism::make<prism::ComboBox>(std::vector<std::string>{"On Enter", "On Exit", "On Update"}, static_cast<int>(event.when));
+                when->onChange = [editEvent](const int i) {
+                    editEvent([i](Scene::AnimationStateEvent& x) { x.when = static_cast<Scene::AnimationStateEventWhen>(std::clamp(i, 0, 2)); });
+                };
+                auto action = prism::make<prism::ComboBox>(std::vector<std::string>{"Set Float", "Set Bool", "Fire Trigger"}, static_cast<int>(event.action));
+                action->onChange = [editEvent](const int i) {
+                    editEvent([i](Scene::AnimationStateEvent& x) { x.action = static_cast<Scene::AnimationStateEventAction>(std::clamp(i, 0, 2)); });
+                };
+                line->add(when, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+                line->add(action, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+                grid.addRow(cat, "Event " + std::to_string(index + 1U), line);
+                auto detail = prism::hbox(4.0F);
+                std::vector<std::string> names = parameterNames;
+                int picked = -1;
+                for (std::size_t n = 0U; n < names.size(); ++n) {
+                    if (names[n] == event.parameter) {
+                        picked = static_cast<int>(n);
+                    }
+                }
+                if (picked < 0) {
+                    names.push_back(event.parameter.empty() ? "(parameter)" : event.parameter + " (missing)");
+                    picked = static_cast<int>(names.size()) - 1;
+                }
+                auto parameter = prism::make<prism::ComboBox>(names, picked);
+                const std::vector<std::string> listed = parameterNames;
+                parameter->onChange = [editEvent, listed](const int i) {
+                    if (i >= 0 && static_cast<std::size_t>(i) < listed.size()) {
+                        const std::string name = listed[static_cast<std::size_t>(i)];
+                        editEvent([name](Scene::AnimationStateEvent& x) { x.parameter = name; });
+                    }
+                };
+                auto value = prism::make<prism::NumberField>(event.value, 0.1F, 2);
+                value->setEnabled(event.action != Scene::AnimationStateEventAction::Fire);
+                value->onCommit = [editEvent](const float v) {
+                    editEvent([v](Scene::AnimationStateEvent& x) { x.value = v; });
+                };
+                auto drop = prism::make<prism::Button>("", prism::Icon::Trash, prism::ButtonStyle::Flat);
+                drop->setTooltip("Remove this event");
+                drop->onClick = [this, id, slot, index] {
+                    Edit([id, slot, index](Graph& g) { static_cast<void>(RemoveAnimationStateEvent(g.nodes, id, slot, index)); });
+                };
+                detail->add(parameter, prism::Slot{2.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+                detail->add(value, prism::Slot{1.0F, {}, prism::HAlign::Fill, prism::VAlign::Center});
+                detail->add(drop, prism::Slot{0.0F, {}, prism::HAlign::Left, prism::VAlign::Center});
+                grid.addRow(cat, "", detail);
+            }
+            auto addEvent = prism::make<prism::Button>("Add Event", prism::Icon::Plus, prism::ButtonStyle::Default);
+            addEvent->setEnabled(!parameterNames.empty());
+            addEvent->setTooltip(parameterNames.empty() ? "Add a parameter to the graph first: an event sets a parameter"
+                                                        : "Sets or fires a parameter when this state is entered, left or updated");
+            addEvent->onClick = [this, id, slot, first = parameterNames.empty() ? std::string{} : parameterNames.front()] {
+                Scene::AnimationStateEvent event;
+                event.parameter = first;
+                Edit([&](Graph& g) { static_cast<void>(AddAnimationStateEvent(g.nodes, id, slot, event)); });
+            };
+            grid.addRow(cat, "", addEvent);
+        }
         cat = grid.addCategory("Transitions");
         for (std::size_t i = 0U; i < machine.transitions.size(); ++i) {
             const Scene::AnimationGraphTransition& t = machine.transitions[i];

@@ -3,6 +3,8 @@
 #include "animation_graph.h"
 
 #include "conformed_playback.h"
+#include "state_machine_conduit.h"
+#include "state_machine_events.h"
 
 #include <algorithm>
 #include <array>
@@ -725,7 +727,8 @@ private:
     /// The input a switching node (StateMachine, Select) shows: the active one, still crossfading
     /// from the one it left, or inertializing the difference from the pose it replaced.
     [[nodiscard]] Result PlayActiveInput(const AnimationGraphNode& node, AnimationGraphNodeState& state,
-                                               const float deltaSeconds, const float weight) {
+                                               const float deltaSeconds, const float weight,
+                                               const float activeRate = 1.0F, const float previousRate = 1.0F) {
         float fade = 1.0F;
         if (state.previousState != kAnyAnimationState) {
             state.fadeElapsedSeconds += deltaSeconds;
@@ -733,11 +736,11 @@ private:
                 state.fadeCurve, state.fadeSeconds > 0.0F ? std::min(state.fadeElapsedSeconds / state.fadeSeconds, 1.0F) : 1.0F);
         }
         state.stateSeconds += deltaSeconds;
-        Result result = EvaluateInput(node, state.activeState, deltaSeconds, weight * fade, std::nullopt);
+        Result result = EvaluateInput(node, state.activeState, deltaSeconds * activeRate, weight * fade, std::nullopt);
         const bool activeAtEnd = result.atEnd;
         if (state.previousState != kAnyAnimationState) {
             const Result previous =
-                EvaluateInput(node, state.previousState, deltaSeconds, weight * (1.0F - fade), std::nullopt);
+                EvaluateInput(node, state.previousState, deltaSeconds * previousRate, weight * (1.0F - fade), std::nullopt);
             result = Mix(previous, result, fade);
             if (fade >= 1.0F) {
                 state.previousState = kAnyAnimationState;
@@ -845,8 +848,14 @@ private:
             state.previousState = kAnyAnimationState;
             state.lastTransition = kAnyAnimationState;
             state.stateSeconds = 0.0F;
+            RunAnimationStateEvents(node, state.activeState, AnimationStateEventWhen::OnEnter, m_tree.parameters);
         }
-        const Result result = PlayActiveInput(node, state, deltaSeconds, weight);
+        const auto rateOf = [&node](const std::uint32_t slot) {
+            return slot == kAnyAnimationState ? 1.0F : std::max(AnimationStateSettingsOf(node, slot).speed, 0.0F);
+        };
+        const Result result = PlayActiveInput(node, state, deltaSeconds, weight, rateOf(state.activeState),
+                                              rateOf(state.previousState));
+        RunAnimationStateEvents(node, state.activeState, AnimationStateEventWhen::OnUpdate, m_tree.parameters);
         // A transition that may not be interrupted holds the machine until its fade is over.
         const bool handingOver = state.previousState != kAnyAnimationState || state.inertialSeconds > 0.0F;
         if (handingOver && !state.fadeInterruptible) {
@@ -862,14 +871,26 @@ private:
             if (!fromHere || transition.toState == state.activeState || !TransitionReady(transition, result)) {
                 continue;
             }
-            for (const AnimationTransitionCondition& test : transition.conditions) {
-                if (test.condition == AnimationCondition::Triggered) {
-                    static_cast<void>(ConsumeTrigger(test.parameter));
+            // A move into a conduit goes on through it: it is taken only when a way out is ready too.
+            const std::optional<AnimationConduitRoute> route = ResolveAnimationConduitRoute(
+                node, index, state.activeState,
+                [&](const AnimationGraphTransition& onward) { return TransitionReady(onward, result); });
+            if (!route.has_value()) {
+                continue;
+            }
+            for (const std::size_t taken : route->transitions) {
+                for (const AnimationTransitionCondition& test : node.transitions[taken].conditions) {
+                    if (test.condition == AnimationCondition::Triggered) {
+                        static_cast<void>(ConsumeTrigger(test.parameter));
+                    }
                 }
             }
-            SwitchInput(node, state, transition.toState, transition.fadeSeconds, transition.start, result,
+            const std::uint32_t leaving = state.activeState;
+            SwitchInput(node, state, route->toState, transition.fadeSeconds, transition.start, result,
                            transition.curve, transition.interruptible);
             state.lastTransition = static_cast<std::uint32_t>(index);
+            RunAnimationStateEvents(node, leaving, AnimationStateEventWhen::OnExit, m_tree.parameters);
+            RunAnimationStateEvents(node, route->toState, AnimationStateEventWhen::OnEnter, m_tree.parameters);
             break;
         }
         return result;

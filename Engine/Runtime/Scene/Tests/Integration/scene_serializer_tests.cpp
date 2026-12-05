@@ -1373,6 +1373,10 @@ TEST_F(SceneSerializerTest, Restore_AnimationTargetsRemapToTheRestoredEntities) 
     machine.transitions = {transition};
     machine.statePositions = {Math::Vector2{40.0F, -20.0F}};
     machine.stateNames = {"Idle", "Jump"};
+    machine.stateSettings = {AnimationStateSettings{AnimationStateKind::State, 1.5F,
+                                                    {AnimationStateEvent{AnimationStateEventWhen::OnExit,
+                                                                         AnimationStateEventAction::Fire, "jump", 1.0F}}},
+                             AnimationStateSettings{AnimationStateKind::Conduit, 1.0F, {}}};
     machine.entryPosition = Math::Vector2{-300.0F, 10.0F};
     machine.anyPosition = Math::Vector2{-300.0F, 90.0F};
     blend.nodes[0].inputs = {3U};

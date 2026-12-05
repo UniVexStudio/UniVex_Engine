@@ -540,6 +540,19 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                                    {"interruptible", transition.interruptible},
                                    {"enabled", transition.enabled}});
         }
+        nlohmann::json stateSettings = nlohmann::json::array();
+        for (const AnimationStateSettings& settings : object.stateSettings) {
+            nlohmann::json events = nlohmann::json::array();
+            for (const AnimationStateEvent& event : settings.events) {
+                events.push_back({{"when", static_cast<std::uint8_t>(event.when)},
+                                  {"action", static_cast<std::uint8_t>(event.action)},
+                                  {"parameter", event.parameter},
+                                  {"value", event.value}});
+            }
+            stateSettings.push_back({{"kind", static_cast<std::uint8_t>(settings.kind)},
+                                     {"speed", settings.speed},
+                                     {"events", std::move(events)}});
+        }
         nlohmann::json blendPoints = nlohmann::json::array();
         for (const AnimationBlendPoint& point : object.blendPoints) {
             blendPoints.push_back({{"position", {point.position.x, point.position.y}},
@@ -574,6 +587,7 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
                          {"entryPosition", {object.entryPosition.x, object.entryPosition.y}},
                          {"anyPosition", {object.anyPosition.x, object.anyPosition.y}},
                          {"stateNames", object.stateNames},
+                         {"stateSettings", std::move(stateSettings)},
                          {"owner", object.owner},
                          {"ownerState", object.ownerState},
                          {"gridX", object.gridX},
@@ -799,6 +813,24 @@ void ResolveParallelTargets(std::vector<Key>& keys, Entity Key::*member,
             if (const auto names = item.find("stateNames"); names != item.end() && names->is_array()) {
                 for (const nlohmann::json& name : *names) {
                     object.stateNames.push_back(name.is_string() ? name.get<std::string>() : std::string{});
+                }
+            }
+            if (const auto settingsList = item.find("stateSettings"); settingsList != item.end() && settingsList->is_array()) {
+                for (const nlohmann::json& entry : *settingsList) {
+                    AnimationStateSettings settings;
+                    settings.kind = static_cast<AnimationStateKind>(entry.value("kind", std::uint8_t{0}));
+                    settings.speed = entry.value("speed", 1.0F);
+                    if (const auto events = entry.find("events"); events != entry.end() && events->is_array()) {
+                        for (const nlohmann::json& saved : *events) {
+                            AnimationStateEvent event;
+                            event.when = static_cast<AnimationStateEventWhen>(saved.value("when", std::uint8_t{0}));
+                            event.action = static_cast<AnimationStateEventAction>(saved.value("action", std::uint8_t{0}));
+                            event.parameter = saved.value("parameter", std::string{});
+                            event.value = saved.value("value", 0.0F);
+                            settings.events.push_back(std::move(event));
+                        }
+                    }
+                    object.stateSettings.push_back(std::move(settings));
                 }
             }
             object.owner = item.value("owner", std::uint32_t{0});

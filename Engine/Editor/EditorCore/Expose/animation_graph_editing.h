@@ -112,6 +112,24 @@ bool SetAnimationStatePosition(std::vector<Scene::AnimationGraphNode>& nodes, st
 std::optional<std::size_t> AddAnimationState(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
                                                 Math::Vector2 position);
 
+/// Adds a conduit state at `position`: it plays nothing, and many moves can route through it.
+/// Returns its slot, or nothing when full.
+std::optional<std::size_t> AddAnimationConduit(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine,
+                                                  Math::Vector2 position);
+
+/// Sets how fast state `slot` plays (0 freezes it). False for a bad machine or slot, or a speed
+/// that is negative, not finite or above the maximum.
+bool SetAnimationStateSpeed(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                               float speed);
+
+/// Adds an event to state `slot` (False when it has no parameter name, or the state has the most).
+bool AddAnimationStateEvent(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                               const Scene::AnimationStateEvent& event);
+
+/// Removes event `index` of state `slot`.
+bool RemoveAnimationStateEvent(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t machine, std::size_t slot,
+                                  std::size_t index);
+
 /// Adds a transition `from` (a state, or kAnyAnimationState) `to` a state, last in priority and
 /// with no conditions. Refuses a state to itself. Returns its index.
 std::optional<std::size_t> AddAnimationTransition(std::vector<Scene::AnimationGraphNode>& nodes,
