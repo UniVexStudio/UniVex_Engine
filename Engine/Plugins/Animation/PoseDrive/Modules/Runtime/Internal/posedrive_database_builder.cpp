@@ -31,6 +31,27 @@ constexpr float kMinimumForwardLength = 1.0e-4F;
     return result;
 }
 
+[[nodiscard]] bool IsCancelled(const BuildOptions& options) noexcept {
+    return options.control != nullptr && options.control->cancel.load(std::memory_order_relaxed);
+}
+
+[[nodiscard]] BuildResult Cancelled() {
+    return Fail(BuildCode::Cancelled, "The build was cancelled.");
+}
+
+void SetTotal(const BuildOptions& options, const std::size_t clips) noexcept {
+    if (options.control != nullptr) {
+        options.control->clipsTotal.store(static_cast<std::uint32_t>(clips), std::memory_order_relaxed);
+        options.control->clipsDone.store(0U, std::memory_order_relaxed);
+    }
+}
+
+void CountDone(const BuildOptions& options) noexcept {
+    if (options.control != nullptr) {
+        options.control->clipsDone.fetch_add(1U, std::memory_order_relaxed);
+    }
+}
+
 [[nodiscard]] std::uint32_t AllowedTagMask(const std::size_t tagCount) noexcept {
     return tagCount >= 32U ? 0xFFFFFFFFU : ((1U << tagCount) - 1U);
 }
@@ -304,6 +325,9 @@ struct Xorshift final {
 [[nodiscard]] BuildResult FinishDatabase(const Native::ImageInput& input, const BuildOptions& options,
                                          BuildResult& result, PoseDatabase& outDatabase) {
     const std::uint32_t sampleCount = static_cast<std::uint32_t>(input.sampleClip.size());
+    if (IsCancelled(options)) {
+        return Cancelled();
+    }
     try {
     std::uint64_t imageBytes = 0U;
         if (const Native::Status status =
@@ -361,6 +385,9 @@ struct Xorshift final {
         const std::uint32_t k = std::clamp<std::uint32_t>(options.benchmarkNeighbours, 1U, Native::kMaximumNeighbours);
         double bestMicroseconds = std::numeric_limits<double>::infinity();
         for (const Native::IndexKind kind : candidates) {
+            if (IsCancelled(options)) {
+                return Cancelled();
+            }
             PoseDatabase candidate;
             BackendTiming timing;
             timing.backend = BackendOf(kind);
@@ -490,6 +517,7 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
 
     const std::uint32_t dims = compiled.dimensions;
     const std::uint32_t allowedTags = AllowedTagMask(schema.tags.size());
+    SetTotal(options, clips.size());
     RowSink sink;
     std::vector<DatabaseClip> databaseClips;
     std::vector<WorldBone> world;
@@ -497,11 +525,15 @@ BuildResult BuildPoseDatabase(const PoseSchema& schema, const std::span<const Bu
     try {
         for (std::size_t clipIndex = 0U; clipIndex < clips.size(); ++clipIndex) {
             const std::int32_t index = static_cast<std::int32_t>(clipIndex);
+            if (IsCancelled(options)) {
+                return Cancelled();
+            }
             const BuildResult appended = AppendClip(schema, compiled, clips[clipIndex], index, static_cast<std::uint32_t>(clipIndex), options,
                                                     allowedTags, sink, world);
             if (!appended.IsOk()) {
                 return appended;
             }
+            CountDone(options);
             databaseClips.push_back(DatabaseClip{clips[clipIndex].clip->clipId, clips[clipIndex].looping});
         }
 
@@ -600,13 +632,18 @@ BuildResult UpdatePoseDatabase(const PoseDatabase& existing, const std::span<con
         // Extract the added clips, then bring their rows into the database's stored space.
         RowSink sink;
         std::vector<WorldBone> world;
+        SetTotal(options, addClips.size());
         for (std::size_t i = 0U; i < addClips.size(); ++i) {
+            if (IsCancelled(options)) {
+                return Cancelled();
+            }
             const BuildResult appended =
                 AppendClip(schema, compiled, addClips[i], static_cast<std::int32_t>(i),
                            static_cast<std::uint32_t>(keptClips + i), options, allowedTags, sink, world);
             if (!appended.IsOk()) {
                 return appended;
             }
+            CountDone(options);
         }
         const std::uint32_t added = static_cast<std::uint32_t>(sink.sampleClip.size());
         for (std::uint32_t row = 0U; row < added; ++row) {

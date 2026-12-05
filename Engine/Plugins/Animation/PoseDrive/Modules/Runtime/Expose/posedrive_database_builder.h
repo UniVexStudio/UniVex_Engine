@@ -6,6 +6,7 @@
 #include "posedrive_database.h"
 #include "posedrive_schema.h"
 
+#include <atomic>
 #include <cstdint>
 #include <span>
 #include <string>
@@ -50,6 +51,15 @@ enum class IndexChoice : std::uint8_t {
     VpTree,
 };
 
+/// Lets another thread watch and stop a build. The build checks `cancel` between clips and between index candidates,
+/// so a stop takes effect after the step in progress, not instantly.
+struct BuildControl final {
+    std::atomic<bool> cancel{false};
+    /// Set by the build when it knows how many clips it will process, and counted up as each one is done.
+    std::atomic<std::uint32_t> clipsTotal{0U};
+    std::atomic<std::uint32_t> clipsDone{0U};
+};
+
 struct BuildOptions final {
     Native::Quantization quantization = Native::Quantization::Float32;
     /// A schema with more dimensions is refused.
@@ -59,6 +69,8 @@ struct BuildOptions final {
     /// Whether a clip must be conformed to the engine's Humanoid (the shipped content is).
     bool requireConformed = true;
     IndexChoice index = IndexChoice::Auto;
+    /// Optional; must outlive the call.
+    BuildControl* control = nullptr;
     /// For `IndexChoice::Auto`: how many sample searches time each candidate, and how many neighbours each asks for.
     std::uint32_t benchmarkQueries = 32U;
     std::uint32_t benchmarkNeighbours = 8U;
@@ -98,6 +110,8 @@ enum class BuildCode : std::uint8_t {
     DuplicateClip,
     /// An update was given a database that is not loaded.
     NotLoaded,
+    /// `BuildControl::cancel` was set; nothing was produced.
+    Cancelled,
 };
 
 struct BuildResult final {

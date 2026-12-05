@@ -16,6 +16,7 @@ public class PoseDriveRuntimeModule : ModuleRules
             "Math",
             "Asset",
             "Objects3D",
+            "Threading",
         });
     }
 }
