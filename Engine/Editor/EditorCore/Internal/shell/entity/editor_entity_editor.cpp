@@ -22,6 +22,7 @@
 #include "prism/Cards.h"
 #include "prism/Application.h"
 #include "prism/Containers.h"
+#include "prism/Docking.h"
 #include "prism/Controls.h"
 #include "prism/EngineView.h"
 #include "prism/Layouts.h"
@@ -153,6 +154,38 @@ EditorEntityEditor::EditorEntityEditor(Editor& editor, EditorHost& host)
       m_sequencer(editor),
       m_animGraphPanel(editor),
       m_blueprintPanel(editor) {}
+
+void EditorEntityEditor::ResetPanelLayout() {
+    // Every split-off or floating panel back into the Inspector's area, then each panel to its own area, and the
+    // dividers to their first places.
+    if (!m_dockSpace || !m_componentsTabs || !m_detailsTabs) {
+        return;
+    }
+    m_dockSpace->dissolve(*m_detailsTabs);
+    const auto moveTo = [](prism::TabView& from, prism::TabView& to, const std::string& title) {
+        const int index = from.indexOf(title);
+        if (index >= 0) {
+            to.insertTab(to.count(), from.takeTab(index));
+        }
+    };
+    moveTo(*m_detailsTabs, *m_componentsTabs, "Components");
+    moveTo(*m_componentsTabs, *m_detailsTabs, "Inspector");
+    if (m_widgetMode) {
+        moveTo(*m_componentsTabs, *m_detailsTabs, "Palette");
+    }
+    m_componentsTabs->setCurrent(0);
+    m_detailsTabs->setCurrent(0);
+    if (m_componentsPanel) {
+        m_componentsPanel->setVisible(true);
+    }
+    if (m_detailsPanel) {
+        m_detailsPanel->setVisible(true);
+    }
+    EditorLayoutStore::Instance().ResetAll();
+    if (prism::Application::exists()) {
+        prism::Application::get().invalidateLayout();
+    }
+}
 
 EditorEntityEditor::~EditorEntityEditor() {
     m_editor.m_openBlueprintProvider = nullptr;
@@ -374,7 +407,9 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     // Left: Components over Details (a split, like the level's Outliner and Details stacked);
     // centre: the view over the dock pages; the dock bar runs along the bottom, as in the level.
     auto left = prism::make<prism::Splitter>(prism::Orientation::Vertical);
-    m_componentsPanel = BuildComponents();
+    m_componentsTabs = prism::make<prism::TabView>();
+    m_componentsTabs->addTab("Components", prism::Icon::Layers, Panel(BuildComponents()));
+    m_componentsPanel = m_componentsTabs;
     auto detailsTabs = prism::make<prism::TabView>();
     detailsTabs->addTab("Inspector", prism::Icon::Properties, Panel(m_details.Build()));
     if (m_widgetMode) {
@@ -393,6 +428,15 @@ prism::Ref<prism::Widget> EditorEntityEditor::Build() {
     auto columns = prism::make<prism::Splitter>(prism::Orientation::Horizontal);
     columns->add(left, prism::Splitter::Pane{340.0F, 240.0F, 900.0F, false});
     m_leftColumn = left;
+    // The panels are dockable, as the level editor's are: drag a tab to split an area, share a tab strip or float it.
+    m_dockSpace = std::make_unique<prism::DockSpace>(m_widgetMode ? "widget-editor" : "entity-editor");
+    m_dockSpace->attach(*m_componentsTabs);
+    m_dockSpace->attach(*detailsTabs);
+    m_dockSpace->onChanged = [] {
+        if (prism::Application::exists()) {
+            prism::Application::get().invalidateLayout();
+        }
+    };
     m_centreStack = prism::make<prism::StackSwitcher>();
     m_centreStack->addPage(BuildCentre());
     m_centreStack->addPage(BuildBlueprintView());
@@ -480,6 +524,8 @@ prism::Ref<prism::Widget> EditorEntityEditor::BuildTitleBar() {
     }});
     desc.menus.push_back({"Window", [this] {
         std::vector<prism::MenuItem> items;
+        items.push_back(prism::MenuItem::Item("Reset Panel Layout", [this] { ResetPanelLayout(); }, "", prism::Icon::Refresh));
+        items.push_back(prism::MenuItem::Sep());
         items.push_back(prism::MenuItem::Check("Components", m_componentsPanel && m_componentsPanel->visible(), [this] {
             if (m_componentsPanel) {
                 m_componentsPanel->setVisible(!m_componentsPanel->visible());

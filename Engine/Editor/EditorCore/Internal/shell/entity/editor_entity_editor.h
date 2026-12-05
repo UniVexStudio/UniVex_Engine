@@ -31,6 +31,7 @@
 
 namespace prism {
 class Button;
+class DockSpace;
 class EngineView;
 class Label;
 class TabView;
@@ -66,6 +67,8 @@ class EditorEntityEditor final {
 public:
     EditorEntityEditor(Editor& editor, EditorHost& host);
     ~EditorEntityEditor();
+    /// Window > Reset Panel Layout: every panel to its own first place.
+    void ResetPanelLayout();
     EditorEntityEditor(const EditorEntityEditor&) = delete;
     EditorEntityEditor& operator=(const EditorEntityEditor&) = delete;
 
@@ -214,6 +217,10 @@ private:
     std::vector<Editor::EntityFindRow> m_findRows;
     std::vector<EntityDiffRow> m_diffRows;
     std::shared_ptr<prism::Widget> m_componentsPanel;
+    /// Drag a panel's tab onto another panel's edge to split there, onto a tab strip to share it, or away to float it
+    /// (the same dock the level editor's panels use); Window > Reset Panel Layout puts them back.
+    std::unique_ptr<prism::DockSpace> m_dockSpace;
+    std::shared_ptr<prism::TabView> m_componentsTabs;
     std::shared_ptr<prism::Widget> m_detailsPanel;
 
     /// Widget mode: the open file is a Widget Blueprint (.aewbp). The centre is the Designer (its
