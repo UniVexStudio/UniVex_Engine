@@ -152,4 +152,23 @@ Not done in this phase: the Pose Database / Pose Search editors and the preview 
 
 ## 10. Phase 3b (planned, not started)
 
-A Pose Database editor and its entry points (asset table, entity slot), with an animation-library slot that feeds the database. Scope and layout are fixed by the user's answers; the exact entity-editor placement waits for the user's reference picture. Nothing is implemented yet.
+The Pose Database editor and its entry points. Specified from the user's reference picture (the editor's top-left: the menu bar with a document tab row under it, the first tab being "Main" with a small asset icon).
+
+**Where it opens**
+- From the level editor's asset table: a Pose Database asset opens in its own editor window (its own OS window), with the level editor's layout language and the asset's own logo.
+- From inside an entity (entity editor, where the entity's Pose Database slot sits beside the entity name, e.g. Player): the database opens as another tab in the document tab row next to "Main". It is a shortcut: one click moves between the entity and its database, with no extra window.
+
+**Tab row behaviour**
+- Each tab shows the asset icon and name, and has an X to close it.
+- When the tabs no longer fit, the row shows `<` and `>` scroll arrows (and a way to reach a hidden tab).
+- Switching to a database tab changes the whole workspace: panels, toolbar and settings become the database editor's; switching back to "Main" restores the entity's.
+- The same behaviour applies to every Pose Database opened this way, one tab per database.
+
+**Viewport**
+- A preview viewport in the database editor with a mesh floor (a ground grid, as in a typical preview scene), the preview character, playback of the selected clip, and an overlay of the query and the matched pose. Needs S3 (preview viewport). The viewport toolbar is the one the level editor already has (select/move/rotate/scale, snapping, Perspective, Lit, Preview).
+
+**Panels**: clips + tags, schema/channels (build, progress, cancel), search/debug (query, top-k, costs, reason), and the animation-library slot that supplies the clips the database is built from.
+
+**Exit criteria**: open, edit, build and preview a database from both entry points; tab open/close/overflow/switch behaviour covered by editor tests; no regression.
+
+Open questions to settle when 3b starts: where the animation library lives as an asset type, and how the entity's database slot is stored and serialized (to be audited against the entity editor's current inspector code before any change). Nothing is implemented yet.
