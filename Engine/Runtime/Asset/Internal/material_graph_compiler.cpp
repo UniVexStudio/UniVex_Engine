@@ -559,9 +559,9 @@ MaterialGraphCompileResult CompileMaterialGraphToGlsl(const MaterialGraphAsset& 
             text += "#define " + slot.sampler + " " + litMap(slot.unit) + "\n";
         }
         for (const MaterialGraphParameter& p : result.parameters) {
-            const std::string value = p.type == T::Float ? Literal(p.defaultValue[0])
-                                                          : "vec3(" + Literal(p.defaultValue[0]) + ", " + Literal(p.defaultValue[1]) + ", " + Literal(p.defaultValue[2]) + ")";
-            text += std::string("const ") + GlslType(p.type) + " " + p.uniform + " = " + value + ";\n";
+            // A uniform, not a constant: a material sets it by name (its Inspector shows it), and until it does the
+            // renderer gives it the value the node holds.
+            text += std::string("uniform ") + GlslType(p.type) + " " + p.uniform + ";\n";
         }
         // The lit shader calls the surface function by one fixed name (the "Function" setting names it in the
         // exported GLSL only): a spliced graph that kept its own name left the call undefined, the program never

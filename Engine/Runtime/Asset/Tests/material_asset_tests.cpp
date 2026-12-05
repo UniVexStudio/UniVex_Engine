@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -54,8 +56,32 @@ namespace {
     return material;
 }
 
+TEST(MaterialAssetTest, TheGraphsNamedValuesAndTexturesSurviveASaveAndALoad) {
+    const std::filesystem::path path = "ae_material_asset_tests_graph_values.aemat";
+    std::filesystem::remove(path);
+    MaterialAsset original;
+    original.shaderGraph = AssetGuid{77};
+    original.graphParameters["scope_radius"] = {0.025F, 0.0F, 0.0F, 0.0F};
+    original.graphParameters["coating_tint"] = {0.3F, 0.48F, 0.85F, 0.0F};
+    original.graphTextures["Scope"] = AssetGuid{4242};
+    ASSERT_TRUE(SaveMaterialAsset(original, path));
+    MaterialAsset loaded;
+    ASSERT_TRUE(LoadMaterialAsset(path, loaded));
+    EXPECT_EQ(loaded.graphParameters, original.graphParameters);
+    EXPECT_EQ(loaded.graphTextures, original.graphTextures);
+    // A material that sets nothing writes nothing: its file is what it always was.
+    MaterialAsset plain;
+    ASSERT_TRUE(SaveMaterialAsset(plain, path));
+    std::ifstream in(path, std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    EXPECT_EQ(text.find("graphParameters"), std::string::npos);
+    EXPECT_EQ(text.find("graphTextures"), std::string::npos);
+    in.close();
+    std::filesystem::remove(path);
+}
+
 TEST(MaterialAssetTest, DefaultConstruction_HasSensibleDefaults) {
-    constexpr MaterialAsset material;
+    const MaterialAsset material;
     EXPECT_EQ(material.albedoTexture, kInvalidAssetGuid);
     EXPECT_EQ(material.normalTexture, kInvalidAssetGuid);
     EXPECT_EQ(material.aoTexture, kInvalidAssetGuid);

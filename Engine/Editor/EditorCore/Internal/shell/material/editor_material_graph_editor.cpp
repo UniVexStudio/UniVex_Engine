@@ -1400,6 +1400,13 @@ void EditorMaterialGraphEditor::Frame() {
             if (codeHash != impl.previewCodeHash || width != impl.previewWidth || height != impl.previewHeight || clockMoved || impl.previewShapeChanged) {
                 MaterialThumbnailRenderer& renderer = m_editor.m_materialThumbnailRenderer;
                 renderer.SetGraphTime(seconds);
+                {
+                    std::vector<MaterialThumbnailGraphValue> values;
+                    for (const Asset::MaterialGraphParameter& parameter : impl.compiled.parameters) {
+                        values.push_back(MaterialThumbnailGraphValue{parameter.uniform, parameter.type == Asset::MaterialPinType::Float, parameter.defaultValue});
+                    }
+                    renderer.SetGraphParameters(values);
+                }
                 renderer.SetPreviewShape(impl.previewShape);
                 renderer.SetPreviewCamera(impl.previewYaw, impl.previewPitch, impl.previewZoom);
                 impl.previewShapeChanged = false;

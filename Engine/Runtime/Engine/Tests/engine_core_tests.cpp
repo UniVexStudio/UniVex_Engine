@@ -3979,6 +3979,7 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
     Asset::MaterialGraphNode* colour = Asset::FindMaterialGraphNode(graph, 1U);   // the default graph's Base Color
     ASSERT_NE(colour, nullptr);
     colour->value = {0.05F, 0.85F, 0.10F, 1.0F};
+    colour->parameterName = "tint";   // a named value: the material below overrides it
     graph.settings.entryPoint = "MySurface";   // a renamed surface function must not break the splice
     ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
 
@@ -3992,6 +3993,7 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
     Asset::MaterialAsset material;
     material.shaderGraph = services.GetAssetDatabase().Register(graphPath);
     ASSERT_NE(material.shaderGraph, Asset::kInvalidAssetGuid);
+    material.graphParameters["tint"] = {0.90F, 0.05F, 0.05F, 1.0F};   // the material's own value for the graph's tint: red, not the graph's green
     ASSERT_TRUE(Asset::SaveMaterialAsset(material, materialPath));
     const Asset::AssetGuid materialGuid = services.GetAssetDatabase().Register(materialPath);
     ASSERT_NE(materialGuid, Asset::kInvalidAssetGuid);
@@ -4027,9 +4029,9 @@ TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnC
     EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U) << "the Basic Mesh with a graph material is drawn";
     EXPECT_EQ(diagnostics.materialsUsingGraph, 1U) << "fallbacks=" << diagnostics.materialGraphFallbacks
                                                    << " compileFailures=" << diagnostics.materialGraphCompileFailures;
-    EXPECT_GT(centre[1], static_cast<unsigned char>(centre[0] + 30U))
+    EXPECT_GT(centre[0], static_cast<unsigned char>(centre[1] + 30U))
         << "centre RGB=" << static_cast<int>(centre[0]) << ',' << static_cast<int>(centre[1]) << ',' << static_cast<int>(centre[2])
-        << " (the graph's green, not the primitive's red base colour and not the background)";
+        << " (the material's red for the graph's tint, not the graph's own green and not the background)";
     engine.Shutdown();
 }
 

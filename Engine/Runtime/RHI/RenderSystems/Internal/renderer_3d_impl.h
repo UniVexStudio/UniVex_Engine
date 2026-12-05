@@ -428,6 +428,14 @@ struct MaterialGpuResources {
         TextureHandle texture = kInvalidTextureHandle;
     };
     std::vector<GraphSlotBinding> graphSlots{};
+    /// The graph's named values with what this material sets for each (its own, else the graph's), set on the program
+    /// every time the material is drawn.
+    struct GraphParameterValue final {
+        std::string uniform;
+        Asset::MaterialPinType type = Asset::MaterialPinType::Float;
+        std::array<float, 4> value{};
+    };
+    std::vector<GraphParameterValue> graphParameters{};
     /// The graph the material ASSIGNED (kInvalidAssetGuid when it has none), whether or not it
     /// compiled, and the graph this entry's program was actually built from (invalid on the plain
     /// lit fallback). Both are tracked so a graph reload can drop the materials that named it, and
@@ -3135,7 +3143,8 @@ struct Renderer3D::Impl {
                                                                           const Asset::MaterialAsset& material,
                                                                           std::vector<Asset::MaterialGraphTextureSlot>* slots = nullptr,
                                                                           std::string* snippetOut = nullptr,
-                                                                          bool* writesWorldOffsetOut = nullptr) {
+                                                                          bool* writesWorldOffsetOut = nullptr,
+                                                                          std::vector<Asset::MaterialGraphParameter>* parametersOut = nullptr) {
         const std::filesystem::path graphPath = assetDatabase.Resolve(material.shaderGraph);
         Asset::MaterialGraphAsset graph;
         if (graphPath.empty() || !Asset::LoadMaterialGraphAsset(graphPath, graph)) {
@@ -3155,6 +3164,9 @@ struct Renderer3D::Impl {
         }
         if (snippetOut != nullptr) {
             *snippetOut = compiled.snippet;
+        }
+        if (parametersOut != nullptr) {
+            *parametersOut = compiled.parameters;
         }
         if (writesWorldOffsetOut != nullptr) {
             *writesWorldOffsetOut = compiled.writesWorldOffset;
@@ -3343,9 +3355,10 @@ struct Renderer3D::Impl {
             std::vector<Asset::MaterialGraphTextureSlot> graphSlotList;
             std::string graphSnippet;
             bool graphWritesWorldOffset = false;
+            std::vector<Asset::MaterialGraphParameter> graphParameterList;
             std::shared_ptr<Shader::ShaderProgram> standardProgram =
                 material->shaderGraph != Asset::kInvalidAssetGuid
-                    ? GraphLitProgram(guid, *material, &graphSlotList, &graphSnippet, &graphWritesWorldOffset)
+                    ? GraphLitProgram(guid, *material, &graphSlotList, &graphSnippet, &graphWritesWorldOffset, &graphParameterList)
                     : nullptr;
             const bool usesGraph = standardProgram != nullptr;
             if (!usesGraph) {
@@ -3384,8 +3397,24 @@ struct Renderer3D::Impl {
                 // A slot with a name of its own is filled by a picture: a Scene Capture's, at draw time.
                 for (const Asset::MaterialGraphTextureSlot& slot : graphSlotList) {
                     if (!slot.standard) {
-                        resources.graphSlots.push_back(MaterialGpuResources::GraphSlotBinding{slot.name, slot.unit, fallbackWhiteTexture});
+                        // The material's own texture for the slot, when it names one (a picture a Scene Capture supplies
+                        // by the slot's name still wins at draw time).
+                        TextureHandle fallback = fallbackWhiteTexture;
+                        if (const auto named = material->graphTextures.find(slot.name);
+                            named != material->graphTextures.end() && named->second != Asset::kInvalidAssetGuid) {
+                            if (const std::optional<TextureHandle> own = ResolveTextureGpuHandle(named->second, fallbackWhiteTexture)) {
+                                fallback = *own;
+                            }
+                        }
+                        resources.graphSlots.push_back(MaterialGpuResources::GraphSlotBinding{slot.name, slot.unit, fallback});
                     }
+                }
+                for (const Asset::MaterialGraphParameter& parameter : graphParameterList) {
+                    MaterialGpuResources::GraphParameterValue value{parameter.uniform, parameter.type, parameter.defaultValue};
+                    if (const auto own = material->graphParameters.find(parameter.name); own != material->graphParameters.end()) {
+                        value.value = own->second;
+                    }
+                    resources.graphParameters.push_back(std::move(value));
                 }
             } else if (material->shaderGraph != Asset::kInvalidAssetGuid) {
                 // Assigned a graph but drew without it: record why, so the diagnostics can say so.
@@ -3655,6 +3684,7 @@ struct Renderer3D::Impl {
                     displacedProgram->SetMatrix4x4("uModel", item.worldMatrix);
                     displacedProgram->SetMatrix3x3("uNormalMatrix", ComputeNormalMatrix(item.worldMatrix));
                     displacedProgram->SetFloat("uGraphTime", graphTimeSeconds);
+                    ApplyGraphParameters(*displacedProgram, *resources);
                     BindShadowGraphMaps(commandBuffer, *resources);
                     displacedProgram->ApplyTo(commandBuffer);
                     commandBuffer.BindVertexBuffer(meshResources.vertexBuffer);
@@ -3697,6 +3727,7 @@ struct Renderer3D::Impl {
                         program->SetMatrix4x4("uLightSpaceMatrix", lightSpaceMatrix);
                         program->SetMatrix3x3("uNormalMatrix", ComputeNormalMatrix(primDraw.worldMatrix));
                         program->SetFloat("uGraphTime", graphTimeSeconds);
+                        ApplyGraphParameters(*program, *displaced);
                         BindShadowGraphMaps(commandBuffer, *displaced);
                     }
                     program->ApplyTo(commandBuffer);
@@ -4720,6 +4751,17 @@ struct Renderer3D::Impl {
     ///   multiply) to composite through.
     /// - The blended variant is a straight-alpha pipeline whatever the material asked for, so it
     ///   never asks the shader to premultiply, however the material composites at full opacity.
+    /// A graph material's named values onto its program: what the material sets, else what the graph's nodes hold.
+    static void ApplyGraphParameters(Shader::ShaderProgram& program, const MaterialGpuResources& resources) {
+        for (const MaterialGpuResources::GraphParameterValue& parameter : resources.graphParameters) {
+            if (parameter.type == Asset::MaterialPinType::Float) {
+                program.SetFloat(parameter.uniform, parameter.value[0]);
+            } else {
+                program.SetVector3(parameter.uniform, Math::Vector3{parameter.value[0], parameter.value[1], parameter.value[2]});
+            }
+        }
+    }
+
     void ApplyFrameAndMaterialUniforms(Shader::ShaderProgram& program,
                                           const Asset::MaterialAsset& material,
                                           const FrameUniforms& frameUniforms,
@@ -5116,6 +5158,7 @@ struct Renderer3D::Impl {
             }
 
             ApplyFrameAndMaterialUniforms(*program, *material, frameUniforms, blendedVariant);
+            ApplyGraphParameters(*program, *materialResources);
             program->SetInt("uMeshRenderLayers", static_cast<std::int32_t>(representative.renderLayers));
             program->SetFloat("uSurfaceOpacity", representative.opacity);
             program->ApplyTo(commandBuffer);
@@ -5205,6 +5248,7 @@ struct Renderer3D::Impl {
                 // instanced path shares so the two cannot disagree about how a normal is transformed.
                 program->SetMatrix3x3("uNormalMatrix", normalMatrix);
                 ApplyFrameAndMaterialUniforms(*program, *material, frameUniforms, blendedVariant);
+            ApplyGraphParameters(*program, *materialResources);
                 program->SetInt("uMeshRenderLayers", static_cast<std::int32_t>(item.renderLayers));
                 program->SetFloat("uSurfaceOpacity", item.opacity);
                 program->ApplyTo(commandBuffer);
@@ -5712,6 +5756,7 @@ struct Renderer3D::Impl {
                     // the lit mesh path so the two cannot disagree under non-uniform scale.
                     program->SetMatrix3x3("uNormalMatrix", normalMatrix);
                     ApplyFrameAndMaterialUniforms(*program, *material, frameUniforms, blendedVariant);
+            ApplyGraphParameters(*program, *materialResources);
                     // Base Color is the DEFAULT material's albedo, so it only replaces that material's own
                     // (white) albedo. An assigned material owns the surface outright - tinting it here would
                     // mean a primitive could never show the material an author picked.
@@ -5860,6 +5905,7 @@ struct Renderer3D::Impl {
             const bool overrideAlbedo =
                 usesDefaultMaterial || materialResources == &defaultLitMaterialResources;
             ApplyFrameAndMaterialUniforms(*program, *material, frameUniforms, blendedVariant);
+            ApplyGraphParameters(*program, *materialResources);
             if (overrideAlbedo) {
                 program->SetVector3("uAlbedoColor", representative.baseColor);
             }

@@ -682,6 +682,13 @@ struct MaterialThumbnailRenderer::GlState {
     float cameraZoom = 1.0F;
     GLint graphTimeLocation = -1;
     float graphTime = 0.0F;
+    /// The graph's named values the preview draws with (uniform name, type, four numbers).
+    struct GraphValue final {
+        std::string uniform;
+        bool isFloat = true;
+        std::array<float, 4> value{};
+    };
+    std::vector<GraphValue> graphValues;
     std::array<GLint, kPreviewUniformCount> uniformLocations{};
 
     GLuint previewVertexArray = 0U;
@@ -1058,6 +1065,16 @@ void MaterialThumbnailRenderer::SetPreviewCamera(const float yaw, const float pi
     }
 }
 
+void MaterialThumbnailRenderer::SetGraphParameters(const std::vector<MaterialThumbnailGraphValue>& values) {
+    if (!m_gl) {
+        return;
+    }
+    m_gl->graphValues.clear();
+    for (const MaterialThumbnailGraphValue& value : values) {
+        m_gl->graphValues.push_back(GlState::GraphValue{value.uniform, value.isFloat, value.value});
+    }
+}
+
 void MaterialThumbnailRenderer::SetGraphTime(const float seconds) noexcept {
     if (m_gl) {
         m_gl->graphTime = seconds;
@@ -1290,6 +1307,17 @@ std::uintptr_t MaterialThumbnailRenderer::RenderThumbnail(const Asset::MaterialA
         SetBool(gl, PreviewUniform::BlendEnabled, blendEnabled);
         if (gl.graphTimeLocation >= 0) {
             gl.table.glUniform1f(gl.graphTimeLocation, gl.graphTime);
+        }
+        for (const GlState::GraphValue& value : gl.graphValues) {
+            const GLint location = gl.table.glGetUniformLocation(gl.shaderProgram, value.uniform.c_str());
+            if (location < 0) {
+                continue;
+            }
+            if (value.isFloat) {
+                gl.table.glUniform1f(location, value.value[0]);
+            } else {
+                gl.table.glUniform3fv(location, 1, value.value.data());
+            }
         }
 
         SetBool(gl, PreviewUniform::HasAlbedoTexture, materialTextures[0] != 0U);

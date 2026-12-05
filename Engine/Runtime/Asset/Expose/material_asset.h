@@ -6,6 +6,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <map>
 #include <filesystem>
 
 #include "asset_guid.h"
@@ -119,6 +121,8 @@ enum class MaterialMap : std::uint8_t {
 /// these GUIDs (whether the referenced asset is actually loaded) is deliberately not this type's
 /// concern — a referenced texture/shader may simply not be loaded yet, which isn't an error here;
 /// a future `MeshRenderer` (Increment 13) is what decides how to handle that at render time.
+inline constexpr std::size_t kMaximumMaterialGraphValues = 256U;
+
 struct MaterialAsset {
     Math::Color albedoColor{1.0F, 1.0F, 1.0F};
     AssetGuid albedoTexture;
@@ -208,6 +212,10 @@ struct MaterialAsset {
     AssetGuid customShader;
     /// A material graph (`.aematgraph`): when set, the graph decides the surface (colour, metal, rough, glow, opacity, occlusion) in the lit shader.
     AssetGuid shaderGraph;
+    /// What this material sets for the graph's named values (a node's parameter name) and its texture slots; a name not listed
+    /// keeps what the graph holds. Four numbers each (a float uses the first, a colour or vector the first three).
+    std::map<std::string, std::array<float, 4>> graphParameters;
+    std::map<std::string, AssetGuid> graphTextures;
     Math::Color textureTint{1.0F, 1.0F, 1.0F};
     float textureTileX = 1.0F;
     float textureTileY = 1.0F;
