@@ -227,6 +227,28 @@ class Toolchain:
                 f"-DANDROID_ABI={self.abi}", f"-DANDROID_PLATFORM=android-{ANDROID_MIN_API_LEVEL}"]
 
 
+PLUGIN_ROOT_MARKER = "plugin.json"
+
+
+def is_nested_plugin_path(path: Path, mod_dir: Path) -> bool:
+    """Whether `path` lies inside a plugin folder that is itself inside `mod_dir`.
+
+    A folder holding a `plugin.json` is a plugin root: it is self-contained and owns its own modules (each with its
+    own *.Build.cs), so the module whose directory happens to contain it - `Plugins`, `Animation` - must not swallow
+    its sources or its Expose/Internal include folders. `mod_dir` itself is never a nested plugin.
+    """
+    try:
+        relative_parts = path.relative_to(mod_dir).parts
+    except ValueError:
+        return False
+    current = mod_dir
+    for part in relative_parts:
+        current = current / part
+        if (current / PLUGIN_ROOT_MARKER).is_file():
+            return True
+    return False
+
+
 class ModuleInfo:
     def __init__(self, name, directory, module_type="StaticLibrary"):
         self.name = name
@@ -309,7 +331,7 @@ class CSharpParser:
 
         # Standard AfterlightEngine conventions: discover all Expose and Internal directories under module
         for exp in mod_dir.rglob("Expose"):
-            if exp.is_dir() and exp not in mod.public_includes:
+            if exp.is_dir() and exp not in mod.public_includes and not is_nested_plugin_path(exp, mod_dir):
                 mod.public_includes.append(exp)
         for rel in custom_pub_inc:
             p = (mod_dir / rel).resolve()
@@ -317,7 +339,7 @@ class CSharpParser:
                 mod.public_includes.append(p)
 
         for intern in mod_dir.rglob("Internal"):
-            if intern.is_dir() and intern not in mod.private_includes:
+            if intern.is_dir() and intern not in mod.private_includes and not is_nested_plugin_path(intern, mod_dir):
                 mod.private_includes.append(intern)
         for rel in custom_priv_inc:
             p = (mod_dir / rel).resolve()
@@ -336,6 +358,8 @@ class CSharpParser:
                 for root_dir, dirnames, files in os.walk(s_dir):
                     if not is_test_module:
                         dirnames[:] = [d for d in dirnames if d not in ("Tests", "tests", "Testing")]
+                    # A nested plugin folder belongs to the plugin's own modules, not to this one.
+                    dirnames[:] = [d for d in dirnames if not (Path(root_dir) / d / PLUGIN_ROOT_MARKER).is_file()]
                     rpath = Path(root_dir).resolve()
                     if rpath in seen_roots or ".git" in rpath.parts or "build" in rpath.parts or ".aebt" in rpath.parts:
                         continue

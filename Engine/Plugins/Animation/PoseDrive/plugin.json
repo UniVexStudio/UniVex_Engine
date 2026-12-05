@@ -1,0 +1,9 @@
+{
+  "id": "ae.posedrive",
+  "displayName": "PoseDrive",
+  "version": "0.1.0",
+  "description": "Animation search and movement intelligence: pose search, environment-aware trajectories, traversal, interaction and takedown selection.",
+  "category": "Animation",
+  "author": "Westward Studio",
+  "experimental": true
+}

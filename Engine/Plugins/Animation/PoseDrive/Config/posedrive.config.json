@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "search": {
+    "cacheCapacity": 256,
+    "cacheMaxAgeFrames": 8
+  },
+  "database": {
+    "maxSamples": 4194304
+  },
+  "tiers": [
+    {
+      "id": "desktop",
+      "platforms": ["windows", "linux"],
+      "quantization": "float32",
+      "maxFeatureDimensions": 64,
+      "maxSearchHz": 60.0
+    },
+    {
+      "id": "mobile",
+      "platforms": ["android"],
+      "quantization": "uint8",
+      "maxFeatureDimensions": 32,
+      "maxSearchHz": 30.0
+    }
+  ]
+}
