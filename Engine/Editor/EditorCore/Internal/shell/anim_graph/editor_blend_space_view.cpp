@@ -38,9 +38,9 @@ using Node = Scene::AnimationGraphNode;
 
 const prism::Color kPoint{230, 180, 70};
 const prism::Color kCross{236, 86, 86};
-constexpr float kStripW = 236.0F;
-constexpr float kStripRowH = 46.0F;
 constexpr float kHintH = 24.0F;
+constexpr float kToolW = 74.0F;
+constexpr float kToolH = 24.0F;
 
 [[nodiscard]] std::string NumberText(float v) {
     if (std::abs(v) < 1.0e-5F) {
@@ -72,7 +72,7 @@ std::size_t BlendSpaceView::SpaceIndex() const {
 }
 
 prism::Rect BlendSpaceView::Plot() const noexcept {
-    return prism::Rect{m_rect.x + 56.0F, m_rect.y + 28.0F, std::max(40.0F, m_rect.w - 84.0F - kStripW),
+    return prism::Rect{m_rect.x + 56.0F, m_rect.y + 38.0F, std::max(40.0F, m_rect.w - 84.0F),
                        std::max(40.0F, m_rect.h - 84.0F - kHintH)};
 }
 
@@ -281,10 +281,12 @@ void BlendSpaceView::paint(prism::Canvas& c) {
         c.fillCircle(at, 7.0F, t.highlight);
         c.textIn(*t.small, prism::Rect{at.x + 10.0F, at.y - 16.0F, 200.0F, 14.0F}, m_panel.m_editor.AnimationClipName(m_dragClip), t.textBright);
     }
-    PaintStrip(c);
+    PaintTools(c);
+    const int tool = m_panel.m_editor.m_animGraph.spaceTool;
     const char* hint = m_drag == Drag::Clip ? "Drop on the grid to put the animation there   |   Shift: no snapping"
-                                               : "Drag an animation from the list (or the Asset Table) onto the grid   |   Double-click: add here   |   "
-                                                 "Drag the red cross to preview   |   Right-click: more";
+                       : tool == 1 ? "Tap the grid to add an animation there   |   Drag a point to move it   |   Shift: no snapping"
+                       : tool == 2 ? "Tap a point to delete it"
+                                   : "Drag the red cross to preview   |   Drag a point to move it   |   Right-click: more";
     c.fillRect(prism::Rect{m_rect.x, m_rect.bottom() - kHintH, m_rect.w, kHintH}, prism::Color(18, 20, 24, 220));
     c.textIn(*t.small, prism::Rect{m_rect.x + 10.0F, m_rect.bottom() - kHintH, m_rect.w - 20.0F, kHintH}, hint, prism::Color(160, 168, 184));
     if (m_drag == Drag::Clip && !plot.inflated(6.0F).contains(m_mouse)) {
@@ -293,76 +295,31 @@ void BlendSpaceView::paint(prism::Canvas& c) {
     c.popClip();
 }
 
-prism::Rect BlendSpaceView::Strip() const noexcept {
-    return prism::Rect{m_rect.right() - kStripW, m_rect.y, kStripW, std::max(0.0F, m_rect.h - kHintH)};
+prism::Rect BlendSpaceView::ToolRect(const int tool) const noexcept {
+    return prism::Rect{m_rect.x + 10.0F + static_cast<float>(tool) * (kToolW + 4.0F), m_rect.y + 6.0F, kToolW, kToolH};
 }
 
-prism::Rect BlendSpaceView::StripRow(const std::size_t row) const noexcept {
-    const prism::Rect strip = Strip();
-    return prism::Rect{strip.x + 6.0F, strip.y + 32.0F + static_cast<float>(row) * kStripRowH - m_stripScroll, strip.w - 12.0F, kStripRowH - 4.0F};
-}
-
-int BlendSpaceView::StripRowAt(const prism::Vec2 screen) const {
-    const prism::Rect strip = Strip();
-    if (!strip.contains(screen) || screen.y < strip.y + 32.0F) {
-        return -1;
-    }
-    for (std::size_t row = 0U; row < m_clips.size(); ++row) {
-        if (StripRow(row).contains(screen)) {
-            return static_cast<int>(row);
+int BlendSpaceView::ToolAt(const prism::Vec2 screen) const noexcept {
+    for (int tool = 0; tool < 3; ++tool) {
+        if (ToolRect(tool).contains(screen)) {
+            return tool;
         }
     }
     return -1;
 }
 
-void BlendSpaceView::PaintStrip(prism::Canvas& c) {
+void BlendSpaceView::PaintTools(prism::Canvas& c) {
     const prism::Theme& t = prism::theme();
-    // The project's animations, read again now and then (files come and go).
-    static std::chrono::steady_clock::time_point lastRead{};
-    const auto now = std::chrono::steady_clock::now();
-    if (m_clips.empty() || now - lastRead > std::chrono::milliseconds(1500)) {
-        m_clips = m_panel.ClipChoices();
-        lastRead = now;
+    static constexpr const char* kNames[3] = {"Move", "Add", "Delete"};
+    static constexpr prism::Icon kIcons[3] = {prism::Icon::Move, prism::Icon::Plus, prism::Icon::Trash};
+    const int current = m_panel.m_editor.m_animGraph.spaceTool;
+    for (int tool = 0; tool < 3; ++tool) {
+        const prism::Rect r = ToolRect(tool);
+        const bool on = tool == current;
+        c.fillRoundRect(r, 4.0F, on ? t.highlight : (m_toolHover == tool ? t.controlHover : t.control));
+        prism::drawIcon(c, kIcons[tool], prism::Rect{r.x + 6.0F, r.y + 4.0F, 16.0F, 16.0F}, on ? t.textBright : t.text);
+        c.textIn(*t.small, prism::Rect{r.x + 26.0F, r.y, r.w - 28.0F, r.h}, kNames[tool], on ? t.textBright : t.text);
     }
-    const prism::Rect strip = Strip();
-    c.fillRect(strip, prism::Color(22, 24, 29));
-    c.fillRect(prism::Rect{strip.x, strip.y, 1.0F, strip.h}, t.border);
-    prism::drawIcon(c, prism::Icon::AnimLibrary, prism::Rect{strip.x + 10.0F, strip.y + 8.0F, 16.0F, 16.0F}, t.text);
-    c.textIn(*t.semibold, prism::Rect{strip.x + 32.0F, strip.y + 4.0F, strip.w - 40.0F, 24.0F},
-             "Animations (" + std::to_string(m_clips.size()) + ")", t.textBright);
-    c.pushClip(prism::Rect{strip.x, strip.y + 30.0F, strip.w, strip.h - 30.0F});
-    Asset::IAssetDatabase& database = m_panel.m_editor.m_services->GetAssetDatabase();
-    for (std::size_t row = 0U; row < m_clips.size(); ++row) {
-        const prism::Rect r = StripRow(row);
-        if (r.bottom() < strip.y + 30.0F || r.y > strip.bottom()) {
-            continue;
-        }
-        const bool hot = m_stripHover == static_cast<int>(row) || (m_drag == Drag::Clip && m_dragClip == m_clips[row]);
-        c.fillRoundRect(r, 4.0F, hot ? prism::Color(52, 58, 72) : prism::Color(32, 35, 42));
-        const prism::Rect iconRect{r.x + 3.0F, r.y + 3.0F, (r.h - 6.0F) * 152.0F / 128.0F, r.h - 6.0F};
-        const std::filesystem::path file = database.Resolve(m_clips[row]);
-        const Editor::AnimationIcon* icon = file.empty() ? nullptr : m_panel.m_editor.GetAnimationIcon(file);
-        if (icon == nullptr) {
-            invalidate();   // drawn in the background: look again next frame
-        }
-        if (icon != nullptr && icon->width > 0) {
-            c.blitScaled(icon->pixels.data(), icon->width, icon->height, icon->width, iconRect);
-        } else {
-            c.fillRoundRect(iconRect, 3.0F, prism::Color(40, 44, 54));
-            prism::drawIcon(c, prism::Icon::AnimClip, iconRect.deflated(8.0F), t.textDim);
-        }
-        c.textIn(*t.ui, prism::Rect{iconRect.right() + 8.0F, r.y + 3.0F, r.right() - iconRect.right() - 12.0F, 18.0F},
-                 m_panel.m_editor.AnimationClipName(m_clips[row]), t.text);
-        if (icon != nullptr) {
-            char detail[64];
-            std::snprintf(detail, sizeof(detail), "%.2f s  -  %zu frames", icon->durationSeconds, icon->frames);
-            c.textIn(*t.small, prism::Rect{iconRect.right() + 8.0F, r.y + 22.0F, r.right() - iconRect.right() - 12.0F, 16.0F}, detail, t.textDim);
-        }
-    }
-    if (m_clips.empty()) {
-        c.textIn(*t.small, prism::Rect{strip.x + 10.0F, strip.y + 36.0F, strip.w - 20.0F, 40.0F}, "No animations in the project yet", t.textDim);
-    }
-    c.popClip();
 }
 
 // ---------------------------------------------------------------------------------------- input
@@ -378,15 +335,12 @@ bool BlendSpaceView::onMouseDown(const prism::MouseEvent& e) {
     Editor::AnimationGraphViewState& v = m_panel.m_editor.m_animGraph;
     m_mouse = e.pos;
     m_snap = (e.mods & prism::ModShift) == 0U;
-    // The animations list: press on one and drag it onto the grid.
-    if (Strip().contains(e.pos)) {
-        const int row = StripRowAt(e.pos);
-        if (row >= 0 && e.button == prism::MouseButton::Left) {
-            m_dragClip = m_clips[static_cast<std::size_t>(row)];
-            m_drag = Drag::Clip;
+    if (e.button == prism::MouseButton::Left) {
+        if (const int tool = ToolAt(e.pos); tool >= 0) {
+            v.spaceTool = tool;
             invalidate();
+            return true;
         }
-        return true;
     }
     const int point = PointAt(*space, e.pos);
     if (e.button == prism::MouseButton::Right) {
@@ -406,9 +360,14 @@ bool BlendSpaceView::onMouseDown(const prism::MouseEvent& e) {
     }
     const std::uint32_t id = space->id;
     switch (v.spaceTool) {
-        case 1:   // add
+        case 1:   // add: a tap on the empty grid asks for an animation; a point is still picked and moved
             if (point < 0 && Plot().inflated(6.0F).contains(e.pos)) {
                 AskClip(e.pos, ToSpace(*space, e.pos, m_snap));
+            } else if (point >= 0) {
+                v.pickedState = point;
+                m_panel.m_sideDirty = true;
+                m_drag = Drag::Point;
+                m_dragPoint = point;
             }
             break;
         case 2:   // remove
@@ -440,8 +399,8 @@ bool BlendSpaceView::onMouseMove(const prism::MouseEvent& e) {
     if (m_drag == Drag::Clip) {
         m_snap = (e.mods & prism::ModShift) == 0U;
     }
-    if (const int row = m_drag == Drag::None ? StripRowAt(e.pos) : -1; row != m_stripHover) {
-        m_stripHover = row;
+    if (const int hover = m_drag == Drag::None ? ToolAt(e.pos) : -1; hover != m_toolHover) {
+        m_toolHover = hover;
         invalidate();
     }
     if (m_drag == Drag::Cross) {
@@ -499,6 +458,8 @@ void BlendSpaceView::AskClip(const prism::Vec2 at, const Math::Vector2 position)
     }
     const std::uint32_t id = space->id;
     std::vector<prism::MenuItem> items;
+    items.push_back(prism::MenuItem::Item("Empty point (pick the animation later)", [this, position] { AddPoint(position, Asset::AssetGuid{}); }));
+    items.push_back(prism::MenuItem::Sep());
     for (const Asset::AssetGuid clip : m_panel.ClipChoices()) {
         items.push_back(prism::MenuItem::Item(m_panel.m_editor.AnimationClipName(clip), [this, id, position, clip] {
             std::optional<std::size_t> added;
@@ -580,19 +541,13 @@ void BlendSpaceView::ShowEmptyMenu(const prism::Vec2 at, const Math::Vector2 pos
     prism::showContextMenu(std::move(items), at);
 }
 
-bool BlendSpaceView::onMouseWheel(const prism::MouseEvent& e) {
-    if (!Strip().contains(e.pos)) {
-        return false;
-    }
-    const float content = static_cast<float>(m_clips.size()) * kStripRowH + 40.0F;
-    m_stripScroll = std::clamp(m_stripScroll - e.wheel.y * 40.0F, 0.0F, std::max(0.0F, content - Strip().h));
-    invalidate();
-    return true;
+bool BlendSpaceView::onMouseWheel(const prism::MouseEvent&) {
+    return false;
 }
 
 void BlendSpaceView::onMouseLeave() {
-    if (m_stripHover != -1) {
-        m_stripHover = -1;
+    if (m_toolHover != -1) {
+        m_toolHover = -1;
         invalidate();
     }
 }
@@ -641,14 +596,16 @@ const std::string& BlendSpaceView::tooltipAt(const prism::Vec2 p) const {
         }
         m_tip += "\nAt " + NumberText(at.position.x) + (space->kind == Kind::BlendSpace2D ? ", " + NumberText(at.position.y) : std::string{}) +
                  "\nRate " + NumberText(at.speed) + "x" + (at.loop ? ", loops" : "");
-    } else if (const int row = StripRowAt(p); row >= 0) {
-        m_tip = m_panel.m_editor.AnimationClipName(m_clips[static_cast<std::size_t>(row)]) + "\nDrag it onto the grid";
+    } else if (const int tool = ToolAt(p); tool >= 0) {
+        m_tip = tool == 0 ? "Move: drag points, or the red cross to preview"
+                : tool == 1 ? "Add: tap the grid to put an animation there"
+                            : "Delete: tap a point to remove it";
     }
     return m_tip;
 }
 
 prism::Cursor BlendSpaceView::cursor() const {
-    if (m_drag == Drag::Clip || m_stripHover >= 0) {
+    if (m_drag == Drag::Clip || m_toolHover >= 0) {
         return prism::Cursor::Hand;
     }
     return m_drag == Drag::Point ? prism::Cursor::SizeAll : prism::Cursor::Arrow;

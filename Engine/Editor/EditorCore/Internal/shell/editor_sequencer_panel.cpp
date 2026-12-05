@@ -351,13 +351,14 @@ prism::Ref<prism::Widget> EditorSequencerPanel::BuildStatusBar() {
 
 void EditorSequencerPanel::Refresh(const double deltaSeconds, const bool shown) {
     m_editor.m_timeline.panelShown = shown;
+    // The preview belongs to the entity, not to the panel: closing the dock does not stop it.
+    // Only what was already running (or is being looked at): an entity whose Sequencer was never opened keeps its pose.
+    if (shown || m_editor.m_timeline.playing || m_editor.m_timeline.previewSkeleton != Scene::kInvalidEntity) {
+        m_editor.StepAnimationTimeline(deltaSeconds);
+    }
     if (!shown) {
-        if (m_editor.m_timeline.playing) {
-            m_editor.ToggleAnimationTimelinePlay();   // a hidden preview does not run on
-        }
         return;
     }
-    m_editor.StepAnimationTimeline(deltaSeconds);
     const Editor::AnimationTimelineView& view = Resync();
     const Editor::AnimationTimelineState& state = m_editor.m_timeline;
     const Scene::IEntityManager& em = m_editor.m_services->GetEntityManager();

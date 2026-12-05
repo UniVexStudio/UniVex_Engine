@@ -63,6 +63,12 @@ std::uint32_t AddAnimationGraphNode(std::vector<Scene::AnimationGraphNode>& node
 [[nodiscard]] bool CanConnectAnimationGraphNodes(const std::vector<Scene::AnimationGraphNode>& nodes,
                                                     std::uint32_t target, std::size_t slot, std::uint32_t source);
 
+/// Why a wire from `source` into input `slot` of `target` is refused, or empty when it is fine. `target` 0 stands
+/// for a state's Output Pose (which has no node of its own): anything that plays a pose may feed it. A pose feeds
+/// one input only, so a source that already feeds another input is refused with that said.
+[[nodiscard]] std::string AnimationGraphWireProblem(const std::vector<Scene::AnimationGraphNode>& nodes,
+                                                       std::uint32_t source, std::uint32_t target, std::size_t slot);
+
 /// Wires `source` into input `slot` of `target`. A node feeds one slot only, so a source already
 /// wired elsewhere moves here. Returns false, changing nothing, when CanConnect says no.
 bool ConnectAnimationGraphNodes(std::vector<Scene::AnimationGraphNode>& nodes, std::uint32_t target,

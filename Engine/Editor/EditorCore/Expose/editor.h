@@ -3602,7 +3602,7 @@ private:
         Scene::AnimationGraphComponent stateBefore;
         /// The Blend Space editor's tool (0 select and move, 1 add a point, 2 remove a point), its
         /// snapping, and the point whose animation is being picked (-1: none).
-        int spaceTool = 0;
+        int spaceTool = 1;
         bool snap = true;
         float snapStep = 0.1F;
         int pickClipForSlot = -1;

@@ -212,6 +212,32 @@ bool CanConnectAnimationGraphNodes(const std::vector<AnimationGraphNode>& nodes,
     return !IsUpstream(nodes, source, target);
 }
 
+std::string AnimationGraphWireProblem(const std::vector<AnimationGraphNode>& nodes, const std::uint32_t source,
+                                         const std::uint32_t target, const std::size_t slot) {
+    const AnimationGraphNode* const from = FindNode(nodes, source);
+    if (from == nullptr || from->kind == Kind::Output) {
+        return "That does not play a pose";
+    }
+    if (target != 0U && !CanConnectAnimationGraphNodes(nodes, target, slot, source)) {
+        return "That wire would make a loop or does not fit this input";
+    }
+    for (const AnimationGraphNode& node : nodes) {
+        const bool here = node.id == target;
+        for (std::size_t i = 0U; i < node.inputs.size(); ++i) {
+            if (node.inputs[i] != source || (here && i == slot)) {
+                continue;
+            }
+            // A state machine's inputs are its states' results: the source is that state's, which a new wire
+            // into the same Output Pose replaces.
+            if (target == 0U && node.kind == Kind::StateMachine) {
+                continue;
+            }
+            return "It already feeds another input: take that wire off first (a pose feeds one input)";
+        }
+    }
+    return {};
+}
+
 bool ConnectAnimationGraphNodes(std::vector<AnimationGraphNode>& nodes, const std::uint32_t target,
                                    const std::size_t slot, const std::uint32_t source) {
     if (!CanConnectAnimationGraphNodes(nodes, target, slot, source)) {

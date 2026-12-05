@@ -406,7 +406,13 @@ void EditorAnimGraphPanel::BuildBlendSpaceSide(prism::PropertyGrid& grid, const 
     const std::uint32_t id = space.id;
     const bool two = space.kind == Kind::BlendSpace2D;
     cat = grid.addCategory(space.name.empty() ? std::string{AnimationGraphKindLabel(space.kind)} : space.name);
-    state.spaceTool = 0;   // points are added by dragging animations in, or from the menus
+    // Where the red cross is, as numbers: the same values as the node's X / Y, and what a parameter sets in game.
+    cat = grid.addCategory("Preview Position");
+    grid.addRow(cat, space.axisNameX.empty() ? "X" : space.axisNameX, AxisField(space, false, true),
+                "The red cross, typed: also the node's X. Moves with the parameter when one drives it");
+    if (two) {
+        grid.addRow(cat, space.axisNameY.empty() ? "Y" : space.axisNameY, AxisField(space, true, true), "The red cross's height");
+    }
     const auto pairRow = [](const prism::Ref<prism::Widget>& a, const prism::Ref<prism::Widget>& b) {
         auto row = prism::hbox(4.0F);
         row->add(a, prism::Slot{1.0F});

@@ -240,6 +240,76 @@ std::vector<std::string> EditorAnimGraphPanel::MontagesOnSlot(const std::string&
     return names;
 }
 
+namespace {
+
+/// The parameter that moves an axis of a Blend Space and which component of it: a Vector3 drives both axes (x, y),
+/// a Float drives its own axis. Empty name: the node's own value.
+struct AxisBinding final {
+    std::string parameter;
+    int component = -1;
+};
+
+[[nodiscard]] AxisBinding BindingOf(const Scene::AnimationGraphComponent& graph, const Scene::AnimationGraphNode& node, const bool y) {
+    const bool vector = node.kind == Scene::AnimationGraphNodeKind::BlendSpace2D &&
+                        std::ranges::any_of(graph.parameters, [&node](const Scene::AnimationParameter& p) {
+                            return p.name == node.parameter && p.type == Scene::AnimationParameterType::Vector3;
+                        });
+    if (vector) {
+        return {node.parameter, y ? 1 : 0};
+    }
+    return {y ? node.parameterY : node.parameter, -1};
+}
+
+} // namespace
+
+float EditorAnimGraphPanel::AxisValue(const Graph& graph, const Node& node, const bool y) const {
+    const AxisBinding binding = BindingOf(graph, node, y);
+    if (!binding.parameter.empty()) {
+        for (const Scene::AnimationParameter& p : graph.parameters) {
+            if (p.name == binding.parameter) {
+                if (p.type == Scene::AnimationParameterType::Vector3) {
+                    return binding.component == 1 ? p.vector.y : p.vector.x;
+                }
+                return p.value;
+            }
+        }
+    }
+    return y ? node.valueY : node.value;
+}
+
+prism::Ref<prism::NumberField> EditorAnimGraphPanel::AxisField(const Node& node, const bool y, const bool side) {
+    const Graph* graph = GraphPtr();
+    const std::uint32_t id = node.id;
+    const float lo = y ? node.areaMin.y : node.areaMin.x;
+    const float hi = y ? node.areaMax.y : node.areaMax.x;
+    const float low = std::min(lo, hi);
+    const float high = std::max(lo, hi);
+    const AxisBinding binding = graph != nullptr ? BindingOf(*graph, node, y) : AxisBinding{};
+    std::optional<std::size_t> bound;
+    if (graph != nullptr && !binding.parameter.empty()) {
+        for (std::size_t i = 0U; i < graph->parameters.size(); ++i) {
+            if (graph->parameters[i].name == binding.parameter) {
+                bound = i;
+            }
+        }
+    }
+    auto field = prism::make<prism::NumberField>(graph != nullptr ? AxisValue(*graph, node, y) : 0.0F, std::max(0.001F, (high - low) / 200.0F), 2);
+    field->setRange(low, high);
+    field->setTooltip(bound.has_value() ? "Drives the parameter " + binding.parameter + " (a script sets it in game); the red cross follows"
+                                        : "Where the red cross is; type a number or drag");
+    const int component = binding.component;
+    field->onChange = [this, id, bound, y, component](const float v) {
+        if (bound.has_value()) {
+            LiveParameter(*bound, v, component);
+        } else {
+            LiveNode(id, [v, y](Node& n) { (y ? n.valueY : n.value) = v; });
+        }
+    };
+    field->onCommit = [this](float) { CommitLive(); };
+    m_axisLive.push_back(AxisLive{id, y, side, field});
+    return field;
+}
+
 prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
     auto body = prism::vbox(3.0F);
     const std::uint32_t id = node.id;
@@ -410,7 +480,7 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
             break;
         }
         case Kind::BlendSpace1D:
-            body->add(Row("X", valueSlider(node.areaMin.x, node.areaMax.x, node.value, node.parameter, false)));
+            body->add(Row("X", AxisField(node, false, false)));
             body->add(Row("By", parameterCombo(node.parameter, {ParamType::Float}, false)));
             body->add(Row("", open("Open Blend Space")));
             break;
@@ -419,8 +489,8 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::BuildBody(const Node& node) {
             const bool vector = graph != nullptr && std::ranges::any_of(graph->parameters, [&node](const Scene::AnimationParameter& p) {
                 return p.name == node.parameter && p.type == ParamType::Vector3;
             });
-            body->add(Row("X", valueSlider(node.areaMin.x, node.areaMax.x, node.value, node.parameter, false)));
-            body->add(Row("Y", valueSlider(node.areaMin.y, node.areaMax.y, node.valueY, vector ? node.parameter : node.parameterY, true)));
+            body->add(Row("X", AxisField(node, false, false)));
+            body->add(Row("Y", AxisField(node, true, false)));
             body->add(Row(vector ? "By" : "X by", parameterCombo(node.parameter, {ParamType::Vector3, ParamType::Float}, false)));
             if (vector) {
                 auto same = prism::make<prism::Label>("", prism::FontRole::Small);

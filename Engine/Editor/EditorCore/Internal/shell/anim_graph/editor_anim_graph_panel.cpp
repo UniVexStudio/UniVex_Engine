@@ -170,12 +170,14 @@ prism::Ref<prism::Widget> EditorAnimGraphPanel::Build() {
         if (graph == nullptr) {
             return false;
         }
-        const bool ok = CanConnectAnimationGraphNodes(graph->nodes, static_cast<std::uint32_t>(toNode), static_cast<std::size_t>(toPin),
-                                                         static_cast<std::uint32_t>(fromNode));
-        if (!ok && why != nullptr) {
-            *why = "That wire would make a loop or does not fit this input";
+        // A state's Output Pose is drawn, not stored: wiring into it is wiring the state's result.
+        const std::uint32_t target = toNode == kStateResult ? 0U : static_cast<std::uint32_t>(toNode);
+        const std::string problem = AnimationGraphWireProblem(graph->nodes, static_cast<std::uint32_t>(fromNode), target,
+                                                                 target == 0U ? 0U : static_cast<std::size_t>(toPin));
+        if (!problem.empty() && why != nullptr) {
+            *why = problem;
         }
-        return ok;
+        return problem.empty();
     };
     // The side panel lives in the Entity Editor's Details column (Side), not beside the graph.
     m_side = prism::make<prism::ScrollBox>();
@@ -363,6 +365,7 @@ void EditorAnimGraphPanel::RebuildGraph(const Graph& graph) {
     const bool first = m_shownTree != m_view.tree || !(m_shownScope == scope);
     const std::vector<std::uint32_t> shown = AnimationGraphScopeNodes(graph.nodes, scope);
     const auto inScope = [&shown](const std::uint32_t id) { return std::ranges::find(shown, id) != shown.end(); };
+    std::erase_if(m_axisLive, [](const AxisLive& live) { return !live.side; });
     m_graph->clear();
     for (const Node& node : graph.nodes) {
         if (inScope(node.id)) {
@@ -635,11 +638,13 @@ void EditorAnimGraphPanel::CommitLive() {
 // -------------------------------------------------------------------------------------- refresh
 
 void EditorAnimGraphPanel::Refresh(const double deltaSeconds, const bool shown) {
+    // The preview is the entity's animation, not a part of the panel: it keeps running with the dock closed.
+    // (Started by looking at the page once; an entity whose graph page was never opened keeps its pose.)
+    if (m_graph && !m_liveBefore.has_value() && (shown || m_editor.m_animGraph.previewSkeleton != Scene::kInvalidEntity)) {
+        m_editor.StepAnimationGraphPreview(deltaSeconds);
+    }
     if (!shown || !m_graph) {
         return;
-    }
-    if (!m_liveBefore.has_value()) {
-        m_editor.StepAnimationGraphPreview(deltaSeconds);
     }
     m_view = m_editor.SyncAnimationGraphView();
     const Graph* graph = GraphPtr();
@@ -691,6 +696,18 @@ void EditorAnimGraphPanel::RefreshLiveValues(const Graph& graph) {
         if (m_problem->tooltip() != problem) {
             m_problem->setTooltip(problem);
             m_problem->setVisible(!problem.empty());
+        }
+    }
+    // The Blend Space fields: wherever the red cross, the parameter or the preview put it.
+    std::erase_if(m_axisLive, [](const AxisLive& live) { return live.field.expired(); });
+    for (const AxisLive& live : m_axisLive) {
+        const auto field = live.field.lock();
+        const auto node = std::ranges::find(graph.nodes, live.id, &Node::id);
+        if (field && node != graph.nodes.end() && !field->focused()) {
+            const float value = AxisValue(graph, *node, live.y);
+            if (std::abs(field->value() - value) > 1.0e-5F) {
+                field->setValue(value);
+            }
         }
     }
     // Parameter values the preview moves.
@@ -897,6 +914,7 @@ void EditorAnimGraphPanel::RebuildSide(const Graph& graph) {
     m_sideDirty = false;
     m_shownSelection = m_selected;
     m_parameterRows.clear();
+    std::erase_if(m_axisLive, [](const AxisLive& live) { return live.side; });
     m_shownLogLines = static_cast<std::size_t>(-1);
     m_shownPickedState = m_editor.m_animGraph.pickedState;
     m_shownPickedTransition = m_editor.m_animGraph.pickedTransition;
