@@ -144,7 +144,7 @@ bool BuildEntityThumbnailScene(const std::filesystem::path& entityFile, Asset::I
         node.camera = findComp(components, "CameraComponent") != nullptr;
         if (const nlohmann::json* const p = findComp(components, "PrimitiveMeshComponent")) {
             node.primitive = true;
-            node.kind = static_cast<Scene::PrimitiveMeshKind>(std::clamp(p->value("kind", 0), 0, 4));
+            node.kind = static_cast<Scene::PrimitiveMeshKind>(std::clamp(p->value("kind", 0), 0, static_cast<int>(Scene::kPrimitiveMeshKindCount) - 1));
             node.colour = Vector3Of(p->value("baseColor", nlohmann::json{}), Math::Vector3{1.0F, 1.0F, 1.0F});
             node.primitiveMaterial = GuidOf(*p, "materialGuid");
         }

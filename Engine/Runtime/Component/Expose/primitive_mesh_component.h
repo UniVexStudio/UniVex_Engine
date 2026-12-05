@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -20,7 +21,18 @@ enum class PrimitiveMeshKind : std::uint8_t {
     Plane = 2U,
     Capsule = 3U,
     Cylinder = 4U,
+    /// One square in the XY plane facing +Z (Godot's QuadMesh): billboards, screens, lenses.
+    Quad = 5U,
+    /// A triangular prism.
+    Prism = 6U,
+    /// A square pyramid.
+    Pyramid = 7U,
+    Cone = 8U,
+    Torus = 9U,
 };
+
+/// How many kinds there are (the next value after the last).
+inline constexpr std::size_t kPrimitiveMeshKindCount = 10U;
 
 /// A serializable, editor-authored reference to one deterministic built-in primitive mesh.
 ///

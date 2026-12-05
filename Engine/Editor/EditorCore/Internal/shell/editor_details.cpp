@@ -1329,7 +1329,7 @@ void EditorDetails::AddProperty(const int category, const Entry& entry, const Pr
                     const std::filesystem::path path = PathOfGuid(value);
                     text = path.empty() ? std::string("Missing model") : path.stem().string();
                 } else if (em.HasComponent<Scene::PrimitiveMeshComponent>(selected)) {
-                    static constexpr const char* kNames[] = {"Box", "Sphere", "Plane", "Capsule", "Cylinder"};
+                    static constexpr const char* kNames[] = {"Box", "Sphere", "Plane", "Capsule", "Cylinder", "Quad", "Prism", "Pyramid", "Cone", "Torus"};
                     const auto kind = static_cast<std::size_t>(em.GetComponent<Scene::PrimitiveMeshComponent>(selected).kind);
                     text = std::string(kind < std::size(kNames) ? kNames[kind] : "Shape") + " (shape)";
                 }

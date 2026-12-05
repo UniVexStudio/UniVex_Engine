@@ -154,6 +154,58 @@ TEST(PrimitiveGeometryTest, CapsuleAndCylinder_AreTheirOwnShapesWithOutwardFaces
 // invisible to a test that only looks at triangles one at a time - every triangle was fine, there
 // was simply a band of nothing between the pieces - so this walks the edges instead. A closed
 // surface uses every edge exactly twice; a hole shows up as an edge used once.
+// Every kind there is: a valid kind, geometry that stays inside its own bounds, indices in range, unit normals, and
+// every triangle wound to face the way its vertices' normals point (so a shape is never drawn inside out).
+TEST(PrimitiveGeometryTest, EveryKindIsWellFormedAndFacesOutward) {
+    for (std::size_t value = 0U; value < Scene::kPrimitiveMeshKindCount; ++value) {
+        const auto kind = static_cast<Scene::PrimitiveMeshKind>(value);
+        ASSERT_TRUE(Scene::IsPrimitiveMeshKindValid(kind)) << value;
+        EXPECT_FALSE(Scene::GetPrimitiveMeshKindDisplayName(kind).empty());
+        const PrimitiveGeometry& geometry = GetPrimitiveGeometry(kind);
+        ASSERT_FALSE(geometry.vertices.empty()) << value;
+        ASSERT_EQ(geometry.indices.size() % 3U, 0U) << value;
+        constexpr float kSlack = 0.001F;
+        for (const Asset::MeshVertex& vertex : geometry.vertices) {
+            EXPECT_NEAR(Math::Length(vertex.normal), 1.0F, 1.0e-3F) << "kind " << value;
+            EXPECT_GE(vertex.position.x, geometry.localBounds.min.x - kSlack);
+            EXPECT_LE(vertex.position.x, geometry.localBounds.max.x + kSlack);
+            EXPECT_GE(vertex.position.y, geometry.localBounds.min.y - kSlack);
+            EXPECT_LE(vertex.position.y, geometry.localBounds.max.y + kSlack);
+            EXPECT_GE(vertex.position.z, geometry.localBounds.min.z - kSlack);
+            EXPECT_LE(vertex.position.z, geometry.localBounds.max.z + kSlack);
+        }
+        for (std::size_t index = 0U; index < geometry.indices.size(); index += 3U) {
+            ASSERT_LT(geometry.indices[index], geometry.vertices.size());
+            ASSERT_LT(geometry.indices[index + 1U], geometry.vertices.size());
+            ASSERT_LT(geometry.indices[index + 2U], geometry.vertices.size());
+            const Asset::MeshVertex& a = geometry.vertices[geometry.indices[index]];
+            const Asset::MeshVertex& b = geometry.vertices[geometry.indices[index + 1U]];
+            const Asset::MeshVertex& c = geometry.vertices[geometry.indices[index + 2U]];
+            const Math::Vector3 face = Math::Cross(b.position - a.position, c.position - a.position);
+            if (Math::LengthSquared(face) < 1.0e-12F) {
+                continue;   // a pole's collapsed triangle
+            }
+            EXPECT_GT(Math::Dot(face, a.normal + b.normal + c.normal), 0.0F) << "kind " << value << " triangle " << index / 3U;
+        }
+    }
+}
+
+// The new shapes are the shapes they are named for.
+TEST(PrimitiveGeometryTest, QuadFacesPlusZAndTheTorusHasAHole) {
+    const PrimitiveGeometry& quad = GetPrimitiveGeometry(Scene::PrimitiveMeshKind::Quad);
+    ASSERT_EQ(quad.vertices.size(), 4U);
+    for (const Asset::MeshVertex& vertex : quad.vertices) {
+        EXPECT_EQ(vertex.normal, (Math::Vector3{0.0F, 0.0F, 1.0F}));
+        EXPECT_EQ(vertex.position.z, 0.0F);
+    }
+    const PrimitiveGeometry& torus = GetPrimitiveGeometry(Scene::PrimitiveMeshKind::Torus);
+    float innermost = 10.0F;
+    for (const Asset::MeshVertex& vertex : torus.vertices) {
+        innermost = std::min(innermost, std::sqrt(vertex.position.x * vertex.position.x + vertex.position.z * vertex.position.z));
+    }
+    EXPECT_NEAR(innermost, 0.2F, 1.0e-3F);   // the ring's middle 0.35 less the tube's 0.15: open in the middle
+}
+
 TEST(PrimitiveGeometryTest, EveryPrimitiveIsAClosedSurface) {
     struct Key final {
         long long x, y, z;
@@ -186,7 +238,9 @@ TEST(PrimitiveGeometryTest, EveryPrimitiveIsAClosedSurface) {
     };
 
     for (const Scene::PrimitiveMeshKind kind : {Scene::PrimitiveMeshKind::Cube, Scene::PrimitiveMeshKind::Capsule,
-                                                   Scene::PrimitiveMeshKind::Cylinder}) {
+                                                   Scene::PrimitiveMeshKind::Cylinder, Scene::PrimitiveMeshKind::Prism,
+                                                   Scene::PrimitiveMeshKind::Pyramid, Scene::PrimitiveMeshKind::Cone,
+                                                   Scene::PrimitiveMeshKind::Torus}) {
         const PrimitiveGeometry& geometry = GetPrimitiveGeometry(kind);
         std::vector<Edge> edges;
         edges.reserve(geometry.indices.size());
@@ -257,10 +311,12 @@ TEST(PrimitiveGeometryTest, CapsuleIsSymmetricAboutItsEquator) {
 }
 
 TEST(PrimitiveGeometryTest, LitGeometry_CarriesAUnitTangentBasisForEveryPrimitiveKind) {
-    constexpr std::array<Scene::PrimitiveMeshKind, 5U> kKinds{
+    constexpr std::array<Scene::PrimitiveMeshKind, Scene::kPrimitiveMeshKindCount> kKinds{
         Scene::PrimitiveMeshKind::Cube,     Scene::PrimitiveMeshKind::UVSphere,
         Scene::PrimitiveMeshKind::Plane,    Scene::PrimitiveMeshKind::Capsule,
-        Scene::PrimitiveMeshKind::Cylinder,
+        Scene::PrimitiveMeshKind::Cylinder, Scene::PrimitiveMeshKind::Quad,
+        Scene::PrimitiveMeshKind::Prism,    Scene::PrimitiveMeshKind::Pyramid,
+        Scene::PrimitiveMeshKind::Cone,     Scene::PrimitiveMeshKind::Torus,
     };
     for (const Scene::PrimitiveMeshKind kind : kKinds) {
         const PrimitiveGeometry& lit = GetPrimitiveLitGeometry(kind);

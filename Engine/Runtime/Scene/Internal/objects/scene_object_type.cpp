@@ -87,6 +87,11 @@ Objects::SceneObjectKind InferSceneObjectKind(const IEntityManager& entityManage
                 return Kind::PlaneMesh3D;
             case PrimitiveMeshKind::Capsule:
             case PrimitiveMeshKind::Cylinder:
+            case PrimitiveMeshKind::Quad:
+            case PrimitiveMeshKind::Prism:
+            case PrimitiveMeshKind::Pyramid:
+            case PrimitiveMeshKind::Cone:
+            case PrimitiveMeshKind::Torus:
                 return Kind::MeshInstance3D;
         }
     }

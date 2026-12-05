@@ -1801,15 +1801,10 @@ void EditorShell::Frame() {
                                           ? std::clamp(state.resolvedRenderScale, 0.5F, 1.0F)
                                           : (compactSurface ? 0.80F : 1.0F);
             const float effectiveScale = dpiScale * renderScale;
-            const double nowSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-            // Exactly the rect's size (as the Entity Editor's viewport always is); while a divider is dragged the
-            // framebuffer is remade at most every few frames and the picture is never stretched in between.
+            // Exactly the rect's size, every frame, as the Entity Editor's viewport is (never a picture of an older size
+            // stretched or cropped into a new rect).
             const ViewportResizePlan resizePlan = PlanViewportResize(ViewportResizeInput{
-                rect.w, rect.h, effectiveScale, prism::Splitter::anyDragging(), m_lastView.usedWidth, m_lastView.usedHeight,
-                nowSeconds, m_lastViewRemakeSeconds});
-            if (resizePlan.remake) {
-                m_lastViewRemakeSeconds = nowSeconds;
-            }
+                rect.w, rect.h, effectiveScale, m_lastView.usedWidth, m_lastView.usedHeight});
             const float renderW = resizePlan.renderWidth;
             const float renderH = resizePlan.renderHeight;
             if (renderScale < 0.999F) {

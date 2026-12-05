@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <numbers>
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace AE::Render {
 
@@ -335,6 +337,159 @@ void AddOutwardTriangle(PrimitiveGeometry& geometry, std::uint32_t first, std::u
     return geometry;
 }
 
+
+/// A triangle wound so that it faces the way its vertices' normals do (for shapes that do not surround the origin).
+void AddTriangleFacingNormals(PrimitiveGeometry& geometry, std::uint32_t first, std::uint32_t second, std::uint32_t third) {
+    const Asset::MeshVertex& a = geometry.vertices[first];
+    const Asset::MeshVertex& b = geometry.vertices[second];
+    const Asset::MeshVertex& c = geometry.vertices[third];
+    const Math::Vector3 faceNormal = Math::Cross(b.position - a.position, c.position - a.position);
+    if (Math::Dot(faceNormal, a.normal + b.normal + c.normal) < 0.0F) {
+        std::swap(second, third);
+    }
+    geometry.indices.push_back(first);
+    geometry.indices.push_back(second);
+    geometry.indices.push_back(third);
+}
+
+/// A flat face: its corners get the face's own normal, so the edges stay sharp.
+void AddFlatPolygon(PrimitiveGeometry& geometry, const std::vector<Math::Vector3>& corners, const std::vector<std::array<float, 2>>& uvs) {
+    const Math::Vector3 centre = (corners[0] + corners[1] + corners[2]) * (1.0F / 3.0F);
+    Math::Vector3 normal = Math::Cross(corners[1] - corners[0], corners[2] - corners[0]);
+    const float length = Math::Length(normal);
+    normal = length > kGeometryEpsilon ? normal * (1.0F / length) : Math::Vector3{0.0F, 1.0F, 0.0F};
+    if (Math::Dot(normal, centre) < 0.0F) {
+        normal = normal * -1.0F;   // the shapes below all surround the origin: the outward side is the side away from it
+    }
+    const auto first = static_cast<std::uint32_t>(geometry.vertices.size());
+    for (std::size_t i = 0U; i < corners.size(); ++i) {
+        geometry.vertices.push_back(Asset::MeshVertex{corners[i], normal, uvs[i][0], uvs[i][1]});
+    }
+    for (std::uint32_t i = 1U; i + 1U < corners.size(); ++i) {
+        AddTriangleFacingNormals(geometry, first, first + i, first + i + 1U);
+    }
+}
+
+/// Godot's QuadMesh: one square in the XY plane facing +Z, UV 0..1 from the top left.
+[[nodiscard]] PrimitiveGeometry MakeQuadGeometry() {
+    PrimitiveGeometry geometry;
+    geometry.localBounds = Math::Aabb{{-kPrimitiveHalfExtent, -kPrimitiveHalfExtent, -kGeometryEpsilon},
+                                         {kPrimitiveHalfExtent, kPrimitiveHalfExtent, kGeometryEpsilon}};
+    const Math::Vector3 normal{0.0F, 0.0F, 1.0F};
+    geometry.vertices = {
+        Asset::MeshVertex{{-kPrimitiveHalfExtent, kPrimitiveHalfExtent, 0.0F}, normal, 0.0F, 0.0F},
+        Asset::MeshVertex{{kPrimitiveHalfExtent, kPrimitiveHalfExtent, 0.0F}, normal, 1.0F, 0.0F},
+        Asset::MeshVertex{{kPrimitiveHalfExtent, -kPrimitiveHalfExtent, 0.0F}, normal, 1.0F, 1.0F},
+        Asset::MeshVertex{{-kPrimitiveHalfExtent, -kPrimitiveHalfExtent, 0.0F}, normal, 0.0F, 1.0F},
+    };
+    geometry.indices = {0U, 3U, 2U, 0U, 2U, 1U};
+    return geometry;
+}
+
+/// A triangular prism: the triangle (base 1 wide, 1 high) in the XY plane, 1 deep along Z.
+[[nodiscard]] PrimitiveGeometry MakePrismGeometry() {
+    PrimitiveGeometry geometry;
+    geometry.localBounds = Math::Aabb{{-kPrimitiveHalfExtent, -kPrimitiveHalfExtent, -kPrimitiveHalfExtent},
+                                         {kPrimitiveHalfExtent, kPrimitiveHalfExtent, kPrimitiveHalfExtent}};
+    constexpr float h = kPrimitiveHalfExtent;
+    const Math::Vector3 left{-h, -h, 0.0F};
+    const Math::Vector3 right{h, -h, 0.0F};
+    const Math::Vector3 apex{0.0F, h, 0.0F};
+    const auto atZ = [](const Math::Vector3& p, const float z) { return Math::Vector3{p.x, p.y, z}; };
+    AddFlatPolygon(geometry, {atZ(left, h), atZ(right, h), atZ(apex, h)}, {{0.0F, 1.0F}, {1.0F, 1.0F}, {0.5F, 0.0F}});
+    AddFlatPolygon(geometry, {atZ(left, -h), atZ(apex, -h), atZ(right, -h)}, {{1.0F, 1.0F}, {0.5F, 0.0F}, {0.0F, 1.0F}});
+    AddFlatPolygon(geometry, {atZ(left, h), atZ(left, -h), atZ(right, -h), atZ(right, h)}, {{0.0F, 0.0F}, {0.0F, 1.0F}, {1.0F, 1.0F}, {1.0F, 0.0F}});
+    AddFlatPolygon(geometry, {atZ(left, h), atZ(apex, h), atZ(apex, -h), atZ(left, -h)}, {{0.0F, 0.0F}, {1.0F, 0.0F}, {1.0F, 1.0F}, {0.0F, 1.0F}});
+    AddFlatPolygon(geometry, {atZ(right, h), atZ(right, -h), atZ(apex, -h), atZ(apex, h)}, {{0.0F, 0.0F}, {0.0F, 1.0F}, {1.0F, 1.0F}, {1.0F, 0.0F}});
+    return geometry;
+}
+
+/// A square pyramid: base 1 by 1 at the bottom, the point at the top.
+[[nodiscard]] PrimitiveGeometry MakePyramidGeometry() {
+    PrimitiveGeometry geometry;
+    geometry.localBounds = Math::Aabb{{-kPrimitiveHalfExtent, -kPrimitiveHalfExtent, -kPrimitiveHalfExtent},
+                                         {kPrimitiveHalfExtent, kPrimitiveHalfExtent, kPrimitiveHalfExtent}};
+    constexpr float h = kPrimitiveHalfExtent;
+    const Math::Vector3 apex{0.0F, h, 0.0F};
+    const std::array<Math::Vector3, 4> base{Math::Vector3{-h, -h, -h}, Math::Vector3{h, -h, -h}, Math::Vector3{h, -h, h}, Math::Vector3{-h, -h, h}};
+    AddFlatPolygon(geometry, {base[0], base[1], base[2], base[3]}, {{0.0F, 0.0F}, {1.0F, 0.0F}, {1.0F, 1.0F}, {0.0F, 1.0F}});
+    for (std::size_t i = 0U; i < 4U; ++i) {
+        AddFlatPolygon(geometry, {base[i], base[(i + 1U) % 4U], apex}, {{0.0F, 1.0F}, {1.0F, 1.0F}, {0.5F, 0.0F}});
+    }
+    return geometry;
+}
+
+/// A cone: radius 0.5, height 1, the point at the top, a flat base.
+[[nodiscard]] PrimitiveGeometry MakeConeGeometry() {
+    PrimitiveGeometry geometry;
+    geometry.localBounds = Math::Aabb{{-kPrimitiveHalfExtent, -kPrimitiveHalfExtent, -kPrimitiveHalfExtent},
+                                         {kPrimitiveHalfExtent, kPrimitiveHalfExtent, kPrimitiveHalfExtent}};
+    constexpr std::uint32_t slices = 32U;
+    constexpr float h = kPrimitiveHalfExtent;
+    const float slope = std::sqrt(1.0F + 0.25F);   // the side's length for radius 0.5 and height 1
+    for (std::uint32_t i = 0U; i <= slices; ++i) {
+        const float u = static_cast<float>(i) / static_cast<float>(slices);
+        const float angle = u * 2.0F * std::numbers::pi_v<float>;
+        const float c = i == slices ? 1.0F : std::cos(angle);
+        const float sn = i == slices ? 0.0F : std::sin(angle);
+        const Math::Vector3 normal{c / slope, 0.5F / slope, sn / slope};
+        geometry.vertices.push_back(Asset::MeshVertex{{c * h, -h, sn * h}, normal, u, 1.0F});
+        geometry.vertices.push_back(Asset::MeshVertex{{0.0F, h, 0.0F}, normal, u, 0.0F});
+    }
+    for (std::uint32_t i = 0U; i < slices; ++i) {
+        const std::uint32_t rim = i * 2U;
+        AddTriangleFacingNormals(geometry, rim, rim + 1U, rim + 2U);
+    }
+    const auto centre = static_cast<std::uint32_t>(geometry.vertices.size());
+    const Math::Vector3 down{0.0F, -1.0F, 0.0F};
+    geometry.vertices.push_back(Asset::MeshVertex{{0.0F, -h, 0.0F}, down, 0.5F, 0.5F});
+    for (std::uint32_t i = 0U; i <= slices; ++i) {
+        const float angle = static_cast<float>(i) / static_cast<float>(slices) * 2.0F * std::numbers::pi_v<float>;
+        const float c = i == slices ? 1.0F : std::cos(angle);
+        const float sn = i == slices ? 0.0F : std::sin(angle);
+        geometry.vertices.push_back(Asset::MeshVertex{{c * h, -h, sn * h}, down, 0.5F + 0.5F * c, 0.5F + 0.5F * sn});
+    }
+    for (std::uint32_t i = 0U; i < slices; ++i) {
+        AddTriangleFacingNormals(geometry, centre, centre + 1U + i, centre + 2U + i);
+    }
+    return geometry;
+}
+
+/// A torus: the ring's middle 0.35 from the centre, its tube 0.15 across; 0.5 at the outside.
+[[nodiscard]] PrimitiveGeometry MakeTorusGeometry() {
+    PrimitiveGeometry geometry;
+    geometry.localBounds = Math::Aabb{{-kPrimitiveHalfExtent, -0.15F, -kPrimitiveHalfExtent}, {kPrimitiveHalfExtent, 0.15F, kPrimitiveHalfExtent}};
+    constexpr std::uint32_t ringSteps = 40U;
+    constexpr std::uint32_t tubeSteps = 20U;
+    constexpr float ringRadius = 0.35F;
+    constexpr float tubeRadius = 0.15F;
+    for (std::uint32_t i = 0U; i <= ringSteps; ++i) {
+        const float u = static_cast<float>(i) / static_cast<float>(ringSteps);
+        const float ring = u * 2.0F * std::numbers::pi_v<float>;
+        const float rc = i == ringSteps ? 1.0F : std::cos(ring);
+        const float rs = i == ringSteps ? 0.0F : std::sin(ring);
+        for (std::uint32_t j = 0U; j <= tubeSteps; ++j) {
+            const float v = static_cast<float>(j) / static_cast<float>(tubeSteps);
+            const float tube = v * 2.0F * std::numbers::pi_v<float>;
+            const float tc = j == tubeSteps ? 1.0F : std::cos(tube);
+            const float ts = j == tubeSteps ? 0.0F : std::sin(tube);
+            const Math::Vector3 normal{tc * rc, ts, tc * rs};
+            const Math::Vector3 position{(ringRadius + tubeRadius * tc) * rc, tubeRadius * ts, (ringRadius + tubeRadius * tc) * rs};
+            geometry.vertices.push_back(Asset::MeshVertex{position, normal, u, v});
+        }
+    }
+    const std::uint32_t row = tubeSteps + 1U;
+    for (std::uint32_t i = 0U; i < ringSteps; ++i) {
+        for (std::uint32_t j = 0U; j < tubeSteps; ++j) {
+            const std::uint32_t a = i * row + j;
+            const std::uint32_t b = a + row;
+            AddTriangleFacingNormals(geometry, a, b, a + 1U);
+            AddTriangleFacingNormals(geometry, a + 1U, b, b + 1U);
+        }
+    }
+    return geometry;
+}
+
 } // namespace
 
 const PrimitiveGeometry& GetPrimitiveGeometry(const Scene::PrimitiveMeshKind kind) noexcept {
@@ -343,6 +498,11 @@ const PrimitiveGeometry& GetPrimitiveGeometry(const Scene::PrimitiveMeshKind kin
     static const PrimitiveGeometry plane = MakePlaneGeometry();
     static const PrimitiveGeometry capsule = MakeCapsuleGeometry();
     static const PrimitiveGeometry cylinder = MakeCylinderGeometry();
+    static const PrimitiveGeometry quad = MakeQuadGeometry();
+    static const PrimitiveGeometry prism = MakePrismGeometry();
+    static const PrimitiveGeometry pyramid = MakePyramidGeometry();
+    static const PrimitiveGeometry cone = MakeConeGeometry();
+    static const PrimitiveGeometry torus = MakeTorusGeometry();
     switch (kind) {
         case Scene::PrimitiveMeshKind::Cube:
             return cube;
@@ -354,6 +514,16 @@ const PrimitiveGeometry& GetPrimitiveGeometry(const Scene::PrimitiveMeshKind kin
             return capsule;
         case Scene::PrimitiveMeshKind::Cylinder:
             return cylinder;
+        case Scene::PrimitiveMeshKind::Quad:
+            return quad;
+        case Scene::PrimitiveMeshKind::Prism:
+            return prism;
+        case Scene::PrimitiveMeshKind::Pyramid:
+            return pyramid;
+        case Scene::PrimitiveMeshKind::Cone:
+            return cone;
+        case Scene::PrimitiveMeshKind::Torus:
+            return torus;
     }
     return cube;
 }
@@ -362,7 +532,7 @@ const PrimitiveGeometry& GetPrimitiveLitGeometry(const Scene::PrimitiveMeshKind 
     // One tangent-complete copy per primitive, built on first use and never rebuilt: the geometry is
     // immutable, so the only cost is the derivation itself. Keyed by the kind's underlying value so
     // a future enumerator that outgrows the cache falls back to the cube instead of indexing out.
-    static std::array<std::optional<PrimitiveGeometry>, 5U> litGeometry;
+    static std::array<std::optional<PrimitiveGeometry>, Scene::kPrimitiveMeshKindCount> litGeometry;
     const auto slot = static_cast<std::size_t>(kind);
     if (slot >= litGeometry.size()) {
         return GetPrimitiveLitGeometry(Scene::PrimitiveMeshKind::Cube);
