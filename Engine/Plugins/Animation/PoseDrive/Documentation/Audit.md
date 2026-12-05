@@ -89,6 +89,7 @@ PoseDrive-side: schema asset, database builder/annotator/validator, cooked DB fo
 | 1 | Schema asset + feature extraction + cooked DB format + builder + validator (Rust core, batch FFI, C++ loader) | Round-trip and corruption tests; build of a 10k/100k/1M synthetic DB timed |
 | 2 | Search: linear SIMD (AVX2/SSE/NEON + scalar), KD-tree, VP-tree, other candidates; benchmark-driven choice; result cache; incremental update; async build | Written benchmark report picks the algorithm; equivalence tests across implementations |
 | 3 | S2 + Pose Database/Pose Search/Evaluation/Cache nodes; Pose Database + Pose Search editors; character preview viewport (needs S3) | Graph runs a database-driven character in a headless test and in the editor |
+| 3b | Pose Database editor (asset editor opened from the level editor's asset table, same layout language and asset logo as the level/entity editors, with a refined UX): viewport + preview, clips and tags panel, schema/channels panel with build and progress, search/debug panel, and an animation-library slot that supplies the clips the database is built from. Inside the entity editor the database is chosen in a slot beside the entity name (e.g. Player) and opening it goes to the same editor; placement to be confirmed from the user's reference picture. Needs S3 (preview viewport). | Open, edit, build and preview a database from both entry points; editor tests; no regression |
 | 4 | Movement system + Movement Editor; Locomotion/Speed/Direction/State nodes; trajectory prediction/evaluation/correction/path-follow + Trajectory Editor | All 15 movement categories selected from data; no clip names in code |
 | 5 | Environment analysis (S4 physics service) + capability model + Environment Analysis Editor | Probe accuracy tests incl. rotated and sloped geometry, documented AABB limits |
 | 6 | Traversal (vault/mantle/ledge/climb/wall/crawl/slide/gap/step/tight-space) + clip capability annotation + Traversal Editor | Feasibility filter rejects every infeasible candidate in a scenario corpus |
@@ -148,3 +149,7 @@ Done: seam S2 (an External graph node kind with a plugin registry; the engine pl
 Exit criterion (headless): met by `PoseSearchNodeTest` (a graph with a database-driven character picks, holds and switches clips as its movement parameter changes).
 
 Not done in this phase: the Pose Database / Pose Search editors and the preview viewport (editors deferred), and temporal-coherence search (Phase 4). A node's settings are read when its instance is created, so editing them needs the graph reloaded.
+
+## 10. Phase 3b (planned, not started)
+
+A Pose Database editor and its entry points (asset table, entity slot), with an animation-library slot that feeds the database. Scope and layout are fixed by the user's answers; the exact entity-editor placement waits for the user's reference picture. Nothing is implemented yet.
