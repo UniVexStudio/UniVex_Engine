@@ -1047,9 +1047,17 @@ std::uintptr_t Editor::GetMeshThumbnail(const std::filesystem::path& relativePat
                         payload->mesh, kMeshThumbnailSize, kMeshThumbnailSize, payload->looks, payload->bones);
                 }
                 if (texture == 0U) {
-                    MeshThumbnailEntry failed;
-                    failed.checkedAt = std::chrono::steady_clock::now();
-                    m_meshThumbnailCache.insert_or_assign(cacheKey, std::move(failed));
+                    // A refresh can fail after the source file changes or the renderer rejects
+                    // the new payload. Keep the last good picture visible instead of replacing
+                    // its cache entry with an empty one (which also loses the old GPU handle).
+                    const auto existing = m_meshThumbnailCache.find(cacheKey);
+                    if (existing != m_meshThumbnailCache.end()) {
+                        existing->second.checkedAt = std::chrono::steady_clock::now();
+                    } else {
+                        MeshThumbnailEntry failed;
+                        failed.checkedAt = std::chrono::steady_clock::now();
+                        m_meshThumbnailCache.emplace(cacheKey, std::move(failed));
+                    }
                     return;
                 }
                 std::uintptr_t oldTexture = 0U;
