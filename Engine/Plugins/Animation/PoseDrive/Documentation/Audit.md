@@ -140,3 +140,11 @@ Targets below are **hypotheses to be measured, not claims.**
 Risks: (R1) AEBT change touches shared build tooling, so it needs its own tests and a check that every existing module still resolves identically. (R2) The external graph node kind changes serialization of authored graphs; needs versioning and a load test with old assets. (R3) Editor panel-host seam touches `EditorCore`; keep it additive. (R4) Rust threads vs engine scheduler. (R5) Physics AABB conservatism limits clearance accuracy on rotated geometry. (R6) Android: NEON path, memory limits, `dlopen` plugin loading, Rust target availability. (R7) Plugin hot unload while a scope is open is blocked by design; PoseDrive must hold scopes correctly. (R8) First-person: no first-person arms rig support found in the engine; needs a decision.
 
 Not yet verified (no build run, files only skimmed): `Scheduling`/`Threading` API; exact PRISM panel/dock lifecycle and `EngineView` hosting for an external panel; how `Pack` handles plugin libraries; Android plugin loading path; contents of `Tools/performance` workloads; the current baseline of `AETests` and `AEPrismTests` on this machine; whether Rust toolchain and targets are installed here.
+
+## 9. Phase 3 status (runtime)
+
+Done: seam S2 (an External graph node kind with a plugin registry; the engine plays the chosen clip, so root motion, events, conform and fades are reused) and the `posedrive.pose_search` node with its `PoseDatabaseLibrary`. The node covers the roadmap's Pose Database, Pose Search, Evaluation and Cache nodes as one data-driven node: the database is named in the node's settings, the query is built from bound graph parameters, tag filters and thresholds are settings, and `SearchCache` is the cache. Every decision has a reason code and an explanation (`Explain()`).
+
+Exit criterion (headless): met by `PoseSearchNodeTest` (a graph with a database-driven character picks, holds and switches clips as its movement parameter changes).
+
+Not done in this phase: the Pose Database / Pose Search editors and the preview viewport (editors deferred), and temporal-coherence search (Phase 4). A node's settings are read when its instance is created, so editing them needs the graph reloaded.

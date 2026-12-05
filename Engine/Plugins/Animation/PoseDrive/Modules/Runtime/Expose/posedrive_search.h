@@ -36,6 +36,8 @@ struct SearchQuery final {
     /// `FromFile` uses the database's own index; the others force one (an index the file lacks is an error).
     Native::SearchBackend backend = Native::SearchBackend::FromFile;
     Native::Kernel kernel = Native::Kernel::Auto;
+    /// True when `features` are already in the database's stored space (normalized and weighted) instead of raw.
+    bool normalized = false;
 };
 
 enum class SearchCode : std::uint8_t {
@@ -95,6 +97,7 @@ private:
         Native::SearchFilter filter;
         Native::SearchBackend backend = Native::SearchBackend::FromFile;
         Native::Kernel kernel = Native::Kernel::Auto;
+        bool normalized = false;
         std::uint64_t layoutHash = 0U;
         std::vector<SearchHit> hits;
         Native::SearchStats stats;

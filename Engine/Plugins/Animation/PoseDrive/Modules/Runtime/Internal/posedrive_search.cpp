@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstring>
 
 namespace AE::PoseDrive {
@@ -47,7 +48,14 @@ SearchOutcome SearchPoseDatabase(const PoseDatabase& database, const SearchQuery
     }
     std::array<float, kMaximumFeatureDimensions> normalized{};
     const std::span<float> values(normalized.data(), database.Dimensions());
-    if (!database.NormalizeQuery(query.features, values)) {
+    if (query.normalized) {
+        for (std::size_t i = 0U; i < query.features.size(); ++i) {
+            if (!std::isfinite(query.features[i])) {
+                return Fail(SearchCode::InvalidQuery, "The query holds a value that is not finite.");
+            }
+            values[i] = query.features[i];
+        }
+    } else if (!database.NormalizeQuery(query.features, values)) {
         return Fail(SearchCode::InvalidQuery, "The query holds a value that is not finite.");
     }
     Native::SearchRequest request;
@@ -86,6 +94,7 @@ std::uint64_t SearchCache::KeyOf(const PoseDatabase& database, const SearchQuery
     MixValue(hash, query.filter.forbid);
     MixValue(hash, query.backend);
     MixValue(hash, query.kernel);
+    MixValue(hash, query.normalized);
     Mix(hash, query.features.data(), query.features.size_bytes());
     return hash;
 }
@@ -94,6 +103,7 @@ bool SearchCache::Same(const Entry& entry, const PoseDatabase& database, const S
     return entry.layoutHash == database.LayoutHash() && entry.k == query.k &&
            entry.filter.requireAll == query.filter.requireAll && entry.filter.requireAny == query.filter.requireAny &&
            entry.filter.forbid == query.filter.forbid && entry.backend == query.backend && entry.kernel == query.kernel &&
+           entry.normalized == query.normalized &&
            entry.features.size() == query.features.size() &&
            std::memcmp(entry.features.data(), query.features.data(), query.features.size_bytes()) == 0;
 }
@@ -137,6 +147,7 @@ SearchOutcome SearchCache::Search(const PoseDatabase& database, const SearchQuer
     entry.filter = query.filter;
     entry.backend = query.backend;
     entry.kernel = query.kernel;
+    entry.normalized = query.normalized;
     entry.layoutHash = database.LayoutHash();
     entry.hits.assign(out.begin(), out.begin() + outcome.found);
     entry.stats = outcome.stats;
