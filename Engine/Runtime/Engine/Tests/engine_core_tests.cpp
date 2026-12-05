@@ -4361,8 +4361,10 @@ LINK 56 0 57 4
                  " GL_VERSION=" + reinterpret_cast<const char*>(glGetString(GL_VERSION)) + " pixels: " + describe(0) + " | " +
                  describe(1) + " | " + describe(2) + " | " + describe(3));
     // Inside the lens, unlit and in the capture's own colours: the blue block above and below the reticle's bar ...
+    // (measured: the lens' glass coating dims it by a driver-dependent amount - RGB 44,59,105 on Mesa 25.2, 26,38,79 on
+    // Mesa 26.2 - so blue must lead red clearly, not by a fixed large margin.)
     for (std::size_t i = 0U; i < 2U; ++i) {
-        EXPECT_GT(pixels[i][2], static_cast<unsigned char>(pixels[i][0] + 60U)) << "lens pixel " << i << " RGB=" << describe(i);
+        EXPECT_GT(pixels[i][2], static_cast<unsigned char>(pixels[i][0] + 40U)) << "lens pixel " << i << " RGB=" << describe(i);
         EXPECT_GT(static_cast<int>(pixels[i][0]) + pixels[i][1] + pixels[i][2], 90) << "the lens is not black: RGB=" << describe(i);
     }
     // ... and the red wall beside it.
