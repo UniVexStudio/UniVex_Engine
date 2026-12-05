@@ -1730,6 +1730,40 @@ static void testBlueprintGraphZoomAnchor() {
   }
 }
 
+// Two fingers on a touch screen pan (a middle-button drag) and pinch (wheel steps at the fingers' middle) at the same
+// time. The point of the graph under the fingers' middle stays under them: the zoom anchors there, and the pan that
+// goes on after it carries that point along instead of putting the old pan back.
+static void testBlueprintGraphPinchWhilePanning() {
+  SECTION("blueprint_graph_pinch_while_panning");
+  BlueprintGraph graph;
+  graph.arrange({130, 70, 800, 500});
+  graph.setView({40.f, 25.f}, 1.f);
+  const Vec2 start{400.f, 300.f};
+  MouseEvent down;
+  down.pos = start;
+  down.button = MouseButton::Middle;
+  graph.onMouseDown(down);
+  Vec2 at = start;
+  Vec2 world = graph.screenToWorld(at);
+  for (int step = 0; step < 12; ++step) {
+    at = {at.x + 7.f, at.y - 3.f};
+    MouseEvent move;
+    move.pos = at;
+    graph.onMouseMove(move);                       // the fingers' middle moves ...
+    CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
+    MouseEvent wheel;
+    wheel.pos = at;
+    wheel.wheel = {0.f, step % 3 == 0 ? -0.4f : 0.5f};
+    graph.onMouseWheel(wheel);                     // ... and the fingers spread or close there
+    CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
+  }
+  MouseEvent up;
+  up.pos = at;
+  up.button = MouseButton::Middle;
+  graph.onMouseUp(up);
+  CHECK(near(graph.worldToScreen(world).x, at.x, 0.05f) && near(graph.worldToScreen(world).y, at.y, 0.05f));
+}
+
 static void testBlueprintGraph() {
   SECTION("blueprint_graph");
   BlueprintGraph graph;
@@ -4215,6 +4249,7 @@ int main(int argc, char** argv) {
   testRuntimeProfile();
   testBlueprintGraph();
   testBlueprintGraphZoomAnchor();
+  testBlueprintGraphPinchWhilePanning();
   testBlueprintEditing();
   testBlueprintPinValues(app);
   testBlueprintInteraction(app);
