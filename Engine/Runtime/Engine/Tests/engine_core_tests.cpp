@@ -73,6 +73,9 @@
 #include "i_save_game_system.h"
 #include "area_component.h"
 #include "audio_source_component.h"
+#include "material_graph_asset.h"
+#include "material_graph_editing.h"
+#include "material_asset.h"
 #include "camera_component.h"
 #include "canvas_component.h"
 #include "hierarchy_component.h"
@@ -3934,6 +3937,93 @@ TEST(EngineCoreTest, WindowedMode_PresentsDeterministicPrimitiveFixtureToDefault
                                                                         << static_cast<int>(sphere[2]);
     EXPECT_EQ(postRenderGlError, static_cast<GLenum>(GL_NO_ERROR));
 
+    engine.Shutdown();
+}
+
+// A material that a node graph drives must actually DRAW on a built-in mesh (Basic Mesh). A graph
+// that compiles to GLSL proves nothing about the picture: the draw needs the spliced program to link
+// and the primitive path (which never falls back to the default material, unlike an imported mesh)
+// to find it, so the pixel at the middle of the shape is read back and has to be the graph's colour.
+TEST(EngineCoreTest, WindowedMode_AGraphMaterialDrawsOnABasicMeshInTheGraphsOwnColour) {
+    EngineConfig config = MakeTestConfig();
+    config.headless = false;
+    config.windowWidth = 128U;
+    config.windowHeight = 96U;
+    config.renderTargetWidth = 128U;
+    config.renderTargetHeight = 96U;
+    config.vsyncEnabled = false;
+    config.windowGlVersionMajor = 4U;
+    config.windowGlVersionMinor = 5U;
+    config.ambientColor = Math::Vector3{0.45F, 0.45F, 0.45F};
+    config.shaderCompilationMode = ShaderCompilationMode::SynchronousOnDemand;
+    const std::filesystem::path root = ::AE::Tests::ScratchRoot();
+    config.assetDatabaseFilePath = root / "ae_engine_core_graph_material_draw.aeassetdb";
+    const std::filesystem::path graphPath = root / "ae_engine_core_graph_material_draw.aematgraph";
+    const std::filesystem::path materialPath = root / "ae_engine_core_graph_material_draw.aemat";
+    std::filesystem::remove(config.assetDatabaseFilePath);
+    struct Cleanup final {
+        std::vector<std::filesystem::path> files;
+        ~Cleanup() {
+            for (const std::filesystem::path& file : files) {
+                std::error_code ignore;
+                std::filesystem::remove(file, ignore);
+            }
+        }
+    } cleanup{{config.assetDatabaseFilePath, graphPath, materialPath}};
+
+    // A graph that paints the surface green (the default graph's Color constant, made green).
+    Asset::MaterialGraphAsset graph = Asset::CreateDefaultPbrMaterialGraph();
+    Asset::MaterialGraphNode* colour = Asset::FindMaterialGraphNode(graph, 2U);
+    ASSERT_NE(colour, nullptr);
+    colour->value = {0.05F, 0.85F, 0.10F, 1.0F};
+    ASSERT_TRUE(Asset::SaveMaterialGraphAsset(graph, graphPath));
+
+    EngineCore engine(config);
+    engine.Init();
+    if (!engine.GetServices().GetWindowManager().IsValid()) {
+        GTEST_SKIP() << "No display available for windowed EngineCore - skipping (run under xvfb-run to exercise this test)";
+    }
+    ASSERT_TRUE(engine.Load());
+    EngineServices& services = engine.GetServices();
+    Asset::MaterialAsset material;
+    material.shaderGraph = services.GetAssetDatabase().Register(graphPath);
+    ASSERT_NE(material.shaderGraph, Asset::kInvalidAssetGuid);
+    ASSERT_TRUE(Asset::SaveMaterialAsset(material, materialPath));
+    const Asset::AssetGuid materialGuid = services.GetAssetDatabase().Register(materialPath);
+    ASSERT_NE(materialGuid, Asset::kInvalidAssetGuid);
+
+    Scene::IEntityManager& entityManager = services.GetEntityManager();
+    Scene::ISceneGraph& sceneGraph = services.GetSceneGraph();
+    const Scene::Entity camera = entityManager.CreateEntity();
+    sceneGraph.AttachTransform(entityManager, camera, Scene::TransformComponent{});
+    entityManager.AddComponent<Scene::CameraComponent>(camera);
+    engine.SetActiveCamera(camera);
+    const Scene::Entity cube = entityManager.CreateEntity();
+    Scene::TransformComponent transform{};
+    transform.localPosition = Math::Vector3{0.0F, 0.0F, -6.0F};
+    transform.localScale = Math::Vector3{3.0F, 3.0F, 3.0F};
+    sceneGraph.AttachTransform(entityManager, cube, transform);
+    Scene::PrimitiveMeshComponent primitive{Scene::PrimitiveMeshKind::Cube, Math::Vector3{1.0F, 0.0F, 0.0F}};
+    primitive.materialGuid = materialGuid;
+    entityManager.AddComponent<Scene::PrimitiveMeshComponent>(cube, primitive);
+    sceneGraph.Update(entityManager);
+
+    std::array<unsigned char, 3> centre{};
+    engine.SetPostRenderCallback([&centre] {
+        glFinish();
+        glReadBuffer(GL_BACK);
+        glReadPixels(64, 48, 1, 1, GL_RGB, GL_UNSIGNED_BYTE, centre.data());
+    });
+    for (int frame = 0; frame < 30; ++frame) {
+        engine.TickFrame();
+    }
+    engine.SetPostRenderCallback({});
+
+    const Render::Renderer3DFrameDiagnostics diagnostics = services.GetRenderer3D().GetLastFrameDiagnostics();
+    EXPECT_EQ(diagnostics.primitiveDrawCallsRecorded, 1U) << "the Basic Mesh with a graph material is drawn";
+    EXPECT_GT(centre[1], static_cast<unsigned char>(centre[0] + 30U))
+        << "centre RGB=" << static_cast<int>(centre[0]) << ',' << static_cast<int>(centre[1]) << ',' << static_cast<int>(centre[2])
+        << " (the graph's green, not the primitive's red base colour and not the background)";
     engine.Shutdown();
 }
 
